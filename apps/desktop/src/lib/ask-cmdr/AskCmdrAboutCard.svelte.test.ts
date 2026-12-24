@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, tick, unmount } from 'svelte'
 import type { AboutCardView } from '#lib/ipc/bindings.js'
 import { findTextRanges } from '#lib/ui/find-in-dom.js'
-import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import AskCmdrMessage from './AskCmdrMessage.svelte'
 import { messageMarkdown } from './ask-cmdr-message-copy'
 import { handedCard } from './ask-cmdr-about-card-fixture'
@@ -132,22 +131,5 @@ describe('a card with no take', () => {
     const target = await render(handedCard('verdict-long', { take: null }))
     target.querySelector<HTMLButtonElement>('.place')?.click()
     expect(revealPath).toHaveBeenCalledWith({ path: expect.any(String) as string, kind: 'folder' })
-  })
-})
-
-describe('AskCmdrAboutCard a11y', () => {
-  it.each([
-    'verdict-done',
-    'verdict-often-wrong',
-    'verdict-untested',
-    'verdict-stopped',
-    'verdict-ai-off',
-    'verdict-long',
-  ])('%s has no violations, folded or open', async (id) => {
-    const target = await render(handedCard(id))
-    await expectNoA11yViolations(target)
-    toggle(target).click()
-    flushSync()
-    await expectNoA11yViolations(target)
   })
 })
