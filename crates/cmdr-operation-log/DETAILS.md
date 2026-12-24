@@ -1505,14 +1505,15 @@ created-in-place override below and is the ONE per-item decision: the reversal a
   in-trash location; a same-volume undo is a `rename`, a cross-volume one goes through
   `transfer::volume::move_file_across_volumes` — the bytes land whole at the target (staged on a `.cmdr-tmp-*` and
   renamed into place) before the source side goes, so a stop mid-file leaves the source untouched and no partial behind.
-  **A DIRECTORY row crosses volumes only for an empty folder** (`inverse.rs`, `cmdr-operations`'
-  `rollback/empty_folder.rs`; also on one volume where no rename carries it, `RollbackRunner::one_rename_carries`: an
-  object store, or two disks under `root`): made at home, then removed here, each only while it's empty, ❌ never
-  recursively. One with something in it by now stays (`DirNotEmpty`): its files were somebody else's doing. Where a
-  MOVE's folder finds a real folder at home (a file's undo just made it, or the person did) and is empty itself, it goes
-  and counts as done; anything else at home is `RestoreTargetOccupied`. A rename's and a trash's folder never give way
-  like that, nor does one a MOVE renamed on its own disk: that folder is the item itself, tags and dates included, and
-  stays (`RestoreTargetOccupied`).
+  A link that no rename carries home is made there again as itself, then removed here, ❌ never followed: its bytes are
+  those of what it leads to. **A DIRECTORY row crosses volumes only for an empty folder** (`inverse.rs`,
+  `cmdr-operations`' `rollback/empty_folder.rs`; also on one volume where no rename carries it,
+  `RollbackRunner::one_rename_carries`: an object store, or two disks under `root`): made at home, then removed here,
+  each only while it's empty, ❌ never recursively. One with something in it by now stays (`DirNotEmpty`): its files
+  were somebody else's doing. Where a MOVE's folder finds a real folder at home (a file's undo just made it, or the
+  person did) and is empty itself, it goes and counts as done; anything else at home is `RestoreTargetOccupied`. A
+  rename's and a trash's folder never give way like that, nor does one a MOVE renamed on its own disk: that folder is
+  the item itself, tags and dates included, and stays (`RestoreTargetOccupied`).
 - **tag** → `RestoreTags` (write the file's prior Finder-tags value back, only while it still holds the value the write
   left, § "A tag write restores the exact prior value"). Its inverse is a `tag` op too, rows swapped.
 - **attributes** → `RestoreAttributes` (write the item's prior mode, flags, and DOS attributes back, only while it still

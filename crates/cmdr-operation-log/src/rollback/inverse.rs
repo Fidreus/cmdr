@@ -332,8 +332,8 @@ async fn restore_move(
         }
     }
 
-    // A folder where a FILE landed is somebody else's.
-    if !same_volume && from_entry.is_directory && !is_directory {
+    // A folder where a FILE landed is somebody else's. A listing calls a link to a folder one too.
+    if !same_volume && from_entry.is_directory && !from_entry.is_symlink && !is_directory {
         return ItemResult::Skipped(SkipReason::Failed);
     }
     // Only an EMPTY folder is remade on a row of its own; one with files comes home with them,

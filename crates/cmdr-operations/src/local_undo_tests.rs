@@ -182,3 +182,44 @@ async fn undoing_a_rename_of_an_empty_folder_leaves_it_when_its_old_place_is_tak
     assert!(rig.at("to/album").is_dir(), "the person's own folder is gone");
     assert!(rig.at("from/album/new.txt").is_file());
 }
+
+/// To another drive no rename carries a link, so the undo makes it again, ❌ never a copy of what
+/// it leads to: a link to a file, to a folder, and to nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undoing_a_move_to_another_drive_brings_links_home_as_links() {
+    let rig = Rig::over(Journaled::between_disks());
+    for id in ["from", "to"] {
+        let root = crate::host::testing::pane_order_host();
+        let volume = cmdr_local::LocalVolume::local_folder(id, rig.at(id), root);
+        rig.engine.engine.volumes().register(id, Arc::new(volume));
+    }
+    rig.write("from/album/a.txt", "a");
+    let links = [("file", "a.txt"), ("folder", "."), ("nowhere", "gone.txt")];
+    for (name, target) in links {
+        symlink(target, rig.at("from/album").join(name)).unwrap();
+    }
+    let route = Route {
+        is_move: true,
+        from: "from",
+        to: "to",
+    };
+    let (sources, into) = (vec![app_path_of(&rig.at("from/album"))], app_path_of(&rig.at("to")));
+    let events = rig.engine.events.clone();
+    let id = (rig.engine)
+        .transfer(route, sources, &into, ConflictResolution::Skip, events)
+        .await;
+    assert!(is_link(&rig.at("to/album/nowhere")) && !rig.at("from/album").exists());
+
+    let report = rig.engine.undo(&id).await;
+
+    assert_eq!(report.skipped, 0, "{report:?}");
+    for (name, target) in links {
+        let home = rig.at("from/album").join(name);
+        assert_eq!(
+            std::fs::read_link(&home).ok().as_deref(),
+            Some(Path::new(target)),
+            "{name}"
+        );
+    }
+    assert!(!rig.at("to/album").exists(), "nothing stays: {report:?}");
+}

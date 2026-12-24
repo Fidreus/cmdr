@@ -62,6 +62,13 @@ impl Journaled {
         Self::over(engine, log)
     }
 
+    /// One that takes every picked item for another disk's, so a local move stages.
+    pub(crate) fn between_disks() -> Self {
+        let log = TestOperationLog::opened("undo");
+        let engine = TestOperations::with(|b| b.operation_log(log.log().clone()).items_on_another_disk(|_| true));
+        Self::over(engine, log)
+    }
+
     fn over(engine: TestOperations, log: TestOperationLog) -> Self {
         engine.register_local_root();
         Self {
