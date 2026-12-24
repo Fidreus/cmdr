@@ -137,3 +137,5 @@ mod routing_tests;
 mod unlisted_files_tests;
 #[cfg(all(test, target_os = "windows"))] // Only Win32 rewrites the names these cells use.
 mod windows_literal_name_tests;
+#[cfg(test)]
+mod zip_changed_meanwhile_tests;
