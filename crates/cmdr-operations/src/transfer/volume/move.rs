@@ -28,6 +28,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use super::super::super::ending_said::EndingSaid;
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::journal;
 use super::super::super::manager;
@@ -311,7 +312,8 @@ impl crate::Operations {
         let state_for_op = Arc::clone(&state);
         let deferred = move |ops: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> {
             Box::pin(async move {
-                let events = events_for_op;
+                let ending = EndingSaid::over(events_for_op);
+                let events = Arc::clone(&ending) as Arc<dyn OperationEventSink>;
                 let op_id = op_id_outer;
                 let state = state_for_op;
                 let task_guard = manager::ManagedTaskGuard::new(ops.manager(), op_id.clone());
@@ -395,6 +397,7 @@ impl crate::Operations {
                     Ok(()) => {}
                     Err(WriteFailure { ref error, .. }) if matches!(error, WriteOperationError::Cancelled { .. }) => {
                         log::info!("move_between_volumes: operation {} cancelled", op_id);
+                        ending.say_cancelled(op_id.as_str(), WriteOperationType::Move);
                     }
                     Err(failure) => {
                         log::warn!(target: "move", "move operation {} failed: detail={:?}", op_id, failure.error.log_detail());

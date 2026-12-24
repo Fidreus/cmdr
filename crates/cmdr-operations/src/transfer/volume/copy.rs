@@ -27,6 +27,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use super::super::super::conflict::ApplyToAll;
+use super::super::super::ending_said::EndingSaid;
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::host::OperationErrorReport;
 use super::super::super::journal;
@@ -338,7 +339,8 @@ impl crate::Operations {
         let state_for_op = Arc::clone(&state);
         let deferred = move |ops: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> {
             Box::pin(async move {
-                let events = events_for_op;
+                let ending = EndingSaid::over(events_for_op);
+                let events = Arc::clone(&ending) as Arc<dyn OperationEventSink>;
                 let op_id = op_id_outer;
                 let state = state_for_op;
                 let task_guard = manager::ManagedTaskGuard::new(ops.manager(), op_id.clone());
@@ -425,9 +427,9 @@ impl crate::Operations {
                         // write-complete already emitted by copy_volumes_with_progress
                     }
                     Err(WriteFailure { ref error, .. }) if matches!(error, WriteOperationError::Cancelled { .. }) => {
-                        // write-cancelled was already emitted; don't also emit
-                        // write-error (the FE would log a user cancel as an error).
+                        // Only a write-cancelled: the FE would log a write-error as an error.
                         log::info!("copy_between_volumes: operation {} cancelled", op_id);
+                        ending.say_cancelled(op_id.as_str(), WriteOperationType::Copy);
                     }
                     Err(failure) if failure.error.is_expected_recoverable() => {
                         // Expected, recoverable control flow (an encrypted-archive

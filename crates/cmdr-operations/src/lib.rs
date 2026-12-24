@@ -100,6 +100,7 @@ mod delete;
 mod displaced_entry;
 #[cfg(not(target_family = "wasm"))]
 mod durability;
+mod ending_said;
 mod error_classification;
 mod eta;
 mod event_sinks;
@@ -618,6 +619,8 @@ mod scan_watchdog_tests;
 #[cfg(test)]
 mod settle_event_tests;
 // The one cooperative-stop boundary every serial loop here asks at.
+#[cfg(test)]
+mod cancel_while_preparing_tests;
 #[cfg(test)]
 mod copy_cancel_before_first_file_tests;
 #[cfg(test)]

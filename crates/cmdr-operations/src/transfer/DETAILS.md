@@ -887,8 +887,8 @@ space, and settles duplicates before the first file. `copy/before_first_file.rs`
 `write-cancelled` with nothing processed, `Cancelled` to the wrapper, and nothing left at the destination.
 
 - **Every `Cancelled` out of that stretch goes through it** (`carry_on` between steps, `ended` around a step that sees
-  the cancel itself, `stop` once the transaction is open). ❌ Never a bare `?` on one: the wrapper takes a `Cancelled`
-  as already announced, so the dialog would wait for an event nobody sends.
+  the cancel itself, `stop` once the transaction is open). ❌ Never a bare `?` on one: the start's safety net would say
+  the cancel (`../ending_said.rs`), but a claimed folder would stay.
 - **What it takes back**: the folders claimed for duplicates (a Cancel too: nothing was copied into them), and, in
   `local_start.rs`, each level of the destination this start made (`ensure_destination_dir` answers them, so one another
   program made a moment earlier is never among them). Empty ones only, so anything another program put there stays.

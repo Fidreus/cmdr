@@ -575,7 +575,7 @@ Frontend
           → cancel (Stopped): CopyTransaction::commit(), emit write-cancelled (rollback: notRolledBack)
           → cancel (RollingBack): rollback_with_progress() → emit write-progress (phase: rolling_back) → emit write-cancelled (rollback: what the reversal managed)
           → error: reverse_copy_transaction() (rechecks each entry, leaves a drifted one standing), emit write-error
-      → safety net: start_write_operation emits write-error for unhandled handler errors
+      → safety net: start_write_operation emits write-error for unhandled handler errors, and write-cancelled for a cancel nobody said (`ending_said.rs`)
   → state removed from both caches
 ```
 
@@ -1222,17 +1222,23 @@ a source that wears no ACL costs no ACL read: at 200,000 sources that read was ~
   filesystem gives no id falls back to comparing canonical paths.
 
 **`start_write_operation` emits `write-error` for handler errors.** The spawn wrapper matches on the handler's `Result`:
-`Ok(Ok(()))` and `Ok(Err(Cancelled))` are no-ops (handlers already emitted the right events), `Ok(Err(e))` emits
+`Ok(Ok(()))` is a no-op, `Ok(Err(Cancelled))` says `write-cancelled` if nobody did (below), `Ok(Err(e))` emits
 `write-error` as a safety net ONLY when the handler emitted none itself (`CompletionTally` notes one), and
 `Err(join_error)` handles panics. A second emit wasn't harmless: each `write-error` is a WARN line in the app's log, a
 retained failure, and a frontend event, and every refused trash in ERR-J3GAK logged its reason twice. Pinned by
 `a_handler_that_emits_its_own_error_gets_no_second_one`.
 
-**A volume-aware op never turns its own `Cancelled` into a `write-error`.** The inner handler already emitted
-`write-cancelled` on that path, so the outer arm passes `WriteOperationError::Cancelled` through silently
-(`transfer/volume/copy.rs`, `local_start.rs`'s safety net, and the archive-edit driver all order it this way).
-Re-emitting would show the user a failure for something they asked for, and the retained-failure list would have to
-filter it back out (§ "Retained failures" excludes `Cancelled` by typed variant for exactly this reason).
+**Every managed start owns the last word on a cancel** (`ending_said.rs`: `local_start.rs`, the volume copy, both volume
+moves, the volume delete). An engine that landed or removed anything says `write-cancelled` itself, with what stayed; a
+step that only prepares (a scan, an agent's walk, a wait for a share while the destination folder is made) answers
+`Cancelled` bare, and `EndingSaid::say_cancelled` says it, nothing processed. **Why there**: each such `?` is one line
+in an engine, and one that sent nothing left the dialog on "Canceling…" for good. Pinned by
+`cancel_while_preparing_tests.rs`.
+
+**A volume-aware op never turns its own `Cancelled` into a `write-error`**: the outer arm orders
+`WriteOperationError::Cancelled` first (`transfer/volume/copy.rs`, `local_start.rs`'s safety net, the archive-edit
+driver). Re-emitting would show the user a failure for something they asked for, and the retained-failure list would
+have to filter it back out (§ "Retained failures" excludes `Cancelled` by typed variant for exactly this reason).
 
 **`cancel_all_write_operations` is the quit teardown's first move, and its ONLY caller is the quit gate.** ❌ A window
 going away is not a reason to stop work: an operation outlives the view watching it, so nothing in the frontend may

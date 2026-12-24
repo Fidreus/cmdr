@@ -1487,10 +1487,10 @@ already emit `write-cancelled` before returning `Err(Cancelled)`, so the outer `
 `move_between_volumes` wrapper must match on `WriteOperationError::Cancelled { .. }` and NOT also emit `write-error`,
 otherwise the frontend logs a user-initiated cancel as an error. This mirrors `../mod.rs`'s `Ok(Err(Cancelled)) ⇒ no-op`
 branch for the generic `start_write_operation` path; the volume paths don't go through `../mod.rs`, so they carry their
-own version of the check. Related: cancellation must propagate as `VolumeError::Cancelled(msg)`, not
-`VolumeError::IoError { message: "Operation cancelled" }`; the `matches!(WriteOperationError::Cancelled)` check at the
-outer layer relies on the typed variant. `SmbVolume`'s streaming reader and `map_smb_error`'s `ErrorKind::Cancelled` arm
-both return `VolumeError::Cancelled` to stay consistent.
+own version of the check, and of the cancel nobody said (`../../ending_said.rs`). Related: cancellation must propagate
+as `VolumeError::Cancelled(msg)`, not `VolumeError::IoError { message: "Operation cancelled" }`; the
+`matches!(WriteOperationError::Cancelled)` check at the outer layer relies on the typed variant. `SmbVolume`'s streaming
+reader and `map_smb_error`'s `ErrorKind::Cancelled` arm both return `VolumeError::Cancelled` to stay consistent.
 
 ## Processing order
 

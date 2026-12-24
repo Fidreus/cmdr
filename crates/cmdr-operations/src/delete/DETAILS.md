@@ -457,8 +457,9 @@ drives the loop over paths that don't exist so it exercises the boundary without
 
 `scan_volume_recursive` checks cancel at every recursion level, so a helper that emitted the terminal event where it
 bails would fire it once per stacked frame. It returns `Err(Cancelled)` silently instead, and the top-level caller emits
-through `emit_cancelled_if_aborted`. **Any new per-level-cancel scan owes the same split**, whichever operation adds it.
-Pinned by `delete_cancel_during_scan_emits_write_cancelled`.
+through `emit_cancelled_if_aborted`; the local walker's scan leaves it to the start (`../ending_said.rs`). **Any new
+per-level-cancel scan owes the same split**, whichever operation adds it. Pinned by
+`delete_cancel_during_scan_emits_write_cancelled`.
 
 ## A refused delete says what's already gone
 
