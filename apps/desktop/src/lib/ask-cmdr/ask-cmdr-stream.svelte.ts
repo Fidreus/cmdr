@@ -43,10 +43,8 @@ import {
 import { noteProposalDecided } from './ask-cmdr-decisions'
 import {
   askCmdrState,
-  forgetUnstoredCard,
   insertAboveBubble,
   rememberLongChatDismissal,
-  rememberUnstoredCard,
   settleAssistant,
   streamingAssistant,
   unstoredCard,
@@ -147,6 +145,18 @@ let sendsAwaitingId = 0
  */
 let unclaimedEvents: AskCmdrTurn[] = []
 
+/**
+ * Openers stored while a thread load was on its way back. The load may have read the thread before
+ * that row, and the event has no thread on screen to land in, so the question (and the id its card
+ * takes) would be missing until the next load. The load that lands puts them in.
+ */
+let heardOpeners: { conversationId: number; messageId: number; opener: MessageView }[] = []
+
+/** No load is on its way any more. */
+export function forgetHeardOpeners(): void {
+  heardOpeners = []
+}
+
 /** Forget every stopped turn and typed opener. Test isolation only; production clears per
  * thread. */
 export function resetTurnBookkeeping(): void {
@@ -192,6 +202,9 @@ export function resumeThread(
   pendingStops = pendingStops.filter((stop) => stop.conversationId !== conversationId)
   liveRun = runningRun
   askCmdrState.spendQuestion = null
+  for (const heard of heardOpeners) {
+    if (heard.conversationId === conversationId) applyUserPersisted(heard.messageId, heard.opener)
+  }
   if (runningRun === null) return
   adoptLiveTurn()
   // Until the user answers, a turn paused on spend emits at most `costMetered` (its cache refreshes),
@@ -351,7 +364,6 @@ function claimThread(
     rememberLongChatDismissal()
     // Spent: the backend holds the card for the thread from here, and no later send may name it.
     askCmdrState.aboutHandoffId = null
-    rememberUnstoredCard(conversationId)
     if (askCmdrState.streaming) liveRun = run
   }
   for (const pending of pendingStops) if (pending.send === send) pending.run = run
@@ -432,6 +444,9 @@ export function handleTurnEvent(turn: AskCmdrTurn): void {
     // chat's id, and a stopped thread still shows it.
     noteProposalDecided({ conversationId, messageId: event.messageId, decision: event.decision })
     return
+  }
+  if (event.type === 'userPersisted' && askCmdrState.loadingHistory) {
+    heardOpeners.push({ conversationId, messageId: event.messageId, opener: event.opener })
   }
   // Wherever the rail is now: a stop left behind on another thread still needs its terminal.
   if (settlePendingStop(conversationId, run, event)) return
@@ -749,7 +764,7 @@ function applyUserPersisted(messageId: number, opener: MessageView, targets?: Op
   const items = storeCard(messageId, opener)
   if (typed && messages.includes(typed)) {
     typed.id = messageId
-    // A card this rail didn't know the thread had (a reload before its first message was stored).
+    // A card this rail wasn't showing.
     messages.splice(messages.indexOf(typed), 0, ...items.filter((item) => item.kind === 'aboutCard'))
   } else if (!messages.some((item) => openerId(item) === messageId)) {
     const at = bubble ? messages.indexOf(bubble) : -1
@@ -764,7 +779,6 @@ function applyUserPersisted(messageId: number, opener: MessageView, targets?: Op
  * id, since this message is the one that carried it. */
 function storeCard(messageId: number, opener: MessageView): RailMessage[] {
   const items = openerItems(opener)
-  if (askCmdrState.conversationId !== null) forgetUnstoredCard(askCmdrState.conversationId)
   const shown = unstoredCard()
   if (!shown || !items.some((item) => item.kind === 'aboutCard')) return items
   shown.id = messageId

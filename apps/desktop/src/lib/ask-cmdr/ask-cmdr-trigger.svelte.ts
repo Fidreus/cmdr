@@ -32,9 +32,14 @@ import {
   RAIL_MIN_WIDTH,
   restoreLongChatDismissal,
   unstoredCard,
-  unstoredCardOf,
 } from './ask-cmdr-state.svelte'
-import { followJoinedBubble, leaveChat, resumeThread, stopStreaming } from './ask-cmdr-stream.svelte'
+import {
+  forgetHeardOpeners,
+  followJoinedBubble,
+  leaveChat,
+  resumeThread,
+  stopStreaming,
+} from './ask-cmdr-stream.svelte'
 import { settleDecisionsHeardWhileLoading } from './ask-cmdr-decisions'
 import { growMainWindowForRail, shrinkMainWindowForRail } from './rail-window'
 import {
@@ -254,14 +259,16 @@ export function newChat(): void {
   abandonThreadLoad()
 }
 
-/** Switch the rail to an existing thread and load its most recent page. */
+/** Switch the rail to an existing thread and load its most recent page. The chat on screen is left only
+ * once that page is here (`loadConversation`), so a load that fails leaves it whole, a send still
+ * waiting for its thread id included. */
 export async function switchToThread(id: number): Promise<void> {
   if (askCmdrState.streaming) stopStreaming()
-  leaveChat()
-  askCmdrState.attachments = []
   // The old review goes only once the new thread is on screen: a load that fails leaves the old
   // thread showing, and its review is still the user's to answer.
-  if (await loadConversation(id)) discardRenameReview()
+  if (!(await loadConversation(id))) return
+  askCmdrState.attachments = []
+  discardRenameReview()
 }
 
 async function bootstrapActiveThread(): Promise<void> {
@@ -312,6 +319,7 @@ function abandonThreadLoad(): void {
  * rail wasn't on their thread yet) and its read may have been too early to include them. */
 function endThreadLoad(): void {
   askCmdrState.loadingHistory = false
+  forgetHeardOpeners()
   settleDecisionsHeardWhileLoading()
 }
 
@@ -330,6 +338,7 @@ async function loadConversation(id: number): Promise<boolean> {
     }
     if (load !== latestThreadLoad) return false
     if (askCmdrState.conversationId !== id) forgetToolDetails()
+    leaveChat()
     askCmdrState.conversationId = id
     restoreLongChatDismissal(id)
     askCmdrState.freshChat = false
@@ -337,8 +346,6 @@ async function loadConversation(id: number): Promise<boolean> {
     askCmdrState.historyCount = detail.messages.length
     askCmdrState.messages = buildRailMessages(detail)
     askCmdrState.aboutHandoffId = null
-    const card = detail.totalMessages === 0 ? unstoredCardOf(id) : null
-    if (card) askCmdrState.messages = [{ kind: 'aboutCard', id: null, card }]
     resumeThread(id, detail.turnInFlightRun, detail.spendQuestion)
     // The gauge shows the thread's last measured turn, so reopening a chat reports what it
     // really cost instead of an empty bar. `elidedResults` is 0 here on purpose: whether THAT

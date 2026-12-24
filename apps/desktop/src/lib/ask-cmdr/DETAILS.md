@@ -219,9 +219,10 @@ meanwhile was taken over by the old thread.
   but a send with no id would open a second thread for the same chat. `sendMessage` refuses it and Send is disabled,
   text kept, until the answer (accepted, refused, or broken). It's the chat on screen's own wait: leaving the chat
   clears it, so a new chat sends at once.
-- **Leaving the chat** (`leaveChat`, from New chat, a thread switch, and `discarded`) clears `activeSend`: a send still
-  in flight keeps its turn and its Stop, but its answer no longer puts its thread on screen, and its refusal paints into
-  nothing (it used to fail whatever turn the new chat had started).
+- **Leaving the chat** (`leaveChat`, from New chat, a thread load that lands, and `discarded`; ❌ not a switch that's
+  still loading, since one that fails leaves the old chat on screen and its send must still find it) clears
+  `activeSend`: a send still in flight keeps its turn and its Stop, but its answer no longer puts its thread on screen,
+  and its refusal paints into nothing (it used to fail whatever turn the new chat had started).
 
 **Terminal events carry the turn's stats.** `done`, `failed`, and `stopped` carry `turn: TurnStats | null` (tool calls,
 wall time, summed tokens), `null` for a turn that ran no tool or a refusal from outside a turn. Each puts it on the
@@ -354,10 +355,10 @@ on screen.
 answer card: the AI take, then Cmdr's facts behind one line. What the backend keeps, sends, and stores:
 `apps/desktop/src-tauri/src/about/DETAILS.md` § Continue in Ask Cmdr.
 
-- **One item, one view, two sources.** `{ kind: 'aboutCard', id, card }` comes from the handoff's answer
-  (`openNewChatFromCard`, `id: null`) or from the stored row's `aboutCard` block (`openerItems`, which gives that row
-  TWO items: the card, then what the person typed). `userPersisted` stamps the card on screen with the row's id
-  (`storeCard`), so live equals reload.
+- **One item, one view, three sources.** `{ kind: 'aboutCard', id, card }` comes from the handoff's answer
+  (`openNewChatFromCard`, `id: null`), the detail's `unsentCard` (`id: null`), or the stored row's `aboutCard` block
+  (`openerItems`, which gives that row TWO items: the card, then what the person typed). `userPersisted` stamps the card
+  on screen with the row's id (`storeCard`), so live equals reload.
 - **The id travels once.** `askCmdrState.aboutHandoffId` holds it until a send is accepted; from there the backend has
   the card for the thread and the next message carries it without an id. A send the person stopped holds the next one
   until its answer, as in every fresh chat (§ A send waiting for its thread id).
@@ -366,9 +367,11 @@ answer card: the AI take, then Cmdr's facts behind one line. What the backend ke
   text and chips go back to the composer (`returnMessage`, `askCmdrState.returnedText`), where they outlive a fresh
   "Continue in Ask Cmdr". The line under the card says so, with "Continue without the card" (`continueWithoutCard`: the
   item attached instead, nothing sent). ❌ Never a silent send without the card.
-- **A first turn that stored nothing** (the provider refused, or an early Stop) leaves the card on screen with no id. A
-  thread like that loads empty, so its card is remembered per thread (`unstoredCardOf`, eight, as the backend's
-  `unsent_cards.rs`). After a window reload that memory is gone, and the card shows once `userPersisted` names it.
+- **A card no stored message carries yet** (the first turn still runs, the provider refused it, or an early Stop) is
+  `ConversationDetailView::unsentCard`: the backend sends it with the thread's next message, so the rail draws it from
+  there on every load, with no id. Never beside its own stored row: the backend answers one or the other. A
+  `userPersisted` heard while a load is on its way back waits for it (`heardOpeners`), since the load may have read the
+  thread a moment before that row; applying it twice changes nothing.
 - **The rail opens such a chat at the top**: with only a card in it, the auto-scroll would land at the end of its facts.
   The person's own send always scrolls to the bottom, wherever they were reading.
 - **`AskCmdrAboutCard.svelte`** reuses the card's own parts from `../about-this/` (`AboutSections`, `AboutRemoval`,

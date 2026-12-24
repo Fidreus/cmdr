@@ -289,6 +289,21 @@ test.describe('Tell me about this: Continue in Ask Cmdr', () => {
     })()`)
   }
 
+  /**
+   * Reloads the window and opens the rail in the NEW page. The old page answers for a moment after `reload()`, rail and
+   * all, so a mark on its `window` has to be gone first, or every assertion after would read the live thread.
+   */
+  async function reloadAndOpenRail(page: TauriPage): Promise<void> {
+    await page.evaluate(`(() => { window.__beforeReload = true; location.reload() })()`)
+    await expect
+      .poll(() => page.evaluate<boolean>(`window.__beforeReload === undefined`).catch(() => false), {
+        timeout: waitBudget(10000),
+      })
+      .toBe(true)
+    await ensureAppReady(page)
+    await openRailViaMenu(page)
+  }
+
   /** Everything the thread shows, bar what a reload may word differently (the turn's stats and its copy buttons). */
   function cardText(page: TauriPage): Promise<string> {
     return page.evaluate<string>(`(document.querySelector('${RAIL_CARD}')?.textContent ?? '').replace(/\\s+/g, ' ')`)
@@ -340,12 +355,53 @@ test.describe('Tell me about this: Continue in Ask Cmdr', () => {
     expect(await page.count('.ask-cmdr-rail .msg.error')).toBe(0)
 
     // The stored thread reads the same.
-    await page.evaluate(`location.reload()`)
-    await ensureAppReady(page)
-    await openRailViaMenu(page)
+    await reloadAndOpenRail(page)
     await expect.poll(() => page.count(RAIL_CARD), { timeout: waitBudget(8000) }).toBe(1)
     expect(await bubbles(page)).toEqual([`What is ${FILE}?`, 'Can I delete it?'])
     expect(await cardText(page)).toBe(text)
+
+    // And so it does after leaving it for a new chat and opening it from the threads panel.
+    await page.evaluate(`document.querySelector('.ask-cmdr-rail [data-rail-action="new-chat"]').click()`)
+    await expect.poll(() => page.count(RAIL_CARD), { timeout: waitBudget(2000) }).toBe(0)
+    await page.evaluate(`document.querySelector('.ask-cmdr-rail [data-rail-action="threads"]').click()`)
+    await expect
+      .poll(
+        () =>
+          page.evaluate<boolean>(`(() => {
+            const row = [...document.querySelectorAll('.ask-cmdr-rail .sessions .row')]
+              .find((r) => r.textContent.includes(${JSON.stringify(FILE)}))
+            row?.click()
+            return !!row
+          })()`),
+        { timeout: waitBudget(5000) },
+      )
+      .toBe(true)
+    await expect.poll(() => page.count(RAIL_CARD), { timeout: waitBudget(5000) }).toBe(1)
+    expect(await bubbles(page)).toEqual([`What is ${FILE}?`, 'Can I delete it?'])
+    expect(await cardText(page)).toBe(text)
+  })
+
+  test('a first question the provider refuses keeps the card through a reload, and the next one stores it once', async ({
+    tauriPage,
+  }) => {
+    const page = tauriPage as TauriPage
+    await turnAskCmdrOn(page)
+    await openCardOnFixture(page)
+    await continueFromCard(page)
+    const text = await cardText(page)
+    // The fake's scripted refusal: nothing of the turn is stored.
+    await typeAndSend(page, '[fail:rateLimited] Can I delete it?')
+    await expect.poll(() => page.count('.ask-cmdr-rail .msg.error'), { timeout: waitBudget(10000) }).toBe(1)
+
+    await reloadAndOpenRail(page)
+    await expect.poll(() => page.count(RAIL_CARD), { timeout: waitBudget(8000) }).toBe(1)
+    expect(await bubbles(page)).toEqual([`What is ${FILE}?`])
+    expect(await cardText(page)).toBe(text)
+
+    await typeAndSend(page, 'And now?')
+    await expect.poll(() => page.count('.ask-cmdr-rail .prose'), { timeout: waitBudget(10000) }).toBe(1)
+    expect(await bubbles(page)).toEqual([`What is ${FILE}?`, 'And now?'])
+    expect(await page.count(RAIL_CARD)).toBe(1)
   })
 
   test('opens on the facts when there is no take, and New chat drops the unsent card', async ({ tauriPage }) => {

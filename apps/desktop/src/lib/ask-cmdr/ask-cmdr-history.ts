@@ -43,6 +43,8 @@ export function buildRailMessages(detail: ConversationDetailView): RailMessage[]
   for (const bubble of out) {
     if (bubble.kind === 'assistant' && !bubble.streaming) bubble.rounds = settleRounds(bubble.rounds)
   }
+  // The card the thread's next message carries: nothing stored holds it yet, so it has no row's id.
+  if (detail.unsentCard) out.push({ kind: 'aboutCard', id: null, card: detail.unsentCard })
   return out.filter((item) => item.kind !== 'assistant' || item.rounds.length > 0)
 }
 

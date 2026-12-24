@@ -24,7 +24,7 @@ import type {
   RenameEvidenceCoverage,
   RenameStartError,
 } from '#lib/tauri-commands/index.js'
-import type { AboutCardView, BulkRenameWarning, SpendQuestion } from '#lib/ipc/bindings.js'
+import type { BulkRenameWarning, SpendQuestion } from '#lib/ipc/bindings.js'
 
 /** How many messages a thread page holds. Most threads are small, so the first page is
  * usually the whole thread; paging is the insurance for a long one. Loading is
@@ -222,39 +222,10 @@ export function restoreLongChatDismissal(conversationId: number | null): void {
     conversationId === null ? null : (dismissedLongChatByThread.get(conversationId) ?? null)
 }
 
-/**
- * Cards whose thread exists but stored nothing yet (its first turn was refused by the provider, or
- * stopped early), by thread. The backend holds those cards too and sends each with its thread's next
- * message, so leaving the thread and coming back must still show it. Bounded as the backend's
- * (`unsent_cards.rs`, `MAX_WAITING`), oldest out.
- */
-const unstoredCards = new Map<number, AboutCardView>()
-const UNSTORED_CARDS_KEPT = 8
-
 /** The card on screen that no stored message carries yet, or `null`. */
 export function unstoredCard(): Extract<RailMessage, { kind: 'aboutCard' }> | null {
   const first = askCmdrState.messages.find((item) => item.kind === 'aboutCard')
   return first?.kind === 'aboutCard' && first.id === null ? first : null
-}
-
-/** Thread `conversationId` exists now and its first message carries the card on screen, if any. */
-export function rememberUnstoredCard(conversationId: number): void {
-  const item = unstoredCard()
-  if (!item) return
-  unstoredCards.delete(conversationId)
-  const oldest = unstoredCards.keys().next()
-  if (unstoredCards.size >= UNSTORED_CARDS_KEPT && !oldest.done) unstoredCards.delete(oldest.value)
-  unstoredCards.set(conversationId, item.card)
-}
-
-/** A message of the thread is stored, and the first one carried its card. */
-export function forgetUnstoredCard(conversationId: number): void {
-  unstoredCards.delete(conversationId)
-}
-
-/** The card a thread with no stored message still opens with, or `null`. */
-export function unstoredCardOf(conversationId: number): AboutCardView | null {
-  return unstoredCards.get(conversationId) ?? null
 }
 
 /** True when older history pages exist beyond what's loaded (drives "load earlier"). */

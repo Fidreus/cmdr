@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { AskCmdrSendOutcome, AskCmdrStreamEvent } from '#lib/tauri-commands/index.js'
+import type { AskCmdrSendOutcome, AskCmdrStreamEvent, ConversationDetailView } from '#lib/tauri-commands/index.js'
 import type { CancelOutcomeView } from '#lib/ipc/bindings.js'
 
 const sendMock = vi.fn<(c: number | null, t: string, a: unknown[], d: string[]) => Promise<AskCmdrSendOutcome>>()
@@ -36,6 +36,7 @@ vi.mock('./ask-cmdr-gate.svelte', () => ({
 
 import { askCmdrState, newChat, sendMessage, stopStreaming, switchToThread } from './ask-cmdr-trigger.svelte'
 import { handleTurnEvent, resetTurnBookkeeping } from './ask-cmdr-stream.svelte'
+import { getAskCmdrConversation } from '#lib/tauri-commands/index.js'
 
 /** The thread the backend creates for the brand-new chat. */
 const NEW_THREAD = 4
@@ -53,6 +54,19 @@ function holdNextSend(): (outcome: AskCmdrSendOutcome) => Promise<void> {
 }
 
 const accepted = (conversationId: number): AskCmdrSendOutcome => ({ accepted: true, conversationId, run: 1 })
+
+function emptyThread(id: number): ConversationDetailView {
+  return {
+    conversation: { id, title: 't', createdAt: 0, updatedAt: 0, archived: false, origin: null },
+    totalMessages: 0,
+    messages: [],
+    turnInFlightSinceSeq: null,
+    turnInFlightRun: null,
+    spendQuestion: null,
+    lastContextUsage: null,
+    unsentCard: null,
+  } as unknown as ConversationDetailView
+}
 
 async function flushMicrotasks(): Promise<void> {
   for (let i = 0; i < 5; i++) await Promise.resolve()
@@ -221,15 +235,20 @@ describe('leaving the chat while its send is in flight', () => {
     expect(askCmdrState.conversationId).toBeNull()
   })
 
-  it('keeps a thread switched to meanwhile', async () => {
+  it.each(['before', 'after'] as const)('keeps a thread switched to, answered %s its load lands', async (when) => {
+    let land: (detail: ConversationDetailView) => void = () => {}
+    vi.mocked(getAskCmdrConversation).mockReturnValueOnce(new Promise((resolve) => (land = resolve)))
     const answer = holdNextSend()
     sendMessage('first message')
-    void switchToThread(8)
-    askCmdrState.conversationId = 8
-
-    await answer(accepted(NEW_THREAD))
+    const switched = switchToThread(8)
+    if (when === 'before') await answer(accepted(NEW_THREAD))
+    land(emptyThread(8))
+    await switched
+    if (when === 'after') await answer(accepted(NEW_THREAD))
 
     expect(askCmdrState.conversationId).toBe(8)
+    expect(askCmdrState.messages).toEqual([])
+    expect(cancelMock).toHaveBeenCalledWith(NEW_THREAD)
   })
 
   /** A refusal belongs to the chat that sent it. Painting it into the new chat would also end

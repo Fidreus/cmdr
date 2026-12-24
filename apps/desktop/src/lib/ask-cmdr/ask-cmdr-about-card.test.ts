@@ -11,7 +11,7 @@ import type {
   ConversationDetailView,
   MessageView,
 } from '#lib/tauri-commands/index.js'
-import type { CancelOutcomeView } from '#lib/ipc/bindings.js'
+import type { AboutCardView, CancelOutcomeView } from '#lib/ipc/bindings.js'
 
 type Send = (c: number | null, t: string, a: unknown[], d: string[], h: string | null) => Promise<AskCmdrSendOutcome>
 const sendMock = vi.fn<Send>()
@@ -84,7 +84,7 @@ function openerRow(id: number, text: string): MessageView {
   } as MessageView
 }
 
-function detail(messages: MessageView[]): ConversationDetailView {
+function detail(messages: MessageView[], unsentCard: AboutCardView | null = null): ConversationDetailView {
   return {
     conversation: { id: THREAD, title: 't', createdAt: 0, updatedAt: 0, archived: false, origin: null },
     totalMessages: messages.length,
@@ -93,6 +93,7 @@ function detail(messages: MessageView[]): ConversationDetailView {
     turnInFlightRun: null,
     spendQuestion: null,
     lastContextUsage: null,
+    unsentCard,
   } as unknown as ConversationDetailView
 }
 
@@ -226,28 +227,99 @@ describe('a first turn that stored nothing', () => {
     ])
   })
 
-  it('shows the card again when the person comes back to the thread', async () => {
-    await failedFirstTurn()
-    openNewChat()
-    getMock.mockResolvedValue(detail([]))
+  it('shows the card the backend still holds when the thread is opened again, as after a reload', async () => {
+    // Nothing in this window ever saw the card: the thread's detail is the only source.
+    getMock.mockResolvedValue(detail([], card))
     await switchToThread(THREAD)
+    expect(askCmdrState.messages).toEqual([{ kind: 'aboutCard', id: null, card }])
+    sendMessage('second')
+    fire({ type: 'userPersisted', messageId: 12, seq: 1, opener: openerRow(12, 'second') })
+    expect(askCmdrState.messages.map((item) => [item.kind, 'id' in item ? item.id : null])).toEqual([
+      ['aboutCard', 12],
+      ['user', 12],
+    ])
+    expect(handoffsSent()).toEqual([null])
+  })
+})
+
+describe('coming back to a thread around the moment its card is stored', () => {
+  const opener = openerRow(10, 'first')
+  const persisted: AskCmdrStreamEvent = { type: 'userPersisted', messageId: 10, seq: 1, opener }
+  const both = [
+    { kind: 'aboutCard', id: 10, card },
+    { kind: 'user', id: 10, text: 'first', attachments: [] },
+  ]
+
+  /** Reopens the thread, its detail answered by the returned function. */
+  function reopen(): (answer: ConversationDetailView) => Promise<void> {
+    let answer: (value: ConversationDetailView) => void = () => {}
+    getMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const switched = switchToThread(THREAD)
+    return async (value) => {
+      answer(value)
+      await switched
+    }
+  }
+
+  const running = (value: ConversationDetailView): ConversationDetailView => ({ ...value, turnInFlightRun: 1 })
+
+  it('left before the send was answered, it still opens on the card', async () => {
+    let accept: (outcome: AskCmdrSendOutcome) => void = () => {}
+    sendMock.mockReturnValueOnce(new Promise((resolve) => (accept = resolve)))
+    openNewChatFromCard(handOff)
+    sendMessage('first')
+    openNewChat()
+    accept(accepted)
+    await flush()
+    expect(kinds()).toEqual([])
+    await reopen()(detail([], card))
     expect(askCmdrState.messages).toEqual([{ kind: 'aboutCard', id: null, card }])
   })
 
-  it('a stored card the rail no longer knew about shows above the message that carried it', async () => {
-    getMock.mockResolvedValue(detail([]))
-    // A thread this window never saw the card of, as after a reload.
-    getMock.mockResolvedValueOnce({ ...detail([]) })
-    await switchToThread(500)
-    sendMock.mockResolvedValueOnce({ accepted: true, conversationId: 500, run: 2 })
-    sendMessage('second')
+  it('stored just before the load: the row draws it, once, whatever is heard after', async () => {
+    await reopen()(running(detail([opener])))
+    expect(askCmdrState.messages).toEqual(both)
+    fire(persisted)
+    expect(askCmdrState.messages).toEqual(both)
+  })
+
+  it('stored just after the load: the held card becomes the row’s', async () => {
+    await reopen()(running(detail([], card)))
+    fire(persisted)
+    expect(askCmdrState.messages).toEqual(both)
+  })
+
+  it('stored while the load is on its way back, and read before it: neither the card nor the question is lost', async () => {
+    const land = reopen()
+    fire(persisted)
+    await land(running(detail([], card)))
+    expect(askCmdrState.messages).toEqual(both)
+  })
+
+  it('stored while the load is on its way back, and read after it: nothing doubles', async () => {
+    const land = reopen()
+    fire(persisted)
+    await land(running(detail([opener])))
+    expect(askCmdrState.messages).toEqual(both)
+  })
+})
+
+describe('a thread switch that fails to load while the first send is out', () => {
+  it('leaves the chat, its card, and its send together: the next message goes into the thread that holds the card', async () => {
+    let accept: (outcome: AskCmdrSendOutcome) => void = () => {}
+    sendMock.mockReturnValueOnce(new Promise((resolve) => (accept = resolve)))
+    openNewChatFromCard(handOff)
+    sendMessage('first')
+    getMock.mockResolvedValueOnce(null)
+    await switchToThread(8)
+    sendMessage('too early')
+    expect(sendMock).toHaveBeenCalledTimes(1)
+    accept(accepted)
     await flush()
-    handleTurnEvent({
-      conversationId: 500,
-      run: 2,
-      event: { type: 'userPersisted', messageId: 12, seq: 1, opener: openerRow(12, 'second') },
-    })
     expect(kinds()).toEqual(['aboutCard', 'user'])
+    expect(askCmdrState.aboutHandoffId).toBeNull()
+    sendMessage('second')
+    expect(sendMock).toHaveBeenLastCalledWith(THREAD, 'second', [], [], null)
   })
 })
 
