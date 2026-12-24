@@ -206,6 +206,10 @@ seeds! {
         led_nowhere(vec![cancelled(transfer(Move, (B, 11, 0b11), (A, 1), Skip), Cancel::Keep(24))]) => ["cancelled"];
     a_staged_move_stopped_while_it_removes_its_originals_keeps_the_rest:
         led_nowhere(vec![cancelled(transfer(Move, (B, 11, 0b11), (A, 1), Skip), Cancel::Keep(29))]) => ["cancelled"];
+    // #2453: the count ends it, before the engine has anything of its own to say.
+    a_staged_move_cancelled_while_it_counts_says_so:
+        on(Layout::Nested, 48454, true, vec![cancelled(transfer(Move, (A, 9, 0), (B, ROOT), Skip), Cancel::RollBack(0))])
+            => ["cancelled"];
     a_staged_move_rolled_back_midway_leaves_nothing:
         led_nowhere(vec![cancelled(transfer(Move, (B, 11, 0b11), (A, 1), Skip), Cancel::RollBack(14))]) => ["cancelled"];
     a_copy_that_overwrote_rolls_the_new_file_back:
