@@ -147,51 +147,51 @@
   "@stateRecovery.smbLinkConsents.title": {
     "sourceHash": "2e0f9fd"
   },
-  "stateRecovery.unsaved.favorites.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your favorites} removed {Cmdr couldn’t remove “{name}” from your favorites} changed {Cmdr couldn’t save your change to “{name}” in your favorites} other {Cmdr couldn’t save your changes to your favorites}}",
+  "stateRecovery.unsaved.favorites.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” i dina favoriter} removed {Cmdr kunde inte ta bort ”{name}” från dina favoriter} changed {Cmdr kunde inte spara din ändring av ”{name}” i dina favoriter} other {Cmdr kunde inte spara dina ändringar i dina favoriter}}",
   "@stateRecovery.unsaved.favorites.headline": {
     "sourceHash": "dcab5af"
   },
-  "stateRecovery.unsaved.multiRenamePresets.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your multi-rename presets} removed {Cmdr couldn’t remove “{name}” from your multi-rename presets} changed {Cmdr couldn’t save your change to “{name}” in your multi-rename presets} other {Cmdr couldn’t save your changes to your multi-rename presets}}",
+  "stateRecovery.unsaved.multiRenamePresets.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” i dina förinställningar för Massbyt namn} removed {Cmdr kunde inte ta bort ”{name}” från dina förinställningar för Massbyt namn} changed {Cmdr kunde inte spara din ändring av ”{name}” i dina förinställningar för Massbyt namn} other {Cmdr kunde inte spara dina ändringar i dina förinställningar för Massbyt namn}}",
   "@stateRecovery.unsaved.multiRenamePresets.headline": {
     "sourceHash": "0ebd8b9"
   },
-  "stateRecovery.unsaved.syncPresets.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your sync presets} removed {Cmdr couldn’t remove “{name}” from your sync presets} changed {Cmdr couldn’t save your change to “{name}” in your sync presets} other {Cmdr couldn’t save your changes to your sync presets}}",
+  "stateRecovery.unsaved.syncPresets.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” i dina förinställningar för Synkronisera mappar} removed {Cmdr kunde inte ta bort ”{name}” från dina förinställningar för Synkronisera mappar} changed {Cmdr kunde inte spara din ändring av ”{name}” i dina förinställningar för Synkronisera mappar} other {Cmdr kunde inte spara dina ändringar i dina förinställningar för Synkronisera mappar}}",
   "@stateRecovery.unsaved.syncPresets.headline": {
     "sourceHash": "d5300ae"
   },
-  "stateRecovery.unsaved.s3Places.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your S3 places} removed {Cmdr couldn’t remove “{name}” from your S3 places} changed {Cmdr couldn’t save your change to “{name}” in your S3 places} other {Cmdr couldn’t save your changes to your S3 places}}",
+  "stateRecovery.unsaved.s3Places.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland dina S3-platser} removed {Cmdr kunde inte ta bort ”{name}” från dina S3-platser} changed {Cmdr kunde inte spara din ändring av ”{name}” bland dina S3-platser} other {Cmdr kunde inte spara dina ändringar i dina S3-platser}}",
   "@stateRecovery.unsaved.s3Places.headline": {
     "sourceHash": "77a88f4"
   },
-  "stateRecovery.unsaved.nfsPlaces.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your NFS servers} removed {Cmdr couldn’t remove “{name}” from your NFS servers} changed {Cmdr couldn’t save your change to “{name}” in your NFS servers} other {Cmdr couldn’t save your changes to your NFS servers}}",
+  "stateRecovery.unsaved.nfsPlaces.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland dina NFS-servrar} removed {Cmdr kunde inte ta bort ”{name}” från dina NFS-servrar} changed {Cmdr kunde inte spara din ändring av ”{name}” bland dina NFS-servrar} other {Cmdr kunde inte spara dina ändringar i dina NFS-servrar}}",
   "@stateRecovery.unsaved.nfsPlaces.headline": {
     "sourceHash": "5ba15ce"
   },
-  "stateRecovery.unsaved.sftpServers.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your SFTP servers} removed {Cmdr couldn’t remove “{name}” from your SFTP servers} changed {Cmdr couldn’t save your change to “{name}” in your SFTP servers} other {Cmdr couldn’t save your changes to your SFTP servers}}",
+  "stateRecovery.unsaved.sftpServers.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland dina SFTP-servrar} removed {Cmdr kunde inte ta bort ”{name}” från dina SFTP-servrar} changed {Cmdr kunde inte spara din ändring av ”{name}” bland dina SFTP-servrar} other {Cmdr kunde inte spara dina ändringar i dina SFTP-servrar}}",
   "@stateRecovery.unsaved.sftpServers.headline": {
     "sourceHash": "2014d01"
   },
-  "stateRecovery.unsaved.webdavServers.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your WebDAV servers} removed {Cmdr couldn’t remove “{name}” from your WebDAV servers} changed {Cmdr couldn’t save your change to “{name}” in your WebDAV servers} other {Cmdr couldn’t save your changes to your WebDAV servers}}",
+  "stateRecovery.unsaved.webdavServers.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland dina WebDAV-servrar} removed {Cmdr kunde inte ta bort ”{name}” från dina WebDAV-servrar} changed {Cmdr kunde inte spara din ändring av ”{name}” bland dina WebDAV-servrar} other {Cmdr kunde inte spara dina ändringar i dina WebDAV-servrar}}",
   "@stateRecovery.unsaved.webdavServers.headline": {
     "sourceHash": "2f9c05e"
   },
-  "stateRecovery.unsaved.smbShares.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your SMB shares} removed {Cmdr couldn’t remove “{name}” from your SMB shares} changed {Cmdr couldn’t save your change to “{name}” in your SMB shares} other {Cmdr couldn’t save your changes to your SMB shares}}",
+  "stateRecovery.unsaved.smbShares.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland dina delade SMB-mappar} removed {Cmdr kunde inte ta bort ”{name}” från dina delade SMB-mappar} changed {Cmdr kunde inte spara din ändring av ”{name}” bland dina delade SMB-mappar} other {Cmdr kunde inte spara dina ändringar i dina delade SMB-mappar}}",
   "@stateRecovery.unsaved.smbShares.headline": {
     "sourceHash": "044c32a"
   },
-  "stateRecovery.unsaved.smbServers.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your Servers list} removed {Cmdr couldn’t remove “{name}” from your Servers list} changed {Cmdr couldn’t save your change to “{name}” in your Servers list} other {Cmdr couldn’t save your changes to your Servers list}}",
+  "stateRecovery.unsaved.smbServers.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” i listan Servrar} removed {Cmdr kunde inte ta bort ”{name}” från listan Servrar} changed {Cmdr kunde inte spara din ändring av ”{name}” i listan Servrar} other {Cmdr kunde inte spara dina ändringar i listan Servrar}}",
   "@stateRecovery.unsaved.smbServers.headline": {
     "sourceHash": "e706e45"
   },
-  "stateRecovery.unsaved.sftpHostKeys.headline": "{change, select, added {Cmdr couldn’t add “{name}” to the SFTP servers you trust} removed {Cmdr couldn’t remove “{name}” from the SFTP servers you trust} changed {Cmdr couldn’t save your change to “{name}” in the SFTP servers you trust} other {Cmdr couldn’t save your changes to the SFTP servers you trust}}",
+  "stateRecovery.unsaved.sftpHostKeys.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland SFTP-servrarna som du litar på} removed {Cmdr kunde inte ta bort ”{name}” från SFTP-servrarna som du litar på} changed {Cmdr kunde inte spara din ändring av ”{name}” bland SFTP-servrarna som du litar på} other {Cmdr kunde inte spara dina ändringar i SFTP-servrarna som du litar på}}",
   "@stateRecovery.unsaved.sftpHostKeys.headline": {
     "sourceHash": "4ad9845"
   },
-  "stateRecovery.unsaved.smbLinkConsents.headline": "{change, select, added {Cmdr couldn’t add “{name}” to the servers SMB links can sign in to} removed {Cmdr couldn’t remove “{name}” from the servers SMB links can sign in to} changed {Cmdr couldn’t save your change to “{name}” in the servers SMB links can sign in to} other {Cmdr couldn’t save your changes to the servers SMB links can sign in to}}",
+  "stateRecovery.unsaved.smbLinkConsents.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland servrarna som SMB-länkar får logga in på} removed {Cmdr kunde inte ta bort ”{name}” från servrarna som SMB-länkar får logga in på} changed {Cmdr kunde inte spara din ändring av ”{name}” bland servrarna som SMB-länkar får logga in på} other {Cmdr kunde inte spara dina ändringar i servrarna som SMB-länkar får logga in på}}",
   "@stateRecovery.unsaved.smbLinkConsents.headline": {
     "sourceHash": "63f4dfb"
   },
-  "stateRecovery.unsaved.webdavCertificates.headline": "{change, select, added {Cmdr couldn’t add “{name}” to the servers whose certificates you trust} removed {Cmdr couldn’t remove “{name}” from the servers whose certificates you trust} changed {Cmdr couldn’t save your change to “{name}” in the servers whose certificates you trust} other {Cmdr couldn’t save your changes to the server certificates you trust}}",
+  "stateRecovery.unsaved.webdavCertificates.headline": "{change, select, added {Cmdr kunde inte lägga till ”{name}” bland servrarna vars certifikat du litar på} removed {Cmdr kunde inte ta bort ”{name}” från servrarna vars certifikat du litar på} changed {Cmdr kunde inte spara din ändring av ”{name}” bland servrarna vars certifikat du litar på} other {Cmdr kunde inte spara dina ändringar i servercertifikaten som du litar på}}",
   "@stateRecovery.unsaved.webdavCertificates.headline": {
     "sourceHash": "61c0141"
   },
