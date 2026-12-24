@@ -261,7 +261,8 @@ The folder-importance subsystem records a lightweight navigation-visit signal to
 - **One feature sends a visit count, and says so.** The AI take on a folder's "Tell me about this" card sends how often
   the user opened that folder in Cmdr to the AI service they picked. Its line in the "Allow cloud AI" disclosure names
   it. The one way that count can go further: when the user continues from the card in Ask Cmdr and sends a message, the
-  take's own words ride along and stay in the chat, and they may mention it. The facts that ride with them don't.
+  take's own words ride along and stay in the chat, and they may mention it. Ask Cmdr's line in the disclosure says so.
+  The facts that ride with them don't.
 - **Counts and timestamps only, no content.** Each row is `(folder path, visit count, last-visit seconds)`. No file
   contents, no filenames beyond the folder path itself, no per-file data.
 - **Background-scored volumes only.** The local disk and SMB shares record visits (the volumes importance scores);
