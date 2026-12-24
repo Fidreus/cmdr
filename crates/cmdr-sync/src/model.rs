@@ -144,8 +144,8 @@ impl ExactSizeIterator for NodeRange {}
 pub struct SyncTree {
     nodes: Vec<SyncNode>,
     links: Vec<Links>,
-    /// The side may hold more than its listings say ([`SyncTree::ends_early`]).
-    ends_early: bool,
+    /// The side may hold more than its listings say ([`SyncTree::may_hold_more`]).
+    may_hold_more: bool,
 }
 
 impl SyncTree {
@@ -194,9 +194,10 @@ impl SyncTree {
     }
 
     /// Whether the side lists what it can and may hold more: an archive that was cut off
-    /// (`Volume::listings_end_early`). What it doesn't list isn't known to be missing.
-    pub(crate) fn ends_early(&self) -> bool {
-        self.ends_early
+    /// (`Volume::listings_end_early`), or that holds files no listing shows
+    /// (`Volume::unlisted_files`). What it doesn't list isn't known to be missing.
+    pub(crate) fn may_hold_more(&self) -> bool {
+        self.may_hold_more
     }
 
     /// How many entries the tree holds, the root included.
@@ -253,7 +254,7 @@ impl SyncTreeBuilder {
             tree: SyncTree {
                 nodes: vec![root],
                 links: vec![links],
-                ends_early: false,
+                may_hold_more: false,
             },
         }
     }
@@ -311,11 +312,11 @@ impl SyncTreeBuilder {
         self.tree.links[dir.index()].left_out = true;
     }
 
-    /// Notes that the side may hold more than it lists ([`SyncTree::ends_early`]). Only the host's
+    /// Notes that the side may hold more than it lists ([`SyncTree::may_hold_more`]). Only the host's
     /// walk (and the tests' trees) mark one.
     #[cfg(any(cmdr_host, test))]
-    pub(crate) fn mark_ends_early(&mut self) {
-        self.tree.ends_early = true;
+    pub(crate) fn mark_may_hold_more(&mut self) {
+        self.tree.may_hold_more = true;
     }
 
     /// Notes that no path reaches `id` ([`SyncTree::unreached`]). Only the host's walk (and the

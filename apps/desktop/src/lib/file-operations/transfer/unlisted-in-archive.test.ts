@@ -27,6 +27,13 @@ describe('items out of an archive that holds files nobody could see', () => {
     )
   })
 
+  it('says it after a synchronize run too', () => {
+    expect(planCompletionToasts(out(1, { operationType: 'sync' }), plain)).toMatchObject({
+      message: expect.stringContaining('1 file is still in the archive') as string,
+      level: 'warn',
+    })
+  })
+
   it('says nothing about an archive that showed everything', () => {
     expect(planCompletionToasts(out(0), plain)).toMatchObject({
       message: 'Copied 1 file and 1 folder.',

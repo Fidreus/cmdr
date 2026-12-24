@@ -17,7 +17,7 @@
 //! - **A folder one side couldn't read ([`ChildState`] other than `Read`) is
 //!   `Unknown`, and so is every pair under it**, ❌ never `LeftOnly` / `RightOnly`:
 //!   that would plan a mirror's deletes against files nobody saw.
-//! - **What a cut-off side doesn't list (`SyncTree::ends_early`) is `Unknown` on the other**: it may
+//! - **What a cut-off side doesn't list (`SyncTree::may_hold_more`) is `Unknown` on the other**: it may
 //!   have come after the cut, and a mirror would delete the one copy left.
 //! - **An item no path reaches (`SyncTree::unreached`) is `Unknown` and pairs with nothing**: any
 //!   act on its row would meet the other file of its name.
@@ -419,7 +419,7 @@ impl Classifier<'_> {
         );
         // Asked of a folder the side does list: below one it doesn't, everything is unknown already.
         let cut_off = |tree: &SyncTree, node: Option<NodeId>| {
-            tree.ends_early() && node.is_some_and(|id| tree.node(id).kind == NodeKind::Dir)
+            tree.may_hold_more() && node.is_some_and(|id| tree.node(id).kind == NodeKind::Dir)
         };
         let (left_cut, right_cut) = (cut_off(self.left, l), cut_off(self.right, r));
         let pairs = pair_names(&left_names, &right_names)

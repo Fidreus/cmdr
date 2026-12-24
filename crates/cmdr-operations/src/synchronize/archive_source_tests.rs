@@ -5,9 +5,10 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use cmdr_archive::test_fixtures::{LinkItem, LinksFormat, links_archive};
+use cmdr_archive::test_fixtures::{LinkItem, LinksFormat, build_zip, links_archive, stored};
 use cmdr_archive::{ArchiveVolume, format_for_name};
 use cmdr_fs::app_path::{AppPathBuf, RelativeAppPath};
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{RoutedKind, Volume};
@@ -148,6 +149,25 @@ async fn a_folder_inside_an_archive_synchronizes_too() {
     scene.settle(scene.run("sub", &["two.txt"]).await).await;
 
     assert_eq!(scene.read("two.txt"), "two");
+}
+
+/// The end of a run says how many files stayed in the archive because no listing shows them, as a
+/// copy's does (#2240): the person may be about to delete it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_counts_what_the_archive_couldnt_show() {
+    let scene = Scene::holding("some.zip", |_| {
+        build_zip(&[
+            stored("a.txt", "a"),
+            stored("../b.txt", "b"),
+            stored("a.txt/c.txt", "c"),
+        ])
+    });
+
+    let events = scene.settle(scene.run("", &["a.txt"]).await).await;
+
+    assert_eq!(scene.read("a.txt"), "a");
+    let complete = events.complete.lock_ignore_poison();
+    assert_eq!(complete.first().map(|done| done.unlisted_in_archive), Some(2));
 }
 
 /// The other way around, the drive underneath would take the writes.

@@ -495,7 +495,7 @@ fn unknown_reason(row: &SyncItem, left: &SyncTree, right: &SyncTree) -> Undecide
         return UndecidedReason::FolderNotRead;
     }
     // What a cut-off side doesn't list may have come after the cut.
-    if (row.left.is_none() && left.ends_early()) || (row.right.is_none() && right.ends_early()) {
+    if (row.left.is_none() && left.may_hold_more()) || (row.right.is_none() && right.may_hold_more()) {
         return UndecidedReason::FolderNotRead;
     }
     // On one side alone, with every folder around it read: it's an item no path reaches, or the
@@ -507,7 +507,7 @@ fn unknown_reason(row: &SyncItem, left: &SyncTree, right: &SyncTree) -> Undecide
         // A conflict is only unknown for what its folder holds: one nobody could read (or not to
         // the end), or items the list leaves out.
         let shut = |tree: &SyncTree, node: Option<NodeId>| {
-            node.is_some_and(|n| (tree.ends_early() && tree.node(n).kind == NodeKind::Dir) || holds_unread(tree, n))
+            node.is_some_and(|n| (tree.may_hold_more() && tree.node(n).kind == NodeKind::Dir) || holds_unread(tree, n))
         };
         match shut(left, row.left) || shut(right, row.right) {
             true => UndecidedReason::FolderNotRead,

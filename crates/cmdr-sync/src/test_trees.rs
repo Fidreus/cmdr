@@ -76,7 +76,7 @@ pub(crate) fn cut_off(children: Vec<Spec>) -> SyncTree {
     let mut builder = SyncTreeBuilder::new();
     let root = builder.tree().root();
     add(&mut builder, root, children);
-    builder.mark_ends_early();
+    builder.mark_may_hold_more();
     builder.build()
 }
 

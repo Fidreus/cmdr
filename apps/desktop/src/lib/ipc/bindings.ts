@@ -33854,7 +33854,7 @@ export type WriteCompleteEvent = {
    */
   keptAside?: RecoveredOriginal[]
   /**
-   *  How many files the archive a copy or move took its items from holds that no listing shows,
+   *  How many files the archive a copy, a move, or a synchronize run read from holds that no listing shows,
    *  so they didn't come along: their names aren't safe to put in a folder, or another entry has
    *  their place. Zero, the ordinary case, says nothing. Counted for the whole archive, whichever
    *  items were picked: a refused name says nothing true about the folder it belongs to.

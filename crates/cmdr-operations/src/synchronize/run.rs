@@ -125,6 +125,11 @@ pub(super) async fn drive(op: Admitted) {
         kept_aside: Vec::new(),
     };
     let ending = runner.run(&plan).await;
+    // Only an archive leaves any out, and a run never writes into one.
+    let unlisted_in_archive = [SyncSide::Left, SyncSide::Right]
+        .map(|side| runner.volume(side).unlisted_files())
+        .into_iter()
+        .sum();
     let Runner {
         parts,
         mut tally,
@@ -159,7 +164,7 @@ pub(super) async fn drive(op: Admitted) {
             out_of_reach: state.out_of_reach([]),
             asked_about_archive: None,
             kept_aside,
-            unlisted_in_archive: 0,
+            unlisted_in_archive,
         }),
         Ending::Cancelled => events.emit_cancelled(WriteCancelledEvent {
             operation_id: id,

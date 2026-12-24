@@ -28,8 +28,9 @@
 //!   a run never removes it and a type conflict against it is `Unknown`.
 //! - An item no path reaches (a mounted share lists two files under one name) is marked
 //!   (`SyncTree::unreached`) and never entered: its row is `Unknown`, so no run acts on it.
-//! - A side that may hold more than it lists (an archive that was cut off) is marked
-//!   (`SyncTree::ends_early`), so nothing it doesn't list reads as missing.
+//! - A side that may hold more than it lists (an archive that was cut off, or that holds files
+//!   no listing shows) is marked (`SyncTree::may_hold_more`), so nothing it doesn't list reads as
+//!   missing.
 //! - Reads only entries' names, kinds, sizes, and modification times: a
 //!   `SyncNode`, ❌ never a `FileEntry` per node.
 //!
@@ -218,8 +219,8 @@ impl<'a> SideWalk<'a> {
             ask_kind: false,
         };
         self.land(root, entries)?;
-        if self.ends_early(reads).await? {
-            self.builder.mark_ends_early();
+        if self.may_hold_more(reads).await? {
+            self.builder.mark_may_hold_more();
         }
 
         let slots = listing_slots(self.volume.as_ref());
@@ -266,7 +267,11 @@ impl<'a> SideWalk<'a> {
 
     /// Whether the side may hold more than its listings say, in a task of its own like them. One
     /// that goes silent hasn't said its listings are whole.
-    async fn ends_early(&self, reads: &Reads<'_>) -> Result<bool, WalkError> {
+    async fn may_hold_more(&self, reads: &Reads<'_>) -> Result<bool, WalkError> {
+        // Known since the root was listed.
+        if self.volume.unlisted_files() > 0 {
+            return Ok(true);
+        }
         let volume = Arc::clone(&self.volume);
         let asked = reads.runtime.spawn(async move { volume.listings_end_early().await });
         let no_ticks = AtomicU64::new(0);

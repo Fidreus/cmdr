@@ -95,3 +95,23 @@ async fn what_a_cut_off_archive_lost_stays_on_the_other_side() {
         assert!(right.has("/R/a.txt").await, "{name}: what's there still arrives");
     }
 }
+
+/// A zip may hold files its listing leaves out (`Volume::unlisted_files`). What it doesn't show isn't
+/// known to be missing from it either, so the other side keeps it.
+#[tokio::test]
+async fn what_an_archive_cant_show_stays_on_the_other_side() {
+    let zip = build_zip(&[
+        stored("a.txt", "a"),
+        stored("__MACOSX/notes.txt", "in the zip, never listed"),
+    ]);
+    let (archives, right) = (Disk::new("unlisted"), Disk::new("unlisted-right"));
+    archives.file("/A/some.zip", &zip, 1_000).await;
+    right.file("/R/__MACOSX/notes.txt", b"the one within reach", 100).await;
+
+    let errors = mirror("/A/some.zip", &archives, &right).await;
+
+    assert_eq!(errors, 0);
+    assert!(right.has("/R/a.txt").await, "what's listed still arrives");
+    let here = right.read("/R/__MACOSX/notes.txt").await;
+    assert_eq!(here.as_deref(), Some(&b"the one within reach"[..]));
+}
