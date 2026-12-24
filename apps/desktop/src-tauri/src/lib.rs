@@ -364,6 +364,7 @@ pub fn run() {
 
             logging::startup::init();
             claim.log(); // what the claim found, now that a logger can record it
+            state_recovery::sweep_leftover_temps_of(app.handle()); // before anything writes one
             open_file_limit.log(); // the raise at the top of `run`
 
             // Answer later launches, and act on this one's own request once the window listens.
@@ -395,8 +396,7 @@ pub fn run() {
             // security log (each recovery is recorded), before the policy and crash reporter
             // below read `settings.json`. The notice waits in a queue until the main window asks.
             state_recovery::init(app.handle());
-            // A list whose save doesn't land nudges the main window from here on;
-            // one before waits in the queue.
+            // From here on, a list whose save doesn't land nudges the main window.
             state_recovery::unsaved::init(app.handle());
             state_recovery::recover_plugin_stores(app.handle());
 

@@ -31,6 +31,7 @@
 use crate::config;
 use crate::ignore_poison::IgnorePoison;
 use crate::state_recovery;
+use crate::state_recovery::unsaved::SavedList;
 
 use super::letters;
 use super::model::{CURRENT_SCHEMA_VERSION, FavoritesStore};
@@ -349,7 +350,7 @@ fn read_store_from_path(path: &Path) -> Option<FavoritesStore> {
 /// A write that doesn't land is logged and reaches the person through the unsaved-list notice,
 /// with "Try again" (`state_recovery::unsaved`).
 fn write_store_to_path(path: &Path, store: &FavoritesStore) -> Result<(), state_recovery::unsaved::UnsavedReason> {
-    state_recovery::unsaved::save_list(path, state_recovery::unsaved::SavedList::Favorites, store)
+    state_recovery::unsaved::save_list(path, SavedList::Favorites, store)
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +394,7 @@ fn load_or_seed() -> Vec<Favorite> {
     // once, and only free letters on letterless rows land (`letters.rs`).
     let lettered = letters::apply_default_letters(&mut store, &default_letters());
     if seeded || lettered {
-        match write_store_to_path(&path, &store) {
+        match state_recovery::unsaved::save_seeded_list(&path, SavedList::Favorites, &store) {
             Err(e) => {
                 log::warn!(target: "favorites::store", "Couldn't write the seeded favorites or default letters: {e:?}")
             }

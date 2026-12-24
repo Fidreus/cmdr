@@ -1,14 +1,12 @@
 //! Known network shares store.
 //!
-//! Persists metadata about network shares the user has connected to.
-//! Enables username pre-fill, auth change detection, and quick reconnect.
+//! The shares the user connected to, for username pre-fill, auth change detection, and quick reconnect.
 
 use crate::ignore_poison::IgnorePoison;
 use crate::network::NetworkHost;
 use crate::network::server_guid::GuidProof;
 use crate::network::server_identity::SmbServer;
-use crate::network::share_choices::fold_name;
-use crate::network::share_choices::{ParentRowOverride, ShareRef, carry_parent_row, names_share};
+use crate::network::share_choices::{ParentRowOverride, ShareRef, carry_parent_row, fold_name, names_share};
 use crate::state_recovery::{StateFile, unsaved::SavedList};
 use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
@@ -182,9 +180,8 @@ pub fn load_known_shares<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     *get_known_shares_mutex().lock_ignore_poison() = read_store_from_path(&path);
 }
 
-/// Reads the store at `path` (`server_list_file::read`): a file that doesn't read is
-/// set aside before anything writes over it, and a row, opt-out, or pending move that
-/// doesn't read (a downgrade's newer enum value) costs that entry only.
+/// Reads the store at `path` (`server_list_file::read`): a file that doesn't read is set aside before
+/// anything writes over it, and an entry that doesn't (a downgrade's newer enum value) costs itself only.
 fn read_store_from_path(path: &Path) -> KnownSharesStore {
     super::server_list_file::read(path, StateFile::SmbShares)
 }
@@ -789,6 +786,9 @@ pub fn set_direct_connection_enabled(server_name: &str, share: &str, enabled: bo
     }
     save_known_shares();
 }
+
+#[path = "known_shares_person.rs"]
+mod person;
 
 #[cfg(test)]
 #[path = "known_shares_test.rs"]

@@ -483,6 +483,11 @@ GVFS shares are known) and on every mount event (the macOS and Windows `lifecycl
 mount-table watcher and GVFS watch), off the calling thread.
 
 - **Only the server, ❌ never a share**: a share the person never opened in Cmdr is no history (§ "Saved SMB shares").
+- **Not a server on this same machine off port 445** (`localhost`, `127.0.0.1`, `::1`): that's a test fixture or a
+  tunnel, and running Cmdr's own checks filled the installed app's list with them (#2416). Adding one by hand or opening
+  it in Cmdr still saves it. The cost: a server reached through a local tunnel and mounted in Finder needs that add.
+- **A save that doesn't land is tried twice more, then waits for the next mount or launch**, with no notice: the person
+  did nothing (`../state_recovery/DETAILS.md` § "The unsaved-list notice").
 - **Memory and the mount table only**: `volumes::smb_mounts()` (❌ no `statfs` per mount, which hangs on a dead share; on
   Linux the GVFS shares its watch last saw are in it too),
   both stores, and `fresh_discovered_hosts`. A server any manual entry or share-history row already is (by

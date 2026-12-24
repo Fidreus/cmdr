@@ -23,9 +23,11 @@ use std::sync::{Mutex, OnceLock};
 
 use cmdr_webdav::WebdavConnectionParams;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use super::saved_server_fields::{self, OwnAddress, Relocation};
 use super::server_list_file;
+use super::server_list_file::{PersonEntry, PersonList};
 use crate::state_recovery::StateFile;
 
 use crate::ignore_poison::IgnorePoison;
@@ -158,6 +160,25 @@ pub struct KnownWebdavServersStore {
     /// Every server, in the order they were first added.
     #[serde(default, deserialize_with = "crate::state_recovery::lenient_entries")]
     pub known_webdav_servers: Vec<KnownWebdavServer>,
+}
+
+impl PersonList for KnownWebdavServersStore {
+    fn person_entries(&self) -> Vec<PersonEntry> {
+        self.known_webdav_servers
+            .iter()
+            .map(|entry| PersonEntry {
+                id: format!("{} {}", entry.username, entry.url),
+                label: Some(entry.label()),
+                set: json!([
+                    entry.display_name,
+                    entry.remote_root,
+                    entry.start_folder,
+                    entry.auto_reconnect,
+                    entry.pinned
+                ]),
+            })
+            .collect()
+    }
 }
 
 /// In-memory mirror of the file, so a picker render is not a disk read.

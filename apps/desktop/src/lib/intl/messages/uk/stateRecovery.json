@@ -147,53 +147,53 @@
   "@stateRecovery.smbLinkConsents.title": {
     "sourceHash": "2e0f9fd"
   },
-  "stateRecovery.unsaved.favorites.title": "Cmdr не вдалося зберегти вашу зміну в улюблених",
-  "@stateRecovery.unsaved.favorites.title": {
-    "sourceHash": "deec3f4"
+  "stateRecovery.unsaved.favorites.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your favorites} removed {Cmdr couldn’t remove “{name}” from your favorites} changed {Cmdr couldn’t save your change to “{name}” in your favorites} other {Cmdr couldn’t save your changes to your favorites}}",
+  "@stateRecovery.unsaved.favorites.headline": {
+    "sourceHash": "dcab5af"
   },
-  "stateRecovery.unsaved.multiRenamePresets.title": "Cmdr не вдалося зберегти вашу зміну в наборах параметрів групового перейменування",
-  "@stateRecovery.unsaved.multiRenamePresets.title": {
-    "sourceHash": "46216c4"
+  "stateRecovery.unsaved.multiRenamePresets.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your multi-rename presets} removed {Cmdr couldn’t remove “{name}” from your multi-rename presets} changed {Cmdr couldn’t save your change to “{name}” in your multi-rename presets} other {Cmdr couldn’t save your changes to your multi-rename presets}}",
+  "@stateRecovery.unsaved.multiRenamePresets.headline": {
+    "sourceHash": "0ebd8b9"
   },
-  "stateRecovery.unsaved.syncPresets.title": "Cmdr не вдалося зберегти вашу зміну в наборах параметрів синхронізації",
-  "@stateRecovery.unsaved.syncPresets.title": {
-    "sourceHash": "4b80fd8"
+  "stateRecovery.unsaved.syncPresets.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your sync presets} removed {Cmdr couldn’t remove “{name}” from your sync presets} changed {Cmdr couldn’t save your change to “{name}” in your sync presets} other {Cmdr couldn’t save your changes to your sync presets}}",
+  "@stateRecovery.unsaved.syncPresets.headline": {
+    "sourceHash": "d5300ae"
   },
-  "stateRecovery.unsaved.s3Places.title": "Cmdr не вдалося зберегти вашу зміну в списку ваших місць S3",
-  "@stateRecovery.unsaved.s3Places.title": {
-    "sourceHash": "70dbf6f"
+  "stateRecovery.unsaved.s3Places.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your S3 places} removed {Cmdr couldn’t remove “{name}” from your S3 places} changed {Cmdr couldn’t save your change to “{name}” in your S3 places} other {Cmdr couldn’t save your changes to your S3 places}}",
+  "@stateRecovery.unsaved.s3Places.headline": {
+    "sourceHash": "77a88f4"
   },
-  "stateRecovery.unsaved.nfsPlaces.title": "Cmdr не вдалося зберегти вашу зміну в списку ваших серверів NFS",
-  "@stateRecovery.unsaved.nfsPlaces.title": {
-    "sourceHash": "bc2fa8b"
+  "stateRecovery.unsaved.nfsPlaces.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your NFS servers} removed {Cmdr couldn’t remove “{name}” from your NFS servers} changed {Cmdr couldn’t save your change to “{name}” in your NFS servers} other {Cmdr couldn’t save your changes to your NFS servers}}",
+  "@stateRecovery.unsaved.nfsPlaces.headline": {
+    "sourceHash": "5ba15ce"
   },
-  "stateRecovery.unsaved.sftpServers.title": "Cmdr не вдалося зберегти вашу зміну в списку ваших серверів SFTP",
-  "@stateRecovery.unsaved.sftpServers.title": {
-    "sourceHash": "61adce9"
+  "stateRecovery.unsaved.sftpServers.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your SFTP servers} removed {Cmdr couldn’t remove “{name}” from your SFTP servers} changed {Cmdr couldn’t save your change to “{name}” in your SFTP servers} other {Cmdr couldn’t save your changes to your SFTP servers}}",
+  "@stateRecovery.unsaved.sftpServers.headline": {
+    "sourceHash": "2014d01"
   },
-  "stateRecovery.unsaved.webdavServers.title": "Cmdr не вдалося зберегти вашу зміну в списку ваших серверів WebDAV",
-  "@stateRecovery.unsaved.webdavServers.title": {
-    "sourceHash": "a322508"
+  "stateRecovery.unsaved.webdavServers.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your WebDAV servers} removed {Cmdr couldn’t remove “{name}” from your WebDAV servers} changed {Cmdr couldn’t save your change to “{name}” in your WebDAV servers} other {Cmdr couldn’t save your changes to your WebDAV servers}}",
+  "@stateRecovery.unsaved.webdavServers.headline": {
+    "sourceHash": "2f9c05e"
   },
-  "stateRecovery.unsaved.smbShares.title": "Cmdr не вдалося зберегти вашу зміну в списку ваших спільних папок SMB",
-  "@stateRecovery.unsaved.smbShares.title": {
-    "sourceHash": "b478f35"
+  "stateRecovery.unsaved.smbShares.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your SMB shares} removed {Cmdr couldn’t remove “{name}” from your SMB shares} changed {Cmdr couldn’t save your change to “{name}” in your SMB shares} other {Cmdr couldn’t save your changes to your SMB shares}}",
+  "@stateRecovery.unsaved.smbShares.headline": {
+    "sourceHash": "044c32a"
   },
-  "stateRecovery.unsaved.smbServers.title": "Cmdr не вдалося зберегти вашу зміну в списку серверів, які ви додали за адресою",
-  "@stateRecovery.unsaved.smbServers.title": {
-    "sourceHash": "0dc1967"
+  "stateRecovery.unsaved.smbServers.headline": "{change, select, added {Cmdr couldn’t add “{name}” to your Servers list} removed {Cmdr couldn’t remove “{name}” from your Servers list} changed {Cmdr couldn’t save your change to “{name}” in your Servers list} other {Cmdr couldn’t save your changes to your Servers list}}",
+  "@stateRecovery.unsaved.smbServers.headline": {
+    "sourceHash": "e706e45"
   },
-  "stateRecovery.unsaved.sftpHostKeys.title": "Cmdr не вдалося зберегти вашу зміну в списку серверів SFTP, яким ви довіряєте",
-  "@stateRecovery.unsaved.sftpHostKeys.title": {
-    "sourceHash": "43213e9"
+  "stateRecovery.unsaved.sftpHostKeys.headline": "{change, select, added {Cmdr couldn’t add “{name}” to the SFTP servers you trust} removed {Cmdr couldn’t remove “{name}” from the SFTP servers you trust} changed {Cmdr couldn’t save your change to “{name}” in the SFTP servers you trust} other {Cmdr couldn’t save your changes to the SFTP servers you trust}}",
+  "@stateRecovery.unsaved.sftpHostKeys.headline": {
+    "sourceHash": "4ad9845"
   },
-  "stateRecovery.unsaved.smbLinkConsents.title": "Cmdr не вдалося зберегти вашу зміну в списку серверів, на які ви дозволили входити за посиланнями SMB",
-  "@stateRecovery.unsaved.smbLinkConsents.title": {
-    "sourceHash": "eb8d1d8"
+  "stateRecovery.unsaved.smbLinkConsents.headline": "{change, select, added {Cmdr couldn’t add “{name}” to the servers SMB links can sign in to} removed {Cmdr couldn’t remove “{name}” from the servers SMB links can sign in to} changed {Cmdr couldn’t save your change to “{name}” in the servers SMB links can sign in to} other {Cmdr couldn’t save your changes to the servers SMB links can sign in to}}",
+  "@stateRecovery.unsaved.smbLinkConsents.headline": {
+    "sourceHash": "63f4dfb"
   },
-  "stateRecovery.unsaved.webdavCertificates.title": "Cmdr не вдалося зберегти вашу зміну в списку сертифікатів серверів, яким ви довіряєте",
-  "@stateRecovery.unsaved.webdavCertificates.title": {
-    "sourceHash": "284ca09"
+  "stateRecovery.unsaved.webdavCertificates.headline": "{change, select, added {Cmdr couldn’t add “{name}” to the servers whose certificates you trust} removed {Cmdr couldn’t remove “{name}” from the servers whose certificates you trust} changed {Cmdr couldn’t save your change to “{name}” in the servers whose certificates you trust} other {Cmdr couldn’t save your changes to the server certificates you trust}}",
+  "@stateRecovery.unsaved.webdavCertificates.headline": {
+    "sourceHash": "61c0141"
   },
   "stateRecovery.unsaved.blocked": "{platform, select, windows {Можливо, файл саме тоді використовувала інша програма, наприклад антивірус або засіб резервного копіювання. Зміна діє, доки ви не закриєте Cmdr. Спробуйте ще раз за мить, щоб зберегти її.} other {Cmdr не має дозволу записувати у файл. Зміна діє, доки ви не завершите Cmdr. Спробуйте ще раз, щоб зберегти її.}}",
   "@stateRecovery.unsaved.blocked": {

@@ -5418,10 +5418,10 @@ export const commands = {
    */
   takeStateRecoveries: () => __TAURI_INVOKE<StateRecovery[]>('take_state_recoveries'),
   /**
-   *  Every list whose save didn't land since the last call, one per list. The main
-   *  window calls it at start and on each `unsaved-list-queued` nudge; the queue drains.
+   *  Every list with a change that isn't on disk. The main window shows exactly these, asking at
+   *  start and on each `unsaved-lists-changed`.
    */
-  takeUnsavedLists: () => __TAURI_INVOKE<UnsavedList[]>('take_unsaved_lists'),
+  getUnsavedLists: () => __TAURI_INVOKE<UnsavedList[]>('get_unsaved_lists'),
   /**
    *  Writes `list`'s pending change again: the unsaved-list notice's "Try again". The write can
    *  wait out the rename's retry, so it runs off the IPC thread; a write still going at the
@@ -8862,7 +8862,7 @@ export const events = {
   tagsSkipped: makeEvent<TagsSkipped>('tags-skipped'),
   toolAskDismissed: makeEvent<ToolAskDismissed>('tool-ask-dismissed'),
   toolAskRequested: makeEvent<ToolAskRequested>('tool-ask-requested'),
-  unsavedListQueued: makeEvent<UnsavedListQueued>('unsaved-list-queued'),
+  unsavedListsChanged: makeEvent<UnsavedListsChanged>('unsaved-lists-changed'),
   viewModeChanged: makeEvent<ViewModeChanged>('view-mode-changed'),
   viewerCloudDownload: makeEvent<ViewerCloudDownload>('viewer-cloud-download'),
   viewerContextMenuAction: makeEvent<ViewerContextMenuAction>('viewer-context-menu-action'),
@@ -31532,17 +31532,34 @@ export type UnreachableHint =
    */
   'local_network_permission'
 
-// One list whose latest save didn't land, as the person hears about it.
+// What a save that didn't land would have changed, in the words the notice has.
+export type UnsavedChange =
+  | { kind: 'added'; name: string }
+  | { kind: 'removed'; name: string }
+  | { kind: 'changed'; name: string }
+  // Several changes, a new order, or one that can't be told.
+  | { kind: 'other' }
+
+/**
+ *  One list with a change that didn't save, as the person hears about it. ❌ Never log one: the
+ *  change carries a name the person typed.
+ */
 export type UnsavedList = {
   list: SavedList
   reason: UnsavedReason
+  change: UnsavedChange
+  /**
+   *  Goes up when what's unsaved changes, so a notice the person closed comes back for a new
+   *  change and stays closed for the same one.
+   */
+  serial: number
 }
 
 /**
- *  Typed `unsaved-list-queued` event: an [`UnsavedList`] is waiting in the queue. Carries
- *  nothing on purpose, like `StateRecoveryQueued`: the main window drains the queue.
+ *  Typed `unsaved-lists-changed` event: [`unsaved_lists`] answers something new. Carries nothing on
+ *  purpose: the main window asks.
  */
-export type UnsavedListQueued = null
+export type UnsavedListsChanged = null
 
 // Why a list's save didn't land, as much as the person can act on.
 export type UnsavedReason =

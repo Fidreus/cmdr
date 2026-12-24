@@ -85,7 +85,7 @@ use crate::security_notices::SecurityNoticeRaised;
 use crate::settings_link::OpenSettingsLink;
 use crate::space_poller::{LowDiskSpacePayload, VolumeSpaceChanged};
 use crate::state_recovery::StateRecoveryQueued;
-use crate::state_recovery::unsaved::UnsavedListQueued;
+use crate::state_recovery::unsaved::UnsavedListsChanged;
 use crate::tools::propose::rename::BulkRenameCheckProgress;
 use crate::volume_broadcast::{
     ServerForgotten, ServerPlaceMoved, VolumeContextAction, VolumeMounted, VolumeRootChanged, VolumeUnmounted,
@@ -481,7 +481,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::security_log::reveal_security_log,
                     crate::commands::security_log::take_launch_security_notices,
                     crate::commands::state_recovery::take_state_recoveries,
-                    crate::commands::state_recovery::take_unsaved_lists,
+                    crate::commands::state_recovery::get_unsaved_lists,
                     crate::commands::state_recovery::retry_unsaved_list,
                     crate::commands::refused_proxy::take_refused_proxy,
                     crate::commands::settings::get_restricted_window_settings,
@@ -1319,9 +1319,9 @@ pub fn builder() -> Builder<tauri::Wry> {
             // A state file Cmdr couldn't read was set aside; the main window drains the queue
             // (state_recovery/).
             StateRecoveryQueued,
-            // A saved-server list's save didn't land; the main window drains the queue
+            // A change to a list the person built didn't save, or did since; the main window asks
             // (state_recovery/unsaved.rs).
-            UnsavedListQueued,
+            UnsavedListsChanged,
             // A proxy setting Cmdr can't use stopped a connection; the main window takes the notice
             // (proxy.rs).
             RefusedProxyQueued,

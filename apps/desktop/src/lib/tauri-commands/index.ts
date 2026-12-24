@@ -635,10 +635,10 @@ export { getActivityPage, onActivityChanged } from './activity'
 export { onSecurityNoticeRaised, takeLaunchSecurityNotices } from './security-notices'
 export {
   onStateRecoveryQueued,
-  onUnsavedListQueued,
+  onUnsavedListsChanged,
   retryUnsavedList,
   takeStateRecoveries,
-  takeUnsavedLists,
+  getUnsavedLists,
 } from './state-recovery'
 export { onRefusedProxyQueued, takeRefusedProxy } from './refused-proxy'
 export type {

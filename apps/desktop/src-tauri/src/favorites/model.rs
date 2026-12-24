@@ -4,6 +4,9 @@
 
 pub use cmdr_fs::volume::FavoriteVolume;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use crate::state_recovery::person_list::{PersonEntry, PersonList};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -57,6 +60,24 @@ pub(super) struct FavoritesStore {
     /// `0` for none yet, which is every store written before letters had defaults.
     #[serde(default)]
     pub(super) default_letters: u32,
+}
+
+impl PersonList for FavoritesStore {
+    const ORDERED: bool = true;
+
+    fn person_entries(&self) -> Vec<PersonEntry> {
+        let favorites = self.favorites.iter().map(|favorite| PersonEntry {
+            id: favorite.id.clone(),
+            label: Some(favorite.name.clone()),
+            set: json!([favorite.name, favorite.path, favorite.shortcut]),
+        });
+        let letters = self.volume_shortcuts.iter().map(|(volume_id, letter)| PersonEntry {
+            id: format!("letter {volume_id}"),
+            label: None,
+            set: json!(letter),
+        });
+        favorites.chain(letters).collect()
+    }
 }
 
 impl Default for FavoritesStore {
