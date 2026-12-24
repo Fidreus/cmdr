@@ -257,7 +257,7 @@ while [[ $# -gt 0 ]]; do
             echo "                    running tests (CI's build job and main-branch cache warm)"
             echo "  --test-only       Skip the app build and test the binary already in the target"
             echo "                    volume (CI's test jobs, after the build job's artifact)"
-            echo "  --shard <i/n>     Run one slice of the suite (Playwright --shard); red when it holds no test"
+            echo "  --shard <i/n>     Run one slice of the suite (Playwright --shard); red when the slices miss a test"
             echo "  --base-only       Make sure E2E_BASE_REGISTRY holds the base image: build and push"
             echo "                    it when missing, then exit (CI's base-image job uses this)"
             echo "  --shell           Start interactive shell in container"
@@ -799,9 +799,9 @@ else
                 fi
             }
 
-            # A run still going this long is a runaway (a green run takes about 8.5
-            # min of tests), and the job timeout would end it before any on-failure
-            # step ran, so take a dump while the app is still alive.
+            # A run still going this long is a runaway (a green slice in CI takes about
+            # 4 min of tests, the whole suite about 14), and the job timeout would end
+            # it before any on-failure step ran, so take a dump while the app is alive.
             #
             # gdb stops every app thread while it reads them, which could push a
             # test in flight past its timeout. So this dump waits until the run is
@@ -841,14 +841,10 @@ else
             playwright_status=${PIPESTATUS[0]}
             set -e
             kill $DUMP_TIMER_PID 2>/dev/null || true
-            # Playwright calls a slice that holds no test a pass, so a split gone wrong
-            # would leave specs unrun and the lane green. Its report has the count.
-            if [ "$playwright_status" -eq 0 ] && [ -n "${E2E_SHARD:-}" ] && [ -z "${E2E_GREP:-}" ]; then
-                slice_tests=$(node -p "const { stats } = JSON.parse(require(\"node:fs\").readFileSync(process.env.CMDR_E2E_JSON_REPORT, \"utf8\")); stats.expected + stats.unexpected + stats.flaky + stats.skipped" || echo 0)
-                if [ "$slice_tests" -eq 0 ]; then
-                    echo "Slice $E2E_SHARD holds no test, so it proves nothing."
-                    playwright_status=1
-                fi
+            # A green slice proves only its own tests, so this asks Playwright for the whole
+            # split and is red when a test sits in no slice, or this run left one out.
+            if [ "$playwright_status" -eq 0 ] && [ -n "${E2E_SHARD:-}" ] && [ -z "${E2E_GREP:-}${E2E_REPEAT_EACH:-}" ]; then
+                npx tsx scripts/check-e2e-slices.ts "$E2E_SHARD" "$CMDR_E2E_JSON_REPORT" || playwright_status=1
             fi
             # The app is still running here, so a hang that failed tests is still
             # in place to be read.

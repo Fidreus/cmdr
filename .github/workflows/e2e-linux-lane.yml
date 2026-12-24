@@ -114,7 +114,7 @@ jobs:
 
   # A quarter of the suite each (Playwright `--shard`, by spec file), in its own container on its
   # own runner, against the build job's binary. ~4 min of tests plus ~2 min of setup (the base
-  # image pull, the in-container `pnpm install`, the fixture stacks). A slice that holds no test is red.
+  # image pull, the in-container `pnpm install`, the fixture stacks). Red when the slices miss a test.
   tests:
     name: Playwright tests (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: build
@@ -157,7 +157,7 @@ jobs:
           TARGET_VOLUME: /tmp/cmdr-docker-cache/target
           E2E_BASE_REGISTRY: ghcr.io/${{ github.repository_owner }}
           # Each slice's share of the tests, one number per slice, so they end about together. Even
-          # shares left the last slice twice as long as the second. Every split runs every spec.
+          # shares left the last slice twice as long as the second. The run checks that no test falls out.
           # `apps/desktop/test/e2e-linux/DETAILS.md` § CI: build once, test in four slices.
           PWTEST_SHARD_WEIGHTS: '24:35:19:22'
 

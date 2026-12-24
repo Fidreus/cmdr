@@ -61,13 +61,16 @@ in-container `pnpm install`, and the fixture stacks (~2 min) for about a quarter
 
 - **The count lives in one place**: the matrix's length, which the job's name and `--shard` read as
   `strategy.job-total`. A slice more or less can't leave a part of the suite unrun.
-- **A slice that holds no test is red**: Playwright exits 0 there (verified on 1.66.1, 2026-12-24), so the script reads
-  the count from the run's JSON report.
+- **A split that misses a test is red**: after a green slice, `apps/desktop/scripts/check-e2e-slices.ts` asks Playwright
+  for the whole list and for every slice's (~5 s, no test starts), and fails when a test sits in no slice or in two,
+  when a slice is empty (Playwright exits 0 there, verified on 1.66.1, 2026-12-24), or when the run's JSON report lacks
+  one of its own. A run with `--grep` or `--repeat-each` skips it.
 - **The slices are weighted**: Playwright splits by test count, in file order, and the later files' tests take longer,
   so even shares gave slices of 3.0, 2.0, 3.6, and 5.5 min (run 51481521987, 2026-12-24), hardly better than three. The
-  lane's `PWTEST_SHARD_WEIGHTS` sets each slice's share. When one slice keeps ending last, lower its number. The weights
-  only move the borders: every split holds every spec, a wrong count of weights is an error, and a Playwright that
-  dropped the variable (it's undocumented; read in 1.66.1's `filterForShard`) would split evenly again.
+  lane's `PWTEST_SHARD_WEIGHTS` sets each slice's share. When one slice keeps ending last, lower its number. The
+  variable is undocumented (read in 1.66.1's `filterForShard`), so what an update does to it matters: dropped, the
+  slices are even again; another separator or a wrong count of weights is an error; and read as something else, say as
+  numbers of tests, it would leave most of the suite unrun with four green slices, which is what the check above is for.
 
 ## Architecture
 
@@ -262,13 +265,13 @@ and `curl` in the image, and `Dockerfile.base` names both (`openssh-client`, `cu
 
 - `app-stacks-after-failure.txt`: Playwright exited non-zero. The app is still alive then, so a hang that failed tests
   is still in place to read.
-- `app-stacks-still-running.txt`: the tests have run `E2E_STACK_DUMP_AFTER_SECS` (default 900, against about 8.5 min on
-  a green run) AND a test has already failed its last attempt. The job's 40-min timeout kills the step before any
-  on-failure hook runs, so a runaway needs a dump taken from inside. ⚠️ The second condition is what keeps the dump
-  harmless: gdb stops every app thread while it reads them, which could push a test in flight past its timeout, so it
-  only attaches to a run that's already lost. A slow run that's still passing is never paused. The gate greps the
-  Playwright output (teed to `/tmp/playwright-progress.log` in the container) for the list reporter's final-failure
-  line, a cross plus `(retry #1)`, which assumes `retries: 1` in `playwright.config.ts`.
+- `app-stacks-still-running.txt`: the tests have run `E2E_STACK_DUMP_AFTER_SECS` (default 900, against about 4 min in a
+  green CI slice and 14 for the whole suite) AND a test has already failed its last attempt. The job's 40-min timeout
+  kills the step before any on-failure hook runs, so a runaway needs a dump taken from inside. ⚠️ The second condition
+  is what keeps the dump harmless: gdb stops every app thread while it reads them, which could push a test in flight
+  past its timeout, so it only attaches to a run that's already lost. A slow run that's still passing is never paused.
+  The gate greps the Playwright output (teed to `/tmp/playwright-progress.log` in the container) for the list reporter's
+  final-failure line, a cross plus `(retry #1)`, which assumes `retries: 1` in `playwright.config.ts`.
 
 CI uploads the folder as the `e2e-app-stacks` artifact on failure. Why it's permanent: the drive index hang (GitHub
 issue #564) struck one run in two to seven and logged nothing at INFO, so only a dump already in place catches the next
