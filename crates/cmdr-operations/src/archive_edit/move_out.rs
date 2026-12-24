@@ -24,7 +24,8 @@ use super::super::types::{
     WriteOperationStartResult, WriteOperationType,
 };
 use super::edit_error::{EditError, changed_meanwhile};
-use super::engine::{EditLeftovers, MutatorHooks, apply_edit, open_for_edit, run_managed_edit};
+use super::engine::{EditLeftovers, MutatorHooks, run_managed_edit};
+use super::opened_zip::{apply_edit, open_for_edit};
 use super::outage_wait::{StepError, rerun_through_outages};
 use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use crate::transfer::volume::{PathRole, failed_path_text};

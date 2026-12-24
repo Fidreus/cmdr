@@ -7,8 +7,8 @@ are temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cmdr-archive/
 
 - `routing.rs`: inner-path helpers, the write guard, and duplicate pre-check.
 - `driver.rs`: managed lifecycle and delete routing. `engine.rs`: dispatch; `remote.rs`: pull, apply, upload, swap;
-  `remote_tail.rs`: an add's tail-only upload; `outage_wait.rs`: their outage wait. `edit_error.rs`: shared error leaf.
-  `conflicts.rs`: archive-index resolution.
+  `remote_tail.rs`: an add's tail-only upload; `outage_wait.rs`: their outage wait. `edit_error.rs`: shared error leaf;
+  `opened_zip.rs`: the zip an edit lands on. `conflicts.rs`: archive-index resolution.
 - Per-shape routes: `copy_into.rs` (transfer routing, plus the remote-source pull), `move_out.rs`, `own_archive.rs` (out
   onto its own archive: refused), and `compress.rs`. Fresh creation: `fresh_plan.rs` (sources/identity, `left_out.rs`,
   `fresh_listing.rs`), `fresh_compress.rs` (driver), `fresh_zip.rs` / `fresh_7z.rs` (producers), `fresh_pipeline.rs`
@@ -51,5 +51,4 @@ are temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cmdr-archive/
 - **The level rides `CompressSettings` (fresh) or the `Changeset` (existing)**; `None` is six. **So does a compress
   password, ❌ never `VolumeCopyConfig`** (retry recipes clone it), ❌ nor a `{:?}` of `zip`'s `FileOptions`.
 
-Routing, remote-edit safety, changesets, compress, move-out, conflicts, tests: `DETAILS.md`. Read it before any real
-work.
+Everything else: `DETAILS.md`. Read it before any real work.

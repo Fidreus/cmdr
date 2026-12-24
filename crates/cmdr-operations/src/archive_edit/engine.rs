@@ -24,13 +24,12 @@ use super::super::types::{
     RecoveredOriginal, StagedLeftoverFate, StagedLeftovers, TopLevelSkipped, WriteCancelledEvent, WriteCompleteEvent,
     WriteErrorEvent, WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent,
 };
-use super::edit_error::{EditError, of_mutation};
+use super::edit_error::EditError;
 use super::left_out::LeftOut;
 use super::remote::pull_apply_upload_swap;
 use super::remote_tail::{LandedNote, RemoteCommit, RemoteCommitProgress, RemoteProgressObserver};
 use cmdr_archive::mutator::{
-    self, AddSource, AttributesPrint, Changeset, MutationHooks, MutationProgress, OriginalZip, TailRewrite,
-    sidecar_holds,
+    AddSource, AttributesPrint, Changeset, MutationHooks, MutationProgress, TailRewrite, sidecar_holds,
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{ConnectionState, Volume, VolumeId};
@@ -138,29 +137,6 @@ where
 
     let parent = parent.expect("is_remote is only true when the parent is registered");
     pull_apply_upload_swap(parent, parent_volume_id, archive_path, state, commit, plan_and_apply).await
-}
-
-/// Opens the zip at `working` for an edit, ❗ before anything is planned against it:
-/// the plan and the rewrite then stand on one zip, and one saved in between is
-/// refused (`mutator::apply_to`), a wait for the person's answer included.
-pub(super) fn open_for_edit(working: &Path) -> Result<OriginalZip, EditError> {
-    OriginalZip::open(working).map_err(|e| of_mutation(working, e))
-}
-
-/// Applies `changeset` to `original`, opened at `working`.
-pub(super) fn apply_edit(
-    working: &Path,
-    original: OriginalZip,
-    changeset: &Changeset,
-    hooks: &MutatorHooks,
-) -> Result<(), EditError> {
-    mutator::apply_to(original, changeset, hooks).map_err(|e| of_mutation(working, e))
-}
-
-/// Refuses unless the zip at `working` is still `original`, for an edit that needs no
-/// rewrite and whose operation still removes something because of what the zip holds.
-pub(super) fn still_the_same(working: &Path, original: &OriginalZip) -> Result<(), EditError> {
-    original.ensure_unchanged().map_err(|e| of_mutation(working, e))
 }
 
 /// What an archive edit left behind, which its terminal event names beside its outcome.

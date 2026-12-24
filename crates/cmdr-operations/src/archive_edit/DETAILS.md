@@ -156,8 +156,8 @@ The newer zip stays, nothing of the edit goes into it, and the operation ends wi
 zip the person knows (#2437). A move deletes its originals only after an edit that landed, so it keeps them all. A zip
 that changes AFTER the edit landed, while the originals go, is #2427.
 
-- **Local**: the closures open the zip before they plan against it (`engine::open_for_edit`), and the mutator looks
-  again before its swap: `crates/cmdr-archive/src/mutation/DETAILS.md` § "Another app saves the zip during an edit".
+- **Local**: the closures open the zip before they plan against it (`opened_zip.rs`), and the mutator looks again before
+  its swap: `crates/cmdr-archive/src/mutation/DETAILS.md` § "Another app saves the zip during an edit".
 - **On a server or phone** (`../transfer/original_look.rs`, `OriginalLook`): one stat before the pull's first byte, one
   after its last (a copy half old and half new is never edited), and one right before the swap touches the name. The
   last sits in the landing itself (`StagedWrite::only_over`), so every try asks again, one after an outage included:
@@ -167,7 +167,7 @@ that changes AFTER the edit landed, while the originals go, is #2427.
   means the swap carries on, and only then is it another app's zip. The aside's record stays for a sweep even then
   (`staged_write_landing.rs::original_changed`).
 - **An edit that changes nothing** still lets a move's empty folder go, because the zip has one. So it looks once more
-  too (`engine::still_the_same`, `LandedNote::lets_originals_go`).
+  too (`opened_zip::still_the_same`, `LandedNote::lets_originals_go`).
 - **The panes read the zip again** after a refusal (`run_managed_edit`), since the person is told to look at it.
 - **A move out** looks before its extract (`move_out.rs`, `ExtractedFrom`), since the delete takes entries because of
   what the extract landed: a local zip is held open from there on, a remote one's look goes along as

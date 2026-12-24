@@ -68,6 +68,7 @@ mod fresh_zip_error;
 mod left_out;
 mod move_out;
 mod off_thread;
+mod opened_zip;
 mod outage_wait;
 mod own_archive;
 mod remote;
