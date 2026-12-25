@@ -27,16 +27,19 @@ type Answer struct {
 	Model  string `json:"model"`
 	Mode   string `json:"mode"`
 	Number int    `json:"number"`
+	Group  string `json:"group,omitempty"`
 	Prompt string `json:"prompt"`
-	Reply  *Reply `json:"reply,omitempty"`
-	Error  string `json:"error,omitempty"`
+	// Ask counts from 1 when a model gets the same prompt several times.
+	Ask   int    `json:"ask"`
+	Reply *Reply `json:"reply,omitempty"`
+	Error string `json:"error,omitempty"`
 }
 
 // Run is the file one run writes.
 type Run struct {
 	Date    string   `json:"date"`
 	Models  []Model  `json:"models"`
-	Prompts []string `json:"prompts"`
+	Prompts []Prompt `json:"prompts"`
 	Answers []Answer `json:"answers"`
 }
 
@@ -79,21 +82,27 @@ func main() {
 }
 
 // plan lays out every model, mode, and prompt, keeping the answers an earlier attempt today already got.
-func plan(date string, prompts []string, models []Model, earlier Run) Run {
-	type slot struct{ model, mode, prompt string }
+func plan(date string, prompts []Prompt, models []Model, earlier Run) Run {
+	type slot struct {
+		model, mode, prompt string
+		ask                 int
+	}
 	have := map[slot]*Reply{}
 	for _, a := range earlier.Answers {
 		if a.Reply != nil {
-			have[slot{a.Model, a.Mode, a.Prompt}] = a.Reply
+			have[slot{a.Model, a.Mode, a.Prompt, a.Ask}] = a.Reply
 		}
 	}
 	run := Run{Date: date, Models: models, Prompts: prompts}
 	for _, m := range models {
 		for _, mode := range m.Modes {
 			for i, p := range prompts {
-				run.Answers = append(run.Answers, Answer{
-					Model: m.ID, Mode: mode, Number: i + 1, Prompt: p, Reply: have[slot{m.ID, mode, p}],
-				})
+				for ask := 1; ask <= m.Asks; ask++ {
+					run.Answers = append(run.Answers, Answer{
+						Model: m.ID, Mode: mode, Number: i + 1, Group: p.Group, Prompt: p.Text, Ask: ask,
+						Reply: have[slot{m.ID, mode, p.Text, ask}],
+					})
+				}
 			}
 		}
 	}
