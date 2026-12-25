@@ -108,6 +108,9 @@ pub(crate) fn attempts() -> &'static AttemptTable {
 /// phase and is what makes it answer `Cancelled`.
 /// `crates/cmdr-sftp/DETAILS.md` § "2. An abandoned `Sftp::new`" has the terms.
 ///
+/// `with` is what a person picked in the sign-in sheet, and all this dial offers. ❗ The
+/// pick is saved only by a dial that connected, like everything else here.
+///
 /// `display_name` and `start_folder` aren't connection params: they travel
 /// beside `params` into the saved entry, which a connect rebuilds whole. ❗ So a
 /// caller that doesn't set them passes the SAVED values, or a connect would wipe
@@ -121,6 +124,7 @@ pub async fn connect_and_register(
     params: SftpConnectionParams,
     attempt_id: &str,
     secret: Option<SecretOffer>,
+    with: Option<SignInWith>,
 ) -> SftpConnection {
     connect_and_register_since(
         connect_wiring::DialTicket::now(),
@@ -129,16 +133,13 @@ pub async fn connect_and_register(
         params,
         attempt_id,
         secret,
-        None,
+        with,
     )
     .await
 }
 
 /// [`connect_and_register`] for a dial whose target was read from the store
 /// at `set_out`, taken BEFORE that read (`connect_wiring::DialTicket`).
-///
-/// `with` is what a person picked in the sign-in sheet, and all this dial offers. ❗ The
-/// pick is saved only by a dial that connected, like everything else here.
 pub async fn connect_and_register_since(
     set_out: connect_wiring::DialTicket,
     display_name: &str,
@@ -156,7 +157,8 @@ pub async fn connect_and_register_since(
         one_shot_credentials::host_for_dial(&params.credential_service(), &params.username, secret).await;
     let (cancel, attempt) = ATTEMPTS.register_dialing(attempt_id, vec![volume_id.clone()], set_out);
     let label = saved_server_fields::server_label(display_name, &params.username, &params.host);
-    let outcome = cmdr_sftp::sign_in_to_sftp_volume(&label, &volume_id, params.clone(), round, host, cancel).await;
+    let outcome =
+        cmdr_sftp::volume::sign_in_to_sftp_volume(&label, &volume_id, params.clone(), round, host, cancel).await;
 
     let volume = match outcome {
         Ok(SftpConnectOutcome::Connected(volume)) => volume,

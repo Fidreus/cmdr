@@ -52,7 +52,7 @@ async fn signed_in_already(params: &SftpConnectionParams) {
 
     // First contact, then the approval, which is exactly what the frontend does.
     let first =
-        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "fixture-attempt", None).await;
+        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "fixture-attempt", None, None).await;
     let SftpConnection::NeedsHostKeyApproval(prompt) = first else {
         // Another cell in this binary may have approved the same fixture already;
         // that is a connected volume, not a failure.
@@ -73,7 +73,8 @@ async fn sftp_integration_connecting_registers_the_volume_and_remembers_the_serv
     signed_in_already(&params).await;
 
     let outcome =
-        sftp_volume_wiring::connect_and_register("Fixture server", None, params.clone(), "fixture-attempt", None).await;
+        sftp_volume_wiring::connect_and_register("Fixture server", None, params.clone(), "fixture-attempt", None, None)
+            .await;
     let SftpConnection::Connected { volume_id } = outcome else {
         panic!("a fixture with its key approved and its password stored must connect");
     };
@@ -113,7 +114,8 @@ async fn sftp_integration_reconnecting_leaves_an_unpinned_server_unpinned() {
     signed_in_already(&params).await;
 
     let first =
-        sftp_volume_wiring::connect_and_register("Fixture server", None, params.clone(), "fixture-attempt", None).await;
+        sftp_volume_wiring::connect_and_register("Fixture server", None, params.clone(), "fixture-attempt", None, None)
+            .await;
     let SftpConnection::Connected { volume_id, .. } = first else {
         panic!("a fixture with its key approved and its password stored must connect");
     };
@@ -132,9 +134,15 @@ async fn sftp_integration_reconnecting_leaves_an_unpinned_server_unpinned() {
     sftp_known_servers::remember(unpinned);
     sftp_volume_wiring::disconnect(volume_id.as_str()).await;
 
-    let again =
-        sftp_volume_wiring::connect_and_register("Fixture server", None, params.clone(), "fixture-attempt-2", None)
-            .await;
+    let again = sftp_volume_wiring::connect_and_register(
+        "Fixture server",
+        None,
+        params.clone(),
+        "fixture-attempt-2",
+        None,
+        None,
+    )
+    .await;
     let SftpConnection::Connected { volume_id, .. } = again else {
         panic!("the same fixture connects again");
     };
@@ -155,7 +163,7 @@ async fn sftp_integration_disconnecting_drops_the_session_and_unregisters_the_vo
     let params = stock_params();
     signed_in_already(&params).await;
     let SftpConnection::Connected { volume_id, .. } =
-        sftp_volume_wiring::connect_and_register("fixture", None, params, "fixture-attempt", None).await
+        sftp_volume_wiring::connect_and_register("fixture", None, params, "fixture-attempt", None, None).await
     else {
         panic!("a fixture with its key approved and its password stored must connect");
     };
@@ -212,7 +220,7 @@ async fn sftp_integration_an_unapproved_server_asks_before_it_connects() {
     }
 
     let outcome =
-        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "fixture-attempt", None).await;
+        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "fixture-attempt", None, None).await;
     let SftpConnection::NeedsHostKeyApproval(prompt) = outcome else {
         panic!("a server with no approved key must ask about it before anything else");
     };
@@ -256,10 +264,9 @@ async fn cancelling_a_hanging_connect_ends_it_and_registers_nothing() {
     let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username).into_unswept();
 
     let dialing = params.clone();
-    let connecting =
-        tokio::spawn(
-            async move { sftp_volume_wiring::connect_and_register("Nowhere", None, dialing, ATTEMPT, None).await },
-        );
+    let connecting = tokio::spawn(async move {
+        sftp_volume_wiring::connect_and_register("Nowhere", None, dialing, ATTEMPT, None, None).await
+    });
 
     // The attempt is cancelable from the moment the dial is in the air, which is
     // the whole reason the id is the caller's.
@@ -304,7 +311,7 @@ async fn cancelling_a_hanging_connect_ends_it_and_registers_nothing() {
 /// about where the secret came from starts with an empty store.
 async fn host_key_approved(params: &SftpConnectionParams) {
     let first =
-        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "fixture-approve", None).await;
+        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "fixture-approve", None, None).await;
     let SftpConnection::NeedsHostKeyApproval(prompt) = first else {
         // Another cell in this binary may have approved the same fixture already.
         return;
@@ -340,6 +347,7 @@ async fn sftp_integration_a_one_shot_secret_connects_and_leaves_the_store_empty(
             secret: FIXTURE_PASSWORD.to_string(),
             remember: false,
         }),
+        None,
     )
     .await;
     let SftpConnection::Connected { volume_id } = outcome else {
@@ -372,6 +380,7 @@ async fn sftp_integration_a_remembered_secret_is_in_the_store_after_the_dial() {
             secret: FIXTURE_PASSWORD.to_string(),
             remember: true,
         }),
+        None,
     )
     .await;
     let SftpConnection::Connected { volume_id, .. } = outcome else {
@@ -397,7 +406,7 @@ async fn sftp_integration_forgetting_a_server_drops_its_session_and_unregisters_
     let params = stock_params();
     signed_in_already(&params).await;
     let SftpConnection::Connected { volume_id, .. } =
-        sftp_volume_wiring::connect_and_register("fixture", None, params, "fixture-forget-attempt", None).await
+        sftp_volume_wiring::connect_and_register("fixture", None, params, "fixture-forget-attempt", None, None).await
     else {
         panic!("a fixture with its key approved and its password stored must connect");
     };
@@ -441,7 +450,8 @@ async fn sftp_integration_the_reconnect_switch_moves_the_saved_entry_and_the_liv
     let params = stock_params();
     signed_in_already(&params).await;
     let SftpConnection::Connected { volume_id } =
-        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "sftp-auto-reconnect", None).await
+        sftp_volume_wiring::connect_and_register("fixture", None, params.clone(), "sftp-auto-reconnect", None, None)
+            .await
     else {
         panic!("a fixture with its key approved and its password stored must connect");
     };
@@ -525,7 +535,7 @@ async fn sftp_integration_widening_a_connected_root_applies_live_over_the_same_s
     };
     signed_in_already(&params).await;
     let SftpConnection::Connected { volume_id, .. } =
-        sftp_volume_wiring::connect_and_register("", None, params.clone(), "sftp-edit-widen", None).await
+        sftp_volume_wiring::connect_and_register("", None, params.clone(), "sftp-edit-widen", None, None).await
     else {
         panic!("a fixture with its key approved and its password stored must connect");
     };
@@ -612,7 +622,7 @@ async fn sftp_integration_a_connected_root_the_server_lacks_is_refused_and_write
     let params = stock_params();
     signed_in_already(&params).await;
     let SftpConnection::Connected { volume_id, .. } =
-        sftp_volume_wiring::connect_and_register("", None, params.clone(), "sftp-edit-missing-root", None).await
+        sftp_volume_wiring::connect_and_register("", None, params.clone(), "sftp-edit-missing-root", None, None).await
     else {
         panic!("a fixture with its key approved and its password stored must connect");
     };

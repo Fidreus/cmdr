@@ -1,6 +1,7 @@
 //! What Cmdr offers a server while signing in, asserted from the SERVER's side:
 //! `test_peers::RecordingServer` writes down every key and password it's shown.
 
+use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::credentials::InMemoryCredentials;
 use cmdr_fs::volume::host::host_keys::InMemoryHostKeys;
 use russh::MethodKind;
@@ -69,8 +70,8 @@ fn keys_only(key: Option<&PrivateKey>) -> Door {
     }
 }
 
-/// A key file of its own, taken away when dropped.
-struct KeyOnDisk(PathBuf);
+/// A key file in a folder of its own, taken away when dropped.
+struct KeyOnDisk(PathBuf, #[expect(dead_code, reason = "holds the folder")] TestDir);
 
 impl KeyOnDisk {
     fn writing(key: &PrivateKey, passphrase: Option<&str>) -> Self {
@@ -89,23 +90,17 @@ impl KeyOnDisk {
                 .expect("a key encrypts"),
             None => key.clone(),
         };
-        let name = fingerprint(key.public_key()).replace(['/', ':', '+'], "-");
-        let path = std::env::temp_dir().join(format!("cmdr-key-{}-{name}", std::process::id()));
+        let dir = TestDir::new("sftp-key");
+        let path = dir.join("id_ed25519");
         let text = key.to_openssh(LineEnding::LF).expect("a key encodes");
         std::fs::write(&path, text.as_bytes()).expect("a temp file");
-        Self(path)
+        Self(path, dir)
     }
 
     fn pick(&self) -> SignInWith {
         SignInWith::KeyFile {
             path: self.0.to_string_lossy().into_owned(),
         }
-    }
-}
-
-impl Drop for KeyOnDisk {
-    fn drop(&mut self) {
-        let _gone = std::fs::remove_file(&self.0);
     }
 }
 

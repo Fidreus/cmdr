@@ -26,9 +26,6 @@
      * navigates above the root; opening the place lands on the start folder, which
      * has to be the root or under it. Empty means the root.
      */
-    // eslint-disable-next-line no-restricted-imports -- OS-only: the SFTP key file the backend reads off this disk. It stays native (`C:\…\id_ed25519` on Windows), the same text a person types into this field.
-    import { open as openFilePicker } from '@tauri-apps/plugin-dialog'
-    import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
     import Button from '#lib/ui/Button.svelte'
     import Checkbox from '#lib/ui/Checkbox.svelte'
     import InfoTip from '#lib/ui/InfoTip.svelte'
@@ -36,8 +33,8 @@
     import TextInput from '#lib/ui/TextInput.svelte'
     import ToggleGroup, { type ToggleGroupOption } from '#lib/ui/ToggleGroup.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { getAppLogger } from '#lib/logging/logger.js'
     import type { ServerProtocol } from '#lib/ipc/bindings.js'
+    import { pickKeyFile } from './pick-key-file'
     import type { ServerForm } from './server-form'
     import type { S3FormFields } from './s3-form'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
@@ -113,6 +110,10 @@
         ejecting?: boolean
         /** The sentence under the secret field. */
         secretRefusal?: string
+        /** SFTP, once the server's answer said so: the secret field is for the key file's passphrase. */
+        secretIsPassphrase?: boolean
+        /** The sentence under the key file, for a server that wants a key. */
+        keyFileRefusal?: string
         /** Edit mode, over a stored secret: what an empty secret field keeps. */
         secretPlaceholder?: string
         /** The sentence under the root folder. */
@@ -152,6 +153,7 @@
         bucketInput?: HTMLInputElement
         /** NFS: the export's input. */
         exportInput?: HTMLInputElement
+        keyFileInput?: HTMLInputElement
     }
 
     /* eslint-disable prefer-const -- $bindable() requires `let` destructuring */
@@ -172,6 +174,8 @@
         onEjectAndSave,
         ejecting = false,
         secretRefusal,
+        secretIsPassphrase = false,
+        keyFileRefusal,
         secretPlaceholder,
         rootRefusal,
         startFolderRefusal,
@@ -192,9 +196,8 @@
         regionInput = $bindable(),
         bucketInput = $bindable(),
         exportInput = $bindable(),
+        keyFileInput = $bindable(),
     }: Props = $props()
-
-    const log = getAppLogger('servers')
 
     const protocolOptions: ToggleGroupOption[] = $derived([
         { value: 'smb', label: tString('servers.sheet.protocolSmb') },
@@ -221,19 +224,16 @@
         return addressEditable ? 'server-address-help' : undefined
     })
     const isSftp = $derived(form.protocol === 'sftp')
+    const secretLabel = $derived.by(() => {
+        if (isS3) return tString('servers.sheet.secretAccessKey')
+        return secretIsPassphrase ? tString('servers.sheet.passphrase') : tString('servers.sheet.password')
+    })
     /** An empty start folder opens the root, so the root is what the empty field shows. */
     const startFolderPlaceholder = $derived(form.remoteRoot.trim() === '' ? '/' : form.remoteRoot.trim())
 
     async function browseForKeyFile() {
-        try {
-            const picked = await openFilePicker({ multiple: false, directory: false })
-            if (typeof picked === 'string') onChange({ keyFile: picked })
-            else await noticeIfPickerRefused()
-        } catch (e) {
-            // The picker not opening leaves the field exactly as it was, which is
-            // a path the user can still type. Nothing to put on screen.
-            log.warn('The key-file picker did not open: {error}', { error: e })
-        }
+        const picked = await pickKeyFile()
+        if (picked !== null) onChange({ keyFile: picked })
     }
 </script>
 
@@ -432,7 +432,7 @@
 
     <div class="field">
         <label for="server-secret" class="field-label type-section-label"
-            >{isS3 ? tString('servers.sheet.secretAccessKey') : tString('servers.sheet.password')}</label
+            >{secretLabel}</label
         >
         <TextInput
             id="server-secret"
@@ -446,7 +446,7 @@
             invalid={secretRefusal !== undefined}
             aria-describedby={secretRefusal ? 'server-secret-refusal' : undefined}
             placeholder={secretPlaceholder}
-            autocomplete={isS3 ? 'off' : 'current-password'}
+            autocomplete={isS3 || secretIsPassphrase ? 'off' : 'current-password'}
         />
         {#if secretRefusal}
             <p id="server-secret-refusal" class="field-refusal type-caption" role="alert">{secretRefusal}</p>
@@ -537,6 +537,9 @@
                     <div class="path-row">
                         <TextInput
                             id="server-key-file"
+                            bind:inputElement={keyFileInput}
+                            invalid={keyFileRefusal !== undefined}
+                            aria-describedby={keyFileRefusal ? 'server-key-file-refusal' : undefined}
                             value={form.keyFile}
                             oninput={(e: Event) => {
                                 onChange({ keyFile: (e.currentTarget as HTMLInputElement).value })
@@ -549,6 +552,9 @@
                             {tString('servers.sheet.browse')}
                         </Button>
                     </div>
+                    {#if keyFileRefusal}
+                        <p id="server-key-file-refusal" class="field-refusal type-caption" role="alert">{keyFileRefusal}</p>
+                    {/if}
                 </div>
 
                 <div class="field">

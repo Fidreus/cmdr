@@ -174,6 +174,12 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
         deps.enter({ volumeId, volumePath, targetPath })
         return
       }
+      case 'connected_elsewhere': {
+        const { volumeId: other, root } = result.place
+        state = null
+        deps.enter({ volumeId: other, volumePath: root, targetPath: root })
+        return
+      }
       case 'reconnecting':
         // The backoff loop owns it; its own view takes over once the row moves
         // to `disconnected`. Keep the spinner until it does.

@@ -135,12 +135,17 @@ pub async fn saved_nfs_place_for_mount(
 ///
 /// A successful dial registers the volume AND saves the server, so the second
 /// use of it costs one keystroke.
+///
+/// `ssh` is set once the add sheet's secret field holds a key file's passphrase rather
+/// than a password, so an SFTP dial never sends one as the other. Every other protocol
+/// ignores it.
 #[tauri::command]
 #[specta::specta]
 pub async fn connect_server(
     target: ServerTarget,
     attempt_id: String,
     secret: Option<SecretOffer>,
+    ssh: Option<SignInWith>,
 ) -> ServerConnectOutcome {
     // Each dial is boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
     match target {
@@ -171,6 +176,7 @@ pub async fn connect_server(
                     params,
                     &attempt_id,
                     secret,
+                    ssh,
                 ))
                 .await,
             )

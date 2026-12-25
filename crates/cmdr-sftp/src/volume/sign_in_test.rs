@@ -92,7 +92,6 @@ async fn sftp_integration_a_key_only_volume_asks_for_a_key_and_keeps_the_one_tha
 /// ❗ What the SSH-config aliases lean on: `keyFile` plus `useAgent: false`, an encrypted
 /// file, and an agent that holds its key among others. It connects with no passphrase
 /// anywhere, and comes back the same way.
-#[cfg(unix)]
 #[tokio::test]
 #[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
 async fn sftp_integration_an_encrypted_key_the_agent_holds_needs_no_passphrase() {

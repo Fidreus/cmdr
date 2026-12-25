@@ -542,6 +542,7 @@ async fn connecting_with_a_start_folder_outside_the_root_is_refused_before_diali
         sftp_target("127.0.0.1", 1, username, Some("/srv")),
         "start-folder-refusal-sftp".to_string(),
         None,
+        None,
     )
     .await;
     assert!(
@@ -557,6 +558,7 @@ async fn connecting_with_a_start_folder_outside_the_root_is_refused_before_diali
     let webdav = connect_server(
         webdav_target(url, username, Some("/Documents")),
         "start-folder-refusal-webdav".to_string(),
+        None,
         None,
     )
     .await;
@@ -578,6 +580,7 @@ async fn connecting_a_webdav_target_with_a_non_http_url_answers_invalid_url_with
     let outcome = connect_server(
         webdav_target(url, username, None),
         "invalid-url-attempt".to_string(),
+        None,
         None,
     )
     .await;

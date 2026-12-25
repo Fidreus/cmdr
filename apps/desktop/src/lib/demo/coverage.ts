@@ -204,6 +204,7 @@ export const notInDemo = {
   saveSftpCredentials: NETWORK,
   getKnownSftpServers: NETWORK,
   getSftpUnattendedReconnect: NETWORK,
+  signInToSftpVolume: NETWORK,
   approveWebdavCertificate: NETWORK,
   forgetWebdavCertificate: NETWORK,
   listTrustedWebdavCertificates: NETWORK,

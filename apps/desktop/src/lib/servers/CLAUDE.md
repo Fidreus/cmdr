@@ -34,6 +34,8 @@ the words for a connect that stopped.
   `isUnderServerRoot` (an S3 account root ends in `/`).
 - **Every refusal kind carries its own sentence AND field** (two `Record`s in `connect-refusals.ts`, so a new kind can't
   compile wordless or homeless). ❌ `needs_credentials` is NOT `authentication_rejected`.
+- **❗ An SFTP sign-in's shape comes with each refusal**, and keys are shown to a server only after a person picked
+  them. A pick is saved by the backend, once it connected. DETAILS § The renderer table.
 - **❌ No inert affordance.** Every button does the thing it says, which is why a changed host key offers "Check the
   key" (opens the sheet on the key) and Disconnect, ❌ never "Trust it".
 - **The pane shows the waiting, the sheet takes the typing.** In `../file-explorer/pane/`: `RemoteConnectView.svelte`

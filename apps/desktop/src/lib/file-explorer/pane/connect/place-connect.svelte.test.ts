@@ -325,6 +325,17 @@ describe('createPlaceConnect', () => {
    * a place the pane left: it must neither replace the new dial's spinner with "Not
    * connected" nor, had it connected, send the pane back to the old address.
    */
+  /** "Use a different account…": the add sheet connected another place of the same server. */
+  it('goes to the place another account opened from the sheet', async () => {
+    const root = 'sftp://test_user_2@testnas.local:22/'
+    connectPlace.mockResolvedValueOnce({ kind: 'connected_elsewhere', place: { volumeId: 'sftp-other', root } })
+    const { sub, enter } = create()
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledWith({ volumeId: 'sftp-other', volumePath: root, targetPath: root })
+    })
+    expect(sub.state).toBeNull()
+  })
+
   for (const late of [{ kind: 'cancelled' }, { kind: 'connected', volumeId: savedPlace.id }] as const) {
     it(`ignores the ${late.kind} answer of a dial to a place the pane already left`, async () => {
       let answerOldDial!: (result: typeof late) => void

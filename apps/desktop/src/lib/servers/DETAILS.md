@@ -156,6 +156,13 @@ how many times to ask.
 round's, refusal and all, and the button goes once it ran, since what it tried had its answer (❌ no inert affordance).
 The opener passes one only when it can do something.
 
+**A refused SFTP round carries the next question** (`shape` on the outcome): the server says what it takes with every
+no, and a place that isn't connected has no volume to ask. `openSignInForPlace` opens on the first dial's shape for the
+same reason, ❌ not on `getVolumeSignInState`, whose answer for an absent place is only a fallback.
+
+**Closing the sheet calls its round off.** Each attempt gets an `AbortSignal`, and one that dials cancels its attempt id
+on abort: a dial left running would connect and save the server, or the key, somebody just cancelled.
+
 **An attempt promises an outcome, and the sheet holds it to that.** One that throws anyway (a broken IPC bridge) is
 logged and reads as `unreachable`, so the sheet never sticks on busy behind a spinner nothing will stop. A secret write
 the Keychain refuses crosses the throw as a `KeychainFailure` (`keychain-failure.ts`), whose diagnostic keeps the
@@ -336,14 +343,19 @@ mode**. One implementer reading "read-only" as a mode rule breaks SMB; one readi
 SFTP.
 
 - `nothing`: the sheet never opens. There is no secret a person could type that would help, and
-  `reconnect_with_credentials` answers `NotSupported` for a key-only or agent-only server every time. ❗ The guard is at
-  the SEAM (`open-sign-in.ts` answers `{ signedIn: false }` without opening anything), so a new caller inherits it
-  rather than having to remember it; `smb-view-state.svelte.ts`'s own reading of the shape is a separate decision, about
-  whether the `signed_out` banner offers a BUTTON at all.
+  `reconnect_with_credentials` answers `NotSupported` every time (a session whose key still works, or a server that
+  takes nothing Cmdr speaks). ❗ The guard is at the SEAM (`open-sign-in.ts` answers `{ signedIn: false }` without
+  opening anything), so a new caller inherits it rather than having to remember it; `smb-view-state.svelte.ts`'s own
+  reading of the shape is a separate decision, about whether the `signed_out` banner offers a BUTTON at all.
 - `password`: the account as a read-only header, one password field. SFTP's and WebDAV's `reconnect_with_credentials`
   refuse a changed username, because the volume id IS the account.
-- `key_passphrase`: the same, with the field labelled for a key file's passphrase and `autocomplete="off"`, because a
-  passphrase is not the account's password and autofill must not offer one.
+- `ssh { ask, passwordAccepted }` (SFTP servers that take keys): one of three questions, moved by
+  `ssh-question.svelte.ts`. `keys` has no field and two footer buttons (`SshKeyButtons.svelte`): "Use my SSH keys" (the
+  ssh-agent) and "Choose a key file…". ❗ Pressing one is the consent to show those keys, so neither is the default
+  button. `password` is the password form, and `key_passphrase` the same field labelled for the passphrase, with
+  `autocomplete="off"`. Links switch between the ways the server leaves open, and ❌ no password box shows up without
+  `passwordAccepted`. Switching clears what was typed, since a password is no passphrase; each round says which it is
+  (`SignInWith`).
 - `access_keys` (S3): the access key ID as the read-only header (labelled "Access key ID"), one "Secret access key"
   field with `autocomplete="off"`. S3's `reconnect_with_credentials` refuses another key id: another key is another
   account. No session token: temporary credentials are out of scope (`crates/cmdr-s3/DETAILS.md` § "Product decisions").
@@ -356,7 +368,17 @@ SFTP.
 `oauth { provider }` (a "Continue in your browser" button and a waiting state; "remember" is implicit, since the refresh
 token is the only sane state, and a revoked token surfaces as `needs_sign_in` behind the same banner).
 
+**"Use a different account…"** sits under the account where it's read-only because it names the place (SFTP, WebDAV). It
+closes the sheet as `different_account`, and `open-sign-in.ts` opens the add sheet at the same address with no account
+(`addressForAnotherAccount`). The saved server stays as it is, and the pane goes to the new place if it connected
+(`connected_elsewhere`).
+
 ## The refusal table
+
+- `ssh_keys_only`, `ssh_keys_rejected`, `ssh_agent_empty`, `ssh_key_unreadable`, `key_passphrase_needed`,
+  `key_passphrase_rejected` (SFTP): read off `needs_ssh_sign_in`'s reason. `ssh_keys_only` and `key_passphrase_needed`
+  only say what the sign-in sheet's form already asks, so it never shows them in red (`refusalShownOnOpen`). In add mode
+  the four about keys go under the key file, with Advanced opened, and a passphrase answer relabels the secret field.
 
 - `authentication_rejected`: the credential was offered and refused. Names the account.
 - `needs_credentials`: nothing was ever offered. ❌ Not a rejection. ❗ A sheet that OPENS on it opens clean

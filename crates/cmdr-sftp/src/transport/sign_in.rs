@@ -130,7 +130,7 @@ pub(super) async fn authenticate(
         }
     }
     let refusal = tally.refusal(accepts, with);
-    // PII-free: which methods, and which of our own reasons.
+    // allowed-log-private: our own reason enum and three method flags, nothing of the user's
     log::info!(target: "volume", "sftp sign-in refused: {:?}, the server takes {:?}", refusal.reason, refusal.accepts);
     Err(SftpConnectError::SignInRefused(refusal))
 }
@@ -276,7 +276,7 @@ async fn try_agent(session: &mut Session, params: &SftpConnectionParams, tally: 
 
 /// The user's agent and the keys in it, or `None` when there isn't one to ask.
 async fn agent_with_keys() -> Option<(platform::Agent, Vec<PublicKey>)> {
-    let mut agent = platform::connect_agent().await?;
+    let mut agent = connect_agent().await?;
     let identities = agent.request_identities().await.ok()?;
     let keys = identities
         .into_iter()
@@ -289,6 +289,12 @@ async fn agent_with_keys() -> Option<(platform::Agent, Vec<PublicKey>)> {
         .collect();
     Some((agent, keys))
 }
+
+/// ❗ A test reaches the agent it started and ❌ never the developer's own.
+#[cfg(test)]
+use super::test_peers::connect_agent;
+#[cfg(not(test))]
+use platform::connect_agent;
 
 /// Shows the server `key`, signing through `agent`. `None` when the agent didn't sign.
 async fn offer_through(

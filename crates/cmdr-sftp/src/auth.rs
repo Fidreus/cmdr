@@ -29,7 +29,7 @@ pub struct AcceptedMethods {
 
 impl AcceptedMethods {
     /// Whether a typed password can go anywhere.
-    pub fn takes_typed_password(self) -> bool {
+    pub(crate) fn takes_typed_password(self) -> bool {
         self.password || self.keyboard_interactive
     }
 
@@ -249,7 +249,7 @@ impl Tally {
 
 /// One way of proving who we are, in the order the ladder tries them.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AuthRung {
+pub(crate) enum AuthRung {
     /// The running ssh-agent signs for us. Nothing is stored and nothing is
     /// prompted, which is why it goes first.
     Agent,
@@ -315,7 +315,7 @@ impl AuthRungUsed {
 /// ❗ This is the SECOND gate, never the first. [`unattended_reconnect`] is where
 /// the toggle is asked, and a toggle that is off outranks every row here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReconnectPolicy {
+pub(crate) enum ReconnectPolicy {
     /// Rebuild the session as often as the backoff says. Nothing has to be
     /// asked, so nothing can be locked out.
     Freely,
@@ -362,7 +362,11 @@ pub enum UnattendedReconnect {
 /// A round of the sign-in sheet offers what the person picked and nothing else.
 /// ❗ A typed password still goes behind the saved keys where the server takes no
 /// password YET: that's a server that wants a key and then a password.
-pub fn ladder(params: &SftpConnectionParams, with: Option<&SignInWith>, accepts: AcceptedMethods) -> Vec<AuthRung> {
+pub(crate) fn ladder(
+    params: &SftpConnectionParams,
+    with: Option<&SignInWith>,
+    accepts: AcceptedMethods,
+) -> Vec<AuthRung> {
     let agent = params.use_agent.then_some(AuthRung::Agent);
     let key_file = params.key_file.clone().map(AuthRung::KeyFile);
     let passwords = [AuthRung::Password, AuthRung::KeyboardInteractive];
@@ -381,7 +385,7 @@ pub fn ladder(params: &SftpConnectionParams, with: Option<&SignInWith>, accepts:
 /// passphrase both come out of the same store, the store is re-read on every
 /// dial, and a refusal on either one is a spent authentication attempt. So both
 /// get exactly one try and then wait for a person.
-pub fn reconnect_policy(rung: AuthRungUsed) -> ReconnectPolicy {
+pub(crate) fn reconnect_policy(rung: AuthRungUsed) -> ReconnectPolicy {
     match rung {
         // A vanished agent socket or a removed identity surfaces as a refusal on
         // the retry, which the reconnect loop reports as needing credentials.

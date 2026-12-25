@@ -51,9 +51,18 @@ export type ConnectFlowResult =
   | { kind: 'refused'; refusal: ConnectRefusalKind; region?: string; directOff?: DirectOffShare }
   /** Nothing to do: the session is already serving. */
   | { kind: 'already_live' }
+  /** The person added another account of the server from the sheet, and THAT place is live. The pane goes there. */
+  | { kind: 'connected_elsewhere'; place: ConnectedPlace }
 
-/** What a sign-in sheet answers. */
-export type SignInSeamResult = { signedIn: true; volumeId: string } | { signedIn: false }
+/** A place that just connected, for a caller to put a pane on. */
+export interface ConnectedPlace {
+  volumeId: string
+  /** The place's app root. A pane handed the root lands on its start folder. */
+  root: string
+}
+
+/** What a sign-in sheet answers. `instead`: another account's place, added from the sheet and live. */
+export type SignInSeamResult = { signedIn: true; volumeId: string } | { signedIn: false; instead?: ConnectedPlace }
 
 /** What the flow needs a human for. */
 export interface SignInSeamRequest {
@@ -172,7 +181,8 @@ async function handOver(
 ): Promise<ConnectFlowResult> {
   if (!request.openSignIn) return { kind: 'refused', refusal: whenNoSheet }
   const result = await request.openSignIn(seamRequest)
-  return result.signedIn ? { kind: 'connected', volumeId: result.volumeId } : { kind: 'cancelled' }
+  if (result.signedIn) return { kind: 'connected', volumeId: result.volumeId }
+  return result.instead ? { kind: 'connected_elsewhere', place: result.instead } : { kind: 'cancelled' }
 }
 
 /** What to say when the outcome needed a human and no sheet was supplied. */

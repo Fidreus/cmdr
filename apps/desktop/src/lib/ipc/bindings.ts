@@ -8060,6 +8060,10 @@ export const commands = {
    *
    *  A successful dial registers the volume AND saves the server, so the second
    *  use of it costs one keystroke.
+   *
+   *  `ssh` is set once the add sheet's secret field holds a key file's passphrase rather
+   *  than a password, so an SFTP dial never sends one as the other. Every other protocol
+   *  ignores it.
    */
   connectServer: (
     target: ServerTarget,
@@ -8077,7 +8081,24 @@ export const commands = {
        */
       remember: boolean
     } | null,
-  ) => __TAURI_INVOKE<ServerConnectOutcome>('connect_server', { target, attemptId, secret }),
+    ssh:
+      // The typed password.
+      | { kind: 'password' }
+      // The typed passphrase, for the key file already saved.
+      | { kind: 'key_passphrase' }
+      /**
+       *  The keys in the ssh-agent. ❗ Picking this is the consent to show them to
+       *  this server.
+       */
+      | { kind: 'agent' }
+      // This key file, with the typed passphrase when it needs one.
+      | {
+          kind: 'key_file'
+          // Where it is on this machine.
+          path: string
+        }
+      | null,
+  ) => __TAURI_INVOKE<ServerConnectOutcome>('connect_server', { target, attemptId, secret, ssh }),
   /**
    *  Calls off the connect running under `attempt_id`, whichever protocol owns it.
    *

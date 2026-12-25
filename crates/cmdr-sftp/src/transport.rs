@@ -140,7 +140,7 @@ const CHANNEL_WINDOW_BYTES: u32 = 16 * 1024 * 1024;
 ///
 /// Drop order is the shutdown order and it is deliberate: the engine goes first
 /// so it stops writing, then the session closes the transport under it.
-pub struct SshConnection {
+pub(crate) struct SshConnection {
     sftp: Sftp,
     /// What the server advertised in its hello, read once because it can't
     /// change while the session lives.
@@ -153,7 +153,7 @@ pub struct SshConnection {
 impl SshConnection {
     /// The SFTP engine. Every method on it takes `&self`, so callers take their
     /// own `Fs` and no operation serializes another.
-    pub fn sftp(&self) -> &Sftp {
+    pub(crate) fn sftp(&self) -> &Sftp {
         &self.sftp
     }
 
@@ -162,7 +162,7 @@ impl SshConnection {
     /// ❗ The one place a capability is read from. ❌ Never reach for a
     /// `Sftp::support_*` predicate at a call site: a fallback nobody can drive
     /// without a server that lacks the extension is a fallback nobody tests.
-    pub fn extensions(&self) -> ServerExtensions {
+    pub(crate) fn extensions(&self) -> ServerExtensions {
         self.extensions
     }
 }
@@ -203,7 +203,7 @@ pub enum HostKeyPromptKind {
 }
 
 /// What a dial produced.
-pub enum DialOutcome {
+pub(crate) enum DialOutcome {
     /// A working session, and the rung it was built on.
     Connected {
         /// The live session.
@@ -233,7 +233,7 @@ pub enum DialOutcome {
 ///
 /// `round` is what a person just picked and typed in the sign-in sheet, and `None`
 /// for every dial nobody is answering a question for.
-pub async fn dial(
+pub(crate) async fn dial(
     params: SftpConnectionParams,
     host: VolumeHost,
     round: Option<SignInRound>,
@@ -747,7 +747,7 @@ pub(crate) async fn presented_host_key(
 /// approved minutes ago against whatever answers now is how an approval gets
 /// replayed onto a different key. [`crate::volume::approve_host_key`] is that
 /// caller, and the only one production has.
-pub fn approve(host: &VolumeHost, server: &str, port: u16, algorithm: &str, fingerprint: &str) {
+pub(crate) fn approve(host: &VolumeHost, server: &str, port: u16, algorithm: &str, fingerprint: &str) {
     trust::record_approval(host.host_keys(), server, port, algorithm, fingerprint);
 }
 

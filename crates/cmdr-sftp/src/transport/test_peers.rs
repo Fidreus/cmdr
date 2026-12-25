@@ -5,6 +5,7 @@
 //! and whether a password ever crossed, are the server's to know, so these cells
 //! bring a server that writes them down. In `transport` because they name `russh`.
 
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -12,6 +13,8 @@ use russh::keys::agent::client::AgentClient;
 use russh::keys::{HashAlg, PrivateKey, PublicKey};
 use russh::server::{self, Auth, PublicKeyOffer, VerifiedPublicKey};
 use russh::{MethodKind, MethodSet};
+
+use super::platform::Connecting;
 
 /// One thing a client did while signing in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -184,47 +187,48 @@ fn random_seed() -> [u8; 32] {
     seed
 }
 
+/// The port of the agent this process finds, or 0 for none.
+static AGENT_PORT: AtomicU16 = AtomicU16::new(0);
+
 /// Starts an ssh-agent holding `keys`, in that order, and makes it the one this
 /// process finds. Hold the answer for as long as the agent should run.
 ///
-/// ❗ Sets `SSH_AUTH_SOCK` for the whole process, which is only sound under
-/// nextest's process-per-test model.
-#[cfg(unix)]
-pub(crate) async fn run_agent_holding(keys: &[PrivateKey]) -> AgentHome {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-
-    // Short on purpose: a Unix socket path holds about 100 bytes.
-    let socket = std::env::temp_dir().join(format!(
-        "cmdr-agent-{}-{}",
-        std::process::id(),
-        NEXT.fetch_add(1, Ordering::Relaxed)
-    ));
-    let _stale = std::fs::remove_file(&socket);
-    let listener = tokio::net::UnixListener::bind(&socket).expect("a socket for the test agent");
+/// ❗ Process-wide, which is only sound under nextest's process-per-test model. Over
+/// loopback TCP rather than the OS's own agent socket, so it runs on every OS.
+pub(crate) async fn run_agent_holding(keys: &[PrivateKey]) -> RunningAgent {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+    let port = listener.local_addr().expect("a bound port").port();
     let connections = futures_util::stream::unfold(listener, |listener| async move {
         let accepted = listener.accept().await.map(|(stream, _)| stream);
         Some((accepted, listener))
     });
     tokio::spawn(russh::keys::agent::server::serve(Box::pin(connections), ()));
 
-    let mut client = AgentClient::connect_uds(&socket).await.expect("the test agent answers");
+    AGENT_PORT.store(port, Ordering::SeqCst);
+    let mut client = connect_agent().await.expect("the test agent answers");
     for key in keys {
         client.add_identity(key, &[]).await.expect("the test agent takes a key");
     }
-    // SAFETY: nextest runs each test in a process of its own, and nothing else in
-    // it reads the environment while this runs.
-    unsafe { std::env::set_var("SSH_AUTH_SOCK", &socket) };
-    AgentHome(socket)
+    RunningAgent
 }
 
-/// Takes the test agent's socket away again.
-#[cfg(unix)]
-pub(crate) struct AgentHome(std::path::PathBuf);
+/// Stands in for `platform::connect_agent` in this crate's tests.
+pub(super) fn connect_agent() -> Connecting {
+    Box::pin(async {
+        let port = AGENT_PORT.load(Ordering::SeqCst);
+        if port == 0 {
+            return None;
+        }
+        let stream = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.ok()?;
+        Some(AgentClient::connect(stream).dynamic())
+    })
+}
 
-#[cfg(unix)]
-impl Drop for AgentHome {
+/// Takes the test agent away again when dropped.
+pub(crate) struct RunningAgent;
+
+impl Drop for RunningAgent {
     fn drop(&mut self) {
-        let _gone = std::fs::remove_file(&self.0);
+        AGENT_PORT.store(0, Ordering::SeqCst);
     }
 }

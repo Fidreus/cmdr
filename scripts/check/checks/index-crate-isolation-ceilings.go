@@ -222,13 +222,19 @@ var surfaceGuardedCrates = []struct {
 		// into one, because the instance is built BEFORE the edit is checked while the
 		// redial params may only move once it is accepted.
 		//
+		// Signing in with a picked key costs a net two: the vocabulary the app's wiring
+		// and its IPC share (`auth::{AcceptedMethods, SignInWith, SignInRound,
+		// SignInReason, SignInRefusal}` with their three questions, `SignInAnswer`,
+		// `sign_in_to_sftp_volume`, `SftpVolume::{sign_in, redial_params}`), paid for by
+		// narrowing the ladder, the reconnect policy, and the dial to `pub(crate)`.
+		//
 		// Item-by-item, and what each module is for: `crates/cmdr-sftp/DETAILS.md`
 		// § "The public surface is capped".
 		Name: "cmdr-sftp",
 		Ceilings: surfaceCeilings{
 			RootPromises:   10,
 			PublicModules:  3,
-			SubsystemItems: 27,
+			SubsystemItems: 29,
 		},
 	},
 	{

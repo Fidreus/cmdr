@@ -1270,13 +1270,16 @@ export {
   saveSftpCredentials,
   getKnownSftpServers,
   getSftpUnattendedReconnect,
+  signInToSftpVolume,
 } from './sftp'
 export type {
   HostKeyPrompt,
   KnownSftpServer,
   SftpHostKeyApprovalResult,
   SftpHostKeyIdentity,
+  SftpSignInReply,
   SftpUnattendedReconnect,
+  SignInWith,
   SavedSftpServer,
 } from './sftp'
 
