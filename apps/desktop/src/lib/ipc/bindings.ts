@@ -2020,7 +2020,7 @@ export const commands = {
       /**
        *  The source changed while the operation read it (an S3 server-side copy
        *  saw it replaced, its stream delivered more or fewer bytes than its
-       *  declared length, or a compress met another size than it planned), so
+       *  declared length, or a compress met a shorter file than it planned or another one), so
        *  nothing landed that could mix two versions or miss a part. A move left
        *  the source in place. A retry reads the version that's there now.
        */
@@ -2787,7 +2787,7 @@ export const commands = {
       /**
        *  The source changed while the operation read it (an S3 server-side copy
        *  saw it replaced, its stream delivered more or fewer bytes than its
-       *  declared length, or a compress met another size than it planned), so
+       *  declared length, or a compress met a shorter file than it planned or another one), so
        *  nothing landed that could mix two versions or miss a part. A move left
        *  the source in place. A retry reads the version that's there now.
        */
@@ -35051,7 +35051,7 @@ export type WriteOperationError =
   /**
    *  The source changed while the operation read it (an S3 server-side copy
    *  saw it replaced, its stream delivered more or fewer bytes than its
-   *  declared length, or a compress met another size than it planned), so
+   *  declared length, or a compress met a shorter file than it planned or another one), so
    *  nothing landed that could mix two versions or miss a part. A move left
    *  the source in place. A retry reads the version that's there now.
    */
