@@ -58,6 +58,7 @@ import type {
   OpenWithUnlock,
 } from '#lib/ipc/bindings.js'
 import { viewShortcut } from './pane/opening/default-app-open'
+import { openingCopySettled } from './pane/opening/opening-toast'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 
@@ -127,6 +128,7 @@ function notOnThisMacText(appName: string | null, viewKey: string | undefined): 
 
 function raiseLaunchedNotice({ fileName, appName, copyCount }: OpenWithCopyLaunched): void {
   log.info('Open with {appName} launched on {copyCount} read-only copies', { appName, copyCount })
+  openingCopySettled()
   addToast(
     tString('fileExplorer.openWith.readOnlyCopy', {
       fileName,
@@ -141,6 +143,7 @@ function raiseLaunchedNotice({ fileName, appName, copyCount }: OpenWithCopyLaunc
 /** A locked container asks for its password; every other refusal is a toast. */
 function handleRefused(payload: OpenWithCopyRefused, getExplorer: () => ExplorerAPI | undefined): void {
   const { reason, unlock } = payload
+  openingCopySettled()
   if (reason.kind !== 'needsPassword') {
     raiseNotice({ ...payload, reason })
     return

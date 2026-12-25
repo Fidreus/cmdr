@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   announceOpening: vi.fn(),
   announceOpeningUnnamed: vi.fn(),
   addToast: vi.fn(),
+  copyReports: { count: 0 },
 }))
 
 /** Stands in for `OpenPathFailure`: a thrown value carrying the typed reason. */
@@ -37,6 +38,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 vi.mock('./opening-toast', () => ({
   announceOpening: m.announceOpening,
   announceOpeningUnnamed: m.announceOpeningUnnamed,
+  copyReportCount: () => m.copyReports.count,
   OPENING_TOAST_ID: 'opening-file',
 }))
 vi.mock('#lib/ui/toast/index.js', () => ({ addToast: m.addToast }))
@@ -94,6 +96,19 @@ describe('a file whose rule names a View app', () => {
 
     expect(m.viewInApp).toHaveBeenCalledOnce()
     expect(m.addToast).not.toHaveBeenCalled()
+  })
+
+  // A small file's copy is made before the command answers, and its toast (or the password
+  // prompt) has said how that went: “Opening…” after it would be old news.
+  it('doesn’t say it’s opening once the copy’s outcome was told', async () => {
+    m.viewInApp.mockImplementation(() => {
+      m.copyReports.count += 1
+      return Promise.resolve('opened' satisfies ViewInAppOutcome)
+    })
+
+    await expect(viewInAppOrOpen(SOURCE, rowAt('/Users/test_user_10/books.zip/book.epub'))).resolves.toBe('opened')
+
+    expect(m.announceOpeningUnnamed).not.toHaveBeenCalled()
   })
 
   it('says it’s opening while a slow share takes its time', async () => {

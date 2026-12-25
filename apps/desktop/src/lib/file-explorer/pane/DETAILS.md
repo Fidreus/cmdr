@@ -773,7 +773,9 @@ whole design:
   one, and `open-with-copy-bridge.ts` says how that went. `listingId` is `null` on search results, which are in no
   listing (the pane still holds the last folder's id). The "Opening…" toast names no app, since only Rust knows which,
   and shows early only when the answer takes over 300 ms, so a file with no View app gets Open in app's toast alone. A
-  View app that's gone gets the same toast body, whose button runs Open in app.
+  copy's outcome (launched, refused, a password prompt) takes the toast down, and one that lands before the command
+  answers keeps it from showing (`openingCopySettled`). A View app that's gone gets the same toast body, whose button
+  runs Open in app.
 - **"Default app" never names an open that follows the rules.** ⇧⏎ (`nav.openInDefaultApp`, "Open in app") and the Enter
   popup's Open follow the rules, so they say "app", not "default app"; an archive's right-click item names the rule's
   app when a rule covers the type (`FileMenuFacts::rule_app_name`), else keeps "Open in default app". Only the

@@ -16,7 +16,7 @@
  */
 
 import { defaultAppName } from '#lib/tauri-commands/index.js'
-import { addToast } from '#lib/ui/toast/index.js'
+import { addToast, dismissToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { FileEntry } from '../../types'
 
@@ -31,6 +31,23 @@ export const OPENING_TOAST_MS = 2000
  * an open that didn't happen replaces it with the reason (`default-app-open.ts`).
  */
 export const OPENING_TOAST_ID = 'opening-file'
+
+/** How many copies made for another app have had their outcome told (`openingCopySettled`). */
+let copyReports = 0
+
+export function copyReportCount(): number {
+  return copyReports
+}
+
+/**
+ * A copy made for another app launched, was refused, or waits on a password, and the person hears
+ * which: “Opening…” is old news. The count is for View in app, whose command can answer only
+ * after this, so it doesn't raise the toast again.
+ */
+export function openingCopySettled(): void {
+  copyReports += 1
+  dismissToast(OPENING_TOAST_ID)
+}
 
 /** Whether the open skips Cmdr's rules, so the toast names the OS's pick, not a rule's app. */
 export interface AnnounceOptions {

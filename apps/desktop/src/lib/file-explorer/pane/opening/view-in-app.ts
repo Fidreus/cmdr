@@ -13,7 +13,7 @@
 import { defaultAppName, viewInApp } from '#lib/tauri-commands/index.js'
 import type { ViewInAppOutcome } from '#lib/ipc/bindings.js'
 import { explainRefusal, openWithDefaultAppOrExplain, type DefaultAppOpenOutcome } from './default-app-open'
-import { announceOpeningUnnamed, type OpenableEntry } from './opening-toast'
+import { announceOpeningUnnamed, copyReportCount, type OpenableEntry } from './opening-toast'
 
 /**
  * How long the launch runs before it shows "Opening…". A file with no View app is answered well
@@ -35,6 +35,7 @@ export async function viewInAppOrOpen(
   const openInApp = (): Promise<DefaultAppOpenOutcome> => openWithDefaultAppOrExplain(volumeId, entry)
   if (entry.isDirectory) return openInApp()
 
+  const reportsBefore = copyReportCount()
   const stalled = setTimeout(() => {
     announceOpeningUnnamed(entry)
   }, VIEW_STALL_TOAST_MS)
@@ -51,6 +52,7 @@ export async function viewInAppOrOpen(
   }
   clearTimeout(stalled)
   if (outcome === 'noViewRule') return openInApp()
-  announceOpeningUnnamed(entry)
+  // A copy's outcome can be on screen already, and one that comes later takes this toast down.
+  if (copyReportCount() === reportsBefore) announceOpeningUnnamed(entry)
   return 'opened'
 }

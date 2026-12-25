@@ -21,7 +21,8 @@ import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 type ToastOptions = { level: string; timeoutMs: number; id: string }
 
 const addToast = vi.hoisted(() => vi.fn<(message: string, options: ToastOptions) => string>())
-vi.mock('#lib/ui/toast/index.js', () => ({ addToast }))
+const dismissToast = vi.hoisted(() => vi.fn<(id: string) => void>())
+vi.mock('#lib/ui/toast/index.js', () => ({ addToast, dismissToast }))
 const liveShortcuts = vi.hoisted(() => vi.fn<(commandId: string) => string[]>())
 vi.mock(import('#lib/shortcuts/shortcuts-store.js'), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -90,6 +91,7 @@ let explorer: ExplorerAPI | undefined
 
 beforeEach(async () => {
   addToast.mockClear()
+  dismissToast.mockClear()
   promptUnlock.mockClear()
   retryOpenWith.mockReset()
   retryOpenWith.mockResolvedValue(null)
@@ -106,6 +108,16 @@ function lastPrompt(): BrowseUnlockRequest {
   if (!call) throw new Error('no prompt was raised')
   return call[0]
 }
+
+describe('View in app’s “Opening…” toast', () => {
+  it('goes once the copy’s outcome is known: launched, refused, or waiting on a password', () => {
+    emitLaunched({ fileName: 'holiday.mov', appName: 'QuickTime Player', copyCount: 1 })
+    emitRefused(refused({ kind: 'archiveUnreadable' }))
+    emitRefused(locked('retry-1'))
+
+    expect(dismissToast.mock.calls).toEqual([['opening-file'], ['opening-file'], ['opening-file']])
+  })
+})
 
 describe('the open-with password prompt', () => {
   it('asks for the password instead of a toast, naming the container by the locked row', () => {
