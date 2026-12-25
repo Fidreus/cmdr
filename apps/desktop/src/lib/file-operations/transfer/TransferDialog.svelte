@@ -89,7 +89,7 @@
     import { DestinationBox } from './destination-box.svelte'
     import { SuggestedArchiveName } from './suggested-archive-name.svelte'
     import { createOperationKeys, OPERATION_COMMANDS } from './operation-keys'
-    import type { DialogOperation } from '../write-operation-types'
+    import type { DialogOperation, QueuedConfirmKey } from '../write-operation-types'
     import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
     import { toAriaKeyShortcut } from '#lib/shortcuts/key-capture.js'
 
@@ -120,11 +120,11 @@
          */
         newName?: string
         /**
-         * The Enter typed while the F5/F6 that opened this waited for its rows
+         * The Enter or F2 typed while the F5/F6 that opened this waited for its rows
          * (`pending-press-keys.ts`). Acted on once, as soon as the dialog can take it.
          */
-        queuedKey?: 'Enter'
-        /** The copy, move, and compress keys pressed during that same wait, before any Enter, in order. */
+        queuedKey?: QueuedConfirmKey
+        /** The copy, move, and compress keys pressed during that same wait, before any Enter or F2, in order. */
         queuedOperations?: readonly DialogOperation[]
         onConfirm: (payload: TransferConfirmPayload) => void
         /** Takes this dialog's own confirm for as long as it's mounted, so an MCP
@@ -248,9 +248,9 @@
     let destroyed = false
     /** Read through a call: an await may have flipped either flag, which TS's narrowing can't see. */
     const backedOut = (): boolean => cancelled || destroyed
-    // Confirms on their way, a queued Enter's from the start: an operation picked now would change
+    // Confirms on their way, a queued key's from the start: an operation picked now would change
     // what the person confirmed.
-    let confirmsUnderWay = queuedKey === 'Enter' ? 1 : 0
+    let confirmsUnderWay = queuedKey ? 1 : 0
     // Whether a confirm is mid-flight, still awaiting something before it can
     // dispatch. Reactive (unlike `confirmed`) because the confirm button reads it
     // to disable itself and show a spinner: a button that looks live while the
@@ -792,13 +792,13 @@
             conflictCheckPromise ??= conflicts.check()
         }
 
-        // An Enter typed while the press waited is the person's confirm: the same road as the
-        // Enter key, once the destination check has answered, so a folder that takes no writes
-        // stops it at the red notice like it would stop a person's Enter.
-        if (queuedKey === 'Enter') {
+        // An Enter or F2 typed while the press waited is the person's confirm: the same road as the
+        // key in the dialog, once the destination check has answered, so a folder that takes no writes
+        // stops it at the red notice like it would stop that key.
+        if (queuedKey) {
             await destExists.whenAnswered()
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `onDestroy` sets it during the await; TS keeps the narrowing from the check above
-            if (!destroyed) confirmFromUser()
+            if (!destroyed) confirmFromUser({ startInBackground: queuedKey === 'F2' })
             confirmsUnderWay--
         }
     })

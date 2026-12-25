@@ -1,5 +1,5 @@
 /**
- * `DeleteDialog.svelte`: the Enter typed while F8 waited for its rows, handed over as `queuedKey`
+ * `DeleteDialog.svelte`: the Enter or F2 typed while F8 waited for its rows, handed over as `queuedKey`
  * (`pane/file-operations/pending-press-keys.ts`), and what a confirm sends when Shift moves while
  * it waits. ❗ An unseen dialog confirms a trash only, never what nothing undoes.
  */
@@ -63,7 +63,7 @@ interface DialogOptions {
   isArchive?: boolean
   cloudOnlineOnly?: 'all' | 'mixed' | null
   cloudFolderMayHoldOnlineOnly?: boolean
-  queuedKey?: 'Enter'
+  queuedKey?: 'Enter' | 'F2'
 }
 
 interface MountedDialog {
@@ -143,27 +143,38 @@ function heldScanStart(): () => void {
   }
 }
 
-describe('a queued Enter', () => {
-  it('confirms a trash, once', async () => {
-    const { confirms } = mountDialog({ queuedKey: 'Enter' })
+describe('a queued key', () => {
+  it('confirms a trash, once, on Enter', async () => {
+    const { confirms, backgrounds } = mountDialog({ queuedKey: 'Enter' })
     await settled()
     expect(confirms).toEqual([false])
+    expect(backgrounds).toEqual([])
   })
 
-  it.each([
-    ['⇧F8', { isPermanent: true }],
-    ['a volume with no trash', { supportsTrash: false }],
-    ['an archive', { isPermanent: true, isArchive: true, supportsTrash: false }],
-    ['online-only content', { cloudOnlineOnly: 'all' }],
-  ] satisfies [string, DialogOptions][])(
-    'leaves a permanent delete waiting for a real answer: %s',
-    async (_what, options) => {
-      const { confirms, target } = mountDialog({ ...options, queuedKey: 'Enter' })
-      await settled()
-      expect(confirms).toEqual([])
-      expect(target.querySelector('[role="alertdialog"]')).not.toBeNull()
-    },
-  )
+  it('trashes in the background, once, on F2', async () => {
+    const { confirms, backgrounds } = mountDialog({ queuedKey: 'F2' })
+    await settled()
+    expect(confirms).toEqual([])
+    expect(backgrounds).toEqual(['preview-1'])
+  })
+
+  describe.each(['Enter', 'F2'] as const)('%s', (queuedKey) => {
+    it.each([
+      ['⇧F8', { isPermanent: true }],
+      ['a volume with no trash', { supportsTrash: false }],
+      ['an archive', { isPermanent: true, isArchive: true, supportsTrash: false }],
+      ['online-only content', { cloudOnlineOnly: 'all' }],
+    ] satisfies [string, DialogOptions][])(
+      'leaves a permanent delete waiting for a real answer: %s',
+      async (_what, options) => {
+        const { confirms, backgrounds, target } = mountDialog({ ...options, queuedKey })
+        await settled()
+        expect(confirms).toEqual([])
+        expect(backgrounds).toEqual([])
+        expect(target.querySelector('[role="alertdialog"]')).not.toBeNull()
+      },
+    )
+  })
 })
 
 describe('a confirm keeps the mode it was pressed in', () => {

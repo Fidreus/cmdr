@@ -33,6 +33,18 @@ vi.mock('#lib/settings/index.js', () => ({
 vi.mock('#lib/search/snapshot-store.svelte.js', () => ({ removeEntryFromAllSnapshots: vi.fn() }))
 vi.mock('#lib/file-operations/mkdir/new-folder-operations.js', () => ({ moveCursorToNewFolder: vi.fn() }))
 
+const { startInBackground } = vi.hoisted(() => ({ startInBackground: vi.fn(() => Promise.resolve()) }))
+vi.mock('../file-operations/background-operations.svelte', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../file-operations/background-operations.svelte')>()
+  return {
+    ...actual,
+    createBackgroundOperations: (...args: Parameters<typeof actual.createBackgroundOperations>) => ({
+      ...actual.createBackgroundOperations(...args),
+      start: startInBackground,
+    }),
+  }
+})
+
 const SOURCE_FOLDER = '/Users/me/photos'
 
 function makePaneRef(): FilePaneAPI {
@@ -141,6 +153,19 @@ describe('showTransfer with confirmations skipped', () => {
     expect(dialogs.transferDialogProps).toBeNull()
   })
 
+  it('starts in the background, once, for an F2 typed while the press waited', () => {
+    const dialogs = makeState(true)
+
+    dialogs.showTransfer(transferProps({ queuedKey: 'F2', queuedOperations: ['move'] }))
+
+    expect(startInBackground).toHaveBeenCalledTimes(1)
+    expect(startInBackground).toHaveBeenCalledWith(
+      expect.objectContaining({ operationType: 'copy', startInBackground: true }),
+    )
+    expect(dialogs.showTransferDialog).toBe(false)
+    expect(dialogs.showTransferProgressDialog).toBe(false)
+  })
+
   it('still shows the dialog when this transfer has to show it', () => {
     const dialogs = makeState(true)
 
@@ -186,6 +211,28 @@ describe('showDeleteConfirmation with confirmations skipped', () => {
       previewId: null,
       itemSizes: [10],
     })
+  })
+
+  it('trashes in the background, once, for an F2 typed while the press waited', () => {
+    const dialogs = makeState(true)
+
+    dialogs.showDeleteConfirmation(deleteProps({ queuedKey: 'F2' }))
+
+    expect(startInBackground).toHaveBeenCalledTimes(1)
+    expect(startInBackground).toHaveBeenCalledWith(
+      expect.objectContaining({ operationType: 'trash', startInBackground: true }),
+    )
+    expect(dialogs.showDeleteDialog).toBe(false)
+    expect(dialogs.showTransferProgressDialog).toBe(false)
+  })
+
+  it('opens the dialog for an F2 on a permanent delete', () => {
+    const dialogs = makeState(true)
+
+    dialogs.showDeleteConfirmation(deleteProps({ isPermanent: true, queuedKey: 'F2' }))
+
+    expect(dialogs.showDeleteDialog).toBe(true)
+    expect(startInBackground).not.toHaveBeenCalled()
   })
 
   it.each(['agent', 'agentEdited', 'aiClient'] as const)(

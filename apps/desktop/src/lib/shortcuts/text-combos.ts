@@ -33,3 +33,8 @@ export function menuKeyIsText(commandId: CommandId): boolean {
   const key = getLiveShortcuts(commandId).at(0)
   return key === undefined || isTextCombo(key)
 }
+
+/** Whether the native menu shows `combo` for `commandId`, so a menu fire of it can be that key. */
+export function menuKeyIs(commandId: CommandId, combo: string): boolean {
+  return getLiveShortcuts(commandId).at(0) === combo
+}

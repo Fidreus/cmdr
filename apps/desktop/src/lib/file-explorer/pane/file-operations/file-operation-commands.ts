@@ -32,7 +32,7 @@ import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import { openRenameAsMove } from './rename-as-move'
 import {
   isPersonAtKeyboard,
-  queuedEnter,
+  queuedConfirm,
   queuedName,
   type PendingPressKeys,
   type WaitingPress,
@@ -558,7 +558,7 @@ export function createFileOperationCommands(
       sourceVolumeId: sourceVolume.volumeId,
       initiator,
       guard,
-      ...queuedEnter(held),
+      ...queuedConfirm(held),
     })
     return true
   }
@@ -566,7 +566,9 @@ export function createFileOperationCommands(
   /** Opens the delete confirmation dialog for the current selection or cursor item. */
   async function openDeleteDialog(args: OpenDeleteDialogArgs) {
     await answeringDialogOpen(args.mcpRequestId, () =>
-      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args) }, (waiting) => showDeleteDialog(args, waiting)),
+      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args), opens: 'delete' }, (waiting) =>
+        showDeleteDialog(args, waiting),
+      ),
     )
   }
 
@@ -720,7 +722,7 @@ export function createFileOperationCommands(
       sourceVolumeId: sourceVolId,
       initiator,
       guard,
-      ...queuedEnter(held),
+      ...queuedConfirm(held),
     })
     return true
   }

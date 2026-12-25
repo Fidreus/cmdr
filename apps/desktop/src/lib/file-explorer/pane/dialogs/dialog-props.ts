@@ -8,6 +8,7 @@
  * other's behavior.
  */
 
+import type { QueuedConfirmKey } from '#lib/file-operations/write-operation-types.js'
 import type { TagRenameRequest } from '#lib/ipc/bindings.js'
 import type { Initiator, OsJunkFiles, ProgressAtStop } from '#lib/tauri-commands/index.js'
 import type {
@@ -489,8 +490,8 @@ export interface DeleteDialogPropsData {
   isPermanent: boolean
   supportsTrash: boolean
   isFromCursor: boolean
-  /** The Enter typed while the F8 waited, which confirms a trash and nothing else (`pending-press-keys.ts`). */
-  queuedKey?: 'Enter'
+  /** The Enter or F2 typed while the F8 waited, which confirms a trash and nothing else (`pending-press-keys.ts`). */
+  queuedKey?: QueuedConfirmKey
   sourceVolumeId: string
   /** Each item's size aligned with `sourcePaths`, for the trash's byte progress; absent unless every item has one. */
   itemSizes?: number[]

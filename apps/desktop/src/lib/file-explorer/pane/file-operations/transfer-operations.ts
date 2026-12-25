@@ -2,7 +2,7 @@ import { getSelectionSnapshot, type Initiator } from '#lib/tauri-commands/index.
 import { readPressedRows, type PressedPane } from '../listing/pressed-rows'
 import type { TransferOperationType, VolumeInfo } from '../../types'
 import type { DuplicateFollowUp } from './duplicate-rename'
-import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
+import type { DialogOperation, QueuedConfirmKey } from '#lib/file-operations/write-operation-types.js'
 
 export interface TransferContext {
   showHiddenFiles: boolean
@@ -59,10 +59,10 @@ export interface TransferDialogPropsData {
   /** The drop folder a promised drop's files sit in, released if this dialog is cancelled. */
   promiseDropId?: string
   /**
-   * The Enter the person typed while their F5/F6 waited for its rows, which the dialog confirms
-   * on once it opens (`pending-press-keys.ts`). An Escape ends the press before any dialog.
+   * The Enter or F2 the person typed while their F5/F6 waited for its rows, which the dialog
+   * confirms on (F2 in the background) once it opens (`pending-press-keys.ts`). An Escape ends the press before any dialog.
    */
-  queuedKey?: 'Enter'
+  queuedKey?: QueuedConfirmKey
   /**
    * The copy, move, and compress commands given during that wait, which the dialog runs as if
    * pressed in it. ❗ With confirmations skipped no dialog shows and they're dropped: the first

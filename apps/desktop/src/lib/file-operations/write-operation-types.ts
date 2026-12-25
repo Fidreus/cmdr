@@ -71,6 +71,12 @@ export type TransferOperationType =
 /** The operations the transfer dialog sets up, and switches between. */
 export type DialogOperation = Extract<TransferOperationType, 'copy' | 'move' | 'compress'>
 
+/**
+ * The key a person pressed while the command behind a setup dialog waited, which the dialog confirms
+ * on: Enter, or F2 to start in the background (`pane/file-operations/pending-press-keys.ts`).
+ */
+export type QueuedConfirmKey = 'Enter' | 'F2'
+
 /** Phase of a write operation. */
 export type WriteOperationPhase =
   | 'preparing'

@@ -928,7 +928,9 @@ export function createDialogState(deps: DialogStateDeps) {
       const props = applyTrashPreference(requested, getSetting('fileOperations.useTrash'))
       deleteDialogProps = props
       const skipped = deps.skipsConfirmations() ? skippedDeleteConfirmation(props) : null
-      if (skipped) state.handleDeleteConfirm(skipped.previewId, skipped.isPermanent)
+      // An F2 typed while the press waited is the dialog's own F2.
+      if (skipped && props.queuedKey === 'F2') state.handleTrashInBackground(skipped.previewId)
+      else if (skipped) state.handleDeleteConfirm(skipped.previewId, skipped.isPermanent)
       else showDeleteDialog = true
     },
 

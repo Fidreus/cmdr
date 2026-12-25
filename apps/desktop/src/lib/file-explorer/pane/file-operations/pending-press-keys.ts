@@ -12,11 +12,14 @@
  *   first: the person's last word was "no". A command after it is a new press.
  * - Enter confirms the transfer dialog, and the delete one while it's a trash. Every other
  *   command only keeps it from the pane: nobody confirms a permanent delete, or a name, unseen.
+ * - F2 is the Enter that starts in the background, for the two dialogs that have that key (the
+ *   transfer and the delete one). The first of the two wins. For any other command it's
+ *   `file.rename`, which `holdOperation` drops.
  * - A second command never starts a second press. A copy, move, or compress for a waiting transfer
  *   is held, and its dialog runs it as if pressed there (F5, F6 opens on Move); any other pair
  *   (F5 then F8, F8 twice) drops the second. ❌ Never turn one kind into another. Held as COMMANDS,
  *   off the dispatch core, which already dropped the native menu's echo of the key.
- * - An operation after an Enter is dropped: it would change what the Enter confirmed.
+ * - An operation after an Enter or F2 is dropped: it would change what that confirmed.
  * - What's typed for New folder and New file is the name (`typedName`), as if typed over the field's
  *   selected pre-fill: Backspace edits it, and what follows an Enter is dropped.
  * - Every other key (arrows, ⌘↩, letters for another command, …) goes on to the pane as before. A
@@ -25,17 +28,22 @@
  * - An agent's or a guarded command neither holds nor is held.
  */
 
-import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
+import { claimMenuCommand } from '#lib/commands/menu-claims.js'
+import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '#lib/file-operations/start-in-background-key.js'
+import type { DialogOperation, QueuedConfirmKey } from '#lib/file-operations/write-operation-types.js'
+import { isMacOS } from '#lib/platform/index.js'
+import { menuKeyIs } from '#lib/shortcuts/text-combos.js'
 import type { Initiator } from '#lib/tauri-commands/index.js'
+import { shouldDropCrossSourceDuplicate } from '../../../../routes/(main)/dispatch-dedup'
 import { isPrintableKey } from '../type-to-jump/type-to-jump-keys'
 import { operationStartIsBlocked } from './operation-start-gate'
 
-/** The dialogs that take more than an Escape from the wait: the transfer dialog, and the ones that ask for a name. */
-type OpensDialog = 'transfer' | 'name'
+/** The dialogs that take more than an Escape from the wait. `'name'` is New folder's and New file's. */
+type OpensDialog = 'transfer' | 'delete' | 'name'
 
 /** What one press held. */
 export interface HeldPress {
-  key?: 'Enter' | 'Escape'
+  key?: QueuedConfirmKey | 'Escape'
   /** In the order pressed. Empty under an Escape, and for a press that opens no transfer dialog. */
   operations: DialogOperation[]
   /** Typed for New folder or New file. Empty when Backspace took it all; absent when nothing was typed. */
@@ -47,14 +55,17 @@ export function queuedName({ typedName }: HeldPress): { typedName?: string } {
   return typedName === undefined ? {} : { typedName }
 }
 
-/** The held Enter as the prop a dialog confirms on (an Escape never reaches one). */
-export function queuedEnter(held: HeldPress): { queuedKey?: 'Enter' } {
-  return held.key === 'Enter' ? { queuedKey: held.key } : {}
+/** The held Enter or F2 as the prop a dialog confirms on (an Escape never reaches one). */
+export function queuedConfirm({ key }: HeldPress): { queuedKey?: QueuedConfirmKey } {
+  return key === undefined || key === 'Escape' ? {} : { queuedKey: key }
 }
 
-/** What the transfer dialog gets: the Enter, and the operation keys in order. */
-export function queuedForTransfer(held: HeldPress): { queuedKey?: 'Enter'; queuedOperations?: DialogOperation[] } {
-  return { ...queuedEnter(held), ...(held.operations.length > 0 ? { queuedOperations: held.operations } : {}) }
+/** What the transfer dialog gets: the Enter or F2, and the operation keys in order. */
+export function queuedForTransfer(held: HeldPress): {
+  queuedKey?: QueuedConfirmKey
+  queuedOperations?: DialogOperation[]
+} {
+  return { ...queuedConfirm(held), ...(held.operations.length > 0 ? { queuedOperations: held.operations } : {}) }
 }
 
 /** The command `run` waits with. */
@@ -108,10 +119,23 @@ export function isPersonAtKeyboard(args: { initiator: Initiator; mcpRequestId?: 
 /** An agent's press: nobody types behind it. */
 const NOBODY_WAITS: WaitingPress = { goOn: () => ({ operations: [] }), isCalledOff: () => false }
 
+/** A press while it waits: what it held so far, and for which dialog. */
+type WaitingKeys = HeldPress & { opens?: OpensDialog }
+
+/** Whether the dialog has the F2 that confirms and starts in the background (`isStartInBackgroundKey`). */
+function startsInBackground(opens: OpensDialog | undefined): boolean {
+  return opens === 'transfer' || opens === 'delete'
+}
+
+/** Whether ⌥ typed this character, as macOS layouts do (`@` is ⌥2 on the Swedish one). Elsewhere Alt is the menus'. */
+function isTypedWithOption(e: KeyboardEvent): boolean {
+  return isMacOS() && e.altKey && !e.metaKey && !e.ctrlKey && e.key.length === 1
+}
+
 /** Edits the waiting name the way the field would. `false` for a key that types nothing. */
 function holdForName(press: HeldPress, e: KeyboardEvent): boolean {
   const erases = e.key === 'Backspace' && !e.metaKey && !e.ctrlKey && !e.altKey
-  if (!erases && !isPrintableKey(e)) return false
+  if (!erases && !isPrintableKey(e) && !isTypedWithOption(e)) return false
   if (press.key === undefined) {
     const typed = press.typedName ?? ''
     press.typedName = erases ? typed.slice(0, -1) : typed + e.key
@@ -121,11 +145,12 @@ function holdForName(press: HeldPress, e: KeyboardEvent): boolean {
 
 export function createPendingPressKeys(): PendingPressKeys {
   /** The press holding keys right now, or null while none waits. */
-  let current: (HeldPress & { opens?: OpensDialog }) | null = null
+  let current: WaitingKeys | null = null
 
   function begin({ opens }: { opens?: OpensDialog }): () => HeldPress {
-    const press: HeldPress & { opens?: OpensDialog } = { operations: [], opens }
+    const press: WaitingKeys = { operations: [], opens }
     current = press
+    const releaseMenu = startsInBackground(opens) ? claimMenuRename() : undefined
     let finished = false
     return () => {
       const answer: HeldPress = {
@@ -135,10 +160,41 @@ export function createPendingPressKeys(): PendingPressKeys {
       }
       if (finished) return { operations: [] }
       finished = true
+      releaseMenu?.()
       if (current !== press) return press.key === 'Escape' ? answer : { operations: [] }
       current = null
       return answer
     }
+  }
+
+  /**
+   * Holds an F2, whichever road it came by. Its auto-repeat goes too: with the dialog skipped, or
+   * already confirmed, the rest of a long press would open the rename editor.
+   */
+  function holdBackgroundStart(): boolean {
+    if (current === null || current.key === 'Escape' || !startsInBackground(current.opens)) return false
+    swallowHeldKeyRepeat('F2')
+    current.key ??= 'F2'
+    return true
+  }
+
+  /** The keys only some dialogs take: the F2 of a transfer or a trash, and the letters of a name. */
+  function holdForDialog(press: WaitingKeys, e: KeyboardEvent): boolean {
+    if (press.key === 'Escape') return false
+    if (press.opens === 'name') return holdForName(press, e)
+    if (!isStartInBackgroundKey(e) || !startsInBackground(press.opens)) return false
+    // Noted with the dispatch core's dedup, which this keydown never reaches: it then drops the
+    // menu's half of the same press, even one that lands after the wait. The other way round, this
+    // is the echo, maybe of an F2 the press before this one took.
+    return shouldDropCrossSourceDuplicate('file.rename', 'keyboard') || holdBackgroundStart()
+  }
+
+  /**
+   * F2 is also File > Rename's accelerator, which can reach us in place of the keydown. Rebound, the
+   * menu's Rename is some other key (or a click), which `holdOperation` drops.
+   */
+  function claimMenuRename(): () => void {
+    return claimMenuCommand('file.rename', () => menuKeyIs('file.rename', 'F2') && holdBackgroundStart())
   }
 
   function holdOperation(operation: DialogOperation | null): boolean {
@@ -170,7 +226,7 @@ export function createPendingPressKeys(): PendingPressKeys {
     },
     hold(e) {
       if (current === null) return false
-      if (current.opens === 'name' && current.key !== 'Escape' && holdForName(current, e)) return true
+      if (holdForDialog(current, e)) return true
       if (e.metaKey || e.ctrlKey || e.altKey) return false
       if (e.shiftKey && current.opens === 'transfer') return false
       if (e.key === 'Escape') {

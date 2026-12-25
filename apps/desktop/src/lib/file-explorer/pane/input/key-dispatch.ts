@@ -6,7 +6,7 @@
  *
  * `handleKeyDown` dispatch order is load-bearing:
  *   0. A key a waiting file command holds (F5, F8, a paste, …, before its dialog or start):
- *      a bare Enter or Escape, and the name typed for New folder or New file
+ *      a bare Enter, F2, or Escape, and the name typed for New folder or New file
  *      (`pending-press-keys.ts`). First, so none opens the selected files, cancels
  *      anything behind the press, jumps, or toggles a selection.
  *   1. A key pressed on pane chrome (`pane-chrome.ts`) stays there: Escape goes back

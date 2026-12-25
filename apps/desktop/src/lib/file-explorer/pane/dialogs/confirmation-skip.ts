@@ -13,8 +13,10 @@
  * destination it prefills (the other pane, volume-relative like its path box),
  * the volume it opened on, "Ask for each" on conflicts (the progress dialog asks),
  * and no scan preview (the backend walks the sources itself, as it does for
- * paste and Duplicate). Nobody saw the dialog's line about what a move loses at the
- * destination either, so the backend keeps those originals (`warnedOfLostStreams`).
+ * paste and Duplicate). An F2 typed while the press waited (`queuedKey`) starts it
+ * in the background, as in the dialog. Nobody saw the dialog's line about what a move
+ * loses at the destination either, so the backend keeps those originals
+ * (`warnedOfLostStreams`).
  *
  * The dialog still shows whenever it carries something the user has to see or
  * decide, which is what every `null` below means:
@@ -100,6 +102,7 @@ export function skippedTransferConfirmation(
     conflictResolution: 'stop',
     operationType,
     preKnownConflicts: [],
+    ...(props.queuedKey === 'F2' ? { startInBackground: true } : {}),
   }
 }
 

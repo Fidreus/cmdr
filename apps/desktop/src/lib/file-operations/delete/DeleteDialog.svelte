@@ -37,6 +37,7 @@
     import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { createDeleteScanState, type HiddenLinksDoubt } from './delete-scan-state.svelte'
+    import type { QueuedConfirmKey } from '../write-operation-types'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
     import { connectingMayHelp, hiddenLinksMessage, homeFolderMessage, isSwitchedOff } from '../transfer/transfer-error-messages'
     import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
@@ -66,9 +67,9 @@
          *  answer; see `onlineOnlyAnswer`. */
         cloudFolderMayHoldOnlineOnly?: boolean
         isFromCursor: boolean
-        /** The Enter typed while the F8 that opened this waited (`pending-press-keys.ts`). It confirms a
+        /** The Enter or F2 typed while the F8 that opened this waited (`pending-press-keys.ts`). It confirms a
          *  trash; ❗ a permanent delete ignores it, since nobody had seen what it asks. */
-        queuedKey?: 'Enter'
+        queuedKey?: QueuedConfirmKey
         /** Source volume ID. Routes the scan preview through the Volume trait
          *  (`run_volume_scan_preview`) for non-local volumes like MTP, so the
          *  confirmation dialog gets a live climbing tally instead of a silently
@@ -276,7 +277,7 @@
     onMount(() => {
         if (shiftUpgradesToPermanent) watchShift()
         scan.start()
-        if (queuedKey === 'Enter' && !isPermanent) void handleConfirm()
+        if (queuedKey && !isPermanent) void handleConfirm({ startInBackground: queuedKey === 'F2' })
     })
 
     onDestroy(() => {

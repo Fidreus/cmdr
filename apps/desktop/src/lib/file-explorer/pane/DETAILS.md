@@ -2566,20 +2566,30 @@ is worded per mode and promises no more than that.
     confirms what nothing undoes. With the confirmation skipped it adds nothing. Everywhere else it's swallowed: a name
     or a change nobody saw needs a real answer, and promised files (a browser image) land at a moment nobody can time a
     key to. After ⇧F8 Shift may still be down, so a non-transfer press takes ⇧Enter too, confirming nothing.
+  - **F2 is the Enter that starts in the background**, for the two dialogs with that key: a transfer (a drop's too) and
+    a trash. It reaches them as `queuedKey: 'F2'` and takes the dialog's own F2 road, so the red notice stops it and a
+    permanent delete ignores it. The first of Enter and F2 wins; with "Skip confirmation" on, the operation starts in
+    the background straight away. It's the dialogs' fixed key, ❌ not `file.rename`: a pane that can't rename (search
+    results) can still take it. But File > Rename's accelerator is the same key by default, so one press can come by two
+    roads. While such a press waits it claims the menu's (`#lib/commands/menu-claims.ts`, only while Rename's menu key
+    IS F2), and a held keydown is noted with the dispatch core's dedup, so the second half counts for nothing even when
+    it lands after the wait. `swallowHeldKeyRepeat` eats the rest of a long press. ❗ Any of the three missing opens a
+    rename editor on the cursor file. Every other command drops F2, and a rebound Rename key is dropped by all of them.
   - **Letters typed for New folder or New file are the name** (`typedName`), Space included, so "F7, foo" neither jumps
     nor toggles a selection. The dialog opens on it as if typed over the selected pre-fill: caret at the end, validated.
     Backspace edits it (alone, it erases the pre-fill), and what follows an Enter is dropped, or it would edit a name
-    the person had finished. A printable key is type-to-jump's (`isPrintableKey`), so a character macOS types with ⌥
-    isn't held. ⇧Space is a space here, whatever it's bound to. No key falls between the wait's end and the field's
-    focus: the mount and `NewEntryNameField`'s `tick` are microtasks, so no keydown runs between them (pinned by
+    the person had finished. A printable key is type-to-jump's (`isPrintableKey`), plus what macOS types with ⌥ (`@` on
+    a Swedish keyboard): left out, `foo@bar` became `foobar`. A dead key's accent is lost (´ then e gives `e`), since
+    only a field composes. ⇧Space is a space here, whatever it's bound to. No key falls between the wait's end and the
+    field's focus: the mount and `NewEntryNameField`'s `tick` are microtasks, so no keydown runs between them (pinned by
     `dialogs/DialogManager.typed-name.svelte.test.ts`). ❌ Don't put a timer, a frame, or an IPC call in that stretch.
   - **A second command starts nothing.** F5 / F6 / ⌥F5 for a waiting transfer are held in order as `queuedOperations`
     and run as if pressed in its dialog (F5, F5 selects the name; F5, F6 is a move;
-    `file-operations/transfer/DETAILS.md` § "The operation keys inside the dialog"), unless an Enter came first, whose
-    confirm they'd change. Every other pair (F5 then F8, F8 twice, F5 then F2) drops the second: ❌ never turn one kind
-    into another, and with "Skip confirmation" on the held operations are dropped too. Held as COMMANDS, so the key, the
-    F-key bar, the palette, and the menu all count, behind the dispatch core's keyboard-and-menu dedup (❌ don't hold
-    them in `key-dispatch.ts`: the menu's half of one press would count again).
+    `file-operations/transfer/DETAILS.md` § "The operation keys inside the dialog"), unless an Enter or F2 came first,
+    whose confirm they'd change. Every other pair (F5 then F8, F8 twice, F7 then F2) drops the second: ❌ never turn one
+    kind into another, and with "Skip confirmation" on the held operations are dropped too. Held as COMMANDS, so the
+    key, the F-key bar, the palette, and the menu all count, behind the dispatch core's keyboard-and-menu dedup (❌
+    don't hold them in `key-dispatch.ts`: the menu's half of one press would count again).
   - **Nothing stacks**: `goOn` asks the operation-start gate again, for a dialog something else opened meanwhile. ❗
     F2's guard asks `isCalledOff` instead: a chained rename runs it with its last editor still open, which that gate
     counts as a dialog, so arrowing onto a folder would refuse its editor.

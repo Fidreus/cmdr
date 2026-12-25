@@ -234,6 +234,21 @@ describe('F5 with another command on top', () => {
   })
 })
 
+describe.each(['copy', 'move', 'compress'] as const)('F2 while a %s waits', (operation) => {
+  it('goes to the dialog with the operations before it', async () => {
+    const { dialogs, keys, commands } = rig()
+    const pressing = [commands.openTransferDialog(operation, BY_A_PERSON), commands.openMoveDialog(BY_A_PERSON)]
+    expect(keys.hold(key('F2'))).toBe(true)
+    pressing.push(commands.openCopyDialog(BY_A_PERSON))
+    settle()
+    await Promise.all(pressing)
+    expect(dialogs.showTransfer).toHaveBeenCalledTimes(1)
+    expect(dialogs.showTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ queuedKey: 'F2', queuedOperations: ['move'] }),
+    )
+  })
+})
+
 describe.each([
   { name: 'New folder', open: 'openNewFolderDialog', lands: 'showNewFolder', preFill: 'doc' },
   { name: 'New file', open: 'openNewFileDialog', lands: 'showNewFile', preFill: 'doc.txt' },
@@ -276,6 +291,15 @@ describe('F8', () => {
     settle()
     await pressing
     expect(dialogs.showDeleteConfirmation).toHaveBeenCalledWith(expect.objectContaining({ queuedKey: 'Enter' }))
+  })
+
+  it('hands its dialog the F2', async () => {
+    const { dialogs, keys, commands } = rig()
+    const pressing = TRASH.press(commands)
+    expect(keys.hold(key('F2'))).toBe(true)
+    settle()
+    await pressing
+    expect(dialogs.showDeleteConfirmation).toHaveBeenCalledWith(expect.objectContaining({ queuedKey: 'F2' }))
   })
 
   it('swallows an Enter under a Shift still down from ⇧F8, and ends on such an Escape', async () => {

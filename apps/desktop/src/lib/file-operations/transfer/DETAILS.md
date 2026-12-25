@@ -839,11 +839,13 @@ F5, F6, and ⌥F5 (`file.copy`, `file.move`, `file.compress`, rebound keys inclu
   arriving later keeps whichever step was selected (`suggested-archive-name.svelte.ts`).
 - **Rename mode is a move only**: the move key steps, the other two are claimed and do nothing.
 - **Nothing switches the operation once a confirm is under way** (`operationIsLocked`, for the toggle too): the confirm
-  awaits the box, the scan's start, or, for a queued Enter, the destination check, and reads the operation after that.
+  awaits the box, the scan's start, or, for a queued Enter or F2, the destination check, and reads the operation after
+  that.
 - **Early keys run in order after the box's first focus and selection** (`operationKeys.settle()`): the ones held while
   the press waited (`queuedOperations`, `pane/DETAILS.md` § "A key typed while a file command waits"), then any pressed
   while the mount still resolves the home folder. A confirm that beats the mount settles them first, so F6, Enter always
-  moves. The scan state ignores a switch before `scan.start()`, or the mount would start a second walk.
+  moves, and F6, F2 moves in the background. The scan state ignores a switch before `scan.start()`, or the mount would
+  start a second walk.
 - **Both roads of a key land here**: the dialog's keydown, and the native menu's accelerator through
   `#lib/commands/menu-claims.ts`, with the echo of one press dropped per operation.
 - **A key that types or edits text stays the field's** when someone binds an operation to it
@@ -1142,10 +1144,10 @@ Two niceties on top:
   before it writes and refuses with the typed `destination_not_writable` error anyway, so an enabled button led only to
   that refusal in an extra dialog. ❗ The gate sits in `confirmFromUser`, ❌ never `handleConfirm`: an MCP confirm goes
   through `handleConfirm` and meets the backend's typed refusal, where a refused confirm would leave its round trip
-  waiting. `unknown` shows nothing and blocks nothing. A `queuedKey` Enter (typed while F5/F6 waited, `pane/DETAILS.md`
-  § "A key typed while a file command waits") awaits the probe's first answer (`whenAnswered`) before it reaches
-  `confirmFromUser`, so the notice stops it too. The phone case this exists for: copying onto a Pixel's `/` surfaced
-  only after confirm, as "Not enough space".
+  waiting. `unknown` shows nothing and blocks nothing. A `queuedKey` Enter or F2 (typed while F5/F6 waited,
+  `pane/DETAILS.md` § "A key typed while a file command waits") awaits the probe's first answer (`whenAnswered`) before
+  it reaches `confirmFromUser`, so the notice stops it too. The phone case this exists for: copying onto a Pixel's `/`
+  surfaced only after confirm, as "Not enough space".
 - **Yellow "this path repeats the place's folder" warning (#164).** The same debounced probe asks `destinationRootEcho`
   (the `destination_root_echo` command over `cmdr_fs::volume::root_echo`, whose rule and why live in
   `crates/cmdr-fs/DETAILS.md` § "`root_anchored`"). On a place rooted at a server folder, `/srv/data/photos` reads two
@@ -1845,6 +1847,11 @@ closes (negative tests in `TransferDialog.background.test.ts` and `../delete/Del
 **A held F2 must not rename the cursor file**: with no modal mounting, the dialog is gone while the key is still down,
 and its auto-repeat would reach `file.rename`. The F2 press arms `swallowHeldKeyRepeat`, a capture listener on `window`
 that eats that key's repeats until it comes up.
+
+**An F2 typed before the dialog is up counts too** ("F5, F2" in one go): it arrives as `queuedKey: 'F2'` and confirms
+through the same `confirmFromUser`, or, with the confirmation skipped, starts in the background from there
+(`confirmation-skip.ts`). How the wait holds it, and why it never becomes a rename: `pane/DETAILS.md` § "A key typed
+while a file command waits".
 
 **Trash only, ❌ never a permanent delete.** The delete dialog offers the button and F2 only while its FINAL
 `isPermanent` is false, so the switch, a held Shift, online-only content (up front or found by the walk mid-confirm), an
