@@ -44,7 +44,7 @@ local volume. `platform/windows/`: the drive table, `storage.rs` (which drives e
   `connection_state`), once per arm, ❌ never a discovery constructor. `volume_listing::complete` assembles the
   published list, owning its order and the only `append_device_volumes` call.
 - **Wrap every objc-touching `spawn_blocking` body in `objc2::rc::autoreleasepool`.**
-- **Four more rules own a `DETAILS.md` section each**: which mounts get a row, another account's mounts, cloud-drive
+- **Five more rules own a `DETAILS.md` section each**: why a volume left, which mounts get a row, another account's mounts, cloud-drive
   prefixes ahead of `statfs`, and the FDA gate on launch-time icon / LaunchServices / TCC reads.
 
 Decisions, edge cases: `DETAILS.md`. Read it before non-trivial work.

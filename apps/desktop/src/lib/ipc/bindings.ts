@@ -13545,6 +13545,15 @@ export type DeleteSelection = {
   itemSizes: number[] | null
 }
 
+// Why a volume left.
+export type DepartureCause =
+  // Somebody ejected, unmounted, or disconnected it.
+  | 'onPurpose'
+  // It went by itself, and an operation that was using it is what tells the person.
+  | 'toldByOperation'
+  // It went by itself: pulled out, or dropped.
+  | 'wentAway'
+
 /**
  *  The parts of the card derived from its facts, recomputed with every landing
  *  so the card never words a stale one.
@@ -33861,6 +33870,8 @@ export type VolumeUnmounted = {
    *  takes the row out of the store and a path lookup would then find nothing.
    */
   volumeId: string | null
+  // Why it left. The panes say so only for one that went by itself.
+  cause: DepartureCause
 }
 
 /**
