@@ -9,6 +9,7 @@
 
 import AppWindow from '~icons/lucide/app-window'
 import ArrowRight from '~icons/lucide/arrow-right'
+import Balloon from '~icons/lucide/balloon'
 import Bell from '~icons/lucide/bell'
 import Brain from '~icons/lucide/brain'
 import ChartPie from '~icons/lucide/chart-pie'
@@ -62,6 +63,7 @@ import Zap from '~icons/lucide/zap'
 export const ICONS = {
   'app-window': AppWindow,
   'arrow-right': ArrowRight,
+  balloon: Balloon,
   bell: Bell,
   brain: Brain,
   'chart-pie': ChartPie,
