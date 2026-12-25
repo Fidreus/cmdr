@@ -107,6 +107,10 @@
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
   },
+  "operationLog.tree.statusBothKept": "Залишено обидва",
+  "@operationLog.tree.statusBothKept": {
+    "sourceHash": "74d3f81"
+  },
   "operationLog.tree.statusUnfinished": "Не завершено",
   "@operationLog.tree.statusUnfinished": {
     "sourceHash": "59ea57b"

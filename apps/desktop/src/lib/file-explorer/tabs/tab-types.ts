@@ -49,6 +49,13 @@ export interface TabState extends Location {
    * server's top folder came from. Never persisted. `pane/navigate/restored-landing.svelte.ts`.
    */
   landOn?: { path: string; selectPath: string }
+  /**
+   * The tab stands on its volume's root because the volume was PICKED, naming no folder,
+   * and nothing has opened there since. An SFTP server that connects under it opens at its
+   * landing rather than at a root nobody asked for (`pane/navigate/opening-path.ts`). Never
+   * persisted: a restored tab at the root was left there.
+   */
+  picked?: boolean
 }
 
 /**

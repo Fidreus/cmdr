@@ -10,6 +10,7 @@
 //! about how a run reports.
 
 use crate::index_host::index;
+use cmdr_fs::volume::VolumeId;
 use cmdr_index::{CoverageDimension, CoverageToken};
 
 use super::Target;
@@ -52,6 +53,7 @@ pub(super) fn coverage_of(volume_id: &str, scopes: &[String]) -> CoverageQuestio
         tokens: Vec::new(),
         answered_at: std::time::Instant::now(),
     };
+    let volume_id = &VolumeId::from_wire(volume_id);
     for scope in scopes {
         match index().coverage(volume_id, scope, CoverageDimension::Listing) {
             Ok(map) => {
@@ -120,13 +122,13 @@ pub(super) fn coverage_kind(frontier: &[String], scopes: &[String]) -> CoverageK
 /// So: catch the arena up ([`volumes::catch_up_volume`]: append the rows created
 /// since it was read) when it can't honor the answer
 /// ([`LoadedVolume::honors`](crate::search::volumes::LoadedVolume::honors))
-/// AND a search has shown a folder in this scope that the index has listed since
-/// ([`volumes::was_taken_over`]). Both halves earn their keep. Without the freshness
-/// test, every query over such a folder would pay a catch-up. Without the other, a
-/// boot disk — whose background indexer moves the token several times a second —
-/// would catch up in front of nearly every search.
-/// What's left uncovered is ordinary index lag, which search has always had.
-pub(super) fn arena_for_coverage(volume_id: &str, question: &CoverageQuestion) -> VolumeLoad {
+/// AND either the search is limited to a folder (`from_scope`, and the scope isn't
+/// the volume's own root), where a file made a moment ago has to be found, or a search has shown a folder in this scope that the
+/// index has listed since ([`volumes::was_taken_over`]). Without the freshness test,
+/// every such query would pay a catch-up. A search of a whole drive leaves the rest to
+/// ordinary index lag: a boot disk's background indexer moves the token several times a
+/// second, so it would catch up in front of nearly every search.
+pub(super) fn arena_for_coverage(volume_id: &str, from_scope: bool, question: &CoverageQuestion) -> VolumeLoad {
     let load = volumes::ensure_volume(volume_id);
     let VolumeLoad::Loaded(ref loaded) = load else {
         return load;
@@ -137,17 +139,19 @@ pub(super) fn arena_for_coverage(volume_id: &str, question: &CoverageQuestion) -
         volumes::note_in_step(volume_id, &question.scopes, &question.frontier);
         return load;
     }
-    if !volumes::was_taken_over(volume_id, &question.scopes, &question.frontier) {
+    let in_a_folder = from_scope && !loaded.is_whole(question.scopes.iter().map(String::as_str));
+    if !in_a_folder && !volumes::was_taken_over(volume_id, &question.scopes, &question.frontier) {
         return load;
     }
     // Caught up strictly after the coverage answer was taken, so it holds every
     // row that answer calls covered, whatever else landed meanwhile. Our handle
     // goes first: while we hold it, the catch-up would have to copy the arena
     // rather than extend it.
-    log::debug!("Live search: catching up '{volume_id}'s arena, the index has listed folders since");
+    log::debug!("Live search: catching up '{volume_id}'s arena, the index has moved on since");
     drop(load);
-    let load = volumes::catch_up_volume(volume_id);
-    if matches!(load, VolumeLoad::Loaded(_)) {
+    let load = volumes::catch_up_volume(volume_id, question.answered_at);
+    // Not if it gave up waiting for memory: the mark stays, for the next search to catch up.
+    if matches!(&load, VolumeLoad::Loaded(loaded) if loaded.honors(question.answered_at, &question.tokens)) {
         volumes::note_in_step(volume_id, &question.scopes, &question.frontier);
     }
     load

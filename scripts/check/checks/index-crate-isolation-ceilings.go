@@ -222,13 +222,23 @@ var surfaceGuardedCrates = []struct {
 		// into one, because the instance is built BEFORE the edit is checked while the
 		// redial params may only move once it is accepted.
 		//
+		// Signing in with a picked key costs a net two: the vocabulary the app's wiring
+		// and its IPC share (`auth::{AcceptedMethods, SignInWith, SignInRound,
+		// SignInReason, SignInRefusal}` with their three questions, `SignInAnswer`,
+		// `sign_in_to_sftp_volume`, `SftpVolume::{sign_in, redial_params}`), paid for by
+		// narrowing the ladder, the reconnect policy, and the dial to `pub(crate)`.
+		//
+		// RAISED 29 -> 30 for `SftpVolume::home_folder`: a server with no start folder
+		// opens in the account's home. Only this crate can ask the server for it, and only
+		// the app holds the root and start folder it's weighed against.
+		//
 		// Item-by-item, and what each module is for: `crates/cmdr-sftp/DETAILS.md`
 		// § "The public surface is capped".
 		Name: "cmdr-sftp",
 		Ceilings: surfaceCeilings{
 			RootPromises:   10,
 			PublicModules:  3,
-			SubsystemItems: 27,
+			SubsystemItems: 30,
 		},
 	},
 	{
@@ -1005,11 +1015,17 @@ var surfaceGuardedCrates = []struct {
 		// (`CoveredHalf::merge`). The host lines the two up name by name
 		// (`SearchIndex::children_of`) by the paths an arena speaks
 		// (`query::to_index_relative`).
+		//
+		// Raised 2026-12-24, `RootPromises` 39 -> 40 and `SubsystemItems` 133 -> 137
+		// (#2162), for search by Finder tag: `TagCoverage`, whether a drive's tags could
+		// answer, which goes over the wire; `AskedTags` with `of` and `pass`, the one
+		// tag rule all three of the host's evaluators ask; and `ResultStream::takes_rows`,
+		// so a walk past the row cap doesn't read tags nobody will see.
 		Name: "cmdr-search",
 		Ceilings: surfaceCeilings{
-			RootPromises:   39,
+			RootPromises:   40,
 			PublicModules:  12,
-			SubsystemItems: 133,
+			SubsystemItems: 137,
 		},
 	},
 	{
@@ -1426,11 +1442,16 @@ var surfaceGuardedCrates = []struct {
 		// 17 -> 19 (`LightWrite`, `plan_light_write`: what a create or tag would do, for a host
 		// deciding whether to ask); and the root's `WalkedPlaces`, a `CallCtx` field the door
 		// fills. 59 root promises, 77 items.
+		//
+		// A caller with a grant (#1994) adds `GrantedGround`, the question `CallCtx.scope`
+		// answers and only the host can, and `jobs::own_operations`, so the host's own views
+		// and `await` ask the crate which operations an agent started instead of a second
+		// rule beside it. 60 root promises, 78 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   59,
+			RootPromises:   60,
 			PublicModules:  5,
-			SubsystemItems: 77,
+			SubsystemItems: 78,
 		},
 	},
 }

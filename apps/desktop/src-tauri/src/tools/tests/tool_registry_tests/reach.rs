@@ -82,29 +82,66 @@ const EXPECTED_PANE_REACH_TOOL_NAMES: &[&str] = &[
     "set_view_mode",
 ];
 
-/// How a scope-filtering tool's filter stands. `Pending` until the commit that implements the filter sets it
-/// to that filter's cell name.
+/// How a scope-filtering tool's filter stands: `Pending` until the commit that implements it names the cell that
+/// proves it, under `tools::granted`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ScopeFilter {
     Pending,
+    ProvenBy(&'static str),
 }
 
 /// Names places it wasn't given, so it filters every row by the caller's scope itself. The ONE list of these:
 /// each G4b part flips its names with the cell that proves the filter, and G6a's `no_scope_filter_is_pending`
 /// keeps a grant from existing while any is `Pending`.
 const EXPECTED_SCOPE_FILTERING_TOOLS: &[(&str, ScopeFilter)] = &[
-    ("search", ScopeFilter::Pending),
-    ("operations_list", ScopeFilter::Pending),
-    ("operations_get", ScopeFilter::Pending),
-    ("operation_status", ScopeFilter::Pending),
-    ("queue", ScopeFilter::Pending),
-    ("list_volumes", ScopeFilter::Pending),
-    ("app_state", ScopeFilter::Pending),
-    ("read_resource", ScopeFilter::Pending),
-    ("await", ScopeFilter::Pending),
-    ("connect_volume", ScopeFilter::Pending),
-    ("upgrade_smb_to_direct", ScopeFilter::Pending),
-    ("favorites", ScopeFilter::Pending),
+    (
+        "search",
+        ScopeFilter::ProvenBy("search_tests::a_search_never_finds_or_counts_what_the_grant_leaves_out"),
+    ),
+    (
+        "operations_list",
+        ScopeFilter::ProvenBy("jobs_tests::each_agent_lists_only_its_own_operations"),
+    ),
+    (
+        "operations_get",
+        ScopeFilter::ProvenBy("jobs_tests::anothers_operation_reads_like_one_that_never_was"),
+    ),
+    (
+        "operation_status",
+        ScopeFilter::ProvenBy("jobs_tests::anothers_operation_reads_like_one_that_never_was"),
+    ),
+    (
+        "queue",
+        ScopeFilter::ProvenBy("jobs_tests::anothers_operation_reads_like_one_that_never_was"),
+    ),
+    (
+        "list_volumes",
+        ScopeFilter::ProvenBy("volumes_tests::the_list_of_volumes_holds_only_whats_inside"),
+    ),
+    (
+        "app_state",
+        ScopeFilter::ProvenBy("views_tests::a_pane_outside_is_withheld_whatever_is_in_it"),
+    ),
+    (
+        "read_resource",
+        ScopeFilter::ProvenBy("views_tests::a_pane_outside_is_withheld_whatever_is_in_it"),
+    ),
+    (
+        "await",
+        ScopeFilter::ProvenBy("jobs_tests::await_says_nothing_about_a_pane_outside"),
+    ),
+    (
+        "connect_volume",
+        ScopeFilter::ProvenBy("volumes_tests::a_volume_outside_connects_like_one_nobody_has"),
+    ),
+    (
+        "upgrade_smb_to_direct",
+        ScopeFilter::ProvenBy("volumes_tests::a_volume_outside_connects_like_one_nobody_has"),
+    ),
+    (
+        "favorites",
+        ScopeFilter::ProvenBy("volumes_tests::a_favorite_outside_reads_like_one_that_never_was"),
+    ),
 ];
 
 /// Can't keep to a scope yet, so every socket caller is refused. Each name gives its reason, and gets a
@@ -142,6 +179,7 @@ const EXPECTED_UNSCOPED_TOOLS: &[(&str, &str)] = &[
         "propose_server",
         "says which servers are saved, and rewrites a waiting suggestion by its id",
     ),
+    ("list_ssh_hosts", "names servers from the user's SSH config"),
     (
         "unlock",
         "its refusal names the archive that's asking, wherever that is",
@@ -211,12 +249,29 @@ fn each_scope_filtering_tool_is_exactly_its_allowlist() {
         "Filters drifted from its allowlist"
     );
     assert_eq!(listed.len(), 12, "the plan names twelve scope-filtering tools");
-    assert!(
-        EXPECTED_SCOPE_FILTERING_TOOLS
-            .iter()
-            .all(|(_, filter)| *filter == ScopeFilter::Pending),
-        "no filter exists yet: G4b flips a name with its cell"
-    );
+    let pending = |(_, filter): &&(&str, ScopeFilter)| *filter == ScopeFilter::Pending;
+    assert_eq!(EXPECTED_SCOPE_FILTERING_TOOLS.iter().filter(pending).count(), 0);
+}
+
+/// The cell a filter names is one that's there. Read from the source: a renamed cell would leave the list
+/// pointing at nothing.
+#[test]
+fn every_scope_filter_names_a_cell_that_exists() {
+    for (tool, filter) in EXPECTED_SCOPE_FILTERING_TOOLS {
+        let ScopeFilter::ProvenBy(cell) = filter else { continue };
+        let source = match cell.split_once("::") {
+            Some(("search_tests", _)) => include_str!("../../granted_search_tests.rs"),
+            Some(("jobs_tests", _)) => include_str!("../../granted_jobs_tests.rs"),
+            Some(("volumes_tests", _)) => include_str!("../../granted_volumes_tests.rs"),
+            Some(("views_tests", _)) => include_str!("../../granted_views_tests.rs"),
+            _ => panic!("'{tool}' names no module of `tools::granted`: {cell}"),
+        };
+        let name = cell.rsplit("::").next().unwrap_or_default();
+        assert!(
+            source.contains(&format!("async fn {name}()")),
+            "'{tool}' names a cell that isn't there: {cell}"
+        );
+    }
 }
 
 #[test]

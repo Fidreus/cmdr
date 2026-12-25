@@ -11,6 +11,7 @@ mod tool_error;
 pub(crate) mod app;
 pub(crate) mod async_tools;
 pub(crate) mod attributes;
+pub(crate) mod await_condition;
 pub(crate) mod compare;
 pub(crate) mod conflicts;
 pub(crate) mod cpu;
@@ -308,7 +309,7 @@ pub(super) fn resolve_pane_target_paths(state: &PaneState, names: Option<&[Strin
 /// `~/Downloads` and the frontend only understands absolute paths. Virtual paths
 /// (`mtp://…`, direct-SMB) never start with `~`, so they pass through untouched.
 fn expand_user_path(path: &str) -> String {
-    crate::commands::file_system::expand_tilde(path)
+    cmdr_fs::tilde::expand_tilde(path)
 }
 
 // ── Fitting a result to the caller's context ──────────────────────────────────
@@ -360,8 +361,8 @@ pub(crate) fn is_virtual_path(path: &str) -> bool {
 async fn validate_path_exists(path: &str) -> Result<(), ToolError> {
     // Read as a volume's path (a POSIX `/x` on Windows is a share's or a phone's), then the
     // route gate over the app path.
-    let routed = crate::commands::wire_path::read_on_volume(path)
-        .is_ok_and(|place| crate::file_system::volume::manager::app_path_routes_over_its_parent(&place));
+    let routed = crate::wire_path::read_on_volume(path)
+        .is_ok_and(|place| crate::volume_registry::app_path_routes_over_its_parent(&place));
     if is_virtual_path(path) || routed {
         return Ok(());
     }

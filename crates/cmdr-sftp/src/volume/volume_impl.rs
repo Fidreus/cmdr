@@ -28,7 +28,6 @@ use cmdr_fs::volume::{
     StreamWritten, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
 };
 
-use crate::auth::AuthRungUsed;
 use tokio_util::sync::CancellationToken;
 
 use super::streams::{READ_WINDOW_DEPTH, SCAN_WINDOW_DEPTH};
@@ -61,24 +60,6 @@ impl SftpVolume {
             self.note_lost_session(error, ran_on);
         }
         outcome
-    }
-}
-
-/// What a person could type to mend a session built on `rung`.
-///
-/// ❗ The backend owns this mapping rather than the frontend deriving it from the
-/// rung: getting it wrong ships a sign-in button that can only ever answer
-/// `NotSupported`, or no button where one was the only way back in.
-fn prompt_for(rung: AuthRungUsed) -> SignInShape {
-    match rung {
-        AuthRungUsed::Agent
-        | AuthRungUsed::KeyFile {
-            passphrase_protected: false,
-        } => SignInShape::Nothing,
-        AuthRungUsed::KeyFile {
-            passphrase_protected: true,
-        } => SignInShape::KeyPassphrase,
-        AuthRungUsed::Password | AuthRungUsed::KeyboardInteractive => SignInShape::Password,
     }
 }
 
@@ -573,7 +554,7 @@ impl Volume for SftpVolume {
     /// asks it when the banner renders. `DETAILS.md` § "What the banner shows,
     /// per rung".
     fn sign_in_prompt(&self) -> SignInShape {
-        prompt_for(self.auth_rung())
+        self.inner.sign_in_shape()
     }
 
     /// Rebuilds the session in place, on the terms the auth rung allows

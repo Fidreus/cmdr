@@ -4413,5 +4413,11 @@
     "chosen": "luồng dữ liệu thay thế",
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it"
+  },
+  "ssh-config": {
+    "chosen": "cấu hình SSH",
+    "confidence": "high",
+    "sources": "Microsoft terminology: configuration file → tệp cấu hình; GNOME cấu hình VPN",
+    "forms": "trong cấu hình SSH của bạn; a proxy command → lệnh proxy (Microsoft keeps proxy)"
   }
 }

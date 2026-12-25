@@ -35,7 +35,7 @@ here:
 
 SMB mounts are automatically upgraded to `SmbVolume` (direct smb2 connection) in three scenarios:
 
-1. **Startup** (`file_system::upgrade_existing_smb_mounts()`): Reads the kernel's mount table
+1. **Startup** (`network::smb_launch_upgrade::upgrade_existing_smb_mounts()`): Reads the kernel's mount table
    (`volumes::smb_mounts`, the non-blocking `getfsstat` snapshot) for SMB shares no `SmbVolume` serves. ❌ Not the
    volume registry: that fills on a background thread that `statfs`es every mount, so at launch it lags the kernel by
    seconds, and a gate that asked it read "No SMB mounts to upgrade" with four shares up, on every launch (issue #123).
@@ -49,7 +49,7 @@ SMB mounts are automatically upgraded to `SmbVolume` (direct smb2 connection) in
    On Linux it runs once more when the GVFS shares are known (`volumes::once_late_shares_are_known`): startup can't
    wait for that read (`volumes/platform/linux/DETAILS.md` § "Who may read the GVFS folder").
 
-2. **Mount detection** (`volumes/platform/lifecycle.rs::try_upgrade_smb_mount`): When FSEvents detects a new volume in `/Volumes/`
+2. **Mount detection** (`volume_lifecycle/platform/lifecycle.rs::try_upgrade_smb_mount`): When FSEvents detects a new volume in `/Volumes/`
    and it's `smbfs`, spawns a background upgrade attempt, which holds the mDNS browse through `discover_server`.
    On Linux, a GVFS share that mounts gets the same attempt from `volumes/platform/linux/gvfs_watcher.rs`.
 
@@ -57,7 +57,7 @@ SMB mounts are automatically upgraded to `SmbVolume` (direct smb2 connection) in
    landing on an OS-mounted share Cmdr hasn't upgraded tries that one share, behind a 60 s per-share cooldown.
    `network/DETAILS.md` § "A pane on an OS-mounted share tries the direct connection".
 
-All three paths check the `network.directSmbConnection` setting (global `AtomicBool`), and so does
+All three paths check the `network.directSmbConnection` setting (a global `AtomicBool`, `network/smb_switches.rs`), and so does
 `smb_upgrade::register_smb_volume` at act time, which also covers a mount Cmdr made itself (the Servers list, a saved
 share). All are best-effort: a failure logs a warning and the volume stays as `LocalPosixVolume`. The "Connect directly"
 UI action (`upgrade_to_smb_volume` command) is the manual path, and the only one that connects a switched-off share; the
@@ -155,7 +155,7 @@ The SMB backend's own decisions moved with its code: `crates/cmdr-smb/DETAILS.md
 
 - **`on_unmount`**: the device is gone (ejected, network mount torn down, FSEvents unmount). Tear everything down.
   `SmbVolume` flips `unmounted`, forces state to `Disconnected`, cancels the watcher, closes the scan pool, and drops
-  the smb2 `Tree` + `SmbClient`. Callers: `volumes::lifecycle::handle_volume_unmounted` and `volume::eject`.
+  the smb2 `Tree` + `SmbClient`. Callers: `volume_lifecycle::platform::lifecycle::handle_volume_unmounted` and `volume_lifecycle::eject`.
 - **`on_superseded`**: a NEWER instance took this volume's id in the `VolumeManager`, but the device is still there.
   Sole caller: `network::smb_upgrade::register_replacing_predecessor`.
 

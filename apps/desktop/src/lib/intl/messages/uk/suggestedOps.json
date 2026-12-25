@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "Запис «{alias}» у вашій конфігурації SSH змінився після того, як ШІ це запропонував, тож Cmdr нічого не зберіг.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Попросіть агента запропонувати це знову або додайте сервер у розділі «Сервери».",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "Цей сервер уже є у вашому списку серверів, тож Cmdr нічого не зберіг.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -499,6 +507,14 @@
   "suggestedOps.server.newAddressTooltip": "Жоден із ваших збережених серверів не має цієї адреси. Перевірте, чи це той сервер, що вам потрібен.",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "Відповідає запису «{alias}» у вашій конфігурації SSH",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "Cmdr запитає, як увійти, коли ви вперше підʼєднаєтеся.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "Ця зміна стосується {countText} {count, plural, one {збереженої спільної папки} few {збережених спільних папок} many {збережених спільних папок} other {збереженої спільної папки}} на цьому сервері.",
   "@suggestedOps.server.sharesAffected": {

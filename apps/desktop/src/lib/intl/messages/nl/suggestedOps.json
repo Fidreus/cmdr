@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "{alias} in je SSH-configuratie is gewijzigd sinds de AI dit voorstelde, dus Cmdr heeft niets bewaard.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Vraag de agent om het opnieuw voor te stellen, of voeg de server toe in de lijst Servers.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "Deze server staat al in je lijst Servers, dus Cmdr heeft niets bewaard.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -501,6 +509,14 @@
   "suggestedOps.server.newAddressTooltip": "Geen van je opgeslagen servers staat op dit adres. Controleer of dit het adres is dat je bedoelt.",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "Komt overeen met {alias} in je SSH-configuratie",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "Cmdr vraagt hoe je wilt inloggen als je voor het eerst verbinding maakt.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "Deze wijziging geldt voor {countText} opgeslagen {count, plural, one {gedeelde map} other {gedeelde mappen}} op deze server.",
   "@suggestedOps.server.sharesAffected": {

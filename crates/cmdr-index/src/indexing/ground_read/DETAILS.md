@@ -26,6 +26,10 @@ said it has that row (`GroundRoot::known`: a round trip saved on a share). `entr
 the roots, a folder always below its contents. `listed` says which folders' listings have arrived whole. `unread` names
 the folders that were refused, with the same four causes the index keeps (`UnreadableCause`).
 
+- **A local folder that's gone from the disk is in neither `listed` nor `unread`.** The index lists a deleted folder
+  until the watcher's next batch, so a search is sent there. Nothing in it can be missed, so it's no reason to call the
+  answer short; it may be back by the next search, so it isn't an empty folder either. A drive that left looks the same,
+  which is why `scanner::read_ground` asks whether the drive is still listed after the walk.
 - **The volume's own root is never asked about**: it has no name to show, and some backends have no metadata for it.
 - **`repeats_a_hardlink`** marks the second and later names of a file, on volumes whose inode numbers can be trusted.
   The entry still carries its own size, as a listing shows; a caller that adds folders up counts the file once.

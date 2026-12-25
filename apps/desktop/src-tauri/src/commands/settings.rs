@@ -164,7 +164,7 @@ pub fn set_share_cache_duration(duration_ms: u64) {
 #[tauri::command]
 #[specta::specta]
 pub fn set_smb_in_app_only(enabled: bool) {
-    crate::file_system::set_smb_in_app_only(enabled);
+    crate::network::smb_switches::set_smb_in_app_only(enabled);
 }
 
 /// The person's "Always require SMB encryption" switch, pushed live from the frontend
@@ -420,7 +420,7 @@ pub async fn set_archive_extensions(overrides: cmdr_fs::archive_format::ArchiveE
         return;
     }
     // The roots it drops are re-read with every other listing just below.
-    let _dropped = crate::file_system::volume::manager::get_volume_manager().unregister_archives_no_longer_named();
+    let _dropped = crate::volume_registry::get_volume_manager().unregister_archives_no_longer_named();
     crate::file_system::watcher::reread_every_listing().await;
 }
 
@@ -529,9 +529,9 @@ mod tests {
 
         // direct_smb_connection round-trips
         set_direct_smb_connection(false);
-        assert!(!crate::file_system::is_direct_smb_enabled());
+        assert!(!crate::network::smb_switches::is_direct_smb_enabled());
         set_direct_smb_connection(true);
-        assert!(crate::file_system::is_direct_smb_enabled());
+        assert!(crate::network::smb_switches::is_direct_smb_enabled());
 
         // show_safe_save_files round-trips through the installed engine, ending
         // on the default (shown). No listing test reads that engine's setting:

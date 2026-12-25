@@ -72,11 +72,11 @@ rclone and sshfs over `macfuse`/`osxfuse`), and a mount the probe couldn't resol
 
 `mod.rs` is a facade: it re-exports the listing, write-operation, volume, and watcher surfaces upward, and it owns
 startup wiring that legitimately needs to know every backend (`init_volume_manager`, `register_discovered_volumes`,
-`upgrade_existing_smb_mounts`, the direct-SMB and SMB-concurrency settings).
+the SMB-concurrency setting).
 
 What it deliberately does NOT own is the volume registry itself. The singleton and `get_volume_manager()` live in
-`volume/manager.rs` beside the type, and call sites import them from there. Reasons, and why a `pub use` shim back into
-this module is the thing to resist: `volume/DETAILS.md` § "Key decisions".
+`volume_registry/`, and call sites import them from there. Reasons, and why a `pub use` shim back into this module is
+the thing to resist: `volume_registry/DETAILS.md` § "Key decisions".
 
 ## Hiding transient scratch (`cmdr_fs::staging`)
 
@@ -791,7 +791,7 @@ What a tag is, why reading them is deferred, and how the listing carries them fo
 
 **Which volume.** `tag_store_for` asks `VolumeManager::resolve` about the row's PARENT with the listing's volume id: `photos.zip` is a file on the drive, and resolving the row itself would route to the archive inside it. A routed or undecided parent (an archive's insides, the `.git` portal, a restic view) stores nothing, and neither does a backend without xattrs. With no listing to ask (a search hit), the registered volume with the longest root over the path answers. A batch resolves each folder once.
 
-**Timeouts.** Every wait is on the reply, ❌ never the work (`timeout_detached_typed`): the read or write lands behind a reply that gave up, and it's the work that patches the listing. The wait is `io_budget(state, tier)`: the 2 s read and 5 s write tiers on a disk or an OS mount, at least 10 s on a live session, whose transport tells slow from dead. All reads share `TAG_READS`, a `BlockingBudget` of four (the listing engine's sweep reads through `read_chunk`, one permit per 500-path chunk, via the `TagReader` seam in `apps/desktop/src-tauri/src/listing_host/tags.rs`; there is no frontend sweep), so a sweep chunk that outran its reply keeps its place and a slow share slows the sweep down rather than piling up behind it.
+**Timeouts.** Every wait is on the reply, ❌ never the work (`timeout_detached_typed`): the read or write lands behind a reply that gave up, and it's the work that patches the listing. The wait is `io_budget(state, tier)`: the 2 s read and 5 s write tiers on a disk or an OS mount, at least 10 s on a live session, whose transport tells slow from dead. All reads share `TAG_READS`, a `BlockingBudget` of four (the listing engine's sweep reads through `read_chunk`, one permit per 500-path chunk, via the `TagReader` seam in `apps/desktop/src-tauri/src/host_wiring/listing/tags.rs`; there is no frontend sweep), so a sweep chunk that outran its reply keeps its place and a slow share slows the sweep down rather than piling up behind it.
 
 **Reading for display.** Paths a listing just named, so `XattrReadMode::AssumePathsExist`. Decision/Why: a steady cost whatever share of the folder is tagged: about 10% slower than `Verified` at 5% tagged, about twice as fast when every file is, with a tighter p99 under load, and a row gone since the listing is the same answer ("no tags"). Numbers: `docs/notes/smb-finder-tags-2026-10-31.md`; a whole-folder sweep on a direct share spreads over extra sessions (about 2× on a QNAP): `docs/notes/smb-finder-tags-2026-12-20.md`. ❌ A failed read leaves its path out of the update rather than reading as empty: the listing replaces unconditionally, so a dropped connection would otherwise blank every dot in the pane.
 
@@ -857,6 +857,9 @@ same way in the summary, the apply, the suggestions, and the rename.
   and nothing writes Finder's preferences: a rename leaves Finder's sidebar list alone, and its dialog says so.
 - **System color names in every language** (`tag_editor/platform/macos_color_names.rs`, `get_system_tag_color_names`):
   Finder's own string table, so the frontend's one `isSystemColorTag` knows "Piros" is red whatever the languages.
+  The same answer names red in the language this Mac speaks (`current_red`, for the search dialog's example): the first
+  of the `AppleLanguages` the table has, matched by `tag_editor/platform/color_names.rs`, which also tries Apple's older locale
+  names (`zh_CN` for `zh-Hans`, `zh_TW` for `zh-Hant`, `no` for `nb`). ❌ No fallback to English: an unknown name is `None`.
 - **Rename** (`count_tag_rename`, `start_tag_rename`): the engine's `tag_rename` (`crates/cmdr-operations/src/tag_rename/CLAUDE.md`).
   The Spotlight scope (`macos_spotlight.rs`) runs `mdfind -onlyin <volume root> "kMDItemUserTags == '<name>'cd"` on a
   local volume and keeps the hits that belong to that volume (another drive mounted inside it is its own volume, and
@@ -916,7 +919,7 @@ not just notify-rs.
 ## Arming a listing watch is detached
 
 The listing engine reaches the watcher as its first `ListingObserver` (`watcher::observer()`, installed by
-`listing_host::install`): an open arms through `start_watching_detached`, and a close runs `stop_watching` after the
+`host_wiring::listing::install`): an open arms through `start_watching_detached`, and a close runs `stop_watching` after the
 cache removal. `start_watching_detached` hands the arm to the blocking pool; the listing pipeline never waits for it. Arming is slow,
 and slow by an amount that has nothing to do with the directory being listed:
 
@@ -1175,7 +1178,7 @@ Pinned by `watcher_fsevents_test.rs` (synthetic events, including a drop at `/` 
   "Access is denied" while a pane shows a folder under it: NTFS refuses to rename a directory with an open handle below
   it, whatever the share mode (#1340).
 - **Cmdr's own writes release the watch first** (`watcher/release.rs`). The write engine announces every path before
-  its syscall (`OwnWrites`, a rename both ends, a trash its source); on Windows `operations_host/own_writes.rs` hands
+  its syscall (`OwnWrites`, a rename both ends, a trash its source); on Windows `host_wiring/operations/own_writes.rs` hands
   each announce to `release_watches_at_or_below`, which closes every watch on that folder or below it, and waits for
   the close: notify closes the handle on its own server thread, so `notify_stream::close_now` asks for the `unwatch` and
   waits for its answer, which that thread gives once the handle is closed. A released watch's coverage is
@@ -1186,7 +1189,7 @@ Pinned by `watcher_fsevents_test.rs` (synthetic events, including a drop at `/` 
   but held: nothing under a held drive re-arms (`rearm` refuses there), a Cmdr write's 1 s quiet timer included, or
   it would reopen a handle the removal waits on. `take_back_drive` re-arms every let-go watch under the drive whatever
   release let it go last, so a second hold or a write during the hold can't leave one behind. The Windows drive watcher
-  (`volumes/DETAILS.md` § "Windows: drive arrival and removal") takes them back only if the removal is refused; a
+  (`volume_lifecycle/DETAILS.md` § "Windows: drive arrival and removal") takes them back only if the removal is refused; a
   removal that went through moves the pane, which closes the listing.
 - **A watch the OS stopped** (a fatal completion error, which notify reports): notify unwatches after
   it, so `notify_stream::arm`'s `lost` hook drops the listing's coverage at once and re-arms after the same quiet

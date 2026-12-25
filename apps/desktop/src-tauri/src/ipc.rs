@@ -60,10 +60,9 @@ use crate::events::index_mapping::{
     IndexScanProgressEvent, IndexScanStartedEvent, MediaEnrichProgressEvent, MediaEnrichTerminalEvent,
 };
 use crate::file_system::git::wiring::GitStateChangedPayload;
-use crate::file_system::volume::eject::VolumesEjectingChanged;
 use crate::file_viewer::open_with_extract::{OpenWithCopyLaunched, OpenWithCopyRefused};
 use crate::file_viewer::{CompareOpenProgress, ViewerCloudDownload, ViewerMediaLoad, ViewerPullProgress};
-use crate::listing_host::events::{
+use crate::host_wiring::listing::events::{
     DirectoryDiff, ListingCancelledEvent, ListingCompleteEvent, ListingErrorEvent, ListingOpeningEvent,
     ListingProgressEvent, ListingReadCompleteEvent, ListingRespelledEvent, ListingStalledEvent,
 };
@@ -91,6 +90,7 @@ use crate::volume_broadcast::{
     ServerForgotten, ServerPlaceMoved, VolumeContextAction, VolumeMounted, VolumeRootChanged, VolumeUnmounted,
     VolumesChanged,
 };
+use crate::volume_lifecycle::eject::VolumesEjectingChanged;
 // Window-management events: emit_to-targeted window lifecycle.
 use crate::window_events::{
     CloseAbout, CloseAllFileViewers, CloseConfirmation, CloseFileViewer, ExecuteCommand, FocusAbout, FocusConfirmation,
@@ -780,7 +780,7 @@ macro_rules! ipc_command_manifest {
                 ]
                 dispatch_only: []
             }
-            // Eject, on every OS (`file_system/volume/eject/platform/` holds what differs). Between
+            // Eject, on every OS (`volume_lifecycle/eject/platform/` holds what differs). Between
             // the network halves only so `bindings.ts` keeps its order.
             cfg(all()) {
                 typed: [
@@ -811,7 +811,9 @@ macro_rules! ipc_command_manifest {
                     crate::commands::sftp::list_trusted_sftp_host_keys,
                     crate::commands::sftp::save_sftp_credentials,
                     crate::commands::sftp::get_known_sftp_servers,
+                    crate::commands::sftp::list_ssh_config_hosts,
                     crate::commands::sftp::get_sftp_unattended_reconnect,
+                    crate::commands::sftp::sign_in_to_sftp_volume,
                 ]
                 dispatch_only: []
             }
@@ -855,6 +857,7 @@ macro_rules! ipc_command_manifest {
             cfg(all()) {
                 typed: [
                     crate::commands::servers::list_saved_servers,
+                    crate::commands::servers::place_landing,
                     crate::commands::servers::saved_server_of_share_list,
                     crate::commands::servers::share_list_host,
                     crate::commands::servers::connect_saved_place,
@@ -1241,7 +1244,7 @@ pub fn builder() -> Builder<tauri::Wry> {
         // Mounted onto the app via `mount_events` in `crate::run`.
         .events(collect_events![
             VolumeSpaceChanged,
-            // Write-operations sink (operations_host/sinks.rs `TauriEventSink`), each engine
+            // Write-operations sink (host_wiring/operations/sinks.rs `TauriEventSink`), each engine
             // payload wrapped for the wire (operations_host/wire.rs).
             wire::WriteProgress,
             wire::WriteComplete,
@@ -1361,7 +1364,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             // A saved SMB server was forgotten, so its places leave the panes' memory (commands/servers.rs).
             ServerForgotten,
             VolumesBusyChanged,
-            // The volumes with an eject still running (file_system/volume/eject/in_flight.rs).
+            // The volumes with an eject still running (volume_lifecycle/eject/in_flight.rs).
             VolumesEjectingChanged,
             VolumeContextAction,
             LowDiskSpacePayload, // event_name = "low-disk-space"

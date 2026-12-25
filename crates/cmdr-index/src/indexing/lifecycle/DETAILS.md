@@ -260,7 +260,7 @@ own, but through its SESSION install rather than anything here: registering or r
 no such hook**, so "quit half way through indexing a USB drive, relaunch" does not resume it, and neither does
 replugging it. `drives_to_resume()` would name it, and nothing at launch calls that. Its two callers are the master
 toggle and the app's drive-release resume, which starts again only a drive an unmount stopped and didn't take
-(`apps/desktop/src-tauri/src/file_system/volume/DETAILS.md` § "One release, one start").
+(`apps/desktop/src-tauri/src/volume_lifecycle/DETAILS.md` § "One release, one start").
 
 ⚠️ **That is a decision, not a missing line** (David, 2026-08-16): refreshing the index for a NON-BOOT drive stays the
 user's to trigger. A removable drive being plugged in is not a request to spend minutes of walking and disk on it — the
@@ -1382,8 +1382,9 @@ policy.
 ## The IPC surface (resolved here, commands elsewhere)
 
 The per-drive freshness UX drives any drive through three thin `commands/indexing.rs` commands: `enable_drive_index`,
-`disable_drive_index`, `rescan_drive_index`. For root they map to `start_indexing`/`stop_indexing`/`force_scan`;
-SMB/MTP/ local-external routing lives in `../transports/CLAUDE.md`. `enable`/`rescan` return `EnableIndexingOutcome`
+`disable_drive_index`, `rescan_drive_index`. Their bodies are `apps/desktop/src-tauri/src/drive_indexing.rs`, which the
+agent tools' `indexing` calls too. For root they map to `start_indexing`/`stop_indexing`/`force_scan`; SMB/MTP/
+local-external routing lives in `../transports/CLAUDE.md`. `enable`/`rescan` return `EnableIndexingOutcome`
 (`{ status: "started" }` or, for SMB, `{ status: "refused", reason: DriveIndexRefusal }`). The per-volume status IPC
 (`get_volume_index_status_by_id`, for the dropdown rows) builds
 `VolumeIndexStatus { volume_id, enabled, freshness, scan_completed_at, scan_duration_ms, coalesced_signals_since_sweep, rescans_due, next_sweep_due_at, live_watch }`:
@@ -1484,6 +1485,39 @@ The registry / phase / freshness state-machine tests and their serialize-on-a-de
 `scan_start_freshness_firing_does_not_relock_the_registry`,
 `force_rescan_routes_smb_and_mtp_to_the_trait_scanner_not_the_local_walker`,
 `forget_stale_index_transitions_to_gray_and_deletes_db`, and the two disconnect-storm tests.
+
+## The tag pass (`tag_pass.rs`)
+
+Reads every row's Finder tags into `entries.tags`, for `tag:` in search. macOS only, and only drives the local scanner
+walks: a share, a phone, and a server keep none.
+
+- **After the scan, ❌ never during it.** Asking every file costs a scan 7 to 61%
+  (`docs/notes/finder-tags-in-the-index-2026-12-24.md`), so walks write rows without tags and the writer notes the
+  lowest one still unread (`../writer/tag_ledger.rs`). One number is enough because ids only climb, and it's in the
+  database, so a restart carries on from it. A row that lands below it (parallel scan workers finish out of order) moves
+  it back.
+- **One sleeping task per volume**, woken at the writer's caught-up point while anything is unread. It waits for
+  `scan_completed_at`, and for a rescan in place to end. A run is a thread of its own at `Utility`, with cloud downloads
+  off (`cmdr_fs::cloud_files::without_downloads`), one file at a time, resting 100 ms per 1,000 rows while somebody
+  browses the volume or a transfer runs on it.
+- **It stops between two files**, on the volume's own stop signal, and holds a `HoldKind::TagPass` share meanwhile. A
+  batch is stored only if the drive is still listed AFTER its reads: a drive that left answers "gone" for good files.
+- **A row without a path is passed over.** Real indexes hold rows whose folder has no row (6,285 to 572,967 of them in
+  three dev indexes of 2026-11 and 2026-12, SQL count). Stopping at one kept every later file out of tag search, across
+  restarts too.
+- **Something newer always wins.** A batch row is written only where the row still has the parent, name, and tags the
+  pass saw. A truncate and a finished full rescan raise the generation, which drops a batch read before them. A tag
+  cleared between the read and the store leaves no trace in the row, so each row a batch changed is read once more after
+  the store, until row and disk agree (`Reader::settle`).
+- **What keeps tags right after that** is whoever sees the change: a watched event, the rename pre-pass (one event can
+  be both a rename and a tag change), a subtree walk, and the check on opening a folder each read the file's tags
+  themselves. The last one also runs on a share, whose tags macOS serves through the mount: `IndexPathSpace::read_tags`
+  answers `None` there, since the tags of only the folders somebody opened would make a search by tag half right.
+  `UpsertEntryV2.tags: None` means "didn't read them", and the row keeps its own. A finished full rescan sends the pass
+  over everything again, since tags can change while nothing watches.
+
+Known gaps: a tag set within a minute of the file's last write can take that minute to arrive (the live throttle), and a
+tag belongs to the file, so its other hard links show it only once they're read again.
 
 ## `ScanProgressReporter` (`progress_reporter.rs`)
 

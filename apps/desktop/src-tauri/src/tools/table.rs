@@ -9,9 +9,9 @@ use serde_json::Value;
 
 use super::actions::{ToolError, ToolResult};
 use super::actions::{
-    app, async_tools, attributes, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites,
-    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, photos, quit, search, sync, tags, unlock,
-    view,
+    app, async_tools, attributes, await_condition, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject,
+    favorites, file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, photos, quit, search, sync,
+    tags, unlock, view,
 };
 use super::ask_plans;
 use super::params;
@@ -543,7 +543,7 @@ mcp_tools! {
         access: Access::AppState,
         reach: Reach::Filters,
         load: Load::Deferred,
-        run: params_only favorites::execute_favorites
+        run: ctx_params favorites::execute_favorites
     },
 
     // ── Network ─────────────────────────────────────────────────────────────
@@ -583,7 +583,7 @@ mcp_tools! {
         access: Access::Session,
         reach: Reach::Filters,
         load: Load::Deferred,
-        run: app_params async_tools::execute_upgrade_smb_to_direct
+        run: ctx_params async_tools::execute_upgrade_smb_to_direct
     },
     "eject" => {
         id: Eject,
@@ -612,7 +612,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Filters,
         load: Load::Deferred,
-        run: app_params async_tools::execute_await
+        run: ctx_params await_condition::execute_await
     },
 
     // ── Downloads ───────────────────────────────────────────────────────────
@@ -625,7 +625,7 @@ mcp_tools! {
         access: Access::AppState,
         reach: Reach::Pane,
         load: Load::Deferred,
-        run: app_only downloads::execute_go_to_latest_download
+        run: ctx_params downloads::execute_go_to_latest_download
     },
 
     // ── Operation log ─────────────────────────────────────────────────────────
@@ -699,7 +699,7 @@ mcp_tools! {
     // ── Diagnostics ───────────────────────────────────────────────────────────
     // The one tool that answers a question about CMDR ITSELF rather than the user's files.
     // `access: Read` is the honest classification: every field is a byte count, a region count,
-    // or a fixed tag name (`commands/memory_diagnostics.rs` § Privacy).
+    // or a fixed tag name (`system_memory/platform/diagnostics.rs` § Privacy).
     "memory_diagnostics" => {
         id: MemoryDiagnostics,
         brief: "Show what Cmdr's own process holds in memory right now.",
@@ -737,7 +737,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Filters,
         load: Load::Deferred,
-        run: app_params read_tool::execute_read_resource
+        run: ctx_params read_tool::execute_read_resource
     },
 
     // ── Reads, proposals, memory, and connecting ──────────────────────────────
@@ -752,7 +752,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Filters,
         load: Load::Core,
-        run: app_params crate::tools::read::state::execute_app_state
+        run: ctx_params crate::tools::read::state::execute_app_state
     },
     // The one tool that reads user files' CONTENTS (bounded: up to 200 paths, a line window
     // of text per file, spreadsheet rows, archive entry names, image header facts, never bytes). Answers
@@ -768,7 +768,7 @@ mcp_tools! {
         access: Access::ReadContents,
         reach: Reach::Inputs,
         load: Load::Core,
-        run: app_params crate::tools::read::inspect::execute_inspect_file
+        run: ctx_params crate::tools::read::inspect::execute_inspect_file
     },
     "propose_rename_plan" => {
         id: ProposeRenamePlan,
@@ -834,7 +834,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Inputs,
         load: Load::Deferred,
-        run: app_params crate::tools::read::importance::execute_folder_importance
+        run: ctx_params crate::tools::read::importance::execute_folder_importance
     },
     "about_item" => {
         id: AboutItem,
@@ -856,7 +856,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
-        run: app_params crate::tools::suggestions::execute_list_suggestions
+        run: ctx_params crate::tools::suggestions::execute_list_suggestions
     },
     "get_suggestion_group" => {
         id: GetSuggestionGroup,
@@ -867,7 +867,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
-        run: app_params crate::tools::suggestions::execute_get_suggestion_group
+        run: ctx_params crate::tools::suggestions::execute_get_suggestion_group
     },
     "propose_suggestions" => {
         id: ProposeSuggestions,
@@ -890,6 +890,17 @@ mcp_tools! {
         reach: Reach::Unscoped("says which servers are saved, and rewrites a waiting suggestion by its id"),
         load: Load::Deferred,
         run: ctx_params crate::tools::suggestions::execute_propose_server
+    },
+    "list_ssh_hosts" => {
+        id: ListSshHosts,
+        brief: "List the names in the user's SSH config, to suggest one as a server.",
+        desc: "List the host names in the user's own SSH config: names only. When the user asks to add a server by a name they use (\"my M1\"), find it here and send it as propose_server's sshHost. Only when the user asked.",
+        schema: crate::tools::ssh_hosts::list_ssh_hosts_schema(),
+        subject: SubjectSpec::None,
+        access: Access::AskCmdrOnly("the names of the user's servers come from a file outside agents don't get to read through Cmdr"),
+        reach: Reach::Unscoped("names servers from the user's SSH config"),
+        load: Load::Deferred,
+        run: params_only crate::tools::ssh_hosts::execute_list_ssh_hosts
     },
     "nothing_to_suggest" => {
         id: NothingToSuggest,
@@ -933,7 +944,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Filters,
         load: Load::Core,
-        run: app_params crate::tools::read::volumes::execute_list_volumes
+        run: ctx_params crate::tools::read::volumes::execute_list_volumes
     },
     "connect_volume" => {
         id: ConnectVolume,

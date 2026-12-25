@@ -2,7 +2,7 @@
 
 Pull-tier docs for the `cmdr-operations` crate: architecture, flows, and decision rationale. Read this before any
 non-trivial work here: editing, planning, reorganizing, or advising. Must-knows live in `CLAUDE.md`; the seams and the
-runtime in `src/host/DETAILS.md`; the app's answers to them in `apps/desktop/src-tauri/src/operations_host/DETAILS.md`.
+runtime in `src/host/DETAILS.md`; the app's answers to them in `apps/desktop/src-tauri/src/host_wiring/DETAILS.md`.
 
 Frontend counterpart: `apps/desktop/src/lib/file-operations/CLAUDE.md` (umbrella) plus colocated child docs for
 `apps/desktop/src/lib/file-operations/transfer/CLAUDE.md`, `apps/desktop/src/lib/file-operations/delete/CLAUDE.md`,
@@ -271,16 +271,18 @@ The full top-level inventory is here:
   (§ "An agent's write: answers at start"): `src/types/start_answers.rs` (`StartAnswers` and the skip list's types),
   `src/state/answers.rs`, `skip_list.rs` (the per-operation collector), and `reversibility.rs` (`plan_reversibility`).
   `removal.rs` (questions asked right before a person's own entry goes; `removal/replace.rs`: whether an Overwrite would
-  destroy what the incoming link leads to; rule in `src/transfer/DETAILS.md` § "A link never replaces what it leads
-  to"). `skip_counts.rs` (types in `src/types/skipped.rs`) counts what a person reads: items per typed reason, and the
-  top-level sources that landed nothing. Cancellation and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`.
-  `rollback.rs` wears two hats: the history dialog's reversal, and the executor the operation-log engine injects (its
-  two in-place acts, a tag undo's xattr write and an attributes undo, in `rollback/in_place_acts.rs`). `put_back.rs` (+
-  `put_back_waits.rs`) tries again when something holds an original this operation set aside (`src/transfer/DETAILS.md`
-  § "Putting an original back that something holds"). `trash_landing.rs` says where a trashed item is, as far as the OS
-  told (`src/delete/DETAILS.md`). `dispatch_rollback` takes the Operation log tree's `RollbackSelection` (`None` = the
-  whole operation, which MCP and undo always pass) and hands it to the log's gate and its executor, which normalize it
-  and only drop rows from the stream (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
+  destroy what the incoming link leads to; rule in `src/transfer/DETAILS.md` § "A link never replaces what it leads to";
+  `removal/placeholder.rs`: whether the file holding a name for "Keep both" is still Cmdr's own empty one, and clearing
+  it; same doc, "One rule clears a held name"). `skip_counts.rs` (types in `src/types/skipped.rs`) counts what a person
+  reads: items per typed reason, and the top-level sources that landed nothing. Cancellation and durability:
+  `cancellable.rs`, `rollback.rs`, `durability.rs`. `rollback.rs` wears two hats: the history dialog's reversal, and the
+  executor the operation-log engine injects (its two in-place acts, a tag undo's xattr write and an attributes undo, in
+  `rollback/in_place_acts.rs`). `put_back.rs` (+ `put_back_waits.rs`) tries again when something holds an original this
+  operation set aside (`src/transfer/DETAILS.md` § "Putting an original back that something holds"). `trash_landing.rs`
+  says where a trashed item is, as far as the OS told (`src/delete/DETAILS.md`). `dispatch_rollback` takes the Operation
+  log tree's `RollbackSelection` (`None` = the whole operation, which MCP and undo always pass) and hands it to the
+  log's gate and its executor, which normalize it and only drop rows from the stream
+  (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
 - Vocabulary and edges: `types.rs` (+ `types/events.rs`, every event payload the app broadcasts, and `types/errors.rs`,
   `WriteOperationError` with the typed payloads its variants carry, and `types/kept_aside.rs`, `RecoveredOriginal` and
   its `KeptAsideReason`, `src/types/trashed_items.rs`, what a trash couldn't take and what it may have deleted for good,
@@ -355,7 +357,7 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   and `state.rs` re-exports the `operation_intent` + `scan_cache` + `status_cache` names. `types.rs` has none: it is the
   vocabulary floor (§ "Why `types` imports nothing"), so a sink, a classifier, or a lifecycle name is imported from the
   module that DEFINES it. `OperationEventSink` and `ScanPreviewEventSink` are re-exported at the `cmdr-operations`
-  module root for the IPC edge, which builds the app's sinks from `operations_host`.
+  module root for the IPC edge, which takes the app's sinks from `operations_host`.
 - **Event structs and their builders live apart on purpose**: the struct definitions in `types/events.rs`, the
   `WriteProgressEvent` (`new` / `with_scan_meta`) and `WriteErrorEvent` (`new`) impls in `event_sinks.rs` beside the
   collector sinks.
@@ -423,7 +425,7 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   or case fold, which can name different items. Different same-named sources still refuse as above. Pinned by
   `repeated_sources_tests.rs` and `wire_paths.rs`'s cells.
 - **`cmdr_fs::numbered_names::numbered_name(stem, ext, counter)` is the ONE ` (N)` formatter** (`counter 0` = bare,
-  `1..` = ` (N)`). `find_unique_name`, `next_available_name`, `create_numbered.rs`, the volume namer
+  `1..` = ` (N)`). `hold_unique_name`, `next_available_name`, `create_numbered.rs`, the volume namer
   (`transfer/volume/naming.rs::find_unique_volume_name`), and `numbered_file_names` (the archive name the Compress
   dialog suggests, through the app's `free_archive_path`) all go through it, so the numbering paths can't drift.
   `archive_edit/conflicts.rs::find_unique_inner` is deliberately outside this: it numbers slash-joined inner-path
@@ -452,7 +454,7 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   `caf\xE9.txt` numbers as `caf\xE9 (1).txt` and `recovered_sibling` keeps the bytes too; ❌ never `to_string_lossy`
   there (#1316). `AppNameCandidates` / `recovered_sibling_app` read the name's own app spelling, so they keep the bytes
   too. `create_unique_dir` and the volume namer's `is_directory` branch pick the second, everything else the first.
-  Every search walks the same candidates and differs only in how it TESTS one. `find_unique_name` RESERVES its pick with
+  Every search walks the same candidates and differs only in how it TESTS one. `hold_unique_name` RESERVES its pick with
   an `O_CREAT|O_EXCL` placeholder and must keep advancing when it loses that race; `next_available_name` only probes
   (`path_exists_or_is_symlink`, so a dangling symlink counts as taken) and creates nothing;
   `transfer/volume/naming.rs::find_unique_volume_name` reserves only when the destination volume is local-FS-backed AND
@@ -463,7 +465,7 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   the counter's absolute value) is what a search bounds its own effort by, since a name ending in a high ` (N)` starts
   the sequence there.
 - **Reach for the non-reserving `next_available_name` when a file placeholder would be in the way**: a directory claims
-  its name with `create_dir` instead, and an ordinary non-overwrite write would otherwise find `find_unique_name`'s own
+  its name with `create_dir` instead, and an ordinary non-overwrite write would otherwise find `hold_unique_name`'s own
   placeholder sitting at the destination and raise a conflict against it.
 - **`unique_name.rs::ClaimedNames` is what a probe can't have: a record of the names this operation already handed
   out**, before their bytes land. Every non-reserving picker (`next_available_name`, `create_unique_dir`, and both
@@ -712,8 +714,8 @@ copying both restart from 0) would feed a negative delta into the EWMA. Rollback
 target `(0, 0)`: the estimator subtracts the new counters from the previous ones and ETA = current value / decay rate.
 
 **Wiring:** every `write-progress` emit site calls `state.emit_progress_via_sink(events, event)`. Production's sink is
-the app's `TauriEventSink` (`apps/desktop/src-tauri/src/operations_host/sinks.rs`); tests use `CollectorEventSink`.
-`emit_progress_via_sink` calls `enrich_progress` internally, so no caller has to remember. The
+the app's `TauriEventSink` (`apps/desktop/src-tauri/src/host_wiring/operations/sinks.rs`); tests use
+`CollectorEventSink`. `emit_progress_via_sink` calls `enrich_progress` internally, so no caller has to remember. The
 `bytes_per_second: None, files_per_second: None, eta_seconds: None` placeholders in the struct literals get overwritten
 before the event reaches the FE.
 
@@ -1700,9 +1702,8 @@ row took the wrong file and reported done, and a person tidying up a "duplicate"
 - **Its mirror at a destination**: a folder holding only the decomposed file answers "free" for the name, so a write
   added a look-alike without asking, and no Overwrite reaches the first. Refused as `NameOutOfReach` (in both
   `WriteOperationError` for a copy, a move, a bulk rename, and an archive's own name, and `MutationError` for a create
-  and a rename), ❌ never as `DestinationExists` / `AlreadyExists`: their advice is to delete the existing file, and it
-  can't be deleted from here. The way on is another name, or a direct connection, which Cmdr offers and ❌ never opens
-  by itself.
+  and a rename), ❌ never as `DestinationExists` / `AlreadyExists`: their advice is to try again, and it can't be
+  deleted from here. The way on is another name, or a direct connection, which Cmdr offers and ❌ never opens by itself.
 - **Told by the folder's listing alone** (`crates/cmdr-local/src/twin_names.rs`): one spelling listed twice. ❌ A `stat`
   can't tell. Costs nothing for an ASCII name or on APFS, else one name-only listing per folder, on the blocking pool. A
   folder that can't be read refuses, since nothing then says which file goes.
@@ -1811,9 +1812,9 @@ and no folder, since nothing there proved one.
 ## Cmdr-own-write hook (downloads watcher)
 
 Every write-op driver MUST announce its destination BEFORE issuing the syscall. The host's answer registers it with the
-downloads watcher's ignore set (`operations_host/own_writes.rs` → `downloads::note_pending_write_for_cmdr`), which is
-what makes the watcher silently suppress events Cmdr itself caused, so the user doesn't see a "Downloaded foo.bin" toast
-when they just used Cmdr to copy 100 files into `~/Downloads`.
+downloads watcher's ignore set (`host_wiring/operations/own_writes.rs` → `downloads::note_pending_write_for_cmdr`),
+which is what makes the watcher silently suppress events Cmdr itself caused, so the user doesn't see a "Downloaded
+foo.bin" toast when they just used Cmdr to copy 100 files into `~/Downloads`.
 
 **Contract:** call `state.scope().host().announce(&dest_path)` (`EngineHost::announce`, the one way engine code reaches
 the `OwnWrites` seam, `host/own_writes.rs`) immediately before the write syscall (or the volume-trait equivalent:
@@ -1827,7 +1828,7 @@ and rename SOURCES still announce by hand.
 
 Three writes that are easy to miss announce too, each pinned in `own_write_announce_tests.rs`: an overwrite announces
 the aside (`<dest>.cmdr-temp-<uuid>`) before renaming the person's original onto it, a Keep-both copy announces each
-numbered placeholder before its `O_CREAT|O_EXCL` create (`unique_name::find_unique_name` takes the host for it), and a
+numbered placeholder before its `O_CREAT|O_EXCL` create (`unique_name::hold_unique_name` takes the host for it), and a
 fresh compress announces its zip and temp (`StagedWrite::begin_generated` takes the zip as an `Announced`).
 
 **Locked-in scoping:** the prefix check lives INSIDE the downloads helper (and the underlying
@@ -1861,7 +1862,7 @@ FDA-gated lifecycle. End-to-end safety net for the contract lives in
 `downloads::runtime::tests::note_pending_write_for_cmdr_suppresses_watcher_event_end_to_end`. Each write path's exact
 announce sequence (which paths, in what order, and whether each existed yet) is pinned in `own_write_announce_tests.rs`,
 each cell on an engine of its own whose `OwnWrites` is `host::testing::RecordingOwnWrites`; a new write path gets a cell
-there. That the app's answer reaches the downloads hook is pinned beside it, in `operations_host/own_writes.rs`.
+there. That the app's answer reaches the downloads hook is pinned beside it, in `host_wiring/operations/own_writes.rs`.
 
 ## The engine's host
 
@@ -1880,7 +1881,7 @@ Root promises (133), by who needs them:
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
 - **The event sinks** (3): `OperationEventSink` and `ScanPreviewEventSink`, which the app's Tauri sinks implement
-  (`operations_host/sinks.rs`), and `ArmedConflict`, the only thing `emit_conflict` takes.
+  (`host_wiring/operations/sinks.rs`), and `ArmedConflict`, the only thing `emit_conflict` takes.
 - **The queue** (6): `OperationSnapshot` and `OperationsChanged` (`operations-changed`'s payload, which the app wraps
   for the wire and the MCP state resource reads), and `PauseOutcome`, `PauseAllOutcome`, `QueueMoveDirection`, and
   `QueueMoveOutcome`, the queue controls' typed answers the IPC commands and the MCP `queue` tool return.
@@ -2048,12 +2049,12 @@ M8a.
   `WriteSettledGuard:: reporting_skips` carries it on `write-settled` for a copy, a move, and a fresh compress; every
   other operation's `skipped` is `None` (it keeps no list), ❌ never a wrong zero. A person's copy records too: the
   field is additive (`null` on the wire when `None`; specta's unified mode can't express `skip_serializing_if`).
-- **The leave-out hook**: `host::ProtectedEntries`, the app's sensitive rules (`operations_host::install` takes it from
-  `lib.rs`, answered by `tools::hosted::content_gate`), two questions per entry, each answering the kinds of ground
-  (`host::Grounds`: private, autostart, Cmdr's data): `sits_in` (where it sits) and `lands_in` (where it would land).
-  It's asked per LISTED child (a folder before it's entered, a file before it lands; a link judged as the link, by
-  name), ❌ never of a selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local scan
-  walk (`scan.rs`, which maps each entry to its landing under the destination), the volume merge walk
+- **The leave-out hook**: `host::ProtectedEntries`, the app's sensitive rules (`host_wiring::operations::install` takes
+  it from `lib.rs`, answered by `tools::hosted::content_gate`), two questions per entry, each answering the kinds of
+  ground (`host::Grounds`: private, autostart, Cmdr's data): `sits_in` (where it sits) and `lands_in` (where it would
+  land). It's asked per LISTED child (a folder before it's entered, a file before it lands; a link judged as the link,
+  by name), ❌ never of a selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local
+  scan walk (`scan.rs`, which maps each entry to its landing under the destination), the volume merge walk
   (`transfer/volume/merge.rs`, which judges `name.under(join_dir)`), and fresh compression's plan walk
   (`archive_edit/fresh_plan.rs`, source side only). `leaving_out_protected` sets `WriteOperationState::protected` only
   for an operation with answers; every copy's, compress's, and move's start chains it. A move that copies (across
@@ -2181,8 +2182,8 @@ Pinned by `start_answers_tests.rs` (both engines, end to end), `reversibility_te
   before it packs anything. `src/archive_edit/DETAILS.md` § "An archive Cmdr couldn't open".
 - **`write-source-items-done`**: Top-level source items are finished with, and how (for gradual deselection and the
   search-snapshot purge). Every engine emits one `source_item_done` per item (`OperationEventSink`), the volume ones
-  included; the app's sink sends them a frame's worth per event (`apps/desktop/src-tauri/src/operations_host/DETAILS.md`
-  § "Batched per-item events"). See [Per-source outcomes](#per-source-outcomes).
+  included; the app's sink sends them a frame's worth per event (`apps/desktop/src-tauri/src/host_wiring/DETAILS.md` §
+  "Batched per-item events"). See [Per-source outcomes](#per-source-outcomes).
 - **`dry-run-complete`**: `config.dry_run == true` (returns `DryRunResult`)
 - **`scan-preview-progress`**: During `start_scan_preview`
 - **`scan-preview-complete`**: Preview scan finished
@@ -2318,8 +2319,8 @@ Admission is global and there is a lock-free window between an op's registration
 drops the lock) and its own admission pass: a CONCURRENT op's `on_settled`, running on a different runtime, can reach
 the pass first and admit the freshly-registered op. So the runtime that spawns an op is racy, not "the op's own caller".
 The host's runtime pins every op to the one process-global runtime that outlives them all: the app's own
-(`operations_host` passes `volume_host::host()`, whose runtime is Tauri's), or `cmdr-fs`'s shared fallback in a test
-binary. ❌ Never a `Handle::current()` captured at setup: that's a caller's runtime again, one level up.
+(`host_wiring::operations` passes `volume_host::host()`, whose runtime is Tauri's), or `cmdr-fs`'s shared fallback in a
+test binary. ❌ Never a `Handle::current()` captured at setup: that's a caller's runtime again, one level up.
 
 In production this is a no-op (there is exactly one long-lived app runtime, so ambient and app runtime are identical).
 **The guard exists for the process-global-manager + per-runtime-caller topology**, which is the test harness: every
@@ -2418,7 +2419,7 @@ at `FAILURE_CAPACITY = 20`, oldest evicted first — and `snapshot()` appends th
   it always did. Retention is a separate structure the settle path never consults. Pinned by
   `manager::tests::a_failed_op_frees_its_lane_and_admits_the_next_exactly_as_before`.
 - **Recorded at the emit site.** The app's `TauriEventSink::emit_error` calls `OperationManager::retain_failure` through
-  `terminal_effects::error` (`apps/desktop/src-tauri/src/operations_host/terminal_effects.rs`), after the
+  `terminal_effects::error` (`apps/desktop/src-tauri/src/host_wiring/operations/terminal_effects.rs`), after the
   `ui_state::terminal_ops::record` line and before the emit (order pinned by `terminal_effects_tests.rs`). ❌ Not in the
   `OperationEventSink` trait and not in `CollectorEventSink`: test sinks stay side-effect-free.
 - **⚠️ A failure whose record is still LIVE is filtered out of the snapshot.** `emit_error` runs inside the op's own
@@ -3007,11 +3008,19 @@ only by duplicating it.
 
 - **`resolve_source_volume(volume_id, first_path)`** routes a batch that a ROUTE serves to that read-only volume, and
   returns which route it was as an `Option<RoutedKind>`. Two routes qualify: an archive-inner batch goes to its
-  `ArchiveVolume`, and a path inside a repo's virtual `.git` trees goes to the repo's `GitPortalVolume`. One
-  `source_volume_id` per batch means no straddle risk, so the first path decides. A cheap string pre-filter
-  (`volume::manager::path_routes_over_its_parent`) keeps a plain path off the parent-aware resolve entirely, and it is
-  deliberately narrow at the edges: the `.zip` FILE itself is a plain file copied through its parent volume, and a
-  `.git` path counts only while the portal is switched on.
+  `ArchiveVolume`, and a path inside a repo's virtual `.git` trees goes to the repo's `GitPortalVolume`. The first path
+  decides, because `one_source_volume` refuses a batch that straddles a route first (next bullet). A cheap string
+  pre-filter (`volume_registry::app_path_routes_over_its_parent`) keeps a plain path off the parent-aware resolve
+  entirely, and it is deliberately narrow at the edges: the `.zip` FILE itself is a plain file copied through its parent
+  volume, and a `.git` path counts only while the portal is switched on.
+- **`source_on_another_volume` looks at every source, but asks each folder once** (`src/routing/source_routes.rs`). A
+  repo's `Browse snapshots` row and its real files share one folder, so no folder answers for its items: a move of the
+  mix would end half-done. What a folder can say is `OperationVolumes::routes_in_folder`: every name in it routes
+  (inside an archive), exactly these names do (`Browse snapshots`), or ask each path (a `.git`). `SourceGate` keeps that
+  for a run of paths in one folder, reads each name, and asks a path spelled in a way of its own by itself, so the
+  answers are `routes_over_its_parent`'s own. It lives for one pass, ❌ never across operations. **It tells routes
+  apart, not disks**: a plain path is the named volume's, whatever is mounted or linked there. A share reached that way
+  is `share_links.rs`'s question.
 - **A routed source is the whole point of the routed shape.** Neither namespace has an inode, so a source left on its
   parent volume takes `copy_between_volumes`'s both-local fast path against a path `std::fs` can't stat: the scan finds
   nothing, the preview caches zero files, and the transfer dialog sits on "Verifying before copy" until it ends in
@@ -3813,7 +3822,7 @@ builder pattern still composes cleanly on top.
 **Decision**: All write operations go through `OperationEventSink` instead of `tauri::AppHandle`, and the sink is
 constructed **only at the IPC edge** (`commands/file_system/write_ops.rs` + `commands/file_system/volume_copy.rs`), then
 injected all the way down. **Why**: Decouples the copy/move/delete/trash orchestration from the Tauri framework. The
-app's `TauriEventSink` (`apps/desktop/src-tauri/src/operations_host/sinks.rs`) wraps AppHandle for production;
+app's `TauriEventSink` (`apps/desktop/src-tauri/src/host_wiring/operations/sinks.rs`) wraps AppHandle for production;
 `CollectorEventSink` stores events for test assertions. The whole managed layer — `start_write_operation`, the four
 starters, the volume entry points (`copy_between_volumes` / `move_between_volumes` / `move_within_same_volume`), every
 `*_with_progress` function, and `WriteSettledGuard` — takes `&dyn OperationEventSink` / `Arc<dyn OperationEventSink>`,

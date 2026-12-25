@@ -7,19 +7,19 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cmdr_index::store::{DirStats, EntryRow};
-use cmdr_search::SearchQuery;
 use cmdr_search::run::{AnswerEnding, CoverageKind, LiveAnswer, SearchRunCoverage, WalkEnding};
+use cmdr_search::{SearchQuery, TagCoverage};
 use serde_json::{Value, json};
 
 use super::*;
 use crate::Host;
-use crate::host::{IndexReads, LiveSearch, LiveSearchError, VolumeFactsSource};
+use crate::host::{GrantedGround, IndexReads, LiveSearch, LiveSearchError, VolumeFactsSource};
 use crate::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind};
 use crate::read::{folder_sizes, list_dir, search};
 use crate::test_support::{TEST_RESULT_TOKENS, agent_call};
 
 /// An index standing as given. `/data` and everything under it is a folder holding one file.
-struct Standing(Arc<Mutex<IndexVolumeFact>>);
+pub(in crate::read) struct Standing(pub(in crate::read) Arc<Mutex<IndexVolumeFact>>);
 
 impl IndexReads for Standing {
     fn list_children(&self, _: &str, _: &str) -> Result<Option<Vec<EntryRow>>, String> {
@@ -74,6 +74,7 @@ fn row(name: &str, is_directory: bool) -> EntryRow {
         physical_size: None,
         modified_at: None,
         inode: None,
+        tags: Vec::new(),
     }
 }
 
@@ -106,12 +107,23 @@ impl LiveSearch for OneMatch {
                 abandoned_ground: false,
                 abandoned_locations: 0,
                 failed_roots: Vec::new(),
+                tag_coverage: TagCoverage::AllRead,
                 capped: false,
                 target_volume_id: "root".to_string(),
                 hidden_by_excludes: 0,
                 hidden_in_system_dirs: 0,
             })),
         })
+    }
+
+    fn run_within(
+        &self,
+        query: SearchQuery,
+        on_index: Option<&str>,
+        budget: Duration,
+        _: Arc<dyn GrantedGround>,
+    ) -> Result<(LiveAnswer, Vec<String>), LiveSearchError> {
+        Ok((self.run(query, on_index, budget)?, Vec::new()))
     }
 
     fn volume_of(&self, _: &SearchQuery, _: Option<&str>) -> Option<String> {
@@ -124,7 +136,7 @@ impl LiveSearch for OneMatch {
 }
 
 /// One live boot disk with an index.
-struct BootDisk;
+pub(in crate::read) struct BootDisk;
 
 impl VolumeFactsSource for BootDisk {
     fn now(&self) -> Pin<Box<dyn Future<Output = VolumeFacts> + Send + '_>> {

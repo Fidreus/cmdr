@@ -163,6 +163,7 @@
                         <li>{tString('ai.cloudConsent.askCmdr.item.aboutThis')}</li>
                         <li>{tString('ai.cloudConsent.askCmdr.item.mediaFields')}</li>
                         <li>{tString('ai.cloudConsent.askCmdr.item.appState')}</li>
+                        <li>{tString('ai.cloudConsent.askCmdr.item.sshNames')}</li>
                         <li>{tString('ai.cloudConsent.askCmdr.item.settings')}</li>
                         <li>{tString('ai.cloudConsent.askCmdr.item.logs')}</li>
                         <li>{tString('ai.cloudConsent.askCmdr.item.memory')}</li>

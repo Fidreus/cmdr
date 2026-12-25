@@ -5,7 +5,7 @@
 //! - **Cmdr's own write at or above a watched folder** (Windows). A `ReadDirectoryChangesW`
 //!   watch holds an open handle on its folder, and NTFS refuses to rename or move any folder
 //!   above an open handle, whatever its share mode (#1340). The write engine announces every
-//!   path before its syscall (`OwnWrites`, `operations_host/own_writes.rs`), so each watch at or
+//!   path before its syscall (`OwnWrites`, `host_wiring/operations/own_writes.rs`), so each watch at or
 //!   below that path closes its handle first, synchronously, and re-arms once the writes there go
 //!   quiet. FSEvents and inotify watches pin nothing (`OsWatch::pins_ancestors`), so none lets go there.
 //! - **A watch the OS dropped** (a fatal `ReadDirectoryChangesW` completion: a dismounted
@@ -113,7 +113,7 @@ fn hold_at_or_below(announced: &Path) -> Option<HeldWatches> {
 /// (a write's quiet timer included) until [`take_back_drive`].
 static HELD_DRIVES: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
-// The Windows drive watcher's doors (`volumes/platform/windows/watcher/`), used here so macOS and
+// The Windows drive watcher's doors (`volume_lifecycle/platform/windows/watcher/`), used here so macOS and
 // Linux build them too and their cells run everywhere. ❌ Not on Windows: this counts as a use, so it
 // would hide a watcher that stopped calling one.
 #[cfg(unix)]

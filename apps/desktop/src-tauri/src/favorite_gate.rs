@@ -1,8 +1,9 @@
 //! THE add gate: the single place that decides whether a path is somewhere a favorite can point,
-//! and which volume it lives on.
+//! and which volume it lives on. The edits that need no gate but re-emit `volumes-changed`
+//! (remove, rename, reorder) are here too, for the commands and the MCP `favorites` tool alike.
 //!
-//! Every add surface goes through [`add_favorite`]: the palette / Go menu command and the MCP
-//! `favorites` tool by `commands/favorites.rs`, the folder-row and `..` context menus by
+//! Every add surface goes through [`add_favorite`]: the palette / Go menu command by
+//! `commands/favorites.rs`, the MCP `favorites` tool, the folder-row and `..` context menus by
 //! `menu/menu_handlers.rs`. It sits above `crate::favorites` rather than in it: the store stays sync
 //! and `AppHandle`-free because discovery reads it from a sync, handle-less path, and it
 //! deliberately resolves no volumes. Why the rule exists at all, and which pane kinds it refuses:
@@ -99,7 +100,7 @@ pub async fn add_favorite(path: String, name: Option<String>) -> Result<(), AddF
 ///
 /// Typed readings only, ❌ none of them a test on the path string:
 ///
-/// 1. [`app_path_routes_over_its_parent`](crate::file_system::volume::manager::app_path_routes_over_its_parent):
+/// 1. [`app_path_routes_over_its_parent`](crate::volume_registry::app_path_routes_over_its_parent):
 ///    an archive-inner or `.git`-portal path resolves to the parent DRIVE, yet has no folder of its
 ///    own there.
 /// 2. A folder on a network mount the registry holds at that mount point is answered there, with
@@ -145,7 +146,7 @@ async fn favorite_volume_for_with<R: Future<Output = PathVolumeResolution>>(
     if crate::location::path_volume::routes_over_its_parent(path) {
         return Err(AddFavoriteError::NotAPlace);
     }
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let on_a_connected_share = path
         .starts_with('/')
         .then(|| crate::wire_path::native(path).ok())
@@ -163,7 +164,7 @@ async fn favorite_volume_for_with<R: Future<Output = PathVolumeResolution>>(
     }
     let resolution = resolve(path.to_string()).await;
     favorite_volume_from(path, resolution, |id| {
-        crate::file_system::volume::manager::get_volume_manager()
+        crate::volume_registry::get_volume_manager()
             .get(id)
             .map(|volume| volume.backend_kind())
     })
@@ -257,6 +258,42 @@ fn is_a_place_to_connect(volume: &LocationInfo) -> bool {
     volume.connection_state.is_some() || volume.category == LocationCategory::MobileDevice
 }
 
+/// Removes a favorite by id, then re-emits `volumes-changed`. `commands::favorites::remove_favorite`
+/// says what the caller sees.
+pub async fn remove_favorite(id: String) -> Result<(), DeadlineError> {
+    persist(move || {
+        store::remove(&id);
+        Ok(())
+    })
+    .await?;
+    crate::volume_broadcast::emit_volumes_changed();
+    Ok(())
+}
+
+/// Renames a favorite by id, then re-emits `volumes-changed`. No gate: it takes no path
+/// (`commands::favorites::rename_favorite`).
+pub async fn rename_favorite(id: String, name: String) -> Result<(), DeadlineError> {
+    persist(move || {
+        store::rename(&id, &name);
+        Ok(())
+    })
+    .await?;
+    crate::volume_broadcast::emit_volumes_changed();
+    Ok(())
+}
+
+/// Reorders the favorites, then re-emits `volumes-changed`. `commands::favorites::reorder_favorites`
+/// says what happens to an id that's unknown or missing.
+pub async fn reorder_favorites(ordered_ids: Vec<String>) -> Result<(), DeadlineError> {
+    persist(move || {
+        store::reorder(&ordered_ids);
+        Ok(())
+    })
+    .await?;
+    crate::volume_broadcast::emit_volumes_changed();
+    Ok(())
+}
+
 /// Runs one favorites write under the shared deadline, in the typed vocabulary
 /// the four commands answer with.
 pub(crate) async fn persist(
@@ -277,7 +314,7 @@ pub(crate) async fn persist(
 #[cfg(unix)] // POSIX-only: `LocalPosixVolume`, modes, `libc`, or `std::os::unix` (windows-port plan).
 mod add_gate_tests {
     use super::*;
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_fs::volume::ConnectionState;
     use cmdr_local::LocalVolume;
     use std::sync::Arc;

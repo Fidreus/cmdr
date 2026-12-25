@@ -12,6 +12,7 @@
 
 use std::path::Path;
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
@@ -21,12 +22,14 @@ use crate::location::miss::LocationMissResult;
 use crate::location::resolve::{LocationInput, LocationMiss, VolumeFacts, resolve};
 use crate::location::same_share::Via;
 use crate::location::store_path::{from_store_path, to_store_path};
+use crate::tools::resources::granted::GrantedViews;
+use crate::tools::resources::importance::granted::NOT_SHOWN_NOTE;
 use crate::tools::resources::importance::{
     PathImportance, RankedFolder, RankedScope, VolumeOverview, agent_score, snapshot_overview, snapshot_path_on,
     snapshot_threshold, snapshot_top,
 };
 use crate::tools::resources::volumes::VolumeKind;
-use crate::tools::{ToolError, ToolResult};
+use crate::tools::{ToolCtx, ToolError, ToolResult};
 use cmdr_index::IndexVolumeKind;
 use cmdr_index::importance::{FloorReason, ImportanceIndex, SignalSet, is_background_scored};
 
@@ -146,7 +149,7 @@ pub(crate) fn build_important_folders(
 ) -> ImportantFoldersResult {
     let mut placed: Vec<RankedFolderOut> = Vec::new();
     for f in folders {
-        let Some(target) = facts.preferred_member(&f.volume_id) else {
+        let Some(target) = facts.preferred_member(f.volume_id.as_str()) else {
             continue;
         };
         let Some(location) = app_location(&target.id, &f.path, &target.root) else {
@@ -157,8 +160,8 @@ pub(crate) fn build_important_folders(
             score: agent_score(f.score),
             why: f.why,
             folded: f.folded,
-            via: (target.id != f.volume_id).then(|| Via {
-                volume_id: f.volume_id.clone(),
+            via: (target.id != f.volume_id.as_str()).then(|| Via {
+                volume_id: f.volume_id.to_string(),
             }),
         };
         match placed.iter_mut().find(|kept| kept.location == row.location) {
@@ -175,9 +178,9 @@ pub(crate) fn build_important_folders(
         volumes: overview
             .into_iter()
             .map(|v| VolumeOverviewOut {
-                unplaced: facts.get(&v.volume_id).is_none(),
-                same_share_as: facts.same_share_as(&v.volume_id),
-                volume_id: v.volume_id,
+                unplaced: facts.get(v.volume_id.as_str()).is_none(),
+                same_share_as: facts.same_share_as(v.volume_id.as_str()),
+                volume_id: v.volume_id.into_unswept(),
                 kind: v.kind.map(|k| k.to_string()),
                 generation: v.generation,
                 folder_count: v.folder_count,
@@ -310,7 +313,11 @@ pub(crate) fn important_folders_on(data_dir: &Path, facts: &VolumeFacts, params:
         Err(miss) => return to_value(&LocationMissResult::from(miss)),
     };
     let overview = snapshot_overview(data_dir);
-    let stores: Vec<VolumeOverview> = overview.iter().filter(|v| scope.reads(&v.volume_id)).cloned().collect();
+    let stores: Vec<VolumeOverview> = overview
+        .iter()
+        .filter(|v| scope.reads(v.volume_id.as_str()))
+        .cloned()
+        .collect();
     let threshold = params.get("threshold").and_then(Value::as_f64);
     if stores.is_empty() {
         let mut result = build_important_folders(Vec::new(), false, overview, facts, scope.under);
@@ -482,11 +489,30 @@ pub fn folder_importance_schema() -> Value {
     })
 }
 
-pub async fn execute_folder_importance<R: Runtime>(app: &AppHandle<R>, params: &Value) -> ToolResult {
+pub async fn execute_folder_importance<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
     let input =
         LocationInput::from_params(params).ok_or_else(|| ToolError::invalid_params("Missing 'path' parameter"))?;
     let data_dir = crate::config::resolved_app_data_dir(app).map_err(ToolError::internal)?;
-    folder_importance_on(&data_dir, &crate::location::facts::now().await, &input, now_secs())
+    let mut facts = crate::location::facts::now().await;
+    let Some(scope) = ctx.scope() else {
+        return folder_importance_on(&data_dir, &facts, &input, now_secs());
+    };
+    if scope.leaves_out_below(&input.path) {
+        // What makes a folder matter comes from below it too.
+        return Ok(serde_json::json!({ "status": "notShown", "location": input, "note": NOT_SHOWN_NOTE }));
+    }
+    let views = GrantedViews::open(app, ctx, scope).await?;
+    facts
+        .volumes
+        .retain(|volume| views.lists_volume(&volume.id, Some(&volume.root)));
+    let mut answer = folder_importance_on(&data_dir, &facts, &input, now_secs())?;
+    if let Some(answer) = answer.as_object_mut() {
+        // How often the whole volume was scored goes up with what changes anywhere on it.
+        for counts_the_volume in ["as_of_generation", "recompute_generation", "stale"] {
+            answer.remove(counts_the_volume);
+        }
+    }
+    Ok(answer)
 }
 
 /// `folder_importance` over a data dir and the volume facts: the resolver picks ONE
@@ -501,7 +527,7 @@ pub(crate) fn folder_importance_on(
         Ok(resolved) => resolved,
         Err(miss) => return to_value(&LocationMissResult::from(miss)),
     };
-    let volume_id = resolved.location.volume_id.as_str();
+    let volume_id = &VolumeId::from_wire(resolved.location.volume_id.as_str());
     let in_store = to_store_path(&resolved.location.path, &resolved.root)
         .ok_or_else(|| ToolError::internal("the resolver placed a path outside its volume's root"))?;
 

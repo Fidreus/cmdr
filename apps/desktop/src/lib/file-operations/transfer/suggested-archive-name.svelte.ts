@@ -13,6 +13,8 @@ import { tick } from 'svelte'
 import { freeArchivePath } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import type { DestinationBox } from './destination-box.svelte'
+import { destinationStages } from './destination-selection'
+import { selectInBox } from './operation-keys'
 
 const log = getAppLogger('transferDialog')
 
@@ -61,17 +63,20 @@ export class SuggestedArchiveName {
     if (ask !== this.#ask) return
     this.#asking = null
     if (free === null || free === path || this.plain === null) return
-    // The dialog opens with the whole path selected, so typing replaces it: that has to last.
+    // The dialog opens with the whole path selected (or the name, after a switch by key), so typing
+    // replaces it: that has to last.
     const input = this.#getInput()
-    const allSelected =
-      input !== undefined &&
-      document.activeElement === input &&
-      input.selectionStart === 0 &&
-      input.selectionEnd === input.value.length
+    const stagesOf = (value: string) => destinationStages({ value, lastNameIs: 'file' })
+    const stage =
+      input !== undefined && document.activeElement === input
+        ? stagesOf(input.value).findIndex(
+            ({ start, end }) => input.selectionStart === start && input.selectionEnd === end,
+          )
+        : -1
     this.#fill(free)
-    if (!allSelected) return
     await tick()
-    input.select()
+    const range = stagesOf(free).at(stage)
+    if (input !== undefined && stage !== -1 && range !== undefined) selectInBox(input, range)
   }
 
   /** Whether the free name is still on its way. */

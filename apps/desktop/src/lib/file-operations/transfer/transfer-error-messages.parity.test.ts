@@ -141,9 +141,31 @@ const cases: Case[] = [
     name: 'destination_exists',
     error: { type: 'destination_exists', path: '/p' },
     expected: {
-      title: 'File already exists',
-      message: 'There’s already a file with this name at the destination.',
-      suggestion: 'Choose a different name or location, or delete the existing file first.',
+      title: 'Name already taken',
+      message: 'There’s already something at “/p”. Cmdr left it alone, and your originals are untouched.',
+      suggestion: 'Try again, or choose a different name or location.',
+    },
+  },
+  {
+    // A folder may be half moved by then, so no word that every original is where it was.
+    name: 'destination_exists (move)',
+    error: { type: 'destination_exists', path: '/p' },
+    op: 'move',
+    expected: {
+      title: 'Name already taken',
+      message:
+        'There’s already something at “/p”. Cmdr left it alone, and whatever hasn’t moved yet is still in its old place.',
+      suggestion: 'Try again, or choose a different name or location.',
+    },
+  },
+  {
+    name: 'destination_exists (delete)',
+    error: { type: 'destination_exists', path: '/p' },
+    op: 'delete',
+    expected: {
+      title: 'Name already taken',
+      message: 'There’s already something at “/p”, and Cmdr left it alone.',
+      suggestion: 'Try again, or choose a different name or location.',
     },
   },
   {

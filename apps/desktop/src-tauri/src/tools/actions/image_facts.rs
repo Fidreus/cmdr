@@ -23,6 +23,7 @@
 
 use std::path::Path;
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
@@ -31,6 +32,8 @@ use super::photos::{VolumeCoverage, build_note, derive_coverage, resolve_search_
 use super::{ToolError, ToolResult};
 use crate::security_log::ContentTool;
 use crate::tools::policy::ToolCtx;
+use crate::tools::read::inspect::Held;
+use crate::tools::resources::granted::GrantedViews;
 use crate::tools::sensitive::{PROTECTED_NOTE, Protected, classify, note_refusal, refuse_private_key_text};
 use cmdr_index::media_index::read::{ImageFacts, ImageTag, MediaIndex};
 
@@ -283,16 +286,25 @@ pub async fn execute_image_facts<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, 
             });
         };
         let look = std::sync::Arc::new(move |native: &Path| look.look(native));
-        return shape(&super::image_look::look_now(look, paths, &ctx.cancel).await);
+        let held = ctx.scope().map(Held::of);
+        return shape(&super::image_look::look_now(look, held, paths, &ctx.cancel).await);
     }
 
     let data_dir = crate::config::resolved_app_data_dir(app).map_err(ToolError::internal)?;
-    let volumes = resolve_search_volumes(volume_filter).await;
+    let mut volumes = resolve_search_volumes(volume_filter).await;
+    let views = match ctx.scope() {
+        Some(scope) => Some(GrantedViews::open(app, ctx, scope).await?),
+        None => None,
+    };
+    if let Some(views) = &views {
+        volumes.retain(|volume| views.covers_volume(volume, None));
+    }
 
     // Per-volume coverage from `media_index`'s own derivation (one source of truth).
     let mut coverage = Vec::new();
-    for vid in &volumes {
-        if let Ok(state) = crate::commands::media_index::volume_state(app, vid).await {
+    // None under a grant: it counts every photo on a volume.
+    for vid in volumes.iter().filter(|_| views.is_none()) {
+        if let Ok(state) = crate::media_index_state::volume_state(app, &VolumeId::from_wire(vid)).await {
             coverage.push(derive_coverage(vid, &state));
         }
     }
@@ -349,7 +361,7 @@ fn run_lookup(data_dir: &Path, volumes: &[String], paths: &[String]) -> Vec<File
         if out.iter().all(|f| f.state != FactsState::NotIndexed) {
             break;
         }
-        let facts = MediaIndex::open(data_dir, vid)
+        let facts = MediaIndex::open(data_dir, &VolumeId::from_wire(vid))
             .facts_for_paths(&refs)
             .unwrap_or_default();
         merge_volume(&mut out, vid, facts, MAX_TEXT_CHARS);
@@ -361,6 +373,7 @@ fn run_lookup(data_dir: &Path, volumes: &[String], paths: &[String]) -> Vec<File
 mod tests {
     use super::*;
     use crate::test_support::TestDir;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_index::media_index::testing::seed_ocr_row;
     use serde_json::json;
 
@@ -470,7 +483,7 @@ mod tests {
     fn a_protected_path_answers_a_protected_row_with_nothing_in_it() {
         let dir = TestDir::new("image-facts-protected");
         let path = "/Volumes/testshare/backup/home/.ssh/key.png";
-        seed_ocr_row(&dir, "root", path, "secret words");
+        seed_ocr_row(&dir, &test_volume_id("root"), path, "secret words");
 
         let rows = run_lookup(&dir, &["root".to_string()], &[path.to_string()]);
 
@@ -495,8 +508,8 @@ mod tests {
             "{} -----BEGIN OPENSSH PRIVATE KEY-----",
             "words ".repeat(MAX_TEXT_CHARS)
         );
-        seed_ocr_row(&dir, "root", plain, "total 42");
-        seed_ocr_row(&dir, "root", keyed, &long);
+        seed_ocr_row(&dir, &test_volume_id("root"), plain, "total 42");
+        seed_ocr_row(&dir, &test_volume_id("root"), keyed, &long);
 
         let rows = run_lookup(&dir, &["root".to_string()], &[plain.to_string(), keyed.to_string()]);
 

@@ -56,7 +56,7 @@ export interface RenameFlowDeps {
   onConfirmRenameAsMove: (request: RenameAsMoveRequest) => void
   /** Whether a folder's editor may open: refused for the person's own home folder, it says why in the editor's place
    *  (`home-folder-guard.ts`). Absent, the editor opens at once (the headless tests). */
-  passesHomeFolderGuard?: (path: string) => Promise<boolean>
+  passesHomeFolderGuard?: (target: { path: string; initiator: Initiator }) => Promise<boolean>
 }
 
 /** What the Move dialog needs to confirm a rename that copies. */
@@ -314,7 +314,7 @@ export function createRenameFlow(deps: RenameFlowDeps) {
       activateRename(entry, initialName, origin)
       return
     }
-    void guard(entry.path).then((passes) => {
+    void guard({ path: entry.path, initiator: origin.initiator }).then((passes) => {
       if (request !== homeGuardRequest) return
       // Refused: the refusal's own dialog took over, and no editor ever opened.
       if (passes) activateRename(entry, initialName, origin)

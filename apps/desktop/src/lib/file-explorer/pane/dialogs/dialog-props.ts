@@ -8,6 +8,7 @@
  * other's behavior.
  */
 
+import type { QueuedConfirmKey } from '#lib/file-operations/write-operation-types.js'
 import type { TagRenameRequest } from '#lib/ipc/bindings.js'
 import type { Initiator, OsJunkFiles, ProgressAtStop } from '#lib/tauri-commands/index.js'
 import type {
@@ -265,7 +266,7 @@ export interface TransferProgressPropsData {
    *  reaches a retry, where no line is on screen (`dialog-state.svelte.ts::retryPropsFrom`). */
   warnedOfLostStreams?: boolean
   /** Set on the delete (or trash) of a moving compress's originals: that compress's operation
-   *  id. A permanent delete then keeps every original that changed since it was packed. */
+   *  id. Both then keep every original that changed since it was packed. */
   packedBy?: string
   /** Top-level files the operation will transfer (for the completion toast's per-type
    *  split). Supplied by F5/F6 (real selection counts), drag-and-drop, and clipboard
@@ -354,6 +355,8 @@ export interface NewFolderDialogPropsData {
   listingId: string
   showHiddenFiles: boolean
   initialName: string
+  /** Typed while the command waited (`pending-press-keys.ts`): the field opens on it in place of `initialName`. */
+  typedName?: string
   volumeId: string
   /** Who started this create. */
   initiator: Initiator
@@ -368,6 +371,8 @@ export interface NewFileDialogPropsData {
   listingId: string
   showHiddenFiles: boolean
   initialName: string
+  /** Typed while the command waited (`pending-press-keys.ts`): the field opens on it in place of `initialName`. */
+  typedName?: string
   volumeId: string
   /** Who started this create. */
   initiator: Initiator
@@ -485,6 +490,8 @@ export interface DeleteDialogPropsData {
   isPermanent: boolean
   supportsTrash: boolean
   isFromCursor: boolean
+  /** The Enter or F2 typed while the F8 waited, which confirms a trash and nothing else (`pending-press-keys.ts`). */
+  queuedKey?: QueuedConfirmKey
   sourceVolumeId: string
   /** Each item's size aligned with `sourcePaths`, for the trash's byte progress; absent unless every item has one. */
   itemSizes?: number[]

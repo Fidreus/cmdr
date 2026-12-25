@@ -211,21 +211,70 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
     expect(keys.hold(key('Enter'))).toBe(false)
   })
 
-  it('hands an Escape to the dialog over an earlier Enter', async () => {
-    buildFromSelectionSpy.mockResolvedValue({ operationType: 'move' })
+  it.each(['copy', 'move'] as const)('starts no %s on an Escape, even after an Enter', async (operation) => {
+    buildFromSelectionSpy.mockResolvedValue({ operationType: operation })
     const { paneRef, settle } = waitingPane()
     const access = buildAccess({ focusedPane: 'left', paneRefs: { left: paneRef }, volumes: [volume()] })
     const dialogs = buildDialogs()
     const keys = createPendingPressKeys()
 
-    const opening = create(access, dialogs, keys).openTransferDialog('move', { initiator: 'user' })
+    const opening = create(access, dialogs, keys).openTransferDialog(operation, { initiator: 'user' })
     await Promise.resolve()
     keys.hold(key('Enter'))
     keys.hold(key('Escape'))
     settle(true)
     await opening
 
-    expect(dialogs.showTransfer).toHaveBeenCalledWith(expect.objectContaining({ queuedKey: 'Escape' }))
+    // "Skip confirmation" starts the operation inside `showTransfer`, so not calling it covers both.
+    expect(dialogs.showTransfer).not.toHaveBeenCalled()
+    expect(spies.addToast).not.toHaveBeenCalled()
+  })
+
+  it('says nothing when the rows never settle for a press an Escape called off', async () => {
+    const { paneRef, settle } = waitingPane()
+    const access = buildAccess({ focusedPane: 'left', paneRefs: { left: paneRef }, volumes: [volume()] })
+    const keys = createPendingPressKeys()
+
+    const opening = create(access, buildDialogs(), keys).openTransferDialog('copy', { initiator: 'user' })
+    await Promise.resolve()
+    keys.hold(key('Escape'))
+    settle(false)
+    await opening
+
+    expect(spies.addToast).not.toHaveBeenCalled()
+  })
+
+  it('opens for an F5 pressed again after the Escape', async () => {
+    buildFromSelectionSpy.mockResolvedValue({ operationType: 'copy' })
+    const settles: (() => void)[] = []
+    let ready = false
+    const paneRef = buildPaneRef({
+      listingId: 'lst-1',
+      selectedIndices: [3, 4],
+      isRowStateReady: () => ready,
+      whenRowStateReady: () =>
+        new Promise<boolean>((resolve) => {
+          settles.push(() => {
+            resolve(true)
+          })
+        }),
+    })
+    const access = buildAccess({ focusedPane: 'left', paneRefs: { left: paneRef }, volumes: [volume()] })
+    const dialogs = buildDialogs()
+    const keys = createPendingPressKeys()
+    const commands = create(access, dialogs, keys)
+
+    const first = commands.openTransferDialog('copy', { initiator: 'user' })
+    await Promise.resolve()
+    keys.hold(key('Escape'))
+    const second = commands.openTransferDialog('copy', { initiator: 'user' })
+    ready = true
+    for (const settle of settles) settle()
+    await Promise.all([first, second])
+
+    expect(dialogs.showTransfer).toHaveBeenCalledTimes(1)
+    const [props] = dialogs.showTransfer.mock.calls[0] as [Record<string, unknown>]
+    expect(props.queuedKey).toBeUndefined()
   })
 
   it('opens with no queued key when nothing was pressed', async () => {
@@ -289,5 +338,25 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
     await opening
     const [props] = dialogs.showTransfer.mock.calls[0] as [Record<string, unknown>]
     expect(props.queuedKey).toBeUndefined()
+  })
+
+  it('hands an F6 pressed during the wait to the one dialog, never opening a second', async () => {
+    buildFromSelectionSpy.mockResolvedValue({ operationType: 'copy' })
+    const { paneRef, settle } = waitingPane()
+    const access = buildAccess({ focusedPane: 'left', paneRefs: { left: paneRef }, volumes: [volume()] })
+    const dialogs = buildDialogs()
+    const commands = create(access, dialogs)
+
+    const opening = commands.openTransferDialog('copy', { initiator: 'user' })
+    await Promise.resolve()
+    const second = commands.openTransferDialog('copy', { initiator: 'user' })
+    const third = commands.openTransferDialog('move', { initiator: 'user' })
+    settle(true)
+    await Promise.all([opening, second, third])
+
+    expect(dialogs.showTransfer).toHaveBeenCalledTimes(1)
+    expect(dialogs.showTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ operationType: 'copy', queuedOperations: ['copy', 'move'] }),
+    )
   })
 })

@@ -16,8 +16,9 @@ independently per key. When you touch any area, keep the reasoning per-volume.
 Pre-launch, we do NOT preserve index contents across a format or scope change. The drive index, media index, and
 importance index are disposable caches, and a full rescan is acceptable (~10 minutes on a big NAS), so invalidate and
 rebuild. ❌ Don't build machinery to preserve them unless David says so for a specific case: a migration is a permanent
-maintenance cost for rows nobody would miss, and it only fixes the one thing it targets. The exclusion-list rebuild is
-the pattern to copy (`network_scanner/DETAILS.md` § "Rebuilding an index that predates the current list").
+maintenance cost for rows nobody would miss, and it only fixes the one thing it targets (he said so once: v17's `tags`
+column, `store/DETAILS.md`). The exclusion-list rebuild is the pattern to copy (`network_scanner/DETAILS.md` §
+"Rebuilding an index that predates the current list").
 
 ## Areas (routing map)
 
@@ -63,10 +64,10 @@ Four loose shared leaves sit beside the areas, all because homing them in any on
   `index_needs_rebuild` (through the writer, or a short-lived connection after a stop's drain) and announces it once;
   the next start throws that index away. A leaf for the same reason: scanner, reconcile, watch, and verifier all send
   deletes.
-- `volume.rs`: a volume's identity — `VolumeId`, `ROOT_VOLUME_ID`, and `IndexVolumeKind` with its pure capability
-  predicates. ❌ Don't put these back in `lifecycle/state.rs`: identity is what everything needs, the registry is what
-  only `lifecycle` needs, and merging them welds the whole subsystem into one cycle. Nothing below `lifecycle` should
-  import `lifecycle::state`.
+- `volume.rs`: what a volume is to the index — `ROOT_VOLUME_ID` and `IndexVolumeKind` with its pure capability
+  predicates; the id's type is `cmdr_fs::volume::VolumeId`. ❌ Don't put these back in `lifecycle/state.rs`: identity is
+  what everything needs, the registry is what only `lifecycle` needs, and merging them welds the whole subsystem into
+  one cycle. Nothing below `lifecycle` should import `lifecycle::state`.
 
 All three live host-side, in the app: IPC commands in `apps/desktop/src-tauri/src/commands/indexing.rs`, the frontend in
 `apps/desktop/src/lib/indexing/`, and search in `apps/desktop/src-tauri/src/search/`.

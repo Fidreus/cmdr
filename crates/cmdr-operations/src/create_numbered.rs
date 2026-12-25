@@ -3,7 +3,7 @@
 //! content as a file" (the clipboard half is `clipboard/paste_file.rs`).
 //!
 //! Naming/dedup reuses the ONE ` (N)` convention via `cmdr_fs::numbered_names`
-//! (the same helper `find_unique_name` uses), and writes atomically through
+//! (the same helper `hold_unique_name` uses), and writes atomically through
 //! `Volume::create_file` (`O_CREAT|O_EXCL`): the loop tries `<stem>.<ext>`,
 //! `<stem> (1).<ext>`, … retrying on the TYPED `VolumeError::AlreadyExists`, so
 //! there's no pre-scan-then-write TOCTOU window and it works on any writable
@@ -40,6 +40,7 @@ impl super::Operations {
         initiator: Initiator,
     ) -> Result<String, MutationError> {
         let volume_id_str = volume_id.clone().unwrap_or_else(|| "root".to_string());
+        self.adopt_unregistered(&volume_id_str).await;
         // The stem and extension are typed text: read literally, in the volume's alphabet.
         let namer = self.namer_of_volume(&volume_id_str);
         // A route (inside a `.zip`, or a repo's `.git/<category>/` trees) serves `dir`

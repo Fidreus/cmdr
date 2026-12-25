@@ -69,20 +69,20 @@ export interface StartupGatesContext {
 }
 
 /**
- * The FDA probe for a gate that has to go on either way. `check_full_disk_access` answers a bare
- * bool on every platform, so a rejection means the IPC bridge itself broke: it logs at error,
- * since nothing else will say so, and the gate carries on with `fallback` instead of stranding
- * launch on a blank window or the menu on a dead click.
+ * The FDA probe for a gate that has to go on either way. A rejection means the OS's permission
+ * service hung or the IPC bridge broke: it logs at error, since nothing else will say so, and the
+ * gate carries on with `fallback` instead of stranding launch on a blank window or the menu on a
+ * dead click. `isKnown` tells the two apart: ❌ never store anything on a fallback.
  */
-async function probeFullDiskAccess(fallback: boolean): Promise<boolean> {
+async function probeFullDiskAccess(fallback: boolean): Promise<{ hasFda: boolean; isKnown: boolean }> {
   try {
-    return await checkFullDiskAccess()
+    return { hasFda: await checkFullDiskAccess(), isKnown: true }
   } catch (error) {
     log.error('Full disk access probe returned an error; reading it as {fallback}: {error}', {
       fallback,
       error,
     })
-    return fallback
+    return { hasFda: fallback, isKnown: false }
   }
 }
 
@@ -120,7 +120,7 @@ async function openFdaGateForLaunch(): Promise<void> {
 export async function resolveOnboardingMount(ctx: StartupGatesContext): Promise<void> {
   const forceOnboarding = await isForceOnboarding().catch(() => false)
   // A broken probe reads as granted, so launch still reaches the explorer.
-  const hasFda = await probeFullDiskAccess(true)
+  const { hasFda, isKnown } = await probeFullDiskAccess(true)
   const fullDiskAccessChoice = getSetting('onboarding.fullDiskAccessChoice')
   const isOnboarded = getSetting('onboarding.completed')
   const wizardCtx = { fullDiskAccessChoice, isOnboarded, hasFda }
@@ -135,13 +135,13 @@ export async function resolveOnboardingMount(ctx: StartupGatesContext): Promise<
   if (hasFda) {
     // Granted-now: mirror the setting if it diverged (covers OS-side toggles), then
     // either skip or mark onboarded based on the `isOnboarded` flag.
-    if (fullDiskAccessChoice !== 'allow') {
+    if (isKnown && fullDiskAccessChoice !== 'allow') {
       setSetting('onboarding.fullDiskAccessChoice', 'allow')
       if (!(await forceSave())) {
         log.warn('Could not mirror onboarding.fullDiskAccessChoice=allow; FDA may re-prompt on next launch')
       }
     }
-    if (!isOnboarded) {
+    if (isKnown && !isOnboarded) {
       // Pre-wizard users who granted FDA before the wizard existed: unblock the
       // update toast by marking them onboarded.
       await notifyOnboardingComplete()
@@ -393,7 +393,7 @@ export async function openOnboardingFromMenuOrPalette(
 ): Promise<void> {
   if (ctx.isOnboardingVisible()) return
   // A broken probe reads as not granted, so the wizard the person asked for still opens on step 1.
-  const hasFda = await probeFullDiskAccess(false)
+  const { hasFda } = await probeFullDiskAccess(false)
   openOnboardingWizard(source, {
     fullDiskAccessChoice: getSetting('onboarding.fullDiskAccessChoice'),
     isOnboarded: getSetting('onboarding.completed'),

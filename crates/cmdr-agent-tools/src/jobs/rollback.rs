@@ -586,7 +586,7 @@ enum Ending {
 fn ending_of(tally: &Tally) -> Ending {
     match tally.final_state {
         Some(RollbackState::RolledBack) => Ending::Whole,
-        _ if tally.restored == 0 => Ending::Nothing,
+        _ if tally.restored == 0 && !tally.skips.iter().any(|skip| skip.reason.is_home()) => Ending::Nothing,
         _ => Ending::Partly,
     }
 }

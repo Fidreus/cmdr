@@ -125,6 +125,8 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
   // beside the one already running. Kept outside $state: it's a handle the confirm path
   // awaits, not a rendered value.
   let scanStarted: Promise<void> = Promise.resolve()
+  /** Whether `start()` ran: until then nothing else starts a scan, or the dialog's mount would start a second. */
+  let started = false
 
   /** Cleans up event listeners for scan preview. */
   function cleanup() {
@@ -302,6 +304,7 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
    *  from the dialog's `onMount`. Tracks the promise via `scanStarted` so the
    *  confirm path can await it (ensures `previewId` is set before `onConfirm`). */
   function start() {
+    started = true
     if (!deps.getIsSameVolumeMove()) {
       scanStarted = startScan()
     }
@@ -337,6 +340,9 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
       toggleEffectInitialized = true
       return
     }
+    // A switch before the first start (a key remembered from before the dialog opened): `start()`
+    // reads the operation it ends on.
+    if (!started) return
     if (sameVolumeMove) {
       cancelPreview()
     } else if (!previewId && !deps.getConfirmed() && !deps.getDestroyed()) {

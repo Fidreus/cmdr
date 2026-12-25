@@ -22,6 +22,7 @@
 use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, sftp_app_root, sftp_volume_id};
 use cmdr_index::testing::host::{FakeVolumeProvider, test_lock};
 use cmdr_index::{Index, NoopEventSink};
@@ -29,9 +30,9 @@ use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
 use crate::file_system::index_provider::AppVolumeProvider;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::search::{live, volumes};
 use crate::tools::{Caller, ToolCtx, ToolResult};
+use crate::volume_registry::get_volume_manager;
 
 /// One call through `execute_tool`, as a direct-mode outside client, as the answer's text.
 async fn call(params: Value) -> String {
@@ -110,8 +111,10 @@ fn a_walkable_drive() -> Fixture {
     let data = tempfile::tempdir().expect("index data dir");
     let root = format!("{MOUNT_PREFIX}/{DRIVE_ID}");
     let provider = FakeVolumeProvider::shared();
-    provider.register(DRIVE_ID, drive(&root)).mark_network(&root);
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DRIVE_ID), drive(&root));
+    provider
+        .register(&test_volume_id(DRIVE_ID), drive(&root))
+        .mark_network(&root);
+    get_volume_manager().register(&test_volume_id(DRIVE_ID), drive(&root));
     let (index, installed) = Index::builder()
         .data_dir(data.path())
         .volumes(Arc::clone(&provider) as Arc<_>)

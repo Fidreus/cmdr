@@ -37,8 +37,13 @@ export interface ServerForm {
   secret: string
   remember: boolean
   displayName: string
+  /**
+   * The address a name from the SSH config filled in, while `displayName` is that name rather
+   * than one the person typed; `null` otherwise. A filled name goes when the address moves on.
+   */
+  nameFilledAt: string | null
   remoteRoot: string
-  /** Where the place lands when opened, at or under `remoteRoot`. Empty is the root. */
+  /** Where the place lands when opened, at or under `remoteRoot`. Empty is the root, or on SFTP the home folder. */
   startFolder: string
   keyFile: string
   useAgent: boolean
@@ -73,6 +78,7 @@ export function emptyServerForm(): ServerForm {
     // user who declined to remember stays declined.
     remember: true,
     displayName: '',
+    nameFilledAt: null,
     remoteRoot: '',
     startFolder: '',
     keyFile: '',
@@ -96,7 +102,8 @@ export function emptyServerForm(): ServerForm {
  * because a half-typed address is the normal state of a field someone is typing
  * into. That username goes, since the address no longer says it.
  */
-export function applyParsedAddress(form: ServerForm, parsed: ParsedAddress): ServerForm {
+export function applyParsedAddress(before: ServerForm, parsed: ParsedAddress): ServerForm {
+  const form = withoutStaleName(before)
   // S3 shows no address, so one left over from another protocol fills nothing: its
   // account is no access key ID.
   if (form.protocol === 's3' || parsed.kind === 'unparsed')
@@ -116,6 +123,16 @@ export function applyParsedAddress(form: ServerForm, parsed: ParsedAddress): Ser
     ...usernameAfter(form, parsed.username),
     remoteRoot: pathIsRoot ? (parsed.path ?? form.remoteRoot) : form.remoteRoot,
   }
+}
+
+/**
+ * The form without a name the SSH config filled for an address it no longer holds. A name the
+ * person typed always stays.
+ */
+function withoutStaleName(form: ServerForm): ServerForm {
+  if (form.nameFilledAt === null) return form
+  if (form.protocol !== 's3' && form.address === form.nameFilledAt) return form
+  return { ...form, displayName: '', nameFilledAt: null }
 }
 
 /**
@@ -164,6 +181,26 @@ export function formFromPrefill(address: string): ServerForm {
   const parsed = parseServerAddress(address)
   const protocol = parsed.kind === 'parsed' && parsed.protocol !== undefined ? parsed.protocol : 'smb'
   return applyParsedAddress({ ...emptyServerForm(), protocol, address }, parsed)
+}
+
+/**
+ * The address the add sheet opens on for ANOTHER account of a saved server, or `null` for a
+ * protocol whose account isn't part of what names the place.
+ *
+ * ❗ It names no account, ❌ never the saved one: that server is saved already, and signing in
+ * to it again is the sheet this came from. A Nextcloud or ownCloud URL ends in the account's own
+ * folder, so that goes too.
+ */
+export function addressForAnotherAccount(
+  protocol: ServerProtocol,
+  address: string,
+  username: string | undefined,
+): string | null {
+  if (protocol === 'sftp') return `sftp://${address}`
+  if (protocol !== 'webdav') return null
+  const ownFolder = username ? `/remote.php/dav/files/${encodeURIComponent(username)}` : null
+  const trimmed = address.replace(/\/+$/, '')
+  return ownFolder && trimmed.endsWith(ownFolder) ? `${trimmed.slice(0, -ownFolder.length)}/` : address
 }
 
 /**
@@ -504,7 +541,7 @@ function startFolderOf(form: ServerForm): string | null {
 
 /**
  * Whether `startFolder` is the root or sits under it, compared by whole path
- * components. An empty start folder means the root, so it always is.
+ * components. An empty one names no folder, so it always is.
  *
  * ❗ The sheet's inline MIRROR of `saved_server_fields::start_folder_under_root`,
  * for feedback before a round-trip. The backend stays authoritative and answers

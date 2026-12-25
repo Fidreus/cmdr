@@ -17,8 +17,8 @@ use cmdr_fs::volume::remote_paths::RemoteRoot;
 use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 use super::saved_server_fields::SavedServerOutcome;
-use crate::file_system::volume::manager::{RootReplacement, VolumeManager};
 use crate::volume_broadcast::{self, RootChangeKind, VolumeRootChanged};
+use crate::volume_registry::{RootReplacement, VolumeManager};
 
 /// How long the live session gets to confirm the folders an edit names, shared
 /// by the root and the start folder. The IPC writes tier: a person is waiting on
@@ -35,6 +35,9 @@ pub struct ConnectedPlace {
     pub app_prefix: String,
     /// The start folder the store held before this edit.
     pub saved_start_folder: Option<String>,
+    /// The account's home folder, where a place with no start folder lands. SFTP's
+    /// alone; `None` lands on the root.
+    pub home: Option<String>,
 }
 
 /// The fields of an edit the live volume cares about.
@@ -89,9 +92,11 @@ pub async fn check(
     // refuses a folder it doesn't hold, and one the OLD root held is still where
     // the place landed.
     let whole_server = RemoteRoot::new(place.app_prefix.clone(), Path::new("/"));
+    let home = place.home.as_deref();
     let old_landing = place
         .saved_start_folder
         .as_deref()
+        .or(home)
         .and_then(|folder| whole_server.to_app_row(folder))
         // A saved start folder the live root doesn't hold can't be where the
         // place landed: the store drifted from the session.
@@ -99,6 +104,7 @@ pub async fn check(
         .unwrap_or_else(|| old_root.clone());
     let new_landing = edit
         .start_folder
+        .or(home)
         .and_then(|folder| new_root.to_app_row(folder))
         .unwrap_or_else(|| new_root.app_root().to_owned());
     let landing_moved = new_landing != old_landing;

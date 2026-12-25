@@ -29,6 +29,7 @@ pub(super) mod due;
 pub(super) mod route;
 mod settle;
 pub(super) mod throttle;
+pub(super) mod vanished;
 
 use self::hold::{
     adopt_picked_holds, hold_if_eligible, reconcile_with_eligibility, release_and_emit_completion, release_rescan_hold,
@@ -237,6 +238,12 @@ impl EventReconciler {
             );
             return;
         }
+        // ❌ A volume's own root never rests here, whoever queued it: every removal is under
+        // it, and each dropped one queues it again (#2020). Confined volumes have no sweep.
+        if native_text(&path) == self.space.volume_root_string() && !self.is_branch_confined() {
+            self.route_to_visible_sweep(path, writer, SweepReason::ShallowAnchor);
+            return;
+        }
         DEBUG_STATS.record_must_scan(&native_text(&path));
         // Stat the anchor for its birthtime BEFORE it's queued or held: a subtree
         // created seconds ago is still being written (an updater unpacking a
@@ -359,6 +366,11 @@ impl EventReconciler {
             scopes.push(active);
         }
         scopes
+    }
+
+    /// The folder a rescan is walking right now, if one is.
+    pub(in crate::indexing) fn walking_rescan(&self) -> Option<PathBuf> {
+        self.active_rescan_path.lock_ignore_poison().clone()
     }
 
     /// Test-only: force the `rescan_active` flag so a queued anchor stays in
@@ -586,8 +598,12 @@ pub(super) fn start_next_rescan(drain: RescanDrain, writer: &IndexWriter) {
         let cpu = cpu_before
             .zip(cmdr_fs::thread_cpu::current_thread_cpu_time())
             .map(|(before, after)| after.saturating_sub(before));
-        let (escalation, walk_cost, reread) = match walked {
-            Ok(summary) => {
+        let (escalation, walk_cost, mut reread) = match walked {
+            Ok(mut summary) => {
+                if !summary.cancelled {
+                    summary.removed +=
+                        vanished::reap_a_vanished_root(&path, &space_for_task, &conn, &writer, walk_work);
+                }
                 let (level, message) = reconcile_report(&path, &summary, cpu);
                 log::log!(level, "{message}");
                 let walk_cost = summary.walk_cost();
@@ -613,7 +629,14 @@ pub(super) fn start_next_rescan(drain: RescanDrain, writer: &IndexWriter) {
         // follow-up rescan is covered from the moment it's queued. The anchor is a
         // proper ancestor of `path` (never equal), so it doesn't affect `path`'s
         // own release decision. The drain below picks it up.
-        if let Some(anchor) = escalation {
+        //
+        // ❌ Never the volume's root, which `queue_must_scan_sub_dirs` keeps off the drain:
+        // the ground stays owed, and the next event under it takes the visible sweep.
+        let volume_root = space_for_task.volume_root_string();
+        reread &= escalation
+            .as_ref()
+            .is_none_or(|anchor| native_text(anchor) != volume_root);
+        if let Some(anchor) = escalation.filter(|anchor| native_text(anchor) != volume_root) {
             // Same settle question as any other enqueue: the missing chain is
             // often missing precisely BECAUSE it was created seconds ago, and
             // that is the subtree we don't want to walk yet.

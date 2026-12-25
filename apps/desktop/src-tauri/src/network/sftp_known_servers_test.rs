@@ -158,10 +158,9 @@ fn a_server_saved_before_the_setting_existed_still_reconnects_automatically() {
     );
 }
 
-/// A server saved before start folders existed lands at its root, the way it
-/// always did.
+/// A server saved before start folders existed reads as having none.
 #[test]
-fn a_server_saved_before_start_folders_existed_lands_at_its_root() {
+fn a_server_saved_before_start_folders_existed_has_none() {
     let stored = r#"{
       "knownSftpServers": [
         {

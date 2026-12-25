@@ -37,6 +37,11 @@ describe('permission wrappers', () => {
     await expect(checkFullDiskAccess()).rejects.toThrow()
   })
 
+  it('rejects when the OS never answered about full disk access', async () => {
+    vi.mocked(commands.checkFullDiskAccess).mockResolvedValueOnce({ status: 'error', error: { type: 'timedOut' } })
+    await expect(checkFullDiskAccess()).rejects.toThrow()
+  })
+
   it('rejects a quiet probe that broke, instead of answering granted', async () => {
     vi.mocked(commands.checkFullDiskAccessQuiet).mockRejectedValueOnce(new Error('IPC bridge gone'))
     await expect(checkFullDiskAccessQuiet()).rejects.toThrow()

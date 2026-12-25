@@ -57,7 +57,7 @@ pub(super) fn anything(conn: &Connection, op_id: &str) -> Result<bool, Operation
 /// What an inverse's header says of it.
 struct Inverse {
     op_id: String,
-    /// The items it brought back; folders it only swept away aren't counted.
+    /// The items it brought back, a file whose moved copy stayed included; folders it only swept away aren't counted.
     items_done: i64,
     /// A crash cut it off, so `items_done` was never written.
     interrupted: bool,

@@ -22,7 +22,8 @@
     import { closeSyncDialog, openSyncDialog, syncDialogState } from '#lib/sync/sync-trigger.svelte.js'
     import type { MultiRenameRun } from '#lib/multi-rename/last-run.svelte.js'
     import { closeMultiRename as endMultiRenameSession, openMultiRename as openMultiRenameSession } from '#lib/tauri-commands/index.js'
-    import { openSettled } from '#lib/multi-rename/open-settled.js'
+    import { openForPress } from '#lib/multi-rename/open-settled.js'
+    import type { WaitingPress } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
     import type { MultiRenameOpened, MultiRenameStarted } from '#lib/tauri-commands/index.js'
     import GoToPathDialog from '#lib/go-to-path/GoToPathDialog.svelte'
     import WhatsNewDialog from '#lib/whats-new/WhatsNewDialog.svelte'
@@ -637,13 +638,14 @@
      * opens. `resolveMultiRenameTarget` answers `null` when there's nothing to open,
      * and says why; rows the listing moved past wait to settle, as F5 waits.
      */
-    async function openMultiRename(): Promise<void> {
-        if (multiRenameSession || openingMultiRename || !explorerRef) return
-        if (explorerRef.refuseMultiRename()) return
+    async function openMultiRename(waiting: WaitingPress): Promise<boolean> {
+        if (multiRenameSession || openingMultiRename || !explorerRef) return false
+        if (explorerRef.refuseMultiRename()) return false
         const explorer = explorerRef
         openingMultiRename = true
         try {
-            const opened = await openSettled(
+            const opened = await openForPress(
+                waiting,
                 () => explorer.resolveMultiRenameTarget(),
                 (target) =>
                     openMultiRenameSession(
@@ -652,16 +654,18 @@
                         target.selectedIndices,
                         target.expectedSequence,
                     ),
+                (session) => void endMultiRenameSession(session.sessionId),
             )
-            if (!opened) return
+            if (!opened) return false
             if (opened.ok) {
                 multiRenameSession = opened.value
-                return
+                return true
             }
             multiRenameLog.warn("couldn't open Multi-Rename: {reason}", { reason: opened.error.type })
             if (opened.error.type === 'selectionChanged') {
                 addToast(tString('multiRename.selectionChanged'), { level: 'warn' })
             }
+            return false
         } finally {
             openingMultiRename = false
         }
@@ -773,8 +777,8 @@
             showSelectionDialog: (mode: 'add' | 'remove' | null) => {
                 void setSelectionDialog(mode)
             },
-            showMultiRename: () => {
-                void openMultiRename()
+            showMultiRename: (press: { byPerson: boolean }) => {
+                void explorerRef?.runWaitingPress(press, openMultiRename)
             },
             showSynchronizeFolders: openSyncDialog,
             openOnboarding: () => openOnboardingFromMenuOrPalette(startupGatesCtx, 'menu'),

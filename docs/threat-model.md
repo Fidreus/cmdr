@@ -135,10 +135,12 @@ risk.
   - Agent grants (getcmdr/cmdr#1994) will narrow that per agent. The part that judges a call against a grant is in
     (`apps/desktop/src-tauri/src/tools/DETAILS.md` § Scopes), and no build can make a grant yet. What it will leave
     open: a same-user program that swaps a folder for a link between Cmdr's check and the read can make one listing show
-    names from elsewhere, and can move a create the same way; a pane action is judged by where the window says it is
-    when it's asked, so a person navigating in that moment can put one step in another folder (a write there refuses);
-    and how long a refusal takes isn't hidden beyond never looking outside. Any of these needs code already running as
-    the person, or the person's own hand.
+    names from elsewhere, and can move a create the same way (what's inside a file can't follow: `inspect_file`,
+    `image_facts`, and `multi_rename`'s media fields open it in the folder that was judged); a pane action is judged by
+    where the window says it is when it's asked, so a person navigating in that moment can put one step in another
+    folder (a write there refuses); and how long a refusal takes isn't hidden beyond never looking outside, nor that an
+    answer read from Cmdr's own memory (a search of the index) takes a few milliseconds longer the more the index holds.
+    Any of these needs code already running as the person, or the person's own hand.
   - `llama-server` has no API key, so any local process or user can run inference on it. It holds no user data beyond
     the current request. Low.
   - Keychain items use the default access control, so the user's other processes are trusted the way macOS trusts them.
@@ -355,16 +357,18 @@ risk.
   status on disk.
 - **Threats**: forged licenses (the production signing key leaking), a forged or replayed "revoked" answer (a
   TLS-intercepting proxy, or whoever holds a lapsed domain), and tampering with local status.
-- **Mitigations**: Ed25519 signatures checked offline against a public key per build mode; the production private key
-  exists only as a Cloudflare Worker secret (`docs/security.md` § License signing keys,
+- **Mitigations**: Ed25519 signatures checked offline against a list of public keys per build mode; the production
+  private key exists only as a Cloudflare Worker secret (`docs/security.md` § License signing keys,
   `apps/desktop/src-tauri/src/licensing/DETAILS.md`). `/validate` answers are signed with the same key over the app's
   fresh nonce and the transaction id, and the app ignores anything else, so only our server can revoke a license
   (`apps/desktop/src-tauri/src/licensing/DETAILS.md` § Signed validation answers). `/activate` and `/validate` are
   rate-limited per IP, so short codes can't be guessed at speed (`apps/api-server/src/licensing/DETAILS.md`).
-- **Residual risk**: a leaked production key mints licenses every shipped build accepts, and revocation needs a new
-  binary. Because unreachability never downgrades a license, a revoked or refunded key stays Commercial on any Mac that
-  can't (or is blocked from) reaching `api.getcmdr.com`. The license gates no feature (it decides which reminder a user
-  sees), so both that and local tampering are accepted as having no security impact.
+- **Residual risk**: a leaked production key mints licenses every shipped build accepts, and dropping it needs a new
+  binary, which also drops every license it signed. Signing can move to an offline backup key, but only installs that
+  shipped with the backup's public half accept it (`docs/guides/rotating-license-keys.md`). Because unreachability never
+  downgrades a license, a revoked or refunded key stays Commercial on any Mac that can't (or is blocked from) reaching
+  `api.getcmdr.com`. The license gates no feature (it decides which reminder a user sees), so both that and local
+  tampering are accepted as having no security impact.
 
 ### 8. Cloud AI providers and prompt injection
 

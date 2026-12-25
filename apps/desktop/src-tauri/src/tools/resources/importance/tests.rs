@@ -11,6 +11,7 @@ use super::*;
 use crate::location::resolve::{IndexSources, VolumeFact};
 use crate::location::store_path::to_store_path;
 use crate::tools::resources::volumes::VolumeKind;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_index::importance::testing::{ImportanceWriter, WeightRow, importance_db_path};
 use cmdr_index::importance::{FolderSignals, PathClass, SignalSet, Weights};
 
@@ -28,7 +29,7 @@ pub(crate) fn scored_signals(path_class: PathClass, now: u64) -> FolderSignals {
 /// rows at generation 1. Each row's stored score is the scorer's own output for its
 /// signals, so `explain`'s recomputed breakdown matches the stored scalar.
 pub(crate) fn write_db(dir: &Path, volume_id: &str, rows: &[(&str, FolderSignals)], now: u64) {
-    let db_path = importance_db_path(dir, volume_id);
+    let db_path = importance_db_path(dir, &test_volume_id(volume_id));
     let writer = ImportanceWriter::spawn(&db_path, None).expect("spawn writer");
     let weight_rows: Vec<WeightRow> = rows
         .iter()
@@ -286,7 +287,7 @@ fn on_volume(volume: &str) -> RankedScope<'_> {
 fn ranked(rows: &[(&str, f64)]) -> Vec<RankedFolder> {
     rows.iter()
         .map(|(path, score)| RankedFolder {
-            volume_id: "root".to_string(),
+            volume_id: test_volume_id("root"),
             path: path.to_string(),
             score: *score,
             why: String::new(),
@@ -354,7 +355,7 @@ fn the_under_folder_lists_its_children() {
 #[test]
 fn folding_stays_on_one_volume() {
     let mut rows = ranked(&[("/share", 0.9), ("/share/photos", 0.8)]);
-    rows[1].volume_id = "smb-share".to_string();
+    rows[1].volume_id = test_volume_id("smb-share");
     assert_eq!(collapse_descendants(rows, None, HOME).len(), 2);
 }
 
@@ -527,7 +528,7 @@ fn overview_lists_each_scored_volume() {
 
     let overview = snapshot_overview(dir.path());
     assert_eq!(overview.len(), 1, "one scored volume");
-    assert_eq!(overview[0].volume_id, "root");
+    assert_eq!(overview[0].volume_id, test_volume_id("root"));
     assert_eq!(overview[0].folder_count, 2, "both stored folders counted");
     assert_eq!(overview[0].generation, 1, "generation 1 after one pass");
 
@@ -864,14 +865,14 @@ fn another_volumes_own_library_never_floors_as_the_oss() {
     let dir = tempfile::tempdir().expect("temp dir"); // no DBs written
     for folder in ["/Library/x", "/tmp", "/ProgramData/x"] {
         assert_eq!(
-            snapshot_path_on(dir.path(), "drive-that-is-offline", folder, 1_000_000),
+            snapshot_path_on(dir.path(), &test_volume_id("drive-that-is-offline"), folder, 1_000_000),
             PathImportance::Unscored,
             "{folder}"
         );
     }
     let os_folder = if cfg!(windows) { "/ProgramData/x" } else { "/Library/x" };
     assert_eq!(
-        snapshot_path_on(dir.path(), "root", os_folder, 1_000_000),
+        snapshot_path_on(dir.path(), &test_volume_id("root"), os_folder, 1_000_000),
         PathImportance::Floored {
             reason: FloorReason::HiddenOrSystem
         },
@@ -918,6 +919,26 @@ fn a_ranking_never_folds_into_this_machines_home_folder() {
         paths_and_folds(&folders),
         vec![(home.as_str(), 0), (documents.as_str(), 0)]
     );
+}
+
+/// The rows a grant leaves out take no room from the ones it keeps, however many score higher.
+#[test]
+fn rows_left_out_never_crowd_out_the_kept_ones() {
+    let now = 1_000_000;
+    let dir = tempfile::tempdir().expect("temp dir");
+    let outside: Vec<String> = (0..=MAX_FOLD_WINDOW).map(|n| format!("/a/{n}")).collect();
+    let mut rows: Vec<_> = outside
+        .iter()
+        .map(|path| (path.as_str(), scored_signals(PathClass::ProjectRoot, now)))
+        .collect();
+    rows.push(("/b", low_score_signals()));
+    write_db(dir.path(), "root", &rows, now);
+    let inside = |_: &VolumeId, path: &str| path == "/b";
+    let scope = RankedScope::default();
+    let top = snapshot_top_of(dir.path(), 5, scope, now, Some(&inside)).expect("top");
+    assert_eq!(paths_and_folds(&top), vec![("/b", 0)]);
+    let (above, more) = snapshot_threshold_of(dir.path(), 0.0, scope, now, Some(&inside)).expect("threshold");
+    assert_eq!((paths_and_folds(&above), more), (vec![("/b", 0)], false));
 }
 
 /// On macOS and Linux a query is a store scope already: no volume is added, no path moves.

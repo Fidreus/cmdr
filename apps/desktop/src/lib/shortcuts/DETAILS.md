@@ -406,6 +406,9 @@ Drive file is what surfaced it, opening two browser tabs for one Enter.
 descendant — runs FIRST. That ordering is deliberate (a local handler that `stopPropagation`s deliberately outranks
 central dispatch), but it means a sloppy local match silently shadows or doubles a real shortcut.
 
+A handler that shares its keys with a text field asks `isTextCombo` (`text-combos.ts`) first, so a command someone bound
+to ⌘C or a bare letter leaves typing alone (the transfer dialog's operation keys).
+
 ❗ **A local branch that ACTS on a Tier 1 command calls `claimKey(e)`** (`claim-key.ts`), which is `preventDefault` +
 `stopPropagation` under one name. The pair is the claim, and every instance of this bug has been a branch carrying the
 first call without the second, so they're one call now. Two supports around it: `claim-key.ts`'s doc comment carries the

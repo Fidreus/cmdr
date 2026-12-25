@@ -48,8 +48,8 @@ use tauri_specta::Event;
 
 use crate::file_system::volume::DEFAULT_VOLUME_ID;
 use crate::file_system::volume::SpaceInfo;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::ignore_poison::IgnorePoison;
+use crate::volume_registry::get_volume_manager;
 
 mod boot_reading;
 mod disk_key;
@@ -73,7 +73,7 @@ static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 static WATCHED: OnceLock<Mutex<HashMap<String, WatchEntry>>> = OnceLock::new();
 
 /// The freshest reading per volume, for [`cached_space`]. Updated on every successful poll.
-static LAST_SPACE: OnceLock<Mutex<HashMap<String, SpaceInfo>>> = OnceLock::new();
+static LAST_SPACE: LazyLock<Mutex<HashMap<String, SpaceInfo>>> = LazyLock::new(Mutex::default);
 
 /// The last reading that went OUT per volume, what [`should_emit`] compares against.
 static LAST_EMITTED: OnceLock<Mutex<HashMap<String, SpaceInfo>>> = OnceLock::new();
@@ -136,9 +136,7 @@ const WATCH_RESOLVE_TIMEOUT: Duration = Duration::from_secs(2);
 /// zero. Widening this means widening what the poller watches, not reaching for
 /// `statfs` here.
 pub(crate) fn cached_space(volume_id: &str) -> Option<SpaceInfo> {
-    let cache = LAST_SPACE.get()?;
-    let map = cache.lock_ignore_poison();
-    map.get(volume_id).copied()
+    LAST_SPACE.lock_ignore_poison().get(volume_id).copied()
 }
 
 /// Typed `volume-space-changed` Tauri event. The struct name kebab-cases to the
@@ -161,7 +159,6 @@ pub struct VolumeSpaceChanged {
 pub fn init(app: &AppHandle) {
     let _ = APP_HANDLE.set(app.clone());
     let _ = WATCHED.set(Mutex::new(HashMap::new()));
-    let _ = LAST_SPACE.set(Mutex::new(HashMap::new()));
     let _ = LAST_EMITTED.set(Mutex::new(HashMap::new()));
 }
 
@@ -542,9 +539,7 @@ fn record_emitted(key: &str, space: &SpaceInfo) {
 }
 
 fn update_cache(key: &str, space: &SpaceInfo) {
-    if let Some(cache) = LAST_SPACE.get() {
-        cache.lock_ignore_poison().insert(key.to_string(), *space);
-    }
+    LAST_SPACE.lock_ignore_poison().insert(key.to_string(), *space);
 }
 
 fn emit(key: &str, space: &SpaceInfo) {

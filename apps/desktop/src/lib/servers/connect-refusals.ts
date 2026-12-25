@@ -36,6 +36,18 @@ export type ConnectRefusalKind =
   | 'needs_credentials'
   | 'account_not_permitted'
   | 'auth_method_unsupported'
+  /** SFTP: nothing was offered, and the server takes only keys, so ❌ no sentence about a password. */
+  | 'ssh_keys_only'
+  /** SFTP: the server turned down every key it was shown. */
+  | 'ssh_keys_rejected'
+  /** SFTP: there's no ssh-agent, or it holds no keys. */
+  | 'ssh_agent_empty'
+  /** SFTP: the key file is missing, unreadable, or not a private key. ❗ No key was shown to the server. */
+  | 'ssh_key_unreadable'
+  /** SFTP: the key file is encrypted and nothing unlocked it. ❗ Not a rejection: nobody typed a passphrase yet. */
+  | 'key_passphrase_needed'
+  /** SFTP: the typed passphrase doesn't unlock the key file. ❗ The server was never asked. */
+  | 'key_passphrase_rejected'
   | 'certificate_untrusted'
   /** Revoked, malformed, or badly signed: no trust store or pin answers it, so its words never say to trust it (#1111). */
   | 'certificate_rejected'
@@ -153,6 +165,12 @@ const REFUSAL_KEYS: Record<ConnectRefusalKind, MessageKey> = {
   needs_credentials: 'servers.refusal.needsCredentials',
   account_not_permitted: 'servers.refusal.accountNotPermitted',
   auth_method_unsupported: 'servers.refusal.authMethodUnsupported',
+  ssh_keys_only: 'servers.refusal.sshKeysOnly',
+  ssh_keys_rejected: 'servers.refusal.sshKeysRejected',
+  ssh_agent_empty: 'servers.refusal.sshAgentEmpty',
+  ssh_key_unreadable: 'servers.refusal.sshKeyUnreadable',
+  key_passphrase_needed: 'servers.refusal.keyPassphraseNeeded',
+  key_passphrase_rejected: 'servers.refusal.keyPassphraseRejected',
   certificate_untrusted: 'servers.refusal.certificateUntrusted',
   certificate_rejected: 'servers.refusal.certificateRejected',
   certificate_unapproved: 'servers.refusal.certificateUnapproved',
@@ -322,6 +340,8 @@ export type RefusalField =
   | 'export'
   /** The root folder, the ceiling nothing navigates above. */
   | 'root'
+  /** SFTP: the key file, which add mode keeps in Advanced. */
+  | 'key_file'
   /** The start folder, where opening the place lands. */
   | 'start_folder'
   /** Nothing the user can retype. It reads above the buttons. */
@@ -336,6 +356,13 @@ const REFUSAL_FIELDS: Record<ConnectRefusalKind, RefusalField> = {
   account_not_permitted: 'form',
   // ❗ The secret was never sent, so the field is not where the fix is.
   auth_method_unsupported: 'form',
+  // A key is the fix for all four, so its field is where a person can act.
+  ssh_keys_only: 'key_file',
+  ssh_keys_rejected: 'key_file',
+  ssh_agent_empty: 'key_file',
+  ssh_key_unreadable: 'key_file',
+  key_passphrase_needed: 'secret',
+  key_passphrase_rejected: 'secret',
   certificate_untrusted: 'form',
   certificate_rejected: 'form',
   certificate_unapproved: 'form',
@@ -396,6 +423,13 @@ export function refusalField(kind: ConnectRefusalKind): RefusalField {
   return REFUSAL_FIELDS[kind]
 }
 
+/** The kinds that only say what the sheet is already asking for, in the form itself. */
+const ONLY_ASKS: ReadonlySet<ConnectRefusalKind> = new Set([
+  'needs_credentials',
+  'ssh_keys_only',
+  'key_passphrase_needed',
+])
+
 /**
  * The refusal a sign-in sheet shows the moment it opens, or `null` for a clean form.
  *
@@ -406,6 +440,5 @@ export function refusalField(kind: ConnectRefusalKind): RefusalField {
  * account the share refused), so it shows from the start.
  */
 export function refusalShownOnOpen(kind: ConnectRefusalKind | undefined): ConnectRefusalKind | null {
-  if (kind === undefined || kind === 'needs_credentials') return null
-  return kind
+  return kind === undefined || ONLY_ASKS.has(kind) ? null : kind
 }

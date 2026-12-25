@@ -64,7 +64,9 @@ Checkboxes, the disclosure, and the header box are pointer targets only (`tabind
 Deviations from the mockup, each for a reason:
 
 - **The cursor row's story is a line under the tree**, not a popover under the row: an absolute popover inside a
-  windowed row clips at the viewport and covers the rows below. The same words are each row's `aria-describedby`.
+  windowed row clips at the viewport and covers the rows below. The same words are each row's `aria-describedby`. A
+  story longer than its two reserved lines takes height from the list, so the tree brings the cursor row back into view
+  when the line grows.
 - **A small fresh tree opens its top folders by itself** (up to eight, when the whole tree fits one window), so the
   mockup's open folders read at a glance; anything bigger opens shut.
 
@@ -245,9 +247,12 @@ promise that the rest will come back.
 `partiallyRolledBack`, which keeps the explanation on screen and admits another try, but nothing was "partly" rolled
 back. The row's `nothingRolledBack` (journal truth, `crates/cmdr-operation-log/src/store/brought_back.rs`) makes the
 badge "Nothing rolled back" and the press a fresh "Roll back" rather than "the rest"; the counted notice says what was
-skipped, as ever. A pass that kept every file but swept an empty folder away did change something, so it stays "Partly
-rolled back". ❌ Never word the state without it: the label functions take both (`RollbackStanding`). The badge avoids
-"Couldn't roll back", one word away from the permanent "Can't roll back".
+skipped, as ever. An undone move whose files are home while their moved copies stayed did bring something back: the
+badge says "Partly rolled back", each file "Both kept" (`skippedWord`), and the notice is the fixed sentence, since the
+counts book those files as held back. A folder's own rollup still says "60 skipped" there: the tree summary has no count
+of its own for them. A pass that kept every file but swept an empty folder away did change something, so it stays
+"Partly rolled back". ❌ Never word the state without it: the label functions take both (`RollbackStanding`). The badge
+avoids "Couldn't roll back", one word away from the permanent "Can't roll back".
 
 ### Decision: the confirmation is worded by the inverse, not by the operation
 

@@ -258,7 +258,7 @@ impl ResolvedSettings {
             // The QUIET probe: a report bundle must never be the thing that raises a TCC
             // popup at someone already dealing with a problem. Off macOS there's no such
             // permission to lack, so the honest answer is "nothing is withheld".
-            os_full_disk_access: crate::permissions::check_full_disk_access_quiet(),
+            os_full_disk_access: crate::permissions::full_disk_access_quiet().unwrap_or(false),
         }
     }
 }

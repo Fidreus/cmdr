@@ -14,8 +14,8 @@ use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use crate::file_system::restic::test_repo::{BackedUpDrive, SourceFile, backed_up_drive};
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::test_support::{isolate_secrets, native_app_path};
+use crate::volume_registry::get_volume_manager;
 use cmdr_archive::test_fixtures::{build_encrypted_7z, build_zip, deflated, dir, stored};
 use cmdr_fs::volume::{LockedContainer, RoutedKind, Volume, VolumeError};
 use cmdr_listing::host::ListingVolumes;
@@ -115,7 +115,7 @@ async fn a_pane_enters_the_zip_and_lists_its_insides() {
     let _secrets = isolate_secrets();
     let (drive, zip) = drive_with_a_zip("restic-archive-list").await;
 
-    let seam = crate::listing_host::volumes::AppVolumes;
+    let seam = crate::host_wiring::listing::volumes::AppVolumes;
     let entered = seam
         .resolve(&test_volume_id(&drive.volume_id), &native_app_path(&zip))
         .await;
@@ -161,7 +161,7 @@ async fn a_locked_7z_in_a_snapshot_asks_for_the_archive_password() {
     drive.unlock().await;
     let sevenz = drive.backed_up.join("locked.7z");
 
-    let entered = crate::listing_host::volumes::AppVolumes
+    let entered = crate::host_wiring::listing::volumes::AppVolumes
         .resolve(&test_volume_id(&drive.volume_id), &native_app_path(&sevenz))
         .await;
     assert_eq!(entered.routed, Some(RoutedKind::ArchiveInSnapshot));

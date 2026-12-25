@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Bestand bestaat al",
+  "errors.write.destinationExists.title": "Naam is al in gebruik",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Er is op de bestemming al een bestand met deze naam.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Er staat al iets op ‘{path}’. Cmdr heeft het met rust gelaten en je originelen zijn onaangeroerd.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Kies een andere naam of locatie, of verwijder eerst het bestaande bestand.",
+  "errors.write.destinationExists.message.move": "Er staat al iets op ‘{path}’. Cmdr heeft het met rust gelaten, en wat nog niet verplaatst is, staat nog op zijn oude plek.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Er staat al iets op ‘{path}’, en Cmdr heeft het met rust gelaten.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Probeer het opnieuw, of kies een andere naam of locatie.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Kan een map niet in zichzelf kopiëren",
   "@errors.write.destinationInsideSource.title.copy": {

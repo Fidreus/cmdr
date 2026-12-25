@@ -18,6 +18,7 @@ import { checkTransferDestinationGuard } from './transfer-entry'
 import { operationStartIsBlocked } from './operation-start-gate'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
+import type { PendingPressKeys, WaitingPress } from './pending-press-keys'
 
 type DialogState = ReturnType<typeof createDialogState>
 
@@ -41,10 +42,19 @@ type DialogState = ReturnType<typeof createDialogState>
  * and destination are the same place here: a read-only volume gets the same
  * alert F5 gives it, and a search-results pane the same refusal.
  */
-export async function duplicateInPlace(access: PaneAccess, dialogs: DialogState): Promise<void> {
+export async function duplicateInPlace(
+  access: PaneAccess,
+  dialogs: DialogState,
+  pendingPressKeys: PendingPressKeys,
+): Promise<void> {
+  await pendingPressKeys.run({ byPerson: true }, (waiting) => startDuplicate(access, dialogs, waiting))
+}
+
+/** Answers whether the duplicate started. */
+async function startDuplicate(access: PaneAccess, dialogs: DialogState, waiting: WaitingPress): Promise<boolean> {
   // Nothing new starts behind a dialog, same gate as F5/F6: this command reaches
   // us from the native menu, whose items stay clickable whatever is on screen.
-  if (operationStartIsBlocked()) return
+  if (operationStartIsBlocked()) return false
 
   const pane = access.getFocusedPane()
   const paneRef = access.getPaneRef(pane)
@@ -55,11 +65,11 @@ export async function duplicateInPlace(access: PaneAccess, dialogs: DialogState)
   if (!guard.ok) {
     if (guard.toast) addToast(guard.toast.message, { level: guard.toast.level })
     else dialogs.showAlert(guard.alert.title, guard.alert.message)
-    return
+    return false
   }
 
   const listingId = paneRef?.getListingId()
-  if (!listingId || !paneRef) return
+  if (!listingId || !paneRef) return false
 
   const selectedIndices = paneRef.getSelectedIndices()
   // One folder plays both parts. That is the whole operation, and it's what lets
@@ -70,16 +80,18 @@ export async function duplicateInPlace(access: PaneAccess, dialogs: DialogState)
     destPath: folderPath,
     sourceVolumeId: volumeId,
     destVolumeId: volumeId,
+    isCalledOff: waiting.isCalledOff,
   }
 
   const isLeft = pane === 'left'
-  if (selectedIndices.length > 0 && !paneRef.isRowStateReady()) return
+  if (selectedIndices.length > 0 && !paneRef.isRowStateReady()) return false
   const props =
     selectedIndices.length > 0
       ? await buildTransferPropsFromSelection('copy', paneRef, isLeft, context)
       : await buildTransferPropsFromCursor('copy', paneRef, isLeft, context)
   // Nothing under the cursor (a `..` row, an empty listing) is nothing to duplicate.
-  if (!props) return
+  if (!props) return false
+  if (!waiting.goOn()) return false
 
   // `props.direction` names the OTHER pane, which is right for a transfer across
   // the panes and wrong for this one: the copy lands where it came from, so both
@@ -100,4 +112,5 @@ export async function duplicateInPlace(access: PaneAccess, dialogs: DialogState)
     // Arg-less and only ever bound to a person's gesture.
     initiator: 'user',
   })
+  return true
 }

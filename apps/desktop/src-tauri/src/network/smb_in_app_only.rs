@@ -97,7 +97,9 @@ pub(crate) enum WayIn {
 /// A share the system already has mounted goes through that mount whatever the mode, since
 /// Cmdr adopts it.
 pub(crate) fn way_in(servers: &[&str], share: &str, port: u16) -> WayIn {
-    if !crate::file_system::smb_in_app_only() || servers.iter().any(|server| os_mount_exists(server, port, share)) {
+    if !crate::network::smb_switches::smb_in_app_only()
+        || servers.iter().any(|server| os_mount_exists(server, port, share))
+    {
         return WayIn::SystemMount;
     }
     match switched_off(servers, share) {
@@ -116,9 +118,9 @@ pub(crate) fn way_in(servers: &[&str], share: &str, port: u16) -> WayIn {
 /// this only unregisters and broadcasts the volume list, like the other
 /// wirings' `disconnect`.
 pub(crate) async fn disconnect_volume(volume_id: &str) -> bool {
-    use crate::file_system::volume::BackendKind;
+    use cmdr_fs::volume::BackendKind;
 
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let Some(volume) = manager.get(volume_id) else {
         return false;
     };
@@ -139,14 +141,13 @@ pub(crate) async fn disconnect_volume(volume_id: &str) -> bool {
 /// row names its server; matching goes through it by identity, never by the
 /// id's shape.
 pub(crate) fn in_app_volume_ids_of(targets: &[SmbServer]) -> Vec<VolumeId> {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let hosts = crate::network::fresh_discovered_hosts();
     manager
         .list_volumes_with_handles()
         .into_iter()
         .filter(|(_, volume)| {
-            volume.backend_kind() == crate::file_system::volume::BackendKind::Smb
-                && is_in_app_root(&volume.root().wire())
+            volume.backend_kind() == cmdr_fs::volume::BackendKind::Smb && is_in_app_root(&volume.root().wire())
         })
         .filter_map(|(id, _)| {
             let row = crate::network::known_shares::share_by_volume_id(id.as_str())?;
@@ -181,13 +182,13 @@ pub(crate) async fn register_smb_volume_in_app_only(
     password: Option<&str>,
     port: u16,
 ) -> Result<(VolumeId, String), crate::network::os_mount::MountError> {
-    use crate::file_system::volume::Volume as _;
     use crate::network::os_mount::MountError;
     use crate::network::smb_connect_failure::{
         DirectConnectOutcome, MountEvidence, UpgradeFailure, log_direct_connect_failure, record_security_refusal,
     };
     use crate::network::smb_server_address::{ServerAddress, dialable_name, resolve_server_address};
     use cmdr_fs::log_private::LogPrivate;
+    use cmdr_fs::volume::Volume as _;
     use cmdr_smb::volume::connect_smb_volume;
 
     let unreachable = || MountError::HostUnreachable {
@@ -199,7 +200,7 @@ pub(crate) async fn register_smb_volume_in_app_only(
     let Ok(resolved_server) = dialable_name(&resolved_server).await else {
         return Err(unreachable());
     };
-    let volume_id = crate::file_system::volume::smb_volume_id(&resolved_server, port, share);
+    let volume_id = cmdr_fs::volume::smb_volume_id(&resolved_server, port, share);
 
     let servers = [server, resolved_server.as_str()];
     let switched_off_now = |scope| MountError::DirectConnectionOff {
@@ -214,7 +215,7 @@ pub(crate) async fn register_smb_volume_in_app_only(
         return Err(switched_off_now(scope));
     }
     if crate::network::smb_upgrade::is_already_direct(volume_id.as_str())
-        && let Some(existing) = crate::file_system::volume::manager::get_volume_manager().get(&volume_id)
+        && let Some(existing) = crate::volume_registry::get_volume_manager().get(&volume_id)
     {
         return Ok((volume_id, existing.root().wire().into_owned()));
     }
@@ -256,11 +257,11 @@ pub(crate) async fn register_smb_volume_in_app_only(
                 LogPrivate::dir_path(&served_root),
             );
             crate::network::os_mount_notice::clear_os_mount_notice(server);
-            crate::index_host::index().resume_after_reconnect(volume_id.to_string());
+            crate::index_host::index().resume_after_reconnect(volume_id.clone());
             // The root the registry serves may be an incumbent's (an OS mount
             // that won the seat in the race): answer that one, so the pane
             // lands where listing actually happens.
-            let served = crate::file_system::volume::manager::get_volume_manager()
+            let served = crate::volume_registry::get_volume_manager()
                 .get(&volume_id)
                 .map(|v| v.root().wire().into_owned())
                 .unwrap_or(served_root);

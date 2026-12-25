@@ -9,6 +9,7 @@
      * Renders only. The tree, its tri-state, and its counts are the backend's
      * (`operation-tree-source.svelte.ts`); the words are `operation-tree-labels.ts`.
      */
+    import { untrack } from 'svelte'
     import ColumnList from '#lib/ui/ColumnList.svelte'
     import {
         columnListProps,
@@ -131,8 +132,20 @@
 
     const cursorRow = $derived(source.rows.getRow(source.cursorIndex))
     const cursorTips = $derived(cursorRow === undefined ? [] : treeRowTips(cursorRow, kind, mayBeDeletedForGood))
+    const cursorStory = $derived(cursorTips.join(' '))
     const allBox = $derived(source.allCheckbox)
     const blank = $derived(source.blank)
+
+    let storyEl: HTMLElement | undefined = $state()
+    let storyHeight = 0
+
+    /** A story that grew past its two lines took height from the list, which can hide the very row it tells about. */
+    $effect(() => {
+        const height = cursorStory === '' ? 0 : (storyEl?.offsetHeight ?? 0)
+        const grew = height > storyHeight
+        storyHeight = height
+        if (grew) list?.scrollIndexIntoView(untrack(() => source.cursorIndex))
+    })
 
     const columns: ColumnListColumn<OperationTreeRow>[] = $derived([
         {
@@ -146,7 +159,8 @@
         {
             id: 'size',
             label: tString('operationLog.tree.columnSize'),
-            width: { kind: 'fixed', px: 90 },
+            // A folder's count in the longer languages: "20.000 Dateien".
+            width: { kind: 'fixed', px: 120 },
             align: 'end',
             tone: 'secondary',
             cell: sizeCell,
@@ -262,8 +276,8 @@
         />
         <!-- The cursor row's story, for the eye. A screen reader hears the same words as the
              row's description, so this line stays out of the accessibility tree. -->
-        <p class="tree-tip type-caption" aria-hidden="true">
-            <span class="tree-tip-text">{cursorTips.join(' ')}</span>
+        <p class="tree-tip type-caption" aria-hidden="true" bind:this={storyEl}>
+            <span class="tree-tip-text">{cursorStory}</span>
         </p>
     {:else}
         <div class="tree-blank type-description">

@@ -56,8 +56,8 @@ describe('TransferErrorDialog: typed-error rendering', () => {
   it('renders message and suggestion from the typed error', async () => {
     const target = mountDialog({ error: { type: 'destination_exists', path: '/dest/file.txt' } })
     await tick()
-    expect(target.textContent).toContain('There’s already a file with this name at the destination.')
-    expect(target.textContent).toContain('Choose a different name')
+    expect(target.textContent).toContain('There’s already something at “/dest/file.txt”.')
+    expect(target.textContent).toContain('choose a different name')
   })
 
   it('uses error styling (CircleAlert icon) for a serious category', async () => {

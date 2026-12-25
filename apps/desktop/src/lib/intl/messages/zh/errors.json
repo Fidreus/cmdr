@@ -1328,17 +1328,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "文件已存在",
+  "errors.write.destinationExists.title": "名称已被占用",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "目标位置已经有一个同名文件了。",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "“{path}”已经有东西了。Cmdr 没有动它，你的原文件也没有被动过。",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "换个名字或位置，或者先删掉已有的文件。",
+  "errors.write.destinationExists.message.move": "“{path}”已经有东西了。Cmdr 没有动它，还没移走的内容都留在原处。",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "“{path}”已经有东西了，Cmdr 没有动它。",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "再试一次，或者换个名字或位置。",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "无法把文件夹拷贝到它自身里",
   "@errors.write.destinationInsideSource.title.copy": {

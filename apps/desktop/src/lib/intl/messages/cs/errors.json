@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Soubor už existuje",
+  "errors.write.destinationExists.title": "Název je už obsazený",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "V cíli už je soubor se stejným názvem.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Na cestě „{path}“ už něco je. Cmdr to nechal být a vaše původní soubory zůstaly beze změny.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Vyberte jiný název nebo umístění, nebo nejdřív smažte existující soubor.",
+  "errors.write.destinationExists.message.move": "Na cestě „{path}“ už něco je. Cmdr to nechal být a vše, co se ještě nepřesunulo, je dál na původním místě.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Na cestě „{path}“ už něco je a Cmdr to nechal být.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Zkuste to znovu, nebo vyberte jiný název či umístění.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Složku nelze zkopírovat do sebe samé",
   "@errors.write.destinationInsideSource.title.copy": {

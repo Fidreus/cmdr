@@ -40,6 +40,7 @@ pub mod resources;
 mod rollback_ask_tests;
 mod schemas;
 pub mod sensitive;
+pub mod ssh_hosts;
 mod subject;
 pub mod suggestions;
 

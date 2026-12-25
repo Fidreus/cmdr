@@ -918,6 +918,16 @@ no session behind it, so every listing on it would refuse until something dials.
 - **It dials where the pane already stands.** Picking a `saved` place sends the pane straight to its start folder
   (`../navigation/picked-volume-path.ts`), so `connected` reloads the landing rather than navigating after the fact: no
   second history entry, and no pinned-tab fork on arrival. A restored tab or a favorite keeps its own deeper path.
+- **❗ An SFTP server picked with no start folder opens where its connect says.** Its home folder is known only once it
+  connected, so the pick commits the root and marks the tab `picked` (`navigate/opening-path.ts`), and `connected`
+  enters the best path instead: the other pane's folder, the remembered one, the landing, the root, in
+  `determineNavigationPath`'s own order. An unmarked root (a restored tab, Go to path, an agent's path) was asked for,
+  so it's entered `exact`.
+- **❗ Until then the pane lists NOTHING** (`holdsListing`), from the pick to the enter, the row going `direct` before
+  the dial's own answer included: `path-sync.ts` syncs the path only, and loads once the hold ends (`released`). Listing
+  the root meanwhile, even refused as not connected, landed through `commitPathFromListing` and made `/` the remembered
+  folder, which then won over the home folder. A picked root is never remembered while its folder is undecided
+  (`isUndecidedPick`, `isUnopenedPick`); one somebody walks to is.
 - **`connected` ENTERS the place** (`enter`, which is `breadcrumb.handleVolumeChange`: the route a switcher pick takes)
   rather than waiting for the row to flip to `direct` on the next broadcast, which is what makes the place feel like it
   opened rather than waited. ❗ Entering, ❌ not reloading the listing: the root, the path, the listing, and the disk
@@ -960,7 +970,7 @@ no session behind it, so every listing on it would refuse until something dials.
 
 `volume-root-follow.ts` answers `volume-root-changed`: saving an edit to a CONNECTED place moved its root, its start
 folder, or both (`apps/desktop/src-tauri/src/network/DETAILS.md` § "Editing a connected place"), or a mounted drive was
-renamed (`apps/desktop/src-tauri/src/file_system/volume/DETAILS.md` § "A renamed drive"). Where each path goes is
+renamed (`apps/desktop/src-tauri/src/volume_registry/DETAILS.md` § "A renamed drive"). Where each path goes is
 `../navigation/root-change-follow.ts`; this module applies that rule, in one order:
 
 1. ❗ **The volume store's row moves first** (`applyVolumeRootChanged`). The event arrives before the debounced
@@ -1020,8 +1030,8 @@ questions").
 - **❗ It is the ONE dialer, and it HOLDS the pane's listing** (`holdsListing`). Path resolution never dials, and a
   phone nobody has dialed has no registered volume, so a listing there can only come back refused (`NotConnected`, never
   `NotFound`: `src-tauri/src/adb/DETAILS.md`) and would put an error over the connecting state. The reload on connect is
-  what lists the phone. The hold is threaded through `path-sync.ts`'s `deviceIsConnecting` input (a `sync-path` arm) and
-  the mount-time load's own branch.
+  what lists the phone. The hold is threaded through `path-sync.ts`'s `isHeld` input (a `sync-path` arm) and the
+  mount-time load's own branch.
 - **❗ While the hold is on, a `null` state renders NOTHING**, so every way a dial can end has to leave a non-`null`
   one: a `refused` with the reason and, where a second try could work, a Try again. That covers both cancels (the button
   on `connecting` and the one on `waiting_for_device`), the backend's own `cancelled` answer, a failure with no typed
@@ -2182,7 +2192,7 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   **Destination wide, source narrow.** ❗ The choice is per ARGUMENT, not per call site: a DESTINATION names a container
   to write INTO (the enter-it question, so wide), while a SOURCE is a thing being operated ON (narrow). The backend
   encodes the identical asymmetry (`create` uses `path_crosses_archive_boundary` because a new entry's parent can BE the
-  `.zip`, while delete and the move source use `path_is_inside_archive`, `volume/manager/archive_routing.rs`), and its
+  `.zip`, while delete and the move source use `path_is_inside_archive`, `volume_registry/archive_routing.rs`), and its
   move router (`start_volume_move`) is where it matters now: the frontend sends every move through `moveBetweenVolumes`
   and asks neither question. Pinned by the route's own cells (`crates/cmdr-operations/src/routing/` and
   `archive_edit/routing_tests.rs`), and by `archive-editing.spec.ts`'s F6 into an open zip pane.
@@ -2549,15 +2559,50 @@ is worded per mode and promises no more than that.
   `asyncWork`, `operation`, `diffGap`, …), because ERR-VC6Q7's five refused F6 presses came with an idle backend and
   nothing said which condition never cleared. Duplicate, Multi-rename, and the selected-paths read still return quietly
   on unsettled rows.
-- **A key typed during that wait goes to the dialog, ❌ never to the pane.** "F6, Enter" is Total Commander muscle
-  memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Now
-  `file-operations/pending-press-keys.ts` holds a bare Enter or Escape for a person's waiting press (not an agent's, and
-  not a guarded one): `key-dispatch.ts` hands it there first and claims it, so neither the pane nor the global
-  `nav.open` sees it. At most one key; Escape beats Enter whichever came first. The opener takes the key only past the
-  home-folder guard, so it can't answer that alert, and drops it when no dialog opens. `TransferDialog` acts on
-  `queuedKey` at mount: Escape closes it before the scan starts; Enter waits for the destination check's first answer
-  (`whenAnswered`), then goes the way a person's Enter does, so a folder that takes no writes stops it at the red
-  notice. One `PendingPressKeys` per explorer, made in `DualPaneExplorer` and handed to both sides.
+- **A key typed while a file command waits belongs to that command, ❌ never to the pane.** "F6, Enter" is Total
+  Commander muscle memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Every
+  command of a person's that awaits something before its dialog or start runs through `pendingPressKeys.run`
+  (`file-operations/pending-press-keys.ts`): F5 / F6 / ⌥F5, F8 / ⇧F8, New folder, New file, Change attributes,
+  Duplicate, paste, a drop, ⌃M, ⌃T, and F2 on a folder (its home-folder guard). ❗ A new one must too, and asks
+  `waiting.goOn()` right before it opens or starts. `key-dispatch.ts` hands the keys there first and claims them. An
+  agent's or a guarded command neither holds nor is held. One `PendingPressKeys` per explorer, made in
+  `DualPaneExplorer`.
+  - **Escape ends the press**: no dialog, no operation, and no "still updating" toast if the rows never settled either.
+    ❌ Not in the dialog: with "Skip confirmation" on none shows, and F5 or F8 then Escape once started anyway. It beats
+    Enter whichever came first, and a command after it is a press of its own.
+  - **Enter confirms a transfer dialog or a trash, and nothing else.** It reaches the dialog as `queuedKey`.
+    `TransferDialog` waits for the destination check's first answer (`whenAnswered`), so a folder that takes no writes
+    stops it at the red notice; `DeleteDialog` ignores it whenever it reads as permanent: ❌ an unseen dialog never
+    confirms what nothing undoes. With the confirmation skipped it adds nothing. Everywhere else it's swallowed: a name
+    or a change nobody saw needs a real answer, and promised files (a browser image) land at a moment nobody can time a
+    key to. After ⇧F8 Shift may still be down, so a non-transfer press takes ⇧Enter too, confirming nothing.
+  - **F2 is the Enter that starts in the background**, for the two dialogs with that key: a transfer (a drop's too) and
+    a trash. It reaches them as `queuedKey: 'F2'` and takes the dialog's own F2 road, so the red notice stops it and a
+    permanent delete ignores it. The first of Enter and F2 wins; with "Skip confirmation" on, the operation starts in
+    the background straight away. It's the dialogs' fixed key, ❌ not `file.rename`: a pane that can't rename (search
+    results) can still take it. But File > Rename's accelerator is the same key by default, so one press can come by two
+    roads. While such a press waits it claims the menu's (`#lib/commands/menu-claims.ts`, only while Rename's menu key
+    IS F2), and a held keydown is noted with the dispatch core's dedup, so the second half counts for nothing even when
+    it lands after the wait. `swallowHeldKeyRepeat` eats the rest of a long press. ❗ Any of the three missing opens a
+    rename editor on the cursor file. Every other command drops F2, and a rebound Rename key is dropped by all of them.
+  - **Letters typed for New folder or New file are the name** (`typedName`), Space included, so "F7, foo" neither jumps
+    nor toggles a selection. The dialog opens on it as if typed over the selected pre-fill: caret at the end, validated.
+    Backspace edits it (alone, it erases the pre-fill), and what follows an Enter is dropped, or it would edit a name
+    the person had finished. A printable key is type-to-jump's (`isPrintableKey`), plus what macOS types with ⌥ (`@` on
+    a Swedish keyboard): left out, `foo@bar` became `foobar`. A dead key's accent is lost (´ then e gives `e`), since
+    only a field composes. ⇧Space is a space here, whatever it's bound to. No key falls between the wait's end and the
+    field's focus: the mount and `NewEntryNameField`'s `tick` are microtasks, so no keydown runs between them (pinned by
+    `dialogs/DialogManager.typed-name.svelte.test.ts`). ❌ Don't put a timer, a frame, or an IPC call in that stretch.
+  - **A second command starts nothing.** F5 / F6 / ⌥F5 for a waiting transfer are held in order as `queuedOperations`
+    and run as if pressed in its dialog (F5, F5 selects the name; F5, F6 is a move;
+    `file-operations/transfer/DETAILS.md` § "The operation keys inside the dialog"), unless an Enter or F2 came first,
+    whose confirm they'd change. Every other pair (F5 then F8, F8 twice, F7 then F2) drops the second: ❌ never turn one
+    kind into another, and with "Skip confirmation" on the held operations are dropped too. Held as COMMANDS, so the
+    key, the F-key bar, the palette, and the menu all count, behind the dispatch core's keyboard-and-menu dedup (❌
+    don't hold them in `key-dispatch.ts`: the menu's half of one press would count again).
+  - **Nothing stacks**: `goOn` asks the operation-start gate again, for a dialog something else opened meanwhile. ❗
+    F2's guard asks `isCalledOff` instead: a chained rename runs it with its last editor still open, which that gate
+    counts as a dialog, so arrowing onto a folder would refuse its editor.
 - **Async continuations are not row installations.** Operation name and pending rename lookups hold async-work leases,
   capture listing/generation/revision/work tokens, and validate the backend revision before writing. Compare selections,
   clearing an operation snapshot, reconfiguration, and disposal invalidate old work. Pending rename still allows the
@@ -2600,9 +2645,10 @@ is worded per mode and promises no more than that.
   finds more at the end keeps it: it can run for minutes, and a name several results share leaves only the number. ❌
   Not `generation` (moves as a view change starts, with the old rows still on screen), ❌ not `sequence` (a growing
   download moves it without moving a row, and an agent could never use a number in that folder), and ❌ not the state's
-  top-level `generation` (every push of either pane, the cursor's included). One count serves every pane and tab, since
-  a tab switch rebuilds the pane, and it starts at the clock, since an agent can outlive the app. `pane-mcp-sync` pushes
-  it only with the rows it names, so a folder that never holds still shows its rows with no revision.
+  top-level `generation` (every push of either pane, the cursor's included). Each one is a random number, so it matches
+  in no other pane, tab (a switch rebuilds the pane), or run of the app (an agent can outlive one). ❌ Not a count: an
+  agent given some folders would read how often rows moved in the others (#1994). `pane-mcp-sync` pushes it only with
+  the rows it names, so a folder that never holds still shows its rows with no revision.
 - **A tool's `select` ends the running operation's hold on that pane's selection** (`operation-hold.svelte.ts`).
   Otherwise the next diff selects the operation's files again after the tool said OK. When the operation ends it finds
   `released` and neither clears nor restores the selection: clearing it left `delete`, `compress`, `change_attributes`,

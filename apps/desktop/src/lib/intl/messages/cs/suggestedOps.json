@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "Položka {alias} ve vaší konfiguraci SSH se od návrhu AI změnila, takže Cmdr nic neuložil.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Požádejte agenta, ať to navrhne znovu, nebo přidejte server v seznamu Servery.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "Tento server už je v seznamu vašich serverů, takže Cmdr nic neuložil.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -501,6 +509,14 @@
   "suggestedOps.server.newAddressTooltip": "Na této adrese není žádný z vašich uložených serverů. Zkontrolujte, že je to ten, který myslíte.",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "Odpovídá položce {alias} ve vaší konfiguraci SSH",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "Při prvním připojení se Cmdr zeptá, jak se chcete přihlásit.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "Tato změna se týká {count, plural, one {{countText} uložené sdílené složky} few {{countText} uložených sdílených složek} many {{countText} uložené sdílené složky} other {{countText} uložených sdílených složek}} na tomto serveru.",
   "@suggestedOps.server.sharesAffected": {

@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 
 use super::super::activity_monitor::{BatchObservers, ChangeKind};
@@ -75,7 +76,7 @@ pub(super) struct ChangedDirs {
 ///
 /// Marks on the VOLUME's tracker (`get_pending_sizes_for`), so an external drive's
 /// hourglass shows on its own rows, not root's.
-pub(super) fn mark_pending_and_drain(volume_id: &str, pending_origins: &mut HashSet<String>) -> ChangedDirs {
+pub(super) fn mark_pending_and_drain(volume_id: &VolumeId, pending_origins: &mut HashSet<String>) -> ChangedDirs {
     let origins: Vec<String> = pending_origins.drain().collect();
     let with_ancestors = path_prefix::with_ancestor_closure(&origins);
     if let Some(tracker) = pending_sizes::get_pending_sizes_for(volume_id) {
@@ -149,7 +150,7 @@ pub(in crate::indexing) fn drain_promoted(
 /// them would resolve paths in one volume's space against another's index.
 pub(in crate::indexing) struct LiveConfig {
     /// The volume this loop serves.
-    pub(in crate::indexing) volume_id: String,
+    pub(in crate::indexing) volume_id: VolumeId,
     /// Its path space: pass-through for the boot disk, mount-relative strip for
     /// a mount-rooted drive.
     pub(in crate::indexing) space: IndexPathSpace,
@@ -674,6 +675,11 @@ fn process_live_batch_blocking(
     }
 
     if !removals.is_empty() {
+        // Read before anything below can start a walk: one that starts now lists the
+        // disk as these removals left it.
+        let walking = reconciler.walking_rescan();
+        let topmost_dirs = storm::topmost_removed_dirs(&removals);
+
         // Escalate over-threshold removal groups to subtree rescans FIRST, so the
         // freshly-queued anchors are visible in `rescan_scopes()` for the drop
         // filter below.
@@ -714,7 +720,16 @@ fn process_live_batch_blocking(
             if let Some(scope) = storm::scope_to_requeue(&path, &scopes) {
                 let scope = scope.clone();
                 reconciler.requeue_rescan(scope, writer);
-                continue;
+                // A deleted folder doesn't wait for a rescan that may rest for half an
+                // hour (`topmost_removed_dirs`). ❌ Except under a walk already running:
+                // it may have listed the folder before it went, and would write rows
+                // under a parent this delete has taken away.
+                let walk_covers_it = walking
+                    .as_ref()
+                    .is_some_and(|root| path_prefix::is_strict_descendant(&path, &native_text(root)));
+                if walk_covers_it || !topmost_dirs.contains(&path) {
+                    continue;
+                }
             }
             kept.push((path, event));
         }

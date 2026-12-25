@@ -116,6 +116,9 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   - ❗ **`ServerConnectOutcome` is the SUPERSET** of the two per-protocol enums, so a sign-in UI branches once instead
     of twice. `auth_method_unsupported` stays its own outcome rather than collapsing into `authentication_rejected`: an
     NTLM-only server never judged the password, so "check your password" is the wrong fix to put in front of someone.
+    Every refused SFTP sign-in is `needs_ssh_sign_in`, with the form to ask with and the reason: an absent place has no
+    volume for `get_volume_sign_in_state` to ask. `sign_in_to_sftp_volume` (`sftp.rs`) answers a registered volume the
+    same way. `crates/cmdr-sftp/DETAILS.md` § "The auth ladder".
   - ❗ **`connect_saved_place` refuses a REGISTERED id** (`SavedPlaceRefusal::AlreadyConnected`). Re-dialing would
     register a second volume under the same id; a session that dropped is mended by
     `volume_sign_in.rs::reconnect_volume_with_credentials`, which is what enforces the read-only username rule and the
@@ -230,7 +233,7 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   reading reachable from outside the app; recipes live in `docs/tooling/memory-debugging.md`.
 - **`eject.rs`**: `eject_volume(volume_id)` + `eject_all_on_disk(volume_id)` + `get_busy_volume_ids()` + `get_ejecting_volume_ids()`, thin delegates.
   The teardown logic (joining an eject already running, kind dispatch, the pure unit-tested `decide_eject_action`, the
-  busy-volume guard, and the `diskutil`/`umount`/MTP shell-out) lives in `file_system::volume::eject`. `EjectError` IS the wire type, so the command returns it unchanged
+  busy-volume guard, and the `diskutil`/`umount`/MTP shell-out) lives in `volume_lifecycle::eject`. `EjectError` IS the wire type, so the command returns it unchanged
   and the frontend words each variant from `errors.eject.*`. `get_busy_volume_ids()` bootstraps the picker's busy set (see
   `crates/cmdr-operations/DETAILS.md` § "Busy-volumes set").
 - **`favorites.rs`**: `add_favorite`, `remove_favorite`, `rename_favorite`, `reorder_favorites`. Pass-throughs over
@@ -399,14 +402,14 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   it when that holder ends (`indexing/lifecycle/DETAILS.md` § The one walk a volume remembers), a promise the UI has to
   voice, since nothing else marks the wait, and they stay two variants because the user's next question differs. Every
   per-drive start (`enable_drive_index`, `rescan_drive_index`, the resume loop) and `disable_drive_index` go through
-  `file_system/volume/drive_release/` (`file_system/volume/DETAILS.md` § "One release, one start"): a person's start
+  `volume_lifecycle/drive_release/` (`volume_lifecycle/DETAILS.md` § "One release, one start"): a person's start
   waits out an unmount in progress and answers `DriveLeaving` when the drive leaves, and the resume loop skips a leaving
   drive.
 - **`media_index/`**: the media-index IPC surface, one module per family: `search.rs` (OCR, tag, semantic,
-  find-similar, dedup), `state.rs` (per-volume state + covered-count preview), `reclaim.rs` (preview + prune),
+  find-similar, dedup), `state.rs` (per-volume state, read in `../media_index_state.rs` with the ONE enabled-volume rule, + covered-count preview), `reclaim.rs` (preview + prune),
   `file_status.rs` (per-file overlay + per-folder badge), `clip_model.rs` (install state, download, delete),
-  `thumbnail.rs` (picture tiles' tokens, which never download a cloud-only file), and `policy.rs` (the coverage-CHANGING setters). `mod.rs` keeps the hit-limit clamp and
-  the ONE enabled-volume rule, and glob-re-exports the rest so `generate_handler!` can resolve each command's hidden
+  `thumbnail.rs` (picture tiles' tokens, which never download a cloud-only file), and `policy.rs` (the coverage-CHANGING setters). `mod.rs` keeps the hit-limit clamp,
+  and glob-re-exports the rest so `generate_handler!` can resolve each command's hidden
   `__cmd__*` macros through the same path. The subsystem itself is reached through `media_index::read` / `gate` /
   `network::config`. Behavior rationale: `media_index/DETAILS.md` § "The IPC surface".
 - **`importance.rs`**: `record_visit(Location)`, the fire-and-forget navigation-visit feeder. Gated on the volume's
@@ -799,7 +802,7 @@ is spawned deeper down (a volume's `get_metadata`, a link walk), `BlockingBudget
 `BlockingBudget::try_hold` slot, move it INTO the detached work, and answer "couldn't check" when none is left. The
 Suggested ops list adds a single-flight per destination on top (`agent/suggested_ops_checks.rs`).
 
-**The one deliberate drop: an unlock.** `unlock_container` (`file_system/unlock.rs`) drops the container's unlock
+**The one deliberate drop: an unlock.** `unlock_container` (over `../file_system/volume/unlock.rs`, which the agent tools' `unlock` calls too) drops the container's unlock
 future on its 30 s budget or its cancel token, because detaching would be the bug here: a detached repo
 unlock finishes behind the reply and keeps the password after the person was told it didn't. It's safe because
 `PasswordLocked::unlock` is cancel-safe by contract (`crates/cmdr-fs/src/volume/password_locked.rs`): the slow part runs
@@ -811,7 +814,7 @@ in-memory forget (the dialog's Cancel); `forget_saved_container_password` is the
 (`PasswordLocked::forget_saved_password`), answering the typed `PasswordForgotten`.
 
 The dialog's Cancel reaches the token by name: the frontend picks an `unlock_id` per check and hands it to both
-`unlock_container` and `cancel_container_unlock`, which share a small in-flight registry in the same file. Two IPC calls
+`unlock_container` and `cancel_container_unlock`, which share a small in-flight registry in `file_system/unlock.rs`. Two IPC calls
 aren't ordered, so a cancel that overtakes its unlock leaves a cancelled token the unlock then claims (answering
 `Cancelled` at once), and an unlock's guard removes its entry however it ends. A cancel that lands after its unlock
 finished leaves a marker nothing claims; past 32 entries a cancel sweeps the cancelled ones, so they can't pile up.

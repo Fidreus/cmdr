@@ -426,7 +426,8 @@ export function createDialogState(deps: DialogStateDeps) {
       plan.kept,
       props?.sourceFolderPath,
       {
-        sourcePaths: props?.sourcePaths ?? [],
+        // A picked item that stayed went in part at most, so none of them names what went.
+        sourcePaths: topLevelSkipped === null ? (props?.sourcePaths ?? []) : [],
         itemCount: filesProcessed,
         // With an item nobody can find, the operation log can't undo the trash either.
         canBePutBack: mayBeDeleted === null,
@@ -659,10 +660,14 @@ export function createDialogState(deps: DialogStateDeps) {
       // delete, and the toast is how it's reversed. Everything else finishing in
       // the background stays quiet, as a job sent off with Queue does.
       // A trash that moved nothing (every item left while it queued) has nothing to undo; the
-      // sources-gone toast already says why (`#lib/file-operations/sources-gone.svelte.ts`).
+      // sources-gone toast already says why (`#lib/file-operations/sources-gone.svelte.ts`). One that
+      // kept a compress's originals because nothing could vouch for them does have to say so.
       // A compress that asked about its archive says how that ended: Cmdr can't open the new
       // archive, or it's a zip now.
-      const saysMore = props.operationType === 'trash' ? payload.filesProcessed > 0 : payload.askedAboutArchive !== null
+      const saysMore =
+        props.operationType === 'trash'
+          ? payload.filesProcessed > 0 || payload.appearedDuringMove !== null
+          : payload.askedAboutArchive !== null
       if (saysMore) announceCompletion(props, payload, operationId)
       afterCompress(props, payload, operationId)
     },
@@ -779,11 +784,12 @@ export function createDialogState(deps: DialogStateDeps) {
   }
 
   /** Opens a confirmed dialog again, as it was: the person decides once more, over what Cmdr can
-   *  tell now. Held while another dialog is up. */
+   *  tell now. Held while another dialog is up. ❗ Without the keys typed ahead of the first one
+   *  (`pending-press-keys.ts`), or an old Enter would answer it for them. */
   function reopen(dialog: ConfirmedDialog): void {
     whenDialogsClear.run(() => {
-      if (dialog.kind === 'delete') state.showDeleteConfirmation(dialog.props)
-      else state.showTransfer(dialog.props)
+      if (dialog.kind === 'delete') state.showDeleteConfirmation({ ...dialog.props, queuedKey: undefined })
+      else state.showTransfer({ ...dialog.props, queuedKey: undefined, queuedOperations: undefined })
     })
   }
 
@@ -927,7 +933,9 @@ export function createDialogState(deps: DialogStateDeps) {
       const props = applyTrashPreference(requested, getSetting('fileOperations.useTrash'))
       deleteDialogProps = props
       const skipped = deps.skipsConfirmations() ? skippedDeleteConfirmation(props) : null
-      if (skipped) state.handleDeleteConfirm(skipped.previewId, skipped.isPermanent)
+      // An F2 typed while the press waited is the dialog's own F2.
+      if (skipped && props.queuedKey === 'F2') state.handleTrashInBackground(skipped.previewId)
+      else if (skipped) state.handleDeleteConfirm(skipped.previewId, skipped.isPermanent)
       else showDeleteDialog = true
     },
 

@@ -10,8 +10,8 @@
 
 use super::gvfs_tracker::{TRACKER_IFACE, TRACKER_NAME, TRACKER_PATH};
 use super::watcher::{emit_volume_mounted, emit_volume_unmounted};
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::ignore_poison::IgnorePoison;
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::log_private::LogPrivate;
 use futures_util::{Stream, StreamExt};
 use log::{debug, error, info};
@@ -157,7 +157,7 @@ async fn look_and_connect(folder: &Arc<ShareFolder>) {
         // Whoever mounted it, as for a CIFS share (`watcher.rs`). No network.
         std::thread::spawn(crate::network::manual_servers::remember_mounted_servers);
     }
-    if !crate::file_system::is_direct_smb_enabled() {
+    if !crate::network::smb_switches::is_direct_smb_enabled() {
         return;
     }
     for path in came {
@@ -166,7 +166,7 @@ async fn look_and_connect(folder: &Arc<ShareFolder>) {
 }
 
 /// Tries Cmdr's direct connection to a share that mounted, as macOS does for a share Finder
-/// mounts (`volumes/platform/lifecycle.rs`): best-effort, and from what this run already
+/// mounts (`volume_lifecycle/platform/lifecycle.rs`): best-effort, and from what this run already
 /// knows, since a mount is no request to sign in.
 ///
 /// ❗ Not left to the pane-open upgrade: a copy waiting for a share that was unmounted needs it

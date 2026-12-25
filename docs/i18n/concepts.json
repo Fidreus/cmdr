@@ -381,7 +381,7 @@
     "distinct": ["ask", "ask-cmdr"],
     "en": "ask about",
     "match": ["ask about", "you ask about", "when you ask"],
-    "notMatch": ["ask about some of them"],
+    "notMatch": ["ask about some of them", "when you ask it to"],
     "sense": "Putting a question to the AI about files, a folder, or the selection."
   },
   "aspect-ratio": {
@@ -2428,6 +2428,10 @@
       {
         "key": "fileOperations.transferDialog.compressPassword.info",
         "why": "“only the contents are locked” means encrypted by the archive password, not the Finder Locked flag"
+      },
+      {
+        "key": "servers.refusal.keyPassphraseNeeded",
+        "why": "the key file is encrypted with a passphrase, not carrying the Finder Locked flag"
       }
     ],
     "sense": "The macOS Locked flag on a file (the Get Info checkbox), and unlocking it, in Finder or by Cmdr just for a move."
@@ -5065,5 +5069,11 @@
     "match": ["alternate data stream", "alternate data streams"],
     "sense": "Data an app keeps beside a file's own bytes on a Windows (NTFS) drive, hidden from Explorer. FAT and exFAT drives can't hold any.",
     "distinct": ["attribute", "metadata"]
+  },
+  "ssh-config": {
+    "en": "SSH config",
+    "match": ["ssh config"],
+    "sense": "The person's own SSH settings file (~/.ssh/config), which gives servers short names and says how to reach them.",
+    "distinct": ["host-key", "key-file"]
   }
 }

@@ -24,9 +24,13 @@ pub(crate) struct ServerPlace {
     /// The app-facing root: `<prefix><remote root>`
     /// (`cmdr_fs::volume::remote_paths`).
     pub app_root: String,
-    /// Where opening the place lands when that isn't `app_root`: the saved start
-    /// folder as an app path. `None` when there is none, when the root no longer
-    /// holds it, and for a live volume nothing saved.
+    /// Where opening the place lands when that isn't `app_root`, as an app path: the
+    /// saved start folder, else, for a CONNECTED SFTP server, the account's home folder
+    /// (`saved_server_fields::landing_folder`). `None` when there is neither, when the
+    /// root doesn't hold it, and for a live volume nothing saved.
+    ///
+    /// ❗ The one place a landing is decided. Nothing knows a home before the server
+    /// said it, so an SFTP place's landing can appear as it connects.
     pub landing_path: Option<String>,
     /// `"sftp"`, `"webdav"`, `"s3"`, or `"nfs"`. ❗ Load-bearing beyond display: the MCP volumes
     /// resource keys `kind` on it, and the frontend's `volumeKindFor` reads it
@@ -58,7 +62,7 @@ pub(crate) struct ServerPlace {
 /// with no row costs is a pane standing on one the switcher denies exists. The
 /// cost of keeping it is one pass over a registry snapshot.
 pub(crate) fn server_places() -> Vec<ServerPlace> {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let registered = |id: &str, kind: BackendKind| {
         manager
             .get(id)
@@ -73,12 +77,20 @@ pub(crate) fn server_places() -> Vec<ServerPlace> {
             cmdr_fs::volume::sftp_app_root(&server.host, server.port, &server.username),
             std::path::Path::new(&server.remote_root),
         );
+        let home = manager
+            .get(&id)
+            .and_then(|volume| sftp_volume_wiring::home_folder(volume.as_ref()));
         places.push(ServerPlace {
             state: registered(id.as_str(), BackendKind::Sftp).unwrap_or(ConnectionState::Saved),
             id,
             name: server.label(),
             app_root: root.app_root().wire().into_owned(),
-            landing_path: landing_under(&root, &server.remote_root, server.start_folder.as_deref()),
+            landing_path: landing_under(
+                &root,
+                &server.remote_root,
+                server.start_folder.as_deref(),
+                home.as_deref(),
+            ),
             fs_type: "sftp",
             pinned: server.pinned,
         });
@@ -100,7 +112,7 @@ pub(crate) fn server_places() -> Vec<ServerPlace> {
             id,
             name: server.label(),
             app_root: root.app_root().wire().into_owned(),
-            landing_path: landing_under(&root, &server.remote_root, server.start_folder.as_deref()),
+            landing_path: landing_under(&root, &server.remote_root, server.start_folder.as_deref(), None),
             fs_type: "webdav",
             pinned: server.pinned,
         });
@@ -142,7 +154,7 @@ pub(crate) fn server_places() -> Vec<ServerPlace> {
             // ❗ The minted spelling, ❌ not `root.app_root()`'s trailing-slash
             // one: `server-path-utils.ts` mints this exact string.
             app_root: params.app_root(),
-            landing_path: landing_under(&root, "/", entry.start_folder.as_deref()),
+            landing_path: landing_under(&root, "/", entry.start_folder.as_deref(), None),
             fs_type: "nfs",
             pinned: entry.pinned,
         });
@@ -179,15 +191,19 @@ pub(crate) fn server_places() -> Vec<ServerPlace> {
     places
 }
 
-/// A saved start folder as the app path a pane lands on, or `None` for the root.
+/// Where a place lands (`saved_server_fields::landing_folder`) as the app path a pane
+/// opens, or `None` for the root.
 ///
 /// ❗ Silent where `saved_server_fields::start_folder_for_root` logs: the list is
 /// rebuilt on every `volumes-changed`, so a start folder the root no longer holds
 /// would log once per refresh. It lands at the root either way.
-fn landing_under(root: &RemoteRoot, remote_root: &str, start_folder: Option<&str>) -> Option<String> {
-    saved_server_fields::start_folder_under_root(remote_root, start_folder)
-        .ok()
-        .flatten()
+fn landing_under(
+    root: &RemoteRoot,
+    remote_root: &str,
+    start_folder: Option<&str>,
+    home: Option<&str>,
+) -> Option<String> {
+    saved_server_fields::landing_folder(remote_root, start_folder, home)
         .and_then(|folder| root.to_app_path(&folder))
         .map(|landing| landing.to_string_lossy().into_owned())
 }
@@ -206,6 +222,15 @@ pub(crate) fn saved_place_name(volume_id: &str) -> Option<String> {
         return Some(place.name);
     }
     crate::network::known_shares::share_by_volume_id(volume_id).map(|share| saved_share_name(&share))
+}
+
+/// Where opening the place `volume_id` lands right now, as an app path, or `None` for its
+/// root (`ServerPlace::landing_path`). Cached state, like the list.
+pub(crate) fn landing_of(volume_id: &str) -> Option<String> {
+    server_places()
+        .into_iter()
+        .find(|place| place.id.as_str() == volume_id)
+        .and_then(|place| place.landing_path)
 }
 
 /// The app-facing root of the place `volume_id` names, for an event payload that

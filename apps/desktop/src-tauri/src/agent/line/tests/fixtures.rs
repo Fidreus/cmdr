@@ -297,6 +297,7 @@ pub(super) fn connect(outcome: ConnectOutcome) -> Value {
             volume_id: "smb-testshare".into(),
             path: "/Volumes/testshare".into(),
         }),
+        opens_at: None,
         via: None,
         reason: None,
         detail: "What to do next.",

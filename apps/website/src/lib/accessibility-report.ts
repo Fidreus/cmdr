@@ -51,7 +51,7 @@ export const report = {
   product: 'Cmdr for macOS',
   version: '0.58.0',
   /** The evaluation date, also the page's "Last updated". */
-  date: '2026-12-23',
+  date: '2026-12-25',
   edition: 'VPAT® 2.5Rev INT (April 2025)',
 }
 
@@ -178,7 +178,7 @@ const wcagA: CriterionRow[] = [
     level: 'A',
     conformance: 'supports',
     remark:
-      "The only time limits are notifications, which close after 4–10 seconds. Hovering over one or moving keyboard focus into it holds it, and a setting keeps every notification until it's closed. The 15-second countdown when quitting during a file operation is essential: it follows the macOS logout deadline.",
+      'The only time limits are notifications. Most close after 4–10 seconds, a short "Opening" one after two, and a refused rename stays longer when its message is long. Hovering over one or moving keyboard focus into it holds it, and a setting keeps every notification until it\'s closed. The 15-second countdown when quitting during a file operation is essential: it follows the macOS logout deadline.',
   },
   {
     id: '2.2.2',
@@ -446,17 +446,17 @@ const wcagAA: CriterionRow[] = [
     id: '2.5.7',
     name: 'Dragging movements',
     level: 'AA',
-    conformance: 'supports',
+    conformance: 'partially-supports',
     remark:
-      'Resizing the panes, reordering tabs, moving a tab to the other pane, and copying or moving files by drag and drop all have keyboard and command palette alternatives. Reordering the queue by dragging has keyboard shortcuts and a right-click menu too.',
+      'Resizing the panes, reordering tabs, moving a tab to the other pane, and copying or moving files by drag and drop all have keyboard and command palette alternatives. Reordering the queue by dragging has keyboard shortcuts and a right-click menu too. Full view columns can be reordered from the keyboard. Setting a column to an exact width takes a drag; without one, double-click its border to fit it to the visible rows, or turn on Automatic column widths.',
   },
   {
     id: '2.5.8',
     name: 'Target size (minimum)',
     level: 'AA',
-    conformance: 'supports',
+    conformance: 'partially-supports',
     remark:
-      "Column headers, the function key bar, the new-tab button, the tab close button, and the small buttons that clear a field or dismiss a notification are at least 24 by 24 pixels. Path segments above the file list take the full height of their bar and are at least 24 pixels wide, even for a folder with a one-letter name. The divider between the panes has a 24 by 24 pixel grab area at its bottom end, beside the status bar. Along the file list, its grab area is 8 pixels wide, so it doesn't cover files or the scroll bar. The small arrow beside the date column header opens a menu that a right-click anywhere on the header also opens, and the drag handle on a queue row moves it the way that row's right-click menu does.",
+      "Column headers, the function key bar, the new-tab button, the tab close button, and the small buttons that clear a field or dismiss a notification are at least 24 by 24 pixels. Path segments above the file list take the full height of their bar and are at least 24 pixels wide, even for a folder with a one-letter name. The divider between the panes has a 24 by 24 pixel grab area at its bottom end, beside the status bar. Along the file list, its grab area is 8 pixels wide, so it doesn't cover files or the scroll bar. The borders between Full view column headers have a grab area only 6 pixels wide. The small ellipsis button beside the date column header opens a menu that a right-click anywhere on the header also opens, and the drag handle on a queue row moves it the way that row's right-click menu does.",
   },
   {
     id: '3.1.2',
@@ -534,7 +534,7 @@ const section508Ch3: CriterionRow[] = [
     name: 'Without perception of color',
     conformance: 'partially-supports',
     remark:
-      "Marked files carry a bar and heavier text besides their color, and the focused pane's active tab shows a stronger accent line than the other pane's. The two panes' cursor outlines differ only by color unless the macOS Differentiate without color or Increase contrast setting is on, which dashes the other pane's outline. Hidden files still differ only by color. Everything else uses symbols and text.",
+      "Marked files carry a bar and heavier text besides their color, and the focused pane's active tab shows a stronger accent line than the other pane's. The two panes' cursor outlines differ only by color unless the macOS Differentiate without color or Increase contrast setting is on, which dashes the other pane's outline. Hidden files still differ only by color. Finder color tags show as colored dots; their names are in the tooltip, in the tag editor (Control-T), and in what a screen reader says. Everything else uses symbols and text.",
     issues: [452],
   },
   { id: '302.4', name: 'Without hearing', conformance: 'supports', remark: 'Cmdr uses no sound.' },
@@ -545,7 +545,7 @@ const section508Ch3: CriterionRow[] = [
     name: 'With limited manipulation',
     conformance: 'supports',
     remark:
-      'Everything core works from the keyboard with remappable shortcuts, reordering and moving tabs included, and no shortcut needs more than modifiers plus one key, so Sticky Keys works. Click targets meet the 24 by 24 pixel minimum, with the exceptions WCAG 2.5.8 lists.',
+      'Everything core works from the keyboard with remappable shortcuts, reordering and moving tabs included, and no shortcut needs more than modifiers plus one key, so Sticky Keys works. Click targets meet the 24 by 24 pixel minimum, apart from the ones listed under 2.5.8, like the borders between Full view column headers.',
   },
   {
     id: '302.8',

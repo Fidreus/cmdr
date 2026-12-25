@@ -13,8 +13,8 @@ macOS.
 
 **Status**: planned 2026-12-20 against `a02b0a6098`; two self-review passes and one independent review (against
 `43bb4563f8`) folded in (§ How this plan was reviewed). G0, G1, G3, and G11 landed (#2126), then G2a, G2b, G4a1, and
-G4a2 (#2127). G5a1 and G4a3 are built (2026-12-23). David's decisions of 2026-12-20 on the open questions are folded in
-(§ What's binding, last bullet; § Open questions).
+G4a2 (#2127). G5a1 and G4a3 are built (2026-12-23), and so is all of G4b (2026-12-25). David's decisions of 2026-12-20
+on the open questions are folded in (§ What's binding, last bullet; § Open questions).
 
 ## What's binding
 
@@ -413,11 +413,11 @@ to `Unscoped` with a reason, never to a looser value):
   `read_resource`, `await`, `connect_volume`, `upgrade_smb_to_direct`, `favorites`.
 - **Unscoped**: `compare_folders`, `propose_suggestions`, and `unlock` (they answer past their path fields; G4a3 moved
   them here from `Inputs`), `about_item` (its card names the Library data, repo root, and copy source around its path;
-  G4b5 filters those rows, then it's `Inputs` again), `ai_search` (runs a search anywhere; `DevOnly` refuses it first),
-  `find_copies` and `search_photos` (matches anywhere, unfiltered), `important_folders`, `list_suggestions`,
-  `get_suggestion_group` (Cmdr's own sweeps name places anywhere), `propose_server` (it says which servers are saved,
-  and rewrites a waiting suggestion by its id; G4a3 moved it here from `Nothing`), `operations_rollback` (undoes any
-  operation, writing and naming wherever it touched, until G10).
+  what gathers it opens the item by path too, see G4b5; opens up in G4c), `ai_search` (runs a search anywhere; `DevOnly`
+  refuses it first), `find_copies` and `search_photos` (matches anywhere, unfiltered), `important_folders`,
+  `list_suggestions`, `get_suggestion_group` (Cmdr's own sweeps name places anywhere), `propose_server` (it says which
+  servers are saved, and rewrites a waiting suggestion by its id; G4a3 moved it here from `Nothing`),
+  `operations_rollback` (undoes any operation, writing and naming wherever it touched, until G10).
 - **New in G6a**: `request_access` (`reach: Nothing`, `access: GrantRequest`; § 9).
 
 ### 6. Unattended writes and the queue
@@ -655,6 +655,7 @@ Waves run in order; milestones in a wave run in parallel, one agent and one work
 - **Wave 4, NOW** (after G4a2; G5a3 and G5b after G5a1): G4a3 ∥ G5a3 ∥ G5b.
 - **Wave 5, NOW** (after G4a3 and G5a1; G6a also after G2a): G4b1 ∥ G4b2 ∥ G4b3 ∥ G4b4 ∥ G4b5 ∥ G6a. ⚠️ G6a lands on
   `main` only after every G4b part (its `no_scope_filter_is_pending` cell enforces it).
+- **G4c, NOW** (after G4b5): on its own, whenever there's a hand for it. Nothing waits for it, G6a included.
 - **Wave 6** (after G6a's contract commit): G6b ∥ G7 (also after G5a3) ∥ G8, NOW; G9a, which WAITS on #1993 M8b1.
 - **Wave 7, WAITS**: G9b (after G9a and #1993 M8b2, M8c, M9a, M9b, each as it lands) ∥ G10 (after G9a and #1993 M10b).
 - **Wave 8**: G12 (after everything; reuses #1993 M11's E2E harness).
@@ -1066,14 +1067,7 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
     inside a grant should open.
   - No answer says what a link leads to (`list_dir`, `list_pane_files`, `propose_rename_plan`, `multi_rename`).
 - **For later milestones** (found here, not built):
-  - **G4b1**: `CallCtx.scope` carries the scope; the search scope's `!` parts come through unjudged, as given.
-  - **G4b3**: `cmdr://logs` can name a place a refusal kept quiet about, so it has to stay refused for socket callers,
-    and `resources/read` still goes around `admit`.
-  - **G4b4**: a location miss's `nearby` and a share's sibling `readers` name other volumes; `select_volume` answers an
-    unknown volume and one outside alike, and `list_volumes` mustn't undo that.
-  - **G4b5**: `list_dir`'s sizes come from the index and count folders the grant leaves out, in the rows and in the
-    folder's own total. `nav_to_path`'s "didn't settle" and "fell back" answers name where the pane rests.
-    `compare_folders`, `propose_suggestions`, and `unlock` need a scope before they can leave `Unscoped`.
+  - **Later**: `compare_folders`, `propose_suggestions`, and `unlock` need a scope before they can leave `Unscoped`.
   - **G6a**: the real lookup reads `grants::scope::read_this_computer`, `AppNeverGrantable::now()`, and
     `ResolvedScope::for_agent` off the main thread, and drops their three `dead_code` allowances. The folder picker has
     to refuse a folder on a mount no volume covers (the scope holds nothing there), and decide what picking `~` itself
@@ -1103,6 +1097,14 @@ commit that implements the filter. Shared rules for every part:
 - **Files**: `crates/cmdr-agent-tools/src/read/search.rs`, its host seam, docs.
 - **DONE**: under a test grant without Documents, `search` for a name that exists only in `~/Documents` finds nothing
   there.
+- **As built** (`crates/cmdr-agent-tools/DETAILS.md` § Under a grant), where it differs from the lines above:
+  - No `someLeftOut`: a flag that turns on with a match outside says there is one. `coverage.keptToGrant` is there on
+    every granted answer and never changes.
+  - A granted search answers from the index alone and never walks: how long a walk takes and what it shares with a
+    person's search speak of ground outside. The folders inside that the index doesn't cover are listed (`notIndexed`).
+  - Folders come without a size, and the size filters match files alone: a folder's total counts what's left out.
+  - Folder importance orders the rows as in a person's search (David, 2026-12-25), except that a folder above one left
+    out has no score: it counts what's in there too.
 
 #### G4b2: the job tools and `await`
 
@@ -1114,6 +1116,9 @@ commit that implements the filter. Shared rules for every part:
 - **Test plan**: another agent's op id reads as unknown, byte-identical to an id that never existed.
 - **DONE**: under test grants for two agents, `operations_list` shows each only its own creates.
 - **Depends on**: G4a3, G5a1.
+- **As built** (`crates/cmdr-agent-tools/DETAILS.md` § "Whose operation it is"): `await`'s pane conditions are filtered
+  too, since a pane outside answers "does it hold this name". `afterGeneration` refuses under a grant: the counter moves
+  with every pane.
 
 #### G4b3: app state and resources
 
@@ -1121,10 +1126,19 @@ commit that implements the filter. Shared rules for every part:
   `admit`: thread the caller from the handler): `cmdr://state` withholds a pane outside the scope (its path line says
   `outsideGrant`, no file lines, no cursor name) and drops tabs outside; `cmdr://importance` and `cmdr://indexing`
   filter rows; `cmdr://settings` drops path values outside; `cmdr://logs` refuses socket callers;
-  `cmdr://dialogs/available` lists neither `agent-grant` nor `tool-ask` for socket callers (G6a's rule). Once G6a flips,
-  an un-granted `resources/read` refuses `needsGrant` like any call, so thread the standing, not only the scope.
+  `cmdr://dialogs/available`, the dialogs an agent can use, lists neither `agent-grant` nor `tool-ask` for socket
+  callers (G6a's rule), while an OPEN one is said by its kind (as built, below). Once G6a flips, an un-granted
+  `resources/read` refuses `needsGrant` like any call, so thread the standing, not only the scope.
 - **Files**: `tools/read/state.rs`, `tools/resources/*`, `mcp/handler.rs`, docs.
 - **DONE**: under a test grant without Documents, with the left pane in `~/Documents`, `cmdr://state` withholds it.
+- **As built** (`apps/desktop/src-tauri/src/tools/resources/DETAILS.md` § Under a grant), where it differs:
+  - `cmdr://logs` and `cmdr://dialogs/available` change for a caller **with a grant**, not for every socket caller: one
+    without gets today's answers until G6a refuses it `needsGrant`.
+  - `cmdr://settings` leaves settings out by type (texts and lists), not by looking at the value.
+  - The state holds no `generation`, no folder's recursive size, and no volume's space: each counts places outside. No
+    `recentErrors` either: that ring is everybody's.
+  - **Every open dialog shows by its kind, whoever opened it** (David, 2026-12-25: the agent should know the state of
+    the app), `agent-grant` and `tool-ask` included. What it's about shows only where that's the caller's.
 
 #### G4b4: volumes, connections, and favorites
 
@@ -1133,6 +1147,9 @@ commit that implements the filter. Shared rules for every part:
   through the door).
 - **Files**: `tools/read/volumes.rs`, `tools/connect.rs`, `tools/actions/favorites.rs`, docs.
 - **DONE**: under a test grant of the Home row only, `list_volumes` lists the boot volume only.
+- **As built** (`apps/desktop/src-tauri/src/tools/DETAILS.md` § Scopes): a saved server under the ticked servers' row is
+  listed and can be connected before it's mounted (`ResolvedScope::covers_unmounted`), or no agent could use one. No row
+  says how full a volume is. `favorites` has no list action, so its filter is on the ids it takes.
 
 #### G4b5: pane answers and content readers
 
@@ -1148,6 +1165,35 @@ commit that implements the filter. Shared rules for every part:
 - **Test plan**: a swap between the door's check and the open (a test hook) refuses; `folder_sizes ~` under a grant
   without Documents doesn't count Documents.
 - **DONE**: under a test grant without Documents, `folder_sizes ~` reports a total that excludes `~/Documents`.
+- **As built** (`apps/desktop/src-tauri/src/tools/DETAILS.md` § Scopes, `crates/cmdr-agent-tools/DETAILS.md` § "The
+  index under a grant"), where it differs:
+  - Content readers don't ask an opened file where it is; they open it in the folder that was judged, held open, and
+    follow no link. That covers a file that isn't there too, which has no handle to ask.
+  - **`about_item` stays `Unscoped`** until G4c: Spotlight, code signing, and git open the item by path for themselves,
+    so a swapped link would lead them out. Its rows need filtering as well.
+  - `folder_sizes` prunes the folders left out, and a never-grantable place where the sum meets it. One deep in a folder
+    that's wholly inside is still counted, since the index keeps one total per folder.
+  - In a pane sorted by anything but the name, the entries with facts left out come last and no row goes by number. A
+    pane with a link in it does the same in every order: a link that leads to a folder stands among the folders.
+  - `multi_rename` reads a photo's or a song's fields like a content reader, and has no date for an entry outside.
+  - `folder_importance` answers `notShown` for a folder above one left out.
+
+### G4c: `about_item` under a grant
+
+Decided (David, 2026-12-25): it opens up in a step of its own, with only the facts Cmdr reads itself. Until then it
+refuses `unscopedTool`.
+
+- **Scope**: for a caller with a grant, `about_item` answers from what Cmdr reads itself: the item's own metadata, read
+  off the file opened in the folder that was judged (`Held`, G4b5), and the drive index through the crate's
+  `inside::index_reads`. The rows Spotlight, code signing, or git would answer are left out, and nothing asks them. The
+  answer says so with one fixed line, the same whatever the item is.
+- **Every row that names or counts another place** (the Library data, the repo root, the copy source, a folder's totals)
+  passes the scope, or is left out. Its entry then goes from `Unscoped` to `Inputs`.
+- **Files**: `crates/cmdr-agent-tools/src/read/about.rs` and its seam, `about/agent_tool.rs` and `about/lookup*`,
+  `tools/table.rs`, the reach lists, docs.
+- **Test plan**: a folder swapped for a link after the door answers like nothing there; two worlds that differ only
+  outside the grant give one answer; a caller without a grant gets what it gets today.
+- **Depends on**: G4b5. NOW.
 
 ### G5a: which agent did it (three parts)
 

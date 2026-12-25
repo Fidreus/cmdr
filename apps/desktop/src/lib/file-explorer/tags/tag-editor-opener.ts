@@ -15,18 +15,28 @@ import { readPressedRows } from '../pane/listing/pressed-rows'
 import { rowCanHoldTags } from '../pane/volume/row-capabilities'
 import type { createDialogState } from '../pane/dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane/pane-access'
+import type { PendingPressKeys, WaitingPress } from '../pane/file-operations/pending-press-keys'
 
 const log = getAppLogger('fileExplorer')
 
 type DialogState = ReturnType<typeof createDialogState>
 
-export async function openTagEditor(access: PaneAccess, dialogs: DialogState): Promise<void> {
+export async function openTagEditor(
+  access: PaneAccess,
+  dialogs: DialogState,
+  pendingPressKeys: PendingPressKeys,
+): Promise<void> {
+  await pendingPressKeys.run({ byPerson: true }, (waiting) => showTagEditor(access, dialogs, waiting))
+}
+
+/** Answers whether the editor opened. */
+async function showTagEditor(access: PaneAccess, dialogs: DialogState, waiting: WaitingPress): Promise<boolean> {
   const side = access.getFocusedPane()
   const paneRef = access.getPaneRef(side)
   const listingId = paneRef?.getListingId()
   const volumeId = access.getPaneVolumeId(side)
   const folderPath = access.getPanePath(side)
-  if (!paneRef || !listingId || !rowCanHoldTags(volumeId, folderPath)) return
+  if (!paneRef || !listingId || !rowCanHoldTags(volumeId, folderPath)) return false
   const includeHidden = access.getShowHiddenFiles()
   let pressed
   try {
@@ -34,16 +44,16 @@ export async function openTagEditor(access: PaneAccess, dialogs: DialogState): P
       paneRef,
       async ({ backendRows, expectedSequence }) =>
         (await getSelectionSnapshot(listingId, includeHidden, backendRows, expectedSequence)).paths,
-      { cursorFallback: true },
+      { cursorFallback: true, isCalledOff: waiting.isCalledOff },
     )
   } catch (error) {
     log.warn('openTagEditor: reading the selection threw, bailing. error={error}', { error })
-    return
+    return false
   }
-  if (pressed.kind !== 'read' || pressed.value.length === 0) return
+  if (pressed.kind !== 'read' || pressed.value.length === 0) return false
   const paths = pressed.value
   const anchor = paneRef.getCursorRowElement()
-  if (!anchor) return
+  if (!anchor || !waiting.goOn()) return false
   dialogs.showTagEditor({
     anchor,
     listingId,
@@ -53,4 +63,5 @@ export async function openTagEditor(access: PaneAccess, dialogs: DialogState): P
     folderPath,
     sourcePaneSide: side,
   })
+  return true
 }

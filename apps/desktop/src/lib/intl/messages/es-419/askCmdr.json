@@ -67,6 +67,10 @@
   "@askCmdr.tool.proposeSuggestions.done": {
     "sourceHash": "2cd77cc"
   },
+  "askCmdr.tool.listSshHosts.done": "Se comprobaron los nombres de tu configuración de SSH",
+  "@askCmdr.tool.listSshHosts.done": {
+    "sourceHash": "7f85275"
+  },
   "askCmdr.tool.nothingToSuggest.doing": "Decidiendo si vale la pena mencionarlo",
   "@askCmdr.tool.nothingToSuggest.doing": {
     "sourceHash": "ba04dc4"

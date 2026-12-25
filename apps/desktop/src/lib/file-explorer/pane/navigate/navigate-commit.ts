@@ -6,7 +6,7 @@
  */
 import type { FilePaneAPI } from '../types'
 import type { ConnectionState } from '../../types'
-import { pushHistoryEntry, type TabManager } from '../../tabs/tab-state-manager.svelte'
+import { getActiveTab, pushHistoryEntry, type TabManager } from '../../tabs/tab-state-manager.svelte'
 import {
   pushPath,
   respellCurrentPath,
@@ -137,10 +137,10 @@ export interface NavigateDeps {
   getVolumeHolding: (path: string) => { volumeId: string; path: string } | undefined
   /**
    * Where the volume lands when nothing is remembered about it, when that isn't
-   * its root: a server place's start folder (`VolumeInfo.landingPath`). The
+   * its root: a server place's start folder or home folder (`landingOfVolume`). The
    * background correction takes it as its last default.
    */
-  getVolumeLandingById: (volumeId: string) => string | null | undefined
+  getVolumeLanding: (volumeId: string) => Promise<string | null>
   /**
    * The volume's session state (`VolumeInfo.connectionState`). The background
    * correction waits longer on a live session, where a busy server holds a
@@ -219,6 +219,8 @@ export function mintToken(deps: NavigateDeps, pane: 'left' | 'right'): number {
  * pushes aside).
  */
 export function commit(deps: NavigateDeps, c: NavigateCommit): void {
+  // Wherever this goes, it's no longer where a pick left the tab; a pick marks it after.
+  getActiveTab(deps.getTabMgr(c.pane)).picked = undefined
   if (c.volumeId !== undefined) deps.setPaneVolumeId(c.pane, c.volumeId)
   deps.setPanePath(c.pane, c.path)
 

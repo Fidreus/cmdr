@@ -5,7 +5,7 @@
 use super::*;
 use crate::tools::registry::Reach;
 
-const EVERY_ACCESS: [Access; 11] = [
+const EVERY_ACCESS: [Access; 12] = [
     Access::Read,
     Access::ReadContents,
     Access::Propose,
@@ -16,6 +16,7 @@ const EVERY_ACCESS: [Access; 11] = [
     Access::LightWrite,
     Access::Sensitive,
     Access::DevOnly("a reason"),
+    Access::AskCmdrOnly("a reason"),
     Access::GrantRequest,
 ];
 const EVERY_REACH: [Reach; 5] = [
@@ -121,6 +122,7 @@ fn legacy(caller: Caller, access: Access) -> Verdict {
             Caller::Agent { .. },
             Access::Session | Access::AppState | Access::Initiate | Access::LightWrite | Access::Sensitive,
         ) => refused(Refusal::InBackground),
+        (Caller::External { direct: true }, Access::AskCmdrOnly(_)) => refused(Refusal::AskCmdrOnly),
         (Caller::External { direct: true }, _) => Verdict::Allow,
         (Caller::External { direct: false }, Access::Sensitive) => Verdict::Ask,
         (Caller::External { direct: false }, Access::ReadContents | Access::Memory | Access::DevOnly(_)) => {
@@ -130,6 +132,10 @@ fn legacy(caller: Caller, access: Access) -> Verdict {
             Caller::External { direct: false },
             Access::Read | Access::Propose | Access::Session | Access::AppState | Access::Initiate | Access::LightWrite,
         ) => Verdict::Allow,
+        // Newer than the oracle: `ask_cmdr_only_refuses_every_outside_caller` below and the matrix pin it.
+        (Caller::Agent { origin }, Access::AskCmdrOnly(_)) if origin.user_started() => Verdict::Allow,
+        (Caller::Agent { .. }, Access::AskCmdrOnly(_)) => refused(Refusal::InBackground),
+        (Caller::External { direct: false }, Access::AskCmdrOnly(_)) => refused(Refusal::AskCmdrOnly),
         (_, Access::GrantRequest) | (Caller::Socket { .. }, _) => unreachable!("not an oracle row"),
     }
 }
@@ -254,10 +260,38 @@ fn rule_3_dev_only_and_memory_refuse_direct_mode_off_for_a_granted_caller() {
     }
 }
 
+/// Whatever the grant and whatever the reach: the class is Ask Cmdr's alone.
+#[test]
+fn ask_cmdr_only_refuses_every_outside_caller() {
+    let access = Access::AskCmdrOnly("a reason");
+    for reach in EVERY_REACH {
+        for pane in PANES {
+            for write in judgements() {
+                let facts = facts(access, reach, pane, write);
+                for standing in [GRANTED, GRANTED_WITH_CONTENTS] {
+                    assert_eq!(admit_socket(standing, &facts), refused(Refusal::AskCmdrOnly));
+                }
+                for caller in [
+                    Caller::External { direct: true },
+                    Caller::External { direct: false },
+                    Caller::Socket {
+                        standing: GRANTED_WITH_CONTENTS,
+                    },
+                    Caller::Socket {
+                        standing: Standing::Ungranted,
+                    },
+                ] {
+                    assert_eq!(admit(caller, &facts), refused(Refusal::AskCmdrOnly), "{caller:?}");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn rule_4_an_unscoped_tool_refuses_every_granted_caller() {
     for access in EVERY_ACCESS {
-        if matches!(access, Access::DevOnly(_) | Access::Memory) {
+        if matches!(access, Access::DevOnly(_) | Access::Memory | Access::AskCmdrOnly(_)) {
             continue;
         }
         assert_eq!(

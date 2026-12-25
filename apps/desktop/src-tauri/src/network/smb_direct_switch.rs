@@ -13,7 +13,6 @@
 //! outlives any one mount's volume id), and the auto upgrade reads it in
 //! `smb_upgrade::register_smb_volume`.
 
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::network::known_shares;
 use crate::network::os_mount_notice::withdraw_os_mount_notice;
 use crate::network::smb_direct_off;
@@ -21,6 +20,7 @@ use crate::network::smb_in_app_only::is_in_app_root;
 use crate::network::smb_upgrade::{
     MOUNT_READ_LIMIT, lock_volume_upgrade, os_mount_at, register_replacing_predecessor, tried_volume_ids,
 };
+use crate::volume_registry::get_volume_manager;
 use crate::volumes::{SmbMountInfo, get_smb_mount_info};
 use cmdr_fs::deadline::blocking_with_timeout;
 use cmdr_fs::log_private::LogPrivate;
@@ -193,7 +193,7 @@ pub(crate) fn allow_direct_connection(server: &str, share: &str) {
 pub(crate) fn set_direct_connections_enabled(enabled: bool) {
     // ❗ Stored BEFORE the sessions are collected: a dial that lands after that reads the
     // setting off, and one that landed earlier is on the list.
-    let was_enabled = crate::file_system::replace_direct_smb_enabled(enabled);
+    let was_enabled = crate::network::smb_switches::replace_direct_smb_enabled(enabled);
     if was_enabled && !enabled {
         tauri::async_runtime::spawn(serve_everything_without_direct_connections(
             smb_direct_off::close_every_session(),
@@ -254,7 +254,7 @@ pub(crate) async fn serve_without_direct_connection(volume_id: &str) -> ServedBy
     // The session's watcher stopped with it, and nothing on the OS mount sees another
     // machine's changes, so an index of this share can't go on reading as fresh.
     crate::index_host::index().on_watch_gap(
-        cmdr_index::WatchScope::Volume(volume_id),
+        cmdr_index::WatchScope::Volume(&registered_id),
         cmdr_index::WatchGap::WatcherStopped,
     );
     log::info!(

@@ -36,22 +36,26 @@ use cmdr_index::ROOT_VOLUME_ID;
 
 use super::NameRules;
 use super::context::SearchContext;
+use super::disk_tags;
 use super::ground::{self, Plan};
 use super::index_source::{IndexSource, scope_pairs};
 use super::ranking::ImportanceWeights;
 use super::seam::{CoveredHalf, SearchError, search_covered};
-use super::types::{SearchQuery, SearchResult};
+use super::types::{SearchQuery, SearchResult, TagCoverage};
 use super::volumes::{self, LoadedVolume, VolumeLoad};
 
 mod coverage;
+mod granted_run;
 mod live_run;
 
+pub(crate) use granted_run::run_granted_collected;
 pub(crate) use live_run::{CollectedSearchError, LiveSearchStart, run_live_collected, start_live};
 
 /// The one volume a search targets: the volume id plus the scope include paths that
 /// belong to it (empty for a whole-volume search). `from_scope` marks a target the
 /// user explicitly scoped to, so an unindexed one becomes an honest coverage gap
-/// rather than a silent skip.
+/// rather than a silent skip, and an arena behind its index catches up first unless
+/// the scope is the volume's own root.
 #[cfg_attr(test, derive(Debug))]
 struct Target {
     volume_id: String,
@@ -108,7 +112,7 @@ fn resolve_target(query: &SearchQuery) -> Result<Target, ScopeError> {
 
     let mut volume_ids: Vec<String> = Vec::new();
     for path in paths {
-        let volume_id = index().volume_id_for_path(path);
+        let volume_id = index().volume_id_for_path(path).into_unswept();
         if !volume_ids.contains(&volume_id) {
             volume_ids.push(volume_id);
         }
@@ -176,7 +180,7 @@ fn target_on(query: &SearchQuery, volume_id: &str) -> Target {
 /// that answers instead. Any other unregistered volume (an unplugged phone, an
 /// ejected drive) may well have an index on disk, so it gets its chance.
 fn volume_can_be_indexed(volume_id: &str, scope_path: &str) -> bool {
-    match crate::file_system::volume::manager::get_volume_manager().get(volume_id) {
+    match crate::volume_registry::get_volume_manager().get(volume_id) {
         Some(volume) => volume.capabilities().can_be_indexed,
         None => cmdr_fs::volume::server_of_path(scope_path).is_none_or(|server| server.kind.can_be_indexed()),
     }
@@ -196,15 +200,23 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
 
     let target = resolve_target(&query).map_err(|e| e.to_string())?;
 
+    let home_dir = super::host_home_dir();
+    let scope = scope_pairs(&target.include_paths, home_dir.as_deref(), target.namespace);
+
     // Folders an earlier search read, which the index still doesn't cover. Asked in the
     // live run's order: the coverage answer first, then an arena that can honor it.
     let (load, plan, frontier) = if ground::has_any(&target.volume_id) {
         let question = coverage::coverage_of(&target.volume_id, &coverage::coverage_scopes(&target));
-        let load = coverage::arena_for_coverage(&target.volume_id, &question);
+        let load = coverage::arena_for_coverage(&target.volume_id, target.from_scope, &question);
         let plan = ground::from_memory(&target.volume_id, &question.frontier);
         (load, plan, question.frontier)
     } else {
-        (volumes::ensure_volume(&target.volume_id), Plan::default(), Vec::new())
+        let load = if target.from_scope {
+            volumes::ensure_volume_in_step(&target.volume_id, &scope)
+        } else {
+            volumes::ensure_volume(&target.volume_id)
+        };
+        (load, Plan::default(), Vec::new())
     };
     let loaded = match load {
         VolumeLoad::Loaded(v) => Some(v),
@@ -215,13 +227,17 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
         }
     };
 
+    // A server is a gap whole, which says it all.
+    let tag_coverage = if target.can_be_indexed {
+        disk_tags::coverage(&query, &target.volume_id, loaded.as_deref())
+    } else {
+        TagCoverage::AllRead
+    };
     let weights = volumes::weights_for(&target.volume_id);
-    let home_dir = super::host_home_dir();
-    let scope = scope_pairs(&target.include_paths, home_dir.as_deref(), target.namespace);
     let ctx = host_context(&weights, home_dir.as_deref());
     let answer = ground::answer(&query, &scope, loaded.as_deref(), &plan, &ctx).map_err(|e| e.to_string())?;
     let Some(half) = answer.half else {
-        return Ok(uncovered_result(target));
+        return Ok(uncovered_result(target, tag_coverage));
     };
     if plan.has_pieces() {
         volumes::mark_shown_beyond(&target.volume_id, &frontier);
@@ -240,6 +256,7 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
         },
         unresolved_scopes: half.unresolved_scopes,
         target_volume_id: target.volume_id,
+        tag_coverage,
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
     })
@@ -289,6 +306,7 @@ fn run_on_loaded(query: &SearchQuery, volume_id: &str, loaded: &LoadedVolume) ->
         uncovered_scopes: Vec::new(),
         unresolved_scopes: half.unresolved_scopes,
         target_volume_id: target.volume_id,
+        tag_coverage: disk_tags::coverage(query, volume_id, Some(loaded)),
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
     })
@@ -322,7 +340,7 @@ fn host_context<'a>(weights: &'a ImportanceWeights, home_dir: Option<&'a str>) -
 /// An empty result for a volume with no searchable index. The scope paths ride back as
 /// an honest coverage gap when the user named them; an unscoped search reports nothing,
 /// because nobody asked for the boot volume by name.
-fn uncovered_result(target: Target) -> SearchResult {
+fn uncovered_result(target: Target, tag_coverage: TagCoverage) -> SearchResult {
     SearchResult {
         entries: Vec::new(),
         total_count: 0,
@@ -333,6 +351,7 @@ fn uncovered_result(target: Target) -> SearchResult {
         },
         unresolved_scopes: Vec::new(),
         target_volume_id: target.volume_id,
+        tag_coverage,
         hidden_by_excludes: 0,
         hidden_in_system_dirs: 0,
     }

@@ -21,11 +21,10 @@ use super::super::types::{ItemOutcome, OpKind, OperationId, SkipReason};
 use super::super::writer::{ItemOutcomeUpdate, OperationLogWriter};
 use super::ItemResult;
 use super::bookkeeping::RunAcc;
-use super::in_use::{InUseWaits, WaitPhase};
+use super::in_use::{Hands, WaitPhase};
 use super::inverse::reverse_item;
 use super::last_try::LastTry;
 use super::live_roots::LiveRoots;
-use super::originals::OriginalChecks;
 use super::runner::{HiddenItem, RollbackRunner, VolumeLookup};
 use super::target::known_name;
 
@@ -67,16 +66,6 @@ fn went_home(result: &ItemResult) -> bool {
         ItemResult::Reversed => true,
         ItemResult::Skipped(reason) => reason.counts_as_reversed(),
     }
-}
-
-/// What undoing a hop again takes, and the journal it's written down in.
-pub(super) struct Hands<'a, 'o, 'w> {
-    pub(super) volumes: &'a dyn VolumeLookup,
-    pub(super) runner: &'a dyn RollbackRunner,
-    pub(super) originals: &'a mut OriginalChecks<'o>,
-    pub(super) waits: &'a mut InUseWaits<'w>,
-    pub(super) writer: &'a OperationLogWriter,
-    pub(super) original_op_id: &'a OperationId,
 }
 
 impl Rotations {

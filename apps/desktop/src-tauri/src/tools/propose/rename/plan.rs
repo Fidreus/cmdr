@@ -23,7 +23,6 @@ use super::rows::{
 use super::store::{RenameDraft, RenameDraftRow, RenameProposalSnapshot};
 use crate::agent::AgentDb;
 use crate::agent::llm::types::AgentToolResult;
-use crate::commands::wire_path::read_on_volume;
 use crate::file_system::volume::Volume;
 use crate::location::Location;
 use crate::location::miss::{LocationMissResult, volume_not_connected};
@@ -32,6 +31,7 @@ use crate::tools::params::{ParamViolation, check_object, list_names};
 use crate::tools::policy::ToolCtx;
 use crate::tools::propose::evidence::{EvidenceRejection, EvidenceScope, ImageFactsLedger};
 use crate::tools::{ToolError, ToolResult};
+use crate::wire_path::read_on_volume;
 use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::validation::{NameRules, validate_filename};
 use cmdr_operation_log::types::Initiator;
@@ -433,7 +433,7 @@ async fn build_draft<R: Runtime>(
     let no_facts = ImageFactsLedger::default();
     let registered = app.try_state::<ImageFactsLedger>();
     let ledger = registered.as_deref().unwrap_or(&no_facts);
-    let volumes = crate::file_system::volume::manager::get_volume_manager();
+    let volumes = crate::volume_registry::get_volume_manager();
     check_plan(
         params,
         &facts,

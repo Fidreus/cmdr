@@ -32,12 +32,14 @@ of the app build.
   - `smb_connect_failure.rs`: why an smb2 connect didn't get in, read by type. A `Refusal` (who the attempt went out as, and whether sign-in or the share said no, with the log advice for each) or an `UpgradeFailure` (read off a `FailedDial` plus `MountEvidence` by `of_dial`, § "This Mac refusing the route"); plus `UpgradeError` and `log_direct_connect_failure`. Shared by `share_access.rs` and both upgrade paths (§ "An auth rejection says what was actually rejected").
   - `smb_connect_directly.rs`: the manual "Connect directly" upgrade, with Cmdr's stored credentials (or as a guest, where the mount is a guest's), the sign-in sheet's, or Finder's saved password. Behind the three `upgrade_to_smb_volume*` commands, the MCP `upgrade_smb_to_direct` tool, and the indexer's `ensure_direct_smb`. Owns `UpgradeResult` (§ "Connect directly answers a gone volume").
   - `smb_direct_switch.rs`: the per-share "Use Cmdr's fast direct connection" switch, read and set by volume id for the volume switcher, and what a flip of it or of the setting for every share does right now. Behind `get_smb_direct_connection_enabled` / `set_smb_direct_connection_enabled` / `allow_smb_direct_connection`. Owns `DirectConnectionSwitch` (§ "The per-share direct-connection switch", § "Switched off closes at once").
+  - `smb_launch_upgrade.rs`: the upgrade of the shares the OS had mounted already, at launch and on each Servers visit (`file_system/volume/backends/DETAILS.md` § "SMB auto-upgrade lifecycle").
+  - `smb_switches.rs`: the two switches for every share, "Connect directly to SMB shares" and "Keep SMB shares inside Cmdr only", as the app last set them.
   - `smb_direct_off.rs`: which of the two switches covers a share (`switched_off`, `DirectOffScope`), and closing the sessions it covers (`note_session`, `close_*`). A leaf under every path that dials (§ "Switched off closes at once").
   - `smb_share_parent.rs`: "Show “..” in the top folder", where `..` out of a share leads and its per-share override, by volume id. Behind `get_smb_share_parent` / `set_smb_share_parent_row` (§ "Show “..” in the top folder"). Its pure rule and the share key (`ShareRef`, `names_share`) sit in the leaf `share_choices.rs`, shared with `known_shares`.
   - `top_folder_parent.rs`: where `..` leads out of every server's top folder (a share list, a share, a place, a bucket), on every listing's `listing-complete` and `listing-error` (§ "`..` out of every server's top folder").
 - **Mounting** (`os_mount/`, a platform seam: `os_mount/platform/mod.rs` pins each arm's fns; `MountResult` and `MountError` are defined once in `os_mount/mod.rs`):
   - `os_mount/platform/macos/mount.rs`: macOS `NetFSMountURLSync` for native `/Volumes/` mounts, each success confirmed against `statfs` (§ "A reported mount counts once it's there"); also `unmount_smb_shares_from_host` (iterates `/Volumes/`, matches via `statfs`, unmounts via `diskutil`)
-  - `os_mount/platform/linux/mount.rs`: Linux `gio mount` for GVFS-based user-space mounts, confirmed the same way. A server's Disconnect goes through the eject (`file_system/volume/DETAILS.md` § "Eject", "Linux: a GVFS share")
+  - `os_mount/platform/linux/mount.rs`: Linux `gio mount` for GVFS-based user-space mounts, confirmed the same way. A server's Disconnect goes through the eject (`volume_lifecycle/DETAILS.md` § "Eject", "Linux: a GVFS share")
   - `os_mount/platform/windows/`: a mapped drive through `WNetAddConnection2W` (`wnet.rs`), Windows' saved sign-ins in Credential Manager (`credential_manager.rs`); the pure rules (letters, UNC and target names, Win32 codes) are `os_mount/platform/wnet_rules.rs`, compiled for the tests everywhere (§ "Windows mounting via mapped drives")
   - `os_mount/share_access.rs`: every OS's second opinion on a mount's "not found", asked of the server itself through
     `os_mount::mount_share`, the one async mount entry point every arm shares (§ "A share that says not found")
@@ -366,12 +368,12 @@ Every `NSWorkspaceDidMountNotification` on an SMB share triggers a fresh `regist
 
 **A replace is not a disconnect, and the predecessor's session must survive it.** The full lifecycle contract, the in-flight holders it protects, and the id-scoped parts that do retire live in `file_system/volume/backends/DETAILS.md` § "Supersede vs. unmount", the canonical doc, next to the `SmbVolume` code that implements it.
 
-**Gotcha**: the `Volume::on_superseded` DEFAULT delegates to `on_unmount`, which uses `blocking_write()` / `blocking_lock()` because its FSEvents-thread call site (`volumes::lifecycle::handle_volume_unmounted`) is sync. Inside `register_replacing_predecessor` we're in an async context, so a direct call would panic ("cannot block_on within a runtime") for any backend that hasn't overridden the hook. The helper wraps the call in `tokio::task::spawn_blocking(...).await` so the lock acquisition runs on the blocking-thread pool. Don't switch back to a direct call.
+**Gotcha**: the `Volume::on_superseded` DEFAULT delegates to `on_unmount`, which uses `blocking_write()` / `blocking_lock()` because its FSEvents-thread call site (`volume_lifecycle::platform::lifecycle::handle_volume_unmounted`) is sync. Inside `register_replacing_predecessor` we're in an async context, so a direct call would panic ("cannot block_on within a runtime") for any backend that hasn't overridden the hook. The helper wraps the call in `tokio::task::spawn_blocking(...).await` so the lock acquisition runs on the blocking-thread pool. Don't switch back to a direct call.
 
 ### Windows mounting via mapped drives
 
 `os_mount/platform/windows/` mounts a share the way Explorer's "Map network drive" does: `WNetAddConnection2W` maps
-`\\host\share` to a drive letter, and the drive watcher brings the drive in like any other (`volumes/DETAILS.md` §
+`\\host\share` to a drive letter, and the drive watcher brings the drive in like any other (`volume_lifecycle/DETAILS.md` §
 "Windows: drive arrival and removal"). The mount path is the drive's app root (`Z:/`); `register_smb_volume` then tries
 the direct smb2 session on top, keyed by the drive table's id (`smb_mount_identity/platform/windows.rs`).
 
@@ -390,8 +392,8 @@ the direct smb2 session on top, keyed by the drive table's id (`smb_mount_identi
   server's shares through `WNetCancelConnection2W`, unforced, as macOS unmounts Finder's mounts too. Windows has no SMB
   mount table (`volumes::smb_mounts` answers nothing), so a Servers row asks `os_mount::smb_mounts_from_host` (the
   mapped letters here, the mount table and GVFS's list elsewhere) before it offers Disconnect. ⏏ on a mapped share takes its one letter
-  (`os_mount::platform::unmap_drive`, the eject's "unmount tool" in `file_system/volume/eject/platform/windows.rs`); a share
-  with no letter lets go of its UNC root instead. Which letter: `file_system/volume/DETAILS.md` § "Eject".
+  (`os_mount::platform::unmap_drive`, the eject's "unmount tool" in `volume_lifecycle/eject/platform/windows.rs`); a share
+  with no letter lets go of its UNC root instead. Which letter: `volume_lifecycle/DETAILS.md` § "Eject".
 - **Mapped again in the same session** (#1905): the share's session outlived its letter on the UNC root, so the upgrade has
   nothing to dial and tells the registry about the new letter instead (`VolumeManager::note_mapped_letter`).
 - **Every letter Cmdr maps or takes away drops the cached drive table** (`volumes::forget_drive_table`): a letter reused
@@ -1152,7 +1154,7 @@ so a new trigger must answer the question at the type level rather than inherit 
 
 - `Announce`: someone is looking at the share now. The FSEvents mount watcher (usually a share mounted in Finder a
   moment ago), `mount_network_share` (Cmdr's own connect), and the pane-open upgrade (`smb_pane_upgrade.rs`).
-- `StayQuiet`: nobody asked. The adopter pass (`file_system::upgrade_existing_smb_mounts`), at launch and on each
+- `StayQuiet`: nobody asked. The adopter pass (`network::smb_launch_upgrade::upgrade_existing_smb_mounts`), at launch and on each
   networking intent. A notice arriving unprompted at launch read to an early user as Cmdr reaching out to their NAS
   uninvited and something breaking, while the share worked all along (issue #128). The yellow `os_mount` dot still
   marks the share, and its switcher row's direct-connection switch or the chip's dot still act on it.
@@ -1174,7 +1176,7 @@ name look like two servers, so the worst case is two notices rather than one, ne
 **An E2E run never gets here at all.** The notice's one trigger is the auto-upgrade of a mount the app didn't make, and
 under E2E every such mount is the developer's own, on this machine reliably `/Volumes/testshare`. So the startup adopter
 returns early (`test_mode::may_adopt_preexisting_network_mounts`, checked in
-`file_system::upgrade_existing_smb_mounts` BEFORE the scan), and no E2E run waits on mDNS for a real NAS, reaches for
+`network::smb_launch_upgrade::upgrade_existing_smb_mounts` BEFORE the scan), and no E2E run waits on mDNS for a real NAS, reaches for
 its Keychain entry, opens a session to it, or raises a toast about it that then fails whichever spec is running. The
 FSEvents mount-time path is deliberately NOT gated: a mount that appears DURING a run is the test's own fixture.
 
@@ -1598,7 +1600,7 @@ answers by volume id, reading the share mounted at the volume's root off the ker
 (`volumes::smb_mount_info_at`), so a share macOS mounted works like one Cmdr mounted.
 
 - **Every top-folder listing carries the answer** (`ListingCompleteEvent::share_parent`, filled by
-  `listing_host::events` only when the listed path is the volume root). Two reasons: the pane knows whether its top
+  `host_wiring::listing::events` only when the listed path is the volume root). Two reasons: the pane knows whether its top
   folder has a `..` row in the same frame as the rows (a late answer inserted the row and shifted every index by one),
   and an answer asked too early never sticks. ❗ Regression anchor: a saved share the pane landed on before its mount was
   up answered `None`, the frontend cached it per volume id, and the share's `..` stayed missing until the pane left it
@@ -1767,6 +1769,29 @@ retiring any predecessor with `on_superseded`, and remember the server. `disconn
 downcasts through `Volume::as_any` rather than guessing at the id's shape, then DROPS the session. ❌ Never
 `Sftp::close()`, which hangs forever over an SSH channel.
 
+### SSH config aliases
+
+`ssh_config/` reads the servers a person named in `~/.ssh/config` (#194): `include.rs` does the bounded reading,
+`parse.rs` turns text into blocks, and `mod.rs` resolves each alias to `SshHost` (address, port, account, key file,
+proxy). Two consumers: the add form (`list_ssh_config_hosts`, `apps/desktop/src/lib/servers/DETAILS.md` § "Names from the
+SSH config") and Ask Cmdr (`list_ssh_hosts` and `propose_server`'s `sshHost`,
+`apps/desktop/src-tauri/src/tools/suggestions/DETAILS.md` § By a name in the SSH config). Nothing is cached: each ask
+reads the file.
+
+- **❌ Never `ssh -G`.** It evaluates `Match exec`, which runs a program. So the reader is ours, and a `Match` block is
+  skipped whole, `Match all` and `Match host` included.
+- **As in `ssh`**: the first value of a setting wins, over every block that applies, so `Host *` fills in what an alias
+  left out; one matching negated pattern takes the block out; an `Include` sits where it's written, applies only
+  where the `Host` around it does, and is relative to `~/.ssh`; `ProxyJump` and `ProxyCommand` compete, and `none` settles
+  it; no `User` is the local account. A wildcard pattern is never an alias.
+- **Where it differs**: only `~`, `%h`, and `%%` expand. A `HostName` with another token leaves the alias out. A key file with one,
+  with `${VAR}`, or relative is passed over for the next `IdentityFile`. `/etc/ssh/ssh_config` isn't read.
+- **Bounded, because it's someone's file and an AI hears its names**: 1 MiB and 100 files in all, 16 includes deep, regular files
+  only (a named pipe would block), 1,000 aliases, a 3 s wait. An alias is one plain, visible word of at most 64
+  characters. A missing, unreadable, or outsized file is no aliases.
+- **❌ Nothing here logs a name or a value**: the agent can read Cmdr's log.
+- A unit test and an automated run read nothing (`ssh_hosts_blocking`): the add form would differ by whose machine ran it.
+
 ### The attempt table, and why the id is the caller's
 
 `connect_and_register` takes an `attempt_id`, files a `CancellationToken` under it in the module's `ATTEMPTS` map, and
@@ -1886,12 +1911,22 @@ rule both stores share:
 - **At or under the root, by whole path components.** Both sides go through
   `cmdr_fs::volume::remote_paths::normalize_remote_path`, the spelling `RemoteRoot` gives a root, so `/srv/data-1` and
   `/srv/data/../etc` are both outside `/srv/data`. A relative start folder is read from `/`, the way a relative root is.
-- **One landing, one spelling.** An empty start folder and the root itself both store as `None`; a deeper one stores
-  normalized.
+- **One landing, one spelling.** A start folder stores normalized. An empty one stores as `None`, and so does the root
+  itself, except on SFTP (`sftp_start_folder_under_root`): `None` there means home, so a typed root has to stay.
 - **Where a person typed it, a refusal; where a connect carries it, a drop.** `start_folder_under_root` answers a typed
   `StartFolderOutsideRoot` for `save_without_connecting` and `connect_server`, and nothing is written.
   `start_folder_for_root` is the connect path's rule: a SAVED start folder carried across a root that changed under it
   lands the place at its root, because nobody is there to read a refusal.
+
+❗ **Where a place opens is decided in ONE place**, `server_places.rs` (`ServerPlace::landing_path`, over
+`saved_server_fields::landing_folder`): the start folder, else, for a connected SFTP server, the account's home folder,
+else the root. It sits there because that module already joins the store with the live registry, and every door reads its
+answer: the volume row's `landing_path`, `place_landing` (the same, without waiting for `volumes-changed`), and
+`connect_volume`'s `opensAt`. A folder the root doesn't hold, home included, is no landing.
+
+**The home folder is SFTP's alone, asked of the server on connect and ❌ never saved**
+(`crates/cmdr-sftp/DETAILS.md` § "The home folder"). So a saved row nobody connected has no landing yet, and the pane
+that dials it asks once it's live (`apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § "A pane on a saved place").
 
 ❗ **A connect rebuilds the saved entry whole**, from `params` plus the `display_name` and `start_folder` passed beside
 them (neither is a connection param). So a caller with no field of its own passes the SAVED values:
@@ -1958,7 +1993,7 @@ built FIRST and statted through, because the live instance refuses any path abov
 
 ❗ **Never install through `connect_wiring::install_retiring_incumbent`.** Its `on_superseded` retires the `Retirement`
 the successor shares, standing the live place's reconnect loop and connection events down, and its identity guard
-refuses a changed root anyway (`file_system/volume/DETAILS.md` § "Replacing a root in place"). A place that
+refuses a changed root anyway (`volume_registry/DETAILS.md` § "Replacing a root in place"). A place that
 disconnected between the check and the install (`RootReplacement::NotRegistered`) announces nothing: the store holds
 the edit, and the next connect dials it. ❗ Neither does one that disconnected AND reconnected meanwhile
 (`Superseded`): the install replaces only the instance the check asked (`AcceptedEdit::checked`), because the successor
@@ -1967,7 +2002,7 @@ rides that instance's connection, and a fresh one keeps serving the place.
 **`volume-root-changed`** (`volume_broadcast::VolumeRootChanged`: `volumeId`, `oldRoot`, `newRoot`, `oldLanding`,
 `newLanding`, and `kind: edited`; a renamed drive sends the same event as `moved`) goes out after the install, only when the root or the landing moved. Every path is an APP path minted
 from the place's own prefix (`cmdr_fs::volume::ids::sftp_app_root` or `webdav_app_root`), and a landing is the start
-folder, else the root. The old landing is the saved start folder only while the LIVE root holds it, so a store that
+folder, else SFTP's home folder (`ConnectedPlace::home`), else the root. The old landing is the saved start folder only while the LIVE root holds it, so a store that
 drifted from the session reports the old root. It isn't debounced, unlike `volumes-changed`, so it reaches the panes
 first.
 
@@ -2107,8 +2142,8 @@ credential's shape (`user_empty`, `user_domain=none|backslash|at`, `password_emp
   for a private-range IPv4 or a service name. Other addresses (Tailscale, public DNS) skip the wait, since mDNS won't
   help there. The wait fails open: if mDNS never warms, the IP-only credential lookup still runs. The returned
   `DiscoveredServer` carries the lease, so keep it alive until the dial is done. **Every upgrade path is covered.** The
-  three fire-and-forget paths, startup (`file_system::upgrade_existing_smb_mounts`), mount-time
-  (`volumes::lifecycle::try_upgrade_smb_mount`, and `volumes/platform/linux/gvfs_watcher.rs` for a GVFS share), and
+  three fire-and-forget paths, startup (`network::smb_launch_upgrade::upgrade_existing_smb_mounts`), mount-time
+  (`volume_lifecycle::platform::lifecycle::try_upgrade_smb_mount`, and `volumes/platform/linux/gvfs_watcher.rs` for a GVFS share), and
   pane-open (`smb_pane_upgrade::upgrade_on_pane_open`), all go through
   the shared `smb_upgrade::resolve_and_register_smb_volume`, so the resolver choice can't drift between them (a startup
   copy that used the one-shot `resolve_ip_to_hostname` looked creds up by LAN IP, missed hostname-keyed creds, and fell

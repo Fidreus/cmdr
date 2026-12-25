@@ -1,8 +1,8 @@
 name: Free disk space on a small runner
 description: >-
   Removes the preinstalled SDKs this repo never uses (Android, .NET, GHC, Swift, CodeQL), but only when the root disk
-  starts with less free space than `min-free-gb`. Logs the free space before and after either way. Run it right after
-  checkout.
+  starts with less free space than `min-free-gb`. Logs the free space before and after either way. Then adds 8 GB of
+  swap, so a build that needs more memory than the runner has gets slower instead of dying. Run it right after checkout.
 
 # Why: GitHub's `ubuntu-latest` fleet isn't uniform. Most runners have a 145 GB root disk (`/dev/root`, 86 GB free at
 # the start), where a cold `desktop-rust` run peaks at ~80 GB used and the reclaim's ~1.5 min buys nothing. But some
@@ -34,3 +34,11 @@ runs:
         after=$(free_gb)
         df -h /
         echo "Freed $((after - before)) GB: ${before} GB -> ${after} GB free."
+    # The Rust test build peaks at 12.5 to 14 GiB, and a runner out of memory dies without a trace.
+    - name: Add 8 GB of swap
+      shell: bash
+      run: |
+        sudo fallocate -l 8G /swapfile-build && sudo chmod 600 /swapfile-build &&
+          sudo mkswap /swapfile-build && sudo swapon /swapfile-build ||
+          echo "::warning::Couldn't add swap; going on without it."
+        free -m

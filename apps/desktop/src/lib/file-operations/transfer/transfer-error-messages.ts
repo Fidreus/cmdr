@@ -49,6 +49,7 @@ import { escapeHtml } from '#lib/tooltip/tooltip.js'
 import { pathHtml } from './path-html.js'
 import { withoutEscapes } from '#lib/path/escape.js'
 import { formatByteSizeTiered } from '#lib/units/index.js'
+import { destinationExistsMessage } from './destination-exists-message'
 import { archiveEditMessage } from './archive-edit-error-messages.js'
 import { trashRefusedMessage } from './trash-refused-messages'
 
@@ -60,11 +61,6 @@ const simpleMessageFactories: Partial<
     title: w('sourceNotFound.title'),
     message: forOperation('sourceNotFound.message', op),
     suggestion: w('sourceNotFound.suggestion'),
-  }),
-  destination_exists: () => ({
-    title: w('destinationExists.title'),
-    message: w('destinationExists.message'),
-    suggestion: w('destinationExists.suggestion'),
   }),
   // The destination folder is gone, so nothing was written. Deliberately worded
   // nothing like `source_not_found`: the two used to share that variant, and
@@ -1033,7 +1029,7 @@ function operationWordedMessage(
     // Two files on a server that macOS lists under one name: every path reaches the same one,
     // so Cmdr touched neither (#2229). One sentence for every operation, since nothing started.
     // Its mirror at the destination: the name is taken by a file no path reaches. ❌ Never
-    // `destinationExists`, which says to delete a file that can't be deleted from here (#2318).
+    // `destinationExists`, which says to try again, and that meets the same file again (#2318).
     case 'shares_its_name':
     case 'name_out_of_reach': {
       const family = error.type === 'shares_its_name' ? 'sharesItsName' : 'nameOutOfReach'
@@ -1140,6 +1136,8 @@ function friendlyMessageFor(
   if (gone) return gone
 
   switch (error.type) {
+    case 'destination_exists':
+      return destinationExistsMessage(error.path, operationType)
     case 'permission_denied':
       return permissionDeniedMessage(error, operationType, progressAtStop)
     // The move kept every original, which is the whole message. Named when the

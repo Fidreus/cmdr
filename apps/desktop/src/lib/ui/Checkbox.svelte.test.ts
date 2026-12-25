@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { mount, tick } from 'svelte'
+import { mount, tick, unmount } from 'svelte'
 import Checkbox from './Checkbox.svelte'
 
 describe('Checkbox layout across states', () => {
@@ -28,5 +28,20 @@ describe('Checkbox layout across states', () => {
     const source = readFileSync(path.join(import.meta.dirname, 'Checkbox.svelte'), 'utf8')
     const rule = /:global\(\.checkbox-indicator\) \{([^}]*)\}/.exec(source)?.[1] ?? ''
     expect(rule).toMatch(/display:\s*block;/)
+  })
+})
+
+describe('Checkbox, decorative', () => {
+  it.each([
+    [{ checked: true }, 'checked'],
+    [{ checked: false }, 'unchecked'],
+    [{ checked: false, indeterminate: true }, 'indeterminate'],
+  ] as const)('paints %o as the house box, with nothing to focus or announce', (props, state) => {
+    const target = document.createElement('div')
+    const component = mount(Checkbox, { target, props: { ...props, decorative: true } })
+    expect(target.querySelector('.checkbox-control')?.getAttribute('data-state')).toBe(state)
+    expect(target.querySelector('.checkbox-root')?.getAttribute('aria-hidden')).toBe('true')
+    expect(target.querySelector('input, [tabindex], label')).toBeNull()
+    void unmount(component)
   })
 })

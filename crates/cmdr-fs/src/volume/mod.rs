@@ -57,7 +57,7 @@ pub trait Volume: Send + Sync {
     /// all derive one volume ID. The registry therefore tracks the SET of roots
     /// carrying an ID and keeps one of them active; when the active one dies it
     /// promotes a survivor, and this is how the promotion is carried out. See
-    /// `apps/desktop/src-tauri/src/file_system/volume/DETAILS.md` § "A volume ID
+    /// `apps/desktop/src-tauri/src/volume_registry/DETAILS.md` § "A volume ID
     /// owns a set of mount roots".
     ///
     /// Implement it wherever the root is just an addressing prefix (that's every
@@ -3061,7 +3061,9 @@ pub mod host;
 pub use capabilities::VolumeCapabilities;
 pub use channel_stream::ChannelReadStream;
 pub use child_name::{ChildName, NameFlavor, NotAChildName};
-pub use connection::{BackendKind, ConnectionState, DeviceReadiness, DeviceUnavailableReason, MountClass, SignInShape};
+pub use connection::{
+    BackendKind, ConnectionState, DeviceReadiness, DeviceUnavailableReason, MountClass, SignInShape, SshAsk,
+};
 pub use connection_cell::{CellState, ConnectionCell};
 pub use connection_reporter::{ConnectionReporter, ReportedState};
 pub use entry_kind::EntryKind;
@@ -3094,7 +3096,7 @@ pub use remote_paths::{
 };
 pub use retirement::{Retirement, Retires, SelfHandle};
 pub use root_echo::{RootEcho, root_echo};
-pub use routed::{ResolvedVolume, RoutedKind};
+pub use routed::{FolderRoutes, ResolvedVolume, RoutedKind};
 pub use scan_boundary::{ScanBoundary, stopped as scan_stopped};
 pub use scan_listing_clock::{ScanListingClock, ScanListingClockPause};
 pub use scan_outages::{ScanOutages, ScanReadJudge, ScanReadNext};

@@ -134,8 +134,8 @@
       "reason": "TODO: the status bar is its own widget: move its markup (the `.status-bar` block with the live run's progress strip, stop button, and the throttled `aria-live` span), its `statusText` / `announcement` derivations, and its `.status-bar*` styles into `QueryStatusBar.svelte`, about 120 lines out. `QueryResults` keeps the state gates, the `ColumnList` and its cells, and the combobox accessors (`isListShown`, `cursorOptionId`)."
     },
     "apps/desktop/src/lib/servers/SignInSheet.svelte": {
-      "lines": 1049,
-      "reason": "TODO: split it, because most of its lines are script and the markup is small. (Bumped for SMB's Eject and save, which joined the edit save path below as `ejectAndSave` / `settleSmbSave` / `cancel`.) The round machinery (`run`, `applyOutcome`, `refuse`, `focusField`, the refusal and hint state, `refusalSubject`) is pure state with no markup dependency beyond the field refs, and belongs in a `sign-in-sheet-rounds.svelte.ts` the component drives, the pattern `sign-in-sheet-state.svelte.ts` already sets beside it. Edit mode's save path (`save`, `saveTarget`, `saveS3Account`, `saveSmbHost`, `ejectAndSave`, `settleSmbSave`, `writeRememberFlip`, `writeTypedSecret`, `s3EditScope` / `storeId`) is the second seam: it reads the form and the opened-with flags and writes through `saved-server-io.ts`, so it fits a `sign-in-sheet-edit.ts` beside it. The sheet then sits near 500 lines."
+      "lines": 1220,
+      "reason": "TODO: split it, because most of its lines are script and the markup is small. (Bumped for SMB's Eject and save, which joined the edit save path below as `ejectAndSave` / `settleSmbSave` / `cancel`, and for SFTP's keys, whose state is `ssh-question.svelte.ts` and whose buttons are `SshKeyButtons.svelte`; what's here is the wiring and the round's cancel.) The round machinery (`run`, `applyOutcome`, `refuse`, `focusField`, the refusal and hint state, `refusalSubject`) is pure state with no markup dependency beyond the field refs, and belongs in a `sign-in-sheet-rounds.svelte.ts` the component drives, the pattern `sign-in-sheet-state.svelte.ts` already sets beside it. Edit mode's save path (`save`, `saveTarget`, `saveS3Account`, `saveSmbHost`, `ejectAndSave`, `settleSmbSave`, `writeRememberFlip`, `writeTypedSecret`, `s3EditScope` / `storeId`) is the second seam: it reads the form and the opened-with flags and writes through `saved-server-io.ts`, so it fits a `sign-in-sheet-edit.ts` beside it. The sheet then sits near 500 lines."
     },
     "apps/desktop/src/lib/settings/definitions/advanced.ts": {
       "lines": 938,
@@ -229,6 +229,10 @@
       "lines": 810,
       "reason": "TODO: the handle's methods already sit in six labeled groups. Move \"Turning volumes on and off\" (the start, stop, removable-stop, and resume family, about 300 lines) into `handle/lifecycle.rs` as a second `impl Index` block; `mod.rs` keeps the type, the builder wiring, and the read-side groups. One type over two files keeps the surface count unchanged."
     },
+    "crates/cmdr-index/src/indexing/lifecycle/manager.rs": {
+      "lines": 808,
+      "reason": "TODO: split; what a start decides (`resume_or_scan`, `resume_or_scan_network`, and the grounds they check first) reads the manager and returns, so it can move to `start.rs` as a second `impl IndexManager`, which leaves the struct, its construction, and its shutdown here."
+    },
     "crates/cmdr-index/src/indexing/lifecycle/phased_bench.rs": {
       "lines": 1415,
       "reason": "A throwaway measurement harness behind `#[cfg(all(test, target_os = \"macos\"))]`, whose eight `#[ignore]`d arms exist to attribute one wall-clock difference to a cause, and every one of them runs over the same `Bench` fixture (`stitch_dir`, `run_phase`, `cover_frontier_root`, `frontier_under`, `drain`), its three instruments (`Sampler`, `Pump`, `Browser`), and the one `Report::print` whose output `docs/notes/phased-vs-bulk-index-2026-08-14.md` quotes. Splitting the arms off would leave each of them importing a sibling's private struct, and the inline `mod tests` that guards the harness against reporting a fast wrong number is only 168 lines, so moving it to a sibling would still leave the file over the test budget."
@@ -246,7 +250,7 @@
       "reason": "It sits three lines over the 800-line budget, and it is one `impl IndexStore` block of SQL accessors over the one `entries` table: the child-listing and `for_each_*` readers, the id / inode / component lookups, the insert family, `update_entry` / `rename_entry` / `move_entry`, and the post-order subtree delete (`delete_descendants_inner`, `delete_batched`, `child_ids_of`, `delete_rows_by_id`) that the store `CLAUDE.md` pins as a data-safety invariant. The store is already split per concern into `paths.rs`, `dir_tree.rs`, `dir_stats.rs`, `meta.rs`, `schema.rs`, `connection.rs`, and `collation.rs`, with the tests under `tests/`, and 246 of the lines are doc comments, including the `ERR-AYVM4` rationale behind `inode_to_sql` and `size_to_sql`."
     },
     "crates/cmdr-index/src/indexing/tests/integration_tests.rs": {
-      "lines": 1227,
+      "lines": 1366,
       "reason": "TODO: split by fixture family; the three groups share nothing but the file, and each serializes on a different mutex. Move the `ReadPool` group (`setup_db_for_pool`, `enrichment_under_contention`, `enrichment_under_contention_non_root`, and the five `read_pool_*` tests, all on `READ_POOL_TEST_MUTEX`) to a sibling `read_pool_tests.rs` at roughly 300 lines, and the registry group (`reset_indexing_for_test`, `root_is_registered`, `reserve_initializing_for`, `install_initializing_phase`, the three `should_auto_start_indexing_*`, `try_reserve_initializing_succeeds_only_from_disabled`, the two `stop_indexing_*`, `clear_index_from_initializing_removes_instance_and_deletes_db`, and the two `shutdown_*`, all on the `INDEX_REGISTRY` guard mutex) to `lifecycle_phase_tests.rs` at roughly 335 lines; what stays is the enrichment end-to-end path with `open_temp_store` and `make_file_entry`, roughly 635 lines. `tests/mod.rs` already declares six sibling test modules, so this is the directory's own shape."
     },
     "crates/cmdr-index/src/indexing/tests/stress_tests_concurrency.rs": {
@@ -258,7 +262,7 @@
       "reason": "TODO: the move handler is its own concern. Move `handle_move_entry_v2` (about 190 lines: the self-subtree guard, the replace-at-destination branch, and the delta propagation it runs) into an `entries/moves.rs` child, beside the `entries/tests` it already has, leaving insert, upsert, delete, and truncate here at about 620 lines. It crossed 800 when its log lines started marking every name for error reports."
     },
     "crates/cmdr-index/src/indexing/writer/mod.rs": {
-      "lines": 1813,
+      "lines": 2043,
       "reason": "TODO: split; the area already runs 12 one-job siblings and `mod.rs` carries four things that aren't the loop. Move `WriteMessage` + `AggSource` + `WRITER_CHANNEL_CAPACITY` (roughly 280 lines, mostly per-variant rationale) to `message.rs`, `MutationTracker` + `WRITER_GENERATION` (roughly 130) to `mutation_tracker.rs`, the `IndexWriter` handle with `spawn` / `spawn_for` / the test-observable accessors / `flush_blocking` / `shutdown` (roughly 405) to `handle.rs`, and `WriterStats` + `StatsSnapshot` + `AccumulatorMaps` (roughly 195) to `stats.rs`. That leaves `writer_loop` and `process_message`, the one state machine whose ambient locals (`batch`, `repairs`, `rollups`, `probe`, `heal_latch`, `propagate_deltas`) are genuinely shared, at roughly 630 lines."
     },
     "crates/cmdr-index/src/media_index/scheduler/enrich_tests.rs": {
@@ -284,10 +288,6 @@
     "crates/cmdr-mtp/src/volume/volume_impl.rs": {
       "lines": 806,
       "reason": "TODO: the one `impl Volume` block can't span files, but `rename`'s body (about 120 lines: the no-clobber `exists` probe, the twin-aware handle resolution, and the forced-rename path) is real logic, not dispatch. Move it into a `pub(super)` inherent `rename_impl` in a new `volume/rename.rs`, leaving a one-line delegator, the shape `cmdr-smb`'s `volume_impl.rs` and `cmdr-local`'s `local_posix.rs` already follow; that leaves about 690 lines of dispatch and capability answers."
-    },
-    "crates/cmdr-operation-log/src/rollback.rs": {
-      "lines": 803,
-      "reason": "Just over: three changes to the undo's one loop met in batch 10 (the wait for a file in use, an item that came home first, the folders the operation made). TODO: move the page loop's per-item body into its own `rollback/` child next time this file grows"
     },
     "crates/cmdr-operations/src/archive_edit/remote_tests.rs": {
       "lines": 1223,
@@ -362,7 +362,7 @@
       "reason": "One cohesive job: the server-side copy (one `CopyObject`, or an `UploadPartCopy` multipart with its retry window and abort). It reached the limit when its log lines started marking every key by kind (one value per line); splitting the retry window from the part sender would cut the one loop that owns both."
     },
     "crates/cmdr-sftp/src/transport.rs": {
-      "lines": 1040,
+      "lines": 857,
       "reason": "The crate's headline invariant is that `russh` is named in exactly one module so a breaking minor stays one file's problem (eight breaking minors in eight months), stated in the module doc and again in `crates/cmdr-sftp/CLAUDE.md`; everything russh-free has already been pushed out to `auth.rs`, `trust.rs`, `known_hosts.rs`, `extensions.rs`, and `errors.rs`, so what remains is one dial conversation (`open_session` to `authenticate` to `hello`) plus the `PendingEngine` teardown guard and the two `Handler` impls, under a 57-line module doc for the three abort hazards the shape defends against. The per-OS agent connect sits in its `transport/platform/` seam, still inside this module."
     },
     "crates/cmdr-smb/src/volume/volume_impl.rs": {

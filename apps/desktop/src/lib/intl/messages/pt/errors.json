@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "O arquivo já existe",
+  "errors.write.destinationExists.title": "Nome já em uso",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Já existe um arquivo com este nome no destino.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Já existe algo em “{path}”. O Cmdr não mexeu nisso, e seus originais estão intactos.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Escolha um nome ou local diferente, ou apague o arquivo existente primeiro.",
+  "errors.write.destinationExists.message.move": "Já existe algo em “{path}”. O Cmdr não mexeu nisso, e o que ainda não foi movido continua no lugar de antes.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Já existe algo em “{path}”, e o Cmdr não mexeu nisso.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Tente de novo, ou escolha um nome ou local diferente.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Não dá para copiar uma pasta para dentro dela mesma",
   "@errors.write.destinationInsideSource.title.copy": {

@@ -155,7 +155,8 @@ branches under it, in which case it waits rather than walking into the walk.
 **The reconciler is confined by the same scope** (`EventReconciler::within`, `WatchScope::may_walk`): it never walks
 ground a cover walk holds (any volume), and on a branch-watched volume never outside the branches — an escalation anchor
 in unwalked ground is left to the next search, which is where growing coverage belongs. A branch-watched volume also
-never routes a shallow `MustScanSubDirs` to the visible scanner, whose shallow arm rescans the WHOLE volume.
+never routes a shallow `MustScanSubDirs` to the visible scanner, whose shallow arm rescans the WHOLE volume, except a
+main disk whose set covers its root, which IS a whole volume (`EventReconciler::is_branch_confined`).
 
 **The journal position follows the STREAM, not what was processed.** A branch-watched loop discards most events, and
 `process_live_batch` only advances `last_event_id` for what it wrote; left there, a volume with quiet branches would age
@@ -396,10 +397,10 @@ re-arming inside the backend races `notify`'s own queued unwatch of the same pat
     re-watches its branches with `resuming`, so its rows render stale. Whether it was branch-watched is read once, at
     the first attempt: retiring the watcher clears the manager's flag.
   - **A drive that left is the removal notice's, not this timer's.** Windows' device notifications
-    (`apps/desktop/src-tauri/src/volumes/platform/windows/watcher/`) unregister a pulled or safely removed drive, and
-    the shared unmount handler stops its index (`Index::stop_removable_volume`), which cancels the re-arm's wait. A
-    replug doesn't restart it: indexing a non-boot drive again is the user's call (`../lifecycle/DETAILS.md` § "What a
-    launch deliberately does NOT start").
+    (`apps/desktop/src-tauri/src/volume_lifecycle/platform/windows/watcher/`) unregister a pulled or safely removed
+    drive, and the shared unmount handler stops its index (`Index::stop_removable_volume`), which cancels the re-arm's
+    wait. A replug doesn't restart it: indexing a non-boot drive again is the user's call (`../lifecycle/DETAILS.md` §
+    "What a launch deliberately does NOT start").
   - **A root that doesn't answer while its drive is still listed** (`Path::is_dir` is false on any error: a locked
     BitLocker volume, a transient I/O failure, a `subst` target deleted under its letter) marks the rows stale once and
     asks again on the next backoff step: no notice comes for any of these.
@@ -421,8 +422,8 @@ hosted runner, so it's checked on real Windows: pull a USB stick or detach a VHD
 watch ended on a read error" and a "Watch re-arm" line; plug it back and look for the re-arm once the root answers.
 
 The open root handle no longer vetoes "Safely remove" of a removable drive (#1363 part 2): the app's drive watcher hears
-the removal query and stops the index first (`apps/desktop/src-tauri/src/volumes/DETAILS.md` § "Windows: drive arrival
-and removal").
+the removal query and stops the index first (`apps/desktop/src-tauri/src/volume_lifecycle/DETAILS.md` § "Windows: drive
+arrival and removal").
 
 ## Data flow (live + replay)
 
@@ -678,14 +679,24 @@ safe**: when the remainder is itself more than a threshold's worth, the whole gr
 because that remainder is a per-file storm of its own. So each split level leaks at most `REMOVAL_STORM_THRESHOLD`
 removals to the per-file path, and a delete spread thin over many small folders still coalesces at their ancestor.
 
-The three drop rules, each load-bearing:
+The four drop rules, each load-bearing:
 
 - the reconciler reads the active rescan path from a shared slot (`active_rescan_path`, set at spawn / cleared on
   completion — `start_next_rescan` pops the path out of `pending_rescans` before spawning);
 - only STRICT descendants are dropped (the deleted root's own `rmdir` must take the normal per-file path →
   `DeleteSubtreeById`, because `reconcile_subtree` on a root gone from disk deletes nothing);
 - every dropped event re-queues the anchor (set-dedup makes it idempotent) so a sub-threshold tail batch after the walk
-  already listed those dirs still gets a follow-up.
+  already listed those dirs still gets a follow-up;
+- **a batch's topmost deleted FOLDERS aren't dropped** (`topmost_removed_dirs`, at most a threshold's worth, shallowest
+  first), unless a walk is running over them right now.
+
+**Why the fourth (#2020).** A queued scope can REST for up to half an hour (`../reconcile/reconciler/rescan/`), and a
+dropped removal waits that out: additions came through while a deleted worktree stayed listed with its full size. A
+folder's own `rmdir` comes last and covers everything below it, so letting it through costs one subtree delete and keeps
+the storm bound. The stat, the presence read, and the root check that guard every event delete still decide. ❌ Not
+under a RUNNING walk: it may have listed the folder before it went, and its later upserts would land under a parent row
+this delete removed (the writer doesn't check). Those wait for the follow-up walk. Loose files under a resting scope
+wait too, and so do folders on Linux and Windows, where a removal carries no folder flag.
 
 A cheap complement below the threshold: each batch's removals are sorted dirs-before-files, shallower-first, so a small
 dir's `rmdir` processes before its children's unlinks and turns them into cheap unknown-path skips. Net: index latency ≈

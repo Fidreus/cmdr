@@ -18,14 +18,14 @@
 //!
 //! Three callers share this module: the startup sweep
 //! (`file_system::register_discovered_volumes`), the mount watcher
-//! (`volumes::lifecycle`), and the listing's last-chance adoption
-//! (`listing_host::volumes::AppVolumes::unregistered`).
+//! (`volume_lifecycle::platform::lifecycle`), and the listing's last-chance adoption
+//! (`host_wiring::listing::volumes::AppVolumes::unregistered`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::Volume;
-use super::manager::get_volume_manager;
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::VolumeId;
 
@@ -71,7 +71,7 @@ fn name_for_root(root: &Path) -> String {
 /// Returns nothing on purpose: a caller that wants the ID has a path, and
 /// `volume_id_for_mount` is the funnel that answers that question.
 ///
-/// [`VolumeManager::register_if_absent`]: super::manager::VolumeManager::register_if_absent
+/// [`VolumeManager::register_if_absent`]: crate::volume_registry::VolumeManager::register_if_absent
 pub(crate) fn register_mount_root(root: &str) {
     let volume_id = volume_id_for_mount(root);
     register_mount_root_as(&volume_id, root);
@@ -82,7 +82,7 @@ pub(crate) fn register_mount_root(root: &str) {
 /// can serve it.
 pub(crate) fn volume_on_mount(name: &str, root: &str) -> Option<Arc<dyn Volume>> {
     let native = crate::volumes::os_mount_path(root);
-    let mount = crate::file_system::index_provider::mount_class_at(native);
+    let mount = crate::volumes::mount_class_at(native);
     crate::network::smb_mount_gate::mount_volume(name, native, mount)
 }
 

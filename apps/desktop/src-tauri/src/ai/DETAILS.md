@@ -62,6 +62,7 @@ Each concern module's Tauri commands are registered from their real module path 
 - **`client_real_anthropic_test.rs`**: `#[ignore]`-gated smoke tests against `api.anthropic.com` (chat, streaming, and the key check's model list, against the `ANTHROPIC` pin in `smoke_providers.rs`). Anthropic's native streaming protocol differs from OpenAI's SSE shape; without this we'd only test the OpenAI lineage. Run with `ANTHROPIC_API_KEY=$(secret ANTHROPIC_API_KEY) cargo nextest run --lib --run-ignored only ai::client_real_anthropic_test`.
 - **`client_real_gemini_test.rs`**: `#[ignore]`-gated smokes against `generativelanguage.googleapis.com/v1/` (adapter routing + chat + streaming). Free tier, so a run costs nothing but Google's patience. The retry / triage / inconclusive design and the empirical evidence behind it are in the smoke bullets above; read them before touching this file. Run with `GEMINI_API_KEY=$(secret GEMINI_API_KEY) cargo nextest run --lib --run-ignored only ai::client_real_gemini_test`.
 - **`suggestions.rs`**: Builds few-shot prompt from listing cache, routes to configured backend, sanitizes response. Exposes `stream_folder_suggestions` + `cancel_folder_suggestions` Tauri commands and a `StreamingSanitizer` that runs the per-line sanitizer on streamed chunks (line-buffers across chunk boundaries, dedupes case-insensitively against existing names + already-emitted, caps at `MAX_SUGGESTIONS`).
+- **`search_translation.rs`**: AI search's one call: a sentence in, search filters out (prompt and builders in `search/ai.rs`, parser in `cmdr_search::translate`). The `translate_search_query` command and the `ai_search` tool both run it.
 - **`suggestions_streaming_test.rs`**: Tests for the `manager::register_stream`/`unregister_stream`/`cancel_stream` registry: concurrent ids don't interfere, double-cancel is idempotent, missing id is a no-op.
 
 ### Tauri commands
@@ -143,7 +144,7 @@ Centralized in `manager::resolve_backend(app) -> BackendResolution` (the pure de
 
 **The empty-key gate is keyed on `cloud_requires_api_key`, not on "key is blank".** Keyless OpenAI-compatible endpoints (Ollama, LM Studio) legitimately have no key, so they resolve to `Ready` on a non-empty base URL; only providers the frontend marks `requiresApiKey` (`cloud-providers.ts`, the custom endpoint included) get `NotConfigured` with neither a key nor a custom header (`CloudCredentials::carries_secret`: a gateway's headers stand in for a key). The frontend owns that fact and pushes it through `configure_ai`'s `cloud_requires_api_key` arg into `ManagerState`. Gating on "key blank" alone (the pre-issue-#29 bug) made every local endpoint look unconfigured even when fully set up.
 
-Callers decide what to do per case. `suggestions.rs` returns empty on any non-Ready (folder suggestions are nice-to-have). The two translate commands (`commands/search.rs::translate_search_query`, `commands/selection.rs::translate_selection_query`) return a typed `AiTranslateError { kind, message }` (in `translate_error.rs`) so the frontend can branch on `kind` and show a SPECIFIC toast (key rejected vs. out of quota vs. timed out vs. empty answer) without string-matching the message. The `kind` set maps both the `BackendResolution` non-ready cases (`off` / `noCloudConsent` / `notConfigured` / `unknownProvider` / `managed`) and the `AiError` transport variants (`authFailed` / `rateLimited` / `timeout` / `unavailable` / `emptyResponse` / `serverError` / `parseError`). Frontend counterpart: `lib/ai/translate-error-toast.ts`; keep the two enums in lockstep.
+Callers decide what to do per case. `suggestions.rs` returns empty on any non-Ready (folder suggestions are nice-to-have). The two translate commands (`commands/search.rs::translate_search_query`, over `search_translation.rs`, which the `ai_search` tool shares, and `commands/selection.rs::translate_selection_query`) return a typed `AiTranslateError { kind, message }` (in `translate_error.rs`) so the frontend can branch on `kind` and show a SPECIFIC toast (key rejected vs. out of quota vs. timed out vs. empty answer) without string-matching the message. The `kind` set maps both the `BackendResolution` non-ready cases (`off` / `noCloudConsent` / `notConfigured` / `unknownProvider` / `managed`) and the `AiError` transport variants (`authFailed` / `rateLimited` / `timeout` / `unavailable` / `emptyResponse` / `serverError` / `parseError`). Frontend counterpart: `lib/ai/translate-error-toast.ts`; keep the two enums in lockstep.
 
 ## Cloud AI consent
 
@@ -179,15 +180,16 @@ Cmdr off, so it carries its own "contents stay home" line.
   toast, and folder suggestions and Cmdr's own conversations stop quietly.
 - **Every consent change ships with a short notice** saying exactly what changed since the version the person agreed to,
   because otherwise their switch is off for no visible reason. It says it's the only change only if that's true for that
-  person, so look at every earlier version again at each bump: people skip versions, and "only three things are new" for
-  someone one version back can be untrue for someone two back. Look again too when a line joins the list without a bump.
+  person, so look at every earlier version again at each bump: people skip versions, and "only four things are new" for
+  someone one version back can be untrue for someone two back. Look again too when a line joins the list without a bump, which it
+  may only while no release has carried the current version yet (nobody has agreed to it).
   - `change_since` (`cloud_consent.rs`) is the one place that maps an accepted version to a `CloudAiConsentChange`.
     Its arms name both the accepted and the current version, so a bump matches none, and
     `every_earlier_version_is_told_what_changed` fails until each has an answer. The words are a `Record` over that
     enum (`apps/desktop/src/lib/ai/cloud-consent-changes.ts`).
   - What each version added: 2 (0.59.0) Cmdr's own state, settings, and logs, and what Ask Cmdr can do; 3 (0.62.0) facts
     about files and "Tell me about this"; 4 spreadsheets, office documents, what the AI wrote on a "Tell me about this"
-    card continued in Ask Cmdr, and the person's own `CMDR.md`. That file isn't new to the provider: turns the person
+    card continued in Ask Cmdr, the server names in the person's SSH config (`list_ssh_hosts`, names only), and their own `CMDR.md`. That file isn't new to the provider: turns the person
     starts carried it under versions 2 and 3 too, with no line in the list. Turns Cmdr starts carry it only since
     version 4, so the notices say both. Version 1 shipped in 0.47.0 and stays on record for anyone who hasn't answered
     since, so it gets the `Several` notice, which claims no "only".

@@ -8,6 +8,7 @@ use crate::indexing::paths::app_text::native_name;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use cmdr_fs::finder_tags;
 use cmdr_fs::log_private::LogPrivate;
 use rusqlite::Connection;
 
@@ -411,6 +412,14 @@ fn handle_creation_or_modification(
         }
     };
 
+    // The volume's own root has no parent and no name here, so the lookups below would
+    // take it for a new folder called `""`: a nameless row, and a walk of the whole
+    // volume queued on the throttled drain, under which the live loop drops removals
+    // (#2020). What's IN the root reports its own events.
+    if normalized == space.volume_root_string() {
+        return Some(origins.clone());
+    }
+
     // Resolve parent path to integer ID (mount-strip for a mount-rooted drive).
     let parent_id = match space.resolve_abs(conn, parent_path) {
         Ok(Some(id)) => id,
@@ -453,6 +462,8 @@ fn handle_creation_or_modification(
     // On a volume without stable inodes (FAT/exFAT) store `inode: None`, so a
     // reused inode can never let the live rename pre-pass false-match a move.
     let inode = space.trust_inode(snap.inode);
+    // The event may be nothing but a tag change, and nothing else would tell.
+    let tags = finder_tags::try_read_tags(path).ok();
 
     // Live-path throttle: a regular file rewritten in place may be suppressed so
     // rapid rewrites collapse to ≤1 index write per THROTTLE_WINDOW. Only files
@@ -470,6 +481,7 @@ fn handle_creation_or_modification(
                 modified_at: snap.modified_at,
                 inode,
                 nlink: snap.nlink,
+                tags: tags.clone(),
             };
             matches!(
                 t.on_change(normalized, snap.logical_size.unwrap_or(0), payload, Instant::now()),
@@ -506,6 +518,7 @@ fn handle_creation_or_modification(
         modified_at: snap.modified_at,
         inode,
         nlink: snap.nlink,
+        tags,
     });
 
     // UpsertEntryV2 auto-propagates deltas in the writer, so no separate

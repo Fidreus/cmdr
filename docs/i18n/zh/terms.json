@@ -4706,5 +4706,11 @@
     "chosen": "备用数据流",
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it"
+  },
+  "ssh-config": {
+    "chosen": "SSH 配置",
+    "confidence": "high",
+    "sources": "Microsoft terminology, GNOME, Double Commander: configuration file → 配置文件",
+    "forms": "你 SSH 配置里的名称; a proxy command → ProxyCommand 命令, the setting's own name, because 代理 (proxy) is taken by the AI agent"
   }
 }

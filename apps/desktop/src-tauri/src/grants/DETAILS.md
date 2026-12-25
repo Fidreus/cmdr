@@ -13,7 +13,7 @@ it's live.
 - **Why a map beside the journal**: a queued operation has no row until it runs, and with history off none comes, yet
   "is this operation mine?" has to hold from the start.
 - **When an entry goes**: once the queue no longer holds the operation AND the journal stored its credit, so whoever
-  misses the entry finds the row. The engine's `operations-changed` drives it (`operations_host/events.rs`), and the
+  misses the entry finds the row. The engine's `operations-changed` drives it (`host_wiring/operations/events.rs`), and the
   call checks once itself when it's done starting, for one that ended before anyone looked. While the call is still
   starting it (`Stage::Starting`), an operation's absence from the queue means nothing. A failed operation the queue
   keeps listing is over. The event runs inside the queue's announcement, so letting go never waits for the journal: when
@@ -48,6 +48,10 @@ on, and whether its links are this computer's). `AgentScope` pairs a `ResolvedSc
   the folder itself, and everything else in it, stays outside.
 - **A path spelled through `/System/Volumes/Data`, or a picked `/private/tmp` folder spelled `/tmp`, reads as outside**
   although it's inside: the walk goes name by name, and `/System` or `/tmp` leads nowhere allowed. It fails closed.
+- **`AgentScope` answers the crate's `GrantedGround`** by name alone: a path no volume holds is outside, and `roots_on` is
+  empty for a volume nobody has and for one with nothing inside, alike. `leaves_out_below` says a folder has one below it
+  that's out, for a reader that would otherwise repeat a sum over it. `covers_away` and `holds_on` answer for a volume that
+  wasn't connected when the scope was built (`list_volumes`, `connect_volume`).
 - **Never grantable** isn't decided here: `../tools/sensitive/never.rs` hands in the answer.
 
 ## The store (G2a)

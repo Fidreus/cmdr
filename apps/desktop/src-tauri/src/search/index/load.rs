@@ -6,7 +6,6 @@
 //! moment of a database the indexer keeps writing: § "One moment, eight readers".
 
 use std::fmt;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
@@ -170,12 +169,10 @@ fn load_range(
     Ok(segment)
 }
 
-/// Append every row created since `index` was read: the rows with an id past its
-/// highest. Returns how many it appended.
+/// Read every row created since `index` was read: the rows with an id past its highest.
 ///
-/// This is what keeps a warm arena honest after a walk wrote rows behind it,
-/// without the full read and arena-sized peak a rebuild costs. Where the rows go
-/// (in place, or one copy with fresh room) is [`SearchIndex::append_created`]'s call.
+/// They keep a warm arena honest after a walk wrote rows behind it, without a rebuild's
+/// full read and arena-sized peak ([`SearchIndex::append_created`] puts them in).
 ///
 /// **Why that is every created row.** Ids come from the volume writer's one counter,
 /// which only climbs within a process, so a row created after the arena's read has
@@ -187,10 +184,9 @@ fn load_range(
 /// the arena read them, the same staleness background indexing leaves in any warm
 /// arena; `search/DETAILS.md` § "Decision 12" says why that is enough for a coverage
 /// answer.
-pub(crate) fn catch_up_search_index(index: &mut Arc<SearchIndex>, pool: &ReadPool) -> Result<usize, String> {
+pub(crate) fn read_created_rows(index: &SearchIndex, pool: &ReadPool) -> Result<ArenaBuilder, String> {
     let after = index.last_id().unwrap_or(0);
-    let created = pool.with_conn(|conn| load_range(conn, after + 1, None, 0, &AtomicBool::new(false)))??;
-    Ok(SearchIndex::append_created(index, created))
+    pool.with_conn(|conn| load_range(conn, after + 1, None, 0, &AtomicBool::new(false)))?
 }
 
 /// Split `[min_id, max_id]` into at most `workers` contiguous rowid ranges.
@@ -441,8 +437,8 @@ pub(crate) fn load_search_index_timed(
 
 #[cfg(test)]
 mod tests {
-    use cmdr_index::ReadPool;
     use cmdr_index::store::{IndexStore, ROOT_ID};
+    use std::sync::Arc;
 
     use super::*;
 
@@ -597,6 +593,10 @@ mod tests {
             .unwrap();
         }
         conn.execute_batch("COMMIT").unwrap();
+    }
+
+    fn catch_up_search_index(index: &mut Arc<SearchIndex>, pool: &ReadPool) -> Result<usize, String> {
+        read_created_rows(index, pool).map(|created| SearchIndex::append_created(index, created))
     }
 
     /// A caught-up arena has to be indistinguishable from one loaded fresh, name

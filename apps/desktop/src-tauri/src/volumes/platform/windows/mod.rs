@@ -7,7 +7,7 @@
 //!
 //! The drive table is read at startup, on every switcher refresh (`list_locations`), when a
 //! path names a root it doesn't hold, and whenever Windows says a drive came or went
-//! (`watcher/`, task 39). A mapped drive's UNC spelling, and a second letter mapped to the same
+//! (`volume_lifecycle/platform/windows/watcher/`, task 39). A mapped drive's UNC spelling, and a second letter mapped to the same
 //! place, register as alias roots of the same volume, so `Z:/x` and `//server/share/x` land on
 //! one id with one switcher row.
 
@@ -15,13 +15,13 @@ pub(crate) mod device_tree;
 mod drive_icons;
 mod drives;
 pub(crate) mod storage;
-pub(crate) mod watcher;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::ignore_poison::IgnorePoison;
+use crate::volumes::cloud_drives::CloudDriveFolder;
 use crate::volumes::{DEFAULT_VOLUME_ID, LocationCategory, LocationInfo, NetworkMount, SmbMountInfo, VolumeInfo};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::path_grammar::{self, PathFlavor, PathKind, app_spelling};
@@ -77,7 +77,7 @@ fn drive_table() -> Arc<Vec<WindowsDrive>> {
 
 /// The drive table, read now, or `None` when the mount table wouldn't answer: the watcher's
 /// read, where ❌ an empty table would read as every drive gone.
-fn listed_drive_table() -> Option<Arc<Vec<WindowsDrive>>> {
+pub(crate) fn listed_drive_table() -> Option<Arc<Vec<WindowsDrive>>> {
     let drives = Arc::new(drives::enumerate_listed(&system_drive_root())?);
     *TABLE.lock_ignore_poison() = Some((Instant::now(), Arc::clone(&drives)));
     Some(drives)
@@ -104,6 +104,15 @@ fn drive_for(path: &str) -> Option<WindowsDrive> {
     if path_grammar::path_kind(&app, PathFlavor::Windows)? == PathKind::Unc {
         return drives::unc_drive(&app, &system_drive_root());
     }
+    None
+}
+
+/// No sync client's folder has a row of its own here.
+pub(crate) fn cloud_drive_folders() -> Vec<CloudDriveFolder> {
+    Vec::new()
+}
+
+pub(crate) fn cloud_storage_folder() -> Option<PathBuf> {
     None
 }
 
@@ -283,7 +292,7 @@ pub(crate) struct EjectTarget {
 
 /// What an eject of the volume at `mount_path` does, or `None` when it can't be ejected.
 /// Blocking, and it opens devices (the storage probe if none is cached, the device tree): only for
-/// the eject's own blocking thread, under its deadline (`volumes/DETAILS.md` § "Windows: drive
+/// the eject's own blocking thread, under its deadline (`volume_lifecycle/DETAILS.md` § "Windows: drive
 /// arrival and removal").
 pub(crate) fn eject_target(mount_path: &str) -> Option<EjectTarget> {
     let drive = drive_for(mount_path)?;
@@ -358,7 +367,7 @@ pub(crate) fn network_mount_under(_path: &Path) -> Option<NetworkMount> {
 /// are all served by a registered backend; a no-op here shipped every one with
 /// `capabilities: None`, so the pane guessed from the kind.
 pub(crate) fn enrich_from_volume_registry(volumes: &mut [LocationInfo]) {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     for vol in volumes.iter_mut() {
         if let Some(registered) = manager.get(&vol.id) {
             vol.capabilities = Some(registered.capabilities());

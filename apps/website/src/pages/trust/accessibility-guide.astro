@@ -26,7 +26,7 @@ const toc = [
 <LegalLayout
   title="Accessibility guide"
   description="Cmdr's accessibility features and how to turn them on: keyboard-only use, VoiceOver, text size and zoom, light and dark mode, Increase contrast, Differentiate without color, Show borders, Reduce motion, and Reduce transparency. Plus the known gaps, and how to get help."
-  lastUpdated="2026-12-10"
+  lastUpdated="2026-12-25"
 >
   <DevTodo>
     Draft copy, written by an agent: review all of it. Also decide whether to promise a reply time in "Get help".
@@ -53,10 +53,10 @@ const toc = [
       <strong>Every command works from the keyboard</strong>: most have a shortcut, the rest are in the command palette,
       and Help &gt; Keyboard shortcuts lists them all in one window. You can add or change the shortcut of almost any
       command in Settings &gt; Keyboard shortcuts. Keys that belong to one dialog or window stay fixed, and Settings
-      marks them "Fixed": the arrow keys, the keys of the Search dialog, the Synchronize folders dialog, the Operation
-      log, and the queue window, and ⌘F for finding in Ask Cmdr and the file viewer. In the main window, a shortcut
-      needs a modifier key other than Shift alone, since plain letters and digits, and Shift with a letter, type into
-      the file list.
+      marks them "Fixed": the arrow keys, the keys of the Search dialog, the Multi-Rename Tool, the Synchronize folders
+      dialog, the Operation log, and the queue window, and ⌘F for finding in Ask Cmdr and the file viewer. In the main
+      window, a shortcut needs a modifier key other than Shift alone, since plain letters and digits, and Shift with a
+      letter, type into the file list.
     </li>
     <li>
       <strong>Typing in a text field is safe</strong>: while a text field has focus, like the path bar or a rename, the
@@ -103,6 +103,15 @@ const toc = [
       and they work as shortcuts again, so Space marks the files the filter left. An arrow key, Enter, or Tab ends the
       typing right away. To give yourself more time, change Settings &gt; Advanced &gt; Quick filter typing window.
     </li>
+    <li>
+      <strong>Finder tags</strong>: ⌃T (Control-T) opens the tag editor for the selected files. Arrow keys move, Space
+      checks or unchecks a tag, Enter applies, and Escape cancels. To filter a pane by tag, type <code>tag:red</code>,
+      or use View &gt; Filter by tag.
+    </li>
+    <li>
+      <strong>Quick find</strong>: type the start of a name in a pane, then press ⌘⇧F (Command-Shift-F) to search this
+      folder and its subfolders for it. It's also in the Edit menu, as "Find in this folder and subfolders".
+    </li>
     <li><strong>Quick Look</strong>: ⇧Space (Shift-Space) opens it, even while a quick filter is on.</li>
     <li>
       <strong>Find in an Ask Cmdr chat</strong>: with focus in the Ask Cmdr panel, press ⌘F to search the conversation.
@@ -121,6 +130,11 @@ const toc = [
     <li>
       <strong>Move tabs</strong>: ⌘⌃⇧← and ⌘⌃⇧→ (Command-Control-Shift-arrow) move the current tab along its bar, and
       "Move tab to other pane" in the command palette sends it across.
+    </li>
+    <li>
+      <strong>Arrange the Full view columns</strong>: press ⌃F5, go to a column header with the arrow keys, and press
+      ⌘⌃⇧← or ⌘⌃⇧→ to move that column. Name always stays first. View &gt; Columns shows and hides the Tags, Size, Date,
+      and Attributes columns.
     </li>
     <li>
       <strong>Single-key shortcuts</strong> in the file viewer (like W for word wrap and 1 for text view) can be changed
@@ -147,9 +161,9 @@ const toc = [
     <li>
       <strong>The file list</strong>: as the cursor moves, VoiceOver reads the file's name, its kind (folder, symlink,
       package, or archive), and its position, like "3 of 8", and says "selected" for marked files. Switching panes or
-      folders says which pane and folder you're in, and in Full view each file also says its size and date. The Servers
-      list reads like any folder, with each server's status, and the ".." at the top of a server or share says where it
-      leads, like "Back to Servers".
+      folders says which pane and folder you're in. Each file also says its Finder tags by name, and in Full view its
+      size and date, plus its attributes while that column is on. The Servers list reads like any folder, with each
+      server's status, and the ".." at the top of a server or share says where it leads, like "Back to Servers".
     </li>
     <li>
       <strong>Settings</strong>: a setting's longer explanation sits behind an ⓘ button after its name. Tab to it, and
@@ -197,9 +211,9 @@ const toc = [
       pick a theme that sets its own.
     </li>
     <li>
-      <strong>Contrast</strong>: text contrast is checked automatically in light and dark mode, with every macOS accent
-      color. Turn on Increase contrast in System Settings &gt; Accessibility &gt; Display, and Cmdr draws stronger
-      borders, secondary text, focus rings, and pane tints.
+      <strong>Contrast</strong>: text contrast and the keyboard focus ring are checked automatically in light and dark
+      mode, with every macOS accent color. Turn on Increase contrast in System Settings &gt; Accessibility &gt; Display,
+      and Cmdr draws stronger borders, secondary text, focus rings, and pane tints.
     </li>
     <li>
       <strong>Marked files and the focused pane</strong>: marked files carry a bar down their left edge and slightly
@@ -242,8 +256,9 @@ const toc = [
 
   <h2 id="gaps">Known gaps</h2>
   <p>
-    Cmdr doesn't fully meet WCAG 2.2 Level AA yet. These open issues track what's missing, and each one is public, so
-    you can follow the fix:
+    Cmdr doesn't fully meet WCAG 2.2 Level AA yet. These public issues track some of what's missing, so you can follow
+    the fixes. The <a href="/trust/accessibility">conformance report</a> lists the other gaps, like text spacing,
+    reflow, and the subtle default cues for the focused pane:
   </p>
   <ul>
     {gapIssues.map((issue) => <li><a href={issueUrl(issue.number)}>#{issue.number}</a>: {issue.title}</li>)}

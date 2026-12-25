@@ -442,7 +442,7 @@ async fn smb_integration_mount_non_ascii_share() {
         .unwrap_or_else(|| panic!("a live mount at {} must resolve to a volume", mount.mount_path));
     assert_eq!(
         volume.id,
-        crate::file_system::volume::smb_volume_id(&host, port, share),
+        cmdr_fs::volume::smb_volume_id(&host, port, share),
         "expected the id keyed on (server, port, share) for {share:?}, got {}",
         volume.id
     );
@@ -927,7 +927,7 @@ async fn smb_integration_a_saved_share_connects_on_its_stored_password_and_asks_
         .expect("the scratch secret store takes the password");
     let stored = connect_saved_share(saved("cmdr-test-stored"), DialTicket::now(), "stored", None, None).await;
     if let ServerConnectOutcome::Connected { volume_id } = &stored
-        && let Some(volume) = crate::file_system::volume::manager::get_volume_manager().get(volume_id)
+        && let Some(volume) = crate::volume_registry::get_volume_manager().get(volume_id)
     {
         let mount = volume.root().to_native().expect("a mount path the OS opens");
         let _ = std::process::Command::new("diskutil")

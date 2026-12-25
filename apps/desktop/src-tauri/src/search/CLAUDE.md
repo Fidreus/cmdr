@@ -8,6 +8,7 @@ search can silently omit a drive. Scope routes the volume (or the caller placed 
 
 `execute.rs` routes index/live search over `execute/coverage.rs`; `index_source.rs` answers the seam from SQL;
 `index/load.rs` reads arenas; `volumes.rs` caches them; `ground.rs` keeps what searches read off disk;
+`disk_tags.rs` reads the Finder tags the index doesn't have;
 `live.rs` holds the one run registry and feeds the reads into the crate's `ResultStream` (`live/CLAUDE.md`);
 `history.rs` owns recents; `zone.rs` is this machine's calendar (`SystemZone`) and the local date formatters every MCP
 date goes through; `ai.rs` hands the crate's NL translation (`crates/cmdr-search/src/translate/CLAUDE.md`) that
@@ -23,9 +24,11 @@ calendar and the home folder.
 - **The index and memory never both answer for a row**: `ground/answer.rs` decides which, `ground/tests.rs` pins it.
 - **The broad-query guard is per evaluator**: a refusing walk takes the whole RUN with it, ❌ never answering from the
   index alone.
-- **A stale root arena is SERVED**, refreshed in the background: ❌ never reload-on-mismatch. The ONE exception, an
-  arena that can't honor its coverage answer, CATCHES UP (appends created rows), ❌ never reloads whole, or the NEXT
-  query silently returns fewer. `LoadedVolume::honors`: equal tokens or rows READ after the answer, ❌ never token alone.
+- **A stale root arena is SERVED**, refreshed in the background: ❌ never reload-on-mismatch. Two searches CATCH UP
+  first (append created rows, ❌ never reload whole): one limited to a folder (❌ not the drive's root), and
+  one whose coverage answer the arena can't honor, or the NEXT query silently returns fewer. `LoadedVolume::honors`:
+  equal tokens or rows READ after the answer, ❌ never token alone.
+- **At most two arenas per volume**: a new one asks `volumes/live_arenas.rs` first.
 - **Superseding a run ≠ cancelling it**: events stop, its reads run on, and stop with the last run on them. Cancel is the dialog close (which SPARES
   `keep_run_id`), Escape, or quit — ❌ never the arena idle-drop, `RunOrigin::Dialog` only.
 - **Non-root indices (and Windows' `root`, at `C:/`) are root-relative**: PREFIX the mount root onto read paths, STRIP

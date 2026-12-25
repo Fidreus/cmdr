@@ -6,9 +6,6 @@
 //! share (or all of them) switched off is refused, ❌ never dialed. It announces nothing either:
 //! the dialog that asked says what came of it.
 
-use crate::file_system::is_direct_smb_enabled;
-use crate::file_system::volume::BackendKind;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::network::smb_connect_failure::UpgradeError;
 use crate::network::smb_direct_off::{self, AskedBy, DirectOffScope};
 use crate::network::smb_direct_switch::{ShareRead, read_share_within};
@@ -16,10 +13,13 @@ use crate::network::smb_pane_upgrade::RETRY_COOLDOWN;
 use crate::network::smb_server_address::{
     AutoSignIn, CredentialLookup, auto_sign_in, discover_server, get_keychain_password,
 };
+use crate::network::smb_switches::is_direct_smb_enabled;
 use crate::network::smb_upgrade::{MOUNT_READ_LIMIT, try_smb_upgrade};
+use crate::volume_registry::get_volume_manager;
 use crate::volumes::{SmbMountInfo, get_smb_mount_info};
 use cmdr_fs::app_path::{AppPath, PathArithmetic as _};
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::BackendKind;
 use cmdr_fs::volume::{ConnectionState, VolumeScheme};
 use cmdr_operations::LinkDoubt;
 use std::collections::HashMap;

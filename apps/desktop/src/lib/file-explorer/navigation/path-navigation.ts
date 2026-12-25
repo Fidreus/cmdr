@@ -30,10 +30,11 @@ export interface DetermineNavigationPathArgs {
   targetPath: string
   otherPane: OtherPaneState
   /**
-   * Where the volume lands when nothing is remembered about it, when that isn't
-   * `volumePath`: a server place's start folder (`VolumeInfo.landingPath`).
+   * Says where the volume lands when nothing is remembered about it, when that isn't
+   * `volumePath`: a server place's start folder or home folder (`volume-landing.ts`).
+   * Asked only when it comes to that.
    */
-  landingPath?: string | null
+  landing?: () => Promise<string | null>
   /**
    * The switched-to volume's session state. `direct` waits out a busy server's
    * slow `stat` (`probeTimeoutMs`), or the pane lands on the share root instead
@@ -59,7 +60,7 @@ export interface DetermineNavigationPathArgs {
  * 4. Default: ~ for main volume, the volume's landing for others (`firstLandingOn`)
  */
 export async function determineNavigationPath(args: DetermineNavigationPathArgs): Promise<string> {
-  const { volumeId, volumePath, targetPath, otherPane, landingPath, connectionState, exact } = args
+  const { volumeId, volumePath, targetPath, otherPane, landing, connectionState, exact } = args
   const pathExistsTimeoutMs = probeTimeoutMs(connectionState, 500)
 
   // User navigated to a favorite, so go to the favorite's path directly
@@ -85,15 +86,16 @@ export async function determineNavigationPath(args: DetermineNavigationPathArgs)
   if (lastUsedResult) return lastUsedResult
 
   // Default: ~ for main volume (root), the volume's landing for others
-  return volumeId === DEFAULT_VOLUME_ID ? '~' : firstLandingOn(volumePath, landingPath)
+  if (volumeId === DEFAULT_VOLUME_ID) return '~'
+  return firstLandingOn(volumePath, landing ? await withTimeout(landing(), 500, null) : null)
 }
 
 /**
  * Where a volume with nothing remembered about it opens: its landing when it has
  * one, else its root.
  *
- * ❗ A server place's landing is the start folder its owner chose
- * (`VolumeInfo.landingPath`, minted in Rust). The ROOT stays the ceiling, one
+ * ❗ A server place's landing is the start folder its owner chose, else, on SFTP, the
+ * account's home folder (`VolumeInfo.landingPath`, minted in Rust). The ROOT stays the ceiling, one
  * Backspace away, and a remembered path (arm 3) still wins over it.
  *
  * ❗ A phone opens at `/sdcard`, not at `/`: an Android device root is a kernel
@@ -109,7 +111,7 @@ export async function determineNavigationPath(args: DetermineNavigationPathArgs)
  * MTP is not folded in: an MTP volume is already rooted at one STORAGE, so its
  * root is the media tree rather than a kernel filesystem.
  */
-function firstLandingOn(volumePath: string, landingPath: string | null | undefined): string {
+function firstLandingOn(volumePath: string, landingPath: string | null): string {
   if (landingPath) return landingPath
   const parsed = parseAdbPath(volumePath)
   if (!parsed || parsed.path !== '') return volumePath

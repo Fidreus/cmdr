@@ -74,6 +74,7 @@ mod downloads;
 mod drag_image_detection;
 #[cfg(target_os = "macos")]
 mod drag_image_swap;
+mod drive_indexing;
 mod drop_in;
 mod error_reporter;
 pub mod events;
@@ -87,6 +88,7 @@ mod fkey_mode;
 mod font_metrics;
 mod go_to_path;
 mod grants;
+mod host_wiring;
 pub mod icons;
 mod index_host;
 mod install_id;
@@ -112,6 +114,7 @@ mod main_window_visibility;
 // What an organization's MDM profile restricts (telemetry, updates, AI).
 mod managed_policy;
 mod mcp;
+mod media_index_state;
 mod menu;
 #[cfg(target_os = "macos")]
 mod mouse_nav;
@@ -213,7 +216,12 @@ mod usage;
 mod usb_speed;
 mod volume_broadcast;
 mod volume_host;
+// Ejecting, letting go of a drive, and the OS's mount and unmount news. Above `volumes`,
+// `file_system`, and `network`, which never name it.
+mod volume_lifecycle;
 mod volume_listing;
+// The volumes this run holds, by id, and which one serves a path. Below everything that asks.
+mod volume_registry;
 mod volumes;
 mod whats_new;
 mod window_events;
@@ -258,6 +266,10 @@ pub fn run() {
     // Before anything in this crate can panic. It can't write a crash file until
     // `crash_reporter::init` resolves the data dir; see `crash_reporter/CLAUDE.md`.
     crash_reporter::install_panic_hook();
+
+    // Before anything can ask which volume serves a path: a route asked earlier ends the app
+    // (`volume_registry/route_sources.rs`). It keeps nothing, so it needs no running app.
+    host_wiring::volume_routes::install();
 
     // Before anything opens a file: a Dock-launched macOS app's soft open-file limit is
     // usually 256, which SQLite, watchers, sessions, and walks together outgrow. Logged once
@@ -304,12 +316,12 @@ pub fn run() {
             // Everything the listing engine needs from this app, first: nothing may
             // open a listing before its events and runtime are wired. Mirror of
             // `cmdr_listing::host`, which declares the other side of each seam.
-            listing_host::install(app.handle());
+            host_wiring::listing::install(app.handle());
 
             // Everything a storage backend needs from this app, in one place.
             // Must run before any volume is constructed. Mirror of
             // `cmdr_fs::volume::host`, which declares the other side of each seam.
-            volume_host::install(app.handle());
+            host_wiring::volumes::install(app.handle());
 
             // The operation log, detached until `operation_log_host::start` opens it
             // below: anything that journals or rolls back reaches this one handle.
@@ -326,7 +338,11 @@ pub fn run() {
             // The menu bar item's transfer rows are fed the same facts (`background/tray.rs`).
             background::tray::install(app.handle());
 
-            operations_host::install(
+            // The card lookup the agents' `about_item` reads. Before the engine, so before any
+            // tool's host is built (`tools/hosted/mod.rs`).
+            tools::hosted::set_about(std::sync::Arc::new(about::agent_tool::AppAbout));
+
+            host_wiring::operations::install(
                 app.handle(),
                 operation_log.clone(),
                 tools::hosted::content_gate::protected_entries(),
@@ -364,6 +380,9 @@ pub fn run() {
 
             logging::startup::init();
             claim.log(); // what the claim found, now that a logger can record it
+            // Asked here, read at the FDA gate below: the OS's permission service can hang, and setup runs
+            // on the main thread, so nothing in it may wait for the answer (`permissions/shared_check.rs`).
+            let fda_check = permissions::LaunchCheck::begin();
             state_recovery::sweep_leftover_temps_of(app.handle()); // before anything writes one
             open_file_limit.log(); // the raise at the top of `run`
 
@@ -377,7 +396,7 @@ pub fn run() {
             // drive index an older build left in the data dir, which is only safe while no other
             // process can have those files open. Mirror of `indexing/host/`, which declares the
             // other side of each seam.
-            index_host::install(app.handle());
+            host_wiring::index::install(app.handle());
 
             // Snapshot the diagnostics id into a cheap static before anything that might crash,
             // so the panic hook can read it without allocating or locking. Mints both install
@@ -494,9 +513,8 @@ pub fn run() {
             // Initialize the volume manager with the root volume
             file_system::init_volume_manager();
 
-            // Stash the AppHandle so a share that stays on the slow kernel mount
-            // can say so. Session-state transitions need no handle here: they go
-            // through the volume host's event seam, wired in `volume_host`.
+            // Stash the AppHandle so a share that stays on the slow kernel mount can say so.
+            // Session-state transitions need none: they go through the volume host's event seam.
             network::os_mount_notice::set_app_handle(app.handle().clone());
 
             // The `network` volume: the Servers list and each server's share list. It lists
@@ -529,7 +547,7 @@ pub fn run() {
             // `volumes-ejecting-changed`, the twin of the write engine's
             // `volumes-busy-changed`: which Eject controls show an eject still
             // running. Before the frontend can ask for one.
-            file_system::volume::eject::init_ejecting_volume_emitter(app.handle());
+            volume_lifecycle::eject::init_ejecting_volume_emitter(app.handle());
 
             // The status-corner indicator subscribes to this rather than polling `main.db`.
             agent::suggested_ops::init_suggestions_event_emitter(app.handle());
@@ -575,7 +593,12 @@ pub fn run() {
             // resolution stacks several TCC prompts (MediaLibrary, AppData, Desktop,
             // Documents, Downloads, ...) on top of our in-app onboarding modal.
             // See `crate::fda_gate` and `volumes/CLAUDE.md` § "FDA gate".
-            let os_fda_granted_for_gate = permissions::check_full_disk_access();
+            // No answer yet reads as not granted, so the gate stays shut and nothing trips a prompt. A launch
+            // that reaches the explorer opens it from the frontend (`fda_gate.rs`).
+            let os_fda_granted_for_gate = fda_check.answer_now().unwrap_or_else(|| {
+                log::warn!(target: "fda_probe", "macOS hasn't answered about Full Disk Access yet; going on without it");
+                false
+            });
             fda_gate::set_fda_pending(fda_gate::is_fda_pending(
                 saved_settings.full_disk_access_choice,
                 os_fda_granted_for_gate,
@@ -587,6 +610,8 @@ pub fn run() {
             // re-runs this on every transition, so a failed start here
             // recovers as soon as the user focuses the main window.
             downloads::refresh_runtime(app.handle());
+            // The same gate, and the same retry on focus: cloud drives set up while Cmdr runs.
+            volumes::cloud_watch::keep_watching();
 
             // Register the global go-to-latest-download shortcut (default
             // ⌃⌥⌘J). FDA-gated: `apply_global_go_to_latest_shortcut` no-ops when
@@ -722,10 +747,10 @@ pub fn run() {
             }
 
             // Apply direct SMB connection setting (default: true)
-            file_system::set_direct_smb_enabled(saved_settings.direct_smb_connection.unwrap_or(true));
+            network::smb_switches::set_direct_smb_enabled(saved_settings.direct_smb_connection.unwrap_or(true));
             // Apply the in-app-only SMB setting (default: false): Cmdr's own
             // connects make no system mount while it is on.
-            file_system::set_smb_in_app_only(saved_settings.smb_in_app_only.unwrap_or(false));
+            network::smb_switches::set_smb_in_app_only(saved_settings.smb_in_app_only.unwrap_or(false));
             file_system::git::wiring::set_virtual_portal_enabled(saved_settings.show_virtual_git_portal.unwrap_or(true));
             // The one portal every `.git` browse, IPC command, and watcher
             // subscription shares, reporting repo changes into this window.
@@ -770,7 +795,7 @@ pub fn run() {
             // The macOS Local Network prompt fires once per app and only when an SMB mount is
             // present at launch.
             #[cfg(any(target_os = "macos", target_os = "linux"))]
-            file_system::upgrade_existing_smb_mounts();
+            network::smb_launch_upgrade::upgrade_existing_smb_mounts();
 
             // Every server a share is mounted from joins the Servers list and stays there:
             // the mount table and the stores only, no network. An E2E run leaves the
@@ -780,7 +805,7 @@ pub fn run() {
             }
             // Linux learns of GVFS's shares after this point, so both look again then.
             volumes::once_late_shares_are_known(|| {
-                file_system::upgrade_existing_smb_mounts();
+                network::smb_launch_upgrade::upgrade_existing_smb_mounts();
                 if test_mode::may_adopt_preexisting_network_mounts() {
                     std::thread::spawn(network::manual_servers::remember_mounted_servers);
                 }

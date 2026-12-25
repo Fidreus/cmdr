@@ -93,7 +93,7 @@ pub(crate) use link_carry::{OtherCopies, copy_would_land_nothing};
 pub(crate) use listed_name::{ListedName, TopLevel, label_of, listed_path, own_name, top_level};
 /// Move ONE file across two volumes, staged and mid-file cancelable, with no
 /// driver above it (the operation-log rollback's cross-volume restore).
-pub(crate) use move_file::{MoveFileRefusal, move_file_across_volumes};
+pub(crate) use move_file::{MoveFileRefusal, land_file, move_file_across_volumes, prove_durable, remove_landed_source};
 /// Which originals a sweep took, which every caller of one hands in.
 pub(crate) use removals::Removals;
 /// A move's source sweep, for an into-zip move: stamp what it carries before
@@ -166,16 +166,16 @@ mod safety_oracle;
 /// harness records per step to name the driver it took (`fuzzing/routes.rs`).
 #[cfg(feature = "fuzzing")]
 pub(crate) use copy::transfer_concurrency;
+/// What the local-disk sequences build their snapshots and undo steps from (`fuzzing/local/`).
+#[cfg(all(test, feature = "fuzzing"))]
+pub(crate) use safety_oracle::UndoTransferAct;
 /// The step oracle, which the generated-sequences harness judges every step
 /// through (`fuzzing/judge.rs`).
 #[cfg(feature = "fuzzing")]
 pub(crate) use safety_oracle::{
-    AttributesAct, JournalRow, Judged, Leniency, Outcome, ProgramWatch, Snapshot, StepAct, Transfer, UndoAct,
+    AttributesAct, JournalRow, Judged, Leniency, Node, Outcome, ProgramWatch, Snapshot, StepAct, Transfer, UndoAct,
     ZipChange, assert_step_was_safe, entry_path, messages,
 };
-/// What the local-disk sequences build their snapshots and undo steps from (`fuzzing/local/`).
-#[cfg(all(test, feature = "fuzzing"))]
-pub(crate) use safety_oracle::{Node, UndoTransferAct};
 #[cfg(any(test, feature = "testing"))]
 #[allow(unused_imports, reason = "used by the network scenario suites outside this facade")]
 pub use safety_oracle::{SafetySpec, assert_operation_was_safe};
@@ -393,6 +393,8 @@ mod preflight_stop_tests;
 mod rename_merge_cancel_tests;
 #[cfg(test)]
 mod rename_merge_case_fold_tests;
+#[cfg(test)]
+mod rename_merge_held_name_tests;
 #[cfg(test)]
 mod rename_merge_pause_tests;
 #[cfg(test)]

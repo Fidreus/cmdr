@@ -19,11 +19,11 @@ arms through this one.
 were the app's LOCAL machinery rather than a protocol: the pane patch after a mutation, the watch-coverage oracle, and
 the panes' name order, plus space, macOS metadata, and the mount probes. The first three are `ListingHost` calls
 (`directory_changed`, `local_watch_coverage`, `sort_listing`; the app answers them in
-`apps/desktop/src-tauri/src/listing_host/backends.rs`), and the rest is OS-probe code that lives here, so the backend
-names nothing in the app. `patch_listing_after_local_mutation` stays the backend's own: it `std::fs`-stats the changed
-entry, which no backend on a protocol can do, and names the folder to the host by its app path (POSIX: the native path
-through `from_native`, a name that isn't Unicode text with its escape; a path it refuses keys no pane, so its patch is
-skipped and logged). The host is a required argument, ❗ never a default: a production volume on
+`apps/desktop/src-tauri/src/host_wiring/listing/backends.rs`), and the rest is OS-probe code that lives here, so the
+backend names nothing in the app. `patch_listing_after_local_mutation` stays the backend's own: it `std::fs`-stats the
+changed entry, which no backend on a protocol can do, and names the folder to the host by its app path (POSIX: the
+native path through `from_native`, a name that isn't Unicode text with its escape; a path it refuses keys no pane, so
+its patch is skipped and logged). The host is a required argument, ❗ never a default: a production volume on
 `VolumeHost::detached()` would silently turn off the scan oracle's fast path and leave panes stale after every local
 copy. The git portal is ❌ not a coupling: it reaches a repo's virtual trees through a route plus a listing overlay, and
 `local_posix.rs` names git nowhere (`apps/desktop/src-tauri/src/file_system/git/DETAILS.md` § "Two seams, no hooks").
@@ -62,14 +62,15 @@ earlier files, and each still runs its own close. A per-file sync that refuses d
 written); it waits in the tracker (`DeviceBarriers::note_unconfirmed`), and the next `flush_writes` answers it, so a
 move keeps its source. It used to be logged and nothing else, which on Linux or a network mount, where no barrier
 follows, let a move delete sources over it. The directory syncs stay best-effort (logged under
-`target: "write_durability"`), and a refused barrier is an `IoError` naming the item it went through. Shared tracker,
-shared answers: a refused sync answers whichever operation flushes next (`streams.rs::flush_writes`). The sync stays per
-file here, unlike the local engine's, which waits for the pass: this engine's copies run concurrently and overlap their
-syncs, and a pass that took them over measured slower. Non-local backends keep the default `Ok`: durability there is the
-device's or server's concern once it answered. The rule and its measurements:
-`crates/cmdr-operations/src/transfer/DETAILS.md` § Durability. Pinned by `local_posix_durability_test.rs` (content
-through the finish path, no barrier until `flush_writes` and then one, and a refused sync failing the flush).
-Unknown-length writes take the same path.
+`target: "write_durability"`; a link has no bytes to sync, so `create_symlink` notes its directory,
+`DeviceBarriers::owe_dir`), and a refused barrier is an `IoError` naming the item it went through. Shared tracker,
+shared answers: a refused sync answers whichever operation flushes next (`streams.rs::flush_writes`), and besides that
+only its own write says it (`StreamWritten::is_unsynced`). The sync stays per file here, unlike the local engine's,
+which waits for the pass: this engine's copies run concurrently and overlap their syncs, and a pass that took them over
+measured slower. Non-local backends keep the default `Ok`: durability there is the device's or server's concern once it
+answered. The rule and its measurements: `crates/cmdr-operations/src/transfer/DETAILS.md` § Durability. Pinned by
+`local_posix_durability_test.rs` (content through the finish path, no barrier until `flush_writes` and then one, a
+refused sync failing the flush, and a link covered by it). Unknown-length writes take the same path.
 
 **Decision**: `LocalPosixVolume` overrides `is_directory` and `entry_kind` with a bare `lstat` **Why**: `get_metadata`
 also stats a link's target and looks up owner names, none of which answers "what is at this path". Both answers see a
@@ -768,7 +769,7 @@ Both siblings answer "Change attributes" through `attributes.rs`: three `Volume`
 - **The cells that need the app's real host stay app-side**, in
   `apps/desktop/src-tauri/src/listing_host/tests/local_host_test.rs` (every OS): the watch-coverage answer following the
   real OS watcher, the panes' name order, and a mutation reaching the pane through the app's composer. They assert on
-  `listing_host::backends::AppListings`, so they live beside it.
+  `host_wiring::listing::backends::AppListings`, so they live beside it.
 
 ## The public surface is capped
 

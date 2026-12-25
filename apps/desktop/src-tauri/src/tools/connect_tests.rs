@@ -106,8 +106,13 @@ impl ConnectPorts for Fake {
         match volume_id {
             "lan" => Some("/Volumes/testshare-2".to_string()),
             "ts" => Some("/Volumes/testshare".to_string()),
+            "sftp" => Some("sftp://test_user_1@testnas.local:22/".to_string()),
             _ => None,
         }
+    }
+
+    fn landing(&self, volume_id: &str) -> Option<String> {
+        (volume_id == "sftp").then(|| "sftp://test_user_1@testnas.local:22/home/test_user_1".to_string())
     }
 }
 
@@ -228,6 +233,36 @@ async fn a_live_volume_answers_already_connected_without_a_dial() {
     assert!(answer.get("via").is_none());
     assert!(ports.dialed().is_empty());
     assert_eq!(ports.reconnects.load(Ordering::SeqCst), 0);
+}
+
+/// A server opens in its home folder here as in a pane, by whichever move it came up.
+#[tokio::test]
+async fn a_place_that_opens_elsewhere_than_its_root_says_where() {
+    let sftp = |live, state| {
+        volume(
+            "sftp",
+            "sftp://test_user_1@testnas.local:22/",
+            live,
+            state,
+            "test_user_1",
+        )
+    };
+    let home = json!({ "volumeId": "sftp", "path": "sftp://test_user_1@testnas.local:22/home/test_user_1" });
+
+    let live = Fake::new(vec![sftp(true, ConnectionState::Direct)])
+        .standing_of("sftp", Standing::Registered(Some(ConnectionState::Direct)));
+    let mut dropped = Fake::new(vec![sftp(true, ConnectionState::Disconnected)])
+        .standing_of("sftp", Standing::Registered(Some(ConnectionState::Disconnected)));
+    dropped.reconnect_settles = Settled::Live;
+    let mut absent = Fake::new(vec![sftp(false, ConnectionState::Saved)]);
+    absent.dial_answers = Ok(ServerConnectOutcome::Connected {
+        volume_id: "sftp".to_string(),
+    });
+    for ports in [live, dropped, absent] {
+        let answer = connect(&ports, "sftp").await;
+        assert_eq!(answer["opensAt"], home, "{answer}");
+        assert_eq!(answer["location"]["path"], "sftp://test_user_1@testnas.local:22/");
+    }
 }
 
 #[tokio::test]
@@ -504,4 +539,64 @@ fn the_saved_place_refusals_map_too() {
         |_| None,
     );
     assert_eq!(gone.outcome, ConnectOutcome::NotSaved);
+}
+
+// ── Under a grant ─────────────────────────────────────────────────────
+
+/// A share at two addresses, one of them outside: the caller's own is the one that's dialed, and neither the other
+/// nor a folder it wasn't given is named.
+#[tokio::test]
+async fn a_granted_callers_share_is_never_reached_at_an_address_outside() {
+    let ports = || {
+        let mut ports = Fake::new(vec![
+            saved("ts", "/Volumes/testshare"),
+            volume(
+                "lan",
+                "/Volumes/testshare-1",
+                true,
+                ConnectionState::Direct,
+                "test_user_3",
+            ),
+        ])
+        .standing_of("lan", Standing::Registered(Some(ConnectionState::Direct)));
+        ports.dial_answers = Ok(ServerConnectOutcome::Connected {
+            volume_id: "ts".to_string(),
+        });
+        ports
+    };
+    assert_eq!(
+        connect(&ports(), "ts").await["location"]["volumeId"],
+        "lan",
+        "for a caller without one"
+    );
+    let given = Given {
+        ports: ports(),
+        lists: &|id, _| id == "ts",
+        holds: &|_, _| false,
+    };
+    let answer = run(&given, "ts", &CancellationToken::new()).await;
+    let answer = serde_json::to_value(answer).expect("serializes");
+    assert_eq!(given.ports.dialed(), ["ts"]);
+    assert!(!answer.to_string().contains("lan"), "{answer}");
+
+    let server = Fake::new(vec![volume(
+        "sftp",
+        "sftp://test_user_1@testnas.local:22",
+        true,
+        ConnectionState::Direct,
+        "test_user_1",
+    )])
+    .standing_of("sftp", Standing::Registered(Some(ConnectionState::Direct)));
+    let mut given = Given {
+        ports: server,
+        lists: &|_, _| true,
+        holds: &|_, _| true,
+    };
+    let opens_at = async |given: &Given<'_, Fake>| run(given, "sftp", &CancellationToken::new()).await.opens_at;
+    assert!(opens_at(&given).await.is_some());
+    given.holds = &|_, _| false;
+    assert!(
+        opens_at(&given).await.is_none(),
+        "a folder outside isn't said to be where it opens"
+    );
 }

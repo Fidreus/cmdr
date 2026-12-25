@@ -1,4 +1,4 @@
-//! macOS: volume and location discovery and live mount watching.
+//! macOS: volume and location discovery.
 //!
 //! Provides a Finder-like location picker with:
 //! - Favorites (from Finder sidebar)
@@ -12,19 +12,16 @@
 //! seam or a macOS-only caller reaches through `crate::volumes`.
 
 pub mod disk_image;
-pub(crate) mod unmount_approver;
-pub mod watcher;
 
 mod cloud;
+pub(crate) mod disk_target;
 pub(crate) mod disk_units;
 mod fs_type;
 mod ids;
 mod mounts;
 mod nsurl;
+pub(crate) mod shared_disks;
 mod smb;
-
-#[cfg(test)]
-mod rename_real_image;
 
 /// The whole filesystem at `/`, named as this OS names its startup disk.
 pub(crate) fn root_volume() -> std::sync::Arc<dyn cmdr_fs::volume::Volume> {
@@ -37,8 +34,8 @@ use std::path::Path;
 
 use crate::volumes::{LocationCategory, LocationInfo, SmbMountInfo, VolumeInfo};
 
-pub(crate) use crate::file_system::volume::ConnectionState;
-pub(crate) use cloud::{get_cloud_drives, resolve_cloud_drive_for_path};
+pub(crate) use cloud::{cloud_drive_folders, cloud_storage_folder, get_cloud_drives, resolve_cloud_drive_for_path};
+pub(crate) use cmdr_fs::volume::ConnectionState;
 pub(crate) use cmdr_local::live_space::live_volume_space;
 pub(crate) use fs_type::{
     get_fs_type, get_mount_point, is_network_fs_type, is_smb_fs_type, read_only_from_statfs, supports_trash_for_mount,

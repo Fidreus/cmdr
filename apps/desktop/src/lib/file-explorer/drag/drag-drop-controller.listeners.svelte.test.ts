@@ -195,6 +195,7 @@ vi.mock('../modifier-key-tracker.svelte', () => ({
 // end-to-end through the actual builder.
 
 import { createDragDropController } from './drag-drop-controller.svelte'
+import { createPendingPressKeys } from '../pane/file-operations/pending-press-keys'
 import { tString } from '#lib/intl/messages.svelte.js'
 
 /** Returns the args of the most recent `updateOverlay` call: [x, y, targetName, canDrop, operation]. */
@@ -228,16 +229,18 @@ describe('drag-drop-controller — native listeners', () => {
   ) {
     const access = buildAccess(config)
     const { dialogs, showTransfer, showAlert } = buildDialogs()
+    const pendingPressKeys = createPendingPressKeys()
     let controller!: ReturnType<typeof createDragDropController>
     dispose = $effect.root(() => {
       controller = createDragDropController({
         access,
         dialogs,
+        pendingPressKeys,
         getPaneWrapperEls: () => paneWrapperEls ?? { left: undefined, right: undefined },
         resolvePathVolume,
       })
     })
-    return { controller, showTransfer, showAlert }
+    return { controller, showTransfer, showAlert, pendingPressKeys }
   }
 
   beforeEach(() => {
@@ -447,6 +450,47 @@ describe('drag-drop-controller — native listeners', () => {
       await controller.init()
       controller.cleanup()
       expect(stopModifierTrackingSpy).toHaveBeenCalled()
+    })
+  })
+
+  describe('keys pressed while a drop reads its files', () => {
+    const key = (name: string) => new KeyboardEvent('keydown', { key: name, cancelable: true })
+
+    it('ends on an Escape: no dialog', async () => {
+      const { controller, showTransfer, pendingPressKeys } = create()
+      const dropping = controller.handleFileDrop(['/a/f'], 'right')
+      expect(pendingPressKeys.hold(key('Escape'))).toBe(true)
+      await dropping
+      expect(showTransfer).not.toHaveBeenCalled()
+    })
+
+    it('hands an Enter and an F6 to the dialog, as F5 does', async () => {
+      const { controller, showTransfer, pendingPressKeys } = create()
+      const dropping = controller.handleFileDrop(['/a/f'], 'right')
+      expect(pendingPressKeys.holdOperation('move')).toBe(true)
+      expect(pendingPressKeys.hold(key('Enter'))).toBe(true)
+      await dropping
+      expect(showTransfer).toHaveBeenCalledWith(
+        expect.objectContaining({ queuedKey: 'Enter', queuedOperations: ['move'] }),
+      )
+    })
+
+    it('keeps an Enter from promised files, whose arrival nobody can time a key to', async () => {
+      const { controller, showTransfer, pendingPressKeys } = create()
+      const promised = { dropId: 'd1', sourceDisplay: 'cat.jpg' }
+      const dropping = controller.handleFileDrop(['/a/f'], 'right', undefined, 'copy', undefined, promised)
+      expect(pendingPressKeys.hold(key('Enter'))).toBe(true)
+      await dropping
+      expect(showTransfer).toHaveBeenCalledTimes(1)
+      expect(showTransfer.mock.calls[0][0]).not.toHaveProperty('queuedKey')
+    })
+
+    it('starts nothing, and presses no key in the dialog, while a press already waits', async () => {
+      const { controller, showTransfer, pendingPressKeys } = create()
+      const finish = pendingPressKeys.begin({ opens: 'transfer' })
+      await controller.handleFileDrop(['/a/f'], 'right')
+      expect(showTransfer).not.toHaveBeenCalled()
+      expect(finish().operations).toEqual([])
     })
   })
 })

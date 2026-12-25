@@ -113,13 +113,15 @@ describe('volume switch (P4 — truly optimistic, synchronous commit)', () => {
 
   it('uses the volume mount path for the background correction lookup', () => {
     navigate({ pane: 'left', to: { selectVolume: { volumeId: 'ext', path: '/Volumes/Ext' } }, source: 'user' }, h.deps)
-    expect(h.determineNavigationPath).toHaveBeenCalledWith({
-      volumeId: 'ext',
-      volumePath: '/Volumes/Ext',
-      targetPath: '/Volumes/Ext',
-      exact: false,
-      otherPane: expect.anything() as DetermineNavigationPathArgs['otherPane'],
-    })
+    expect(h.determineNavigationPath).toHaveBeenCalledWith(
+      expect.objectContaining({
+        volumeId: 'ext',
+        volumePath: '/Volumes/Ext',
+        targetPath: '/Volumes/Ext',
+        exact: false,
+        otherPane: expect.anything() as DetermineNavigationPathArgs['otherPane'],
+      }),
+    )
   })
 
   it('hands the background correction an `exact` switch, so a favorite at a volume root stays at the root', () => {
@@ -142,15 +144,12 @@ describe('volume switch (P4 — truly optimistic, synchronous commit)', () => {
     )
   })
 
-  it("hands the background correction the volume's landing, so a place with nothing remembered opens on its start folder", () => {
+  it("hands the background correction the volume's landing, so a place with nothing remembered opens on its start folder", async () => {
     const root = 'sftp://test_user_1@testnas.local:22/srv/data'
     navigate({ pane: 'left', to: { selectVolume: { volumeId: 'sftp-nas', path: root } }, source: 'user' }, h.deps)
-    expect(h.determineNavigationPath).toHaveBeenCalledWith(
-      expect.objectContaining({
-        volumeId: 'sftp-nas',
-        landingPath: 'sftp://test_user_1@testnas.local:22/srv/data/photos',
-      }),
-    )
+    const args = h.determineNavigationPath.mock.calls[0][0]
+    expect(args.volumeId).toBe('sftp-nas')
+    expect(await args.landing?.()).toBe('sftp://test_user_1@testnas.local:22/srv/data/photos')
   })
 
   it("hands the background correction the volume's session state, so a busy server's slow stat still lands on the remembered folder", () => {

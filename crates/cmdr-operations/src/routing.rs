@@ -175,54 +175,6 @@ pub(crate) fn landings_on_a_source(
 }
 
 impl crate::Operations {
-    /// The first of `paths` that a different volume serves than the first path,
-    /// or `None` when one volume serves them all: the drive for every one, or
-    /// one route (one archive, one repo's snapshots, one `.git` portal).
-    ///
-    /// A transfer reads through ONE source volume, and
-    /// [`resolve_source_volume`](Self::resolve_source_volume) lets the first path
-    /// pick it. A selection that straddles a route boundary (the `Browse
-    /// snapshots` row beside the repo's real files, a `.git` category folder
-    /// beside the repository's own files) would then read every other item
-    /// through the wrong volume, and a move could end half-done. Callers refuse
-    /// it whole with [`WriteOperationError::SourcesSpanVolumes`].
-    ///
-    /// Cheap for an ordinary batch: a path the lexical gate passes is the
-    /// drive's with no I/O, and one inside a route already met is that route's.
-    pub(crate) async fn source_on_another_volume(&self, volume_id: &str, paths: &[AppPathBuf]) -> Option<AppPathBuf> {
-        let manager = self.host().volumes();
-        let mut routes_met: Vec<Arc<dyn Volume>> = Vec::new();
-        let mut first: Option<Option<Arc<dyn Volume>>> = None;
-        for path in paths {
-            let serving = if !manager.routes_over_its_parent(path) {
-                None
-            } else if let Some(route) = routes_met.iter().find(|route| path.starts_with(route.root())) {
-                Some(Arc::clone(route))
-            } else {
-                let resolved = manager.resolve(volume_id, path).await;
-                let route = resolved.routed.and(resolved.volume);
-                if let Some(route) = &route {
-                    routes_met.push(Arc::clone(route));
-                }
-                route
-            };
-            match &first {
-                None => first = Some(serving),
-                Some(expected) => {
-                    let same = match (expected, &serving) {
-                        (None, None) => true,
-                        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-                        _ => false,
-                    };
-                    if !same {
-                        return Some(path.clone());
-                    }
-                }
-            }
-        }
-        None
-    }
-
     /// Resolves a batch's source volume, routing a source that a ROUTE serves —
     /// inside a `.zip`, or inside a repo's virtual `.git` trees — to that read-only
     /// volume, and saying which route it was.
@@ -647,12 +599,14 @@ impl crate::Operations {
             dest_path,
             config,
             expected_sources,
-        } = self.placed_transfer(
-            (&source_volume_id, source_paths),
-            (&dest_volume_id, dest_path),
-            config,
-            expected_sources,
-        );
+        } = self
+            .placed_transfer(
+                (&source_volume_id, source_paths),
+                (&dest_volume_id, dest_path),
+                config,
+                expected_sources,
+            )
+            .await;
         let recipe = retry::RetryRecipe {
             start: retry::RetryStart::Copy,
             events: Arc::clone(&events),
@@ -704,12 +658,14 @@ impl crate::Operations {
             dest_path,
             config,
             expected_sources,
-        } = self.placed_transfer(
-            (&source_volume_id, source_paths),
-            (&dest_volume_id, dest_path),
-            config,
-            expected_sources,
-        );
+        } = self
+            .placed_transfer(
+                (&source_volume_id, source_paths),
+                (&dest_volume_id, dest_path),
+                config,
+                expected_sources,
+            )
+            .await;
         let recipe = retry::RetryRecipe {
             start: retry::RetryStart::Move,
             events: Arc::clone(&events),
@@ -766,8 +722,8 @@ impl crate::Operations {
         let config = config.held_to_its_answers();
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
         // Each path at the root its share answers at now (`serving_root.rs`).
-        let source_paths = distinct_sources(self.serving_root(&source_volume_id).places(source_paths));
-        let dest_zip_path = self.serving_root(&dest_volume_id).place_text(dest_zip_path);
+        let source_paths = distinct_sources(self.serving_root(&source_volume_id).await.places(source_paths));
+        let dest_zip_path = self.serving_root(&dest_volume_id).await.place_text(dest_zip_path);
         // The archive it replaces can be a link too, as in `route_volume_copy`.
         self.host().volumes().connect_share_soon(&dest_volume_id).await;
         // Route a routed source batch to its read-only volume, so compressing reads
@@ -867,5 +823,8 @@ mod destination;
 mod move_links;
 mod renames;
 mod retry;
+mod source_routes;
+#[cfg(any(test, feature = "testing"))]
+pub(crate) use source_routes::gate_answers;
 #[cfg(test)]
 mod tests;

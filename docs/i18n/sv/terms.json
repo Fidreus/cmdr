@@ -1777,7 +1777,7 @@
     "sources": "MS terminology (värddator)"
   },
   "host-key": {
-    "accept": ["nyckel", "värdnycklar"],
+    "accept": ["nyckel", "värdnycklar", "nycklar"],
     "chosen": "värdnyckel",
     "confidence": "tentative",
     "decision": "Servers: connect sheet",
@@ -3682,7 +3682,7 @@
     "sources": "macOS AppKit (Okänd), Nautilus and Thunar (Okänd / okänd); catalog ai.local.modelUnknown"
   },
   "unlock": {
-    "accept": ["låsa upp", "låser upp", "låste upp", "upplåst", "låste inte upp"],
+    "accept": ["låsa upp", "låser upp", "låste upp", "upplåst", "låste inte upp", "låser inte upp"],
     "chosen": "lås upp",
     "confidence": "high",
     "sources": "macOS AppKit (Lås upp)"
@@ -4590,5 +4590,11 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["alternativa dataströmmar"]
+  },
+  "ssh-config": {
+    "chosen": "SSH-konfiguration",
+    "confidence": "high",
+    "sources": "Microsoft terminology and GNOME: configuration → konfiguration; the catalog's konfigurationsprofil",
+    "forms": "namnen i din SSH-konfiguration; a proxy command → proxykommando (Microsoft and GNOME keep proxy)"
   }
 }

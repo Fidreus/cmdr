@@ -40,6 +40,7 @@ fn entry(name: &str, is_directory: bool, is_symlink: bool, size: Option<u64>) ->
         physical_size: size,
         modified_at: None,
         inode: None,
+        tags: Vec::new(),
     }
 }
 
@@ -509,7 +510,13 @@ fn unsized_row(path: &str, why: Why) -> Row {
 }
 
 fn shape(rows: Vec<Row>, budget: usize) -> Value {
-    FolderSizes::shape(FolderSizesAnswer { rows }, budget)
+    FolderSizes::shape(
+        FolderSizesAnswer {
+            rows,
+            kept_to_grant: false,
+        },
+        budget,
+    )
 }
 
 #[test]

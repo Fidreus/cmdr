@@ -348,10 +348,16 @@ function rollbackableNotice(kind: OpKind): MessageKey {
  * ❗ "haven't been rolled back yet" covers two things the journal can't tell apart: an
  * item someone left unchecked, and one a cancelled pass never reached. Both wait for the
  * next pass, and one honest phrase is better than a guess at which.
+ *
+ * ❗ `null` too when no item is done but something did come back: those files are home and
+ * their moved copies stayed, which the counts book as held back. "Skipped 60 items" would
+ * be untrue, and the fixed sentence holds whatever else was skipped.
  */
 export function partiallyRolledBackSummary(
   tally: Pick<TreeTally, 'rolledBack' | 'heldBack' | 'selectable'>,
+  nothingRolledBack: boolean,
 ): string | null {
+  if (tally.rolledBack === 0 && !nothingRolledBack) return null
   const waiting = Math.max(0, tally.selectable - tally.heldBack)
   const parts: string[] = []
   const counted = (key: MessageKey, count: number) => {

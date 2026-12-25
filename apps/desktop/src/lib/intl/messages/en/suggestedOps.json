@@ -561,6 +561,17 @@
     "description": "What to do next, under suggestedOps.refusal.serverChanged.message. \"Ask the agent to\" means asking in the chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys; \"Servers\" is the name of the view listing saved servers, translated the same way as there.",
     "screenshot": "suggested-ops-server-refused.png"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "{alias} in your SSH config changed since the AI suggested this, so Cmdr saved nothing.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "description": "Reason shown under a suggestion to add a server the AI picked by its name in the person's SSH config file (~/.ssh/config), when that name leads to another address, account, or key now, or is gone from the file. Saving would add a server the file no longer describes, so nothing was saved. Followed by suggestedOps.refusal.sshConfigChanged.suggestion.",
+    "placeholders": {
+      "alias": "the name in the SSH config, like testbox; never translated"
+    }
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Ask the agent to suggest it again, or add the server in Servers.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "description": "What to do next, under suggestedOps.refusal.sshConfigChanged.message. The same phrasing as suggestedOps.refusal.serverChanged.suggestion; \"Servers\" is the name of the view listing saved servers, translated the same way as there."
+  },
   "suggestedOps.refusal.alreadySaved.message": "This server is already in your servers list, so Cmdr saved nothing.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "description": "Reason shown under a suggestion to add a server, when a server at the same address was saved after the AI suggested this (by the person, or by another approved suggestion). Adding it again would replace that one's settings, so nothing was saved. Followed by suggestedOps.refusal.alreadySaved.suggestion."
@@ -631,6 +642,17 @@
     "description": "Tooltip on the \"A new address\" tag (suggestedOps.server.newAddress) beside a suggested server's address.",
     "screenshot": "suggested-ops-servers.png",
     "visibility": "tooltip"
+  },
+  "suggestedOps.server.matchesSshHost": "Matches {alias} in your SSH config",
+  "@suggestedOps.server.matchesSshHost": {
+    "description": "Line on a suggestion to add a server, under its address, account, and key file, when the AI picked the server by a name in the person's SSH config file (~/.ssh/config) and Cmdr filled in the rest from that file. It tells the person the details above are their own file's, not the AI's. \"Matches\" is a verb: the server above is the one that name stands for. No final period.",
+    "placeholders": {
+      "alias": "the name in the SSH config, like testbox; never translated"
+    }
+  },
+  "suggestedOps.server.asksHowToSignIn": "Cmdr will ask how to sign in when you first connect.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "description": "Line on a suggestion to add an SFTP server that would be saved with no key file, so with no way to sign in yet. Nothing goes wrong: the first time the person opens the server, Cmdr asks for a password or a key."
   },
   "suggestedOps.server.sharesAffected": "This changes {countText} saved {count, plural, one {share} other {shares}} on this server.",
   "@suggestedOps.server.sharesAffected": {

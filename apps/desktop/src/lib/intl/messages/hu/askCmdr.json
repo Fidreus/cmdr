@@ -224,6 +224,14 @@
   "@askCmdr.tool.proposeServer.done": {
     "sourceHash": "b075032"
   },
+  "askCmdr.tool.listSshHosts.doing": "Az SSH-konfigurációdban lévő nevek átnézése",
+  "@askCmdr.tool.listSshHosts.doing": {
+    "sourceHash": "9049972"
+  },
+  "askCmdr.tool.listSshHosts.done": "Az SSH-konfigurációdban lévő nevek átnézve",
+  "@askCmdr.tool.listSshHosts.done": {
+    "sourceHash": "eef0bb5"
+  },
   "askCmdr.tool.nothingToSuggest.doing": "Annak eldöntése, hogy érdemes-e szólni",
   "@askCmdr.tool.nothingToSuggest.doing": {
     "sourceHash": "51ef519"

@@ -100,7 +100,7 @@ pub(super) async fn plan_open_under_cursor<R: Runtime>(app: &AppHandle<R>, _ctx:
 
 #[cfg(target_os = "macos")]
 async fn default_opener(path: &str) -> Option<String> {
-    crate::commands::file_actions::default_app_name(path.to_string(), false).await
+    crate::file_system::open_with::default_app_name(path.to_string(), false).await
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -326,7 +326,7 @@ async fn volume_name(volume_id: &str) -> String {
         .map(|volume| volume.name);
     let name = listed
         .or_else(|| {
-            crate::file_system::volume::manager::get_volume_manager()
+            crate::volume_registry::get_volume_manager()
                 .get(volume_id)
                 .map(|volume| volume.name().to_string())
         })

@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Файл уже существует",
+  "errors.write.destinationExists.title": "Имя уже занято",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "В целевом месте уже есть файл с этим именем.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "По пути «{path}» уже что-то есть. Cmdr это не тронул, оригиналы не изменены.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Выберите другое имя или место либо сначала удалите существующий файл.",
+  "errors.write.destinationExists.message.move": "По пути «{path}» уже что-то есть. Cmdr это не тронул, а все, что еще не перемещено, осталось на прежнем месте.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "По пути «{path}» уже что-то есть, и Cmdr это не тронул.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Повторите попытку либо выберите другое имя или место.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Нельзя скопировать папку в саму себя",
   "@errors.write.destinationInsideSource.title.copy": {

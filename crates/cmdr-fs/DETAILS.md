@@ -35,9 +35,9 @@ the next section.
   no?", an exhaustive match plus `OsErrorClass::is_transport`, which the write engine's retry, outage wait, and local
   error mapping all ask; `crates/cmdr-operations/src/transfer/DETAILS.md` § "Retrying one FILE"); `server_side.rs`
   (`RenameWork`, `SubtreeTally`, `ServerCopyProgress`: work a server does on its own, § "Server-side work"); `routed.rs`
-  (`ResolvedVolume`, `RoutedKind`: what the app's `VolumeManager::resolve` answers, here so the listing engine reads it
-  without the app); `password_locked.rs` (`PasswordLocked`, `UnlockOutcome`: the one unlock seam for every locked
-  container, reached through `Volume::as_password_locked`, cancel-safe by contract); `locked_container.rs`
+  (`ResolvedVolume`, `RoutedKind`, `FolderRoutes`: what the app's `VolumeManager::resolve` answers, here so the listing
+  engine reads it without the app); `password_locked.rs` (`PasswordLocked`, `UnlockOutcome`: the one unlock seam for
+  every locked container, reached through `Volume::as_password_locked`, cancel-safe by contract); `locked_container.rs`
   (`LockedContainer`: which kind asked, a leaf both `error.rs` and `password_locked.rs` read, so neither depends on the
   other and `module-cycles` stays at zero); `retirement.rs` (how background work learns it stopped being the live
   volume); `connection_cell.rs` (a backend's connection state packed with its session generation, § "Three questions a
@@ -108,15 +108,21 @@ the next section.
 - `private_file/`: files only the current user can open, private from the call that creates them (`create_new`,
   `write_atomically`, and `is_private_to_current_user` for tests). The OS split is `src/private_file/platform/`. §
   "Private files".
+- `held_folder/`: a folder held open, where it really is, and files opened in it with no link followed, for a caller
+  that judged a place by its path. The OS split is `src/held_folder/platform/`: `openat` on Unix; on Windows, which pins
+  the folder and those above it while the handle is open, the opened file's own path is checked, its name included,
+  since a link can lead to another file of the same folder. A mapped drive keeps its letter in `real()`, where the
+  handle names the share. ❗ A `subst` letter doesn't: it stands for a folder of this computer.
 - `durable/`: making written files durable without a sync or a device barrier per file. `sync_to_drive` /
   `sync_dir_to_drive` hand an item to its drive (a plain `fsync` on macOS), `DeviceBarriers` runs a pass on an interval
   and at the close (`flush`) that syncs the files written since the last one (`note_written`, on a local volume on
   macOS; by name, with a whole-volume `fsync_volume_np` only as the fallback for a name it can't find) and owes each
   written device one `F_FULLFSYNC`, keeps a sync it couldn't confirm for the next `flush` to answer, and counts the time
   its barriers take (`time_spent`, which the write ETA leaves out of its learned costs; the file syncs stay in:
-  `crates/cmdr-operations/DETAILS.md` § "ETA + throughput"), and `sync_file_data` is the full flush for a writer of one
-  file (with the `fsync` fallback a Samba mount needs). The OS split is `src/durable/platform/` (one sync reaches the
-  platter on Linux, Windows, and wasm, so the barrier is nothing there). The rule and its measurements:
+  `crates/cmdr-operations/DETAILS.md` § "ETA + throughput"). `owe_dir` notes a folder without running a pass, for an
+  entry that still waits for its real name. `sync_file_data` is the full flush for a writer of one file (with the
+  `fsync` fallback a Samba mount needs). The OS split is `src/durable/platform/` (one sync reaches the platter on Linux,
+  Windows, and wasm, so the barrier is nothing there). The rule and its measurements:
   `crates/cmdr-operations/src/transfer/DETAILS.md` § Durability.
 - `clone_file/`: `clone_writable`, a writable copy-on-write clone of one file (APFS `clonefile`), or `None` where the
   filesystem can't or the file carries flags or an ACL, for the zip writer's lean append. The OS split is
@@ -150,61 +156,62 @@ the next section.
   `Browse snapshots` name and the lexical split of a path at it, here so the listing engine and the write guards ask it
   without linking `rustic_core`; `cmdr-restic` confirms), `benchmark.rs` (the env-gated `[TIMELINE]` stderr events,
   `docs/guides/benchmarking-file-loading.md`), `finder_automation.rs` (what macOS stored about Cmdr controlling Finder,
-  read without prompting, for Get Info and the trash's Finder route; `Unknown` off macOS), `cloud_provider.rs` (macOS:
-  which cloud provider owns a path, and what it can do; pure path rules, its module docs say why it's a type),
-  `cloud_files.rs` (Windows' Cloud Files placeholder state, off an item's attributes and reparse tag, never by opening
-  it; the rule is pure and pinned on every OS; and `is_online_only_at`, the one cross-OS "would reading this download
-  it?" check, `SF_DATALESS` on macOS, metadata only; `read_on_device`, the read that never downloads, § "Reading only
-  what's on this device"; `online_only_file_behind`, which file a read of an app path downloads first, its own or its
-  archive's, with its size (split off the app path, so a Windows native path inside a zip finds its archive too, and
-  crossed to native through the caller's own door, which it takes as an argument); and `CloudDownload`, the facts the
-  viewer's and a pane's download waits both show, getcmdr/cmdr#1934), `validation.rs` (`NameRules`, which names a
-  destination's filesystem takes and which it warns about, § "Name rules", with `validation/platform/` for how this
-  host's drivers write a Windows-format disk; the name and path-length limits in each filesystem's unit;
-  `ValidationError`, the typed refusal a rename's validity check carries over IPC, and `PortabilityWarning`, the typed
-  warning; and `validate_plain_leaf`, the stricter check for a name somebody else chose for the user: no edge
-  whitespace, control character, or invisible bidi, zero-width, or format character, so the name a review shows is the
-  name that lands; a transfer's per-source names go through it), `firmlinks.rs` (`normalize_path`; the index and the
-  app's watchers have to agree on it), `file_provider.rs` (the cloud-domain marker), `filesystem_kind.rs`,
-  `path_locations.rs` (how many PLACES a set of directories amounts to), `path_hash.rs` (the fixed 64-bit folder-path
-  hash two resident maps key on instead of the path: search's importance weights and the media coverage score cache),
-  `git_meta` (what a git portal row's Size cell states), `restic_meta` (a restic snapshot row's host, tags, and paths),
-  `share_meta` (a share-list row's server-set description, and a SAVED share's place, status, account, and pin as
-  `SavedShareMeta`), `server_meta` (a Servers row's facts: protocol, address, status, account, and the row's own id;
-  also home to `ServerProtocol` and `ShareListAccount`, which the app re-exports), `share_list` (why a share list didn't
-  list: `ShareListError`, which `cmdr-smb` fills and re-exports, and `ShareListRefusal`, the
+  read without prompting, for Get Info and the trash's Finder route; `Unknown` off macOS), `cloud_provider.rs` (which
+  cloud provider owns a path on a Mac, what it can do, and which drives a home folder holds; built and tested on every
+  OS, its module docs say why it's a type), `cloud_files.rs` (Windows' Cloud Files placeholder state, off an item's
+  attributes and reparse tag, never by opening it; the rule is pure and pinned on every OS; and `is_online_only_at`, the
+  one cross-OS "would reading this download it?" check, `SF_DATALESS` on macOS, metadata only; `read_on_device`, the
+  read that never downloads, § "Reading only what's on this device"; `online_only_file_behind`, which file a read of an
+  app path downloads first, its own or its archive's, with its size (split off the app path, so a Windows native path
+  inside a zip finds its archive too, and crossed to native through the caller's own door, which it takes as an
+  argument); and `CloudDownload`, the facts the viewer's and a pane's download waits both show, getcmdr/cmdr#1934),
+  `validation.rs` (`NameRules`, which names a destination's filesystem takes and which it warns about, § "Name rules",
+  with `validation/platform/` for how this host's drivers write a Windows-format disk; the name and path-length limits
+  in each filesystem's unit; `ValidationError`, the typed refusal a rename's validity check carries over IPC, and
+  `PortabilityWarning`, the typed warning; and `validate_plain_leaf`, the stricter check for a name somebody else chose
+  for the user: no edge whitespace, control character, or invisible bidi, zero-width, or format character, so the name a
+  review shows is the name that lands; a transfer's per-source names go through it), `firmlinks.rs` (`normalize_path`;
+  the index and the app's watchers have to agree on it), `file_provider.rs` (the cloud-domain marker),
+  `filesystem_kind.rs`, `path_locations.rs` (how many PLACES a set of directories amounts to), `path_hash.rs` (the fixed
+  64-bit folder-path hash two resident maps key on instead of the path: search's importance weights and the media
+  coverage score cache), `git_meta` (what a git portal row's Size cell states), `restic_meta` (a restic snapshot row's
+  host, tags, and paths), `share_meta` (a share-list row's server-set description, and a SAVED share's place, status,
+  account, and pin as `SavedShareMeta`), `server_meta` (a Servers row's facts: protocol, address, status, account, and
+  the row's own id; also home to `ServerProtocol` and `ShareListAccount`, which the app re-exports), `share_list` (why a
+  share list didn't list: `ShareListError`, which `cmdr-smb` fills and re-exports, and `ShareListRefusal`, the
   `VolumeError::ShareListRefused` payload), `finder_tags.rs` (the Finder tag codec, name rule, and edits, plus
-  `read_tags`, a local file's own tags: § "Finder tag names"), `numbered_names.rs` (the ONE ` (N)` numbering,
-  `w (1).zip`, for every name that would clash), `name_fold.rs` (the ONE "same name, spelled another way" key: NFC +
-  lowercase, shared by share IDs, transfer conflict buckets, the SMB spelling resolve, and cursor placement; beside it
-  `normalize_for_comparison`, the local filesystem's own key, which the drive index stores and the write engine matches
-  sources under, per OS: NFD + lowercase on macOS, lowercase on Windows, the name itself on Linux), `log_rollup`,
-  `log_private` + `log_detail` (`LogPrivate`, the wrapper a log site marks a user-derived value with, over the ONE
-  marker table and lexer the app's span pass reads too; `LogDetail` for external OS/server/CLI text as one Debug-quoted,
-  1 KiB-capped field, and `LoggedText` for our own; `log_error`, the `LogError` a path-carrying error logs through,
-  `error_detail`, the message field that keeps its cause typed for it, and `log_json`, a value's JSON with its fields
-  marked; § "Marked log values"), `native_text` (the crates' named doors for a NATIVE path that arrives as text or an
-  `OsString`: an env var, a tool's output, a hardcoded OS folder, a database's or log's own sibling; ❌ never app text,
-  which crosses typed; the app keeps its own twin for launch text; `app-path-std-bridge`'s ban doesn't match them),
-  `tcc_paths`, `ignore_poison`, `pluralize`, `typed_path` (`resolve_typed_with`: text a person or an agent typed, turned
-  into an app path with each `..` answered by the volume through `TypedPathHost`; a relative input's leading `..`s go up
-  by text; § "Typed `..`: the volume answers it"), `typed_destination` (`resolve_destination`: the transfer dialog's
-  destination box as the place on its volume a write lands on, one rule for the desktop and the browser demo; same
-  section), `go_to_path` (the "Go to path" dialog's classification over a `GoToHost`'s stat, shared by the desktop and
-  the browser demo's engine), `volume::dot_dot` (`Volume::parent_for_dot_dot`'s lexical default and
-  `parent_across_links`, the link-following body the local POSIX disk and SFTP override it with), `tilde`
-  (`expand_tilde`, for a path a person typed on THIS machine; on Windows it answers an app path through the path grammar
-  and takes `~\` too, `expand_tilde_with` tests each flavor everywhere), `twin_path` (a same-named twin's row path:
-  `folder_of` past its pick, and `shown`, the one rule that takes a pick out of anything a person reads;
-  `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"), `byte_size` (`format_size`, the IEC byte count
-  log lines and model-facing answers read), `thread_qos/` (macOS's `QOS_CLASS_UTILITY`, Windows' below-normal priority
-  under EcoQoS, nothing on Linux; why each, and the rule that no thread a UI-facing thread waits on is lowered (Windows
-  has no priority inheritance for user-mode locks), in its module docs; its `UserInitiated` variant serves only the
-  reconcile's dev-only `CMDR_RECONCILE_QOS` A/B), `thread_cpu/`, `process_cpu/`, `process_memory`, `open_file_limit/`
-  (the app's first startup step raises the soft `RLIMIT_NOFILE` to the lowest of the hard limit, macOS's
-  `kern.maxfilesperproc`, and 10,240, ❌ never lowering it; a Dock-launched macOS app starts at 256; the why of the
-  target and the macOS clamp in its module docs), `utility_pool.rs` (`UtilityPool`, a keep-alive pool of `Utility`-QoS
-  threads, so background work that comes in streams, like index walks, reuses threads instead of creating one per job).
+  `read_tags` and `try_read_tags`, a local file's own tags, the second telling "none" from "couldn't ask": § "Finder tag
+  names"), `numbered_names.rs` (the ONE ` (N)` numbering, `w (1).zip`, for every name that would clash), `name_fold.rs`
+  (the ONE "same name, spelled another way" key: NFC + lowercase, shared by share IDs, transfer conflict buckets, the
+  SMB spelling resolve, and cursor placement; beside it `normalize_for_comparison`, the local filesystem's own key,
+  which the drive index stores and the write engine matches sources under, per OS: NFD + lowercase on macOS, lowercase
+  on Windows, the name itself on Linux), `log_rollup`, `log_private` + `log_detail` (`LogPrivate`, the wrapper a log
+  site marks a user-derived value with, over the ONE marker table and lexer the app's span pass reads too; `LogDetail`
+  for external OS/server/CLI text as one Debug-quoted, 1 KiB-capped field, and `LoggedText` for our own; `log_error`,
+  the `LogError` a path-carrying error logs through, `error_detail`, the message field that keeps its cause typed for
+  it, and `log_json`, a value's JSON with its fields marked; § "Marked log values"), `native_text` (the crates' named
+  doors for a NATIVE path that arrives as text or an `OsString`: an env var, a tool's output, a hardcoded OS folder, a
+  database's or log's own sibling; ❌ never app text, which crosses typed; the app keeps its own twin for launch text;
+  `app-path-std-bridge`'s ban doesn't match them), `tcc_paths`, `ignore_poison`, `pluralize`, `typed_path`
+  (`resolve_typed_with`: text a person or an agent typed, turned into an app path with each `..` answered by the volume
+  through `TypedPathHost`; a relative input's leading `..`s go up by text; § "Typed `..`: the volume answers it"),
+  `typed_destination` (`resolve_destination`: the transfer dialog's destination box as the place on its volume a write
+  lands on, one rule for the desktop and the browser demo; same section), `go_to_path` (the "Go to path" dialog's
+  classification over a `GoToHost`'s stat, shared by the desktop and the browser demo's engine), `volume::dot_dot`
+  (`Volume::parent_for_dot_dot`'s lexical default and `parent_across_links`, the link-following body the local POSIX
+  disk and SFTP override it with), `tilde` (`expand_tilde`, for a path a person typed on THIS machine; on Windows it
+  answers an app path through the path grammar and takes `~\` too, `expand_tilde_with` tests each flavor everywhere),
+  `twin_path` (a same-named twin's row path: `folder_of` past its pick, and `shown`, the one rule that takes a pick out
+  of anything a person reads; `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"), `byte_size`
+  (`format_size`, the IEC byte count log lines and model-facing answers read), `thread_qos/` (macOS's
+  `QOS_CLASS_UTILITY`, Windows' below-normal priority under EcoQoS, nothing on Linux; why each, and the rule that no
+  thread a UI-facing thread waits on is lowered (Windows has no priority inheritance for user-mode locks), in its module
+  docs; its `UserInitiated` variant serves only the reconcile's dev-only `CMDR_RECONCILE_QOS` A/B), `thread_cpu/`,
+  `process_cpu/`, `process_memory`, `open_file_limit/` (the app's first startup step raises the soft `RLIMIT_NOFILE` to
+  the lowest of the hard limit, macOS's `kern.maxfilesperproc`, and 10,240, ❌ never lowering it; a Dock-launched macOS
+  app starts at 256; the why of the target and the macOS clamp in its module docs), `utility_pool.rs` (`UtilityPool`, a
+  keep-alive pool of `Utility`-QoS threads, so background work that comes in streams, like index walks, reuses threads
+  instead of creating one per job).
 - `attr_buf.rs` (macOS): the packed record decoder every `getattrlist` / `getattrlistbulk` caller shares. § "`attr_buf`:
   the packed attribute layout".
 - `mapped_file_faults/`: the recovery that turns a read of a mapped file whose disk went away into zeros, and the
@@ -434,16 +441,17 @@ the decisions it rests on, and how it's kept that way (§ "Keeping it that way")
   UTF-8 resolves by its escapes, which key its row, never lossily).
 - **A listed name joins its folder through `app_path::ListedFolder`**, the one rule the scan walk, the listing patcher,
   and `unpicked_app` share: the folder's canonical twin is looked up ONCE (a walk level, not per entry), a folder with
-  one joins by the app path's own join, and a row-spelled folder with none (a relative `src/album` a volume anchors
-  under its own root, read at a row door) joins by text with a `/`, as POSIX's `Path::join` did, ❌ never a refusal that
-  drops a walk's children or a pane's patch. A name that isn't one plain name fails the walk as `InvalidName`, naming
-  the name AND the folder that listed it. Joining such a name is what the walk must never do: `Path::join` of `""`, `.`,
-  or `..` re-lists the folder or its parent forever, and `a/b` walks a different subtree. Failing beats skipping: a skip
-  would let a delete or copy count a folder as whole that isn't. No real server lists such a name (S3, NFS, and ADB drop
-  them at the listing; SFTP, WebDAV, git, and restic only from a hostile or broken source). Cost: about 100 ns per entry
-  against `Path::join`'s 50 (release, 200,000 names, 2026-11-19); the per-entry canonical check it replaced cost 530 ns,
-  2.4 µs under a top with a trailing `/`. The boundary's `ScanRecorder` and `ScanOutages` take the walk's app paths as
-  they are. Lives in `src/app_path/listed_folder.rs`; pinned in `lenient_test.rs` (`a_listed_folder_*`).
+  one joins by the app path's own join (`child_name` is that join backwards, for reading many paths of one folder), and
+  a row-spelled folder with none (a relative `src/album` a volume anchors under its own root, read at a row door) joins
+  by text with a `/`, as POSIX's `Path::join` did, ❌ never a refusal that drops a walk's children or a pane's patch. A
+  name that isn't one plain name fails the walk as `InvalidName`, naming the name AND the folder that listed it. Joining
+  such a name is what the walk must never do: `Path::join` of `""`, `.`, or `..` re-lists the folder or its parent
+  forever, and `a/b` walks a different subtree. Failing beats skipping: a skip would let a delete or copy count a folder
+  as whole that isn't. No real server lists such a name (S3, NFS, and ADB drop them at the listing; SFTP, WebDAV, git,
+  and restic only from a hostile or broken source). Cost: about 100 ns per entry against `Path::join`'s 50 (release,
+  200,000 names, 2026-11-19); the per-entry canonical check it replaced cost 530 ns, 2.4 µs under a top with a trailing
+  `/`. The boundary's `ScanRecorder` and `ScanOutages` take the walk's app paths as they are. Lives in
+  `src/app_path/listed_folder.rs`; pinned in `lenient_test.rs` (`a_listed_folder_*`).
 - **`InMemoryVolume` keys its store by `AppPathBuf`** (`src/volume/in_memory/keys.rs`): `normalize` takes `&AppPath`
   (empty or `.` is `/`, a rooted or scheme path stays, a relative one goes under `/`; a drive path is rooted only on a
   Windows host, so on macOS and Linux `C:/x` keys as `/C:/x`, as `Path` read it), and parent, name, subtree, and rename
@@ -735,9 +743,9 @@ allows:
 - **Platform seams with a Windows arm** (`docs/guides/platform-seams.md`): `metadata/platform/`, `durable/platform/`,
   `file_identity/platform/`, `dir_read/platform/`, `os_error/platform/`, `entry/platform/` (owner names),
   `cloud_files/platform/` (the placeholder reader), `file_provider/platform/` (the domain marker), `name_fold/platform/`
-  (`normalize_for_comparison`), `private_file/platform/` (the owner-only DACL), and `mapped_file_faults/platform/`.
-  Which Windows arms are still honest stubs, and the task that owns each: `docs/specs/windows-port-plan.md` § "Windows
-  build state".
+  (`normalize_for_comparison`), `private_file/platform/` (the owner-only DACL), `held_folder/platform/`, and
+  `mapped_file_faults/platform/`. Which Windows arms are still honest stubs, and the task that owns each:
+  `docs/specs/windows-port-plan.md` § "Windows build state".
 - **`finder_tags` keeps its names there and loses its codec**: the name rule (`tag_key`) is what a listing filters by,
   so it builds everywhere; `decode`, `decode_strict`, and `encode` need `plist`, a host-only dep.
 - **SQLite builds for the browser too**: `rusqlite` is an ordinary dependency, and on `wasm32-unknown-unknown` it links
@@ -1649,17 +1657,18 @@ A caller holding only text that wants to register a successor asks the registry 
 
 One door leads out by value, `into_unswept`: the edge of the sweep (#1871), where a declaration still says `String`.
 What's typed: the mounts, the switcher's rows, the registry, the backends, the server connect code, `cmdr-grants`, this
-crate with its host seams, and `cmdr-listing`. What isn't yet: `cmdr-index`, `cmdr-operations`, and the app's IPC
-payloads and stores. Typing a declaration deletes its calls, and the method goes when the last one does. The same edge
-the other way is a `from_wire`: `cmdr-operations` got its id from IPC as text, so it adopts it where it asks a seam
-here, once per walk where one type holds it.
+crate with its host seams, `cmdr-listing`, and `cmdr-index`. What isn't yet: `cmdr-operations`, `cmdr-agent-tools`, and
+the app's IPC payloads, stores, and search. Typing a declaration deletes its calls, and the method goes when the last
+one does. The same edge the other way is a `from_wire`: `cmdr-operations` got its id from IPC as text, so it adopts it
+where it asks a seam here, once per walk where one type holds it.
 
 What reads an id takes it typed or as text (`&(impl Borrow<str> + ?Sized)`): the registry's lookups, which can only find
 what was registered, and `mtp_ids`' readers. ❌ Not a host seam or anything that stores or reports one.
 
 Text that isn't an id stays text, however close it looks: an MTP device id, the prefix `volumes_with_open_listings`
-matches on, the stall gate's key in `cmdr-listing` (an id, or an id plus an archive's root), and an id from an older
-scheme that `is_legacy_volume_id` reads off a file name.
+matches on, the stall gate's key in `cmdr-listing` (an id, or an id plus an archive's root), a pass's slot key in
+`cmdr-index` (an id, or an id plus the pass's kind), and an id from an older scheme that `is_legacy_volume_id` reads off
+a file name.
 
 Reading is `as_str`, `Display`, `Serialize` (a plain string, `string` in `bindings.ts`), and `Borrow<str>`, so a map
 keyed by ID answers a `&str`. ❌ No `Deref` or `AsRef<str>`: an ID would pass as any text, a path included, which is the
@@ -3173,7 +3182,7 @@ zeros; a decoder sees corrupt data and errors out through its own path. Everythi
 then `diskutil unmount force`: `mach_vm_region_recurse` still answers with `external_pager` set, 511 pages were
 recovered and read as zeros, and the process lived. Without the handler the same read dies of signal 10. A plain
 `diskutil unmount` fails while the mapping is open, which is why the unmount approver lets go of repos first
-(`apps/desktop/src-tauri/src/volumes/DETAILS.md` § "The unmount approver").
+(`apps/desktop/src-tauri/src/volume_lifecycle/DETAILS.md` § "The unmount approver").
 
 **Tests.** The verdict, the range table, and the maps parser are pure cells in `tests.rs` (every host); the macOS cells
 prove the table holds our own code and libSystem and that a plain file mapping qualifies. `platform/macos_test.rs` walks

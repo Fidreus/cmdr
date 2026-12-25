@@ -120,6 +120,9 @@ facts that none of those carry live here:
   check and the policy rules (§ "The remembered conflict policy") and hears each pick through `onPick`. Its radio list
   lives in `conflict-policy-labels.ts`, which the progress dialog's caption words its policy from too (§ "The
   conflict-policy caption").
+- **The operation keys inside the setup dialog are two files** (§ "The operation keys inside the dialog"):
+  `operation-keys.ts` matches the keys, holds the early ones, and drives the box; `destination-selection.ts` is the pure
+  range logic.
 - **The done state is four files** (§ "The done state"): `transfer-progress-state.svelte.ts` holds it (`done`,
   `closeDone`), `transfer-done-summary.ts` words the title and figures, `TransferDoneSummary.svelte` renders the lines
   under the bars, and `transfer-done-undo.svelte.ts` is the Undo controller.
@@ -562,9 +565,9 @@ can't drift:
   engine picks same-fs vs cross-fs from runtime device ids. Everything keyed on the volume ITSELF does depend on it, and
   a flat `root` broke all of it: the source volume has to enter the busy set so Eject stays DISABLED while a paste reads
   off a USB stick, a DMG, or a mounted share (`status_cache.rs::compute_busy_volume_ids` filters root out, and
-  `volume/eject/mod.rs::eject` refuses only what's in that set); the operation has to take the source mount's lane so
-  two pastes off one device serialize; the operation log records the source; and `TransferProgressDialog`'s direction
-  header resolves the source label off that id.
+  `volume_lifecycle/eject/mod.rs::eject` refuses only what's in that set); the operation has to take the source mount's
+  lane so two pastes off one device serialize; the operation log records the source; and `TransferProgressDialog`'s
+  direction header resolves the source label off that id.
 
   ❌ Not `pane/search-results/snapshot-source-volume.ts::resolveSnapshotSourceVolume` for the paste — that one also
   answers `supportsTrash`, which a paste has no use for, and it deliberately skips the backend round-trip because a
@@ -810,16 +813,48 @@ warning and speaks whatever the done notifications say, beside a dialog kept ope
 **The question names the archive.** It can open minutes after the compress, when nothing is selected any more, so
 `archiveName` puts "They're in “qa1.zip” now." on top and drops "selected" from the title.
 
-**A permanent delete keeps every original that changed.** The dispatch asks the compress to remember what it read
-(`rememberOriginals`), and the follow-up names that compress (`packedBy`) on both ways out, ❗ even when its id is
-unknown: a delete naming no compress takes whatever is there. The backend then deletes only what's still as it was
-packed (`crates/cmdr-operations/src/delete/DETAILS.md` § "Originals a compress packed"), and what stayed gets a warning
+**Every original that changed stays.** The dispatch asks the compress to remember what it read (`rememberOriginals`),
+and the follow-up names that compress (`packedBy`) on both ways out, ❗ even when its id is unknown: one naming no
+compress takes whatever is there. Either then takes only what's still as it was packed
+(`crates/cmdr-operations/src/delete/DETAILS.md` § "Originals a compress packed"), and what a delete kept gets a warning
 toast of its own (`planCompletionToasts`' `kept`), in the words an ordinary move uses for the same thing; one whose tags
 or other attributes the archive doesn't hold has a sentence of its own (`notHeldCount`). When the archive itself is gone
 or changed by then (someone undid the compress while Cmdr asked), everything stays and the toast says that instead
-(`archiveUnconfirmed`). The TRASH takes everything, newcomers included, because Undo brings it back. Pinned by
-`compress-move-sources.test.ts`, `dialog-state.compress-move.svelte.test.ts`, `TransferDialog.compress-move.test.ts`,
-`compress-basic.spec.ts` (the trash), and `mtp-move-into-archive.spec.ts` (no trash).
+(`archiveUnconfirmed`). The TRASH says nothing about a file that changed or turned up (#2330: a live log is no news),
+and its count falls back to "items" then, since a folder's parts went and the folder didn't. It has the delete's words
+for the other two: an original nothing could vouch for, every one of them when the backend remembers nothing of the
+compress, and an archive that's gone. Pinned by `compress-move-sources.test.ts`,
+`dialog-state.compress-move.svelte.test.ts`, `TransferDialog.compress-move.test.ts`, `compress-basic.spec.ts` (the
+trash), and `mtp-move-into-archive.spec.ts` (no trash).
+
+### The operation keys inside the dialog
+
+F5, F6, and ⌥F5 (`file.copy`, `file.move`, `file.compress`, rebound keys included) keep working in the open dialog
+(#2505, Total Commander's F5, F5). The toggle's cells show each key in their tooltip and `aria-keyshortcuts`.
+
+- **The active operation's key steps the box's selection**: the whole path (how it opens), the last name without its
+  extension, that name with it, and round (`destination-selection.ts`). Empty and repeated steps drop out, so a folder
+  or an extensionless name has two. Any other selection, or focus elsewhere in the dialog, goes to the bare name, read
+  from the text as it is now. A trailing slash is skipped and makes the name a folder's; several items' box names a
+  folder, whose dots never split. Unlike F2's cycle there's no extension-only step.
+- **Another operation's key is the toggle** (`changeOperation`). Copy ↔ Move leaves the box alone, so the text, the
+  selection, and focus stay; to or from Compress the text is new, and its bare name gets selected. The free archive name
+  arriving later keeps whichever step was selected (`suggested-archive-name.svelte.ts`).
+- **Rename mode is a move only**: the move key steps, the other two are claimed and do nothing.
+- **Nothing switches the operation once a confirm is under way** (`operationIsLocked`, for the toggle too): the confirm
+  awaits the box, the scan's start, or, for a queued Enter or F2, the destination check, and reads the operation after
+  that.
+- **Early keys run in order after the box's first focus and selection** (`operationKeys.settle()`): the ones held while
+  the press waited (`queuedOperations`, `pane/DETAILS.md` § "A key typed while a file command waits"), then any pressed
+  while the mount still resolves the home folder. A confirm that beats the mount settles them first, so F6, Enter always
+  moves, and F6, F2 moves in the background. The scan state ignores a switch before `scan.start()`, or the mount would
+  start a second walk.
+- **Both roads of a key land here**: the dialog's keydown, and the native menu's accelerator through
+  `#lib/commands/menu-claims.ts`, with the echo of one press dropped per operation.
+- **A key that types or edits text stays the field's** when someone binds an operation to it
+  (`#lib/shortcuts/text-combos.ts`: ⌘C, ⌘V, word motion, …). Outside a field it works.
+- **`setSelectionRange` alone may not scroll** in WebKit, so `selectInBox` measures the text and sets `scrollLeft` for a
+  name past the box's edge (verified on macOS 27.2, a 1,254 px path in a 406 px box in the dev app, 2026-12-25).
 
 ### Rename mode (F2 on a big S3 folder)
 
@@ -1112,10 +1147,10 @@ Two niceties on top:
   before it writes and refuses with the typed `destination_not_writable` error anyway, so an enabled button led only to
   that refusal in an extra dialog. ❗ The gate sits in `confirmFromUser`, ❌ never `handleConfirm`: an MCP confirm goes
   through `handleConfirm` and meets the backend's typed refusal, where a refused confirm would leave its round trip
-  waiting. `unknown` shows nothing and blocks nothing. A `queuedKey` Enter (typed while F5/F6 waited, `pane/DETAILS.md`
-  § "A key typed during that wait") awaits the probe's first answer (`whenAnswered`) before it reaches
-  `confirmFromUser`, so the notice stops it too. The phone case this exists for: copying onto a Pixel's `/` surfaced
-  only after confirm, as "Not enough space".
+  waiting. `unknown` shows nothing and blocks nothing. A `queuedKey` Enter or F2 (typed while F5/F6 waited,
+  `pane/DETAILS.md` § "A key typed while a file command waits") awaits the probe's first answer (`whenAnswered`) before
+  it reaches `confirmFromUser`, so the notice stops it too. The phone case this exists for: copying onto a Pixel's `/`
+  surfaced only after confirm, as "Not enough space".
 - **Yellow "this path repeats the place's folder" warning (#164).** The same debounced probe asks `destinationRootEcho`
   (the `destination_root_echo` command over `cmdr_fs::volume::root_echo`, whose rule and why live in
   `crates/cmdr-fs/DETAILS.md` § "`root_anchored`"). On a place rooted at a server folder, `/srv/data/photos` reads two
@@ -1815,6 +1850,11 @@ closes (negative tests in `TransferDialog.background.test.ts` and `../delete/Del
 **A held F2 must not rename the cursor file**: with no modal mounting, the dialog is gone while the key is still down,
 and its auto-repeat would reach `file.rename`. The F2 press arms `swallowHeldKeyRepeat`, a capture listener on `window`
 that eats that key's repeats until it comes up.
+
+**An F2 typed before the dialog is up counts too** ("F5, F2" in one go): it arrives as `queuedKey: 'F2'` and confirms
+through the same `confirmFromUser`, or, with the confirmation skipped, starts in the background from there
+(`confirmation-skip.ts`). How the wait holds it, and why it never becomes a rename: `pane/DETAILS.md` § "A key typed
+while a file command waits".
 
 **Trash only, ❌ never a permanent delete.** The delete dialog offers the button and F2 only while its FINAL
 `isPermanent` is false, so the switch, a held Shift, online-only content (up front or found by the walk mid-confirm), an

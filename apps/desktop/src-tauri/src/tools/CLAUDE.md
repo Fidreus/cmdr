@@ -13,7 +13,7 @@ transport for outside clients; `../agent/` is the in-process runtime, with the g
 - `propose/`, `suggestions/`: staged plans. `propose/CLAUDE.md`, `suggestions/CLAUDE.md`.
 - `hosted/`: hosts `cmdr-agent-tools` (path-addressed handlers; `host_params`).
 - `memory.rs`: the agent's notes (rules: `../agent/memory/`). `quiet.rs`: `nothing_to_suggest`, a
-  pure signal. `connect.rs`: `connect_volume`. `meta.rs`: the tool-search pair. `sensitive.rs`: the content gate. `policy.rs`: `admit`, `Caller`, `ToolCtx`,
+  pure signal. `connect.rs`: `connect_volume`. `ssh_hosts.rs`: `list_ssh_hosts`. `meta.rs`: the tool-search pair. `sensitive.rs`: the content gate. `policy.rs`: `admit`, `Caller`, `ToolCtx`,
   direct mode. `ask.rs` + `ask_plans.rs`: the one way a tool waits for a person. `mod.rs`:
   `agent_tool_declarations()`.
 
@@ -21,8 +21,8 @@ transport for outside clients; `../agent/` is the in-process runtime, with the g
 
 - **One table, one axis.** A tool declares only what it does (`access`), and `policy::admit` alone answers Allow, Ask, or
   Refuse. **The agent can start anything. A person finishes anything sensitive.** ❌ No per-caller list: every tool is
-  reachable by both callers, or its entry says why not (`DevOnly`, `Load::Meta`). `DETAILS.md` § The rule.
-- **Every class but `Read` and `AppState` is hand-allowlisted** (`EXPECTED_*_TOOL_NAMES`): nothing proves what a handler does.
+  reachable by both callers, or its entry says why not (`DevOnly`, `AskCmdrOnly`, `Load::Meta`). `DETAILS.md` § The rule.
+- **Every class but `Read` and `AppState` is hand-allowlisted** (`EXPECTED_*_TOOL_NAMES`).
 - **Every entry declares `reach`** (hand-listed in `tests/tool_registry_tests/reach.rs`).
 - **`dialog_confirm` is the only way past a person** (`DevOnly`), and `dialog` has no `confirm`.
 - **A handler needing the caller takes `ctx_params`** (a sealed `ToolCtx`). A dialog opener's payload goes through

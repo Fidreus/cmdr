@@ -75,7 +75,7 @@ pub async fn edit_sftp(saved: KnownSftpServer, edit: KnownSftpServer) -> SavedSe
         return sftp_volume_wiring::save_without_connecting(edit).await;
     }
     let Ok(start_folder) =
-        saved_server_fields::start_folder_under_root(&edit.remote_root, edit.start_folder.as_deref())
+        saved_server_fields::sftp_start_folder_under_root(&edit.remote_root, edit.start_folder.as_deref())
     else {
         return SavedServerOutcome::StartFolderOutsideRoot;
     };

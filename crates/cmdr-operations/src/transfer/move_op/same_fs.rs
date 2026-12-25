@@ -339,8 +339,8 @@ pub(super) fn move_with_rename(
                         move_resolved_into_place(
                             state,
                             source,
-                            &dest_path,
                             landing,
+                            resolved.onto,
                             source_meta.as_ref(),
                             &mut move_tx,
                         )?;

@@ -163,7 +163,7 @@ export function buildFlow(
   /** The pane's volume, for the tests that care which one the flow passes on. */
   volumeId = 'root',
   /** The home-folder guard a folder's editor waits for; absent, it opens at once. */
-  passesHomeFolderGuard?: (path: string) => Promise<boolean>,
+  passesHomeFolderGuard?: (target: { path: string }) => Promise<boolean>,
 ) {
   const rename = createRenameState()
   const onRequestFocus = vi.fn()

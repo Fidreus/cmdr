@@ -205,22 +205,23 @@ above is separate: it ships per-character widths to Rust for backend column sizi
 
 All under `apps/desktop/src-tauri/src/`.
 
-- `file_system/volume/`: `VolumeManager` plus the `backends/` umbrella, re-exporting the `Volume` trait and its types
-  from `crates/cmdr-fs/`. Checklist + capability matrix for new backends. `drive_release/` is the one gate for every
-  index stop of a removable drive and every non-root index start (`file_system/volume/DETAILS.md` § "One release, one
-  start")
-- `file_system/volume/eject/`: Cmdr's own eject, per PHYSICAL disk: disk resolution (`disk_target.rs`), the per-disk
-  flight that gates, stops, and resumes every sibling (`disk_flight.rs`), the guarded unmount tool, and `holders/`, the
-  bounded scan and classification behind "which app is still using this drive" (`file_system/volume/DETAILS.md` §
-  "Eject")
+- `file_system/volume/`: mount registration plus the `backends/` umbrella, re-exporting the `Volume` trait and its types
+  from `crates/cmdr-fs/`. Checklist + capability matrix for new backends
+- `volume_lifecycle/`: volumes coming and going, above `volumes/`, `file_system/`, and `network/`. `platform/` hears the
+  OS (macOS's mount observer and `unmount_approver/`, the DiskArbitration approval session that holds every DA-mediated
+  unmount while the drive's index lets go; Windows' drive watcher). `drive_release/` is the one gate for every index
+  stop of a removable drive and every non-root index start. See `apps/desktop/src-tauri/src/volume_lifecycle/CLAUDE.md`
+- `volume_lifecycle/eject/`: Cmdr's own eject, per PHYSICAL disk: the per-disk flight that gates, stops, and resumes
+  every sibling (`disk_flight.rs`), the guarded unmount tool, and `holders/`, the bounded scan and classification behind
+  "which app is still using this drive" (`volume_lifecycle/DETAILS.md` § "Eject")
 - `file_system/volume/backends/`: what a caller reaching a backend from the app still has to know. Every backend is a
   crate (`cmdr-local`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`,
   `cmdr-mtp`, `cmdr-git`), imported by crate name at its call sites, and each one's app-side tests sit beside the app
   code they assert on. What stays app-side is what needs the app: archive routing and the archive LRU, SMB's mount and
   upgrade passes, and edit / transfer driving
 - `file_system/git/`: the app's two git seams, the `.git/` listing overlay and the wiring (the parked portal, the
-  toggle, `volume_holds_real_repos`, and the `git-state-changed` event). The route itself sits with the registry in
-  `file_system/volume/manager/git_routing.rs`; everything a repository answers, typed git-error classification
+  toggle, and the `git-state-changed` event). The route itself sits with the registry in
+  `volume_registry/git_routing.rs`; everything a repository answers, typed git-error classification
   (`FriendlyGitErrorKind`) included, is `crates/cmdr-git`
 - `file_system/terminal/`: "Open terminal here" on macOS and Windows: which terminal apps Cmdr knows per OS, how each
   one takes a folder, and whether a pane's folder has a path a shell can reach. Rationale: the module's own docs; the
@@ -267,10 +268,18 @@ All under `apps/desktop/src-tauri/src/`.
 - `unregistered_volumes.rs`: why a volume id has no registered volume, asked by every listing, transfer, delete,
   preview, and new-folder site that finds nothing: a listed device or saved server nobody connected, or a volume that's
   gone. Each caller words the answer in its own error vocabulary. Contract in the module doc
-- `listing_host/`: this app as the listing engine's host: builds the one engine (`listings()`), answers its seams
-  (events, volumes, index, leases, locale, mount table), registers the git overlay and the observers, and owns the
-  composer every directory change enters through (index, badges, panes). See
-  `apps/desktop/src-tauri/src/listing_host/CLAUDE.md`
+- `listing_host/`: the app's one listing engine (`listings()`), and the composer every directory change enters through
+  (index, badges, panes). See `apps/desktop/src-tauri/src/listing_host/CLAUDE.md`
+- `index_host.rs`: the one `Index` handle (`index()`). Contract in the module doc
+- `volume_registry/`: the volumes this run holds, by id, and which one serves a path (`get_volume_manager()`,
+  `VolumeManager::resolve`): mount roots, arrivals, and the git, restic, and archive routes. It names no other part of
+  the app. See `apps/desktop/src-tauri/src/volume_registry/CLAUDE.md`
+- `volume_host.rs`: the one `VolumeHost` a storage backend is built on (`host()`). Contract in the module doc
+- `host_wiring/`: what plugs this app into its hosts at launch: whoever answers each question a host's crate asks, built
+  into the host and handed to its handle (`listing_host`, `operations_host`, `index_host`, `volume_host`). The listing
+  engine's part holds its events' wire payloads, its adapters, the git overlay, and the observers; the write engine's
+  holds its adapters, what becomes of each engine-wide fact, and the per-op Tauri sink with its terminal side effects.
+  Only `lib.rs` uses it, and `ipc.rs` for the listing events. See `apps/desktop/src-tauri/src/host_wiring/CLAUDE.md`
 - `listing_index_sizes/`: delivers the drive index's folder-size updates only to the open listings they touch
   (`listing-index-sizes-changed`), through a `ListingObserver` of its own. See
   `apps/desktop/src-tauri/src/listing_index_sizes/CLAUDE.md`
@@ -327,13 +336,11 @@ All under `apps/desktop/src-tauri/src/`.
 - `operation_log_host/`: this app as the operation log's host (the log itself is `crates/cmdr-operation-log/`): builds
   the one `OperationLog` (`operation_log()`), opens it once the data dir is known, and answers its needs (settings,
   runtime). See `apps/desktop/src-tauri/src/operation_log_host/CLAUDE.md`
-- `operations_host/`: this app as the write engine's host (the engine itself is `crates/cmdr-operations/`): builds the
-  one `Operations` (`operations()`), gives it its runtime (the volume host's), answers every seam (engine-wide facts as
-  Tauri events, the indexing transfer gauge, and instant-op analytics; the volume registry; own writes; the index;
-  pacing; name order), and owns the per-op Tauri sinks with their terminal side effects. See
+- `operations_host/`: the app's one write engine (`operations()`; the engine itself is `crates/cmdr-operations/`), what
+  one operation reports to (`event_sink()`), its payloads as Tauri events, and the app-side transfer cells. See
   `apps/desktop/src-tauri/src/operations_host/CLAUDE.md`
 - `shell_progress/`: the write queue as one progress bar the OS shell draws (the Dock tile, the Windows taskbar button,
-  the Linux launcher entry), fed by `operations_host`, throttled, mapped per OS behind a `platform/` seam. See
+  the Linux launcher entry), fed by `host_wiring/operations/`, throttled, mapped per OS behind a `platform/` seam. See
   `apps/desktop/src-tauri/src/shell_progress/CLAUDE.md`
 - `shell_open/`: Windows and Linux. A second launch, a `cmdr://` link's included, hands its request to the running Cmdr
   over a per-data-dir named pipe or Unix socket. On Windows also "Open in Cmdr" in Explorer (the NSIS installer's verbs,
@@ -405,11 +412,14 @@ All under `apps/desktop/src-tauri/src/`.
   menu. Seed-once-on-absence, dedup-by-path, pure testable core. Read by `get_favorites()` in each `volumes/` arm;
   mutated via `commands/favorites.rs`, which re-emits `volumes-changed`
 - `favorite_gate.rs`: whether a path is somewhere a favorite can point, and on which volume. The command, the agent
-  tool, and the context menus all add through it (`favorites/DETAILS.md` § The add gate)
-- `volumes/`: location/volume discovery and the mount/unmount watcher, one model behind a platform seam. The macOS arm
-  adds `unmount_approver/`, the DiskArbitration approval session that holds every DA-mediated unmount while the drive's
-  index lets go; the Linux arm reads `/proc/mounts` and GVFS. Distinct from `file_system/volume/`. `get_favorites()`
-  reads the `favorites/` store
+  tool, and the context menus all add through it (`favorites/DETAILS.md` § The add gate); the command and the tool
+  rename, remove, and reorder here too
+- `drive_indexing.rs`: turning one drive's index on or off, rescanning it, and forgetting it, for the drive's badge menu
+  and the agent tools' `indexing`. See `crates/cmdr-index/src/indexing/lifecycle/DETAILS.md`
+- `media_index_state.rs`: how much of a volume's images are indexed, the one answer the search UI and the agent tools
+  voice. See `crates/cmdr-index/src/media_index/DETAILS.md` § Coverage honesty
+- `volumes/`: location/volume discovery, one model behind a platform seam. The Linux arm reads `/proc/mounts` and GVFS,
+  and watches both. Distinct from `file_system/volume/`. `get_favorites()` reads the `favorites/` store
 - `volume_listing.rs`: the one volume-list pipeline. Runs the platform's discovery, bounds it with a timeout, appends
   every device provider's storages (`device_volumes.rs`), and enriches from the registry; `commands/volumes.rs` and
   `volume_broadcast.rs` both publish what it returns. See `apps/desktop/src-tauri/src/volumes/CLAUDE.md`
@@ -549,7 +559,7 @@ reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crat
     `crates/cmdr-fs/DETAILS.md` § "App paths"
   - `src/volume/host/`: the seams a storage backend reaches its host through — pane listings, the runtime handle, typed
     connection events, credentials, index notification, settings, user activity, analytics. What a backend crate is
-    written against; the app answers them from `apps/desktop/src-tauri/src/volume_host.rs`. See
+    written against; the app answers them from `apps/desktop/src-tauri/src/host_wiring/volumes.rs`. See
     `crates/cmdr-fs/src/volume/host/CLAUDE.md`
   - `src/metadata/`: the one host helper for what a copy puts on an item beyond its bytes (the order, rename-blockers
     after the landing, clearing them for a reversal), plus `MetadataCaps`, each backend's claim of what it keeps and
@@ -563,7 +573,7 @@ reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crat
 - `crates/cmdr-listing/`: the directory listing engine behind every pane: streaming reads with progress and stall
   reporting, the listing cache, sorting, pane row numbers, the quick filter, the diffs that keep a pane current, and the
   backend sweep that reads Finder tags only for a pane that wants them (and holds a Tags-sorted pane until it's read).
-  One handle (`Listings`) that a host builds with explicit seams; Cmdr's host is `listing_host/`. See
+  One handle (`Listings`) that a host builds with explicit seams; Cmdr's host is `host_wiring/listing/`. See
   `crates/cmdr-listing/CLAUDE.md`
 - `crates/cmdr-demo/`: the engines' second host, built for the browser (`wasm32-unknown-unknown`, `wasm-bindgen`) over
   an `InMemoryVolume`, answering the listing, write, viewer, search, and menu commands for the website's `/demo`. No app
@@ -635,9 +645,9 @@ reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crat
   case folding with no collation (stays `sqlite3`-inspectable), and the rollback PLANNER, which acts through an injected
   runner. One `OperationLog` handle; Cmdr's host is `operation_log_host/`. See `crates/cmdr-operation-log/CLAUDE.md`
 - `crates/cmdr-operations/`: the write engine (copy, move, delete, trash, rename, create, zip edits as managed
-  operations), behind one `Operations` handle; Cmdr's host is `operations_host/`. Safety patterns (temp+rename, staging,
-  rollback), the shared state machine, the operation manager (queue + lane admission), `OperationEventSink` and the
-  per-source outcome it carries, the settle contract, the source-identity binding a reviewed batch may supply
+  operations), behind one `Operations` handle; Cmdr's host is `host_wiring/operations/`. Safety patterns (temp+rename,
+  staging, rollback), the shared state machine, the operation manager (queue + lane admission), `OperationEventSink` and
+  the per-source outcome it carries, the settle contract, the source-identity binding a reviewed batch may supply
   (`source_binding.rs`), the cross-volume entry routing every transfer goes through (`routing.rs`), and the scan preview
   a confirmed transfer waits on (`scan_preview.rs` / `scan_cache.rs` / `scan_bridge.rs`). See
   `crates/cmdr-operations/CLAUDE.md`

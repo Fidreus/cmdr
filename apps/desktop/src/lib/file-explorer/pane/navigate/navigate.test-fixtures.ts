@@ -27,6 +27,7 @@ const VOLUMES = new Map<string, { id: string; name: string; path: string; aliasR
     'smb-testshare',
     { id: 'smb-testshare', name: 'testshare', path: '/Volumes/testshare', aliasRoots: ['/Volumes/testshare-1'] },
   ],
+  ['sftp-nas', { id: 'sftp-nas', name: 'Testnas', path: 'sftp://test_user_1@testnas.local:22/srv/data' }],
   ['network', { id: 'network', name: 'Network', path: 'smb://' }],
   ['mtp-dev:65537', { id: 'mtp-dev:65537', name: 'Phone', path: 'mtp://dev/65537' }],
   [
@@ -170,7 +171,7 @@ export function makeHarness(opts?: HarnessOpts): Harness {
       const held = listedOsVolumeHolding(path, LISTED)
       return held && { volumeId: held.volume.id, path: held.path }
     },
-    getVolumeLandingById: (volumeId) => LANDINGS.get(volumeId),
+    getVolumeLanding: (volumeId) => Promise.resolve(LANDINGS.get(volumeId) ?? null),
     getVolumeConnectionStateById: (volumeId) => CONNECTION_STATES.get(volumeId),
     determineNavigationPath,
     persist: (event) => {

@@ -48,6 +48,15 @@ describe('treeRowStatus', () => {
     expect(treeRowStatus(fileRow(1, { outcome: 'failed', role: 'settled' }), 'copy')?.word).toBe('Didn’t finish')
   })
 
+  it('says both were kept where the file is home and the moved copy stayed, never skipped', () => {
+    for (const skipReason of ['bothKept', 'movedCopyInUse', 'movedCopyStays'] as const) {
+      expect(treeRowStatus(fileRow(1, { outcome: 'skipped', skipReason }), 'move'), skipReason).toEqual({
+        word: 'Both kept',
+        tone: 'skipped',
+      })
+    }
+  })
+
   it('rolls a folder up from its counts, thousands separators and all', () => {
     const folder = folderRow(1, { tally: tally({ files: 20, rolledBack: 1_200, heldBack: 2 }) })
     expect(treeRowStatus(folder, 'copy')).toEqual({ word: '1,200 rolled back, 2 skipped', tone: 'rollup' })

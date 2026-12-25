@@ -203,6 +203,7 @@
                     startedBy={startedByWhenGuarded(shownTransfer.current.initiator, shownTransfer.current.guard)}
                     newName={shownTransfer.current.newName}
                     queuedKey={shownTransfer.current.queuedKey}
+                    queuedOperations={shownTransfer.current.queuedOperations}
                     onConfirm={onTransferConfirm}
                     registerConfirmer={registerTransferConfirmer}
                     onCancel={onTransferCancel}
@@ -288,6 +289,7 @@
                 cloudOnlineOnly={deleteDialogProps.cloudOnlineOnly}
                 cloudFolderMayHoldOnlineOnly={deleteDialogProps.cloudFolderMayHoldOnlineOnly}
                 isFromCursor={deleteDialogProps.isFromCursor}
+                queuedKey={deleteDialogProps.queuedKey}
                 sourceVolumeId={deleteDialogProps.sourceVolumeId}
                 startedBy={startedByWhenGuarded(deleteDialogProps.initiator, deleteDialogProps.guard)}
                 opensOnItsOwn={deleteDialogProps.opensOnItsOwn}
@@ -319,6 +321,7 @@
             listingId={newFolderDialogProps.listingId}
             showHiddenFiles={newFolderDialogProps.showHiddenFiles}
             initialName={newFolderDialogProps.initialName}
+            typedName={newFolderDialogProps.typedName}
             volumeId={newFolderDialogProps.volumeId}
             initiator={newFolderDialogProps.initiator}
             startedBy={startedByWhenGuarded(newFolderDialogProps.initiator, newFolderDialogProps.guard)}
@@ -334,6 +337,7 @@
             listingId={newFileDialogProps.listingId}
             showHiddenFiles={newFileDialogProps.showHiddenFiles}
             initialName={newFileDialogProps.initialName}
+            typedName={newFileDialogProps.typedName}
             volumeId={newFileDialogProps.volumeId}
             initiator={newFileDialogProps.initiator}
             startedBy={startedByWhenGuarded(newFileDialogProps.initiator, newFileDialogProps.guard)}

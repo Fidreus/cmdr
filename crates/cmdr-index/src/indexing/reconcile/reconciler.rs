@@ -24,7 +24,7 @@
 //! [`subtree`] walks a subtree through those two, [`events`] turns one FSEvent into
 //! writes, and [`finish`] ends a full-rescan walk.
 
-use crate::indexing::paths::app_text::native_text;
+use crate::indexing::paths::app_text::{local_path, native_text};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -38,20 +38,23 @@ use std::time::Instant;
 #[cfg(test)]
 use std::time::Duration;
 
+use cmdr_fs::entry::TagRef;
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 
 use crate::indexing::IndexPathSpace;
 use crate::indexing::deletes;
 use crate::indexing::hold::VolumeWork;
+use crate::indexing::volume::ROOT_VOLUME_ID;
 use crate::indexing::watch::watcher::FsChangeEvent;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
 use cmdr_fs::firmlinks;
 use cmdr_fs::ignore_poison::IgnorePoison;
 // Only the test-only `new()` / `new_with_throttle_window` and the rescan tests
 // name the root volume id; production sites thread the real id through `new_for`.
-#[cfg(test)]
-use crate::ROOT_VOLUME_ID;
 use cmdr_fs::pluralize::pluralize;
+#[cfg(test)]
+use cmdr_fs::volume::root_volume_id;
 
 mod diff;
 mod dir_read;
@@ -126,6 +129,7 @@ pub(crate) struct PendingUpsert {
     modified_at: Option<u64>,
     inode: Option<u64>,
     nlink: Option<u64>,
+    tags: Option<Vec<TagRef>>,
 }
 
 // ── EventReconciler ──────────────────────────────────────────────────
@@ -179,7 +183,7 @@ pub struct EventReconciler {
     /// (and the completion emit) to THIS volume's `PendingSizes` tracker via
     /// `get_pending_sizes_for` — defaulting to the root-only handle would recreate
     /// the cross-volume bug the held tier fixes for clears.
-    volume_id: String,
+    volume_id: VolumeId,
     /// How a shallow/root-scale `MustScanSubDirs` anchor requests the visible
     /// scanner path. `Registry` in production (spawns `perform_registry_rescan`);
     /// tests inject `Disabled`/`Recording`. See [`ScanTrigger`] and [`rescan::route`].
@@ -241,7 +245,7 @@ struct RescanDrain {
     /// The volume's path space, so the walk resolves in the right one.
     space: IndexPathSpace,
     /// The volume this drain belongs to (routes the hourglass hold/release).
-    volume_id: String,
+    volume_id: VolumeId,
     /// The work the next walk is taken under: the reconciler's for the first walk,
     /// then each walk's own for the walk it hands the drain on to, so a walk thread
     /// never carries the live loop's share. Each walk takes a child, so tearing the
@@ -263,9 +267,9 @@ impl EventReconciler {
     #[cfg(test)]
     pub fn new() -> Self {
         let mut reconciler = Self::new_for(
-            ROOT_VOLUME_ID.to_string(),
+            root_volume_id(),
             IndexPathSpace::root(),
-            VolumeWork::for_test(ROOT_VOLUME_ID),
+            VolumeWork::for_test(&root_volume_id()),
         );
         reconciler.scan_trigger = ScanTrigger::Disabled;
         reconciler
@@ -275,13 +279,13 @@ impl EventReconciler {
     /// external drive passes its space so live/replay resolution strips the mount
     /// root, and its id so the rescan hourglass routes to its own tracker. `work` is
     /// the work of the loop it serves (`LiveLoop`), which it carries from here on.
-    pub(crate) fn new_for(volume_id: String, space: IndexPathSpace, work: VolumeWork) -> Self {
+    pub(crate) fn new_for(volume_id: VolumeId, space: IndexPathSpace, work: VolumeWork) -> Self {
         Self::with_space_and_throttle(volume_id, space, Throttle::new(resolve_downloads_prefix()), work)
     }
 
     /// Construct with a caller-supplied id + space + throttle (tests inject a short window).
     fn with_space_and_throttle(
-        volume_id: String,
+        volume_id: VolumeId,
         space: IndexPathSpace,
         throttle: LiveThrottle,
         work: VolumeWork,
@@ -334,12 +338,26 @@ impl EventReconciler {
         self
     }
 
-    /// Whether this reconciler serves a volume watched branch by branch.
+    /// Whether this reconciler answers for only part of its volume, so a whole-volume
+    /// scan is work nobody asked for.
+    ///
+    /// ⚠️ A main disk whose set covers its root answers for all of it: that's what the
+    /// folder-by-folder first index leaves for the rest of the session
+    /// (`lifecycle/phases/completion.rs`, step 9), and a branch watch only runs while
+    /// indexing is on (`master::branch_watch_allowed`). Reading it as confined put `/`
+    /// on the throttled drain (#2020). The main disk is known by its volume id: on
+    /// Windows it's mount-rooted (`C:/`), so `is_boot_disk` doesn't name it. An
+    /// external drive stays confined: it's opt-in, and its sweep window is 45 seconds.
     fn is_branch_confined(&self) -> bool {
-        matches!(
-            self.scope,
-            Some(crate::indexing::watch::branches::WatchScope::Branches(_))
-        )
+        use crate::indexing::watch::branches::WatchScope;
+        match &self.scope {
+            Some(WatchScope::Branches(watch)) => {
+                let is_main_disk = self.space.is_boot_disk() || self.volume_id.as_str() == ROOT_VOLUME_ID;
+                let root = self.space.volume_root_string();
+                !(is_main_disk && local_path(&root).is_some_and(|root| watch.covers(&root)))
+            }
+            Some(WatchScope::WholeVolume(_)) | None => false,
+        }
     }
 
     /// Whether a rescan anchor is ground this reconciler may walk right now.
@@ -352,10 +370,10 @@ impl EventReconciler {
     #[cfg(test)]
     pub(crate) fn new_with_throttle_window(window: Duration) -> Self {
         let mut reconciler = Self::with_space_and_throttle(
-            ROOT_VOLUME_ID.to_string(),
+            root_volume_id(),
             IndexPathSpace::root(),
             Throttle::with_window(window, None),
-            VolumeWork::for_test(ROOT_VOLUME_ID),
+            VolumeWork::for_test(&root_volume_id()),
         );
         reconciler.scan_trigger = ScanTrigger::Disabled;
         reconciler
@@ -559,6 +577,7 @@ impl EventReconciler {
                 modified_at: upsert.modified_at,
                 inode: upsert.inode,
                 nlink: upsert.nlink,
+                tags: upsert.tags,
             });
             origins.extend(origin_dir(&path));
         }

@@ -3831,7 +3831,7 @@
     "sources": "macOS (Moniteur inconnu, erreur inconnue); Nautilus/Thunar (Inconnu); catalog (ai.local.modelUnknown, fileOperations.transferProgress.sizeUnknown)"
   },
   "unlock": {
-    "accept": ["déverrouillez", "déverrouillé", "déverrouillage"],
+    "accept": ["déverrouillez", "déverrouillé", "déverrouillage", "déverrouille"],
     "chosen": "Déverrouiller",
     "confidence": "high",
     "forms": "unlock an archive → la déverrouiller (the feminine archive, never {name})",
@@ -3931,7 +3931,8 @@
   "username": {
     "chosen": "nom d’utilisateur",
     "confidence": "high",
-    "sources": "macOS Finder (Saisissez le nom d'utilisateur ou de groupe)"
+    "sources": "macOS Finder (Saisissez le nom d'utilisateur ou de groupe)",
+    "accept": ["noms d’utilisateur"]
   },
   "verbose": {
     "chosen": "détaillé",
@@ -4825,5 +4826,11 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["flux de données alternatifs"]
+  },
+  "ssh-config": {
+    "chosen": "configuration SSH",
+    "confidence": "high",
+    "forms": "dans votre configuration SSH; proxy command → commande proxy (no pile hit; proxy plus the commande ruling)",
+    "sources": "Microsoft terminology: configuration file → fichier de configuration, SSH key → clé SSH"
   }
 }

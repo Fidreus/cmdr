@@ -3,20 +3,24 @@
 //! what came home, and only that lets a later try delete the copy. In every other case both
 //! files stay.
 
+use std::pin::Pin;
 use std::sync::Arc;
 
 use super::test_support::*;
 use crate::transfer::volume::held_volume::{HeldVolume, busy_error};
+use crate::transfer::volume::{FaultyOp, FaultyVolume};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::{
     BackendKind, EntryKind, InMemoryVolume, ListingProgress, NodeIdentity, Volume, VolumeError, VolumeReadStream,
 };
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::{ItemOutcome, OpKind, RollbackState, SkipReason};
 use cmdr_operation_log::writer::JournalItem;
+use futures_util::FutureExt;
 
 /// Where the two ends of a move back sit, for every way one copies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -166,6 +170,9 @@ async fn a_moved_copy_held_throughout_goes_in_the_next_undo() {
             let row = &moved.rig.read_items("op")[0];
             assert_eq!(row.outcome, ItemOutcome::Skipped, "{what}");
             assert!(row.came_home.is_some(), "{what}");
+            let op = moved.rig.read_op("op");
+            assert_eq!(op.rollback_state, RollbackState::PartiallyRolledBack, "{what}");
+            assert!(!op.nothing_rolled_back, "the file is home: {what}");
 
             let report = moved.again().await;
             assert_eq!(report.final_state, RollbackState::RolledBack, "{what}: {report:?}");
@@ -239,8 +246,11 @@ async fn a_crash_later_in_the_undo_keeps_the_record() {
     moved.assert_both().await;
 
     let report = moved.rig.rollback_as("two", "inv-2").await;
-    assert_eq!(report.final_state, RollbackState::PartiallyRolledBack, "{report:?}");
+    assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
     moved.assert_only_home().await;
+    // The two shared one flush, so `b.jpg` had its record too before it met the holder.
+    assert_eq!(read(&moved.home, "/home/b.jpg").await, b"other");
+    assert!(!exists(&moved.there, "/moved/b.jpg").await);
 }
 
 /// ❗ The file at home was edited or replaced, at any size, or only touched: both stay.
@@ -349,6 +359,157 @@ async fn a_moved_copy_saved_over_while_it_is_copied_home_stays() {
     assert!(moved.held.tried().is_empty(), "no removal tried");
 
     moved.assert_kept_by_the_next_undo("saved while copied").await;
+}
+
+/// ❗ A place that can't say how big the moved copy is, or when it was saved, or whose one look at
+/// it failed, can't show a save made while it was copied home. So the copy stays, saved over or
+/// not, and the next undo keeps both too.
+#[tokio::test(start_paused = true)]
+async fn a_moved_copy_nobody_can_check_stays() {
+    for blind in ["no date", "no size", "a lost look"] {
+        for saved in [true, false] {
+            let moved = Moved::with_row(
+                Between::TwoDrives,
+                OpKind::Move,
+                |row| JournalItem {
+                    mtime: row.mtime.filter(|_| blind != "no date"),
+                    size: row.size.filter(|_| blind != "no size"),
+                    ..row
+                },
+                |v| v,
+            )
+            .await;
+            match blind {
+                "no date" => moved.there.set_modified_at(app_path!("/moved/a.jpg"), None),
+                "no size" => moved.held.tell_no_sizes(),
+                _ => moved.held.lose_the_next_look(busy_error()),
+            }
+            if saved {
+                let there = Arc::clone(&moved.there);
+                moved.held.once_opened(move || {
+                    there.replace_file_from_outside(app_path!("/moved/a.jpg"), b"mine!".to_vec(), MT + 60);
+                    if blind == "no date" {
+                        there.set_modified_at(app_path!("/moved/a.jpg"), None);
+                    }
+                });
+            }
+
+            let report = moved.rig.rollback("op").await;
+            let what = format!("{blind}, saved: {saved}: {report:?}");
+            assert!(!moved.held.has_a_look_to_lose(), "{what}");
+            assert!(moved.held.tried().is_empty(), "no removal tried: {what}");
+            assert_eq!(reasons(&report), [SkipReason::BothKept], "{what}");
+            assert_eq!(read(&moved.home, "/home/a.jpg").await, b"photo", "{what}");
+            let kept: &[u8] = if saved { b"mine!" } else { b"photo" };
+            assert_eq!(read(&moved.there, "/moved/a.jpg").await, kept, "{what}");
+        }
+    }
+}
+
+/// The person deleted the moved copy while it was on its way home, at a place that dates nothing:
+/// nothing is left there to keep, so the undo is done.
+#[tokio::test(start_paused = true)]
+async fn a_moved_copy_nobody_can_check_that_is_gone_by_now_finishes_the_undo() {
+    let undated = |row| JournalItem { mtime: None, ..row };
+    let moved = Moved::with_row(Between::TwoDrives, OpKind::Move, undated, |v| v).await;
+    moved.there.set_modified_at(app_path!("/moved/a.jpg"), None);
+    let there = Arc::clone(&moved.there);
+    moved.held.once_opened(move || {
+        let gone = there.delete(app_path!("/moved/a.jpg")).now_or_never();
+        gone.expect("nothing to wait for").expect("the person deletes it");
+    });
+
+    let report = moved.rig.rollback("op").await;
+    assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
+    moved.assert_only_home().await;
+}
+
+/// ❗ The disk at home took the bytes and then couldn't say they're on it: the moved copy may be
+/// the only whole one, so it stays, in the next undo too. Reading both wouldn't tell, since the
+/// computer's memory answers for a disk that lost them.
+#[tokio::test(start_paused = true)]
+async fn a_home_disk_that_refuses_the_flush_keeps_the_moved_copy() {
+    let moved = Moved::new(Between::TwoDrives, OpKind::Move, |v| v).await;
+    let refused = VolumeError::IoError {
+        message: "Input/output error".into(),
+        raw_os_error: None,
+    };
+    let home = FaultyVolume::wrapping(Arc::clone(&moved.home))
+        .failing_call(FaultyOp::FlushWrites, 1, refused)
+        .arc();
+    moved.rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
+
+    let report = moved.rig.rollback("op").await;
+    assert!(moved.held.tried().is_empty(), "no removal tried: {report:?}");
+    assert!(home.fault_fired(FaultyOp::FlushWrites), "{report:?}");
+    assert_eq!(reasons(&report), [SkipReason::BothKept], "{report:?}");
+    moved.assert_both().await;
+    moved.assert_kept_by_the_next_undo("not proven on disk").await;
+}
+
+/// A drive with no flush to offer isn't one that refused it: the undo finishes there, as it does
+/// on a server, which has none either.
+#[tokio::test(start_paused = true)]
+async fn a_home_that_offers_no_flush_still_finishes_the_undo() {
+    for none in [
+        VolumeError::NotSupported,
+        // The class every system has a code for: macOS alone has one for `OperationNotSupported`.
+        VolumeError::io_of_class("not supported", OsErrorClass::Unsupported),
+    ] {
+        let moved = Moved::new(Between::TwoDrives, OpKind::Move, |v| v).await;
+        let home = FaultyVolume::wrapping(Arc::clone(&moved.home))
+            .failing_call(FaultyOp::FlushWrites, 1, none)
+            .arc();
+        moved.rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
+
+        let report = moved.rig.rollback("op").await;
+        assert!(home.fault_fired(FaultyOp::FlushWrites), "{report:?}");
+        assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
+        moved.assert_only_home().await;
+    }
+}
+
+/// ❗ The drive at home was pulled right after it said the bytes are on it: what came home isn't
+/// there to see, so the moved copy stays.
+#[tokio::test(start_paused = true)]
+async fn a_home_drive_that_leaves_after_the_flush_keeps_the_moved_copy() {
+    /// Everything on it is out of reach once it flushed.
+    struct Pulled {
+        inner: Arc<InMemoryVolume>,
+    }
+
+    crate::forward_volume_methods!(impl Volume for Pulled, inner => every_other_method {
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+
+        fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
+            Box::pin(async move { self.inner.delete(app_path!("/home/a.jpg")).await })
+        }
+    });
+
+    let moved = Moved::new(Between::TwoDrives, OpKind::Move, |v| v).await;
+    let inner = Arc::clone(&moved.home);
+    moved
+        .rig
+        .vm
+        .register("home", Arc::new(Pulled { inner }) as Arc<dyn Volume>);
+    let report = moved.rig.rollback("op").await;
+    assert!(moved.held.tried().is_empty(), "no removal tried: {report:?}");
+    assert_eq!(reasons(&report), [SkipReason::BothKept], "{report:?}");
+    assert_eq!(read(&moved.there, "/moved/a.jpg").await, b"photo");
+}
+
+/// The flush comes before the removal, not after: a move back that finishes ran exactly one.
+#[tokio::test(start_paused = true)]
+async fn a_move_back_flushes_what_came_home() {
+    let moved = Moved::new(Between::TwoDrives, OpKind::Move, |v| v).await;
+    let home = FaultyVolume::wrapping(Arc::clone(&moved.home)).arc();
+    moved.rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
+    let report = moved.rig.rollback("op").await;
+    assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
+    moved.assert_only_home().await;
+    assert_eq!(home.calls_to(FaultyOp::FlushWrites), 1);
 }
 
 /// Reading both can take minutes, so a stop ends it. Nothing is deleted, and the record stays for
@@ -556,7 +717,7 @@ impl RelinkedServer {
     }
 }
 
-type Reply<'a, T> = std::pin::Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
+type Reply<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
 crate::forward_volume_methods!(impl Volume for RelinkedServer, inner => every_other_method {
     fn as_any(&self) -> &dyn std::any::Any {

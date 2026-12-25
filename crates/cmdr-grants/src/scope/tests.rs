@@ -572,6 +572,90 @@ fn a_scope_leads_inside_through_the_folders_above_an_include_root() {
     assert!(!s.leads_inside(&on("drive-a", "/Volumes")), "another volume");
 }
 
+/// Where a read of a whole volume starts: the roots no other one holds, and none that a rule or a protected name
+/// takes back.
+#[test]
+fn the_roots_on_a_volume_are_the_outermost_ones_inside() {
+    let paths = |s: &ResolvedScope, volume: &str| s.include_roots(&volume_id(volume));
+    let none = Vec::<PathBuf>::new();
+    let lent = home_scope(&[LentFolder::Documents, LentFolder::Cloud]);
+    let cloud = CLOUD.map(|name| format!("{HOME}/{name}"));
+    assert_eq!(
+        paths(&lent, "boot-vol"),
+        [HOME, &cloud[1], &cloud[0]].map(|at| boot(at).path.as_path().to_path_buf()),
+        "Documents is in home already"
+    );
+    assert_eq!(paths(&lent, "drive-a"), none);
+    assert_eq!(paths(&lent, "nobody"), none);
+    let drives = scope(
+        broad(HomeRow::Off, |rows| rows.external_drives = true),
+        world(two_drives_a_share_a_server_and_a_phone()),
+    );
+    assert_eq!(paths(&drives, "drive-b"), [PathBuf::from("/Volumes/B")]);
+    assert_eq!(paths(&drives, "boot-vol"), none);
+    let protected = scope(picked("boot-vol", &format!("{HOME}/.ssh")), world(vec![]));
+    assert_eq!(paths(&protected, "boot-vol"), none);
+}
+
+/// A sum over a folder speaks of everything below it.
+#[test]
+fn a_folder_above_one_left_out_is_told_from_one_that_holds_none() {
+    let s = home_scope(&[LentFolder::Documents]);
+    assert!(s.leaves_out_below(&boot(HOME)));
+    assert!(
+        s.leaves_out_below(&boot("/users")),
+        "names fold as the volume folds them"
+    );
+    assert!(!s.leaves_out_below(&boot(&format!("{HOME}/Documents"))));
+    assert!(
+        !s.leaves_out_below(&boot(&format!("{HOME}/Desktop"))),
+        "left out itself"
+    );
+    assert!(!s.leaves_out_below(&on("drive-a", "/")), "another volume");
+}
+
+/// Where a score made from what's below would speak of ground outside.
+#[test]
+fn the_folders_holding_ground_outside_are_the_ones_above_an_edge() {
+    let paths = |s: &ResolvedScope, volume: &str| s.holding_ground_outside(&volume_id(volume));
+    let at = |place: &str| boot(place).path.as_path().to_path_buf();
+    let home = home_scope(&[LentFolder::Documents]);
+    let holding = paths(&home, "boot-vol");
+    assert!(holding.contains(&at(HOME)), "Desktop is left out of it: {holding:?}");
+    assert!(holding.contains(&at("/Users")), "and it isn't inside itself");
+    for whole in ["Documents", "Work", "Desktop"] {
+        assert!(
+            !holding.contains(&at(&format!("{HOME}/{whole}"))),
+            "{whole} in {holding:?}"
+        );
+    }
+    let one = scope(picked("boot-vol", &format!("{HOME}/Work/reports")), world(vec![]));
+    let holding = paths(&one, "boot-vol");
+    assert!(holding.contains(&at(&format!("{HOME}/Work"))), "{holding:?}");
+    assert!(!holding.contains(&at(&format!("{HOME}/Work/reports"))), "{holding:?}");
+    assert_eq!(paths(&one, "drive-a"), Vec::<PathBuf>::new());
+}
+
+/// A saved server is there to be connected before anything is mounted.
+#[test]
+fn a_volume_thats_away_is_covered_by_its_row_or_a_folder_picked_on_it() {
+    let servers = scope(broad(HomeRow::Off, |rows| rows.saved_servers = true), world(vec![]));
+    let away = |s: &ResolvedScope, volume: &str, class| s.covers_unmounted(&volume_id(volume), class, None);
+    assert!(away(&servers, "server", MountedClass::SavedServer));
+    for other in [MountedClass::External, MountedClass::Network, MountedClass::Device] {
+        assert!(!away(&servers, "server", other), "{other:?}");
+    }
+    let one = scope(picked("server", "/srv"), world(vec![]));
+    assert!(away(&one, "server", MountedClass::SavedServer));
+    assert!(!away(&one, "another", MountedClass::SavedServer));
+    let at = |place: &str| one.covers_unmounted(&volume_id("server"), MountedClass::SavedServer, Some(&native(place)));
+    assert!(at("/srv") && at("/srv/x") && !at("/") && !at("/srv2") && !at("/srv/.ssh"));
+    assert!(
+        !inside(&one, &on("server", "/srv/x")),
+        "no place is inside until it's there"
+    );
+}
+
 #[test]
 fn lent_class_per_place() {
     let host = world(two_drives_a_share_a_server_and_a_phone());

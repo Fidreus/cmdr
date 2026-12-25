@@ -889,6 +889,7 @@ describe('the home-folder guard, asked before any confirm UI', () => {
     const passes = await create(buildAccess(), dialogs).passesRenameHomeFolderGuard({
       path: '/Users/me',
       volumeId: 'root',
+      initiator: 'user',
     })
 
     expect(passes).toBe(false)

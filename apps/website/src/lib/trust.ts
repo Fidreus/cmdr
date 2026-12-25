@@ -18,7 +18,7 @@
  */
 
 /** The release and date the page's claims were checked against. */
-export const verifiedAgainst = { version: '0.65.0', date: '2026-12-18' }
+export const verifiedAgainst = { version: '0.66.0', date: '2026-12-25' }
 
 export interface NetworkConnection {
   id: string
@@ -55,7 +55,7 @@ export const networkConnections: NetworkConnection[] = [
       '<code>api.getcmdr.com/heartbeat</code>. They stay in our own database there; no third party gets them.',
     when: 'At most once every three hours while the app is open. Feature events wait on the Mac and go with the next send.',
     sends:
-      "A random install id created on the Mac (not linked to a name, email, or license), app version, operating system and its version, CPU architecture, how long the app ran, whether Cmdr was installed with Homebrew or another way, the features used (with when, and coarse details like the kind of drive or how an action ended), every on/off and number setting plus a fixed list of choice settings (like light or dark mode), whether Full Disk Access is granted, and whether an organization manages the Mac. The server adds the country Cloudflare works out from the connection, and doesn't keep the IP address. No filenames, paths, file contents, search terms, or AI prompts. Settings are picked by type in code, so a text setting is left out unless it's on the fixed list. Feature details are kept free of names by code review, not by an automatic filter.",
+      "A random install id created on the Mac (not linked to a name, email, or license), app version, operating system and its version, CPU architecture, how long the app ran, whether Cmdr was installed with Homebrew or another way, the features used (with when, and coarse details like the kind of drive or how an action ended), how often each command ran and how it was started (like a shortcut, a menu, or an AI tool), every on/off and number setting plus a fixed list of choice settings (like light or dark mode), whether Full Disk Access is granted, and whether an organization manages the Mac. The server adds the country Cloudflare works out from the connection, and doesn't keep the IP address. No filenames, paths, file contents, search terms, or AI prompts. Settings are picked by type in code, so a text setting is left out unless it's on the fixed list. Feature details are kept free of names by code review, not by an automatic filter.",
     control:
       '<strong>On by default</strong> during the open beta, from the first launch. The first-launch setup explains it, and the user can\'t skip that step. Turn off with Settings &gt; Updates &amp; privacy &gt; "Send usage stats". When it\'s off, nothing is sent. IT can turn it off for everyone with <code>DisableUsageStats</code>.',
   },
@@ -87,7 +87,7 @@ export const networkConnections: NetworkConnection[] = [
     destination: '<code>api.getcmdr.com</code> (older versions use <code>license.getcmdr.com</code>)',
     when: 'Only when a commercial license is installed: at activation, then once every seven days.',
     sends:
-      "The license's transaction id, and a device id that's a one-way hash (SHA-256) of the Mac's hardware UUID. Activation sends the short license code.",
+      "The license's transaction id, and a device id that's a one-way hash (SHA-256) of the Mac's hardware UUID. Activation sends the short license code. Both also send the ids of the signing keys the app trusts, which are the same for every install of a version.",
     control:
       "Free personal-use installs never make this call. The license itself is checked offline with a signature, and the check only learns whether a license was revoked, expired, or renewed. The server signs its answer, so nobody else can revoke your license. If the server can't be reached, nothing changes: a perpetual license keeps working forever, and a time-limited one runs to its end date. No managed preference turns it off, since a paid license has to stay checkable.",
   },

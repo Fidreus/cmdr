@@ -3717,7 +3717,7 @@
   },
   "key-file": {
     "chosen": "soubor s klíčem",
-    "accept": ["soubor s klíč", "ke klíči"],
+    "accept": ["soubor s klíč", "ke klíči", "souboru s klíč"],
     "forms": "m.: Key file → Soubor s klíčem; Key passphrase → Heslo ke klíči",
     "avoid": [
       {
@@ -5133,5 +5133,12 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["alternativní datové proudy"]
+  },
+  "ssh-config": {
+    "chosen": "konfigurace SSH",
+    "confidence": "high",
+    "forms": "f.: ve vaší konfiguraci SSH, z vaší konfigurace SSH; one entry in it → položka {alias}; proxy command → příkaz proxy (no pile hit; proxy plus the příkaz ruling)",
+    "sources": "Microsoft terminology: configuration → konfigurace, SSH key → klíč SSH (same word order); macOS System Settings: Konfigurační profil",
+    "accept": ["konfiguraci SSH"]
   }
 }

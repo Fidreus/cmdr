@@ -1,6 +1,6 @@
 [package]
 name = "cmdr"
-version = "0.65.0"
+version = "0.66.0"
 description = "A blazing fast, keyboard-driven, two-pane file manager built, Rust, Tauri, and ❤️"
 authors = ["David Veszelovszki <david@getcmdr.com>"]
 edition = "2024"
@@ -53,6 +53,9 @@ path = "src/main.rs"
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "cmdr_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+# nextest runs no doctests, yet with them on, `cargo test --no-run` compiles the whole app once more as a
+# plain library: ~4.4 GB of memory at the build's peak (`docs/tooling/ci.md` § The app's second copy).
+doctest = false
 
 [build-dependencies]
 # The named platform cfgs (`cmdr_host`), one definition the whole workspace shares:
@@ -125,7 +128,7 @@ cmdr-git = { path = "../../../crates/cmdr-git" }
 cmdr-restic = { path = "../../../crates/cmdr-restic" }
 # The index: the file index, the media index, and folder importance, behind one
 # `Index` handle. Tauri-free by design and enforced — the app is its host, which
-# is why every seam it needs is answered in `src/index_host.rs` and nowhere else.
+# is why every seam it needs is answered in `src/host_wiring/index.rs` and nowhere else.
 cmdr-index = { path = "../../../crates/cmdr-index" }
 # The local disk: `LocalPosixVolume`, the `std::fs` reader, the no-replace
 # rename, local volume space, and the mount probes. No `tauri` in its tree, so
@@ -408,7 +411,7 @@ arboard = { version = "3.7", default-features = false }
 # capture (`crash_reporter/platform/exception_filter.rs`: the unhandled-exception filter, the stack walk,
 # `VirtualQuery`, `NtQueryVirtualMemory` for an image's name, `WriteFile` to the pre-opened record, and the
 # Toolhelp thread count), and Cmdr's own drive eject (`volumes/platform/windows/storage.rs` and
-# `file_system/volume/eject/platform/windows.rs`: storage IOCTLs, cfgmgr32's device tree and
+# `volume_lifecycle/eject/platform/windows.rs`: storage IOCTLs, cfgmgr32's device tree and
 # `CM_Request_Device_EjectW`, and virtdisk's detach). Already in the lockfile through the
 # workspace crates.
 windows-sys = { version = "0.61", features = [
@@ -631,7 +634,7 @@ security-framework-sys = "2.17"
 # default behind "Reveal in Cmdr" (`reveal/registration.rs`); shelling out to `defaults` is not the
 # sanctioned way to write it.
 objc2-core-foundation = { version = "0.3.2", features = ["CFData", "CFDictionary", "CFString", "CFNumber", "CFBase", "CFCGTypes", "CFUserNotification", "CFDate", "CFURL", "CFPreferences", "CFPropertyList", "CFError", "CFArray", "CFUUID"] }
-# DiskArbitration's unmount approval (`volumes/platform/macos/unmount_approver/`): Cmdr's own DA session asks to let
+# DiskArbitration's unmount approval (`volume_lifecycle/platform/macos/unmount_approver/`): Cmdr's own DA session asks to let
 # go of a drive before any DA-mediated unmount, whoever started it. Published 2025-10-04, same objc2
 # 0.3 family as the bindings above; Zlib OR Apache-2.0 OR MIT. `CFArray` and `CFUUID` above are for
 # its watch list and a volume's UUID.

@@ -146,6 +146,12 @@ impl DirVisitor for GroundVisitor {
 
     fn visit_read_error(&self, dir: &DirTask, err: &WalkReadError) {
         let cause = match err {
+            // Deleted since the index listed it, or during this read: there's nothing in it to miss. ❌ Not
+            // reported as listed either, since it may be back by the next search.
+            WalkReadError::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                log::debug!("Ground read: {} is gone", LogPrivate::dir_path(&dir.path));
+                return;
+            }
             WalkReadError::Io(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
                 let cause = super::refusal::refusal_cause(&dir.path, e);
                 if cause == UnreadableCause::Denied {

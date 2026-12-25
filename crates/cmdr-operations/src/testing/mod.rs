@@ -346,6 +346,12 @@ pub fn start_bulk_rename(
     engine.start_bulk_rename(events, volume_id, rows, initiator)
 }
 
+/// Which of `paths` the check that one volume serves a whole batch takes for possibly routed, the
+/// folder's half asked once per folder (`operations_host/source_routes_tests.rs` in the app).
+pub fn possibly_routed(engine: &Operations, paths: &[cmdr_fs::app_path::AppPathBuf]) -> Vec<bool> {
+    super::routing::gate_answers(engine.host().volumes(), paths)
+}
+
 /// Sets the live pause gate of `operation_id` on `engine`, without the queue's
 /// record flip: `true` when the operation was live.
 pub fn pause_write_operation(engine: &Operations, operation_id: &OperationId) -> bool {

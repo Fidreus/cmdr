@@ -379,6 +379,11 @@ impl SkipReason {
         if refused.is_in_use() { Self::InUse } else { Self::Failed }
     }
 
+    /// Whether the file is back in its old place all the same, with its moved copy still there.
+    pub fn is_home(self) -> bool {
+        matches!(self, Self::MovedCopyInUse | Self::MovedCopyStays | Self::BothKept)
+    }
+
     /// Whether something else held the item, or its moved copy, so another try may do.
     pub fn is_in_use(self) -> bool {
         matches!(self, Self::InUse | Self::MovedCopyInUse)

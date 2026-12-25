@@ -3,7 +3,7 @@
 //!
 //! The engine never holds a registry of its own. It asks per call, by id, and
 //! the host answers from whatever it keeps (Cmdr's is the `VolumeManager`,
-//! through `operations_host::volumes`). The same answer serves the rollback
+//! through `host_wiring::operations::volumes`). The same answer serves the rollback
 //! planner, whose [`VolumeLookup`] is this trait's supertrait.
 
 use std::future::Future;
@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::app_paths::RootMove;
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{FolderRoutes, ResolvedVolume, Volume};
 use cmdr_operation_log::rollback::VolumeLookup;
 
 use crate::types::LinkDoubt;
@@ -46,6 +46,14 @@ pub trait OperationVolumes: VolumeLookup {
     /// holds it. Pure string work, the cheap gate in front of an awaited
     /// [`resolve`](Self::resolve): ❌ never the answer itself.
     fn routes_over_its_parent(&self, path: &AppPath) -> bool;
+
+    /// [`routes_over_its_parent`](Self::routes_over_its_parent) for every canonical path right in
+    /// `folder` (canonical too), so a long selection is asked about once per folder. ❗ It
+    /// promises the SAME answer, name by name: [`FolderRoutes::AskEach`], the default, wherever
+    /// the folder can't. Pure string work as well.
+    fn routes_in_folder(&self, _folder: &AppPath) -> FolderRoutes {
+        FolderRoutes::AskEach
+    }
 
     /// Whether `path` lies INSIDE a confirmed archive on `volume_id` (the `.zip`
     /// file itself doesn't), confirmed through the parent's own I/O.
@@ -93,6 +101,15 @@ pub trait OperationVolumes: VolumeLookup {
     /// Why nothing is registered under `volume_id`. Ask it only after a lookup
     /// came back empty: it doesn't consult the registry. ❗ Asking never dials.
     fn unregistered<'a>(&'a self, volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume>;
+
+    /// Registers the volume `volume_id` names when nothing is registered under it and the host
+    /// can tell from the id alone what it is: a cloud drive's folder that appeared while the app
+    /// ran. Every start asks before it looks at anything (`../serving_root.rs`), so its checks run
+    /// on the volume the write lands on. Changes nothing for an id it can't place, and is free for
+    /// a registered one. ❗ It never dials.
+    fn adopt_unregistered<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, ()> {
+        Box::pin(async {})
+    }
 
     /// Whether an eject of `volume_id` is under way. An operation touching one
     /// waits in the queue until it isn't. ❗ Answered from memory, under the

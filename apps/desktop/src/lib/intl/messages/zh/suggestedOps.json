@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "AI 提出这条建议后，你 SSH 配置里的 {alias} 有了改动，所以 Cmdr 什么都没保存。",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "请让代理再建议一次，或者在“服务器”中添加这台服务器。",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "这台服务器已经在你的“服务器”列表里了，所以 Cmdr 什么都没保存。",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -499,6 +507,14 @@
   "suggestedOps.server.newAddressTooltip": "你保存的服务器都不在这个地址。请确认这就是你要的那一台。",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "与你 SSH 配置里的 {alias} 一致",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "你第一次连接时，Cmdr 会问你怎么登录。",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "这项更改会影响这台服务器上已保存的 {countText} 个{count, plural, other {共享}}。",
   "@suggestedOps.server.sharesAffected": {

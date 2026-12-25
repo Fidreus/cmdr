@@ -201,6 +201,11 @@ override and the same `fda_probe_files()` candidate list (factored into `probe_f
 `src-tauri/src/permissions/platform/macos.rs`). Keep `checkFullDiskAccess` for the one-shot registration moments (the
 re-probe before `openPrivacySettings`, the step-2 banner probe).
 
+Either one rejects when macOS doesn't answer within two seconds: its permission service (`tccd`) can hang for good. The
+backend asks on a thread of its own that every caller shares (`src-tauri/src/permissions/shared_check.rs`), so neither
+the poll nor launch can freeze the app. Launch then reads "no answer" as granted to reach the explorer, and stores
+nothing on that guess (`startup-gates.ts::probeFullDiskAccess`). `CMDR_MOCK_FDA=stuck` plays such a service.
+
 The restart stays required even on live detection: the FDA gate is set once at boot, so the new permission only takes
 effect on relaunch (same reason as the Allow path; see § "Allow path requires a restart"). Detection only swaps the copy
 and button; it never clears the gate at runtime.

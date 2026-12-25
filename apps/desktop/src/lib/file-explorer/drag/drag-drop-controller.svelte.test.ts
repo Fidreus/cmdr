@@ -175,6 +175,7 @@ vi.mock('../modifier-key-tracker.svelte', () => ({
 // end-to-end through the actual builder.
 
 import { createDragDropController } from './drag-drop-controller.svelte'
+import { createPendingPressKeys } from '../pane/file-operations/pending-press-keys'
 
 /**
  * Outlasts every await a dispatched drop would take (`handleFileDrop` awaits the
@@ -209,6 +210,7 @@ describe('drag-drop-controller', () => {
       controller = createDragDropController({
         access,
         dialogs,
+        pendingPressKeys: createPendingPressKeys(),
         getPaneWrapperEls: () => paneWrapperEls ?? { left: undefined, right: undefined },
         resolvePathVolume,
         homeDir: () => Promise.resolve(home),
@@ -882,12 +884,12 @@ describe('drag-drop-controller', () => {
       expect(showTransfer).toHaveBeenCalledTimes(1)
     })
 
-    it('asks the gate once per drop, never per dropped path', async () => {
+    it('asks the gate at the drop and again before the dialog, never per dropped path', async () => {
       const { controller } = create({ volumes: [ROOT_VOLUME] })
 
       await controller.handleFileDrop(['/a/one', '/a/two', '/a/three'], 'left', undefined, 'copy')
 
-      expect(operationStartIsBlockedSpy).toHaveBeenCalledTimes(1)
+      expect(operationStartIsBlockedSpy).toHaveBeenCalledTimes(2)
     })
   })
 

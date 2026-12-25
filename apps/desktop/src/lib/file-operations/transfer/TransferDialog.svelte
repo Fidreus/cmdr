@@ -4,7 +4,6 @@
     import { getHomeFolder, getVolumeSpace, DEFAULT_VOLUME_ID, type SpaceInfo } from '#lib/tauri-commands/index.js'
     import type { ConflictResolution, TransferOperationType } from '#lib/file-explorer/types.js'
     import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
-    import type { QueuedPressKey } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
     import { isStillConnecting } from '#lib/adb/device-readiness.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
@@ -89,6 +88,10 @@
     import { paneLetsItemsGo } from '#lib/file-explorer/pane/file-operations/items-can-leave.js'
     import { DestinationBox } from './destination-box.svelte'
     import { SuggestedArchiveName } from './suggested-archive-name.svelte'
+    import { createOperationKeys, OPERATION_COMMANDS } from './operation-keys'
+    import type { DialogOperation, QueuedConfirmKey } from '../write-operation-types'
+    import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
+    import { toAriaKeyShortcut } from '#lib/shortcuts/key-capture.js'
 
     const log = getAppLogger('transferDialog')
 
@@ -117,10 +120,12 @@
          */
         newName?: string
         /**
-         * The Enter or Escape typed while the F5/F6 that opened this waited for its rows
+         * The Enter or F2 typed while the F5/F6 that opened this waited for its rows
          * (`pending-press-keys.ts`). Acted on once, as soon as the dialog can take it.
          */
-        queuedKey?: QueuedPressKey
+        queuedKey?: QueuedConfirmKey
+        /** The copy, move, and compress keys pressed during that same wait, before any Enter or F2, in order. */
+        queuedOperations?: readonly DialogOperation[]
         onConfirm: (payload: TransferConfirmPayload) => void
         /** Takes this dialog's own confirm for as long as it's mounted, so an MCP
          *  `dialog_confirm` presses the same button a person does. Returns the
@@ -147,6 +152,7 @@
         startedBy,
         newName,
         queuedKey,
+        queuedOperations = [],
         onConfirm,
         registerConfirmer,
         onCancel,
@@ -172,10 +178,17 @@
     // so "toggle button, Compress, pressed" is the honest announcement — `tabs` would
     // promise a "tab 1 of 3" structure that doesn't exist.
     const operationOptions = $derived<ToggleGroupOption[]>([
-        { value: 'copy', label: tString('fileOperations.transferDialog.toggleCopy') },
-        { value: 'move', label: tString('fileOperations.transferDialog.toggleMove') },
-        { value: 'compress', label: tString('fileOperations.transferDialog.toggleCompress') },
+        operationOption('copy', tString('fileOperations.transferDialog.toggleCopy')),
+        operationOption('move', tString('fileOperations.transferDialog.toggleMove')),
+        operationOption('compress', tString('fileOperations.transferDialog.toggleCompress')),
     ])
+
+    /** One toggle cell, with the key that picks it (`operation-keys.ts`) in its tooltip and for screen readers. */
+    function operationOption(value: DialogOperation, label: string): ToggleGroupOption {
+        const shortcut = shortcutAsText(OPERATION_COMMANDS[value], 'tooltip')
+        if (shortcut === undefined) return { value, label }
+        return { value, label, tooltip: { text: label, shortcut }, keyShortcuts: toAriaKeyShortcut(shortcut) }
+    }
 
     // The format and password choices, held ONLY here (`compress-options.svelte.ts`). Made before
     // the initial path, which names the archive with the remembered format's suffix.
@@ -235,6 +248,9 @@
     let destroyed = false
     /** Read through a call: an await may have flipped either flag, which TS's narrowing can't see. */
     const backedOut = (): boolean => cancelled || destroyed
+    // Confirms on their way, a queued key's from the start: an operation picked now would change
+    // what the person confirmed.
+    let confirmsUnderWay = queuedKey ? 1 : 0
     // Whether a confirm is mid-flight, still awaiting something before it can
     // dispatch. Reactive (unlike `confirmed`) because the confirm button reads it
     // to disable itself and show a spinner: a button that looks live while the
@@ -339,6 +355,11 @@
 
     function changeOperation(next: string) {
         const nextOperationType = next as TransferOperationType
+        // Copy and Move read the box alike, so what's typed in it (and selected) stays.
+        if (activeOperationType !== 'compress' && nextOperationType !== 'compress') {
+            activeOperationType = nextOperationType
+            return
+        }
         const volumeId = targetVolumeId
         const nextPath = editedPathAfterOperationChange({
             operationType: activeOperationType, nextOperationType, editedPath: folderTarget?.path ?? editedPath, targetParent: namedTarget?.parent,
@@ -352,6 +373,22 @@
         // neither lingers behind a Copy or Move it doesn't apply to.
         if (nextOperationType !== 'compress') compress.leaveCompress()
     }
+
+    const operationIsLocked = (): boolean => confirmed || confirmsUnderWay > 0
+    const operationKeys = createOperationKeys({
+        queued: queuedOperations,
+        moveOnly: isRenameMode,
+        getActive: () => activeOperationType,
+        changeOperation,
+        getInput: () => pathInputRef,
+        getLastNameIs: () => {
+            if (activeOperationType === 'compress') return 'file'
+            if (sourcePaths.length > 1) return 'targetFolder'
+            return folderCount > 0 ? 'directory' : 'file'
+        },
+        isLocked: operationIsLocked,
+    })
+    onMount(() => operationKeys.claimMenus())
 
     const compressPasswordBlocksConfirm = $derived(activeOperationType === 'compress' && compress.blocksConfirm)
     function changeCompressFormat(next: string) {
@@ -730,13 +767,8 @@
         // own reads would throw. `../DETAILS.md` § "A dialog's async start can
         // outlive it".
         if (destroyed) return
-        // An Escape typed while the press waited closes this before any scan starts.
-        if (queuedKey === 'Escape') {
-            handleCancel()
-            return
-        }
-        pathInputRef?.focus()
-        pathInputRef?.select()
+        // The keys pressed meanwhile run here too, so the scan and the checks below are the final operation's.
+        operationKeys.settle()
 
         // Volume space is loaded by the $effect watching targetVolumeId
 
@@ -760,13 +792,14 @@
             conflictCheckPromise ??= conflicts.check()
         }
 
-        // An Enter typed while the press waited is the person's confirm: the same road as the
-        // Enter key, once the destination check has answered, so a folder that takes no writes
-        // stops it at the red notice like it would stop a person's Enter.
-        if (queuedKey === 'Enter') {
+        // An Enter or F2 typed while the press waited is the person's confirm: the same road as the
+        // key in the dialog, once the destination check has answered, so a folder that takes no writes
+        // stops it at the red notice like it would stop that key.
+        if (queuedKey) {
             await destExists.whenAnswered()
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `onDestroy` sets it during the await; TS keeps the narrowing from the check above
-            if (!destroyed) confirmFromUser()
+            if (!destroyed) confirmFromUser({ startInBackground: queuedKey === 'F2' })
+            confirmsUnderWay--
         }
     })
 
@@ -808,9 +841,19 @@
      *  stopped it (an MCP `dialog_confirm` answers the agent from that).
      *  `warnedBy`: the `streamsLine` of a move the PERSON confirmed under it. Without one, the
      *  move keeps every original that would lose something. */
-    async function handleConfirm(
-        { startInBackground = false, mcpRequestId: confirmRequestId }: ConfirmOptions = {},
-        warnedBy: typeof streamsLine = null,
+    async function handleConfirm(options: ConfirmOptions = {}, warnedBy: typeof streamsLine = null): Promise<boolean> {
+        operationKeys.settle()
+        confirmsUnderWay++
+        try {
+            return await confirmNow(options, warnedBy)
+        } finally {
+            confirmsUnderWay--
+        }
+    }
+
+    async function confirmNow(
+        { startInBackground = false, mcpRequestId: confirmRequestId }: ConfirmOptions,
+        warnedBy: typeof streamsLine,
     ): Promise<boolean> {
         // A refused source can't be read, so there's nothing to confirm. A confirm that
         // beats the refusal (MCP `dialog_confirm`) reaches the backend, which refuses it typed.
@@ -968,7 +1011,9 @@
             event.preventDefault()
             swallowHeldKeyRepeat(event.key)
             confirmFromUser({ startInBackground: true })
+            return
         }
+        operationKeys.handleKey(event)
     }
 
     function handleInputKeydown(event: KeyboardEvent) {
@@ -1003,7 +1048,9 @@
                 semantics="toggles"
                 value={activeOperationType}
                 options={operationOptions}
-                onChange={changeOperation}
+                onChange={(next: string) => {
+                    if (!operationIsLocked()) changeOperation(next)
+                }}
                 ariaLabel={tString('fileOperations.transferDialog.operationAria')}
                 fullWidth
             />

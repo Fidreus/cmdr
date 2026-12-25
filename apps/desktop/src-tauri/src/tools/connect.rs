@@ -39,13 +39,15 @@ use tauri::{AppHandle, Runtime};
 use tokio::sync::broadcast;
 use tokio_util::sync::CancellationToken;
 
-use crate::file_system::volume::manager::{ConnectionNews, connection_news, get_volume_manager};
 use crate::location::Location;
 use crate::location::resolve::{RootSources, VolumeFacts, volume_root};
 use crate::location::same_share::Via;
 use crate::saved_servers::{SavedPlaceDial, SavedPlaceRefusal, ServerConnectOutcome};
+use crate::tools::agent_path::scoped::outside_grant;
 use crate::tools::policy::ToolCtx;
+use crate::tools::resources::granted::GrantedViews;
 use crate::tools::{ToolError, ToolResult};
+use crate::volume_registry::{ConnectionNews, connection_news, get_volume_manager};
 
 /// How long a call waits for a dropped volume's reconnect to settle. The backoff
 /// cycle's first attempt goes out after 2 s; past this the model is told it's still
@@ -81,6 +83,10 @@ pub(crate) struct ConnectAnswer {
     /// `alreadyConnected`. It may have moved since the model last saw it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub location: Option<Location>,
+    /// The folder the place opens in when that isn't its root: its start folder, else an
+    /// SFTP account's home folder. Where a pane would land, so the model starts there too.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opens_at: Option<Location>,
     /// The volume asked, when another member of its share answered.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub via: Option<Via>,
@@ -96,6 +102,7 @@ impl ConnectAnswer {
         Self {
             outcome,
             location: None,
+            opens_at: None,
             via: None,
             reason: None,
             detail: detail(outcome),
@@ -145,6 +152,8 @@ pub(crate) trait ConnectPorts: Sync {
     fn dial<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, SavedPlaceDial>;
     /// A registered volume's root as an app path.
     fn root(&self, volume_id: &str) -> Option<String>;
+    /// Where the volume opens when that isn't its root, as an app path.
+    fn landing(&self, volume_id: &str) -> Option<String>;
 }
 
 /// `connect_volume`'s schema: one volume id, nothing else. ❌ No secret, account,
@@ -163,7 +172,20 @@ pub fn connect_volume_schema() -> Value {
 /// The registry handler. The agent's own calls come through
 /// [`execute_connect_volume_cancellable`] with the turn's Stop.
 pub async fn execute_connect_volume<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
-    execute_connect_volume_cancellable(app, params, &ctx.cancel).await
+    let Some(scope) = ctx.scope() else {
+        return execute_connect_volume_cancellable(app, params, &ctx.cancel).await;
+    };
+    let volume_id = asked_volume(params)?;
+    let views = GrantedViews::open(app, ctx, scope).await?;
+    if !views.lists_volume(volume_id, None) {
+        return Err(outside_grant("/volumeId", volume_id));
+    }
+    let given = Given {
+        ports: AppPorts { app },
+        lists: &|id, root| views.lists_volume(id, root),
+        holds: &|id, place| scope.holds_on(id, place),
+    };
+    answer(run(&given, volume_id, &ctx.cancel).await)
 }
 
 /// `connect_volume` under the turn's Stop.
@@ -172,11 +194,17 @@ pub(crate) async fn execute_connect_volume_cancellable<R: Runtime>(
     params: &Value,
     cancel: &CancellationToken,
 ) -> ToolResult {
-    let volume_id = params
+    answer(run(&AppPorts { app }, asked_volume(params)?, cancel).await)
+}
+
+fn asked_volume(params: &Value) -> Result<&str, ToolError> {
+    params
         .get("volumeId")
         .and_then(Value::as_str)
-        .ok_or_else(|| ToolError::invalid_params("connect_volume needs volumeId."))?;
-    let answer = run(&AppPorts { app }, volume_id, cancel).await;
+        .ok_or_else(|| ToolError::invalid_params("connect_volume needs volumeId."))
+}
+
+fn answer(answer: ConnectAnswer) -> ToolResult {
     log::info!(
         target: "agent::tools",
         "connect_volume answered {:?}{}",
@@ -191,7 +219,7 @@ pub(crate) async fn run(ports: &impl ConnectPorts, volume_id: &str, cancel: &Can
     tokio::select! {
         biased;
         () = cancel.cancelled() => ConnectAnswer::of(ConnectOutcome::Cancelled),
-        answer = connect(ports, volume_id) => answer,
+        answer = connect(ports, volume_id) => with_landing(answer, ports),
     }
 }
 
@@ -245,6 +273,18 @@ async fn connect(ports: &impl ConnectPorts, asked: &str) -> ConnectAnswer {
     }
 }
 
+/// `answer`, saying where the volume it names opens. One step for every arm, so a new one
+/// can't leave it out.
+fn with_landing(answer: ConnectAnswer, ports: &impl ConnectPorts) -> ConnectAnswer {
+    let opens_at = answer.location.as_ref().and_then(|location| {
+        ports.landing(&location.volume_id).map(|path| Location {
+            volume_id: location.volume_id.clone(),
+            path,
+        })
+    });
+    ConnectAnswer { opens_at, ..answer }
+}
+
 /// A dial's answer, in the tool's vocabulary. `root` reads where the volume it
 /// landed on starts.
 pub(crate) fn answer_dial(
@@ -287,6 +327,11 @@ pub(crate) fn classify(outcome: &ServerConnectOutcome) -> (ConnectOutcome, &'sta
         ServerConnectOutcome::NeedsHostKeyApproval(_) => (NeedsApproval, "needs_host_key_approval"),
         ServerConnectOutcome::NeedsCertificateApproval(_) => (NeedsApproval, "needs_certificate_approval"),
         ServerConnectOutcome::NeedsCredentials => (NeedsCredentials, "needs_credentials"),
+        // SFTP's one refusal, under the names every other protocol answers with.
+        ServerConnectOutcome::NeedsSshSignIn { reason, .. } if reason.was_turned_down() => {
+            (Rejected, "authentication_rejected")
+        }
+        ServerConnectOutcome::NeedsSshSignIn { .. } => (NeedsCredentials, "needs_credentials"),
         ServerConnectOutcome::HostKeyRevoked(_) => (Rejected, "host_key_revoked"),
         ServerConnectOutcome::AuthenticationRejected => (Rejected, "authentication_rejected"),
         ServerConnectOutcome::AuthMethodUnsupported => (Rejected, "auth_method_unsupported"),
@@ -335,9 +380,11 @@ fn via_of(asked: &str) -> Via {
 /// user reads the model's words, ❌ never these.
 fn detail(outcome: ConnectOutcome) -> &'static str {
     match outcome {
-        ConnectOutcome::Connected => "Connected. Its locations start at location.path.",
+        ConnectOutcome::Connected => {
+            "Connected. Its locations start at location.path; it opens in opensAt when that's here."
+        }
         ConnectOutcome::AlreadyConnected => {
-            "Already connected; nothing was dialed. Its locations start at location.path."
+            "Already connected; nothing was dialed. Its locations start at location.path; it opens in opensAt when that's here."
         }
         ConnectOutcome::StillReconnecting => {
             "Cmdr is still reconnecting it. Tell the user it's reconnecting; don't call again to check."
@@ -458,6 +505,59 @@ impl<R: Runtime> ConnectPorts for AppPorts<'_, R> {
             live: Some(&live),
             ..RootSources::default()
         })
+    }
+
+    fn landing(&self, volume_id: &str) -> Option<String> {
+        crate::network::server_places::landing_of(volume_id)
+    }
+}
+
+/// The ports for a caller with a grant: the volumes it hears of are the only ones there are, so a share isn't
+/// dialed at, or answered by, an address outside, and a place outside isn't said to be where the volume opens.
+struct Given<'a, P> {
+    ports: P,
+    /// Whether the caller hears of a volume, by its id and root.
+    lists: &'a (dyn Fn(&str, Option<&str>) -> bool + Sync),
+    /// Whether a place on a volume is the caller's, connected a moment ago or not.
+    holds: &'a (dyn Fn(&str, &str) -> bool + Sync),
+}
+
+impl<P: ConnectPorts> ConnectPorts for Given<'_, P> {
+    fn facts(&self) -> BoxFuture<'_, VolumeFacts> {
+        async move {
+            let mut facts = self.ports.facts().await;
+            facts
+                .volumes
+                .retain(|volume| (self.lists)(&volume.id, Some(&volume.root)));
+            facts
+        }
+        .boxed()
+    }
+
+    fn last_connected(&self, volume_id: &str) -> Option<i64> {
+        self.ports.last_connected(volume_id)
+    }
+
+    fn standing(&self, volume_id: &str) -> Standing {
+        self.ports.standing(volume_id)
+    }
+
+    fn reconnect<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, Settled> {
+        self.ports.reconnect(volume_id)
+    }
+
+    fn dial<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, SavedPlaceDial> {
+        self.ports.dial(volume_id)
+    }
+
+    fn root(&self, volume_id: &str) -> Option<String> {
+        self.ports.root(volume_id)
+    }
+
+    fn landing(&self, volume_id: &str) -> Option<String> {
+        self.ports
+            .landing(volume_id)
+            .filter(|place| (self.holds)(volume_id, place))
     }
 }
 

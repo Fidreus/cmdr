@@ -102,7 +102,11 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
 - **`move_file.rs` is the per-FILE cross-volume move**, under the operation-level driver in `move_cross.rs`: one
   `stream_pipe_file` plus the source-side removal, no scan, no conflict resolution, no journaling. It exists because the
   operation-log rollback restores one already-decided leaf at a time and needs the staging, retry, stall detection, and
-  mid-file cancel that only `stream_pipe_file` has — `move_volumes_with_progress` is the wrong granularity, and it's
+  mid-file cancel that only `stream_pipe_file` has. Between the two it runs the destination's barrier (`flush_writes`),
+  and it removes only a source that's provably what it read, a link by where it leads: otherwise both stay
+  (`cmdr-operation-log/DETAILS.md` § "A move back that's half done"). The three steps are functions of their own
+  (`land_file`, `prove_durable`, `remove_landed_source`), since the undo runs the middle one once for many files (§
+  "Many files share one flush" there). `move_volumes_with_progress` is the wrong granularity, and it's
   `#[cfg(test)]`-only outside anyway.
 - **`strategy_*_tests.rs` are shallow engine tests**; the full merge + policy pipeline is pinned by the copy-side merge
   suite. That suite is three files split by contract, all declared from `copy.rs`: `merge_tests.rs` (per-file conflict
@@ -573,12 +577,11 @@ of those sites was decided one at a time on one question: **can a wrong `false` 
   simply have succeeded. A transport fault isn't an answer either way: the probe waits out the outage
   (`through_outages`) and asks again. It asks `Volume::entry_kind`, so a LINK at the destination is a leaf too: a merge
   into one lands the files in its target (`../DETAILS.md` § "Symlinks are opaque to a move").
-- **`rename_merge.rs`'s `write_path` dir check — PROPAGATES.** A guessed `false` falls through to `exists()` and then
-  `ctx.volume.delete(&write_path)`, aimed at a destination directory. Its input is now guarded upstream by the resolver,
-  so this is the transient-fault residue plus defense in depth on the last destructive branch of the family. It asks
-  `entry_kind`, because a `true` here descends: a link that took the name after the resolver freed it must not read as a
-  directory to merge into (pinned by
-  `link_following_backend_tests.rs::a_link_racing_into_a_freed_name_is_never_merged_into`).
+- **`rename_merge.rs`'s `write_path` dir check — PROPAGATES.** A guessed `false` falls through to setting the entry at
+  the name aside, aimed at a destination directory. Its input is now guarded upstream by the resolver, so this is the
+  transient-fault residue plus defense in depth on the last destructive branch of the family. It asks `entry_kind`,
+  because a `true` here descends: a link that took the name after the resolver freed it must not read as a directory to
+  merge into (pinned by `link_following_backend_tests.rs::a_link_racing_into_a_freed_name_is_never_merged_into`).
 - **`move_same.rs`'s source and destination probes — PROPAGATE, through `move_same.rs::source_merges_as_a_directory` and
   `Volume::entry_kind`, with the same NotFound-is-an-answer shape.** A wrong `false` here picks
   `resolve_volume_conflict` over `rename_merge_directory` for a folder-onto-folder collision and mislabels the journal

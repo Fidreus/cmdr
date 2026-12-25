@@ -1259,7 +1259,7 @@ the tokens don't carry, mirror it in both.
 
 `Combobox.svelte`: presentational text-field-with-suggestions built on Ark UI's `Combobox`. Pick from the list OR type
 your own; the list can be empty (cold start) or load async, and the field stays usable throughout. The AI model picker
-(settings + onboarding) is the consumer.
+(settings + onboarding), the NFS export, and the SFTP address are the consumers.
 
 **The value model is the whole point (and a trap to get wrong).** This is NOT a value-bound select. Ark's default
 `selectionBehavior: "replace"` runs `stringifyMany` on every `value` change, which DROPS any value not in the collection
@@ -1278,17 +1278,27 @@ Props:
 - `items: ComboboxItem[]` — `{ value, label }` suggestions.
 - `inputValue: string` + `onInputValueChange: (inputValue: string) => void` — the controlled displayed text. The
   consumer holds the saved / typed model string here.
+- An item may carry `description` (a quieter second line) and `disabled` (listed, not pickable; say why in
+  `description`).
+- `filterAsTyped?` narrows the list to labels holding the typed text and shows no popup when none does, for a field
+  where most typing isn't about the list. Opening by click or arrow shows the whole list again.
+- `onPick?: (value: string) => void` takes a pick instead of `onInputValueChange`, for a consumer that writes its own
+  text. It fires on every pick, the same row twice included.
+- `id?`, `invalid?`, `describedBy?`, and `bind:inputElement`, for a labelled form field.
 - `loading?: boolean` — OUR in-field spinner overlay (a `<Spinner size="sm">` positioned over the input); Ark has no
   loading prop.
 - `disabled?`, `placeholder?`, `ariaLabel`, `emptyText?` (shown as a non-actionable `role="option"` row when `items` is
   empty so the `role="listbox"` content satisfies axe's `aria-required-children`).
 
-Open state is left uncontrolled (owned by Ark) with `openOnClick`: clicking the text opens it, the chevron
-`Combobox.Trigger` toggles it, typing opens it (`openOnChange`). Don't reintroduce a controlled `open` driven from the
-input's focus — the trigger focuses the input on click, so a focus-open handler races the trigger's toggle and flashes
-the popup shut. Same standardized Lucide chevron as `Select`. No `Portal`, no entrance animation. Covered by
-`Combobox.svelte.test.ts` (the empty-list / custom-value / list-arrives-after-fetch invariants, plus the click-select
-path) and the `Combobox` block of `overlays.a11y.test.ts`.
+Return on a highlighted row picks it and marks the event handled, so a dialog acting on Return checks
+`defaultPrevented`.
+
+Open state is Ark's, with `openOnClick` (`filterAsTyped` mirrors its open events only to hold the popup back while
+nothing matches): clicking the text opens it, the chevron `Combobox.Trigger` toggles it, typing opens it
+(`openOnChange`). Don't reintroduce a controlled `open` driven from the input's focus — the trigger focuses the input on
+click, so a focus-open handler races the trigger's toggle and flashes the popup shut. Same standardized Lucide chevron
+as `Select`. No `Portal`, no entrance animation. Covered by `Combobox.svelte.test.ts` (the empty-list / custom-value /
+list-arrives-after-fetch invariants, plus the click-select path) and the `Combobox` block of `overlays.a11y.test.ts`.
 
 ## Popover
 

@@ -130,6 +130,8 @@ pub enum Refusal {
     InBackground,
     /// Never the agent, for this one-line reason from the table.
     DevOnly(&'static str),
+    /// Only Ask Cmdr runs this, and nobody turns that off.
+    AskCmdrOnly,
     /// An outside client needs direct mode for this.
     DirectModeOff,
     /// The agent has no grant: it can only ask for one.
@@ -169,6 +171,12 @@ pub fn admit(caller: Caller, facts: &CallFacts) -> Verdict {
         // Rule 0 of the grant table: the handshake, for every socket standing. No tool declares it until G6a.
         (Caller::Socket { standing }, Access::GrantRequest) => admit_socket(standing, facts),
         (Caller::Agent { .. } | Caller::External { .. }, Access::GrantRequest) => Verdict::Refuse(Refusal::SocketOnly),
+        // Ahead of every outside arm, so no grant and no direct mode reaches it.
+        (Caller::Agent { origin }, Access::AskCmdrOnly(_)) if origin.user_started() => Verdict::Allow,
+        (Caller::Agent { .. }, Access::AskCmdrOnly(_)) => Verdict::Refuse(Refusal::InBackground),
+        (Caller::External { .. } | Caller::Socket { .. }, Access::AskCmdrOnly(_)) => {
+            Verdict::Refuse(Refusal::AskCmdrOnly)
+        }
         // An agent a person gave a grant works inside it, by the whole grant table.
         (
             Caller::Socket {
@@ -223,6 +231,9 @@ fn admit_socket(standing: Standing, facts: &CallFacts) -> Verdict {
         Standing::Ungranted => return Verdict::Refuse(Refusal::NeedsGrant),
         Standing::Granted { contents } => contents,
     };
+    if matches!(access, Access::AskCmdrOnly(_)) {
+        return Verdict::Refuse(Refusal::AskCmdrOnly);
+    }
     // Rule 3.
     if matches!(access, Access::DevOnly(_) | Access::Memory) {
         return Verdict::Refuse(Refusal::DirectModeOff);
@@ -262,7 +273,9 @@ fn admit_socket(standing: Standing, facts: &CallFacts) -> Verdict {
         },
         // Rule 10: the door and the reach rules keep these inside the scope.
         Access::Read | Access::AppState | Access::Initiate | Access::Propose | Access::Session => Verdict::Allow,
-        Access::GrantRequest | Access::DevOnly(_) | Access::Memory => Verdict::Refuse(Refusal::DirectModeOff),
+        Access::GrantRequest | Access::DevOnly(_) | Access::Memory | Access::AskCmdrOnly(_) => {
+            Verdict::Refuse(Refusal::DirectModeOff)
+        }
     }
 }
 
@@ -303,6 +316,7 @@ impl Refusal {
         match self {
             Refusal::InBackground => refusal_tokens::REFUSED_IN_BACKGROUND,
             Refusal::DevOnly(_) => refusal_tokens::DEV_ONLY,
+            Refusal::AskCmdrOnly => refusal_tokens::ASK_CMDR_ONLY,
             Refusal::DirectModeOff => refusal_tokens::DIRECT_MODE_OFF,
             Refusal::NeedsGrant => refusal_tokens::NEEDS_GRANT,
             Refusal::AgentNotAllowed => refusal_tokens::AGENT_NOT_ALLOWED,
@@ -327,6 +341,7 @@ impl Refusal {
             Refusal::DevOnly(reason) => format!(
                 "Ask Cmdr can't run {name}: {reason}. Say what you'd like the user to do; they answer it in Cmdr."
             ),
+            Refusal::AskCmdrOnly => format!("{name} is only for Cmdr's own assistant."),
             Refusal::DirectModeOff => format!(
                 "Outside clients can't run {name}. Tell the person what you'd like done, and they'll do it in Cmdr."
             ),
@@ -549,7 +564,7 @@ mod tests {
     }
 
     /// Every class, by hand, so a new one can't reach the matrix unseen (`every_class` is exhaustive).
-    const EVERY_CLASS: [Access; 11] = [
+    const EVERY_CLASS: [Access; 12] = [
         Access::Read,
         Access::ReadContents,
         Access::Propose,
@@ -560,6 +575,7 @@ mod tests {
         Access::LightWrite,
         Access::Sensitive,
         Access::DevOnly("a reason"),
+        Access::AskCmdrOnly("a reason"),
         Access::GrantRequest,
     ];
 
@@ -576,6 +592,7 @@ mod tests {
             | Access::LightWrite
             | Access::Sensitive
             | Access::DevOnly(_)
+            | Access::AskCmdrOnly(_)
             | Access::GrantRequest => {}
         }
     }
@@ -608,13 +625,19 @@ mod tests {
                 );
             }
 
+            let alone = matches!(access, Access::AskCmdrOnly(_));
             assert_eq!(
                 admit(DIRECT, &CallFacts::access_only(access)),
-                Verdict::Allow,
+                if alone {
+                    Verdict::Refuse(Refusal::AskCmdrOnly)
+                } else {
+                    Verdict::Allow
+                },
                 "direct: {access:?}"
             );
 
             let want = match access {
+                Access::AskCmdrOnly(_) => Verdict::Refuse(Refusal::AskCmdrOnly),
                 Access::Sensitive => Verdict::Ask,
                 Access::ReadContents | Access::Memory | Access::DevOnly(_) => Verdict::Refuse(Refusal::DirectModeOff),
                 _ => Verdict::Allow,
@@ -727,7 +750,7 @@ mod tests {
         for access in EVERY_CLASS {
             let hints = access.hints();
             match access {
-                Access::Read | Access::ReadContents => {
+                Access::Read | Access::ReadContents | Access::AskCmdrOnly(_) => {
                     assert_eq!(hints.read_only_hint, Some(true), "{access:?}");
                 }
                 Access::Initiate | Access::Sensitive | Access::DevOnly(_) => {

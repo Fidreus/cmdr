@@ -157,7 +157,8 @@ seeds! {
             undo(0),
         ]) => ["cancelled", "undone"];
     // A move, whose cancel never falls between a name's reservation and its landing: a copy's
-    // can, at a moment each OS counts to in its own way, and then the empty `(1)` stays.
+    // can, at a moment each OS counts to in its own way
+    // (`type_mismatch_rename_tests::a_copy_that_fails_leaves_no_held_name_behind`).
     a_move_cancelled_while_keeping_both_loses_neither:
         twins(vec![cancelled(transfer(Move, (A, NOTES, 0b11), (B, ROOT), Rename), Cancel::Keep(9))]) => ["cancelled"];
     a_copy_rolled_back_midway_takes_everything_away:
@@ -197,6 +198,12 @@ seeds! {
             transfer(Copy, (A, EMPTY, 0), (A, 2), Skip),
             transfer(Move, (A, ALBUM, 0), (B, ROOT), Skip),
         ]) => ["completed", "completed"];
+    a_moved_link_and_the_file_beside_it_come_home_from_another_disk:
+        led_nowhere(vec![transfer(Move, (B, 11, 0b1), (A, INBOX), Skip), undo(0)]) => ["completed", "undone"];
+    a_copied_folder_kept_beside_a_file_lands_and_undoes:
+        cousins(vec![transfer(Copy, (A, A_FOLDER, 0), (B, ROOT), Rename), undo(0)]) => ["completed", "undone"];
+    a_moved_folder_kept_beside_a_file_lands_and_undoes:
+        cousins(vec![transfer(Move, (A, A_FOLDER, 0), (B, ROOT), Rename), undo(0)]) => ["completed", "undone"];
     a_staged_move_takes_an_empty_folder_along:
         led_nowhere(vec![
             transfer(Copy, (B, EMPTY, 0), (B, 1), Skip),

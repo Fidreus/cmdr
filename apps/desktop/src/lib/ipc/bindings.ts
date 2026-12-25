@@ -1161,9 +1161,10 @@ export const commands = {
   /**
    *  Every name macOS gives the seven system color tags, in every language it ships: per color
    *  index 1-7 (slot 0 is gray), so a tag Finder wrote as "Piros" draws as the red dot whatever the
-   *  app's language. Empty lists off macOS, or where Finder's table moved.
+   *  app's language, plus red's name on this Mac today. Empty off macOS, or where Finder's table
+   *  moved.
    */
-  getSystemTagColorNames: () => __TAURI_INVOKE<string[][]>('get_system_tag_color_names'),
+  getSystemTagColorNames: () => __TAURI_INVOKE<SystemTagColorNames>('get_system_tag_color_names'),
   /**
    *  Counts what `request` would rename on `volume_id`, reading without writing: how many items
    *  carry the old name, how many already carry the new one (a merge), and the color a merge
@@ -1384,9 +1385,10 @@ export const commands = {
        */
       askFinderToTrash?: boolean
       /**
-       *  Delete only: the id of the compress whose originals these are ("Move into the
-       *  archive"). The delete then takes only what that compress packed and what
-       *  hasn't changed since, and keeps the rest (`appearedDuringMove` counts it).
+       *  Delete and trash: the id of the compress whose originals these are ("Move into the
+       *  archive"). Both then take only what that compress packed and what
+       *  hasn't changed since, and keep the rest (`appearedDuringMove` counts it; for
+       *  a trash, only what nothing could vouch for).
        */
       packedBy?: string | null
       /**
@@ -1445,9 +1447,10 @@ export const commands = {
        */
       askFinderToTrash?: boolean
       /**
-       *  Delete only: the id of the compress whose originals these are ("Move into the
-       *  archive"). The delete then takes only what that compress packed and what
-       *  hasn't changed since, and keeps the rest (`appearedDuringMove` counts it).
+       *  Delete and trash: the id of the compress whose originals these are ("Move into the
+       *  archive"). Both then take only what that compress packed and what
+       *  hasn't changed since, and keep the rest (`appearedDuringMove` counts it; for
+       *  a trash, only what nothing could vouch for).
        */
       packedBy?: string | null
       /**
@@ -2017,7 +2020,7 @@ export const commands = {
       /**
        *  The source changed while the operation read it (an S3 server-side copy
        *  saw it replaced, its stream delivered more or fewer bytes than its
-       *  declared length, or a compress met another size than it planned), so
+       *  declared length, or a compress met a shorter file than it planned or another one), so
        *  nothing landed that could mix two versions or miss a part. A move left
        *  the source in place. A retry reads the version that's there now.
        */
@@ -2784,7 +2787,7 @@ export const commands = {
       /**
        *  The source changed while the operation read it (an S3 server-side copy
        *  saw it replaced, its stream delivered more or fewer bytes than its
-       *  declared length, or a compress met another size than it planned), so
+       *  declared length, or a compress met a shorter file than it planned or another one), so
        *  nothing landed that could mix two versions or miss a part. A move left
        *  the source in place. A retry reads the version that's there now.
        */
@@ -5665,17 +5668,19 @@ export const commands = {
   setIndexingEnabled: (enabled: boolean) =>
     typedError<null, string>(__TAURI_INVOKE('set_indexing_enabled', { enabled })),
   /**
-   *  Apply the user's FDA decision: clear the gate, start the MTP watcher
-   *  (deferred at launch to avoid the MacDroid File Provider prompt during
-   *  onboarding), and start the indexer.
+   *  Apply the user's FDA decision: clear the gate, start the cloud drive and MTP
+   *  watchers (deferred at launch, MTP's to avoid the MacDroid File Provider prompt
+   *  during onboarding), and start the indexer.
    *
-   *  Three things happen at the gate boundary:
+   *  Four things happen at the gate boundary:
    *  1. Clear the FDA-pending atomic (`crate::fda_gate::set_fda_pending(false)`) so subsequent code
    *     paths can run normally. The deny path runs in the same process; the allow path restarts the
    *     app, which re-enters `setup()` and sets the atomic via the OS probe.
-   *  2. Start the MTP hotplug watcher. MTP is opt-in per device; the watcher itself doesn't trigger
+   *  2. Start watching for cloud drives (`volumes/cloud_watch.rs`). It takes note of the ones there
+   *     are and asks for no volume list, for the reason below.
+   *  3. Start the MTP hotplug watcher. MTP is opt-in per device; the watcher itself doesn't trigger
    *     TCC.
-   *  3. Start the drive indexer. On the Deny path this is what surfaces the "individual Allow/Deny
+   *  4. Start the drive indexer. On the Deny path this is what surfaces the "individual Allow/Deny
    *     prompts" the user signed up for by denying FDA: the scan walks protected folders, macOS fires
    *     one TCC popup per folder, the user grants or denies each. Folders that get denied stay
    *     unindexed (size shows as `<dir>`); the rest get indexed normally.
@@ -7580,6 +7585,11 @@ export const commands = {
    *  opened describes a session that may already be gone. This reads the live
    *  volume, which is the only moment the answer is true.
    *
+   *  ❗ **For a REGISTERED volume.** A saved SFTP place that isn't connected has no
+   *  session to read what its server takes off, so its sheet opens on the shape the dial
+   *  answered (`ServerConnectOutcome::NeedsSshSignIn`), and the `Password` below is only
+   *  what stands behind a host-key step nobody has answered yet.
+   *
    *  A volume with no sign-in story of its own, and an id nothing is registered
    *  under, both answer `Password` (`Volume::sign_in_prompt`'s default): the one
    *  safe way to be wrong here is a needless password box, because a wrong
@@ -7593,7 +7603,7 @@ export const commands = {
   /**
    *  Disconnects a single SMB volume by tearing down its OS mount.
    *
-   *  Thin delegate to [`crate::file_system::volume::eject::disconnect_smb`]; the
+   *  Thin delegate to [`crate::volume_lifecycle::eject::disconnect_smb`]; the
    *  typed `EjectError` IS the wire type, so it crosses unchanged. Called by the
    *  "Disconnect" button in the pane's reconnect view and the gave-up
    *  `VolumeUnreachableBanner`.
@@ -7733,6 +7743,11 @@ export const commands = {
   // Every SFTP server the user has connected to.
   getKnownSftpServers: () => __TAURI_INVOKE<KnownSftpServer[]>('get_known_sftp_servers'),
   /**
+   *  Every host the person named in `~/.ssh/config`, for the add form's address field. Read afresh on
+   *  each call, so the form asks once as it opens. Empty when there's no such file.
+   */
+  listSshConfigHosts: () => __TAURI_INVOKE<SshConfigHost[]>('list_ssh_config_hosts'),
+  /**
    *  Whether an SFTP volume can actually come back on its own as it stands.
    *
    *  ❗ **Ask this when a banner renders**, the same way `get_volume_sign_in_state`
@@ -7771,6 +7786,33 @@ export const commands = {
       | 'rung_cannot'
       | null
     >('get_sftp_unattended_reconnect', { volumeId }),
+  /**
+   *  Signs back in on a REGISTERED SFTP volume with what the person picked: a password, a
+   *  passphrase, their agent's keys, or a key file.
+   *
+   *  ❗ SFTP's own beside the backend-neutral `reconnect_volume_with_credentials`, which
+   *  can carry neither a key nor the reason a server said no. `attempt_id` is the caller's,
+   *  for `cancel_server_connect`. A picked key is saved on the server once it connected,
+   *  and a cancel saves nothing.
+   */
+  signInToSftpVolume: (
+    volumeId: string,
+    ssh: SignInWith,
+    secret: {
+      /**
+       *  The secret itself: a password, a key file's passphrase, whatever the
+       *  account's rung wants. ❌ Never logged, never in an event, never a property.
+       */
+      secret: string
+      /**
+       *  The "Remember in Keychain" switch as the sheet showed it. `true` files the
+       *  secret once the dial went through ([`DialOffer::went_through`]); `false`
+       *  keeps it in memory for this attempt only.
+       */
+      remember: boolean
+    } | null,
+    attemptId: string,
+  ) => __TAURI_INVOKE<SftpSignInReply>('sign_in_to_sftp_volume', { volumeId, ssh, secret, attemptId }),
   /**
    *  Pins the certificate a person approved for `(host, port)`: the fingerprint
    *  the connect's `NeedsCertificateApproval` showed, exactly as shown.
@@ -7928,6 +7970,12 @@ export const commands = {
    */
   listSavedServers: () => __TAURI_INVOKE<SavedServer[]>('list_saved_servers'),
   /**
+   *  Where opening the place `volume_id` lands right now, as an app path, or `None` for its
+   *  root. For a landing decided the moment a place connected, ahead of the debounced
+   *  `volumes-changed` whose row carries the same answer. Cached state only, ❌ never the wire.
+   */
+  placeLanding: (volumeId: string) => __TAURI_INVOKE<string | null>('place_landing', { volumeId }),
+  /**
    *  The id of the saved server whose Servers row opens the share list at `path`, or `None`:
    *  what Edit server edits on a share list. Cached state only, ❌ never the wire.
    */
@@ -7968,6 +8016,10 @@ export const commands = {
    *  the account a field on it. SFTP and WebDAV ignore it, since their volume id IS
    *  the account.
    *
+   *  `ssh` is what the person picked on an SFTP place's sheet (a password, their agent's
+   *  keys, a key file), and all that dial offers. `None` walks the saved server's whole
+   *  ladder.
+   *
    *  ❗ **One dial per place** (`saved_servers`): a second caller while a dial
    *  is out (a pane's Enter and Ask Cmdr's `connect_volume`) shares its outcome
    *  instead of dialing again, which would register a second volume.
@@ -7989,9 +8041,26 @@ export const commands = {
       remember: boolean
     } | null,
     username: string | null,
+    ssh:
+      // The typed password.
+      | { kind: 'password' }
+      // The typed passphrase, for the key file already saved.
+      | { kind: 'key_passphrase' }
+      /**
+       *  The keys in the ssh-agent. ❗ Picking this is the consent to show them to
+       *  this server.
+       */
+      | { kind: 'agent' }
+      // This key file, with the typed passphrase when it needs one.
+      | {
+          kind: 'key_file'
+          // Where it is on this machine.
+          path: string
+        }
+      | null,
   ) =>
     typedError<ServerConnectOutcome, SavedPlaceRefusal>(
-      __TAURI_INVOKE('connect_saved_place', { volumeId, attemptId, secret, username }),
+      __TAURI_INVOKE('connect_saved_place', { volumeId, attemptId, secret, username, ssh }),
     ),
   /**
    *  The volume id of the saved NFS place an OS-mounted share comes from, or `None`
@@ -8007,6 +8076,10 @@ export const commands = {
    *
    *  A successful dial registers the volume AND saves the server, so the second
    *  use of it costs one keystroke.
+   *
+   *  `ssh` is set once the add sheet's secret field holds a key file's passphrase rather
+   *  than a password, so an SFTP dial never sends one as the other. Every other protocol
+   *  ignores it.
    */
   connectServer: (
     target: ServerTarget,
@@ -8024,7 +8097,24 @@ export const commands = {
        */
       remember: boolean
     } | null,
-  ) => __TAURI_INVOKE<ServerConnectOutcome>('connect_server', { target, attemptId, secret }),
+    ssh:
+      // The typed password.
+      | { kind: 'password' }
+      // The typed passphrase, for the key file already saved.
+      | { kind: 'key_passphrase' }
+      /**
+       *  The keys in the ssh-agent. ❗ Picking this is the consent to show them to
+       *  this server.
+       */
+      | { kind: 'agent' }
+      // This key file, with the typed passphrase when it needs one.
+      | {
+          kind: 'key_file'
+          // Where it is on this machine.
+          path: string
+        }
+      | null,
+  ) => __TAURI_INVOKE<ServerConnectOutcome>('connect_server', { target, attemptId, secret, ssh }),
   /**
    *  Calls off the connect running under `attempt_id`, whichever protocol owns it.
    *
@@ -8478,7 +8568,7 @@ export const commands = {
    *  and the macOS-version split. For repeated, side-effect-free polling, use
    *  `check_full_disk_access_quiet`.
    */
-  checkFullDiskAccess: () => __TAURI_INVOKE<boolean>('check_full_disk_access'),
+  checkFullDiskAccess: () => typedError<boolean, DeadlineError>(__TAURI_INVOKE('check_full_disk_access')),
   /**
    *  Polls FDA status without TCC-registration side effects.
    *
@@ -8491,7 +8581,7 @@ export const commands = {
    *  one-shot registration moments (it's the one that gets Cmdr into the FDA
    *  list); this one is purely for detection.
    */
-  checkFullDiskAccessQuiet: () => __TAURI_INVOKE<boolean>('check_full_disk_access_quiet'),
+  checkFullDiskAccessQuiet: () => typedError<boolean, DeadlineError>(__TAURI_INVOKE('check_full_disk_access_quiet')),
   /**
    *  The OS's major version: on macOS, `13` for Ventura and `14` for Sonoma; `0` off macOS, where
    *  nothing asks.
@@ -8529,11 +8619,11 @@ export const commands = {
    *  region-size histogram.
    *
    *  `sizesPerTag` caps the histogram (0 asks for tag totals only); it's clamped to
-   *  [`MAX_SIZES_PER_TAG`]. Runs off the IPC thread because the walk costs one syscall per
+   *  24. Runs off the IPC thread because the walk costs one syscall per
    *  map entry — single-digit milliseconds for a few thousand regions, but not free.
    *
-   *  Reading the result: module docs. macOS only; the Mach queries behind it don't exist
-   *  elsewhere.
+   *  Reading the result: `system_memory/platform/diagnostics.rs`. macOS only; the Mach queries
+   *  behind it don't exist elsewhere.
    */
   getMemoryDiagnostics: (sizesPerTag: number) =>
     __TAURI_INVOKE<MemoryDiagnostics>('get_memory_diagnostics', { sizesPerTag }),
@@ -11979,13 +12069,15 @@ export type ClosedFile = {
 export type CloudAiConsentChange =
   /**
    *  Only that cloud AI may look into spreadsheets, docs, and presentations, that a continued
-   *  card's AI take goes to Ask Cmdr, and that the list names `CMDR.md`.
+   *  card's AI take goes to Ask Cmdr, that Ask Cmdr may read the server names in the SSH config,
+   *  and that the list names `CMDR.md`.
    */
   | 'documents'
   /**
    *  Only that it and "Tell me about this" may look up facts about files (download site, signer,
    *  git status), and what's inside docs, that a continued card's AI take goes to Ask Cmdr,
-   *  and that the list names `CMDR.md`.
+   *  that Ask Cmdr may read the server names in the SSH config, and that the list names
+   *  `CMDR.md`.
    */
   | 'fileFactsAndDocuments'
   // Too much for one sentence, so the notice points at the full list.
@@ -17354,13 +17446,14 @@ export type KnownSftpServer = {
   remoteRoot: string
   /**
    *  Where a pane lands when the place itself is opened: an absolute,
-   *  normalized server-side path at or under `remote_root`. `None` is the root.
+   *  normalized server-side path at or under `remote_root`. `None` is the account's
+   *  home folder (`saved_server_fields::landing_folder`), ❌ never written here.
    *
    *  ❗ Every writer runs it through
-   *  `saved_server_fields::start_folder_under_root` first, so a stored value
-   *  never sits outside the root it belongs to, and the root itself stores as
-   *  `None`. `serde(default)` lets a server saved before the field existed land
-   *  at its root, the way it always has.
+   *  `saved_server_fields::sftp_start_folder_under_root` first, so a stored value
+   *  never sits outside the root it belongs to, and the root itself stays when a
+   *  person typed it: `None` would open home. `serde(default)` reads a server saved
+   *  before the field existed as having none.
    */
   startFolder?: string | null
   /**
@@ -17658,6 +17751,8 @@ export type LicenseActivationError =
   | { code: 'badSignature' }
   // JSON payload couldn't be parsed.
   | { code: 'badPayload' }
+  // The license names a signing key this build doesn't have: a newer Cmdr knows it.
+  | { code: 'unknownSigningKey' }
   // Short code not found on the license server.
   | { code: 'shortCodeNotFound' }
   // Couldn't reach the license server (network error, timeout).
@@ -26110,6 +26205,13 @@ export type SearchQuery = {
    *  See `engine::search` for the exact-count contract with directory size filters.
    */
   countOnly?: boolean
+  /**
+   *  Finder tags, by name: a match carries ANY of them. Empty asks nothing of the tags.
+   *
+   *  Judged beside the per-entry predicates ([`crate::matcher::CompiledQuery`]), since a
+   *  row's tags aren't in the arena: see `seam::SearchRows::tagged`.
+   */
+  tags?: string[]
 }
 
 export type SearchResult = {
@@ -26162,6 +26264,8 @@ export type SearchResult = {
    *  hides too isn't one of them. Zero when the tier is off.
    */
   hiddenInSystemDirs?: number
+  // Whether the drive's Finder tags could answer a query with tags in it.
+  tagCoverage?: TagCoverage
 }
 
 /**
@@ -26183,6 +26287,8 @@ export type SearchResultEntry = {
    *  at serialization, never stored: in Rust, read [`SearchResultEntry::shown_sizes`].
    */
   shownSize: ShownSizes
+  // Its Finder tags, in the order they were added. Filled for the returned rows alone.
+  tags?: TagRef[]
 }
 
 /**
@@ -26321,6 +26427,11 @@ export type SearchRunCoverage = {
    *  hides too isn't one of them. Zero when the tier is off.
    */
   hiddenInSystemDirs?: number
+  /**
+   *  Whether the drive's Finder tags could answer a query with tags in it. The live twin of
+   *  `SearchResult::tag_coverage`.
+   */
+  tagCoverage?: TagCoverage
 }
 
 /**
@@ -26750,6 +26861,8 @@ export type ServerApprovalResultView =
    *  the card shows), so saving would overwrite a change the card didn't show.
    */
   | { kind: 'serverChanged' }
+  // The SSH config name the card came from leads somewhere else now, or is gone.
+  | { kind: 'sshConfigChanged'; alias: string }
   // That server was saved since the AI suggested adding it, as the place with this id.
   | { kind: 'alreadySaved'; serverId: string }
   // Another saved server took this name since the AI suggested it.
@@ -26788,6 +26901,19 @@ export type ServerConnectOutcome =
    *  forward; retrying the same secret can lock the account.
    */
   | { outcome: 'authentication_rejected' }
+  /**
+   *  SFTP only: the server didn't let us in, and this is what to ask the person for.
+   *  ❗ The only answer an SFTP sign-in ends in, so its sheet never has to guess: a
+   *  place that isn't connected has no volume to ask (`get_volume_sign_in_state`), and
+   *  the shape a dial just learned from the server is the truth.
+   */
+  | {
+      outcome: 'needs_ssh_sign_in'
+      // What the server takes, as the form the sheet renders.
+      shape: SignInShape
+      // Why nobody got in.
+      reason: SignInReason
+    }
   /**
    *  Nothing was ever offered. ❗ Not a rejection: telling someone who has
    *  never entered a password that theirs is wrong is what collapsing the two
@@ -26930,6 +27056,8 @@ export type ServerField =
   | 'bucket'
   // Where a pane opens once connected.
   | 'startFolder'
+  // SFTP: the private key it signs in with, from the user's SSH config.
+  | 'keyFile'
   // NFS: the user and group ids every request acts as.
   | 'uid'
   | 'gid'
@@ -27061,6 +27189,13 @@ export type ServerProposalView = {
    *  gone (approving it then refuses).
    */
   sharesAffected: number | null
+  // The name in the user's SSH config this add came from, when it did.
+  sshHost: string | null
+  /**
+   *  An SFTP add that saves no way to sign in: no key file, and the SSH agent off, so the first
+   *  connect asks.
+   */
+  asksHowToSignIn: boolean
 }
 
 // Which protocol a saved server speaks.
@@ -27155,7 +27290,8 @@ export type ServerTarget =
       remoteRoot: string
       /**
        *  Where a pane lands when the place itself is opened: an absolute
-       *  server-side path at or under `remote_root`. `None` is the root.
+       *  server-side path at or under `remote_root`. `None` is the account's home
+       *  folder, or the root when that doesn't hold it.
        */
       startFolder: string | null
       // A private key file to offer. ❗ A path, ❌ never a secret.
@@ -27365,7 +27501,7 @@ export type SettingValueName =
  *  files") flipped a setting from the native menu. The menu click is the
  *  authoritative state change (see `menu/CLAUDE.md`), so the FE writes the new
  *  value into `listing.showHiddenFiles` rather than re-toggling. Also emitted
- *  from `commands/menu.rs` when the `toggle_hidden_files` IPC (the MCP
+ *  from `menu/hidden_files.rs` when the `toggle_hidden_files` IPC (the MCP
  *  `toggle_hidden` tool) flips the same item.
  */
 export type SettingsChanged = {
@@ -27400,6 +27536,17 @@ export type SftpHostKeyIdentity = {
   algorithm: string
   // Its OpenSSH `SHA256:…` fingerprint.
   fingerprint: string
+}
+
+// How a sign-in on a registered SFTP volume ended.
+export type SftpSignInReply = {
+  // The same answer a first connect gives, so the sheet reads both one way.
+  outcome: ServerConnectOutcome
+  /**
+   *  The Remember box was on and the secret store wouldn't keep the secret. The
+   *  connection stands; the sheet says `secret_not_stored`.
+   */
+  rememberRefused: boolean
 }
 
 /**
@@ -27694,6 +27841,23 @@ export type ShownSizes = {
   onDiskDiffers: boolean
 }
 
+// Why a server let nobody in, in the terms a sign-in sheet words.
+export type SignInReason =
+  // Nothing was offered. ❗ Not a rejection.
+  | 'nothing_offered'
+  // The server turned the password down.
+  | 'password_rejected'
+  // The server turned down every key it was shown.
+  | 'keys_rejected'
+  // There is no ssh-agent, or it holds no keys.
+  | 'agent_holds_no_keys'
+  // The key file is missing, unreadable, or not a private key.
+  | 'key_file_unreadable'
+  // The key file is encrypted, and nothing unlocked it.
+  | 'key_passphrase_needed'
+  // The passphrase somebody typed doesn't unlock the key file.
+  | 'key_passphrase_wrong'
+
 /**
  *  What a "Sign in" affordance on a volume asks a person for: the FORM the sheet
  *  renders, decided by the backend rather than by the sheet's mode or the
@@ -27705,12 +27869,16 @@ export type ShownSizes = {
  *  so a value stored earlier describes a session that may no longer exist, and it
  *  goes wrong in both directions: a stale [`Nothing`](Self::Nothing) leaves a
  *  volume that now wants a password with no way in, and a stale
- *  [`KeyPassphrase`](Self::KeyPassphrase) asks for a secret the session doesn't
- *  use. [`Volume::sign_in_prompt`](super::Volume::sign_in_prompt) is the read.
+ *  [`Password`](Self::Password) asks for a secret the session doesn't use.
+ *  [`Volume::sign_in_prompt`](super::Volume::sign_in_prompt) is the read.
+ *
+ *  ❗ A saved place that isn't connected has no volume to ask, so ITS shape rides
+ *  the answer of the dial that needed a person
+ *  (`ServerConnectOutcome::NeedsSshSignIn` in the app).
  *
  *  ❗ **Whether the username is editable is a property of the VARIANT, not of the
- *  sheet's mode.** [`Password`](Self::Password) and
- *  [`KeyPassphrase`](Self::KeyPassphrase) render it read-only, because SFTP's and
+ *  sheet's mode.** [`Password`](Self::Password) and [`Ssh`](Self::Ssh) render it
+ *  read-only, because SFTP's and
  *  WebDAV's `reconnect_with_credentials` refuse a changed username: the volume id
  *  IS the account, and authenticating as somebody else under this volume's name
  *  would index another account's files.
@@ -27744,14 +27912,25 @@ export type SignInShape =
    */
   | { kind: 'password' }
   /**
-   *  The passphrase on a key file, under a read-only username.
+   *  An SSH server that takes keys, under a read-only username: the ssh-agent, a
+   *  key file, a key file's passphrase, and a password where the server takes one
+   *  too. A server that takes only a password is [`Password`](Self::Password).
    *
-   *  ❗ Same rule as [`Password`](Self::Password), refresh included: this is
-   *  NOT a never-save variant. Encrypting a key asks that the passphrase not be
-   *  left lying around, and a user who chose to remember it has already
-   *  answered that question themselves.
+   *  ❗ Same rule as [`Password`](Self::Password) for a typed passphrase, refresh
+   *  included: this is NOT a never-save variant. Encrypting a key asks that the
+   *  passphrase not be left lying around, and a user who chose to remember it has
+   *  already answered that question themselves.
    */
-  | { kind: 'key_passphrase' }
+  | {
+      kind: 'ssh'
+      // What to ask for first.
+      ask: SshAsk
+      /**
+       *  Whether the server takes a typed password as well. ❗ `false` means ❌ no
+       *  password box at all: nothing typed there could work.
+       */
+      passwordAccepted: boolean
+    }
   /**
    *  An S3 secret access key, under the access key id it belongs to, read-only.
    *
@@ -27768,6 +27947,29 @@ export type SignInShape =
       kind: 'username_password'
       // Whether the sheet offers "Connect as guest" beside the two fields.
       guestAllowed: boolean
+    }
+
+/**
+ *  What a person picked in the sign-in sheet, which is ALL that round offers.
+ *
+ *  ❗ Also what says what a typed secret IS: a passphrase is ❌ never sent to a
+ *  server as a password.
+ */
+export type SignInWith =
+  // The typed password.
+  | { kind: 'password' }
+  // The typed passphrase, for the key file already saved.
+  | { kind: 'key_passphrase' }
+  /**
+   *  The keys in the ssh-agent. ❗ Picking this is the consent to show them to
+   *  this server.
+   */
+  | { kind: 'agent' }
+  // This key file, with the typed passphrase when it needs one.
+  | {
+      kind: 'key_file'
+      // Where it is on this machine.
+      path: string
     }
 
 /**
@@ -28603,6 +28805,42 @@ export type SqlitePageCache = {
    */
   liveReadConnections: number
 }
+
+// Which question an [`SignInShape::Ssh`] sheet opens on.
+export type SshAsk =
+  // Which key to use: the ones in the ssh-agent, or a key file.
+  | 'keys'
+  // The account's password.
+  | 'password'
+  // The passphrase on the key file.
+  | 'key_passphrase'
+
+// One alias from `~/.ssh/config`, resolved to what the add form fills in.
+export type SshConfigHost = {
+  // The name on its `Host` line.
+  alias: string
+  // The address it dials.
+  host: string
+  // The port it dials.
+  port: number
+  // The account it signs in as: the local one when the config names none.
+  username: string
+  // The private key's absolute path, when the config names one Cmdr can place.
+  keyFile: string | null
+  // Why Cmdr can't connect it yet; `null` when it can.
+  proxy: SshConfigProxy | null
+}
+
+// What an alias's connection goes through.
+export type SshConfigProxy =
+  // Another server first (`ProxyJump`).
+  | {
+      kind: 'jump'
+      // That server, as the config names it.
+      host: string
+    }
+  // A program (`ProxyCommand`).
+  | { kind: 'command' }
 
 /**
  *  What becomes of a [`StagedLeftovers`] group.
@@ -29771,6 +30009,17 @@ export type SystemSnapshot = {
   live: LiveSystemState | null
 }
 
+// What macOS calls the seven system color tags.
+export type SystemTagColorNames = {
+  // Per color index 1-7 (slot 0 is gray), its name in every language macOS ships.
+  byColor: string[][]
+  /**
+   *  The name Finder gives a red tag on this Mac today, in the system's language ("Rot" on a
+   *  German Mac, whatever Cmdr speaks). `None` where it isn't known.
+   */
+  currentRed: string | null
+}
+
 /**
  *  `system-text-size-changed`:the macOS Accessibility > Display > Text Size
  *  value changed. `multiplier` is the new system text-size multiplier (1.0 =
@@ -29833,6 +30082,28 @@ export type TabInfo = {
    */
   history?: TabHistory | null
 }
+
+/**
+ *  Whether a drive's Finder tags could answer a query that names some.
+ *
+ *  [`AllRead`](Self::AllRead) for every query that names none: it's only worth a sentence to
+ *  somebody who asked by tag.
+ */
+export type TagCoverage =
+  // They could, as far as the rest of the coverage goes.
+  | 'allRead'
+  /**
+   *  The index holds the drive's files and is still reading their tags, so a tagged file can be
+   *  missing from the answer until that's done.
+   */
+  | 'stillReading'
+  /**
+   *  The index holds the tags of part of the drive, and nothing is reading the rest (it's
+   *  unplugged, or indexing is off for it), so tagged files can be missing for good.
+   */
+  | 'partlyRead'
+  // Cmdr has no tags for this drive (a server or a phone), so what the index covers can't match.
+  | 'notKept'
 
 // Why the tag editor's apply refused before touching anything.
 export type TagEditRefusal =
@@ -30907,6 +31178,8 @@ export type TranslatedQuery = {
   excludeDirNames: string[] | null
   caseSensitive: boolean | null
   excludeSystemDirs: boolean | null
+  // Finder tags, by name: a match carries any of them.
+  tags: string[]
 }
 
 /**
@@ -34229,9 +34502,10 @@ export type WriteOperationConfig = {
    */
   askFinderToTrash?: boolean
   /**
-   *  Delete only: the id of the compress whose originals these are ("Move into the
-   *  archive"). The delete then takes only what that compress packed and what
-   *  hasn't changed since, and keeps the rest (`appearedDuringMove` counts it).
+   *  Delete and trash: the id of the compress whose originals these are ("Move into the
+   *  archive"). Both then take only what that compress packed and what
+   *  hasn't changed since, and keep the rest (`appearedDuringMove` counts it; for
+   *  a trash, only what nothing could vouch for).
    */
   packedBy?: string | null
   /**
@@ -34777,7 +35051,7 @@ export type WriteOperationError =
   /**
    *  The source changed while the operation read it (an S3 server-side copy
    *  saw it replaced, its stream delivered more or fewer bytes than its
-   *  declared length, or a compress met another size than it planned), so
+   *  declared length, or a compress met a shorter file than it planned or another one), so
    *  nothing landed that could mix two versions or miss a part. A move left
    *  the source in place. A retry reads the version that's there now.
    */
@@ -35235,7 +35509,7 @@ export type WriteSettledEvent = {
 /**
  *  The [`WriteSourceItemDoneEvent`]s one operation emitted in a short window,
  *  in order: what reaches the frontend (`write-source-items-done`). The app's
- *  sink gathers them (`operations_host/source_item_batch.rs`), so a 200,000-item
+ *  sink gathers them (`host_wiring/operations/source_item_batch.rs`), so a 200,000-item
  *  move sends a few thousand events instead of 200,000 (#1968). A consumer handles
  *  every item of a batch, the way it handled one event per item.
  */

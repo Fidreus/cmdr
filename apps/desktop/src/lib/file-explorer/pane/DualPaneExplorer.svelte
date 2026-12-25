@@ -47,6 +47,8 @@
     import type { SortColumn, WriteOperationError, FileEntry } from '../types'
     import { ensureFontMetricsLoaded } from '#lib/font-metrics/index.js'
     import { determineNavigationPath } from '../navigation/path-navigation'
+    import { landingOfVolume } from '../navigation/volume-landing'
+    import { openingPathOf } from './navigate/opening-path'
     import { createVolumeRootFollow } from './navigate/volume-root-follow'
     import { listedOsVolumeHolding } from './volume/volume-holding'
     import { createMountScope } from '#lib/utils/mount-scope.js'
@@ -94,6 +96,7 @@
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
     import { smbReconnectManager } from '../network/smb-reconnect-manager.svelte'
     import type { TransferOperationType } from '../types'
+    import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
     import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
     import { createDialogState } from './dialogs/dialog-state.svelte'
     import type {
@@ -114,7 +117,7 @@
     import type { RenameAsMoveRequest } from '../rename/rename-flow.svelte'
     import { createClipboardOperations } from './file-operations/clipboard-operations'
     import { createFileOperationCommands } from './file-operations/file-operation-commands'
-    import { createPendingPressKeys } from './file-operations/pending-press-keys'
+    import { createPendingPressKeys, type PendingPressKeys } from './file-operations/pending-press-keys'
     import { createPaneCommands, type MultiRenameSelection } from './pane-commands'
     import type { SelectedPathsRead } from '../selection/selected-paths-read'
     import type { SelectionAttachmentsRead } from '../selection/selection-attachments-read'
@@ -318,9 +321,9 @@
         focusActivePane,
     }
 
-    const clipboardOps = createClipboardOperations(paneAccess, dialogs)
-    // F5/F6 holds the Enter or Escape typed while it waits; the key dispatch below feeds it.
+    // A file command holds what's pressed while it waits; the key dispatch below feeds it.
     const pendingPressKeys = createPendingPressKeys()
+    const clipboardOps = createClipboardOperations(paneAccess, dialogs, pendingPressKeys)
     const fileOps = createFileOperationCommands(paneAccess, dialogs, pendingPressKeys)
     const paneCommands = createPaneCommands(paneAccess, dialogs)
     const sortOps = createSortOperations({
@@ -427,7 +430,7 @@
             const held = listedOsVolumeHolding(path, volumes)
             return held && { volumeId: held.volume.id, path: held.path }
         },
-        getVolumeLandingById: (volumeId) => volumes.find((v) => v.id === volumeId)?.landingPath,
+        getVolumeLanding: (volumeId) => landingOfVolume(volumeId, volumes),
         getVolumeConnectionStateById: (volumeId) => volumes.find((v) => v.id === volumeId)?.connectionState,
         determineNavigationPath: (args) => determineNavigationPath(args),
         persist: (event) => {
@@ -495,6 +498,7 @@
     const dragDrop = createDragDropController({
         access: paneAccess,
         dialogs,
+        pendingPressKeys,
         getPaneWrapperEls: () => paneWrapperEls,
     })
 
@@ -858,7 +862,7 @@
     }
 
     /** Opens the transfer dialog with the current selection info. */
-    export async function openTransferDialog(operationType: TransferOperationType, args: OpenTransferDialogArgs) {
+    export async function openTransferDialog(operationType: DialogOperation, args: OpenTransferDialogArgs) {
         await fileOps.openTransferDialog(operationType, args)
     }
 
@@ -909,7 +913,7 @@
 
     /** Opens the tag editor (⌃T) on the focused pane's selection or cursor item. */
     export async function openTagEditorPopover(): Promise<void> {
-        await openTagEditor(paneAccess, dialogs)
+        await openTagEditor(paneAccess, dialogs, pendingPressKeys)
     }
 
     /** Opens "Filter by tag…" on the focused pane, or closes it there. */
@@ -1233,7 +1237,8 @@
 
     /** Whether the pane's listing is mid-load. `false` for a pane that isn't mounted. */
     export function isPaneLoading(pane: 'left' | 'right'): boolean {
-        return getPaneRef(pane)?.isLoading() ?? false
+        const paneRef = getPaneRef(pane)
+        return paneRef !== undefined && (paneRef.isLoading() || paneRef.isOpeningPlace())
     }
 
     /** Whether the pane's folder stopped answering mid-read. `false` for a pane that isn't mounted. */
@@ -1252,6 +1257,12 @@
 
     export function applyIndicesToFocusedPane(idxs: number[], mode: 'add' | 'remove') {
         paneCommands.applyIndicesToFocusedPane(idxs, mode)
+    }
+
+    // noinspection JSUnusedGlobalSymbols -- consumed by +page.svelte for the Multi-Rename Tool
+    /** Runs a command that waits before its dialog, holding what's pressed meanwhile (`pending-press-keys.ts`). */
+    export function runWaitingPress(...args: Parameters<PendingPressKeys['run']>): Promise<boolean> {
+        return pendingPressKeys.run(...args)
     }
 
     // noinspection JSUnusedGlobalSymbols -- consumed by +page.svelte for the Multi-Rename Tool
@@ -1702,6 +1713,7 @@
                     onConnectThroughServers={(server: NfsMountSource | null) => {
                         connectThroughServersIn(paneId, server)
                     }}
+                    openingPath={() => openingPathOf(navigateDeps, paneId)}
                     canGoBack={canGoBack(getActiveTab(tabMgr).history)}
                     onGoBack={() => {
                         navigateIntent({ pane: paneId, to: { history: 'back' }, source: 'user' })

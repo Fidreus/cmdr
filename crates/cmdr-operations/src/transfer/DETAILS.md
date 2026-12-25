@@ -569,33 +569,49 @@ Cross-references are in the doc comments of both functions.
 
 **Cross-type Rename (file↔folder).** Rename on a type-mismatch clash follows the same cmdr Rename semantics as
 file→file: the **existing** dest item stays untouched at its name; the **incoming** item lands under a fresh `name (1)`
-with its full content. `conflict::apply_resolution`'s Rename arm calls `find_unique_name`, which announces each
+with its full content. `conflict::apply_resolution`'s Rename arm calls `hold_unique_name`, which announces each
 candidate through the host and atomically reserves the chosen name by creating a 0-byte placeholder file (TOCTOU guard),
-then returns `needs_safe_overwrite: true` so the caller's copy/rename lands _on_ that placeholder rather than failing
-against it. (Pre-fix it returned `false`, and the same-APFS-volume copy path — `copyfile(3)` with `COPYFILE_EXCL` —
-refused to overwrite the placeholder and lost the incoming bytes.)
+then answers `Onto::HeldName`, so the caller's landing clears that placeholder and takes the name (`../overwrite.rs`).
 
-- **Local copy `copy_single_item`:** the regular-file / symlink branches consume the placeholder via the overwrite path
-  (`safe_overwrite_file` / `remove_file` + recreate). The folder→file case surfaces at the parent-creation site, where
-  the incoming folder must land at the renamed root: the branch removes the reserved placeholder, `create_dir_all`s the
-  renamed root, and records the redirect in a `dir_remap: HashMap<PathBuf, PathBuf>` so every subsequent child of that
-  subtree (`copy_single_item` applies `apply_dir_remap` at the top) follows it. The Overwrite-vs-Rename split at that
-  site is decided by `resolved.path == blocking` (Overwrite replaces in place) vs `!=` (Rename lands aside) — NOT by
-  `needs_safe_overwrite`, which is now `true` for both. A Skip there answers for the whole incoming folder: the branch
-  records `blocking` in `skipped_subtrees`, and every later child under it is skipped at the top of `copy_single_item`
-  without a second prompt (pinned by `cross_type_policy_tests.rs::one_skip_answers_for_the_whole_incoming_folder`). The
-  prompt names the source FOLDER that maps onto `blocking`, never the child that reached it first
-  (`incoming_folder_for`; `../../DETAILS.md` § "Replacing one kind of entry with another needs a person's consent, per
-  SHAPE").
+- **Local copy `copy_single_item`:** the regular-file / symlink branches land through `stage_and_land_file` /
+  `stage_and_land_link`, which clear the placeholder right before the landing rename (below). The folder→file case
+  surfaces at the parent-creation site, where the incoming folder must land at the renamed root: the branch removes the
+  reserved placeholder, `create_dir_all`s the renamed root, and records the redirect in a
+  `dir_remap: HashMap<PathBuf, PathBuf>` so every subsequent child of that subtree (`copy_single_item` applies
+  `apply_dir_remap` at the top) follows it. The Overwrite-vs-Rename split at that site is decided by
+  `resolved.path == blocking` (Overwrite replaces in place) vs `!=` (Rename lands aside). A Skip there answers for the
+  whole incoming folder: the branch records `blocking` in `skipped_subtrees`, and every later child under it is skipped
+  at the top of `copy_single_item` without a second prompt (pinned by
+  `cross_type_policy_tests.rs::one_skip_answers_for_the_whole_incoming_folder`). The prompt names the source FOLDER that
+  maps onto `blocking`, never the child that reached it first (`incoming_folder_for`; `../../DETAILS.md` § "Replacing
+  one kind of entry with another needs a person's consent, per SHAPE").
 - **Local move `move_resolved_into_place` (shared by `move_with_rename`, `merge_move_directory`, and the cross-FS
-  staging Phase-3 loop):** same path-based Overwrite-vs-Rename split. Rename `fs::rename`s the source onto the reserved
-  name (removing the placeholder first for a directory source, which can't rename over a file). Overwrite keeps the
-  existing `safe_overwrite_dir` behavior for type mismatches.
+  staging Phase-3 loop):** same path-based Overwrite-vs-Rename split. Rename clears the held name (below), then renames
+  the source onto it with a rename that refuses a taken one. Overwrite keeps the existing `safe_overwrite_dir` behavior
+  for type mismatches.
 - Pinned by `type_mismatch_rename_tests.rs` (copy + move, both directions, plus uniqueness-escalation cases that prove
   the TOCTOU reservation still escalates `name (1)` → `name (2)`).
 
+**One rule clears a held name** (`../removal/placeholder.rs`). Only a plain file of exactly 0 bytes goes, looked at
+right before, and only where the pick said that Cmdr made one: `HeldName::held` and `Onto::HeldName { placeholder }`
+locally, `ClaimedName::reserved_on_disk` and `ResolvedConflict::reserved_placeholder` on a volume. A server never gets
+one, so nothing is removed there. On `NotOurs` or `CantTell` the file stays, and the landing that follows refuses the
+taken name, so the item fails with both sides whole. It's asked by the staged landing (`staged_write_landing.rs`, which
+takes only the judgment: its record goes on disk between the look and the delete), `take_back_reservation`, the
+same-volume merge (`volume/rename_merge.rs`), the local move, and the local copy (`Onto::make_way`). The local copy's
+file and link landings look right before the landing rename, ❌ never when they start: writing the temp takes as long as
+the file is big, and somebody may save at the held name meanwhile. The same call gives the name back when the write
+fails, is refused, or is cancelled, so no empty `name (1)` stays. ❌ Never a second call after a landing was refused: an
+empty file there by then is somebody else's.
+
+**What the rule can't tell**: an empty file somebody else put at the held name in place of ours goes, since it's a plain
+file of 0 bytes too. Its node wouldn't settle it: an empty file on FAT or exFAT has none that lasts.
+
+Pinned by `../removal/placeholder_tests.rs`, `volume/naming_tests.rs`, `volume/rename_merge_held_name_tests.rs`, and
+`type_mismatch_rename_tests.rs`.
+
 **Volume-side Rename reserves the name on local-FS dests (TOCTOU guard).** `volume/naming.rs::find_unique_volume_name`
-is the volume sibling of `conflict::find_unique_name`. The candidates it walks come from `conflict::NameCandidates` (see
+is the volume sibling of `conflict::hold_unique_name`. The candidates it walks come from `conflict::NameCandidates` (see
 `../../DETAILS.md`), the same sequence the local-FS namer walks, so a volume dest numbers identically and
 `photo (1).jpg` continues to `photo (2).jpg`; this function owns only the reservation. When the destination volume is
 local-FS-backed (`dest_volume.local_path().is_some()`), it reserves the chosen `name (N)` with an `O_CREAT|O_EXCL`
@@ -611,19 +627,18 @@ produced, and only the caller knows whether its write ever happened. The top-lev
 resolved write path is their in-flight partial, cleaned by the post-loop); a DEEP merge child did not, so a leaf that
 gave up (an unreadable source, a cancel between chunks) left a `clash (1).txt` that `CreatedPaths` never learned about —
 `merge_leaves.rs::copy_leaf` records on SUCCESS — and no rollback or sweep could reach. `copy_leaf` calls
-`take_back_reservation` on its failure path, which deletes the placeholder ONLY while it is still empty: a size means
-somebody else wrote there, and deleting a stranger's bytes to tidy up our own reservation would be the worse bug. Two
-shapes never reach that path: a leaf whose FUTURE is dropped (the driver's cancel-drain deadline, or a failing sibling's
-`LeafPool::submit` returning before the leaf is ever polled) runs no cleanup at all, and the plan-mode path
-(`sequential_extract.rs`) reserves every clashing name at plan time and streams in a later pass that can stop partway.
-So the namer also records each placeholder on the op (`ClaimedNames::hold_placeholder`, on `state.claimed_names`), every
-landed write releases it (every landing in `stream_pipe_file`: the server-side copy, the runner's landing, and both
-settles; the sequential data pass's commit), and the copy and cross-volume move post-loops take back whatever is left,
-whatever the ending (`naming.rs::take_back_unfilled_reservations`, same empty-only rule). ❗ A write path that can land
-on a reserved name owes the release: an EMPTY source that landed looks exactly like the placeholder, and on a move it is
-the only copy. A same-volume move clears its own placeholder before renaming onto the name and releases it there; it
-runs no sweep. Pinned by `volume/merge_placeholder_tests.rs` (including
-`an_empty_file_that_lands_on_its_reservation_is_kept`) and
+`take_back_reservation` on its failure path, which deletes the placeholder ONLY while it is still ours by the rule
+above: deleting a stranger's bytes to tidy up our own reservation would be the worse bug. Two shapes never reach that
+path: a leaf whose FUTURE is dropped (the driver's cancel-drain deadline, or a failing sibling's `LeafPool::submit`
+returning before the leaf is ever polled) runs no cleanup at all, and the plan-mode path (`sequential_extract.rs`)
+reserves every clashing name at plan time and streams in a later pass that can stop partway. So the namer also records
+each placeholder on the op (`ClaimedNames::hold_placeholder`, on `state.claimed_names`), every landed write releases it
+(every landing in `stream_pipe_file`: the server-side copy, the runner's landing, and both settles; the sequential data
+pass's commit), and the copy and cross-volume move post-loops take back whatever is left, whatever the ending
+(`naming.rs::take_back_unfilled_reservations`, same empty-only rule). ❗ A write path that can land on a reserved name
+owes the release: an EMPTY source that landed looks exactly like the placeholder, and on a move it is the only copy. A
+same-volume move clears its own placeholder before renaming onto the name and releases it there; it runs no sweep.
+Pinned by `volume/merge_placeholder_tests.rs` (including `an_empty_file_that_lands_on_its_reservation_is_kept`) and
 `volume/strategy_sequential_tests.rs::a_failed_sequential_extract_takes_back_every_unfilled_reservation`.
 
 **Cross-type overwrites (file↔folder).** Reachable only from a plain Overwrite a person answered on a Stop prompt for
@@ -955,7 +970,7 @@ an EMPTY folder's duplicate, which has no `FileInfo` to hang on.
 
 **How the name gets claimed.** A **file** uses `conflict::next_available_name` and reserves nothing on disk: the picked
 name is free, and the non-overwrite landing refuses an occupied destination via `RENAME_EXCL`, so a racing writer
-produces a loud failure rather than a clobber. Deliberately not `find_unique_name`: its `O_CREAT|O_EXCL` 0-byte
+produces a loud failure rather than a clobber. Deliberately not `hold_unique_name`: its `O_CREAT|O_EXCL` 0-byte
 placeholder would sit at the destination, `path_exists_or_is_symlink` would call it occupied, and `copy_single_item`
 would raise a conflict against it: the exact prompt this rule removes. A **directory** uses
 `conflict::create_unique_dir`, whose `create_dir` loop IS the reservation (the directory analogue of the file
@@ -1371,8 +1386,8 @@ the app, and reachable by a crash or a power loss too. It is also what makes ABA
 in a `read`/`write` we can't interrupt is writing to a temp nobody will rename, so the quit deadline can walk away from
 it.
 
-Two latent overwrite holes closed with it: the macOS non-APFS branch and the Linux network branch both ignored
-`needs_safe_overwrite` entirely and truncated the destination in place.
+Two latent overwrite holes closed with it: the macOS non-APFS branch and the Linux network branch both ignored the
+overwrite flag entirely and truncated the destination in place.
 
 **The landing refuses to clobber when it isn't an overwrite.** Moving the create off the destination name lost
 something: a plain POSIX `rename` replaces silently, where the direct create's `COPYFILE_EXCL` / `O_EXCL` refused.
@@ -2186,7 +2201,7 @@ the only trace of a multi-gigabyte partial.
 ledger subscribes (once, and only when something actually waits), and the moment that volume ID lands in the registry,
 or a registered one reconnects in place, the records waiting on it are claimed and settled on a task. A registration and
 a reconnect are the two moments a volume is known-usable without probing anything; the app turns a backend's `Connected`
-transition into the announcement (`file_system/volume/DETAILS.md` § "Telling someone a volume arrived"). `claim_pending`
+transition into the announcement (`volume_registry/DETAILS.md` § "Telling someone a volume arrived"). `claim_pending`
 hands each record out once, so a flapping link can't stack two sweeps on one record. The listener takes only the ID and
 the registry hands the volume back through `resolve`, which keeps the dependency pointing one way: the registry knows
 nothing about the ledger, so the two subtrees stay acyclic. A delete the volume refuses puts the record back, so a later

@@ -2,7 +2,7 @@
 //! per-share cooldown, and the per-share switch.
 
 use super::*;
-use crate::file_system::volume::smb_volume_id;
+use cmdr_fs::volume::smb_volume_id;
 
 const SERVER: &str = "192.168.50.10";
 const SHARE: &str = "testshare";
@@ -165,9 +165,7 @@ async fn the_dial_reads_the_switch_again_at_act_time() {
         "must return before any connect attempt; took {elapsed:?}"
     );
     assert!(
-        crate::file_system::volume::manager::get_volume_manager()
-            .get(&volume_id)
-            .is_none(),
+        crate::volume_registry::get_volume_manager().get(&volume_id).is_none(),
         "nothing may be registered for a share that stays on the OS mount"
     );
 }

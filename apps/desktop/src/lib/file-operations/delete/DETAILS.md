@@ -28,6 +28,11 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the flow and edge-case ca
 confirm button, and the `alertdialog` role all follow the key, and releasing it returns to trash. It makes the
 escalation one gesture instead of cancel-and-retry, and it matches what Shift already means on F8 itself.
 
+**A confirm keeps the mode it was pressed in.** It awaits the scan's start (seconds on a huge selection), and reading
+the mode after that let a Shift pressed meanwhile turn "Move to trash" into a permanent delete. Online-only content
+found by the walk still hands the press back. The Enter or F2 typed before the dialog was up (`queuedKey`) confirms a
+trash only: `../../file-explorer/pane/DETAILS.md` § "A key typed while a file command waits".
+
 **Why it's gated to F8 dialogs** (`shiftUpgradesToPermanent = !initialIsPermanent && supportsTrash`, snapshotted at
 open): on a Shift+F8 dialog the user is still holding the key that opened it, so acting on that release would demote a
 permanent delete they deliberately asked for. Shift therefore only ever upgrades; it never demotes. The switch position

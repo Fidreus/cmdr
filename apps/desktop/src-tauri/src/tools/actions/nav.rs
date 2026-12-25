@@ -11,6 +11,7 @@ use super::{
 use crate::tools::ToolCtx;
 use crate::tools::ask::{AskFacts, changed_while_asking};
 use crate::tools::refusal_tokens;
+use crate::tools::resources::granted::GrantedViews;
 
 /// Round-trip budget for `nav_to_path`. Generous because the FE waits for the listing to
 /// complete, and a remote share's can take a while; it also has to outlast the FE's own
@@ -18,6 +19,30 @@ use crate::tools::refusal_tokens;
 /// that never settles is reported by the FE with the location it holds rather than
 /// surfacing here as a bare timeout.
 pub(super) const NAV_TO_PATH_TIMEOUT_SECS: u64 = 30;
+
+/// What stands for a folder the caller wasn't given, where an answer would name the one a pane stopped at.
+pub(super) const A_FOLDER_OUTSIDE: &str = "a folder outside the places you've been given";
+
+/// `ack` as the caller may hear it. The place that was asked for was judged; where the pane went instead (the
+/// person clicked elsewhere, the folder left and the pane fell back) is any folder at all, so under a grant one
+/// outside isn't named, and a pane standing there isn't where the caller sent it.
+async fn ack_for<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, ack: NavAck) -> Result<NavAck, ToolError> {
+    let Some(scope) = ctx.scope() else {
+        return Ok(ack);
+    };
+    let (NavAck::Navigated { path }
+    | NavAck::FellBack { path }
+    | NavAck::DidNotSettle { path }
+    | NavAck::Stalled { path }) = &ack;
+    if path.is_empty() || GrantedViews::open(app, ctx, scope).await?.holds(path).await {
+        return Ok(ack);
+    }
+    let path = A_FOLDER_OUTSIDE.to_string();
+    Ok(match ack {
+        NavAck::DidNotSettle { .. } => NavAck::DidNotSettle { path },
+        NavAck::Navigated { .. } | NavAck::FellBack { .. } | NavAck::Stalled { .. } => NavAck::FellBack { path },
+    })
+}
 
 /// Word what the pane did with a navigation. Branches on the typed [`NavAck`], never on
 /// message text.
@@ -190,11 +215,12 @@ pub(super) fn pane_reports_volume(
 /// after the tool returns reports it.
 ///
 /// The pane is at rest by the time this runs, so it usually matches on the first look;
-/// the poll covers a state push that trails the FE's reply.
+/// the poll covers a state push that trails the FE's reply. `under_a_grant`: the answer names no other volume.
 async fn wait_for_pane_volume(
     store: &PaneStateStore,
     pane: &str,
     selected: &SelectableVolume,
+    under_a_grant: bool,
 ) -> Result<(), ToolError> {
     let deadline = tokio::time::Instant::now() + NAV_ACK_TIMEOUT;
     let poll_interval = std::time::Duration::from_millis(250);
@@ -208,14 +234,20 @@ async fn wait_for_pane_volume(
             return Ok(());
         }
         if tokio::time::Instant::now() >= deadline {
-            let volume_name = &selected.name;
-            let current_name = state.volume_name;
-            return Err(ToolError::internal(format!(
-                "The {pane} pane came to rest on volume '{volume_name}', but its state still reports volume {current_name:?}. Read cmdr://state to triage."
-            )));
+            let reported = (!under_a_grant).then_some(state.volume_name);
+            return Err(still_on_another_volume(pane, &selected.name, reported));
         }
         tokio::time::sleep(poll_interval).await;
     }
+}
+
+/// A pane that said it's on `volume_name` while its state doesn't. `reported` is what the state says instead, `None`
+/// for a caller with a grant: the person can have gone to any volume by then.
+pub(super) fn still_on_another_volume(pane: &str, volume_name: &str, reported: Option<Option<String>>) -> ToolError {
+    let reports = reported.map_or("another one".to_string(), |name| format!("volume {name:?}"));
+    ToolError::internal(format!(
+        "The {pane} pane came to rest on volume '{volume_name}', but its state still reports {reports}. Read cmdr://state to triage."
+    ))
 }
 
 /// Which pane a [`go_to_in_pane`] lands in.
@@ -340,8 +372,11 @@ impl GoToFailure {
 /// Ordering is load-bearing: the cursor moves before the multi-select, because the
 /// frontend's cursor move resets the selection. A new tab, when one is wanted, is
 /// `open_tab_in_pane`'s job and comes before this call, so the navigation lands in it.
+///
+/// `asked_by` is the tool call behind it, `None` for the person's own move.
 pub(crate) async fn go_to_in_pane<R: Runtime>(
     app: &AppHandle<R>,
+    asked_by: Option<&ToolCtx>,
     pane: PaneChoice,
     dir: &str,
     entries: &[String],
@@ -367,6 +402,10 @@ pub(crate) async fn go_to_in_pane<R: Runtime>(
     )
     .await
     .map_err(GoToFailure::NotOpened)?;
+    let ack = match asked_by {
+        Some(ctx) => ack_for(app, ctx, ack).await.map_err(GoToFailure::NotOpened)?,
+        None => ack,
+    };
     nav_result(&pane, dir, ack).map_err(GoToFailure::NotOpened)?;
 
     let Some(first) = entries.first() else {
@@ -490,7 +529,12 @@ pub async fn execute_open_under_cursor<R: Runtime>(app: &AppHandle<R>, ctx: &Too
     }
 }
 
-pub async fn execute_nav_command_with_params<R: Runtime>(app: &AppHandle<R>, name: &str, params: &Value) -> ToolResult {
+pub async fn execute_nav_command_with_params<R: Runtime>(
+    app: &AppHandle<R>,
+    ctx: &ToolCtx,
+    name: &str,
+    params: &Value,
+) -> ToolResult {
     match name {
         "select_volume" => {
             let pane = params
@@ -545,9 +589,9 @@ pub async fn execute_nav_command_with_params<R: Runtime>(app: &AppHandle<R>, nam
             // A favorite leaves the pane on the volume that holds it, and that's the
             // one it reports: waiting for the favorite itself failed a select that landed.
             if matches!(ack, NavAck::Navigated { .. }) && !selected.is_favorite {
-                wait_for_pane_volume(&store, pane, &selected).await?;
+                wait_for_pane_volume(&store, pane, &selected, ctx.scope().is_some()).await?;
             }
-            select_volume_result(pane, &selected.name, ack)
+            select_volume_result(pane, &selected.name, ack_for(app, ctx, ack).await?)
         }
         "nav_to_path" => {
             let pane = params
@@ -578,7 +622,7 @@ pub async fn execute_nav_command_with_params<R: Runtime>(app: &AppHandle<R>, nam
                 NAV_TO_PATH_TIMEOUT_SECS,
             )
             .await?;
-            nav_result(pane, &path, ack)
+            nav_result(pane, &path, ack_for(app, ctx, ack).await?)
         }
         "move_cursor" => {
             let pane = params

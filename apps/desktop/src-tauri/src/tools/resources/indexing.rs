@@ -17,6 +17,7 @@
 //! reads.
 
 use cmdr_fs::pluralize::grouped;
+use cmdr_fs::volume::VolumeId;
 
 use crate::events::index_mapping::StepsAheadMs;
 use crate::index_host::index;
@@ -270,11 +271,7 @@ fn last_scan_line(snap: &VolumeIndexingSnapshot, now_unix_s: u64) -> String {
 
 /// Render one volume's summary block (shared by the default and deep views).
 fn push_volume_summary(lines: &mut Vec<String>, snap: &VolumeIndexingSnapshot, now_unix_s: u64) {
-    let header = match snap.kind {
-        Some(kind) => format!("{} ({}):", snap.volume_id, kind),
-        None => format!("{}:", snap.volume_id),
-    };
-    lines.push(header);
+    lines.push(volume_header(snap));
 
     lines.push(format!("  status: {}", status_token(snap.enabled, snap.freshness)));
 
@@ -431,6 +428,39 @@ pub(crate) fn build_volume_debug_text(snap: &VolumeIndexingSnapshot, now_unix_s:
     lines.join("\n")
 }
 
+/// What `?volume=` says for a volume with no index.
+pub(crate) fn no_index_text(volume_id: &str) -> String {
+    format!("No index found for volume '{volume_id}'.")
+}
+
+/// The view for a caller working under a grant, over the volumes it was given something on: whether an index
+/// can be trusted and how old it is. ❗ No count, no size, no progress, and no timeline: each is over the
+/// whole volume, so it speaks of what the grant leaves out.
+pub(crate) fn build_outline_text(snapshots: &[VolumeIndexingSnapshot], now_unix_s: u64) -> String {
+    if snapshots.is_empty() {
+        return "No volumes you've been given access to have an index.".to_string();
+    }
+    let mut lines = vec!["Index status for the volumes you've been given access to:".to_string()];
+    for snap in snapshots {
+        lines.push(String::new());
+        lines.push(volume_header(snap));
+        lines.push(format!("  status: {}", status_token(snap.enabled, snap.freshness)));
+        let last = match snap.scan_completed_at {
+            Some(at) => format!("{} ago", format_duration_human(now_unix_s.saturating_sub(at) * 1000)),
+            None => "none yet".to_string(),
+        };
+        lines.push(format!("  last scan: {last}"));
+    }
+    lines.join("\n")
+}
+
+fn volume_header(snap: &VolumeIndexingSnapshot) -> String {
+    match snap.kind {
+        Some(kind) => format!("{} ({}):", snap.volume_id, kind),
+        None => format!("{}:", snap.volume_id),
+    }
+}
+
 /// Map an [`IndexVolumeKind`](cmdr_index::IndexVolumeKind) to its resource token.
 fn kind_token(kind: cmdr_index::IndexVolumeKind) -> &'static str {
     use cmdr_index::IndexVolumeKind;
@@ -447,7 +477,7 @@ fn kind_token(kind: cmdr_index::IndexVolumeKind) -> &'static str {
 /// the deep-view detail. Freshness / scan facts come from
 /// `get_volume_index_status`; phase, counts, and DB internals from
 /// `get_debug_status`.
-fn collect_volume_snapshot(volume_id: &str, with_debug: bool) -> VolumeIndexingSnapshot {
+fn collect_volume_snapshot(volume_id: &VolumeId, with_debug: bool) -> VolumeIndexingSnapshot {
     let status = index().volume_status(volume_id);
     let debug_status = index().debug_status(volume_id).ok();
     let kind = index().volume_kind(volume_id).map(kind_token);
@@ -551,10 +581,10 @@ fn collect_volume_snapshot(volume_id: &str, with_debug: bool) -> VolumeIndexingS
 
 /// The set of known (registered) volume ids, root first then the rest sorted, so
 /// the resource order is stable.
-fn known_volume_ids() -> Vec<String> {
+fn known_volume_ids() -> Vec<VolumeId> {
     let mut ids = index().volume_ids();
     ids.sort();
-    ids.sort_by_key(|id| id != cmdr_index::ROOT_VOLUME_ID);
+    ids.sort_by_key(|id| id.as_str() != cmdr_index::ROOT_VOLUME_ID);
     ids
 }
 
@@ -570,10 +600,8 @@ pub(crate) fn snapshot_indexing() -> Vec<VolumeIndexingSnapshot> {
 /// volume isn't a known (registered) index — an honest "no index" beats showing
 /// another volume's global phase timeline.
 pub(crate) fn snapshot_volume_indexing(volume_id: &str) -> Option<VolumeIndexingSnapshot> {
-    if !index().volume_ids().iter().any(|id| id == volume_id) {
-        return None;
-    }
-    Some(collect_volume_snapshot(volume_id, true))
+    let volume_id = index().volume_ids().into_iter().find(|id| id.as_str() == volume_id)?;
+    Some(collect_volume_snapshot(&volume_id, true))
 }
 
 /// Current wall-clock time in Unix seconds, for the production builders.

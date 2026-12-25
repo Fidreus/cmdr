@@ -399,11 +399,11 @@ history keeps the old value, so resolving without rotating fixes nothing. Access
 
 ## License signing keys
 
-Dev and production sign licenses with different Ed25519 keys, and the desktop app verifies against whichever public key
-matches its build mode. The production private key exists only as a Cloudflare Worker secret, never in
+Dev and production sign licenses with different Ed25519 keys, and the desktop app verifies against the list of public
+keys that matches its build mode. The production private key exists only as a Cloudflare Worker secret, never in
 `apps/api-server/.dev.vars`: it can mint a license every shipped build accepts, and there's no revocation path short of
-shipping a new binary. Mechanism, the rotation caveat, and the test that guards both directions:
-`apps/desktop/src-tauri/src/licensing/DETAILS.md` § Signing keys.
+shipping a new binary. Mechanism, and the tests that guard the lists: `apps/desktop/src-tauri/src/licensing/DETAILS.md`
+§ Signing keys. The offline backup key, and how to rotate: `docs/guides/rotating-license-keys.md`.
 
 ## Helper tools
 
@@ -501,12 +501,21 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
   `apps/desktop/src-tauri/src/agent/DETAILS.md`.
 - **The agent may suggest a server, and only the user saves it.** `propose_server` (`Access::Propose`) stages a card for
   a server to add or a change to a saved one; the user's approval saves it through the same code the Servers list's own
-  add and edit use, and nothing contacts the server until the user connects it. No password, key, key file, or switch
-  that unlocks one can enter a proposal, so none is stored or shown. An edit can't change where a saved server is or
-  which account it signs in as, on any protocol (a username, or NFS's uid and gid): the app's edit would move the stored
-  password to a new address, and a new account would act as someone the user never picked. An add can't replace a saved
-  server or wear another's name, and the tool refuses on a turn the user didn't start. No egress moves. Canonical:
-  `apps/desktop/src-tauri/src/tools/suggestions/DETAILS.md` § Proposing a server.
+  add and edit use, and nothing contacts the server until the user connects it. No password, key, or switch that unlocks
+  one can enter a proposal, so none is stored or shown; a key file's path can, only from the user's own SSH config (next
+  item). An edit can't change where a saved server is or which account it signs in as, on any protocol (a username, or
+  NFS's uid and gid): the app's edit would move the stored password to a new address, and a new account would act as
+  someone the user never picked. An add can't replace a saved server or wear another's name, and the tool refuses on a
+  turn the user didn't start. Canonical: `apps/desktop/src-tauri/src/tools/suggestions/DETAILS.md` § Proposing a server.
+- **The names in `~/.ssh/config` can reach the provider, and what they stand for can't.** `list_ssh_hosts` answers alias
+  names (plain, short, at most 200), on a turn the user started, so "add my M1" finds its server. `propose_server` takes
+  one as `sshHost`, and Cmdr resolves it locally: the address, account, and key path go on the card for the user, ❌
+  never back to the model, in an answer or a refusal. The click resolves the name again and saves nothing if it moved.
+  The saved server offers that one key, with the SSH agent off. Outside AI clients aren't told the tool or the parameter
+  exist, direct mode included. A suggestion holding one of the names doesn't exist for them either. The reader never
+  writes to `~/.ssh` and never runs `ssh` (`apps/desktop/src-tauri/src/network/DETAILS.md` § SSH config aliases), and
+  file tools still refuse the folder's contents. Canonical: `apps/desktop/src-tauri/src/tools/suggestions/DETAILS.md` §
+  By a name in the SSH config.
 - **The agent writes one folder, and what it writes egresses forever after.** `Access::Memory` covers `memory_write` and
   `memory_edit`, jailed to `<data-dir>/ai/memory/` (relative `.md` paths only, no `..`, no symlink along the chain,
   containment re-checked against a canonicalized parent) and capped at 60 KB, plus 8 KB for the lessons Cmdr writes
@@ -605,7 +614,8 @@ local socket. There's no port, no token on disk, and no web page can reach it. M
   confirms anything `Sensitive`, and content reads refuse. The identity level is recorded and logged for grants
   (getcmdr/cmdr#1994), which will decide by it.
 - **What a grant will hold it to**: the dispatch already judges a granted agent's every path and pane against what the
-  person allowed, before anything outside is looked at, and answers a missing and an existing place outside alike
+  person allowed, before anything outside is looked at, and answers a missing and an existing place outside alike;
+  `search`, the job tools, `await`, and Cmdr's own views leave out what's outside without saying so
   (`apps/desktop/src-tauri/src/tools/DETAILS.md` § Scopes). No build can make a grant yet, so this holds in tests only
   and the line above is what every agent gets.
 - **Where grants live, per OS** (`apps/desktop/src-tauri/src/grants/DETAILS.md`): on a macOS release build, one data

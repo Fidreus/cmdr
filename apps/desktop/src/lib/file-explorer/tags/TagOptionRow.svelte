@@ -6,6 +6,7 @@
      * An `option` of the caller's `listbox`, whose combobox field holds focus and the keys; the row
      * itself takes only the mouse.
      */
+    import Checkbox from '#lib/ui/Checkbox.svelte'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tagColorVar } from '../selection/tag-dots-utils'
     import type { TagState } from './tag-editor-model'
@@ -49,7 +50,7 @@
     onclick={onToggle}
     onmousemove={onPoint}
 >
-    <span class="box" data-state={checked} aria-hidden="true"></span>
+    <Checkbox decorative checked={checked === 'all'} indeterminate={checked === 'some'} />
     <span class="dot" class:colorless={color === 0} style:background={tagColorVar(color)} aria-hidden="true"></span>
     <span class="name" use:tooltip={hasTooltip ? { text: name, overflowOnly: true } : undefined}>{name}</span>
     <span class="note type-small-note">{note}</span>
@@ -79,35 +80,6 @@
         color: var(--color-text-primary);
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    .box {
-        width: 14px;
-        height: 14px;
-        border: 1.5px solid var(--color-border-strong);
-        border-radius: var(--radius-sm);
-    }
-
-    .box[data-state='all'],
-    .box[data-state='some'] {
-        border-color: var(--color-accent-fill);
-        background: var(--color-accent-fill);
-    }
-
-    .box[data-state='all']::after,
-    .box[data-state='some']::after {
-        display: grid;
-        place-items: center;
-        height: 100%;
-        color: var(--color-accent-fill-fg);
-    }
-
-    .box[data-state='all']::after {
-        content: '✓';
-    }
-
-    .box[data-state='some']::after {
-        content: '–';
     }
 
     .dot {

@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDialogState } from './dialog-state.svelte'
 import type { DeleteDialogPropsData } from './dialog-props'
+import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
 import type { WriteOperationError } from '../../types'
 import type { FilePaneAPI } from '../types'
 import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
@@ -60,6 +61,21 @@ const question: DeleteDialogPropsData = {
   sourceVolumeId: 'smb-1',
 }
 
+const transfer: TransferDialogPropsData = {
+  initiator: 'user',
+  operationType: 'copy',
+  sourcePaths: ['/mnt/share/album'],
+  destinationPath: '/Users/me/backup',
+  direction: 'right',
+  currentVolumeId: 'root',
+  fileCount: 0,
+  folderCount: 1,
+  sourceFolderPath: '/mnt/share',
+  sourceVolumeId: 'smb-1',
+  destVolumeId: 'root',
+  duplicateFollowUp: 'nothing',
+}
+
 const refused = (
   why: 'switchedOffForShare' | 'notReachable',
 ): Extract<WriteOperationError, { type: 'folders_may_be_links' }> => ({
@@ -110,6 +126,40 @@ describe('a start refused because folders may be links', () => {
     expect(dialogs.showDeleteDialog).toBe(true)
     expect(dialogs.deleteDialogProps).toMatchObject({ sourcePaths: ['/mnt/share/album'], isPermanent: true })
     expect(dialogs.showTransferProgressDialog).toBe(false)
+  })
+
+  // An Enter typed while the first F8 waited answered THAT question: carried over, it would confirm
+  // the reopened dialog with nobody at the keys.
+  it('leaves behind the keys typed ahead of the first question', () => {
+    const dialogs = makeState()
+    dialogs.showDeleteConfirmation({ ...question, isPermanent: false, supportsTrash: true, queuedKey: 'Enter' })
+    dialogs.handleDeleteConfirm('preview-1', false)
+    dialogs.handleTransferError(refused('switchedOffForShare'), null)
+    dialogs.handleTransferErrorConnectDirectly()
+    connectDirectly.mock.lastCall?.[0].onConnected?.()
+
+    expect(dialogs.showDeleteDialog).toBe(true)
+    expect(dialogs.deleteDialogProps?.queuedKey).toBeUndefined()
+  })
+
+  it('leaves behind the keys typed ahead of a transfer too', () => {
+    const dialogs = makeState()
+    dialogs.showTransfer({ ...transfer, queuedKey: 'Enter', queuedOperations: ['move'] })
+    dialogs.handleTransferConfirm({
+      destination: '/Users/me/backup',
+      volumeId: 'root',
+      previewId: 'preview-1',
+      conflictResolution: 'stop',
+      operationType: 'move',
+      preKnownConflicts: [],
+    })
+    dialogs.handleTransferError(refused('switchedOffForShare'), null)
+    dialogs.handleTransferErrorConnectDirectly()
+    connectDirectly.mock.lastCall?.[0].onConnected?.()
+
+    expect(dialogs.showTransferDialog).toBe(true)
+    expect(dialogs.transferDialogProps?.queuedKey).toBeUndefined()
+    expect(dialogs.transferDialogProps?.queuedOperations).toBeUndefined()
   })
 
   it('starts nothing when no connection comes of it', () => {

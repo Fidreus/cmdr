@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "檔案已經存在",
+  "errors.write.destinationExists.title": "名稱已被佔用",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "目標位置已經有一個同名的檔案了。",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "「{path}」已經有東西了。Cmdr 沒有動它，你原本的檔案也完全沒有被動過。",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "換個名稱或位置，或者先把現有的檔案刪掉。",
+  "errors.write.destinationExists.message.move": "「{path}」已經有東西了。Cmdr 沒有動它，還沒移走的內容都留在原處。",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "「{path}」已經有東西了，Cmdr 沒有動它。",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "再試一次，或者換個名稱或位置。",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "無法把資料夾複製到它自己裡面",
   "@errors.write.destinationInsideSource.title.copy": {

@@ -129,7 +129,7 @@ selection and pixel scroll stay out.
 
 ## `path-navigation.ts`
 
-`determineNavigationPath({ volumeId, volumePath, targetPath, otherPane, landingPath })`: picks best initial path when
+`determineNavigationPath({ volumeId, volumePath, targetPath, otherPane, landing })`: picks best initial path when
 switching volumes. Runs checks **in parallel** with 500ms frontend timeouts per check (11 s on a live session, see
 "Non-blocking navigation pattern"). Priority:
 
@@ -140,12 +140,14 @@ switching volumes. Runs checks **in parallel** with 500ms frontend timeouts per 
 3. Stored `lastUsedPath` for this volume
 4. Default: `~` for `DEFAULT_VOLUME_ID`, else `firstLandingOn(volumePath, landingPath)`
 
-`firstLandingOn` is the volume's landing. For a server place that's its start folder (`VolumeInfo.landingPath`, minted
-in Rust by `network/server_places.rs`; `../pane/navigate/navigate.ts` hands it over through `getVolumeLandingById`).
-Everything else lands at its root, except a phone: an `adb://<serial>` root becomes `adb://<serial>/sdcard`, where the
-user's own files are. ❗ It is a LANDING rule reached only by arm 4, ❌ never a different volume root: the root is
-unchanged, one Backspace away, and shown in the breadcrumb, and a remembered path (arm 3) still wins. Why a phone lands
-there, and why `/data` is never hidden: `#lib/adb/DETAILS.md` § "Where a phone's first navigation lands".
+`firstLandingOn` is the volume's landing. For a server place that's its start folder, else, on SFTP, the account's home
+folder (`VolumeInfo.landingPath`, minted in Rust by `network/server_places.rs`). `landing` is asked only here, through
+`volume-landing.ts`: ❗ for SFTP that asks the backend (`place_landing`), ❌ not the row, which learns the home folder a
+`volumes-changed` debounce after the connect. Everything else lands at its root, except a phone: an `adb://<serial>`
+root becomes `adb://<serial>/sdcard`, where the user's own files are. ❗ It is a LANDING rule reached only by arm 4, ❌
+never a different volume root: the root is unchanged, one Backspace away, and shown in the breadcrumb, and a remembered
+path (arm 3) still wins. Why a phone lands there, and why `/data` is never hidden: `#lib/adb/DETAILS.md` § "Where a
+phone's first navigation lands".
 
 ### Picking a volume itself (`picked-volume-path.ts`)
 
@@ -155,7 +157,9 @@ select (`../pane/navigate/volume-selection.ts`), and a server row's Open (`DualP
 specific (a restored tab, a favorite, go-to-path, history) never comes through it, so it keeps its path.
 
 - **A `saved` place opens straight on its landing.** The connect is what lands it: nothing is registered, so arms 2 and
-  3 can't be probed, and the pane waits right there while `../pane/connect/place-connect.svelte.ts` dials.
+  3 can't be probed, and the pane waits right there while `../pane/connect/place-connect.svelte.ts` dials. An SFTP
+  server with no start folder has no landing until it's connected, so it waits at the root and opens from there
+  (`../pane/DETAILS.md` § "A pane on a saved place").
 - **Everything else opens at its root**, which `determineNavigationPath` reads as "pick for me" and reaches the landing
   as arm 4. ❌ Passing the landing as the target instead reads as arm 1 (a favorite) and skips the other pane and the
   remembered path.
@@ -583,7 +587,7 @@ in the same store module as `isVolumeBusy`, fed by the backend's `volumes-ejecti
 `initVolumeBusyStore` starts both sets. The row menu's Eject and the breadcrumb's native one render disabled with the
 busy suffix while ejecting (the same store, and `is_ejecting` in `commands/menu.rs` for the native one). All of that is
 presentation: the backend JOINS a second request for a volume to the eject already running, so a stale control or an MCP
-caller can't start a second teardown (`src-tauri/src/file_system/volume/DETAILS.md` § "Eject"). Both controls render
+caller can't start a second teardown (`src-tauri/src/volume_lifecycle/DETAILS.md` § "Eject"). Both controls render
 through one `detachButton` snippet, and its words, glyph, and three states (ejecting, busy, idle) are
 `detach-control.ts`'s. The spinner keeps full opacity (it's underway, not unavailable) and its margin fills the glyph's
 14px box, so the row doesn't shift; `Spinner` itself stops spinning under `prefers-reduced-motion`.
@@ -608,7 +612,7 @@ which:
 compiling until it has words for it. Backend classification and the variant list:
 `src-tauri/src/file_system/volume/DETAILS.md`; the whole error-path map is `docs/guides/error-handling.md`.
 
-**Eject and Eject all** (`src-tauri/src/file_system/volume/DETAILS.md` § "How far an eject reaches"). A row whose
+**Eject and Eject all** (`src-tauri/src/volume_lifecycle/DETAILS.md` § "How far an eject reaches"). A row whose
 `sharesDiskWithOthers` is set gets "Eject all" under its Eject, in the row menu (`row-menu.ts`) and the breadcrumb's
 native menu, plus a tooltip on each saying what stays. The inline button stays plain Eject. `ejectAndSay` /
 `ejectAllAndSay` (`detach-volume.ts`) are the two doors every surface goes through. One success has words:
@@ -623,9 +627,9 @@ names a holder, or a known cause like a running transfer, isn't a bug, and offer
 #### A refused unmount names who held the drive
 
 `unmountRefused` carries `holders`, a `HolderScan` of the processes the backend found holding the drive
-(`src-tauri/src/file_system/volume/DETAILS.md` § "A refusal names who held the drive" is the canonical description of
-how they're found and classified). `wordUnmountRefusal(holders)` turns that into the one sentence, by a precedence that
-runs most-actionable first over `holders.named`:
+(`src-tauri/src/volume_lifecycle/DETAILS.md` § "A refusal names who held the drive" is the canonical description of how
+they're found and classified). `wordUnmountRefusal(holders)` turns that into the one sentence, by a precedence that runs
+most-actionable first over `holders.named`:
 
 1. **`App` or `Tool` holders**, deduped BY NAME and kept in scan order: one name reads
    `errors.eject.unmountRefusedByApp` (`{app}`), two or more `errors.eject.unmountRefusedByApps` (`{apps}`). The two

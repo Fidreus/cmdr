@@ -20,12 +20,13 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::{ToolError, ToolResult};
-use crate::commands::media_index::MediaIndexVolumeState;
+use crate::media_index_state::MediaIndexVolumeState;
 use crate::security_log::ContentTool;
 use crate::tools::resources::volumes::{VolumeKind, snapshot_volumes};
 use crate::tools::sensitive::{Protected, classify, note_refusal, refuse_private_key_text};
@@ -428,7 +429,7 @@ pub async fn execute_search_photos<R: Runtime>(app: &AppHandle<R>, params: &Valu
     // Per-volume coverage from `media_index`'s own derivation (one source of truth).
     let mut coverage = Vec::new();
     for vid in &volumes {
-        if let Ok(state) = crate::commands::media_index::volume_state(app, vid).await {
+        if let Ok(state) = crate::media_index_state::volume_state(app, &VolumeId::from_wire(vid)).await {
             coverage.push(derive_coverage(vid, &state));
         }
     }
@@ -513,7 +514,7 @@ fn run_search(
     let mut all = Vec::new();
     let mut hidden = Vec::new();
     for vid in volumes {
-        let index = MediaIndex::open(data_dir, vid);
+        let index = MediaIndex::open(data_dir, &VolumeId::from_wire(vid));
         let mut fetch = limit;
         loop {
             let semantic = match &query_vec {

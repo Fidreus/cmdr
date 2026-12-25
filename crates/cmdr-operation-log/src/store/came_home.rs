@@ -10,7 +10,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::{NodeIdentity, Volume};
 use serde::{Deserialize, Serialize};
 
-/// One plain file as a volume showed it.
+/// One plain file, or one link, as a volume showed it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FileLook {
     /// Its size in bytes.
@@ -41,9 +41,22 @@ impl FileLook {
         }
     }
 
+    /// [`Self::at`] for a link itself, wherever it leads. Blank for anything else.
+    pub async fn at_link(volume: &dyn Volume, path: &AppPath) -> Self {
+        match volume.get_metadata(path).await {
+            Ok(entry) if entry.is_symlink => Self {
+                size: entry.size,
+                modified_at: entry.modified_at,
+                identity: volume.node_identity(path).await.ok().flatten(),
+            },
+            _ => Self::default(),
+        }
+    }
+
     /// Whether `now` is provably this very file, unchanged. ❗ It takes a size AND a date: a
     /// file saved over in place keeps its node and may keep its size.
-    pub(crate) fn is_still(&self, now: &Self) -> bool {
+    #[must_use]
+    pub fn is_still(&self, now: &Self) -> bool {
         self.size.is_some() && self.modified_at.is_some() && self == now
     }
 }

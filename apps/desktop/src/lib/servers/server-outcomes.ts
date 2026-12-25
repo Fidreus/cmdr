@@ -11,7 +11,7 @@
  * needs a fingerprint to show, and a refusal sentence has nowhere to put one.
  */
 
-import type { EjectError, SavedServerOutcome } from '#lib/ipc/bindings.js'
+import type { EjectError, SavedServerOutcome, SignInReason, SignInShape } from '#lib/ipc/bindings.js'
 import type { EjectAndSaveOutcome, ServerConnectOutcome } from '#lib/tauri-commands/index.js'
 import type { ConnectRefusalKind } from './connect-refusals'
 import type { SignInAttemptOutcome } from './sign-in-contract'
@@ -29,6 +29,7 @@ type PlainRefusalOutcome = Exclude<
   | 'host_key_revoked'
   | 'region_mismatch'
   | 'direct_connection_off'
+  | 'needs_ssh_sign_in'
 >
 
 /**
@@ -58,6 +59,16 @@ const PLAIN_REFUSALS: Record<PlainRefusalOutcome, ConnectRefusalKind> = {
   no_nfs_v3: 'no_nfs_v3',
 }
 
+/** Why an SFTP server let nobody in. `nothing_offered` depends on what it takes, so the reader below words it. */
+const SSH_REFUSALS: Record<Exclude<SignInReason, 'nothing_offered'>, ConnectRefusalKind> = {
+  password_rejected: 'authentication_rejected',
+  keys_rejected: 'ssh_keys_rejected',
+  agent_holds_no_keys: 'ssh_agent_empty',
+  key_file_unreadable: 'ssh_key_unreadable',
+  key_passphrase_needed: 'key_passphrase_needed',
+  key_passphrase_wrong: 'key_passphrase_rejected',
+}
+
 /** One dial's answer, in the app's own vocabulary. */
 export function readConnectOutcome(outcome: ServerConnectOutcome): ServerDialOutcome {
   switch (outcome.outcome) {
@@ -71,6 +82,10 @@ export function readConnectOutcome(outcome: ServerConnectOutcome): ServerDialOut
       return { kind: 'needs_certificate', prompt: outcome }
     case 'host_key_revoked':
       return { kind: 'host_key_revoked', key: outcome }
+    case 'needs_ssh_sign_in':
+      // ❗ The shape rides along: it's the only word on what a place that isn't connected
+      // takes, and a round can change it (a picked key file turns out to be encrypted).
+      return { kind: 'refused', refusal: sshRefusalOf(outcome.shape, outcome.reason), shape: outcome.shape }
     case 'region_mismatch':
       // ❗ The region rides along: "this bucket is in us-east-2" is the fix, and the
       // bare kind can only say "another region".
@@ -87,6 +102,11 @@ export function readConnectOutcome(outcome: ServerConnectOutcome): ServerDialOut
     default:
       return { kind: 'refused', refusal: PLAIN_REFUSALS[outcome.outcome] }
   }
+}
+
+function sshRefusalOf(shape: SignInShape, reason: SignInReason): ConnectRefusalKind {
+  if (reason !== 'nothing_offered') return SSH_REFUSALS[reason]
+  return shape.kind === 'ssh' && !shape.passwordAccepted ? 'ssh_keys_only' : 'needs_credentials'
 }
 
 /**
@@ -163,8 +183,10 @@ export function needsAHuman(outcome: ServerDialOutcome): boolean {
   return (
     outcome.kind === 'needs_host_key' ||
     outcome.kind === 'needs_certificate' ||
+    // An SFTP refusal that carries a form is one a person can answer.
     (outcome.kind === 'refused' &&
-      (outcome.refusal === 'needs_credentials' ||
+      (outcome.shape !== undefined ||
+        outcome.refusal === 'needs_credentials' ||
         outcome.refusal === 'authentication_rejected' ||
         outcome.refusal === 'access_denied'))
   )

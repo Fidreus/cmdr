@@ -1270,13 +1270,17 @@ export {
   saveSftpCredentials,
   getKnownSftpServers,
   getSftpUnattendedReconnect,
+  signInToSftpVolume,
+  listSshConfigHosts,
 } from './sftp'
 export type {
   HostKeyPrompt,
   KnownSftpServer,
   SftpHostKeyApprovalResult,
   SftpHostKeyIdentity,
+  SftpSignInReply,
   SftpUnattendedReconnect,
+  SignInWith,
   SavedSftpServer,
 } from './sftp'
 
@@ -1294,6 +1298,7 @@ export {
   cancelServerConnect,
   disconnectPlace,
   setPlacePinned,
+  placeLanding,
   setPlaceAutoReconnect,
   forgetServer,
   hasServerSecret,

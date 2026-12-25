@@ -20,9 +20,9 @@ use super::exif::{ExifField, ExifFields};
 use super::photo_dates::{DateSource, Limits, PhotoDates, StopReason, Unread, summarize};
 use super::tests::assert_text_only;
 use super::*;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_viewer::materialize::{PREVIEW_CAP_BYTES, extract_if_routed_with};
 use crate::test_support::TestDir;
+use crate::volume_registry::get_volume_manager;
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -120,6 +120,7 @@ fn inspect_with(path: &Path, media: MediaAsk) -> FileRow {
         media,
         sheet: None,
         offset: 0,
+        held: None,
     };
     inspect_path_with(&wire(path), &ask, &AtomicBool::new(false), &extract)
 }

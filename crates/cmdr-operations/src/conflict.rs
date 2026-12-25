@@ -24,16 +24,30 @@ use super::types::{
     ConflictId, ConflictInfo, ConflictResolution, DestinationEntry, KnownSize, SkipCause, WriteConflictEvent,
     WriteConflictResolvedEvent, WriteOperationConfig, WriteOperationError,
 };
-use super::unique_name::find_unique_name;
+use super::unique_name::hold_unique_name;
 use super::validation::{is_a_link, is_real_directory, lands_on_itself, path_exists_or_is_symlink};
+
+/// What the resolver said about the name a landing takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Onto {
+    /// Nothing was there. An entry that turned up meanwhile is refused.
+    FreeName,
+    /// The person's own entry, which they let go of (an Overwrite).
+    Replaced,
+    /// A fresh name for a Keep both. `placeholder`: whether Cmdr's own empty file holds it, which
+    /// makes way at the landing, ❗ only while it's still that (`removal/placeholder.rs`): the
+    /// write before it takes as long as the file is big, and somebody may have saved there.
+    /// Anything else at the name is refused.
+    HeldName { placeholder: bool },
+}
 
 /// Result of applying a conflict resolution.
 #[derive(Debug)]
 pub(super) struct ResolvedDestination {
     /// The path to write to
     pub path: PathBuf,
-    /// Whether this is an overwrite that needs safe handling
-    pub needs_safe_overwrite: bool,
+    /// What the landing may meet at `path`, and make way for itself.
+    pub onto: Onto,
 }
 
 /// Looks up a directory's recursive size from the drive index. Returns `None`
@@ -795,23 +809,22 @@ fn apply_resolution(
             // Don't delete here - the copy function will use safe overwrite pattern
             Ok(Some(ResolvedDestination {
                 path: dest_path.to_path_buf(),
-                needs_safe_overwrite: true,
+                onto: Onto::Replaced,
             }))
         }
         ConflictResolution::Rename => {
-            // Find a unique name by appending " (1)", " (2)", etc. `find_unique_name`
+            // Find a unique name by appending " (1)", " (2)", etc. `hold_unique_name`
             // atomically RESERVES the chosen name by creating a 0-byte placeholder
-            // file (TOCTOU guard, see its doc comment). The caller's write must
-            // therefore land *on* that placeholder, overwriting it — so we flag
-            // `needs_safe_overwrite`. Without it the same-APFS-volume copy path
-            // (`copyfile(3)` with `COPYFILE_EXCL`) refuses to write over the
-            // existing placeholder and fails with `DestinationExists`, losing the
-            // incoming bytes. The overwrite path consumes the placeholder cleanly
-            // and the reservation still closes the race window.
-            let unique_path = find_unique_name(dest_path, state.scope().host());
+            // file (TOCTOU guard, see its doc comment). `Onto::HeldName` tells the
+            // landing, which clears that file and ❗ nothing else. Taken for a free
+            // name, the landing would refuse Cmdr's own file; taken for an Overwrite,
+            // it would replace whatever somebody saved there meanwhile.
+            let unique = hold_unique_name(dest_path, state.scope().host());
             Ok(Some(ResolvedDestination {
-                path: unique_path,
-                needs_safe_overwrite: true,
+                path: unique.path,
+                onto: Onto::HeldName {
+                    placeholder: unique.held,
+                },
             }))
         }
         ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder => {

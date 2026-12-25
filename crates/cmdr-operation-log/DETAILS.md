@@ -307,7 +307,7 @@ two-axis status, and computed rollback eligibility — without measurably slowin
 
 **The journal lives in an `OperationLog` handle** (`handle.rs`): its slot, the recording gate, and the writer. The app
 builds ONE (`operation_log_host::install`, first thing in `setup`), hands it to the write engine
-(`operations_host::install`), and opens it late (`OperationLog::open`, from `operation_log_host::start`).
+(`host_wiring::operations::install`), and opens it late (`OperationLog::open`, from `operation_log_host::start`).
 `OperationLog::journal_open` returns an `OpJournal`, the operation's journal fixed at open, and the write engine keeps
 it in the operation's scope (`OpScope`, `crates/cmdr-operations/src/scope.rs`) for every record, note, and the finalize.
 
@@ -541,7 +541,7 @@ pinned through the real capture paths, resolved to full paths, in
   naming the destination it was MEANT to reach, so a dest never proves a row landed. Copy, move, delete, and trash
   journal only what landed: a file skipped on a conflict, or a folder that already existed, has no row.
 - **`search_only` rows include `dir` rows**: the drive index enumerates every descendant, folders included
-  (`apps/desktop/src-tauri/src/operations_host/index.rs`, `enumerate_from_id`).
+  (`apps/desktop/src-tauri/src/host_wiring/operations/index.rs`, `enumerate_from_id`).
 
 The per-kind record points:
 
@@ -602,9 +602,9 @@ The per-kind record points:
 ### Search-leaf enumeration (`crates/cmdr-operations/src/journal_search.rs`)
 
 For same-FS move + trash, the subtree's descendant leaves are read from the DRIVE INDEX (zero extra filesystem I/O,
-through the engine's `OperationIndex::search_leaves`, whose app answer and its gates live in `operations_host/index.rs`)
-and recorded as `search_only` rows so "when did I trash `dog.jpg`" hits inside a trashed folder. Two hard ordering
-rules:
+through the engine's `OperationIndex::search_leaves`, whose app answer and its gates live in
+`host_wiring/operations/index.rs`) and recorded as `search_only` rows so "when did I trash `dog.jpg`" hits inside a
+trashed folder. Two hard ordering rules:
 
 - **Enumerate BEFORE the OS mutation**, buffered in memory: the index reconciler prunes the subtree the instant it sees
   the trash/rename FSEvent, so a later read would find the rows gone and wrongly stamp `full`.
@@ -692,7 +692,8 @@ path's job, local included — see § "Why a directory merge isn't reversible"):
   `overwritten_sources` set (it runs in a separate driver callback from the record point). The recorded row's
   `overwrote` bit is the OR of these; `compute_eligibility` reads it op-wide. Per-inner-file granularity isn't tracked
   (op-wide eligibility is all that's consumed). The local paths carry the same bit on their own rows
-  (`transfer/move_op/same_fs.rs`'s `item_overwrote`, `copy_single_item`'s `needs_safe_overwrite`).
+  (`transfer/move_op/same_fs.rs`'s `item_overwrote`, `copy_single_item`'s `onto`, which counts a Keep both's held name
+  as one).
 
 **Per-source at completion, AND at interruption.** The volume drivers journal one top-level source's leaves when that
 source finishes. A directory source stopped mid-stream used to journal nothing, leaving every child it had already
@@ -1105,10 +1106,20 @@ because of what stands somewhere else**, and it does that only on a record's wor
   the copy landed, and the planner stores them on the row (`operation_items.came_home`, `src/store/came_home.rs`) with
   the time. The skip is `MovedCopyInUse`, which gets the retries above, or `MovedCopyStays` for any other refusal.
 - **A moved copy saved over while its bytes were on their way home** isn't deleted in the first place: the save isn't in
-  what came home. `move_file_across_volumes` looks at it before the read and again before the delete, and a different
-  look is `BothKept` (`HalfMoved::refused` is `None`).
+  what came home. `move_file_across_volumes` looks at it before the read and again right before the delete, and unless
+  that's provably the same file (`FileLook::is_still`), it's `BothKept` (`HalfMoved::refused` is `None`). So a look that
+  failed keeps both, and so does a file without a size or a date: from a server that reports no dates, no undo of a move
+  removes the moved copy. A link is known by where it leads instead.
+- **Nor is one whose bytes aren't proven to be on the drive at home.** The home volume's barrier
+  (`Volume::flush_writes`) runs after the copy landed and before those last looks. Refused, it's `BothKept` too, and
+  `HalfMoved::landed` stays blank, so no later undo deletes the moved copy either: comparing the bytes would read them
+  from the computer's memory, which has them whatever the drive did. Two cases beside it: a drive that has no flush to
+  offer (`NotSupported`, `durable::SYNC_UNSUPPORTED`) doesn't count as a refusal, since no later try would ever hear
+  better; and after an `Ok` what landed must still be there to see, since the kernel can take writes moments before a
+  cable leaves. The local barrier covers a link that came home through its folder's entry (`DeviceBarriers::owe_dir`).
+  Many files share one flush (§ below).
 - **The record is written down at once** (`bookkeeping::write_down_now`), ❌ not with the page: a big undo that a crash
-  cuts off has to know its own file at home again.
+  cuts off has to know its own file at home again. After a shared flush that's before the first removal.
 - **The next try deletes the moved copy only when both files are still exactly those** (`FileLook::is_still`: a size AND
   a date on both, plus the node where the volume has one), no link made since joins the two places (`LinksSinceCopy`),
   they aren't one node, **and they hold the same bytes** (`RollbackRunner::holds_the_same`, `cmdr-fs`'
@@ -1119,6 +1130,10 @@ because of what stands somewhere else**, and it does that only on a record's wor
   still in use, `MovedCopyInUse`.
 - **A row without a record** (written before v10, a damaged one, or the app quit between the delete and the record) is
   an occupied restore target, as ever: `RestoreTargetOccupied`, nothing deleted.
+
+**A link that came home** has a record of its own look (`FileLook::at_link`), and no bytes. The next try removes the
+moved one only while both are the very links the record names, each by its node, and both lead to the same place, so
+what stays says all that goes (`still_the_two_links`). Where a volume names no node, both stay.
 
 **Decision/Why: any link counts where a file has no node.** A path that leads to the other file makes the two look alike
 and hold the same bytes, since they're one. Where the volume names a node, that can't pass. A server mostly doesn't, and
@@ -1139,8 +1154,73 @@ comes at most half a second after the copy home, and up to three times. That hal
 move between two drives has between its copy and its delete.
 
 Pinned by `planner_tests/came_home_tests.rs` (held once then done, either file edited, replaced, or undated, other bytes
-behind the same look, a crash or an app restart between, a row without the record, S3, and a refused right) and the
-migration tests in `src/store/`.
+behind the same look, a copy nobody can check, a refused barrier, a crash or an app restart between, a row without the
+record, S3, and a refused right) and the migration tests in `src/store/`.
+
+### Many files share one flush
+
+A flush costs as much for a hundred small files as for one, and it was most of what such an undo cost. So a file that
+came home lets its moved copy wait (`ActRefusal::MovedCopyWaits`), and `src/rollback/home_group.rs` settles a whole
+group: **one flush, then every row's record, then the moved copies one by one**, each after its own look at both files
+(`InverseAct::RemoveWaitingCopy`). The forward move does the same (`transfer/volume/held_sweeps.rs`).
+
+**A group is at most 200 files, 32 MB, or one second**, whichever comes first, and ends with its journal page. 200
+because the flush is down to 0.05 ms a file by then, and because every file in it is at both places if Cmdr stops before
+the flush. A file over 32 MB has its own, and the ones before it don't wait for its bytes.
+
+The rules, each pinned by `cmdr-operations`' `planner_tests/shared_flush_tests.rs` (and its `home_side_tests.rs`):
+
+- ❗ **No moved copy goes before a flush that began after its file was home succeeded.** A refused one keeps both of
+  every file it was for (`BothKept`), and their rows say nothing of what's at home, so no later undo removes a moved
+  copy. The groups after it have flushes of their own.
+- ❗ **Nothing else flushes that drive while a group waits.** A drive tells of a write it lost once, to whichever flush
+  asks next (`cmdr_fs::durable::DeviceBarriers`), and the group's own would then hear that all is well. So in a move's
+  undo every file that is copied to a disk joins the group.
+- ❗ **A file whose bytes the drive refused keeps both, whatever the flush says** (`HalfMoved::unsynced`, from
+  `StreamWritten::is_unsynced`). Another operation on that drive can't be kept from flushing it in between, and then
+  that one hears of the lost write. A drive that offers no sync is no refusal.
+- ❗ **The flush speaks for what landed, so what's at home has to be that still** (`HalfMoved::arrived`, compared after
+  the flush and again right before each removal). Someone may have saved over it, or put something else there: a group
+  can wait as long as a pause lasts. Then the moved copy may be the only one there is, so both stay, and the row says
+  nothing of what's at home.
+- **The volume a file landed through does the flush**, ❌ not whichever has its id by then: a drive that was connected
+  again knows nothing of what the old connection wrote.
+- **The bar counts a file once it's home**, so it moves between two flushes. One put off to the end leaves the bar
+  again.
+- **A stop finishes the group**: those files are home, and the flush and the deletes are short next to what copied them.
+  The undo ends there. A pause finishes it too before it parks, but one that lands inside a file's bytes parks inside
+  that file, and the group waits with it.
+- **Names that depend on each other** (`a → b, b → c`): a group with a waiting copy on or above an item's old name is
+  settled before that item, and one whose copies sit in a folder that has to go early, too (`batch_order_tests.rs`). A
+  spelling or a link that hides this reads as `RestoreTargetOccupied`, so that answer gets one more try after a settle.
+
+**When Cmdr stops in the middle of a group**:
+
+| It stops         | What's there                            | What the next undo does                                           |
+| ---------------- | --------------------------------------- | ----------------------------------------------------------------- |
+| before the flush | The group's files at both places        | Leaves them so: `RestoreTargetOccupied`. Nothing vouches for them |
+| after the flush  | Some at both places, each with a record | Removes the rest, by the record and equal bytes                   |
+
+**Three cases keep one flush per file, or none**: a home that isn't a local disk (a server's or a phone's write is kept
+once it answered, and its `flush_writes` does nothing, so waiting would only leave more behind), the last tries of what
+was in use, and every kind but a move (a rename's rows go one by one).
+
+**Measured** with `move_back_cost_tests.rs`, 10,000 files of 4 KB, debug build, in a Linux container, 2026-12-25. Linux
+syncs each file as it's written, so its own flush is cheap, and the last row waits another 10 ms per flush, which is
+what a barrier cost on an M1's internal SSD (11.1 ms a file with one flush each and 1.3 ms with none, before files
+shared one). Not yet measured on a spinning disk or a real USB stick.
+
+| The home's flush       | One per file | Shared (59 flushes) |
+| ---------------------- | ------------ | ------------------- |
+| Does nothing           | 32.6 s       | 35.2 s              |
+| The disk's own         | 39.6 s       | 37.1 s              |
+| The same, 10 ms slower | 164.2 s      | 32.6 s              |
+
+The rows differ by a few seconds from run to run, so what's left of the flush is below that.
+
+On an M3 Mac's internal SSD, shared, the same 10,000 files take 12.9 s with the disk's own flush and 12.8 s with none.
+500 files onto a FAT32 and an exFAT disk image there (`TMPDIR` set to it) take 3.9 s and 2.4 s and all leave: a file's
+look reads the same right after it landed and after the shared flush, on both.
 
 ### What counts as already gone
 
@@ -1504,10 +1584,10 @@ created-in-place override below and is the ONE per-item decision: the reversal a
   reporting success having restored nothing. Creating a directory only ever adds. Trash's `dest` is the recorded
   in-trash location; a same-volume undo is a `rename`, a cross-volume one goes through
   `transfer::volume::move_file_across_volumes` — the bytes land whole at the target (staged on a `.cmdr-tmp-*` and
-  renamed into place) before the source side goes, so a stop mid-file leaves the source untouched and no partial behind.
-  A link that no rename carries home is made there again as itself, then removed here, ❌ never followed: its bytes are
-  those of what it leads to. **A DIRECTORY row crosses volumes only for an empty folder** (`inverse.rs`,
-  `cmdr-operations`' `rollback/empty_folder.rs`; also on one volume where no rename carries it,
+  renamed into place) and pass its barrier before the source side goes, so a stop mid-file leaves the source untouched
+  and no partial behind. A link that no rename carries home is made there again as itself, then removed here, ❌ never
+  followed: its bytes are those of what it leads to. **A DIRECTORY row crosses volumes only for an empty folder**
+  (`inverse.rs`, `cmdr-operations`' `rollback/empty_folder.rs`; also on one volume where no rename carries it,
   `RollbackRunner::one_rename_carries`: an object store, or two disks under `root`): made at home, then removed here,
   each only while it's empty, ❌ never recursively. One with something in it by now stays (`DirNotEmpty`): its files
   were somebody else's doing. Where a MOVE's folder finds a real folder at home (a file's undo just made it, or the
@@ -1651,9 +1731,9 @@ the helper to exist: whoever moves this loop must carry the three lines across, 
 racing the engine. The deferred-directory phase is deliberately NOT paced (it removes empty leftovers, so a window there
 is dead time for a spec). A Rust test paces a reversal on its own engine: a planner cell in `cmdr-operations` sets the
 pace with `host::testing::SettablePacing`, so two paced cells never share a value. The app's `test_mode` answer is one
-process-wide value, so the two app-side pins that read it (`operations_host/pacing.rs`, `operations_host/mod.rs`) take
-it through `test_mode::pace_rollback_for_test`, which serializes them. Hook conventions: `docs/testing.md` § "E2E
-env-var hooks".
+process-wide value, so the two app-side pins that read it (`host_wiring/operations/pacing.rs`,
+`host_wiring/operations/mod.rs`) take it through `test_mode::pace_rollback_for_test`, which serializes them. Hook
+conventions: `docs/testing.md` § "E2E env-var hooks".
 
 ### Undoing a job: several operations, newest first
 
@@ -1720,18 +1800,19 @@ rest" retries them). A partial state nothing ever came back in says so beside it
 which every reader fills (`store/brought_back.rs`) off the tree summary's root rows and the inverses' own counts, ❌
 never off an operation's items, so a page of them stays quick. A folder the sweep took away counts as something, though
 the inverse's `items_done` leaves it out: it's gone from the disk, and `RollbackReport::reversed`, which an agent's
-answer is worded by, counts it too. Where the summary can't vouch (an inverse a crash cut off, an operation from before
-the summary existed), the inverse's last `ROLLBACK_PAGE` rows are read, and what they can't settle reads as "partly",
-never as "nothing". Kani proves `RolledBack` never comes with a skip or a left-out row (`rollback/proofs.rs`). A run
-that STOPPED with nothing reversed leaves the op as it found it: `Rollbackable`, or still `PartiallyRolledBack` when an
-earlier run reversed some of it. A journal page that fails to read (busy past its timeout, an undecodable row, an I/O
-error) is a stop too: the run never saw what lies past it, so it skips the directory sweep (unread files may sit inside
-those dirs), finalizes the inverse `Failed`, and resolves like a cancel, keeping what it reversed. One bad row fails its
-whole page rather than becoming a per-item skip: a newer build's token can't reach this build (a downgrade is refused),
-and a skip would need a new `SkipReason` for a row with no readable path. ❌ A run over a partial op never resolves
-`RolledBack` on an empty pass: finding nothing to retry proves nothing came back. It marks the original's items
-`rolled_back`/`skipped` and journals the inverse op's own item rows (reversed ⇒ `done`, skipped ⇒ `skipped`), which
-drive the reconcile.
+answer is worded by, counts it too. A file that's home while its moved copy stayed (`SkipReason::is_home`) is skipped
+and counts as something, in the inverse's `items_done` as well. Where the summary can't vouch (an inverse a crash cut
+off, an operation from before the summary existed), the inverse's last `ROLLBACK_PAGE` rows are read, and what they
+can't settle reads as "partly", never as "nothing". Kani proves `RolledBack` never comes with a skip or a left-out row
+(`rollback/proofs.rs`). A run that STOPPED with nothing reversed leaves the op as it found it: `Rollbackable`, or still
+`PartiallyRolledBack` when an earlier run reversed some of it. A journal page that fails to read (busy past its timeout,
+an undecodable row, an I/O error) is a stop too: the run never saw what lies past it, so it skips the directory sweep
+(unread files may sit inside those dirs), finalizes the inverse `Failed`, and resolves like a cancel, keeping what it
+reversed. One bad row fails its whole page rather than becoming a per-item skip: a newer build's token can't reach this
+build (a downgrade is refused), and a skip would need a new `SkipReason` for a row with no readable path. ❌ A run over
+a partial op never resolves `RolledBack` on an empty pass: finding nothing to retry proves nothing came back. It marks
+the original's items `rolled_back`/`skipped` and journals the inverse op's own item rows (reversed ⇒ `done`, skipped ⇒
+`skipped`), which drive the reconcile.
 
 **Startup reconcile** (`reconcile_rolling_back_on_open`, called by `OperationLog::open` before the journal is reachable)
 resolves any op a crash left `rolling_back` (`reconcile_one`). It's `partially_rolled_back` if ANY of: the original has

@@ -108,6 +108,10 @@
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
   },
+  "operationLog.tree.statusBothKept": "Ambos mantidos",
+  "@operationLog.tree.statusBothKept": {
+    "sourceHash": "74d3f81"
+  },
   "operationLog.tree.statusUnfinished": "Não foi possível concluir",
   "@operationLog.tree.statusUnfinished": {
     "sourceHash": "59ea57b"

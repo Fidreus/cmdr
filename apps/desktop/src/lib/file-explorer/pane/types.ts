@@ -232,6 +232,8 @@ export interface FilePaneAPI {
   /** Shows or hides a Full-view column in the active tab (`views/full-list-column-model.ts`). */
   setColumnVisible(column: ToggleableColumn, on: boolean): void
   isLoading(): boolean
+  /** Whether a picked server is connecting, its opening folder (and so its listing) still to come. */
+  isOpeningPlace(): boolean
   /**
    * The re-sort hold ("Reading tags…"): a re-sort the backend keeps waiting until every
    * row's tags are read. Escape cancels it; `isLoading` doesn't cover it (the listing is settled).

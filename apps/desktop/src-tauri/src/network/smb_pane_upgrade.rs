@@ -1,7 +1,7 @@
 //! The pane-open upgrade: a pane landing on an SMB share macOS mounted, and Cmdr
 //! hasn't upgraded yet, tries the direct connection for that one share.
 //!
-//! The adopter pass (`file_system::upgrade_existing_smb_mounts`) covers the shares
+//! The adopter pass (`network::smb_launch_upgrade::upgrade_existing_smb_mounts`) covers the shares
 //! mounted at launch and on each networking intent. This is the net under it: a
 //! share Finder mounted later, one whose launch-time attempt failed (a sleeping NAS,
 //! a Wi-Fi that wasn't up yet), or one that was handed back to the OS mount. Only
@@ -12,10 +12,10 @@
 //! navigation, which is why the gates are ordered cheapest first and a share that
 //! already has its session costs one prefix check and one registry read.
 
-use crate::file_system::volume::BackendKind;
 use crate::ignore_poison::IgnorePoison;
 use crate::network::os_mount_notice::FallbackNotice;
 use crate::volumes::SmbMountInfo;
+use cmdr_fs::volume::BackendKind;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{LazyLock, Mutex};
@@ -96,7 +96,7 @@ fn plan(
         _ => return None,
     };
     let info = mount_at(root)?;
-    if crate::file_system::volume::smb_volume_id(&info.server, info.port, &info.share).as_str() != volume_id {
+    if cmdr_fs::volume::smb_volume_id(&info.server, info.port, &info.share).as_str() != volume_id {
         return None;
     }
     if !switched_on(&info) {
@@ -123,12 +123,12 @@ fn plan(
 /// server per run). `CredentialLookup::PersonStarted`: the person opened it, so this is
 /// where a saved password nobody read yet gets its one Keychain read (#1515).
 pub(crate) fn upgrade_on_pane_open(volume_id: &str) {
-    if !crate::file_system::is_direct_smb_enabled()
+    if !crate::network::smb_switches::is_direct_smb_enabled()
         || cmdr_fs::volume::VolumeScheme::of(volume_id) != cmdr_fs::volume::VolumeScheme::Smb
     {
         return;
     }
-    let volume = crate::file_system::volume::manager::get_volume_manager().get(volume_id);
+    let volume = crate::volume_registry::get_volume_manager().get(volume_id);
     // The OS path the registry read the volume's root from, as the mount table spells it.
     let root_std = volume.as_ref().and_then(|v| v.root().to_native_row().ok());
     let upgrade = plan(

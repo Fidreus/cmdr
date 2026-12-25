@@ -327,6 +327,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - No concept covers "matches a filter" as a verb, which `search-match` excludes: `fileExplorer.pane.tagFilterMatches`,
   `fileExplorer.list.noFilterMatch`, `settings.sidebar.matchCount`. Add `filter-match`. (de, uk)
 - The tag filter's popover, badge hints, and empty pane have no screenshot. Needs a `pnpm i18n:shots` run. (ru)
+- `host-key` in `concepts.json` matches "ssh key(s)", but `servers.sheet.useSshAgent`, `servers.sheet.sshKeysOnly`, and
+  their siblings mean the person's own keys, the other end of the connection. Give those their own `ssh-key` concept and
+  drop "ssh key(s)" from `host-key`, then drop the wider accept forms in sv and zh-Hant. (sv, zh-Hant)
 
 ## For the next translator pass
 
@@ -641,3 +644,6 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - Several translators measured text widths with one-off scripts: a width check for keys that share a row would replace
   them. `pnpm i18n:check-locale` outlasts a two-minute limit when several run at once, and its citations line can't pass
   in a main clone. (cs, de, es, hu, uk, ru, sv)
+- SSH sign-in batch (three translators, 13 locales): `i18n:brief` refuses `es-419`, so its nine forks had no brief or
+  run directory. An `accept` form typed with a plain space never matches a no-break space, and nothing says why. (cs,
+  es-419)

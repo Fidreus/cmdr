@@ -34,6 +34,8 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 
 **Dated records:**
 
+- `finder-tags-in-the-index-2026-12-24.md`: what reading every file's Finder tags costs a full scan, four ways, why none
+  of them stays within 5%, and what the pass after the scan costs instead (#2162).
 - `links-on-fat-2026-12-23.md`: a folder with links copied, moved, and undone on Linux's real vfat and exfat drivers
   (#1843), and how to run those cells again.
 - `fat-folder-names-on-linux-2026-12-23.md`: what Linux's vfat, exfat, and ntfs3 drivers make of a folder named `dir.`,
@@ -267,6 +269,9 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `search-arena-row-2026-08-06.md` — what shrinking `SearchEntry` from 56 to 40 bytes actually bought (−92 MiB of arena,
   measured two ways), that it cost no scan latency, and the A/B method for comparing two builds on a machine running
   other work.
+- `search-fresh-files-2026-12-25.md`: what a search limited to a folder pays to find a file made a moment ago (#2481),
+  on made-up indexes of 5 M and 8 M rows, and the memory limit of copying the arena. Read it before making more searches
+  catch up.
 - `search-crate-baseline-2026-11-04.md` — the arena scan, per-query allocations, and arena load on a 10.8 M-row boot
   index, before and after the search engine moved into `cmdr-search`. Read it before claiming the move cost or saved any
   speed.

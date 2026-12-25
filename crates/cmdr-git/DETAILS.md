@@ -16,8 +16,8 @@ so all of it verifies with `cargo check -p cmdr-git --all-targets` and no app in
 **What an app decides** stays out:
 
 - **Whether the portal is on at all** — a user setting, read by the route and by the overlay. This crate has no opinion.
-- **Which paths route here** (`file_system/volume/manager/git_routing.rs`) — the app owns its `VolumeManager`, so it
-  asks [`portal_route`](src/path.rs) the lexical question and does the routing itself.
+- **Which paths route here** (`volume_registry/git_routing.rs`) — the app owns its `VolumeManager`, so it asks
+  [`portal_route`](src/path.rs) the lexical question and does the routing itself.
 - **The `.git/` landing listing** (`file_system/git/overlay.rs`) — the six category rows reach a PANE and nothing else,
   which is a property of the app's listing pipeline. This crate only builds the rows, through
   `GitPortal::category_rows`.
@@ -42,9 +42,9 @@ methods are reachable but unmeasured, so what holds them is the list below rathe
 `GitPortalVolume`'s trait methods aren't counted. What IS counted serves one of four callers, and a new item should name
 which:
 
-- **Browsing** (`file_system/volume/manager/git_routing.rs`, `roots.rs`, `file_system/git/overlay.rs`): `GitPortal` (the
-  value the app parks, and everything a browse goes through), `GitPortalVolume` (a type the registry downcasts to, to
-  tell a routed volume from a mount), and `portal_route` (the lexical question `resolve` asks).
+- **Browsing** (`volume_registry/git_routing.rs`, `roots.rs`, `file_system/git/overlay.rs`): `GitPortal` (the value the
+  app parks, and everything a browse goes through), `GitPortalVolume` (a type the registry downcasts to, to tell a
+  routed volume from a mount), and `portal_route` (the lexical question `resolve` asks).
 - **The breadcrumb chip** (`commands/file_system/git.rs`): `RepoInfo`, which crosses IPC, `repo_info`, and `RepoHandle`,
   which is what `GitPortal::discover` answers with.
 - **The status column** (the same commands file): `EntryStatus` and `EntryStatusCode`, both crossing IPC, and
@@ -61,7 +61,7 @@ which:
 - **Filling in commit counts** (`apps/desktop/src-tauri/src/file_system/git/commit_counts.rs`):
   `GitPortal::commit_rows_with_counts` and `GitPortal::COUNT_ALL_LIMIT`, a method and an associated const on the
   browsing type rather than new root exports (approved 2026-10-14), so the count stays 11 while the list names them.
-- **Letting a drive eject** (`apps/desktop/src-tauri/src/volumes/platform/macos/unmount_approver/mod.rs`):
+- **Letting a drive eject** (`apps/desktop/src-tauri/src/volume_lifecycle/platform/macos/unmount_approver/mod.rs`):
   `GitPortal::release_volume`, one method on the browsing type for the same reason (added 2026-10-19 for GitHub #488,
   pending David's say-so; § "Letting go of a volume that's about to unmount").
 
@@ -340,10 +340,9 @@ above after any change to the chip pipeline.
 
 `GitPortalVolume` (`volume.rs`) is a read-only `Volume` over one repo's virtual trees, the same shape `ArchiveVolume`
 has. The host's `VolumeManager::resolve` routes any path with a `.git/<category>/` segment to it
-(`apps/desktop/src-tauri/src/file_system/volume/DETAILS.md` § "Resolving a path: the three routes") and hands it the
-input path verbatim; the volume maps that path to `(repo, category, ref, tree path)` with `path::classify_in` and
-answers from the same `virtual_listing` / `log` / `tree` code `GitPortal::category_rows` calls for the host's `.git/`
-listing.
+(`apps/desktop/src-tauri/src/volume_registry/DETAILS.md` § "Resolving a path: the three routes") and hands it the input
+path verbatim; the volume maps that path to `(repo, category, ref, tree path)` with `path::classify_in` and answers from
+the same `virtual_listing` / `log` / `tree` code `GitPortal::category_rows` calls for the host's `.git/` listing.
 
 - **Its namespace is the six categories and what's under them, nothing else.** Listing its root (`<worktree>/.git`)
   answers the six category rows ALONE, via `virtual_listing::list_categories`. Real `.git/*` entries are the parent
@@ -503,8 +502,8 @@ stay pending). The watcher's recompute and the chip's handshake go through `repo
 A plain unmount (Finder's eject, `diskutil unmount`) FAILS while any file on the volume is mapped, and every open repo
 keeps its packs mapped for as long as its handle lives, so an open repo used to block the user's eject (verified with a
 RAM disk on Darwin 27.0.0 arm64, 2026-10-19). The app's DiskArbitration unmount approver asks
-`GitPortal::release_volume(mount_root, deadline)` first (`apps/desktop/src-tauri/src/volumes/DETAILS.md` § "The unmount
-approver"), which:
+`GitPortal::release_volume(mount_root, deadline)` first (`apps/desktop/src-tauri/src/volume_lifecycle/DETAILS.md` § "The
+unmount approver"), which:
 
 1. **Refuses to open or cache a repo under the root** (`RepoCache::let_go_under`), as `VolumeGone`, until `REOPEN_HOLD`
    (5 s) past the deadline: long enough to cover the unmount that follows an approval, short enough that a refused one

@@ -25,8 +25,8 @@ Depth for the search backend. `CLAUDE.md` holds the must-knows; this file holds 
   logic-free prevents circular dependencies and makes the data model easy to find.
 - **The AI pipeline is `cmdr_search::translate`, not `commands/`**: the parser, prompt, and query builder are search
   domain logic with no I/O, so they live in the crate (`crates/cmdr-search/src/translate/CLAUDE.md`), and the
-  translation DTOs (`TranslatedQuery`, `TranslateDisplay`) with them, `pub use`d from `commands/search.rs` so the IPC
-  path is unchanged (specta names a type by its struct identity, so `bindings.ts` doesn't move either). `ai.rs` is
+  translation DTOs (`TranslatedQuery`, `TranslateDisplay`) with them (specta names a type by its struct
+  identity, so `bindings.ts` doesn't care where one lives). `ai.rs` is
   the host's half: `SystemZone` (this machine's calendar, through jiff's `TimeZone::system()`) and the home folder, passed in as
   values. jiff caches the system zone and re-reads it after five minutes, so a zone change reaches dates within that
   (verified in jiff 0.2.43's system-zone source, 2026-11-17). `midnight_in`/`offset_in` take the zone, so tests pin DST with POSIX
@@ -358,6 +358,26 @@ field. Both are built from `Target::include_paths`, which both doors (`resolve_t
   there is a root the walk declines. No filesystem probe inside routing, which would be a network-hang hazard on a
   scope pointing at a dead mount.
 
+### Finder tags (`disk_tags.rs`)
+
+`SearchQuery::tags` holds the names the dialog's `tag:` word, the AI, or an agent asked for.
+
+- **What the index covers answers from the index** (`IndexStore::ids_by_tags`), which a pass of its own fills after a
+  scan (`crates/cmdr-index/src/indexing/lifecycle/DETAILS.md` § "The tag pass").
+- **What only a read found is asked on disk, at search time**: a read doesn't note tags, since that would cost every
+  search what one in a hundred needs. It asks only for entries that match the rest of the query, on threads of its own
+  for more than a few, and never makes a cloud provider download a file. A `tag:` search with no name over a big folder
+  that isn't indexed therefore reads an attribute per entry, and Cancel is heard only between a walk's batches, ❌ not
+  inside `GroundSource::tagged`.
+- **Rows show their dots** whatever the query says: read for the returned rows alone (`tags_of`).
+- **Whether the tags could answer is `TagCoverage`**, on `SearchResult` and `SearchRunCoverage`, and only ever for a
+  query with tags: `StillReading` while the pass isn't through; `PartlyRead` for an index the pass never finished and
+  nothing is finishing (unplugged, or indexing off), whose tags so far do answer; `NotKept` for a share, a phone, or any
+  drive on a host without Finder tags. A share that isn't connected says `PartlyRead` too, since a kept index doesn't
+  say what kind of drive it was. A live run whose whole scope is read
+  off the disk misses no tag, so it says neither (`disk_tags::in_scope`). A drive that isn't connected answers if all of its tags were read before it went. A server scope
+  is `uncovered_scopes` and says nothing about tags on top.
+
 ### Directory size filters and `sortBy`
 
 Why a folder's size arrives before ranking, and through the seam: `crates/cmdr-search/DETAILS.md` § Directory size
@@ -422,6 +442,12 @@ through `execute` so callers keep one path. The folded `LiveAnswer` is `cmdr-sea
 budgets `cmdr-agent-tools`'; `apps/desktop/src-tauri/src/tools/hosted/live_search.rs` answers the agent tools'
 `LiveSearch` seam over `run_live_collected`.
 
+**An agent's search under a grant isn't live** (`execute/granted_run.rs`, `run_granted_collected`): it answers from the
+index alone, over a row source that lets through only what's inside (`OnlyInside`), so the count, the cap, and the order
+are all about those rows. Importance weighs in as in any search, minus the weights of the folders that hold ground
+outside (`weights_inside`): such a folder scores for what's in there too. Which folders inside the index doesn't cover comes back beside the answer. Why no walk:
+`crates/cmdr-agent-tools/DETAILS.md` § Under a grant.
+
 ### The shape
 
 1. **Ask what's uncovered** — `Index::coverage(volume, scope, Listing)` per scope path, merged. Frontier roots plus the
@@ -447,7 +473,7 @@ budgets `cmdr-agent-tools`'; `apps/desktop/src-tauri/src/tools/hosted/live_searc
 3. **Plan the rest** (`ground::with_reads`): each frontier folder is in memory, or in a read that's going on, which this
    run joins, or nobody's, and then a read starts (`Index::read_ground`, through the drive-release gate as
    `StartKind::SearchCover`: the call holds the volume's ticket, and a drive an unmount is taking down isn't read, so the
-   run answers as for an unmounted drive; `file_system/volume/DETAILS.md` § "One release, one start").
+   run answers as for an unmounted drive; `volume_lifecycle/DETAILS.md` § "One release, one start").
 4. **Answer with what there is** (`ground::answer`): the index's rows and memory's, ranked as one list. The index half
    is the identical engine pass `run_blocking` runs, and nothing enumerates covered subtrees: the frontier is exactly
    the ground the arena has nothing to say about.
@@ -538,8 +564,17 @@ Two mechanisms, both load-bearing:
   folder after it, and the search that showed it would come back short
   (`ground/tests/gaps.rs::a_search_elsewhere_doesnt_cost_the_next_one_its_rows`).
 
+**Decision: a search limited to a folder catches up whatever the mark says** (`Target::from_scope`; David, 2026-12-25,
+#2481). Otherwise a file made since the arena was read stayed missing for up to 30 s, with no word about it. Typing asks
+through `volumes::ensure_volume_in_step`, a live or granted run through `arena_for_coverage`, and an arena whose token
+is the index's own skips it. A search of a whole drive answers from the arena it finds, and that includes a scope naming
+the drive's own root (`LoadedVolume::is_whole`): the dialog's "This volume" and a volume an agent names without a folder
+come as that path. What's left is the watcher's own delay, about a second, and a file that was renamed or moved, which
+keeps its row id and so waits for the next refresh. Pinned by
+`live_e2e.rs::a_search_in_a_folder_has_the_rows_written_since_the_arena_was_read`.
+
 **Decision: catch the arena up, don't rebuild it.** `volumes::catch_up_volume` appends the rows CREATED since the arena
-was read (`index::catch_up_search_index`: the rows with an id past its highest) and restamps its token and read instant.
+was read (`index::read_created_rows`: the rows with an id past its highest) and restamps its token and read instant.
 It replaced a full reload, and the numbers are why: on a boot disk nearly every agent search has a few frontier roots
 (three per search on David's machine), so nearly every search after the first paid a 1.2–1.5 s read
 of all 6.3 M rows and a peak ~450 MiB higher, where the catch-up reads 0–2,400 rows in under a millisecond
@@ -554,12 +589,22 @@ of all 6.3 M rows and a peak ~450 MiB higher, where the catch-up reads 0–2,400
   (Accepted difference 6). The background refresh in `get_loaded` still rebuilds a stale arena whole, 30 s apart, while
   the dialog stays open.
 - **In place, no copy, in the normal case.** The arena keeps 1/128 of its rows as spare capacity (`index::spare_rows`, ~2
-  MB of rows and ~1 MB of names at 6.3 M), and the caller drops its own handle before catching up. A search still
-  holding the arena, or a catch-up bigger than the room, gets ONE new copy sized with fresh room; the reader keeps the
-  arena it was handed.
-- **Under the volume's load gate**, so it can't interleave with a load or a background refresh, and a caller that finds
-  the arena missing meanwhile waits and gets the caught-up one. An arena dropped while it caught up answers this search
-  and isn't put back.
+  MB of rows and ~1 MB of names at 6.3 M), and the caller drops its own handle before catching up. The arena stays in
+  the cache meanwhile, so a search of the whole drive is served without a wait. Behind a search still holding the arena,
+  or with more rows than there's room for, it goes into a new copy sized with fresh room; the reader keeps the arena it
+  was handed.
+- **Two arenas of a volume at most** (`volumes/live_arenas.rs`): the one searches are handed, and the one before it that
+  some search still reads. A catch-up that would need a third waits for a search to finish, then reads the new rows
+  again, so everyone who queued meanwhile is served by that one. The background refresh takes its turn the same way.
+  ❌ Never copy without asking there: with a copy per overlapping search, one started every 50 ms on 5 M rows passed 12
+  GiB in seconds. Nobody waits over 10 s (`PATIENCE`): a folder search then answers from the arena there is, and its mark
+  stays set.
+- **Under the volume's load gate**, so it can't interleave with a load or a background refresh (a folder search that
+  meets a refresh waits for the rest of it), and a caller that finds the arena missing meanwhile waits and gets the
+  caught-up one. A caller that waited takes the arena as it is if somebody read it since the caller asked (`asked_at`):
+  ❌ catching up again behind a search still reading it copies the whole arena, and on 8 M rows a queue of those made
+  the median wait 2.4 s. Numbers: `docs/notes/search-fresh-files-2026-12-25.md`. An arena dropped while it caught up
+  answers this search and isn't put back.
 
 **Two ways an arena honors an answer** (`LoadedVolume::honors`), and the second exists because the first can't see a
 cold load:
@@ -693,8 +738,8 @@ file (persistence to `{app_data_dir}/search-history.json`, quarantine, locking) 
 
 ## AI backend resolution
 
-`ai/` builds the prompt and parses the reply, but it never picks a provider. The `translate_search_query` command
-(`commands/search.rs`) resolves one through `crate::ai::manager::resolve_translate_backend`, then runs
+`ai/` builds the prompt and parses the reply, but it never picks a provider. `crate::ai::search_translation`, which
+the `translate_search_query` command and the `ai_search` tool both run, resolves one through `crate::ai::manager::resolve_translate_backend`, then runs
 `crate::ai::translate::translate_once`. Backend choice, keys, and settings therefore stay in `crate::ai`, and `search/`
 takes no dependency on them.
 

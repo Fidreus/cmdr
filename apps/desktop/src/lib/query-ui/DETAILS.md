@@ -469,7 +469,8 @@ builds on live in `#lib/ui/`. Only the layout facts that none of those carry liv
   was `tabindex="-1"`, so no keyboard route was lost). Don't re-add a per-row button: the column ate width the Path
   column needs, and its header label ellipsized to "Ac…" at the dialog's width.
 - **`EmptyState`'s example chips come from `config.emptyState.examples`** (forwarded by `QueryResults`), falling back to
-  Search-flavoured defaults when a consumer omits them.
+  Search-flavoured defaults when a consumer omits them. `moreExamples` go after either (Search's `tag:` one); the row
+  wraps.
 - **The no-results state lists the SCOPE too, because it's the criterion nobody chose.** `scope-summary.ts` turns the
   dialog's scope state into a name for the bullet (`scopeSummaryFor`) and the path a widen compares against
   (`effectiveScopePath`); `QueryDialog` gates both on `visibleChips.scope`, so Selection renders neither. The widen
@@ -504,7 +505,8 @@ ColumnList. What's Search's own, declared in `result-column-widths.ts` (`resultC
   pill constants, so a Path track sized to its demand never trips `PathPills`' collapse. The Path header insets by half
   a pill's chrome (`headerDemand`), matching the `--spacing-xxs` CSS inset that lines its text up with the first pill's.
 - **Demands read the same texts the cells render** (`resultRowTexts`): `entry.name`, `splitPath(entry.parentPath)`, and
-  the size and date formatting `<Size>` / `<DateLabel>` render, via `sizeDisplayParts` and `formattedDate`.
+  the size and date formatting `<Size>` / `<DateLabel>` render, via `sizeDisplayParts` and `formattedDate`. Name adds
+  the width of its Finder tag dots (`TagDots`), which sit at the cell's right edge.
 - **Selection (`showPathColumn: false`) keeps Name as the `1fr` flex track with fixed `10ch` / `16ch` Size and
   Modified.** With no Path column there's nothing to share, and Selection can list a whole folder, so it measures
   nothing.

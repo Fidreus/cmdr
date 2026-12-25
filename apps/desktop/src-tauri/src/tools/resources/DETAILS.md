@@ -33,6 +33,41 @@ A row parked on a Stop-mode name clash also carries a `pendingConflict:` block �
 
 `ResourceError` is the typed answer both callers share: `UnknownUri` (`data.refusal: unknownResource`), `Protected`, `WindowSilent` (`data.refusal: windowSilent`), and `Unavailable`, a store or file that isn't there. All keep JSON-RPC's invalid-params code, as `resources/read` always answered.
 
+## Under a grant (`granted.rs`)
+
+`read_resource_as(app, ctx, uri)` is the one way in, for the tool and for an outside client's `resources/read`: it asks
+`admit`, then gives a caller with a scope the views below and everyone else the whole ones. `GrantedViews` is the judge
+(`app_state` and `await` ask it too): a place counts where it physically is, through the path door's own walk
+(`../DETAILS.md` § Scopes).
+
+- **A view is put together from judged parts, ❌ never cut out of the whole one**, so a section added to `cmdr://state`
+  stays out until it has an arm in `granted.rs`, and a new `cmdr://` view is an unknown one.
+- **What's missing never says so.** The state opens with one fixed line that it holds only what was given, whatever was
+  left out. ❌ No count of rows dropped, no gap in the tab numbers.
+- **`cmdr://state`**: a pane outside is `path: outsideGrant` with the tabs that are inside, and reads the same whatever it
+  shows. A pane inside keeps its rows, minus every folder's recursive size, what a link leads to, and, for an entry
+  that's outside itself, all but its name and kind. In an order by anything but the name, the rows with facts left out
+  come last, with row numbers of their own and no `rowRevision`: where such a row stands says how its size or date
+  compares. The links do in every order, since one that leads to a folder stands among the folders. Where the window
+  holds only part of such a folder, the row under the cursor is the only one listed: how many rows of the caller's own
+  fit in that part says where the others stand. `list_pane_files` has them all. No `generation:` (it moves with every pane), no volume's space (it
+  counts what's outside), no mount trouble. Volumes, favorites, listings, and viewers are filtered by
+  place, and a volume that's away shows when the grant covers it, such as a saved server to connect; operations by who
+  started them. No `recentErrors`: its ring is everybody's, so which ones are still in it tells how many came after them.
+- **An open dialog is said by its kind, whoever opened it** (David, 2026-12-25: an agent should know the state of the
+  app), `agent-grant` and `tool-ask` included. What one is about is said only where that's inside: the file a viewer
+  shows, the archive that asks for its password. The viewers of files outside come after the ones that are named.
+- **`cmdr://importance`**: a folder outside, or one above a folder the grant leaves out, is dropped before folding and
+  counting, since a score sums up what's below. The read goes on past the dropped ones (`first_kept`), so any number of
+  them takes no room from what's inside. `?path=` on a folder like that answers `status: notShown`, and one
+  outside refuses `outsideGrant`. No generation and no totals.
+- **`cmdr://indexing`**: volumes with something inside, as an outline without entry counts. One outside reads like one with
+  no index.
+- **`cmdr://settings`**: only the types that can't hold a path (`boolean`, `number`, `enum`, `duration`). ❗ By type, ❌
+  never by looking at a value: which ones are missing would then say what's in them.
+- **`cmdr://logs`** refuses `unscopedTool`: a line can name a place a refusal kept quiet about.
+- **`cmdr://dialogs/available`**, the dialogs an agent can use, leaves out `agent-grant` and `tool-ask`, the person's own.
+
 ## Decisions
 
 ### Why YAML over JSON for resources?

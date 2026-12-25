@@ -1,5 +1,5 @@
-//! What a compress that MOVES its sources read, so the permanent delete that
-//! follows it ("Move into the archive") takes only originals that are still what
+//! What a compress that MOVES its sources read, so the permanent delete or the trash
+//! that follows it ("Move into the archive") leaves originals that are no longer what
 //! went into the archive.
 //!
 //! The compress's planning walk captures each original once, BEFORE its bytes are
@@ -7,7 +7,8 @@
 //! undo (`journal_originals.rs`), and a moving compress keeps how each file looked
 //! too ([`PackedOriginals`]), on the engine under the compress's operation id
 //! ([`PackedOriginalsStore`]), until the delete names it
-//! (`WriteOperationConfig::packed_by`, `delete/packed_sweep.rs`).
+//! (`WriteOperationConfig::packed_by`, `delete/packed_sweep.rs`), or the trash does
+//! (`delete/packed_trash.rs`).
 //!
 //! ❗ The undo removes the archive and the delete removes the originals, in either
 //! order: the undo looks for the originals first, the delete for the archive
@@ -287,6 +288,8 @@ pub(crate) struct PackedOriginals {
     /// Keyed by app path, as the plan's walk named each file.
     files: HashMap<AppPathBuf, (Option<Stamp>, u64)>,
     folders: HashSet<AppPathBuf>,
+    /// The files that held more than went into the archive when they were read.
+    cut_short: HashSet<AppPathBuf>,
     /// The xattrs the archive holds, for each file and folder it holds any of.
     held: HashMap<AppPathBuf, AttributesPrint>,
     /// For sources INSIDE a zip: that zip, as it was before the walk. Its entries
@@ -331,10 +334,30 @@ impl PackedOriginals {
             read_from,
             files,
             folders,
+            cut_short: HashSet::new(),
             held: held_xattrs,
             source_archive: source_archive.map(|(archive, look)| (archive, look.map(stamp))),
             os_junk,
             made: None,
+        }
+    }
+
+    /// ❗ Records that `file` grew before it was read, so the archive has the start of it. Nothing
+    /// asked later is sure to show that: a server can list a file that's being written at its old size
+    /// and date.
+    pub(crate) fn holds_only_the_start_of(&mut self, file: &AppPath) {
+        self.cut_short.insert(file.to_owned());
+    }
+
+    /// Judges the contents of the local file `file`, at `native`, right now, whatever else it wears.
+    /// Blocking.
+    pub(crate) fn judge_contents(&self, file: &AppPath, native: &Path) -> Verdict {
+        if self.cut_short.contains(file) {
+            return Verdict::Changed;
+        }
+        match self.files.get(file) {
+            Some((Some(stamp), _)) => look_and_judge(stamp, native).0,
+            _ => Verdict::Unproven,
         }
     }
 
@@ -482,6 +505,9 @@ pub(crate) async fn judge_file(
     path: &AppPath,
     listed: &FileEntry,
 ) -> Verdict {
+    if packed.cut_short.contains(path) {
+        return Verdict::Changed;
+    }
     let Some((Some(stamp), _)) = packed.files.get(path) else {
         return Verdict::Unproven;
     };
@@ -502,15 +528,20 @@ pub(crate) async fn judge_file(
 }
 
 fn judge_local(stamp: &Stamp, held: Option<&AttributesPrint>, file: &Path) -> Verdict {
+    match look_and_judge(stamp, file) {
+        (Verdict::Unchanged, Some(Look::Local(LocalStamp { flags, .. }))) if !archive_holds(file, flags, held) => {
+            Verdict::NotHeld
+        }
+        (verdict, _) => verdict,
+    }
+}
+
+/// How the local file at `file` looks right now, and what that says about its contents.
+fn look_and_judge(stamp: &Stamp, file: &Path) -> (Verdict, Option<Look>) {
     match Look::of_local(file) {
-        Ok(now) => match (stamp.judge(&now), now) {
-            (Verdict::Unchanged, Look::Local(LocalStamp { flags, .. })) if !archive_holds(file, flags, held) => {
-                Verdict::NotHeld
-            }
-            (verdict, _) => verdict,
-        },
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Verdict::Gone,
-        Err(_) => Verdict::Unproven,
+        Ok(now) => (stamp.judge(&now), Some(now)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (Verdict::Gone, None),
+        Err(_) => (Verdict::Unproven, None),
     }
 }
 

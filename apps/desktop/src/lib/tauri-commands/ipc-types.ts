@@ -1,5 +1,5 @@
 import type { UnlistenFn } from '@tauri-apps/api/event'
-import type { ShownSizes } from '#lib/ipc/bindings.js'
+import type { ShownSizes, TagCoverage, TagRef } from '#lib/ipc/bindings.js'
 
 // Shared IPC types and wrapper helpers for backend communication.
 //
@@ -105,8 +105,9 @@ export interface TimedOut<T> {
  * (`#lib/ipc/typed-failure.ts`).
  *
  * A tagged wire error (`{ type: 'timedOut', … }`, the shape every typed command
- * family ships) becomes `Error("timedOut")` rather than a blob of JSON, so a log
- * line names the REASON. Plain strings become `new Error(string)`; anything else
+ * family ships; `kind` and `code` tags count too) becomes `Error("timedOut")`
+ * rather than a blob of JSON, so a log line names the REASON and the catch site
+ * still finds the tag. Plain strings become `new Error(string)`; anything else
  * falls back to JSON.
  *
  * Use this in typed-bindings error paths:
@@ -117,7 +118,7 @@ export function throwIpcError(error: unknown): never {
   if (typeof error === 'string') throw new Error(error)
   if (typeof error === 'object' && error !== null) {
     const fields = error as Record<string, unknown>
-    for (const key of ['message', 'type', 'kind'] as const) {
+    for (const key of ['message', 'type', 'kind', 'code'] as const) {
       if (typeof fields[key] === 'string') throw Object.assign(new Error(fields[key]), error)
     }
   }
@@ -139,6 +140,8 @@ export interface SearchResult {
   unresolvedScopes?: string[]
   /** The one volume this search covered, as the backend's routing resolved it. Lets a caller act on a coverage gap against the right drive instead of re-deriving it from the path. */
   targetVolumeId?: string
+  /** Whether the drive's Finder tags could answer a query with tags in it. */
+  tagCoverage?: TagCoverage
 }
 
 export interface SearchResultEntry {
@@ -151,6 +154,8 @@ export interface SearchResultEntry {
   iconId: string
   /** What the hit's Size cell shows under each "Size display" setting, decided by the backend. */
   shownSize: ShownSizes
+  /** Its Finder tags, in the order they were added. Absent when it has none. */
+  tags?: TagRef[]
 }
 
 export interface PrepareResult {
