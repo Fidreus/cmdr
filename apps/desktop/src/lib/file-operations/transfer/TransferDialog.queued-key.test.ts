@@ -1,8 +1,7 @@
 /**
- * The Enter or Escape typed while F5/F6 waited for its rows (ERR-MESYQ), handed to the
- * dialog as `queuedKey` (`pane/file-operations/pending-press-keys.ts`). Enter confirms the
- * way a person's Enter would, once the destination check has answered; Escape closes the
- * dialog before any scan starts.
+ * The Enter typed while F5/F6 waited for its rows (ERR-MESYQ), handed to the dialog as
+ * `queuedKey` (`pane/file-operations/pending-press-keys.ts`). It confirms the way a person's
+ * Enter would, once the destination check has answered.
  */
 
 import { describe, it, expect, vi } from 'vitest'
@@ -12,7 +11,6 @@ import {
   flushMicrotasks,
   mountDialog,
   settleExistsCheck,
-  startScanPreviewMock,
   type ConfirmFn,
 } from './test-transfer-dialog-harness'
 
@@ -43,17 +41,6 @@ describe('a key typed while the press waited', () => {
     await flushMicrotasks()
 
     expect(onConfirm).not.toHaveBeenCalled()
-  })
-
-  it('closes on a queued Escape before any scan starts', async () => {
-    const onCancel = vi.fn()
-    const onConfirm = vi.fn<ConfirmFn>()
-    mountDialog({ onCancel, onConfirm, queuedKey: 'Escape' })
-    await flushMicrotasks()
-
-    expect(onCancel).toHaveBeenCalledTimes(1)
-    expect(onConfirm).not.toHaveBeenCalled()
-    expect(startScanPreviewMock).not.toHaveBeenCalled()
   })
 
   it('does nothing by itself with no queued key', async () => {

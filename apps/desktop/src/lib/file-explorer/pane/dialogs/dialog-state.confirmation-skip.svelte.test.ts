@@ -130,6 +130,17 @@ describe('showTransfer with confirmations skipped', () => {
     expect(dialogs.transferProgressProps?.warnedOfLostStreams).toBeUndefined()
   })
 
+  it('starts once for an Enter typed while the press waited, and leaves no key behind', () => {
+    const dialogs = makeState(true)
+    const handleTransferConfirm = vi.spyOn(dialogs, 'handleTransferConfirm')
+
+    dialogs.showTransfer(transferProps({ queuedKey: 'Enter' }))
+
+    expect(handleTransferConfirm).toHaveBeenCalledTimes(1)
+    expect(dialogs.showTransferDialog).toBe(false)
+    expect(dialogs.transferDialogProps).toBeNull()
+  })
+
   it('still shows the dialog when this transfer has to show it', () => {
     const dialogs = makeState(true)
 

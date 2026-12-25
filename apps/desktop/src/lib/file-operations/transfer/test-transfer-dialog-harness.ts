@@ -282,8 +282,8 @@ interface MountOpts {
   sourcePaths?: string[]
   /** Takes the dialog's own confirm, as the MCP `dialog_confirm` does. */
   registerConfirmer?: (confirm: TransferConfirmer) => () => void
-  /** The Enter or Escape typed while the opening F5/F6 waited (`pending-press-keys.ts`). */
-  queuedKey?: 'Enter' | 'Escape'
+  /** The Enter typed while the opening F5/F6 waited (`pending-press-keys.ts`). */
+  queuedKey?: 'Enter'
   /** The operation keys pressed during that wait. */
   queuedOperations?: ('copy' | 'move' | 'compress')[]
   /** The selection's top-level counts, as the pane hands them over. Default one each. */

@@ -61,6 +61,8 @@ export interface PressOptions {
   mcpRequestId?: string
   /** `false` when the caller words its own refusal, `'selection'` for a press that only selects. */
   announce?: boolean | 'selection'
+  /** Asked once, as the read gives up: `true` when the person took the press back, so nobody needs telling. */
+  isCalledOff?: () => boolean
 }
 
 /** A cursor-row read's options: a press's, minus the fallback (the cursor IS the target). */
@@ -131,6 +133,7 @@ async function readSettledRows<T>(
 ): Promise<PressedRead<T>> {
   const deadline = options.deadline ?? Date.now() + ROW_SETTLE_BUDGET_MS
   const refuse = (): PressedRead<T> => {
+    if (options.isCalledOff?.()) return { kind: 'refused' }
     if (options.announce === 'selection') announceSelectionUnchanged()
     else if (options.announce !== false) announceRowsStillSettling(options.mcpRequestId)
     return { kind: 'refused' }

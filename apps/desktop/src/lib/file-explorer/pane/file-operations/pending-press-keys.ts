@@ -6,15 +6,16 @@
  * "F6, Enter" is muscle memory for anyone from Total Commander. Left alone, that Enter
  * reached the pane while the dialog wasn't up yet and OPENED the selected files
  * (ERR-MESYQ). So while a press waits, the explorer's key dispatch hands Enter and
- * Escape here instead, and the transfer dialog gets the held key once it opens:
- * Enter confirms, Escape closes it.
+ * Escape here instead: a held Enter confirms the transfer dialog once it opens, and a held
+ * Escape ends the press, so nothing opens or starts.
  *
  * - A copy, move, or compress command during the wait never starts a second press: it's held, and
  *   the dialog runs it as if pressed there (F5, F6 opens on Move). Held as a COMMAND, off the
  *   dispatch core, which already dropped the native menu's echo of the key.
  * - At most ONE of Enter and Escape is held: a second Enter changes nothing, and neither does an
  *   operation after it, which would change what the Enter confirmed.
- * - Escape wins over Enter, whichever came first: the person's last word was "no".
+ * - Escape wins over Enter, whichever came first: the person's last word was "no". An operation
+ *   after it is a new press, and the one it ended still answers with its Escape.
  * - Of the keys, only a bare Enter or Escape is taken. Everything else (arrows, ⌘↩, …) goes on to the
  *   pane as before.
  * - A press that ends without a dialog (refused, or a guard's alert) drops the key.
@@ -22,11 +23,9 @@
 
 import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
 
-export type QueuedPressKey = 'Enter' | 'Escape'
-
-/** What one press held, for its dialog. */
+/** What one press held. */
 export interface HeldPress {
-  key?: QueuedPressKey
+  key?: 'Enter' | 'Escape'
   /** In the order pressed. Empty under an Escape. */
   operations: DialogOperation[]
 }
@@ -62,7 +61,7 @@ export function createPendingPressKeys(): PendingPressKeys {
       return () => {
         if (finished) return { operations: [] }
         finished = true
-        if (current !== press) return { operations: [] }
+        if (current !== press) return press.key === 'Escape' ? press : { operations: [] }
         current = null
         return press
       }
@@ -81,7 +80,7 @@ export function createPendingPressKeys(): PendingPressKeys {
       return false
     },
     holdOperation(operation) {
-      if (current === null) return false
+      if (current === null || current.key === 'Escape') return false
       if (current.key === undefined) current.operations.push(operation)
       return true
     },

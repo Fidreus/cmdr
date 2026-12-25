@@ -222,15 +222,6 @@ describe('keys pressed before the dialog was ready', () => {
     expect(onConfirm.mock.calls[0][0].operationType).toBe('copy')
   })
 
-  it('closes on Escape, whatever else was pressed', async () => {
-    const onCancel = vi.fn()
-    const onConfirm = vi.fn<ConfirmFn>()
-    await open({ onCancel, onConfirm, queuedOperations: ['move'], queuedKey: 'Escape' })
-    expect(onCancel).toHaveBeenCalledTimes(1)
-    expect(onConfirm).not.toHaveBeenCalled()
-    expect(startScanPreviewMock).not.toHaveBeenCalled()
-  })
-
   it('keeps a key and an Enter pressed in the dialog while it still resolves the home folder', async () => {
     const home = deferred<string>()
     getHomeFolderMock.mockReturnValueOnce(home.promise)

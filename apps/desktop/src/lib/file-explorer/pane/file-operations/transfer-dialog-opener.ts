@@ -138,13 +138,15 @@ export function createTransferDialogOpener(
     // Taken only now, past the home-folder guard: a key held for a dialog must never answer
     // that guard's alert instead. A refusal there leaves it to the opener's finish, which drops it.
     const held = takeHeldKey?.()
+    // The person took the press back. Here and not in the dialog: with confirmations skipped there's none.
+    if (held?.key === 'Escape') return false
     dialogs.showTransfer({
       ...props,
       presetOnConflict: trigger.onConflict,
       initiator: trigger.initiator,
       guard: trigger.guard,
       duplicateFollowUp,
-      ...(held?.key ? { queuedKey: held.key } : {}),
+      ...(held?.key === 'Enter' ? { queuedKey: held.key } : {}),
       ...(held?.operations.length ? { queuedOperations: held.operations } : {}),
     })
     return true
@@ -159,14 +161,20 @@ export function createTransferDialogOpener(
    */
   async function rowsSettled(
     ref: FilePaneAPI,
-    press: { onSelection: boolean; listingId: string; deadline: number; mcpRequestId?: string },
+    press: {
+      onSelection: boolean
+      listingId: string
+      deadline: number
+      mcpRequestId?: string
+      isCalledOff: () => boolean
+    },
   ): Promise<boolean> {
     const hasSelection = ref.getSelectedIndices().length > 0
     const stillTheSamePress = press.onSelection === hasSelection && ref.getListingId() === press.listingId
     const settled =
       stillTheSamePress &&
       (!hasSelection || ref.isRowStateReady() || (await ref.whenRowStateReady(press.deadline - Date.now())))
-    if (!settled) announceRowsStillSettling(press.mcpRequestId, ref.getRowState().unsettledBy())
+    if (!settled && !press.isCalledOff()) announceRowsStillSettling(press.mcpRequestId, ref.getRowState().unsettledBy())
     return settled
   }
 
@@ -175,12 +183,16 @@ export function createTransferDialogOpener(
     operationType: TransferOperationType,
     ref: FilePaneAPI,
     pane: 'left' | 'right',
-    press: { deadline: number; mcpRequestId?: string },
+    press: { deadline: number; mcpRequestId?: string; isCalledOff: () => boolean },
   ) {
     const listingId = ref.getListingId()
     if (!listingId) return null
     const selectedIndices = ref.getSelectedIndices()
-    const context = { ...buildTransferContext(pane, press.mcpRequestId), deadline: press.deadline }
+    const context = {
+      ...buildTransferContext(pane, press.mcpRequestId),
+      deadline: press.deadline,
+      isCalledOff: press.isCalledOff,
+    }
     const isLeft = pane === 'left'
     const generation = ref.getViewGeneration()
     const props =
@@ -243,6 +255,8 @@ export function createTransferDialogOpener(
       listingId: sourcePaneRef.getListingId(),
       deadline: Date.now() + ROW_SETTLE_BUDGET_MS,
       mcpRequestId,
+      // Asked only as the press gives up, so taking the held key here costs nothing.
+      isCalledOff: () => takeHeldKey?.().key === 'Escape',
     }
     for (;;) {
       if (!(await rowsSettled(sourcePaneRef, press))) return false
@@ -256,7 +270,7 @@ export function createTransferDialogOpener(
       // are gone: dropping it is right. Otherwise the same rows moved; build again.
       if (access.getPaneRef(pane) !== sourcePaneRef) return false
       if (Date.now() >= press.deadline) {
-        announceRowsStillSettling(mcpRequestId)
+        if (!press.isCalledOff()) announceRowsStillSettling(mcpRequestId)
         return false
       }
     }

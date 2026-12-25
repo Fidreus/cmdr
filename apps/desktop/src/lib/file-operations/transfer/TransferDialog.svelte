@@ -4,7 +4,6 @@
     import { getHomeFolder, getVolumeSpace, DEFAULT_VOLUME_ID, type SpaceInfo } from '#lib/tauri-commands/index.js'
     import type { ConflictResolution, TransferOperationType } from '#lib/file-explorer/types.js'
     import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
-    import type { QueuedPressKey } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
     import { isStillConnecting } from '#lib/adb/device-readiness.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
@@ -121,10 +120,10 @@
          */
         newName?: string
         /**
-         * The Enter or Escape typed while the F5/F6 that opened this waited for its rows
+         * The Enter typed while the F5/F6 that opened this waited for its rows
          * (`pending-press-keys.ts`). Acted on once, as soon as the dialog can take it.
          */
-        queuedKey?: QueuedPressKey
+        queuedKey?: 'Enter'
         /** The copy, move, and compress keys pressed during that same wait, before any Enter, in order. */
         queuedOperations?: readonly DialogOperation[]
         onConfirm: (payload: TransferConfirmPayload) => void
@@ -768,11 +767,6 @@
         // own reads would throw. `../DETAILS.md` § "A dialog's async start can
         // outlive it".
         if (destroyed) return
-        // An Escape typed while the press waited closes this before any scan starts.
-        if (queuedKey === 'Escape') {
-            handleCancel()
-            return
-        }
         // The keys pressed meanwhile run here too, so the scan and the checks below are the final operation's.
         operationKeys.settle()
 

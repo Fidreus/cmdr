@@ -2554,19 +2554,22 @@ is worded per mode and promises no more than that.
   `file-operations/pending-press-keys.ts` holds a bare Enter or Escape for a person's waiting press (not an agent's, and
   not a guarded one): `key-dispatch.ts` hands it there first and claims it, so neither the pane nor the global
   `nav.open` sees it. At most one key; Escape beats Enter whichever came first. The opener takes the key only past the
-  home-folder guard, so it can't answer that alert, and drops it when no dialog opens. `TransferDialog` acts on
-  `queuedKey` at mount: Escape closes it before the scan starts; Enter waits for the destination check's first answer
-  (`whenAnswered`), then goes the way a person's Enter does, so a folder that takes no writes stops it at the red
-  notice. One `PendingPressKeys` per explorer, made in `DualPaneExplorer` and handed to both sides.
+  home-folder guard, so it can't answer that alert, and drops it when no dialog opens. A held Escape ends the press
+  right there (`showWithTrigger`), before `showTransfer`: no dialog, no operation, and no "still updating" toast if the
+  rows never settled either. ❌ Not in the dialog: with "Skip confirmation" on none shows, and F5, Escape once started
+  the copy. An F5 after that Escape is a press of its own. A held Enter goes to `TransferDialog` as `queuedKey`, which
+  waits for the destination check's first answer (`whenAnswered`), then goes the way a person's Enter does, so a folder
+  that takes no writes stops it at the red notice; with the confirmation skipped it adds nothing. One `PendingPressKeys`
+  per explorer, made in `DualPaneExplorer` and handed to both sides.
 - **A copy, move, or compress command during that wait goes to the dialog too, ❌ never to a second press.** Left alone,
   a second F5 took the holding over and opened a second dialog over the first. `showTransferDialog` asks
   `pendingPressKeys.holdOperation` first, so the hold covers the key, the F-key bar, the palette, and the menu, and sits
   behind the dispatch core's keyboard-and-menu dedup (❌ don't hold them in `key-dispatch.ts`: the menu's half of the
   same press would count again). The dialog gets them in order as `queuedOperations` and runs them as if pressed in it
   (F5, F5 selects the name; F5, F6 is a move; `file-operations/transfer/DETAILS.md` § "The operation keys inside the
-  dialog"). One given after an Enter is swallowed, since it would change what the Enter confirmed, and an Escape drops
-  them all. An agent's or a guarded start neither holds nor is held. With "Skip confirmation" on and no dialog to show,
-  they're dropped and the first press's operation runs: ❌ never turn a copy into a move nobody saw.
+  dialog"). One given after an Enter is swallowed, since it would change what the Enter confirmed, and an Escape ends
+  the press and drops them all. An agent's or a guarded start neither holds nor is held. With "Skip confirmation" on and
+  no dialog to show, they're dropped and the first press's operation runs: ❌ never turn a copy into a move nobody saw.
 - **Async continuations are not row installations.** Operation name and pending rename lookups hold async-work leases,
   capture listing/generation/revision/work tokens, and validate the backend revision before writing. Compare selections,
   clearing an operation snapshot, reconfiguration, and disposal invalidate old work. Pending rename still allows the
