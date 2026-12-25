@@ -223,7 +223,7 @@ impl Reader<'_> {
             match self.read_one(conn, &row)? {
                 Ok(tags) => found.extend(changed(row, tags)),
                 Err(e) if is_missing(&e) => self.missing.push(row.id),
-                // Unreadable, or only in the cloud: what the row says stands.
+                // Unreadable, only in the cloud, or without a path: what the row says stands.
                 Err(_) => {}
             }
         }
@@ -237,7 +237,16 @@ impl Reader<'_> {
         let folder = match self.folders.entry(row.parent_id) {
             std::collections::hash_map::Entry::Occupied(known) => known.into_mut(),
             std::collections::hash_map::Entry::Vacant(new) => {
-                new.insert(IndexStore::reconstruct_path(conn, row.parent_id)?)
+                match IndexStore::reconstruct_path(conn, row.parent_id) {
+                    Ok(path) => new.insert(path),
+                    // ⚠️ A folder above it has no row, so it has no path either. Real indexes hold
+                    // such rows, and failing here would stop the pass at the same one forever.
+                    // Should the folder's row still land, the pass comes back: its id is lower.
+                    Err(IndexStoreError::Sqlite(rusqlite::Error::QueryReturnedNoRows)) => {
+                        return Ok(Err(io::ErrorKind::InvalidFilename.into()));
+                    }
+                    Err(e) => return Err(e),
+                }
             }
         };
         let relative = format!("{}/{}", folder.trim_end_matches('/'), row.name);

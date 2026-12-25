@@ -253,6 +253,29 @@ fn a_file_that_cannot_be_read_keeps_the_tags_it_had() {
     assert_eq!(drive.row("a").tags, vec![tag("Red")]);
 }
 
+/// A real index can hold rows whose parent row is gone. They have no path, so there's nothing to
+/// ask the disk; stopping at one left every later file without its tags, for good.
+#[test]
+fn a_row_whose_folder_is_gone_from_the_index_does_not_stop_the_pass() {
+    let drive = Drive::with_files(&["a"]);
+    drive.send(WriteMessage::InsertEntriesV2(vec![
+        EntryRow {
+            parent_id: 700,
+            ..row(800, "stranded")
+        },
+        EntryRow {
+            parent_id: 800,
+            ..row(801, "below-stranded")
+        },
+        row(900, "z"),
+    ]));
+    drive.tag_on_disk("z", vec![tag("Red")]);
+
+    assert_eq!(drive.pass(), PassEnd::AllRead);
+    assert_eq!(drive.row("z").tags, vec![tag("Red")]);
+    assert_eq!(drive.progress().unread_from, None);
+}
+
 /// The watcher heard of a change after the pass read the file, and before the pass's batch landed.
 #[test]
 fn a_watched_change_beats_what_the_pass_read_before_it() {

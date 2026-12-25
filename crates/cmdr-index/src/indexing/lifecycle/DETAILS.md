@@ -1502,6 +1502,9 @@ walks: a share, a phone, and a server keep none.
   browses the volume or a transfer runs on it.
 - **It stops between two files**, on the volume's own stop signal, and holds a `HoldKind::TagPass` share meanwhile. A
   batch is stored only if the drive is still listed AFTER its reads: a drive that left answers "gone" for good files.
+- **A row without a path is passed over.** Real indexes hold rows whose folder has no row (6,285 to 572,967 of them in
+  three dev indexes of 2026-11 and 2026-12, SQL count). Stopping at one kept every later file out of tag search, across
+  restarts too.
 - **Something newer always wins.** A batch row is written only where the row still has the parent, name, and tags the
   pass saw. A truncate and a finished full rescan raise the generation, which drops a batch read before them. A tag
   cleared between the read and the store leaves no trace in the row, so each row a batch changed is read once more after
