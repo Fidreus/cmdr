@@ -176,7 +176,9 @@ fn a_search_in_a_folder_has_the_rows_written_since_the_arena_was_read() {
         ("Enter", &|scope| search("fresh-enter", scope).paths),
         ("a granted agent", &|scope| {
             let budget = std::time::Duration::from_secs(30);
-            let (answer, _) = run_granted_collected(query_for(scope), None, budget, Arc::new(|_: &str| true))
+            // A grant of everything: nothing is outside, so no folder's importance speaks of it.
+            let (inside, holding_outside) = (Arc::new(|_: &str| true), Arc::new(|_: &str| Vec::new()));
+            let (answer, _) = run_granted_collected(query_for(scope), None, budget, inside, holding_outside)
                 .expect("routing resolves to the one fake volume");
             answer.entries.into_iter().map(|entry| entry.path).collect()
         }),
