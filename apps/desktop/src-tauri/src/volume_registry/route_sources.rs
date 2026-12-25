@@ -44,8 +44,9 @@ pub(crate) fn install(sources: Box<dyn RouteSources>) {
 }
 
 /// Who answers the routes. In a test binary, where nothing installs, the app's real
-/// answers; in the app a read before [`install`] is a bug, so it's loud, and that path
-/// gets no `.git` trees and a hub of its own.
+/// answers. In the app a read before [`install`] is a bug, and it ends the app. ❌ Never
+/// answer it: without the git and restic trees a path inside one counts as an ordinary
+/// folder, which a write would then change, and no logger is up that early to say so.
 pub(super) fn sources() -> &'static dyn RouteSources {
     SOURCES.get().map_or_else(uninstalled, Box::as_ref)
 }
@@ -57,46 +58,20 @@ fn uninstalled() -> &'static dyn RouteSources {
 
 #[cfg(not(test))]
 fn uninstalled() -> &'static dyn RouteSources {
-    crate::log_error!(target: "volume", "a path was routed before the volume routes were wired; answering detached");
-    &Detached
-}
-
-/// The answers of an app that never wired its own.
-#[cfg(not(test))]
-struct Detached;
-
-#[cfg(not(test))]
-impl RouteSources for Detached {
-    fn volume_host(&self) -> VolumeHost {
-        VolumeHost::detached()
-    }
-
-    fn git_portal_enabled(&self) -> bool {
-        false
-    }
-
-    fn git_portal(&self) -> Arc<GitPortal> {
-        Arc::new(GitPortal::new(VolumeHost::detached(), cmdr_git::no_git_state_sink()))
-    }
-
-    fn restic_repos(&self) -> Arc<ResticRepos> {
-        Arc::new(ResticRepos::new(VolumeHost::detached()))
-    }
-
-    fn panes_can_refresh(&self) -> bool {
-        false
-    }
+    panic!("a path was routed before `lib.rs` wired the volume routes")
 }
 
 #[cfg(test)]
 mod tests {
     use crate::test_support::place_in_lib_rs;
 
-    /// A route asked before the sources are in answers detached, so `lib.rs` wires them
-    /// before it builds the app, whose windows and plugins can already ask for a path.
+    /// A route asked before the sources are in ends the app, so `lib.rs` wires them ahead of
+    /// everything but the F-key guard, which touches no path, and the panic hook.
     #[test]
     fn the_app_wires_the_routes_before_anything_can_ask_for_a_path() {
         let wired = place_in_lib_rs("host_wiring::volume_routes::install()");
+        assert!(place_in_lib_rs("crash_reporter::install_panic_hook()") < wired);
+        assert!(wired < place_in_lib_rs("cmdr_fs::open_file_limit::raise()"));
         assert!(wired < place_in_lib_rs("tauri_builder::configure("));
     }
 }

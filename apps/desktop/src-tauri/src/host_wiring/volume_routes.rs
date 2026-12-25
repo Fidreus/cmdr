@@ -2,7 +2,7 @@
 //! `volume_registry/route_sources.rs`, which declares the questions.
 //!
 //! Every answer is looked up per call, so [`install`] needs no running app and `lib.rs`
-//! can call it before the app is built.
+//! can call it as `run()` starts.
 
 use std::sync::Arc;
 
@@ -38,7 +38,7 @@ impl RouteSources for AppRouteSources {
     }
 }
 
-/// Hands the answers to the registry. Call once, before the app is built.
+/// Hands the answers to the registry. Call once, before anything can ask for a path.
 pub fn install() {
     crate::volume_registry::install_route_sources(Box::new(AppRouteSources));
 }

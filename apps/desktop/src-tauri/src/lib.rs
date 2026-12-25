@@ -264,6 +264,10 @@ pub fn run() {
     // `crash_reporter::init` resolves the data dir; see `crash_reporter/CLAUDE.md`.
     crash_reporter::install_panic_hook();
 
+    // Before anything can ask which volume serves a path: a route asked earlier ends the app
+    // (`volume_registry/route_sources.rs`). It keeps nothing, so it needs no running app.
+    host_wiring::volume_routes::install();
+
     // Before anything opens a file: a Dock-launched macOS app's soft open-file limit is
     // usually 256, which SQLite, watchers, sessions, and walks together outgrow. Logged once
     // the logger is up, below. See `cmdr_fs::open_file_limit`.
@@ -302,9 +306,6 @@ pub fn run() {
     // The `cmdr-media://` scheme and every plugin. Order-free by construction, so
     // it lives in one place off the spine; see `tauri_builder.rs`.
     //
-    // Before it, what the volume registry's routes ask: from here on a window or plugin can ask for a path.
-    host_wiring::volume_routes::install();
-
     // First, a restart must not repeat what this launch was asked to open (`shell_open/restart_args.rs`).
     let builder = shell_open::restart_args::drop_one_time_args(tauri::Builder::default(), std::env::args_os());
     tauri_builder::configure(builder)

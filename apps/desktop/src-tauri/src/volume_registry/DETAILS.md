@@ -148,9 +148,10 @@ hub, and whether there are panes for an archive's content watch to refresh. `rou
 list, and `host_wiring/volume_routes.rs` answers it, so this module names nobody who uses it. Everyone who holds a file,
 a mount, a share, or a phone uses this module, so one name back up ties them all together again.
 
-- **Installed before the app is built**, not in `setup()`: `app_path_routes_over_its_parent` answers from plain path
+- **Installed as `run()` starts**, not in `setup()`: `app_path_routes_over_its_parent` answers from plain path
   text and the portal switch, and Tauri opens the configured windows before `setup()` runs. The adapter keeps nothing,
-  so it needs no `AppHandle`. Pinned by `the_app_wires_the_routes_before_anything_can_ask_for_a_path`.
+  so it needs no `AppHandle`. A route asked earlier ends the app: answering without the git and restic trees would let a
+  write treat a path inside one as an ordinary folder, and no logger is up yet to record it. Pinned by `the_app_wires_the_routes_before_anything_can_ask_for_a_path`.
 - **A test binary installs nothing** and gets the app's real answers, so a cell that flips the portal switch or seeds
   the restic hub drives the same ones `resolve` asks.
 - **Log targets keep the name from before this was its own module** (`cmdr_lib::file_system::volume…`), so `RUST_LOG`

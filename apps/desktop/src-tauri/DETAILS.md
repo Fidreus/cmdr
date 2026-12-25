@@ -105,7 +105,8 @@ assert on the real listing cache without standing a Tauri app up; a test that wa
 In the app a read before the install is a bug: `host()` reports it and answers detached.
 
 **The volume registry is split the same way.** `volume_registry/route_sources.rs` declares what its routes ask, and
-`host_wiring/volume_routes.rs` answers. That one installs before the app is built, not in `setup()`
+`host_wiring/volume_routes.rs` answers. That one installs as `run()` starts, not in `setup()`, and a
+route asked earlier ends the app
 (`volume_registry/DETAILS.md` § "What the routes ask the app").
 
 ## Number types over IPC (`ipc.rs`, specta bindings)
