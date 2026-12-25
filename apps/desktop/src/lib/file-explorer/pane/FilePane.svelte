@@ -2155,7 +2155,12 @@
         // Entering a place loads it already; this is for a hold that ended any other way.
         const released = heldForPlace && !holdsPlace && untrack(() => !loading && listingId === '')
         // The rows of the folder the pane left are no rows of this server: nothing may act on them.
-        if (holdsPlace && !heldForPlace) untrack(() => { loader.leaveListing() })
+        if (holdsPlace && !heldForPlace) {
+            untrack(() => {
+                loader.leaveListing()
+                selectionInfo.clear()
+            })
+        }
         heldForPlace = holdsPlace
         const action = resolveInitialPathAction({
             initialPath, // Track this
