@@ -201,7 +201,7 @@ There are two lists, picked by the same `debug_assertions` gate that picks `LICE
   only) and signs what a local `wrangler dev` on `localhost:8787` mints. And `k2`, whose private half is a public test
   fixture, so a rotation can be tried end to end. A release build doesn't compile this list in.
 - **`PRODUCTION_KEYS`**: `k1`, whose private half is a Cloudflare Worker secret and signs what `api.getcmdr.com` mints.
-  The offline backup, `k2`, joins it once David has made the pair (a comment marks the place).
+  And `k2`, the offline backup, whose private half is only in David's Bitwarden.
 
 **Why they're split**: the two gates have to agree, because a build that talks to one server while trusting the other's
 keys rejects every license it's handed. With one shared pair, the dev config file would hold the production signer, and

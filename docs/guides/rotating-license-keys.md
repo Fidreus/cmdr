@@ -31,8 +31,7 @@ into a file, or into a chat, an agent's included.
 
 6. Copy the public key, which also clears the private one from the clipboard. Close the Terminal window, and turn Wi-Fi
    and the clipboard history back on.
-7. In `apps/desktop/src-tauri/src/licensing/verification.rs`, add the public half to `PRODUCTION_KEYS`, in place of the
-   marked comment:
+7. In `apps/desktop/src-tauri/src/licensing/verification.rs`, add the public half to the end of `PRODUCTION_KEYS`:
 
    ```rust
    TrustedKey {

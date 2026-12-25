@@ -86,8 +86,12 @@ const PRODUCTION_KEYS: &[TrustedKey] = &[
         algorithm: KeyAlgorithm::Ed25519,
         public_key_hex: "c3b18e765fc5c74f9fb7f3a9869d14c6bdeda1f28ec85aa6182de78113930d26",
     },
-    // ❗ THE OFFLINE BACKUP KEY, `k2`, GOES HERE. Only David makes it, and only its public half comes
-    // here: `docs/guides/rotating-license-keys.md` § Make the backup pair.
+    // The offline backup: it signs nothing until a rotation switches to it.
+    TrustedKey {
+        kid: "k2",
+        algorithm: KeyAlgorithm::Ed25519,
+        public_key_hex: "14565f12147ce5fd7e4b263d39176c88718052a38f9c00c4cd31d27991a79f55",
+    },
 ];
 
 //noinspection SpellCheckingInspection
