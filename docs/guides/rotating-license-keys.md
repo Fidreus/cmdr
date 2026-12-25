@@ -14,18 +14,24 @@ public half, so it has to ship long before it's needed.
 David does this alone, on his Mac, before the release that should carry it. ❌ The private half never goes on a server,
 into a file, or into a chat, an agent's included.
 
-1. In a terminal with no agent attached: `cd apps/api-server && pnpm install`, then turn Wi-Fi off.
-2. Run `node scripts/generate-keys.js --offline-backup`. It prints both halves and saves nothing.
-3. Put the private key into Bitwarden as "Cmdr license BACKUP signing key k2 (offline)".
-4. Check the Bitwarden copy, still in `apps/api-server`. Run this, paste the private key from Bitwarden, and press
-   Enter. It has to print the same public key:
+1. Quit or pause every clipboard history (Raycast, Maccy, Spotlight's, …): they save what you copy to disk.
+2. In Terminal, with no agent attached: `cd apps/api-server && pnpm install`. In Bitwarden, open a new item named "Cmdr
+   license BACKUP signing key k2 (offline)". Then turn Wi-Fi off.
+3. Run `node scripts/generate-keys.js --offline-backup`. Copy the private key into the open Bitwarden item, then press
+   Enter in Terminal. The private key disappears, scrollback included, and the public key stays. No file is written.
+4. Turn Wi-Fi on, save the item (Bitwarden can't save offline), and turn Wi-Fi off again.
+5. Check the saved copy, still in `apps/api-server`. Run this, paste the private key from Bitwarden (nothing shows), and
+   press Enter. It has to print the same public key:
 
    ```sh
    read -rs K; export K; node --input-type=module -e "import * as ed from '@noble/ed25519'; console.log(Buffer.from(await ed.getPublicKeyAsync(Buffer.from(process.env.K, 'hex'))).toString('hex'))"; unset K
    ```
 
-5. Copy the public key, close that terminal window, clear the clipboard history, and turn Wi-Fi back on.
-6. In `apps/desktop/src-tauri/src/licensing/verification.rs`, add the public half to `PRODUCTION_KEYS`, in place of the
+   If it doesn't, delete the item and start over from step 2.
+
+6. Copy the public key, which also clears the private one from the clipboard. Close the Terminal window, and turn Wi-Fi
+   and the clipboard history back on.
+7. In `apps/desktop/src-tauri/src/licensing/verification.rs`, add the public half to `PRODUCTION_KEYS`, in place of the
    marked comment:
 
    ```rust
@@ -36,11 +42,12 @@ into a file, or into a chat, an agent's included.
    },
    ```
 
-   Add the same line to `PINNED_PRODUCTION_KEYS` in `verification_test.rs` beside it:
+   Add the same key to `PINNED_PRODUCTION_KEYS` in `verification_test.rs` beside it:
    `("k2", KeyAlgorithm::Ed25519, "<the public key>"),`
 
-7. Run `cargo nextest run -p cmdr licensing::verification`, commit, and land. It fails on a mistyped key, a test key, or
-   an id used twice.
+8. Run `cargo nextest run -p cmdr licensing::verification`, commit, and land. It fails on a cut-off key, a placeholder,
+   a test key, two different pastes, or an id used twice. ❗ It can't tell a private key from a public one, so compare
+   what you pasted with the line under `PUBLIC KEY` before you commit.
 
 ## Switch to the backup
 
@@ -48,14 +55,18 @@ When: `k1`'s private half leaked, or Cloudflare no longer has it. First check th
 `PRODUCTION_KEYS` has been out for a while.
 
 1. In `apps/api-server`, run `npx wrangler secret put ED25519_PRIVATE_KEY_K2` and paste the private key from Bitwarden.
-   Nothing changes yet.
-2. In `apps/api-server/wrangler.toml`, uncomment `LICENSE_SIGNING_KID = "k2"`, and land it. The deploy switches the
+   New licenses still use `k1`.
+2. Run `node scripts/check-signing-key.js --kid k2`. It asks the server for an answer signed with `k2` and checks it
+   against the app's key list. ❌ Don't go on until it says the server signs with the `k2` the app trusts: with a wrong
+   secret, buyers would get licenses no app accepts.
+3. In `apps/api-server/wrangler.toml`, uncomment `LICENSE_SIGNING_KID = "k2"`, and land it. The deploy switches the
    signing.
-3. Check it: `node scripts/mint-license.js` (its options: `apps/api-server/src/licensing/DETAILS.md` § Manual licenses)
-   has to give a key that starts with `v2.k2.`. Activate it in the released app, then revoke it.
-4. **Make the next backup, `k3`**, the same way, and ship it with the next release: `k2` is online now, so it's no
-   longer a backup. `k3` also needs a line in `privateKeys` in `apps/api-server/src/licensing/signing-keys.ts`, and its
-   secret's name in `apps/api-server/src/types.ts`.
+4. Mint one: `node scripts/mint-license.js --email <your address> --note "Rotation check"`. Its `Offline key` has to
+   start with `v2.k2.`. Activate it in the released app, then take it back:
+   `node scripts/revoke-license.js --code <its code>`.
+5. **Make the next backup, `k3`**, the same way, and ship it with the next release: `k2` is online now, so it's no
+   longer a backup. On the server, `k3` also needs its secret's name in `apps/api-server/src/types.ts`, and in
+   `SigningEnv` and `privateKeys` in `apps/api-server/src/licensing/signing-keys.ts`.
 
 ❌ Don't delete `ED25519_PRIVATE_KEY` if Cloudflare still has it: installs from before key ids accept `/validate`
 answers from `k1` only. Without it they get no signed answer and keep their last known status.
@@ -67,7 +78,7 @@ What people see:
   newer Cmdr is needed. An app from before key ids says the key's format is different, so the email and support replies
   have to say "update Cmdr first".
 
-To go back, set `LICENSE_SIGNING_KID` to `k1`. `v2` licenses already sold keep working.
+To go back, comment `LICENSE_SIGNING_KID` out again and land it. `v2` licenses already sold keep working.
 
 Try it in dev first: put `LICENSE_SIGNING_KID=k2` and `ED25519_PRIVATE_KEY_K2=<the test key's hex>` into
 `apps/api-server/.dev.vars`. The dev list trusts that key. It's the public test fixture in

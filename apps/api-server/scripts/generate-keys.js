@@ -2,7 +2,7 @@
  * Generate an Ed25519 key pair for license signing.
  *
  *   node scripts/generate-keys.js                   the pair for local dev, or a first setup
- *   node scripts/generate-keys.js --offline-backup  the production backup: printed, never saved
+ *   node scripts/generate-keys.js --offline-backup  the production backup: shown once, never saved
  *
  * IMPORTANT: Keep the private key SECRET. Never commit it.
  * The public key goes into the app. Rotating keys: docs/guides/rotating-license-keys.md
@@ -10,6 +10,7 @@
 
 import * as ed from '@noble/ed25519'
 import { writeFileSync, mkdirSync } from 'fs'
+import { createInterface } from 'readline/promises'
 
 const verificationFile = 'apps/desktop/src-tauri/src/licensing/verification.rs'
 const runbook = 'docs/guides/rotating-license-keys.md'
@@ -29,12 +30,29 @@ async function generatePair() {
   }
 }
 
-/** Prints the pair and nothing else: no file, so nothing is left to delete. */
-async function printOfflineBackup() {
+/** The terminal's second screen: what's shown there never reaches its scrollback or a saved window. */
+const openSecondScreen = '\x1b[?1049h\x1b[H'
+const closeSecondScreen = '\x1b[H\x1b[J\x1b[?1049l'
+
+/** Shows the private key until Enter, then leaves only the public one behind. Writes no file. */
+async function showOfflineBackup() {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new Error('The backup is only ever shown in a terminal. Run this without a pipe or a redirect.')
+  }
   const { privateKeyHex, publicKeyHex } = await generatePair()
+  const terminal = createInterface({ input: process.stdin, output: process.stdout })
+  const hideKey = () => process.stdout.write(closeSecondScreen)
+  process.stdout.write(openSecondScreen)
+  // Ctrl+C skips the lines after `question`, and the key must not stay on screen then either.
+  process.once('exit', hideKey)
+  terminal.once('SIGINT', () => process.exit(1))
   console.log('PRIVATE KEY (into Bitwarden, and nowhere else):')
   console.log(privateKeyHex)
-  console.log('\nPUBLIC KEY (into the app):')
+  await terminal.question('\nPress Enter once it is in Bitwarden. It disappears from here for good. ')
+  terminal.close()
+  process.off('exit', hideKey)
+  hideKey()
+  console.log('PUBLIC KEY (into the app):')
   console.log(publicKeyHex)
   console.log(`\nNothing was saved to disk. Next steps: ${runbook}`)
 }
@@ -64,9 +82,18 @@ async function saveDevPair() {
   console.log(`A new production key is a new entry: ${runbook}`)
 }
 
-const run = process.argv.includes('--offline-backup') ? printOfflineBackup : saveDevPair
+/** An option this doesn't know makes no key: a mistyped `--offline-backup` must not save one to disk. */
+function pickRun(args) {
+  if (args.length === 0) return saveDevPair
+  if (args.length === 1 && args[0] === '--offline-backup') return showOfflineBackup
+  throw new Error('The only option is --offline-backup. No key was made.')
+}
 
-run().catch((error) => {
-  console.error(error)
+async function main() {
+  await pickRun(process.argv.slice(2))()
+}
+
+main().catch((error) => {
+  console.error(error.message)
   process.exitCode = 1
 })
