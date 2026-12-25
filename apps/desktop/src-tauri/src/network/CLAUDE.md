@@ -12,7 +12,7 @@ PLACE for S3 and NFS, a `*_volume_wiring.rs` that dials and registers), and thei
 `server_list_file.rs`, `saved_server_fields.rs`, `one_shot_credentials.rs`, `credential_store.rs`). Typed events:
 `events.rs`. Places: `server_places.rs`. Share lists: `share_list_volume.rs` (❗ only a pane's open dials, #324);
 Servers rows: `servers_listing.rs` over `saved_listing/`, live via `servers_relist.rs`. Moved shares:
-`smb_move_landing.rs`.
+`smb_move_landing.rs`. `~/.ssh/config` aliases: `ssh_config/`.
 
 ## Must-knows
 
@@ -20,7 +20,7 @@ Servers rows: `servers_listing.rs` over `saved_listing/`, live via `servers_reli
 - **A secret reaches a dial through `SecretOffer` or the store, ❌ never a `password` param.** `remember: false` writes
   nothing (`one_shot_credentials.rs`).
 - **Key everything by `(host, port, username)`**, ❌ never the host alone; a trusted host KEY keys
-  `(host, port, algorithm)`. ❌ Never write `~/.ssh/known_hosts`.
+  `(host, port, algorithm)`. ❌ Never write to `~/.ssh` or run `ssh`.
 - **Credentials never go into argv**: `smbclient` via a 0o600 `-A` file, `gio mount` via stdin, `build_smbutil_url`
   passwordless only.
 - **Compare servers by identity (`server_identity::same_server*`), ❌ never by string**, and ❌ never ship a server-keyed
@@ -28,7 +28,7 @@ Servers rows: `servers_listing.rs` over `saved_listing/`, live via `servers_reli
 - **NFC-fold every SMB server and share name you send, key, or compare** (❌ never the password, ❌ never a path
   inside the share, which goes out byte-for-byte), or `TreeConnect` answers `STATUS_BAD_NETWORK_NAME`.
 - **mDNS browses only under a `DiscoveryLease`** (`discovery_gate.rs`), and identity reads `fresh_discovered_hosts`,
-  ❌ never the display-only `cached_discovered_hosts`: a stale pairing must never match two servers (`DETAILS.md`).
+  ❌ never the display-only `cached_discovered_hosts`: a stale pairing must never match two servers.
 - **Every NetFS mount sets `UIOption = NoUI`**, or NetAuthAgent pops a dialog and blocks the mount.
 - **Re-register via `register_replacing_predecessor` (SMB) or `install_retiring_incumbent`**, which retire through
   `on_superseded`; ❌ never a bare overwrite or `on_unmount`, which cuts in-flight transfers. An EDIT to a connected
@@ -56,7 +56,6 @@ Servers rows: `servers_listing.rs` over `saved_listing/`, live via `servers_reli
 - **Saved-server lists: `server_list_file::{read, save}`, `lenient_entries` fields**, ❌ never `unwrap_or_default`.
 - **Only a person's yes adds an SMB link consent** (`smb_link_consents.rs`): ❌ no agent tool may reach `allow`.
 - **Only Cmdr's own mounts (and a favorite on an unsaved share) save an SMB share** (`smb_saved_shares.rs`), keyed by
-  server + share with the id the mount reported, ❌ never by account. An upgrade or watcher writing one invents history
-  (`DETAILS.md` § "Saved SMB shares").
+  server + share with the id the mount reported, ❌ never by account. An upgrade or watcher writing one invents history.
 
 Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here.

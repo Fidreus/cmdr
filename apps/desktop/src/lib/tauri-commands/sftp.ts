@@ -56,6 +56,12 @@ export const listTrustedSftpHostKeys = forwardIpc(() => commands.listTrustedSftp
  */
 export const saveSftpCredentials = unwrapVoidIpc(() => commands.saveSftpCredentials, throwKeychainError)
 
+/**
+ * Every host the person named in `~/.ssh/config`, resolved. Read afresh per call; empty when
+ * there's no such file.
+ */
+export const listSshConfigHosts = forwardIpc(() => commands.listSshConfigHosts)
+
 /** A saved server with every switch spelled out, which is what a picker or an edit form needs. */
 export type SavedSftpServer = KnownSftpServer & { autoReconnect: boolean; pinned: boolean }
 

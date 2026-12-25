@@ -203,6 +203,7 @@ export const notInDemo = {
   listTrustedSftpHostKeys: NETWORK,
   saveSftpCredentials: NETWORK,
   getKnownSftpServers: NETWORK,
+  listSshConfigHosts: NETWORK,
   getSftpUnattendedReconnect: NETWORK,
   signInToSftpVolume: NETWORK,
   approveWebdavCertificate: NETWORK,

@@ -674,6 +674,21 @@
     "screenshot": "server-sign-in-refused-local-network.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
+  "servers.sheet.addressHelpSshNames": "A name from your SSH config, a hostname, or a whole ssh line.",
+  "@servers.sheet.addressHelpSshNames": {
+    "description": "One line under the address field of the add-server form while SFTP is the selected protocol and the person has an SSH config file (~/.ssh/config) that names servers. The field then offers those names in a list. It takes the place of servers.sheet.addressHelpSftp, so keep the two alike. “SSH config” is the file's everyday name among people who use it; “ssh” at the end is a command name: keep it lowercase and untranslated."
+  },
+  "servers.sheet.sshHostThroughServer": "Goes through {host}, which Cmdr doesn’t support yet",
+  "@servers.sheet.sshHostThroughServer": {
+    "description": "Why a name from the person's SSH config can't be picked in the add-server form: the config says to reach that server by way of another one (ssh's ProxyJump), and Cmdr can't do that yet. Shown as the quieter second line of its row in the address field's list, and as a warning under the field when the person types that name. No final period.",
+    "placeholders": {
+      "host": "the server in between, as the SSH config names it, like bastion; never translated"
+    }
+  },
+  "servers.sheet.sshHostThroughCommand": "Goes through a proxy command, which Cmdr doesn’t support yet",
+  "@servers.sheet.sshHostThroughCommand": {
+    "description": "Like servers.sheet.sshHostThroughServer, for a name whose SSH config runs a program to carry the connection (ssh's ProxyCommand setting) instead of naming another server. “Proxy command” is ssh's own term: use the one SSH documentation uses in your language, or keep the English. No final period."
+  },
   "servers.sheet.addressHelpSmb": "A hostname, an IP address, or an smb:// address you copied.",
   "@servers.sheet.addressHelpSmb": {
     "description": "One line under the address field while SMB is the selected protocol, telling the user what they can type or paste. “smb://” is a URL scheme, keep it as-is.",

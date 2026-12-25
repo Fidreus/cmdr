@@ -7738,6 +7738,11 @@ export const commands = {
   // Every SFTP server the user has connected to.
   getKnownSftpServers: () => __TAURI_INVOKE<KnownSftpServer[]>('get_known_sftp_servers'),
   /**
+   *  Every host the person named in `~/.ssh/config`, for the add form's address field. Read afresh on
+   *  each call, so the form asks once as it opens. Empty when there's no such file.
+   */
+  listSshConfigHosts: () => __TAURI_INVOKE<SshConfigHost[]>('list_ssh_config_hosts'),
+  /**
    *  Whether an SFTP volume can actually come back on its own as it stands.
    *
    *  ❗ **Ask this when a banner renders**, the same way `get_volume_sign_in_state`
@@ -28795,6 +28800,33 @@ export type StagedLeftoverFate =
    *  handle can hold the file open for as long as its session lives). Cmdr
    *  tries once more a few seconds later, then the next time it connects to
    *  the destination.
+// One alias from `~/.ssh/config`, resolved to what the add form fills in.
+export type SshConfigHost = {
+  // The name on its `Host` line.
+  alias: string
+  // The address it dials.
+  host: string
+  // The port it dials.
+  port: number
+  // The account it signs in as: the local one when the config names none.
+  username: string
+  // The private key's absolute path, when the config names one Cmdr can place.
+  keyFile: string | null
+  // Why Cmdr can't connect it yet; `null` when it can.
+  proxy: SshConfigProxy | null
+}
+
+// What an alias's connection goes through.
+export type SshConfigProxy =
+  // Another server first (`ProxyJump`).
+  | {
+      kind: 'jump'
+      // That server, as the config names it.
+      host: string
+    }
+  // A program (`ProxyCommand`).
+  | { kind: 'command' }
+
    */
   | 'refused'
   // The destination was out. Cmdr removes them as soon as it's back.

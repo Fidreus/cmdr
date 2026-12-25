@@ -587,6 +587,26 @@ certificate no pin can answer (one a pin can comes back as the trust step instea
 There is no property-testing library on the frontend, so `address-parser.test.ts`'s example table IS the contract: a
 shape that reaches the field and isn't in it is a shape nobody decided.
 
+### Names from the SSH config
+
+While SFTP is selected in add mode, the address offers the names in the person's `~/.ssh/config` (#194). The backend
+reads and resolves them (`src-tauri/src/network/DETAILS.md` § "SSH config aliases"); `ssh-hosts.ts` says what each does
+here.
+
+- **The field is a `Combobox` only when there are names** (`SftpAddressField.svelte`), so nobody sees an arrow onto an
+  empty list. The names arrive after the sheet opens, so the swap hands the caret over to the new input. Both carry
+  `#server-address`.
+- **Read while the form is open and no longer**: once each time SFTP comes on screen, dropped when it goes.
+- **A pick fills the address with its port, the username, and the key file**, all editable, and opens Advanced when
+  there's a key, since that's where it shows. The ssh-agent switch, the name, and the folders stay as they were.
+- ❗ **A name typed out in full counts as a pick**, on Return or on leaving the field, ❌ never mid-word (`m1` may be
+  the start of `m1mbp`). Only text typed since the last fill counts: a name that is its own address would otherwise undo
+  an edited username every time the field lost focus.
+- **A name behind a `ProxyJump` or `ProxyCommand` is listed, unpickable, with the reason in its row** (David,
+  2026-12-22), and typing it shows the same reason under the field. Hidden, it'd leave the person wondering where it
+  went.
+- An alias whose address is an IPv6 literal fills in and then refuses as `invalid_url`, like one typed by hand.
+
 ### S3 in add mode
 
 ❗ **S3 has no address: the preset decides the endpoint.** With S3 selected, `S3EndpointFields.svelte` stands where the
@@ -729,9 +749,6 @@ menu runs, so a menu item and a palette command can't drift on a confirmation or
 Each of these was decided against with a reason, and a reason nobody can find gets re-derived. The pointer is to
 whichever doc owns the item now; ❌ nothing here restates a mechanism.
 
-- **`~/.ssh/config` host aliases as address-field completions**: GitHub
-  [#194](https://github.com/getcmdr/cmdr/issues/194). It is a backend parser with its own edge cases, and the add form
-  is usable without it.
 - **One switcher row per phone** rather than one per protocol: GitHub
   [#192](https://github.com/getcmdr/cmdr/issues/192). The "(ADB)" name suffix is the stopgap.
 - **A property-testing library on the frontend.** `proptest` stays Rust-only, and `address-parser.test.ts`'s example

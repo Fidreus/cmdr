@@ -1016,7 +1016,8 @@
     const toolRaised = untrack(() => request.mode === 'sign-in') && mayBeToolRaised()
 
     function handleKeydown(event: KeyboardEvent) {
-        if (event.key === 'Enter' && canSubmit && step === 'form') {
+        // Return on a suggestion picks it, which the combobox marks as handled.
+        if (event.key === 'Enter' && !event.defaultPrevented && canSubmit && step === 'form') {
             event.preventDefault()
             void submit()
         }

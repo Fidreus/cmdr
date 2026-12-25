@@ -48,6 +48,8 @@ pub mod sftp_host_keys;
 pub mod sftp_known_servers;
 pub mod sftp_volume_wiring;
 pub mod smb_link_consents;
+// The aliases a person named in `~/.ssh/config`, read only.
+pub(crate) mod ssh_config;
 pub mod webdav_certificates;
 pub mod webdav_known_servers;
 pub mod webdav_volume_wiring;

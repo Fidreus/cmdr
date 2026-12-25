@@ -1271,6 +1271,7 @@ export {
   getKnownSftpServers,
   getSftpUnattendedReconnect,
   signInToSftpVolume,
+  listSshConfigHosts,
 } from './sftp'
 export type {
   HostKeyPrompt,

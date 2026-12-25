@@ -811,6 +811,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::sftp::list_trusted_sftp_host_keys,
                     crate::commands::sftp::save_sftp_credentials,
                     crate::commands::sftp::get_known_sftp_servers,
+                    crate::commands::sftp::list_ssh_config_hosts,
                     crate::commands::sftp::get_sftp_unattended_reconnect,
                     crate::commands::sftp::sign_in_to_sftp_volume,
                 ]

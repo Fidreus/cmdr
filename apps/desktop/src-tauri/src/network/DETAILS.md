@@ -1767,6 +1767,29 @@ retiring any predecessor with `on_superseded`, and remember the server. `disconn
 downcasts through `Volume::as_any` rather than guessing at the id's shape, then DROPS the session. ❌ Never
 `Sftp::close()`, which hangs forever over an SSH channel.
 
+### SSH config aliases
+
+`ssh_config/` reads the servers a person named in `~/.ssh/config` (#194): `include.rs` does the bounded reading,
+`parse.rs` turns text into blocks, and `mod.rs` resolves each alias to `SshHost` (address, port, account, key file,
+proxy). Two consumers: the add form (`list_ssh_config_hosts`, `apps/desktop/src/lib/servers/DETAILS.md` § "Names from the
+SSH config") and Ask Cmdr (`list_ssh_hosts` and `propose_server`'s `sshHost`,
+`apps/desktop/src-tauri/src/tools/suggestions/DETAILS.md` § By a name in the SSH config). Nothing is cached: each ask
+reads the file.
+
+- **❌ Never `ssh -G`.** It evaluates `Match exec`, which runs a program. So the reader is ours, and a `Match` block is
+  skipped whole, `Match all` and `Match host` included.
+- **As in `ssh`**: the first value of a setting wins, over every block that applies, so `Host *` fills in what an alias
+  left out; one matching negated pattern takes the block out; an `Include` sits where it's written, applies only
+  where the `Host` around it does, and is relative to `~/.ssh`; `ProxyJump` and `ProxyCommand` compete, and `none` settles
+  it; no `User` is the local account. A wildcard pattern is never an alias.
+- **Where it differs**: only `~`, `%h`, and `%%` expand. A `HostName` with another token leaves the alias out. A key file with one,
+  with `${VAR}`, or relative is passed over for the next `IdentityFile`. `/etc/ssh/ssh_config` isn't read.
+- **Bounded, because it's someone's file and an AI hears its names**: 1 MiB and 100 files in all, 16 includes deep, regular files
+  only (a named pipe would block), 1,000 aliases, a 3 s wait. An alias is one plain, visible word of at most 64
+  characters. A missing, unreadable, or outsized file is no aliases.
+- **❌ Nothing here logs a name or a value**: the agent can read Cmdr's log.
+- A unit test and an automated run read nothing (`ssh_hosts_blocking`): the add form would differ by whose machine ran it.
+
 ### The attempt table, and why the id is the caller's
 
 `connect_and_register` takes an `attempt_id`, files a `CancellationToken` under it in the module's `ATTEMPTS` map, and

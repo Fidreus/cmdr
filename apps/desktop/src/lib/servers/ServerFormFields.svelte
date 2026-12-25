@@ -26,6 +26,7 @@
      * navigates above the root; opening the place lands on the start folder, which
      * has to be the root or under it. Empty means the root.
      */
+    import { tick } from 'svelte'
     import Button from '#lib/ui/Button.svelte'
     import Checkbox from '#lib/ui/Checkbox.svelte'
     import InfoTip from '#lib/ui/InfoTip.svelte'
@@ -33,8 +34,12 @@
     import TextInput from '#lib/ui/TextInput.svelte'
     import ToggleGroup, { type ToggleGroupOption } from '#lib/ui/ToggleGroup.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import type { ServerProtocol } from '#lib/ipc/bindings.js'
+    import { getAppLogger } from '#lib/logging/logger.js'
+    import type { ServerProtocol, SshConfigHost } from '#lib/ipc/bindings.js'
+    import { listSshConfigHosts } from '#lib/tauri-commands/index.js'
     import { pickKeyFile } from './pick-key-file'
+    import SftpAddressField from './SftpAddressField.svelte'
+    import { formPatchFromSshHost, sshHostNamed, sshHostProblem } from './ssh-hosts'
     import type { ServerForm } from './server-form'
     import type { S3FormFields } from './s3-form'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
@@ -56,6 +61,8 @@
         webdav: 'servers.sheet.addressHelpWebdav',
         nfs: 'servers.sheet.addressHelpNfs',
     }
+
+    const log = getAppLogger('servers')
 
     interface Props {
         form: ServerForm
@@ -217,10 +224,56 @@
     const asksForCredentials = $derived(form.protocol !== 'smb' && !isNfs)
     /** SMB keeps nothing Advanced would hold; an S3 account's one setting is each place's own switch. */
     const hasAdvanced = $derived(form.protocol !== 'smb' && s3EditScope !== 'account')
+    /** What the person's `~/.ssh/config` names, for the SFTP address. Empty until read, or with none. */
+    let sshHosts = $state<SshConfigHost[]>([])
+    const offersSshHosts = $derived(form.protocol === 'sftp' && identityEditable)
+
+    // ❗ Read only while an SFTP add is on screen, and afresh each time: Cmdr keeps no copy.
+    $effect(() => {
+        if (!offersSshHosts) return
+        let current = true
+        void listSshConfigHosts().then(
+            async (hosts) => {
+                if (!current) return
+                // The field becomes a combobox, a new element: someone already typing keeps the caret.
+                const typing = addressInput !== undefined && document.activeElement === addressInput
+                sshHosts = hosts
+                if (!typing) return
+                await tick()
+                addressInput?.focus()
+            },
+            (e: unknown) => {
+                log.warn('The SSH config hosts did not arrive: {error}', { error: e })
+            },
+        )
+        return () => {
+            current = false
+            sshHosts = []
+        }
+    })
+
+    /** The address is a name Cmdr can't connect yet: say why, before anyone presses Connect. */
+    const sshHostWarning = $derived.by(() => {
+        const named = offersSshHosts ? sshHostNamed(sshHosts, form.address) : undefined
+        return named && sshHostProblem(named)
+    })
+    const warning = $derived(addressWarning ?? sshHostWarning)
+    const addressHelpText = $derived.by(() => {
+        if (addressHelp !== undefined || form.protocol === 's3') return addressHelp
+        if (offersSshHosts && sshHosts.length > 0) return tString('servers.sheet.addressHelpSshNames')
+        return tString(ADDRESS_HELP_KEY[form.protocol])
+    })
+
+    function fillFromSshHost(host: SshConfigHost): void {
+        onChange(formPatchFromSshHost(host))
+        // The key file sits in Advanced: a field filled out of sight is one nobody checks.
+        if (host.keyFile !== null) advancedOpen = true
+    }
+
     /** Which sentence sits under the address: a refusal outranks a warning, which outranks the help line. */
     const addressDescribedBy = $derived.by(() => {
         if (addressRefusal) return addressRefusalHint ? 'server-address-refusal server-address-hint' : 'server-address-refusal'
-        if (addressWarning) return 'server-address-warning'
+        if (warning) return 'server-address-warning'
         return addressEditable ? 'server-address-help' : undefined
     })
     const isSftp = $derived(form.protocol === 'sftp')
@@ -275,6 +328,20 @@
 {:else}
 <div class="field">
     <label for="server-address" class="field-label type-section-label">{tString('servers.sheet.address')}</label>
+    {#if offersSshHosts && sshHosts.length > 0}
+        <SftpAddressField
+            bind:inputElement={addressInput}
+            value={form.address}
+            hosts={sshHosts}
+            disabled={disabled || !addressEditable}
+            invalid={addressRefusal !== undefined}
+            describedBy={addressDescribedBy}
+            onTyped={(address: string) => {
+                onChange({ address })
+            }}
+            onHost={fillFromSshHost}
+        />
+    {:else}
     <TextInput
         id="server-address"
         bind:inputElement={addressInput}
@@ -290,6 +357,7 @@
         autocomplete="off"
         spellcheck={false}
     />
+    {/if}
     {#if addressRefusal}
         <p id="server-address-refusal" class="field-refusal type-caption" role="alert">{addressRefusal}</p>
         {#if addressRefusalHint}
@@ -333,12 +401,12 @@
                 <p id="server-eject-and-save-help" class="field-help type-hint">{tString('servers.sheet.ejectAndSaveHelp')}</p>
             </div>
         {/if}
-    {:else if addressWarning}
+    {:else if warning}
         <!-- `status`, ❌ not `alert`: it arrives while someone is typing, and it
              asks for a look, not an interruption. -->
-        <p id="server-address-warning" class="field-warning type-caption" role="status">{addressWarning}</p>
-    {:else if addressEditable && form.protocol !== 's3'}
-        <p id="server-address-help" class="field-help type-hint">{addressHelp ?? tString(ADDRESS_HELP_KEY[form.protocol])}</p>
+        <p id="server-address-warning" class="field-warning type-caption" role="status">{warning}</p>
+    {:else if addressEditable}
+        <p id="server-address-help" class="field-help type-hint">{addressHelpText}</p>
     {/if}
     <!-- ❗ No "paste whatever you have" line under a field nobody can type in. In edit
          mode SFTP's and WebDAV's address says what typing a new one does (`addressHelp`),
