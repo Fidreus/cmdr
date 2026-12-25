@@ -12,6 +12,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_agent_tools::GrantedGround;
 use cmdr_agent_tools::place::{RequestSteps, VolumeFacts, VolumeKind};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::name_fold::{Folding, strip_folded, without_data_volume};
@@ -47,7 +48,8 @@ impl AgentScope {
         Self { resolved, ground }
     }
 
-    /// The grant's scope, for a tool that filters rows by it.
+    /// The grant's own scope, for the lookup that reads what it includes.
+    #[cfg(all(test, unix))] // `Lookup::granted_for_test` is all that asks
     pub(crate) fn resolved(&self) -> &Arc<ResolvedScope> {
         &self.resolved
     }
@@ -88,10 +90,60 @@ impl AgentScope {
         }
     }
 
+    /// Whether the scope leaves out a folder below `path`, an app path: a sum over it, or a score made from what's
+    /// below, would speak of ground outside. A place nothing can tell of counts as one that does.
+    pub(crate) fn leaves_out_below(&self, path: &str) -> bool {
+        self.facts_of(path)
+            .is_none_or(|place| self.resolved.leaves_out_below(&place))
+    }
+
+    /// The volume an app path is on and its path there, by name.
+    fn facts_of(&self, path: &str) -> Option<PlaceFacts> {
+        match crate::app_text::native(path) {
+            Some(native) => self.ground.volume_at(&native).map(|(facts, _)| facts),
+            None => self
+                .ground
+                .on_volume(&cmdr_fs::app_path::app_text::read_on_volume(path).ok()?),
+        }
+    }
+
     /// `request` starting from the home folder's real place when it's spelled through a link to it
     /// (`/home` is one on some systems): the host's own fact, so no step past it is looked at early.
     pub(crate) fn starting_from_the_real_home(&self, request: RequestSteps) -> RequestSteps {
         self.ground.starting_from_the_real_home(request)
+    }
+}
+
+impl GrantedGround for AgentScope {
+    fn holds(&self, path: &str) -> bool {
+        self.facts_of(path)
+            .is_some_and(|place| matches!(self.resolved.contains(&place), Containment::Inside(_)))
+    }
+
+    fn leads_inside(&self, path: &str) -> bool {
+        match crate::app_text::native(path) {
+            Some(native) => AgentScope::leads_inside(self, &native),
+            None => self
+                .facts_of(path)
+                .is_some_and(|place| self.resolved.leads_inside(&place)),
+        }
+    }
+
+    fn roots_on(&self, volume_id: &str) -> Vec<String> {
+        let id = VolumeId::from_wire(volume_id);
+        let server = self
+            .ground
+            .volumes
+            .iter()
+            .find(|volume| volume.id == id && volume.native.is_none());
+        self.resolved
+            .include_roots(&id)
+            .into_iter()
+            .filter_map(|root| match server {
+                None => crate::app_text::of_native(&root),
+                Some(volume) => on_server(&volume.root, &root),
+            })
+            .collect()
     }
 }
 
@@ -217,6 +269,21 @@ impl Ground {
 fn server_path(text: &str) -> Option<&str> {
     let (_, rest) = text.split_once("://")?;
     Some(rest.find('/').map_or("/", |at| &rest[at..]))
+}
+
+/// [`server_path`] the other way: `place` on the server `root` is on, as an app path. Name by name with `/`, which
+/// a Windows build's own paths aren't joined with.
+fn on_server(root: &str, place: &Path) -> Option<String> {
+    let (scheme, rest) = root.split_once("://")?;
+    let address = rest.split('/').next()?;
+    let names: Vec<_> = place
+        .components()
+        .filter_map(|part| match part {
+            std::path::Component::Normal(name) => Some(name.to_string_lossy()),
+            _ => None,
+        })
+        .collect();
+    Some(format!("{scheme}://{address}/{}", names.join("/")))
 }
 
 /// What a snapshot is read from, handed in so a test can stand a home of its own under it.
@@ -450,6 +517,21 @@ pub(crate) fn read_this_computer(
         carve_outs: carve_outs(os, &home),
         home,
     })
+}
+
+#[cfg(test)]
+mod spelling_tests {
+    use super::*;
+
+    /// On every OS, with a path that went through this OS's own joining.
+    #[test]
+    fn a_servers_place_is_spelled_as_the_server_does() {
+        let root = "sftp://testnas.local/photos";
+        for text in ["sftp://testnas.local/photos/2026/may", "sftp://testnas.local/"] {
+            let place = PhysicalPath::new(server_path(text).expect("a server's path")).expect("absolute");
+            assert_eq!(on_server(root, place.as_path()).as_deref(), Some(text));
+        }
+    }
 }
 
 #[cfg(test)]

@@ -921,6 +921,26 @@ fn a_ranking_never_folds_into_this_machines_home_folder() {
     );
 }
 
+/// The rows a grant leaves out take no room from the ones it keeps, however many score higher.
+#[test]
+fn rows_left_out_never_crowd_out_the_kept_ones() {
+    let now = 1_000_000;
+    let dir = tempfile::tempdir().expect("temp dir");
+    let outside: Vec<String> = (0..=MAX_FOLD_WINDOW).map(|n| format!("/a/{n}")).collect();
+    let mut rows: Vec<_> = outside
+        .iter()
+        .map(|path| (path.as_str(), scored_signals(PathClass::ProjectRoot, now)))
+        .collect();
+    rows.push(("/b", low_score_signals()));
+    write_db(dir.path(), "root", &rows, now);
+    let inside = |_: &VolumeId, path: &str| path == "/b";
+    let scope = RankedScope::default();
+    let top = snapshot_top_of(dir.path(), 5, scope, now, Some(&inside)).expect("top");
+    assert_eq!(paths_and_folds(&top), vec![("/b", 0)]);
+    let (above, more) = snapshot_threshold_of(dir.path(), 0.0, scope, now, Some(&inside)).expect("threshold");
+    assert_eq!((paths_and_folds(&above), more), (vec![("/b", 0)], false));
+}
+
 /// On macOS and Linux a query is a store scope already: no volume is added, no path moves.
 #[test]
 fn a_posix_boot_disk_leaves_every_path_alone() {

@@ -79,8 +79,8 @@ none, which the caller answers as "unavailable"):
   (`Host::days`, below), ❌ never a calendar of the seam's own. The app answers it in
   `apps/desktop/src-tauri/src/tools/hosted/live_search.rs` over `search::run_live_collected`, so an agent's search walks
   exactly like a person's. **Decision**: one seam holding the run AND the home folder, because both are the search
-  host's facts. The calendar is not among them: `search` and `list_dir` speak one clock, and a second one would let two
-  tools render the same instant differently.
+  host's facts. `run_within` is the run for a caller with a grant (§ Under a grant). The calendar is not among them:
+  `search` and `list_dir` speak one clock, and a second one would let two tools render the same instant differently.
 
 - **`IndexReads`** (`index_reads.rs`): the drive index by volume id: a folder's children, one entry's row by path, its
   recursive stats, a volume's status (`IndexVolumeFact`: enabled and freshness, and `coverage`, `list_dir`'s own block
@@ -110,14 +110,14 @@ none, which the caller answers as "unavailable"):
   own enums** (`crates/cmdr-agent-tools/src/write/tag.rs`), since a request's enums are the tool's own types.
 
 - **`OperationCredit`** (`operation_credit.rs`): which outside agent started an operation, told to the host beside the
-  start, for a call whose `CallCtx.agent` is set. Every start in the crate makes a `Credited`: before an engine call
-  that takes the operation's id (a create, a one-call rename), right after one that answers it (everything else), and
-  for a rollback from the undo's own start hook, so the reversal is credited while it waits. The engine never hears of
-  an agent. **Decision: a guard, not a call after the start**, because a client that disconnects drops its call
-  mid-await: the credit is there first, and the drop still tells the host the call is done starting. A host without the
-  seam credits nothing, and the tools work the same. ⚠️ A write tool that starts something new owes a `Credited` and a
-  line in `src/write/credit_tests.rs`. The app's half: `apps/desktop/src-tauri/src/grants/DETAILS.md` § "Which agent did
-  it".
+  start, for a call whose `CallCtx.agent` is set, and asked back with `agent_of` (§ "Whose operation it is"). Every
+  start in the crate makes a `Credited`: before an engine call that takes the operation's id (a create, a one-call
+  rename), right after one that answers it (everything else), and for a rollback from the undo's own start hook, so the
+  reversal is credited while it waits. The engine never hears of an agent. **Decision: a guard, not a call after the
+  start**, because a client that disconnects drops its call mid-await: the credit is there first, and the drop still
+  tells the host the call is done starting. A host without the seam credits nothing, and the tools work the same. ⚠️ A
+  write tool that starts something new owes a `Credited` and a line in `src/write/credit_tests.rs`. The app's half:
+  `apps/desktop/src-tauri/src/grants/DETAILS.md` § "Which agent did it".
 
 **In the app** (`apps/desktop/src-tauri/src/tools/hosted/mod.rs`): `host(app)` manages a `HostSlot` on the app on first
 use (so a test's bare `tauri::test::mock_app()` gets one the same way), builds it in `build_host`, and caches it only
@@ -165,8 +165,9 @@ path door calls it with an agent's scope as the check, so a name past the scope'
   refusal.
 - **With a scope, a link's row says only that it's a link** (`LinkRows`): the caller can put a link to anywhere in its
   own folder, so "a folder is behind it" would be an answer about a place outside.
-- **`CallCtx.scope`** is the agent's scope, `None` for every caller without a grant. The tools that must filter by it
-  read it here (#1994's G4b).
+- **`CallCtx.scope`** is what the caller was given (`GrantedGround`, `src/host/granted_ground.rs`), `None` for every
+  caller without a grant. It answers by name and looks at nothing: whether a place is inside, whether a folder leads
+  inside, and a volume's outermost folders inside. ❌ Never read `None` as "a grant of nothing": it's today's caller.
 
 **Decision: a `ShareIdentity` is built from proven facts, ❌ not stored text.** The crate compares a `ServerGuidFact`
 (the GUID's canonical text, whether the server minted it, whether a signed-in session recorded it) and an account the
@@ -210,6 +211,19 @@ is the crate's, so the app's callers read `crate::location::facts::now()` until 
     an MCP client's usual minute.
   - **No wrong zero**: a total the scan hasn't counted is `null`, and a count the source doesn't keep (the journal has
     no skip count) is left out. Sizes carry `…Human` twins and progress a `spoken` line.
+
+### Whose operation it is (`src/jobs/own.rs`)
+
+A caller with a grant hears of the operations its own agent started and of no other. `own_operations` asks two places:
+`OperationCredit::agent_of` for one that's live, the journal's agent table for the rest, both by the caller's
+`AgentRef`.
+
+- ❗ **Another agent's operation, a person's, and an id that never was answer byte for byte alike**: `unknown`,
+  `unknownOperation`, or `queue`'s line for an id it doesn't hold. ❌ Never "not yours", which says it exists.
+- **`operations_list` filters before it counts and pages**, so `total` is the caller's own.
+- **`queue`'s sweeps** (`pause_all`, `resume_all`) go over the caller's own, one by one: the engine's own sweep would
+  stop a person's copy. `cancel` with several ids treats one that isn't the caller's as one nobody has.
+- **An operation nobody is credited with is nobody's**, so no grant shows it: older history, and the app's own work.
 
 ## The typed tool (`tool.rs`, `json.rs`)
 
@@ -601,6 +615,26 @@ with when its index was last walked.
   replaces ("granting Cmdr Full Disk Access … opens them"). Same pattern as `SearchPhotosResult::ImageIndexingOff`'s
   `note`. ❌ Not a `summary` field: it never restates what the fields already carry.
 
+### Under a grant (`src/read/search/granted.rs`)
+
+With `CallCtx.scope` set, the search runs through `LiveSearch::run_within`, and every number in the answer is about the
+places inside.
+
+- **It never walks.** What a walk reads, how long it takes, and what it shares with a person's search all speak of
+  ground outside. A folder inside that the index doesn't cover is named in `coverage.notIndexed` (20 at most,
+  `notIndexedCount` has them all) and the answer isn't `complete`; `list_dir` looks inside one.
+- **`coverage.keptToGrant` is always there and always `true`.** ❌ Nothing says that a row was left out, or how many:
+  that a name matches outside is the thing not to tell. The guard over each row (`GrantedGround::holds`) drops in
+  silence.
+- **Folders come without a size, and `sizeMin` and `sizeMax` match files alone**: a folder's total counts what the grant
+  leaves out below it.
+- **Folder importance doesn't order the rows**: a folder scores for what's below it too, so a file right in home would
+  move up or down with what's in Documents. Match quality and date are left.
+- **A scope is judged part by part**: an include outside refuses `outsideGrant` with the part as written; a `!` part
+  goes through unjudged, since all it can do is take rows of the caller's own away. No scope means everything inside on
+  the volume. A volume outside and one nobody has refuse alike.
+- **Changes missed outside aren't mentioned**: a rescan due counts only when it touches ground inside.
+
 ## When a fresh index missed changes (`crates/cmdr-agent-tools/src/read/missed.rs`)
 
 The OS sometimes drops change events and names a folder to look through again. Cmdr rescans a deep one within minutes
@@ -769,7 +803,7 @@ question (`refuse_unasked_ground`), `hold_sources` (the sources as planned, for 
 ## The public surface
 
 Capped by `index-crate-isolation` at exactly what's exposed (`scripts/check/checks/index-crate-isolation-ceilings.go`):
-59 root promises, five public modules, 77 items in them. Item by item:
+60 root promises, five public modules, 78 items in them. Item by item:
 
 - **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (the `location` serializer
   the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and the crate's
@@ -778,8 +812,10 @@ Capped by `index-crate-isolation` at exactly what's exposed (`scripts/check/chec
   `operations_rollback`, `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`,
   `create_file`, `tag_items`, `copy_items`, `move_items`, `trash_items`, `rename_items`, `compress_items`,
   `extract_archive`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
-- **`pub mod jobs` (8 items)**: the job tools' handlers, `operations_rollback`'s `plan_rollback` (the host's ask plans a
-  rollback against the journal's own gate), and the `RollbackPlan` it answers, which the host words as a question.
+- **`pub mod jobs` (9 items)**: the job tools' handlers, `own_operations` (which operations a caller with a grant
+  started, for the host's own views and `await`, so there's one answer), `operations_rollback`'s `plan_rollback` (the
+  host's ask plans a rollback against the journal's own gate), and the `RollbackPlan` it answers, which the host words
+  as a question.
 - **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
@@ -789,8 +825,9 @@ Capped by `index-crate-isolation` at exactly what's exposed (`scripts/check/chec
   `plan_compress`, and `plan_extract` (the ask's plan for a tool that doesn't ride `plan_transfer`'s request), and the
   transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
 
-- **Call types (7)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature,
-  `Caution`, a `WriteIntent` field the host's question words, and `WalkedPlaces`, which the host's path door fills.
+- **Call types (8)**: `CallCtx`, `GrantedGround` (what `CallCtx.scope` answers, which the host implements), `Consent`,
+  `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, `Caution`, a `WriteIntent` field the host's
+  question words, and `WalkedPlaces`, which the host's path door fills.
 - **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
 - **Seams (16)**: `OperationCredit`; `VolumeFactsSource`; `DiskAccess` and its `DiskAccessFact`; `OperationLogReads`,

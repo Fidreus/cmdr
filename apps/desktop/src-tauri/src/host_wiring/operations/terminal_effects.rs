@@ -14,6 +14,7 @@
 //! side-effect-free.
 
 use super::analytics::emit_completion_analytics;
+use crate::grants::agent_ops::agent_ops;
 use crate::ui_state::terminal_ops;
 use cmdr_agent_tools::{SettledEnding, SettledOp, SkipList};
 use cmdr_operation_log::types::OperationId;
@@ -56,7 +57,9 @@ impl TerminalEffects for AppTerminalEffects<'_> {
     }
 
     fn record_terminal(&self, operation_id: &str, outcome: SettledOp) {
-        terminal_ops::record_quietly(operation_id, outcome);
+        // Asked while the queue still holds it, so the entry is there.
+        let agent = agent_ops().agent_of(&OperationId::from_wire(operation_id));
+        terminal_ops::record_quietly(operation_id, outcome, agent);
     }
 
     fn note_settled(&self, operation_id: &str, skipped: Option<SkippedItems>) {

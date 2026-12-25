@@ -572,6 +572,48 @@ fn a_scope_leads_inside_through_the_folders_above_an_include_root() {
     assert!(!s.leads_inside(&on("drive-a", "/Volumes")), "another volume");
 }
 
+/// Where a read of a whole volume starts: the roots no other one holds, and none that a rule or a protected name
+/// takes back.
+#[test]
+fn the_roots_on_a_volume_are_the_outermost_ones_inside() {
+    let paths = |s: &ResolvedScope, volume: &str| s.include_roots(&volume_id(volume));
+    let none = Vec::<PathBuf>::new();
+    let lent = home_scope(&[LentFolder::Documents, LentFolder::Cloud]);
+    let cloud = CLOUD.map(|name| format!("{HOME}/{name}"));
+    assert_eq!(
+        paths(&lent, "boot-vol"),
+        [HOME, &cloud[1], &cloud[0]].map(|at| boot(at).path.as_path().to_path_buf()),
+        "Documents is in home already"
+    );
+    assert_eq!(paths(&lent, "drive-a"), none);
+    assert_eq!(paths(&lent, "nobody"), none);
+    let drives = scope(
+        broad(HomeRow::Off, |rows| rows.external_drives = true),
+        world(two_drives_a_share_a_server_and_a_phone()),
+    );
+    assert_eq!(paths(&drives, "drive-b"), [PathBuf::from("/Volumes/B")]);
+    assert_eq!(paths(&drives, "boot-vol"), none);
+    let protected = scope(picked("boot-vol", &format!("{HOME}/.ssh")), world(vec![]));
+    assert_eq!(paths(&protected, "boot-vol"), none);
+}
+
+/// A sum over a folder speaks of everything below it.
+#[test]
+fn a_folder_above_one_left_out_is_told_from_one_that_holds_none() {
+    let s = home_scope(&[LentFolder::Documents]);
+    assert!(s.leaves_out_below(&boot(HOME)));
+    assert!(
+        s.leaves_out_below(&boot("/users")),
+        "names fold as the volume folds them"
+    );
+    assert!(!s.leaves_out_below(&boot(&format!("{HOME}/Documents"))));
+    assert!(
+        !s.leaves_out_below(&boot(&format!("{HOME}/Desktop"))),
+        "left out itself"
+    );
+    assert!(!s.leaves_out_below(&on("drive-a", "/")), "another volume");
+}
+
 #[test]
 fn lent_class_per_place() {
     let host = world(two_drives_a_share_a_server_and_a_phone());

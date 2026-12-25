@@ -9,9 +9,9 @@ use serde_json::Value;
 
 use super::actions::{ToolError, ToolResult};
 use super::actions::{
-    app, async_tools, attributes, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites,
-    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, photos, quit, search, sync, tags, unlock,
-    view,
+    app, async_tools, attributes, await_condition, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject,
+    favorites, file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, photos, quit, search, sync,
+    tags, unlock, view,
 };
 use super::ask_plans;
 use super::params;
@@ -612,7 +612,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Filters,
         load: Load::Deferred,
-        run: app_params async_tools::execute_await
+        run: ctx_params await_condition::execute_await
     },
 
     // ── Downloads ───────────────────────────────────────────────────────────
@@ -737,7 +737,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Filters,
         load: Load::Deferred,
-        run: app_params read_tool::execute_read_resource
+        run: ctx_params read_tool::execute_read_resource
     },
 
     // ── Reads, proposals, memory, and connecting ──────────────────────────────
@@ -752,7 +752,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Filters,
         load: Load::Core,
-        run: app_params crate::tools::read::state::execute_app_state
+        run: ctx_params crate::tools::read::state::execute_app_state
     },
     // The one tool that reads user files' CONTENTS (bounded: up to 200 paths, a line window
     // of text per file, spreadsheet rows, archive entry names, image header facts, never bytes). Answers

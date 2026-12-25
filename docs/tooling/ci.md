@@ -141,6 +141,8 @@ off, so cargo compiles the app crate once, as its test build, and not a second t
   and at 12.5 to 12.8 without it, in 120 to 126 s against 145 (arm64 Linux container, four cores, lld, no incremental
   files, dependencies warm, rustc 1.100.1, 2026-12-25). What's left is two compilers, up to ~8.4 and ~5.5 GiB, whose
   peaks can still meet at ~14.
+- **The safety net is swap**: `.github/actions/free-disk-if-small` adds 8 GB on every runner it runs on. With 14 GiB of
+  memory and 3 GB of swap, the old build passed in 160 s against 145, where it ran out without any (same setup).
 - **No gain for memory**: `debug = 0` (12.8 GiB), two or three cargo jobs (13.4 and 14.0 GiB, in 195 and 140 s), and 64
   codegen units (13.8 GiB, 174 s). The linker isn't in the peak: lld takes 1.6 GiB, after it (same runs).
 - **What it saves**: 9.7 CPU minutes against 12.1 to rebuild after an edit in the app crate, 5.2 minutes against 6.6

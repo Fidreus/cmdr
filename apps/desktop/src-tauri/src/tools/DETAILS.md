@@ -121,8 +121,9 @@ host lacks; `tests/tool_platform_tests.rs` pins the gate, and the hand list of t
   `Filters` names places it wasn't given and filters every row by the caller's scope itself; `Unscoped(reason)` can't
   keep to a scope yet. A reach is chosen by reading the handler: when it surprises you, `Unscoped` with a reason, ❌ never
   a looser value. `tests/tool_registry_tests/reach.rs` pins every tool's value in hand-written lists (a new name fails
-  until listed), `Filters` in ONE list, `EXPECTED_SCOPE_FILTERING_TOOLS` (each filter `Pending` until its G4b cell flips
-  it), and `Unscoped` with a reason per name. Nothing reads `reach` yet; `admit` will (#1994 G4a2, `docs/specs/agent-grants-plan.md` § 5).
+  until listed), `Filters` in ONE list, `EXPECTED_SCOPE_FILTERING_TOOLS` (each filter `Pending` until the
+  commit that implements it names the cell that proves it), and `Unscoped` with a reason per name. `admit` reads it for a
+  caller with a grant, and for nobody else (§ Scopes).
 - `load`: how the agent gets the schema. `Core` is declared in full on every call: the tools the everyday flows and the
   system prompt name, capped by a test. `Deferred` is one line in the prompt and the schema on request. `Meta` is a
   tool about tools, for the in-process agent only. § Lazy loading.
@@ -483,6 +484,16 @@ What each one touches:
   `scroll_to`, a dialog that opens) in the folder they moved to. Nothing is written there, and the dialogs a person confirms
   still stand (`docs/threat-model.md` § Other local processes).
 
+**A tool that filters** (`reach: Filters`) names places it wasn't handed, so it judges each one itself:
+
+- **`search`** and the job tools ask the crate's `CallCtx.scope`: `crates/cmdr-agent-tools/DETAILS.md` § "Under a grant" and
+  § "Whose operation it is".
+- **`app_state`, `read_resource`, and an outside client's `resources/read`** go through `resources/granted.rs`
+  (`resources/DETAILS.md` § Under a grant).
+- **`await`** watches through the same judge (`GrantedViews`). A pane outside times out as `paneOutsideGrant` whatever
+  it shows and whatever was asked of it. A volume outside has no index, another's operation is unknown, and
+  `operations_idle` waits for the caller's own. `afterGeneration` refuses and no answer names a generation: that counter moves with every pane.
+
 **What a grant can't filter yet refuses.** An entry whose answer names places the door doesn't judge declares
 `Reach::Unscoped(reason)`, and a `Filters` one stays `Pending` until its milestone. `compare_folders`,
 `propose_suggestions`, and `unlock` are `Unscoped` because they go past their path fields: down into folders the grant
@@ -494,7 +505,8 @@ says which exist.
 them from one source: `for_socket` takes the lookup whole, so a granted caller always comes with its scope, and nobody
 else can carry one. `clear` still refuses `needsGrant` for one without.
 
-Tests: `granted_tests.rs` (whole calls through `execute_tool`), `agent_path/scoped_tests.rs` (the door over real links),
+Tests: `granted_tests.rs` (whole calls through `execute_tool`), `granted_search_tests.rs`, `granted_jobs_tests.rs`, and
+`granted_views_tests.rs` (the filters), `agent_path/scoped_tests.rs` (the door over real links),
 `../grants/scope_tests.rs`, all over `grant_rig.rs`.
 
 ## The access classes

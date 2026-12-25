@@ -54,6 +54,9 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 - `contains` checks `NeverGrantable` first, then the rules. `Inside` carries the place's `LentClass`, which is a fact
   about the place (`HostPlaces::lent_class`), not about the root that matched.
 - `leads_inside` says a place is a folder above an include root, for the walk that must touch it to get there.
+- `include_roots(volume)` are the outermost include roots that are inside, where a read of the whole volume starts.
+  `leaves_out_below(place)` says an exclude root sits below a place, so a sum over it would count what's out. It knows
+  the rules' roots only, ❌ not a never-grantable place below: only looking finds those.
 - `lands_within_lent(sources, destination)`: the destination has every source's lent class, or every source is
   `NotLent`.
 

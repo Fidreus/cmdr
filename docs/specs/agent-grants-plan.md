@@ -1066,9 +1066,6 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
     inside a grant should open.
   - No answer says what a link leads to (`list_dir`, `list_pane_files`, `propose_rename_plan`, `multi_rename`).
 - **For later milestones** (found here, not built):
-  - **G4b1**: `CallCtx.scope` carries the scope; the search scope's `!` parts come through unjudged, as given.
-  - **G4b3**: `cmdr://logs` can name a place a refusal kept quiet about, so it has to stay refused for socket callers,
-    and `resources/read` still goes around `admit`.
   - **G4b4**: a location miss's `nearby` and a share's sibling `readers` name other volumes; `select_volume` answers an
     unknown volume and one outside alike, and `list_volumes` mustn't undo that.
   - **G4b5**: `list_dir`'s sizes come from the index and count folders the grant leaves out, in the rows and in the
@@ -1103,6 +1100,13 @@ commit that implements the filter. Shared rules for every part:
 - **Files**: `crates/cmdr-agent-tools/src/read/search.rs`, its host seam, docs.
 - **DONE**: under a test grant without Documents, `search` for a name that exists only in `~/Documents` finds nothing
   there.
+- **As built** (`crates/cmdr-agent-tools/DETAILS.md` § Under a grant), where it differs from the lines above:
+  - No `someLeftOut`: a flag that turns on with a match outside says there is one. `coverage.keptToGrant` is there on
+    every granted answer and never changes.
+  - A granted search answers from the index alone and never walks: how long a walk takes and what it shares with a
+    person's search speak of ground outside. The folders inside that the index doesn't cover are listed (`notIndexed`).
+  - Folders come without a size, and the size filters match files alone: a folder's total counts what's left out.
+  - Folder importance doesn't order the rows: a folder's score counts what's below it too.
 
 #### G4b2: the job tools and `await`
 
@@ -1114,6 +1118,9 @@ commit that implements the filter. Shared rules for every part:
 - **Test plan**: another agent's op id reads as unknown, byte-identical to an id that never existed.
 - **DONE**: under test grants for two agents, `operations_list` shows each only its own creates.
 - **Depends on**: G4a3, G5a1.
+- **As built** (`crates/cmdr-agent-tools/DETAILS.md` § "Whose operation it is"): `await`'s pane conditions are filtered
+  too, since a pane outside answers "does it hold this name". `afterGeneration` refuses under a grant: the counter moves
+  with every pane.
 
 #### G4b3: app state and resources
 
@@ -1125,6 +1132,19 @@ commit that implements the filter. Shared rules for every part:
   an un-granted `resources/read` refuses `needsGrant` like any call, so thread the standing, not only the scope.
 - **Files**: `tools/read/state.rs`, `tools/resources/*`, `mcp/handler.rs`, docs.
 - **DONE**: under a test grant without Documents, with the left pane in `~/Documents`, `cmdr://state` withholds it.
+- **As built** (`apps/desktop/src-tauri/src/tools/resources/DETAILS.md` § Under a grant), where it differs:
+  - `cmdr://logs` and `cmdr://dialogs/available` change for a caller **with a grant**, not for every socket caller: one
+    without gets today's answers until G6a refuses it `needsGrant`.
+  - `cmdr://settings` leaves settings out by type (texts and lists), not by looking at the value.
+  - The state holds no `generation`, no folder's recursive size, and no volume's space: each counts places outside. No
+    `recentErrors` either: that ring is everybody's.
+- **For G4b4**: `state` and `app_state` filter volumes through `GrantedViews::covers_volume` and leave out their space;
+  `list_volumes` can ask the same judge.
+- **For G4b5**: `list_dir`'s `volume` block still says the whole volume's space. A pane inside keeps its row order, so
+  sorted by size or date it ranks a folder that's outside among the others by the value the row leaves out;
+  `list_pane_files` would do the same.
+- **For G6a**: `cmdr://state` still lists an open `tool-ask` for a caller with a grant, without what it asks, since the
+  server's instructions send a waiting client there. An open `agent-grant` it leaves out.
 
 #### G4b4: volumes, connections, and favorites
 
