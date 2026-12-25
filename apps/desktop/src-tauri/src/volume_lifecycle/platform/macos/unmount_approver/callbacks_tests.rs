@@ -171,6 +171,33 @@ fn a_refused_unmount_hands_the_index_back_at_the_next_idle_and_never_twice() {
     );
 }
 
+/// What the panes say when the drive goes: nothing after an unmount somebody asked for, and its name
+/// when that unmount was refused and the drive is pulled later.
+#[test]
+fn a_refused_unmount_leaves_a_later_pull_to_be_told_and_one_that_happened_stays_quiet() {
+    use crate::volume_broadcast::{DepartureCause, departures};
+
+    let fx = fixture();
+    let (stays, leaves) = (path("Refused"), path("Unmounted"));
+    fx.registered_volume("approver-test-refused", "disk7s2", &stays);
+    fx.registered_volume("approver-test-unmounted", "disk9s1", &leaves);
+    for (node, unit, mount) in [("disk7s2", UNIT, &stays), ("disk9s1", 9, &leaves)] {
+        let answer = fx
+            .approver
+            .on_unmount_ask(&asked(node, unit, mount), |_| Some(vec![mounted(node, unit, mount)]));
+        assert_eq!(answer, Answer::Approve);
+    }
+
+    // Another app refused the first one, and the second is unmounted, but `NSWorkspace` hasn't said
+    // so by the time DiskArbitration goes quiet.
+    fx.host.mounted.lock_ignore_poison().remove(&leaves);
+    fx.approver.on_idle();
+
+    let cause = |mount: &Path, id| departures::cause_of_leaving(&mount.to_string_lossy(), Some(id));
+    assert_eq!(cause(&stays, "approver-test-refused"), DepartureCause::WentAway);
+    assert_eq!(cause(&leaves, "approver-test-unmounted"), DepartureCause::OnPurpose);
+}
+
 #[test]
 fn a_raw_umount_stops_the_index_nobody_asked_the_approver_to_stop() {
     let fx = fixture();

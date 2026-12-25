@@ -510,8 +510,9 @@ others noted BEFORE it went, and `cause_of_leaving` spends it as the event goes 
 ❌ Never decide it on timing. A note stands until its volume leaves or arrives again (`note_arrival`), and ❗ a second
 root for a volume that's still here is no arrival: Windows announces a kept share's UNC root right before the ejected
 letter leaves. What it can't tell: a share ejected in Finder or unmapped in Explorer reads as gone by itself, since
-neither asks; on macOS an unmount Cmdr approved and another app then refused keeps its note, so pulling that drive later
-stays quiet; and a pulled LUKS disk keeps its mapper node on Linux, so it stays quiet too.
+neither asks; and a pulled LUKS disk keeps its mapper node on Linux, so it stays quiet. On macOS an unmount Cmdr approved
+and another app or the kernel then refused is called off at DiskArbitration's next idle, when the volume is still mounted
+(`Approver::on_idle`), so pulling that drive later is told.
 
 ## Volume space
 

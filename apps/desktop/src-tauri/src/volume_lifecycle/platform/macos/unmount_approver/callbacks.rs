@@ -412,7 +412,16 @@ impl Approver {
     /// stopped and still owes back goes to the gate, which settles and checks it off this queue.
     pub(crate) fn on_idle(&self) {
         self.gate.clear_all_unmount_pending();
-        let candidates = self.state.lock_ignore_poison().records.idle();
+        let (still_pending, candidates) = {
+            let mut state = self.state.lock_ignore_poison();
+            (state.records.still_pending(), state.records.idle())
+        };
+        for volume in still_pending {
+            // Asked about, and still mounted: another app or the kernel refused, so a later pull is one.
+            if self.host.is_mounted_at(&volume.bsd_name, &volume.path) {
+                crate::volume_broadcast::departures::system_refused(&volume.volume_id);
+            }
+        }
         self.host.note_idle();
         if candidates.is_empty() {
             return;

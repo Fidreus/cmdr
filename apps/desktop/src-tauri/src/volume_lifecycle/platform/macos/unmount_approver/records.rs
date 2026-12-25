@@ -124,6 +124,12 @@ impl Records {
         self.pending.retain(|_, volume| volume.whole_unit != whole_unit);
     }
 
+    /// The volumes asked about whose unmount hasn't been seen. Read at an idle, before
+    /// [`Self::idle`] forgets them.
+    pub(super) fn still_pending(&self) -> Vec<DiskVolume> {
+        self.pending.values().cloned().collect()
+    }
+
     /// An idle: DiskArbitration's queue is quiet, so no unmount is pending any more. Answers every
     /// record as a resume candidate; records stay until a resume consumes them.
     pub(super) fn idle(&mut self) -> Vec<ResumeCandidate> {

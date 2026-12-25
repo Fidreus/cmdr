@@ -51,6 +51,12 @@ impl Departures {
         self.asked.retain(|_, asker| *asker != Asker::Eject(flight_id));
     }
 
+    fn call_off_system(&mut self, key: &str) {
+        if self.asked.get(key) == Some(&Asker::System) {
+            self.asked.remove(key);
+        }
+    }
+
     fn forget(&mut self, key: &str) {
         self.asked.remove(key);
         self.told.remove(key);
@@ -96,6 +102,12 @@ pub(crate) fn system_asked(key: &str) {
         .asked
         .entry(key.to_string())
         .or_insert(Asker::System);
+}
+
+/// `key` is still here after the OS was asked to take it down: that unmount was refused. ❗ An eject's
+/// own ask is the eject's to call off.
+pub(crate) fn system_refused(key: &str) {
+    DEPARTURES.lock_ignore_poison().call_off_system(key);
 }
 
 /// An operation stopped because `volume_id` was gone, and tells the person so.
@@ -158,6 +170,15 @@ mod tests {
         assert_eq!(departures.leave(&[SIBLING], false), DepartureCause::WentAway);
         assert_eq!(departures.leave(&["vol-c"], false), DepartureCause::OnPurpose);
         assert_eq!(departures.leave(&["vol-d"], false), DepartureCause::OnPurpose);
+    }
+
+    #[test]
+    fn an_unmount_the_system_refused_takes_back_its_own_word_only() {
+        let mut departures = asked(&[(DRIVE, Asker::System), (SIBLING, Asker::Eject(1))]);
+        departures.call_off_system(DRIVE);
+        departures.call_off_system(SIBLING);
+        assert_eq!(departures.leave(&[DRIVE], false), DepartureCause::WentAway);
+        assert_eq!(departures.leave(&[SIBLING], false), DepartureCause::OnPurpose);
     }
 
     #[test]
