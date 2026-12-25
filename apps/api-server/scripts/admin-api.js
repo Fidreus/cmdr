@@ -25,8 +25,8 @@ export function readAdminToken() {
   }
 
   die(
-    `No admin token. Add it to sops as ${sopsName} (\`secret edit\`, the value is the Worker's\n` +
-      `ADMIN_API_TOKEN), or pass it for this run:\n\n  ${sopsName}=… node scripts/<this script>`,
+    `No admin token. Add it to sops with \`secret add ${sopsName}\` (it reads the value from stdin,\n` +
+      `and the value is the Worker's ADMIN_API_TOKEN), or pass it for this run:\n\n  ${sopsName}=… node scripts/<this script>`,
   )
 }
 

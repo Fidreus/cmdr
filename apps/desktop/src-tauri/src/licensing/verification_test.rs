@@ -54,11 +54,18 @@ fn test_validate_license_key_bad_base64_signature() {
 
 /// Everything the lists hold, as literals: id, algorithm, and key bytes. Adding or retiring a key
 /// means changing it here too, on purpose (`docs/guides/rotating-license-keys.md`).
-const PINNED_PRODUCTION_KEYS: &[(&str, KeyAlgorithm, &str)] = &[(
-    "k1",
-    KeyAlgorithm::Ed25519,
-    "c3b18e765fc5c74f9fb7f3a9869d14c6bdeda1f28ec85aa6182de78113930d26",
-)];
+const PINNED_PRODUCTION_KEYS: &[(&str, KeyAlgorithm, &str)] = &[
+    (
+        "k1",
+        KeyAlgorithm::Ed25519,
+        "c3b18e765fc5c74f9fb7f3a9869d14c6bdeda1f28ec85aa6182de78113930d26",
+    ),
+    (
+        "k2",
+        KeyAlgorithm::Ed25519,
+        "14565f12147ce5fd7e4b263d39176c88718052a38f9c00c4cd31d27991a79f55",
+    ),
+];
 const PINNED_DEV_KEYS: &[(&str, KeyAlgorithm, &str)] = &[
     (
         "k1",
