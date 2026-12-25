@@ -1106,6 +1106,7 @@ commit that implements the filter. Shared rules for every part:
   - A granted search answers from the index alone and never walks: how long a walk takes and what it shares with a
     person's search speak of ground outside. The folders inside that the index doesn't cover are listed (`notIndexed`).
   - Folders come without a size, and the size filters match files alone: a folder's total counts what's left out.
+  - Folder importance doesn't order the rows: a folder's score counts what's below it too.
 
 #### G4b2: the job tools and `await`
 
@@ -1135,10 +1136,13 @@ commit that implements the filter. Shared rules for every part:
   - `cmdr://logs` and `cmdr://dialogs/available` change for a caller **with a grant**, not for every socket caller: one
     without gets today's answers until G6a refuses it `needsGrant`.
   - `cmdr://settings` leaves settings out by type (texts and lists), not by looking at the value.
-  - The state holds no `generation`, no folder's recursive size, and no volume's space: each counts places outside.
+  - The state holds no `generation`, no folder's recursive size, and no volume's space: each counts places outside. No
+    `recentErrors` either: that ring is everybody's.
 - **For G4b4**: `state` and `app_state` filter volumes through `GrantedViews::covers_volume` and leave out their space;
   `list_volumes` can ask the same judge.
-- **For G4b5**: `list_dir`'s `volume` block still says the whole volume's space.
+- **For G4b5**: `list_dir`'s `volume` block still says the whole volume's space. A pane inside keeps its row order, so
+  sorted by size or date it ranks a folder that's outside among the others by the value the row leaves out;
+  `list_pane_files` would do the same.
 - **For G6a**: `cmdr://state` still lists an open `tool-ask` for a caller with a grant, without what it asks, since the
   server's instructions send a waiting client there. An open `agent-grant` it leaves out.
 
