@@ -31,8 +31,10 @@ export function bestPathArgs(
 
 /**
  * What finds the folder the pane's picked SFTP server opens at, or `null` when the pane was
- * sent where it stands. ❗ Take it as the dial STARTS and call it once the server is live: the
- * first listing clears the mark, and it can beat the dial's own answer.
+ * sent where it stands. Call it once the server is live. ❗ While it isn't `null` over an
+ * unconnected server, the pane lists nothing (`place-connect.svelte.ts`'s `holdsListing`): a
+ * listing of the root, even a refused one, made that root the remembered folder, which then
+ * won over the home folder.
  */
 export function openingPathOf(deps: NavigateDeps, pane: 'left' | 'right'): (() => Promise<string>) | null {
   const { volumeId, path, picked } = getActiveTab(deps.getTabMgr(pane))
@@ -43,6 +45,14 @@ export function openingPathOf(deps: NavigateDeps, pane: 'left' | 'right'): (() =
       // The volume row still says `saved` this soon, and the probes wait by it.
       connectionState: 'direct',
     })
+}
+
+/**
+ * Whether a listing landing at `path` is only a picked SFTP server's root, shown while its
+ * opening folder is still being found: no folder anyone chose, so none to remember.
+ */
+export function isUndecidedPick(tab: TabState, path: string): boolean {
+  return tab.picked === true && path === tab.path && volumeScheme(tab.volumeId) === 'sftp'
 }
 
 /**

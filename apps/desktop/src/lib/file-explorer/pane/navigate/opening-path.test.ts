@@ -56,6 +56,45 @@ describe('openingPathOf', () => {
     expect(openingPathOf(h.deps, 'left')).toBeNull()
   })
 
+  it('forgets nothing it shouldn’t: a root listed before the dial’s answer isn’t remembered', () => {
+    // The order the app really had: the pane lists (or fails to list) the root, THEN the dial
+    // answers and the best path reads the remembered folder, which must not be that root.
+    pick()
+    h.lastUsedRecords.length = 0
+    commitPathFromListing(h.deps, 'left', ROOT)
+    expect(h.lastUsedRecords).toEqual([])
+  })
+
+  it('keeps the mark over the correction that runs before the server is live, and drops it once live', async () => {
+    pick()
+    await flush()
+    expect(openingPathOf(h.deps, 'left')).not.toBeNull()
+    state = 'direct'
+    pick()
+    await flush()
+    expect(openingPathOf(h.deps, 'left')).toBeNull()
+  })
+
+  it('leaves the pick to the connect when the server goes live under a slow correction', async () => {
+    let answer: (path: string) => void = () => {}
+    h.determineNavigationPath.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    pick()
+    state = 'direct'
+    answer(ROOT)
+    await flush()
+    expect(openingPathOf(h.deps, 'left')).not.toBeNull()
+  })
+
+  it('remembers a root the person walks to', async () => {
+    state = 'direct'
+    h.determineNavigationPath.mockResolvedValue(HOME)
+    pick()
+    await flush()
+    h.lastUsedRecords.length = 0
+    commitPathFromListing(h.deps, 'left', ROOT)
+    expect(h.lastUsedRecords).toEqual([{ volumeId: ID, path: ROOT }])
+  })
+
   it('marks the new tab a pinned one forks', () => {
     h.tab('left').pinned = true
     pick()

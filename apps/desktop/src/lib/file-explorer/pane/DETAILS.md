@@ -922,8 +922,12 @@ no session behind it, so every listing on it would refuse until something dials.
   connected, so the pick commits the root and marks the tab `picked` (`navigate/opening-path.ts`), and `connected`
   enters the best path instead: the other pane's folder, the remembered one, the landing, the root, in
   `determineNavigationPath`'s own order. An unmarked root (a restored tab, Go to path, an agent's path) was asked for,
-  so it's entered `exact`. A picked root no listing showed is never remembered as the last-used folder, or a cancelled
-  dial would win over the home folder next time.
+  so it's entered `exact`.
+- **❗ Until then the pane lists NOTHING** (`holdsListing`), from the pick to the enter, the row going `direct` before
+  the dial's own answer included: `path-sync.ts` syncs the path only, and loads once the hold ends (`released`). Listing
+  the root meanwhile, even refused as not connected, landed through `commitPathFromListing` and made `/` the remembered
+  folder, which then won over the home folder. A picked root is never remembered while its folder is undecided
+  (`isUndecidedPick`, `isUnopenedPick`); one somebody walks to is.
 - **`connected` ENTERS the place** (`enter`, which is `breadcrumb.handleVolumeChange`: the route a switcher pick takes)
   rather than waiting for the row to flip to `direct` on the next broadcast, which is what makes the place feel like it
   opened rather than waited. ❗ Entering, ❌ not reloading the listing: the root, the path, the listing, and the disk
@@ -1026,8 +1030,8 @@ questions").
 - **❗ It is the ONE dialer, and it HOLDS the pane's listing** (`holdsListing`). Path resolution never dials, and a
   phone nobody has dialed has no registered volume, so a listing there can only come back refused (`NotConnected`, never
   `NotFound`: `src-tauri/src/adb/DETAILS.md`) and would put an error over the connecting state. The reload on connect is
-  what lists the phone. The hold is threaded through `path-sync.ts`'s `deviceIsConnecting` input (a `sync-path` arm) and
-  the mount-time load's own branch.
+  what lists the phone. The hold is threaded through `path-sync.ts`'s `isHeld` input (a `sync-path` arm) and the
+  mount-time load's own branch.
 - **❗ While the hold is on, a `null` state renders NOTHING**, so every way a dial can end has to leave a non-`null`
   one: a `refused` with the reason and, where a second try could work, a Try again. That covers both cancels (the button
   on `connecting` and the one on `waiting_for_device`), the backend's own `cancelled` answer, a failure with no typed

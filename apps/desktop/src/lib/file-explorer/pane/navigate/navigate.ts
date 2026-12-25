@@ -161,7 +161,7 @@ import {
   type NavigateSource,
 } from './navigate-commit'
 import { commitAhead, returnToShown } from './navigate-return'
-import { bestPathArgs, isUnopenedPick } from './opening-path'
+import { bestPathArgs, isUndecidedPick, isUnopenedPick } from './opening-path'
 
 const log = getAppLogger('fileExplorer')
 
@@ -273,9 +273,16 @@ function scheduleVolumePathCorrection(
   exact: boolean,
 ): Promise<void> {
   const correctionGen = (deps.correctionGen.value += 1)
+  // An unconnected SFTP server's connect decides where a pick opens (`opening-path.ts`), and it
+  // may land while this is out, so the standing is read now.
+  const connectDecides = deps.getVolumeConnectionStateById(volumeId) === 'saved'
   return deps
     .determineNavigationPath(bestPathArgs(deps, pane, { volumeId, volumePath, targetPath, exact }))
     .then((betterPath) => {
+      // The pick is decided, even when the gates below drop the answer.
+      if (deps.tokens.get(pane) === token && !connectDecides) {
+        getActiveTab(deps.getTabMgr(pane)).picked = undefined
+      }
       // GLOBAL supersede (matches the old `volumeChangeGeneration`, which was a
       // single counter shared by BOTH panes): a later volume change on EITHER
       // pane drops this pending correction. A per-pane token would let both
@@ -649,7 +656,9 @@ export function commitPathFromListing(deps: NavigateDeps, pane: 'left' | 'right'
 
   // A listing landed, so the pane shows its committed state: nothing is ahead of it now.
   deps.returnPoints.delete(pane)
+  const undecided = isUndecidedPick(getActiveTab(deps.getTabMgr(pane)), path)
   commit(deps, { pane, path, history: 'push-path' })
+  if (undecided) return true
   deps.persist({ kind: 'last-used-path', record: { volumeId: deps.getPaneVolumeId(pane), path } })
   return true
 }

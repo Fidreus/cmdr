@@ -982,6 +982,11 @@
         return loading || activation.isProbing()
     }
 
+    /** Whether a picked server is connecting with its opening folder still to come (`place-connect.svelte.ts`). */
+    export function isOpeningPlace(): boolean {
+        return placeConnect.holdsListing && placeConnect.state?.kind === 'connecting'
+    }
+
     export function isStalled(): boolean {
         return stalled !== null
     }
@@ -1888,6 +1893,7 @@
             onVolumeChange?.(change)
         },
         onRequestFocus: () => onRequestFocus?.(),
+        holdsListing: () => placeConnect.holdsListing,
         loadDirectory: (path) => void loader.loadDirectory({ path }),
     })
 
@@ -2143,12 +2149,20 @@
 
     // Reactive path loading on persistence restore and prop changes. The truth
     // table is pure, in `path-sync.ts`.
+    let heldForPlace = false
     $effect(() => {
+        const holdsPlace = placeConnect.holdsListing
+        // Entering a place loads it already; this is for a hold that ended any other way.
+        const released = heldForPlace && !holdsPlace && untrack(() => !loading && listingId === '')
+        // The rows of the folder the pane left are no rows of this server: nothing may act on them.
+        if (holdsPlace && !heldForPlace) untrack(() => { loader.leaveListing() })
+        heldForPlace = holdsPlace
         const action = resolveInitialPathAction({
             initialPath, // Track this
             currentPath: untrack(() => currentPath), // Don't track: user navigation changes this
             isSearchResultsView,
-            deviceIsConnecting: deviceConnect.holdsListing,
+            isHeld: deviceConnect.holdsListing || holdsPlace,
+            released,
         })
 
         switch (action.kind) {
@@ -2345,9 +2359,9 @@
         if (unreachable) {
             log.debug('[FilePane] onMount: SKIPPING loadDirectory for unreachable tab, paneId={paneId}', { paneId })
             loading = false
-        } else if (deviceConnect.holdsListing) {
-            // A restored tab on a phone: the dial owns the pane until it answers.
-            log.debug('[FilePane] onMount: SKIPPING loadDirectory while the phone opens, paneId={paneId}', { paneId })
+        } else if (deviceConnect.holdsListing || placeConnect.holdsListing) {
+            // A phone (a restored tab), or a picked server: the dial owns the pane until it answers.
+            log.debug('[FilePane] onMount: SKIPPING loadDirectory while a connect holds the pane, paneId={paneId}', { paneId })
             loading = false
         } else if (!isSearchResultsView) {
             log.debug('[FilePane] onMount: triggering loadDirectory for paneId={paneId}', { paneId })

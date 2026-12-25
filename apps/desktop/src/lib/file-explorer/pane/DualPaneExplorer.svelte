@@ -1237,7 +1237,8 @@
 
     /** Whether the pane's listing is mid-load. `false` for a pane that isn't mounted. */
     export function isPaneLoading(pane: 'left' | 'right'): boolean {
-        return getPaneRef(pane)?.isLoading() ?? false
+        const paneRef = getPaneRef(pane)
+        return paneRef !== undefined && (paneRef.isLoading() || paneRef.isOpeningPlace())
     }
 
     /** Whether the pane's folder stopped answering mid-read. `false` for a pane that isn't mounted. */

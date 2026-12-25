@@ -150,6 +150,49 @@ describe('createPlaceConnect on an SFTP server entered at its root', () => {
     })
   })
 
+  it('lists nothing until it knows where, though the server goes live first', async () => {
+    let connected: (result: unknown) => void = () => {}
+    connectPlace.mockReturnValue(new Promise((resolve) => (connected = resolve)))
+    let found: (path: string) => void = () => {}
+    let volume = $state(savedPlace)
+    let picked = $state(true)
+    const enter = vi.fn(() => (picked = false))
+    let sub!: PlaceConnect
+    dispose = $effect.root(() => {
+      sub = createPlaceConnect({
+        getVolumeId: () => volume.id,
+        getCurrentVolumeInfo: () => volume,
+        getVolumePath: () => volume.path,
+        getCurrentPath: () => volume.path,
+        getEnteredPath: () => volume.path,
+        openingPath: () => (picked ? () => new Promise((resolve) => (found = resolve)) : null),
+        enter,
+      })
+    })
+    expect(sub.holdsListing, 'before any effect ran').toBe(true)
+    flushSync()
+    volume = { ...savedPlace, connectionState: 'direct' }
+    flushSync()
+    expect(sub.holdsListing).toBe(true)
+    expect(sub.state?.kind, 'a held pane shows the wait').toBe('connecting')
+    connected({ kind: 'connected', volumeId: savedPlace.id })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(sub.holdsListing, 'still finding the folder').toBe(true)
+    found(home)
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ targetPath: home }))
+    })
+    expect(sub.holdsListing).toBe(false)
+    expect(sub.state).toBeNull()
+  })
+
+  it('opens the root when finding the folder breaks down', async () => {
+    const enter = create(() => () => Promise.reject(new Error('no bridge')))
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledWith(expect.objectContaining({ targetPath: savedPlace.path, exact: true }))
+    })
+  })
+
   it('opens there too when something else connects it under a pane that couldn’t', async () => {
     connectPlace.mockResolvedValue({ kind: 'cancelled' })
     let volume = $state(savedPlace)
