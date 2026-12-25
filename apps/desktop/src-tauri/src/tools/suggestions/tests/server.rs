@@ -680,6 +680,8 @@ fn an_ssh_name_stages_what_it_stands_for_and_tells_the_model_only_the_name() {
     assert_eq!(
         draft,
         ServerDraft {
+            // Saved under the alias, as the add form's own pick is.
+            display_name: Some("testbox".into()),
             host: Some("box77.example.com".into()),
             port: Some(2277),
             username: Some("test_user_77".into()),
@@ -720,6 +722,26 @@ fn an_ssh_name_takes_a_name_and_folders_but_no_address_of_its_own() {
         call[field] = value;
         assert_eq!(refused(call), ServerProblem::UnboundField { field: field.into() });
     }
+}
+
+/// The alias is saved as the name, so it meets the rule a typed name does.
+#[test]
+fn an_ssh_name_another_server_wears_asks_for_a_name() {
+    let mut saved = saved();
+    saved.rows[0].name = "Testbox".into();
+    let planned = |call: Value| {
+        plan_server(
+            &call,
+            Known {
+                saved: &saved,
+                ssh: &ssh(),
+            },
+        )
+    };
+    let taken = planned(json!({ "protocol": "sftp", "sshHost": "testbox" })).expect_err("taken");
+    assert_eq!(token(&taken), "nameTaken");
+    let named = planned(json!({ "protocol": "sftp", "sshHost": "testbox", "name": "My box" })).expect("planned");
+    assert_eq!(named.draft.display_name.as_deref(), Some("My box"));
 }
 
 #[test]

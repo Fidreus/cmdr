@@ -265,7 +265,7 @@
     })
 
     function fillFromSshHost(host: SshConfigHost): void {
-        onChange(formPatchFromSshHost(host))
+        onChange(formPatchFromSshHost(host, form))
         // The key file sits in Advanced: a field filled out of sight is one nobody checks.
         if (host.keyFile !== null) advancedOpen = true
     }
@@ -424,7 +424,8 @@
             id="server-name"
             value={form.displayName}
             oninput={(e: Event) => {
-                onChange({ displayName: (e.currentTarget as HTMLInputElement).value })
+                // A name the person types is theirs: the address stops steering it.
+                onChange({ displayName: (e.currentTarget as HTMLInputElement).value, nameFilledAt: null })
             }}
             {disabled}
             placeholder={namePlaceholder}

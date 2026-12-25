@@ -597,8 +597,12 @@ here.
   empty list. The names arrive after the sheet opens, so the swap hands the caret over to the new input. Both carry
   `#server-address`.
 - **Read while the form is open and no longer**: once each time SFTP comes on screen, dropped when it goes.
-- **A pick fills the address with its port, the username, and the key file**, all editable, and opens Advanced when
-  there's a key, since that's where it shows. The ssh-agent switch, the name, and the folders stay as they were.
+- **A pick fills the address with its port, the username, the key file, and the name**, all editable, and opens Advanced
+  when there's a key, since that's where it shows. The ssh-agent switch and the folders stay as they were.
+- ❗ **A name the person typed is never overwritten.** Only an empty name, or one an earlier pick filled, takes the
+  alias. A filled one remembers its address (`ServerForm.nameFilledAt`) and goes when the address changes, as an
+  address-filled username does; typing into the field makes it the person's. A name another server already has is fine,
+  as for a typed one: the form has no such check.
 - ❗ **A name typed out in full counts as a pick**, on Return or on leaving the field, ❌ never mid-word (`m1` may be
   the start of `m1mbp`). Only text typed since the last fill counts: a name that is its own address would otherwise undo
   an edited username every time the field lost focus.

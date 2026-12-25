@@ -330,7 +330,8 @@ pub(super) fn plan_server(params: &Value, known: Known<'_>) -> Result<PlannedSer
         Some(editing) => plan_edit(&ask, protocol, editing, saved)?,
         None => plan_add(&ask, protocol, saved, ssh)?,
     };
-    if let Some(name) = &ask.name {
+    // An SSH name is saved as the name too, so it meets the same rule.
+    if let Some(name) = ask.name.as_ref().or(draft.ssh_host.as_ref()) {
         check_name_free(name, own_row.as_deref(), saved)?;
     }
     // An edit that keeps its name leads with what the servers list calls it now.
@@ -588,6 +589,8 @@ fn with_ssh_host(draft: ServerDraft, alias: &str, ssh: &SshNames) -> Result<Serv
         return Err(ServerProblem::SshHostUnusable);
     }
     Ok(ServerDraft {
+        // As the add form's own pick does: the alias is what the user calls it.
+        display_name: draft.display_name.or_else(|| Some(host.alias.clone())),
         host: Some(host.host.clone()),
         port: Some(host.port),
         username: Some(host.username.clone()),
@@ -701,12 +704,9 @@ fn check_name_free(name: &str, own_row: Option<&str>, saved: &SavedServers) -> R
     }
 }
 
-/// What a card with no name leads with: the SSH name it came from, which is all the model may read
-/// back, else the address.
+/// What a card with no name leads with: the address. ❗ An add by SSH name always has a name
+/// (`with_ssh_host`), so the address behind an alias never becomes a title the model reads back.
 fn address_of(draft: &ServerDraft) -> String {
-    if let Some(alias) = &draft.ssh_host {
-        return alias.clone();
-    }
     let address = match draft.protocol {
         DraftProtocol::Webdav => draft.url.clone(),
         DraftProtocol::S3 => draft.bucket.clone(),
