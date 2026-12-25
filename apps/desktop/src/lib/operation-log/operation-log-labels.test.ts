@@ -297,7 +297,7 @@ describe('an operation whose rollback skipped everything', () => {
   })
 
   it('still counts what was skipped', () => {
-    expect(partiallyRolledBackSummary({ rolledBack: 0, heldBack: 2, selectable: 2 })).toBe(
+    expect(partiallyRolledBackSummary({ rolledBack: 0, heldBack: 2, selectable: 2 }, true)).toBe(
       'Cmdr skipped 2 items it wasn’t sure about.',
     )
   })
@@ -472,21 +472,25 @@ describe('partiallyRolledBackSummary', () => {
   it('says what came back, what was skipped, and what still waits, from the counts', () => {
     // `selectable` counts held-back items too (they still await reversal), so what waits
     // untouched is the difference.
-    expect(partiallyRolledBackSummary({ rolledBack: 4, heldBack: 2, selectable: 4 })).toBe(
+    expect(partiallyRolledBackSummary({ rolledBack: 4, heldBack: 2, selectable: 4 }, false)).toBe(
       '4 items are back the way they were. Cmdr skipped 2 items it wasn’t sure about. 2 items haven’t been rolled back yet.',
     )
   })
 
   it('leaves out a sentence with nothing to count, and the singular reads as one', () => {
-    expect(partiallyRolledBackSummary({ rolledBack: 1, heldBack: 0, selectable: 1 })).toBe(
+    expect(partiallyRolledBackSummary({ rolledBack: 1, heldBack: 0, selectable: 1 }, false)).toBe(
       '1 item is back the way it was. 1 item hasn’t been rolled back yet.',
     )
-    expect(partiallyRolledBackSummary({ rolledBack: 1_500, heldBack: 1, selectable: 1 })).toBe(
+    expect(partiallyRolledBackSummary({ rolledBack: 1_500, heldBack: 1, selectable: 1 }, false)).toBe(
       '1,500 items are back the way they were. Cmdr skipped 1 item it wasn’t sure about.',
     )
   })
 
   it('gives way to the fixed sentence when there’s nothing to count', () => {
-    expect(partiallyRolledBackSummary({ rolledBack: 0, heldBack: 0, selectable: 0 })).toBeNull()
+    expect(partiallyRolledBackSummary({ rolledBack: 0, heldBack: 0, selectable: 0 }, false)).toBeNull()
+  })
+
+  it('never calls files skipped that are home beside their moved copies', () => {
+    expect(partiallyRolledBackSummary({ rolledBack: 0, heldBack: 60, selectable: 60 }, false)).toBeNull()
   })
 })

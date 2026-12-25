@@ -107,6 +107,10 @@
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
   },
+  "operationLog.tree.statusBothKept": "Les deux gardés",
+  "@operationLog.tree.statusBothKept": {
+    "sourceHash": "74d3f81"
+  },
   "operationLog.tree.statusUnfinished": "Non terminé",
   "@operationLog.tree.statusUnfinished": {
     "sourceHash": "59ea57b"

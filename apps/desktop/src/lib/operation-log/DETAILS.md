@@ -245,9 +245,12 @@ promise that the rest will come back.
 `partiallyRolledBack`, which keeps the explanation on screen and admits another try, but nothing was "partly" rolled
 back. The row's `nothingRolledBack` (journal truth, `crates/cmdr-operation-log/src/store/brought_back.rs`) makes the
 badge "Nothing rolled back" and the press a fresh "Roll back" rather than "the rest"; the counted notice says what was
-skipped, as ever. A pass that kept every file but swept an empty folder away did change something, so it stays "Partly
-rolled back". ❌ Never word the state without it: the label functions take both (`RollbackStanding`). The badge avoids
-"Couldn't roll back", one word away from the permanent "Can't roll back".
+skipped, as ever. An undone move whose files are home while their moved copies stayed did bring something back: the
+badge says "Partly rolled back", each file "Both kept" (`skippedWord`), and the notice is the fixed sentence, since the
+counts book those files as held back. A folder's own rollup still says "60 skipped" there: the tree summary has no count
+of its own for them. A pass that kept every file but swept an empty folder away did change something, so it stays
+"Partly rolled back". ❌ Never word the state without it: the label functions take both (`RollbackStanding`). The badge
+avoids "Couldn't roll back", one word away from the permanent "Can't roll back".
 
 ### Decision: the confirmation is worded by the inverse, not by the operation
 

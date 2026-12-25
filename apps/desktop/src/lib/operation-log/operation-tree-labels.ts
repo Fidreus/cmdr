@@ -71,6 +71,12 @@ function rolledBackWord(kind: OpKind): string {
   }
 }
 
+/** A held-back row's word. "Skipped" would hide that the file is home where only its moved copy stayed. */
+function skippedWord(reason: SkipReason | null): string {
+  const isHome = reason === 'bothKept' || reason === 'movedCopyInUse' || reason === 'movedCopyStays'
+  return tString(isHome ? 'operationLog.tree.statusBothKept' : 'operationLog.tree.statusSkipped')
+}
+
 /**
  * The status cell, or `null` when the row has nothing worth saying. It speaks only when
  * it matters: rolled back, skipped, didn't finish, and on a folder, how much under it
@@ -82,7 +88,7 @@ export function treeRowStatus(row: OperationTreeRow, kind: OpKind): TreeRowStatu
     case 'rolledBack':
       return { word: rolledBackWord(kind), tone: 'rolledBack' }
     case 'skipped':
-      return { word: tString('operationLog.tree.statusSkipped'), tone: 'skipped' }
+      return { word: skippedWord(row.skipReason), tone: 'skipped' }
     case 'failed':
       return { word: tString('operationLog.tree.statusUnfinished'), tone: 'unfinished' }
     case 'done':

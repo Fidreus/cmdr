@@ -171,6 +171,12 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
   },
+  "operationLog.tree.statusBothKept": "Both kept",
+  "@operationLog.tree.statusBothKept": {
+    "description": "Status of one file in the Operation log’s item tree after rolling back a move: the file is back in its old place, and the moved copy is still at the other place too, because Cmdr wasn’t sure it could remove it. So there are two files, and Cmdr kept both. A narrow column: two or three words. The row’s explanation (operationLog.skipReason.bothKept) says why.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
+  },
   "operationLog.tree.statusUnfinished": "Didn’t finish",
   "@operationLog.tree.statusUnfinished": {
     "description": "Status of one item in the Operation log’s item tree that the operation never finished, so there’s nothing to roll back. Avoid the words error and failed. The apostrophe is a curly typographic apostrophe (U+2019).",

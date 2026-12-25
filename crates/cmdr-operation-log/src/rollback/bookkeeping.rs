@@ -54,6 +54,8 @@ pub(super) struct RunAcc {
     pub(super) skipped: u64,
     files_walked: u64,
     files_reversed: u64,
+    /// Files that are home while their moved copy stayed: skipped, yet brought back.
+    files_home: u64,
     inverse_items: Vec<JournalItem>,
     original_outcomes: Vec<ItemOutcomeUpdate>,
     /// The original's rows whose write never happened, by `seq`, on their way out of the history.
@@ -79,7 +81,7 @@ impl RunAcc {
         let dirs_reversed = self.reversed - self.files_reversed;
         InverseTotals {
             item_count,
-            items_done: self.files_reversed.min(file_slots) + dirs_reversed.min(dir_slots),
+            items_done: (self.files_reversed + self.files_home).min(file_slots) + dirs_reversed.min(dir_slots),
         }
     }
 
@@ -103,6 +105,8 @@ impl RunAcc {
             self.files_walked += 1;
             if original_outcome == ItemOutcome::RolledBack {
                 self.files_reversed += 1;
+            } else if skip_reason.is_some_and(SkipReason::is_home) {
+                self.files_home += 1;
             }
         }
         if let Some(reason) = skip_reason {

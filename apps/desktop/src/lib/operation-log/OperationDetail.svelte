@@ -46,7 +46,7 @@
      */
     const notice = $derived.by(() => {
         if (op.rollbackState === 'partiallyRolledBack' && view !== null) {
-            const counted = partiallyRolledBackSummary(view.tally)
+            const counted = partiallyRolledBackSummary(view.tally, op.nothingRolledBack)
             if (counted !== null) return counted
         }
         const key = rowStandingNotice(op)

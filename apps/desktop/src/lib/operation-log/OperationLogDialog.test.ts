@@ -532,6 +532,18 @@ describe('rolling back', () => {
     )
   })
 
+  it('never says nothing came back when the files are home beside their moved copies', async () => {
+    ipc.getOperationLogTree.mockResolvedValue(
+      folderCopy({ tally: tally({ files: 2, selected: 2, selectable: 2, heldBack: 2 }) }),
+    )
+    const target = await mountWithTree([
+      opRow({ opId: 'op-both', kind: 'move', rollbackState: 'partiallyRolledBack', nothingRolledBack: false }),
+    ])
+
+    expect(target.querySelector('.op-badge-rollback')?.textContent.trim()).toBe('Partly rolled back')
+    expect(target.querySelector('#op-reason-op-both')?.textContent).toContain('Cmdr rolled back what it could')
+  })
+
   it('never strands an operation at 0 of 0: a plain "Roll back" sweeps what’s left', async () => {
     ipc.getOperationLogTree.mockResolvedValue(
       treeView([folderRow(1, { role: 'housekeeping', checkbox: 'none', expandable: false })], {

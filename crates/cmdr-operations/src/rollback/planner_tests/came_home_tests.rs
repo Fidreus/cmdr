@@ -170,6 +170,9 @@ async fn a_moved_copy_held_throughout_goes_in_the_next_undo() {
             let row = &moved.rig.read_items("op")[0];
             assert_eq!(row.outcome, ItemOutcome::Skipped, "{what}");
             assert!(row.came_home.is_some(), "{what}");
+            let op = moved.rig.read_op("op");
+            assert_eq!(op.rollback_state, RollbackState::PartiallyRolledBack, "{what}");
+            assert!(!op.nothing_rolled_back, "the file is home: {what}");
 
             let report = moved.again().await;
             assert_eq!(report.final_state, RollbackState::RolledBack, "{what}: {report:?}");
