@@ -779,11 +779,12 @@ export function createDialogState(deps: DialogStateDeps) {
   }
 
   /** Opens a confirmed dialog again, as it was: the person decides once more, over what Cmdr can
-   *  tell now. Held while another dialog is up. */
+   *  tell now. Held while another dialog is up. ❗ Without the keys typed ahead of the first one
+   *  (`pending-press-keys.ts`), or an old Enter would answer it for them. */
   function reopen(dialog: ConfirmedDialog): void {
     whenDialogsClear.run(() => {
-      if (dialog.kind === 'delete') state.showDeleteConfirmation(dialog.props)
-      else state.showTransfer(dialog.props)
+      if (dialog.kind === 'delete') state.showDeleteConfirmation({ ...dialog.props, queuedKey: undefined })
+      else state.showTransfer({ ...dialog.props, queuedKey: undefined, queuedOperations: undefined })
     })
   }
 
