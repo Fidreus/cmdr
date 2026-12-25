@@ -4882,7 +4882,7 @@
   },
   "username": {
     "chosen": "імʼя користувача",
-    "accept": ["імʼя користувача", "імені користувача", "іменем користувача"],
+    "accept": ["імʼя користувача", "імені користувача", "іменем користувача", "імена користувачів"],
     "confidence": "high",
     "sources": "macOS live Wi-Fi Username → «Імʼя користувача», Resources Schema user name → «імʼя користувача»",
     "note": "Added «іменем користувача» (b25): the instrumental «Увійти з іменем користувача й паролем» (servers.sheet.signInWithCredentials)."
@@ -5373,5 +5373,12 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["альтернативні потоки даних"]
+  },
+  "ssh-config": {
+    "chosen": "конфігурація SSH",
+    "accept": ["конфігурації SSH"],
+    "confidence": "high",
+    "sources": "Microsoft terminology: configuration file → файл конфігурації; the catalog's профіль конфігурації",
+    "forms": "у вашій конфігурації SSH; one name in it, as a subject → запис «{alias}»; proxy command → проксі-команда"
   }
 }

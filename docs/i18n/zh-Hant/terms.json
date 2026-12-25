@@ -1975,7 +1975,8 @@
     "sources": "composed: 主機 + the catalog's 金鑰; no Apple host-key string",
     "exceptions": {
       "ai.cloudConsent.askCmdr.protectedContents": "“SSH keys” are the user's own login keys, bare 金鑰 per the ruling's note."
-    }
+    },
+    "accept": ["SSH 金鑰"]
   },
   "hostname": {
     "chosen": "主機名稱",
@@ -5272,5 +5273,17 @@
     "chosen": "替代資料流",
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it"
+  },
+  "ssh-config": {
+    "chosen": "SSH 設定檔",
+    "confidence": "high",
+    "sources": "Microsoft terminology and Double Commander: configuration file → 設定檔",
+    "forms": "你 SSH 設定檔裡的名稱; a proxy command → ProxyCommand 指令, the setting's own name (Microsoft keeps Proxy)",
+    "avoid": [
+      {
+        "form": "SSH 配置",
+        "why": "the Simplified word"
+      }
+    ]
   }
 }

@@ -5042,5 +5042,11 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["alternative Datenströme"]
+  },
+  "ssh-config": {
+    "chosen": "SSH-Konfiguration",
+    "confidence": "high",
+    "forms": "in deiner SSH-Konfiguration; proxy command → Proxy-Befehl (no pile hit; Proxy plus the Befehl ruling)",
+    "sources": "Microsoft terminology: configuration file → Konfigurationsdatei, SSH key → SSH-Schlüssel (same compound)"
   }
 }

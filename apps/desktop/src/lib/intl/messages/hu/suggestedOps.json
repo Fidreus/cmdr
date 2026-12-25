@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "{alias} megváltozott az SSH-konfigurációdban, mióta az AI ezt javasolta, ezért a Cmdr nem mentett semmit.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Kérd meg az ágenst, hogy javasolja újra, vagy add hozzá a szervert a Szerverek listában.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "Ez a szerver már szerepel a Szerverek listádban, ezért a Cmdr nem mentett semmit.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -501,6 +509,14 @@
   "suggestedOps.server.newAddressTooltip": "Egyik mentett szervered sincs ezen a címen. Ellenőrizd, hogy erre gondolsz-e.",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "Egyezik ezzel a névvel az SSH-konfigurációdban: {alias}",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "Amikor először csatlakozol, a Cmdr megkérdezi, hogyan szeretnél bejelentkezni.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "Ez a módosítás {countText} mentett {count, plural, one {megosztást} other {megosztást}} érint ezen a szerveren.",
   "@suggestedOps.server.sharesAffected": {

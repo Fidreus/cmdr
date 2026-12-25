@@ -71,6 +71,14 @@
   "@suggestedOps.refusal.nothingSelected.message": {
     "sourceHash": "b157ef7"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "{alias} cambió en tu configuración de SSH desde que la IA hizo esta sugerencia, así que Cmdr no guardó nada.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "0d4b7c0"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Pide al agente que te la vuelva a sugerir, o agrega el servidor en Servidores.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "393fc7d"
+  },
   "suggestedOps.server.add": "Agregar un servidor",
   "@suggestedOps.server.add": {
     "sourceHash": "e859100"

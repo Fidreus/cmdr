@@ -224,6 +224,14 @@
   "@askCmdr.tool.proposeServer.done": {
     "sourceHash": "b075032"
   },
+  "askCmdr.tool.listSshHosts.doing": "Die Namen in deiner SSH-Konfiguration werden geprüft",
+  "@askCmdr.tool.listSshHosts.doing": {
+    "sourceHash": "9049972"
+  },
+  "askCmdr.tool.listSshHosts.done": "Die Namen in deiner SSH-Konfiguration geprüft",
+  "@askCmdr.tool.listSshHosts.done": {
+    "sourceHash": "eef0bb5"
+  },
   "askCmdr.tool.nothingToSuggest.doing": "Wird geprüft, ob es erwähnenswert ist",
   "@askCmdr.tool.nothingToSuggest.doing": {
     "sourceHash": "51ef519"

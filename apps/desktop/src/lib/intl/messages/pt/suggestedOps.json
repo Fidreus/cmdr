@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "{alias} mudou na sua configuração SSH desde que a IA fez esta sugestão, então o Cmdr não salvou nada.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Peça ao agente para sugerir de novo, ou adicione o servidor na lista Servidores.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "Este servidor já está na sua lista Servidores, então o Cmdr não salvou nada.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -500,6 +508,14 @@
   "suggestedOps.server.newAddressTooltip": "Nenhum dos seus servidores salvos está neste endereço. Confira se é o servidor que você quer.",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "Corresponde a {alias} na sua configuração SSH",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "O Cmdr vai perguntar como iniciar a sessão quando você se conectar pela primeira vez.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "Esta mudança afeta {countText} {count, plural, one {compartilhamento salvo} many {compartilhamentos salvos} other {compartilhamentos salvos}} neste servidor.",
   "@suggestedOps.server.sharesAffected": {

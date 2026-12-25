@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "{alias} trong cấu hình SSH của bạn đã thay đổi kể từ lúc AI đề xuất, nên Cmdr không lưu gì cả.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Hãy nhờ tác nhân đề xuất lại, hoặc thêm máy chủ trong danh sách Máy chủ.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "Máy chủ này đã có trong danh sách Máy chủ của bạn, nên Cmdr không lưu gì cả.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -499,6 +507,14 @@
   "suggestedOps.server.newAddressTooltip": "Không có máy chủ đã lưu nào ở địa chỉ này. Hãy kiểm tra xem đây có đúng là địa chỉ bạn muốn không.",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "Khớp với {alias} trong cấu hình SSH của bạn",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "Cmdr sẽ hỏi cách đăng nhập khi bạn kết nối lần đầu.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "Thay đổi này áp dụng cho {countText} {count, plural, other {mục chia sẻ}} đã lưu trên máy chủ này.",
   "@suggestedOps.server.sharesAffected": {

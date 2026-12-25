@@ -3557,7 +3557,8 @@
   "username": {
     "chosen": "nome de usuário",
     "confidence": "high",
-    "sources": "pt-BR standard"
+    "sources": "pt-BR standard",
+    "accept": ["nomes de usuário"]
   },
   "verbose": {
     "chosen": "detalhado",
@@ -4484,5 +4485,11 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["fluxos de dados alternativos"]
+  },
+  "ssh-config": {
+    "chosen": "configuração SSH",
+    "confidence": "high",
+    "sources": "Microsoft terminology and GNOME pt-BR: configuration → configuração; macOS System Settings: Perfil de Configuração",
+    "forms": "na sua configuração SSH; proxy command → comando de proxy (no pile hit; proxy plus the comando ruling)"
   }
 }

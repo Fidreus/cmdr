@@ -4152,7 +4152,7 @@
   },
   "unlock": {
     "chosen": "Feloldás",
-    "accept": ["felold", "oldd fel", "fel nem old", "fel van oldva", "fel kell old", "oldotta fel"],
+    "accept": ["felold", "oldd fel", "fel nem old", "fel van oldva", "fel kell old", "oldotta fel", "oldja fel"],
     "confidence": "high",
     "sources": "macOS AppKit (Feloldás)"
   },
@@ -5058,5 +5058,11 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["alternatív adatfolyamok"]
+  },
+  "ssh-config": {
+    "chosen": "SSH-konfiguráció",
+    "confidence": "high",
+    "sources": "Microsoft terminology: configuration → konfiguráció; macOS System Settings: Configuration Profile → Konfigurációs profil",
+    "forms": "az SSH-konfigurációdban (article az); proxy command → proxyparancs (no pile hit; proxy plus the parancs ruling)"
   }
 }

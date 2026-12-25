@@ -3948,7 +3948,8 @@
   "username": {
     "chosen": "gebruikersnaam",
     "confidence": "high",
-    "sources": "macOS / MS standard"
+    "sources": "macOS / MS standard",
+    "accept": ["gebruikersnamen"]
   },
   "verbose": {
     "chosen": "uitgebreid",
@@ -4884,5 +4885,11 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["alternatieve gegevensstromen"]
+  },
+  "ssh-config": {
+    "chosen": "SSH-configuratie",
+    "confidence": "high",
+    "sources": "Microsoft terminology and GNOME: configuration → configuratie; macOS System Settings: Configuratieprofiel",
+    "forms": "de namen in je SSH-configuratie; proxy command → proxyopdracht (no pile hit; proxy plus the opdracht ruling)"
   }
 }

@@ -2652,7 +2652,7 @@
   },
   "key-file": {
     "chosen": "файл ключа",
-    "accept": ["файл ключа", "кодов"],
+    "accept": ["файл ключа", "кодов", "файла ключа"],
     "forms": "Key passphrase → Кодовая фраза ключа",
     "avoid": [
       {
@@ -2794,7 +2794,8 @@
     "accept": ["строк", "построчн"],
     "exceptions": {
       "errorReporter.dialog.noLogLines": "A log line is a log record → «записей журнала».",
-      "servers.sheet.addressHelpSftp": "A whole ssh line is a command → «полная команда ssh»."
+      "servers.sheet.addressHelpSftp": "A whole ssh line is a command → «полная команда ssh».",
+      "servers.sheet.addressHelpSshNames": "A whole ssh line is a command → «полная команда ssh», as in servers.sheet.addressHelpSftp."
     },
     "avoid": [
       {
@@ -6021,7 +6022,7 @@
   },
   "username": {
     "chosen": "имя пользователя",
-    "accept": ["имя пользователя", "имени пользователя", "именем пользователя"],
+    "accept": ["имя пользователя", "имени пользователя", "именем пользователя", "имена пользователей"],
     "forms": "field «Имя пользователя»; «Войти с именем пользователя и паролем»",
     "avoid": [
       {
@@ -6807,5 +6808,12 @@
     "confidence": "tentative",
     "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
     "accept": ["альтернативные потоки данных"]
+  },
+  "ssh-config": {
+    "chosen": "конфигурация SSH",
+    "accept": ["конфигурации SSH"],
+    "confidence": "high",
+    "sources": "Microsoft terminology and GNOME: configuration → конфигурация; macOS System Settings: Профиль конфигурации",
+    "forms": "в вашей конфигурации SSH; one name in it, as a subject → запись {alias}; proxy command → прокси-команда (no pile hit; proxy plus the команда ruling)"
   }
 }

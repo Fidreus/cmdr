@@ -444,6 +444,14 @@
   "@suggestedOps.refusal.serverChanged.suggestion": {
     "sourceHash": "b680856"
   },
+  "suggestedOps.refusal.sshConfigChanged.message": "{alias} ha cambiado en tu configuración de SSH desde que la IA hizo esta sugerencia, así que Cmdr no ha guardado nada.",
+  "@suggestedOps.refusal.sshConfigChanged.message": {
+    "sourceHash": "069a03d"
+  },
+  "suggestedOps.refusal.sshConfigChanged.suggestion": "Pide al agente que te la vuelva a sugerir, o añade el servidor en Servidores.",
+  "@suggestedOps.refusal.sshConfigChanged.suggestion": {
+    "sourceHash": "b7cd38f"
+  },
   "suggestedOps.refusal.alreadySaved.message": "Este servidor ya está en tu lista Servidores, así que Cmdr no ha guardado nada.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
@@ -500,6 +508,14 @@
   "suggestedOps.server.newAddressTooltip": "Ninguno de tus servidores guardados está en esta dirección. Comprueba que es la que quieres.",
   "@suggestedOps.server.newAddressTooltip": {
     "sourceHash": "16d851c"
+  },
+  "suggestedOps.server.matchesSshHost": "Coincide con {alias} en tu configuración de SSH",
+  "@suggestedOps.server.matchesSshHost": {
+    "sourceHash": "024ac8d"
+  },
+  "suggestedOps.server.asksHowToSignIn": "Cmdr te preguntará cómo quieres iniciar sesión la primera vez que te conectes.",
+  "@suggestedOps.server.asksHowToSignIn": {
+    "sourceHash": "88e95b8"
   },
   "suggestedOps.server.sharesAffected": "{count, plural, one {Esto cambia {countText} recurso compartido guardado en este servidor.} many {Esto cambia {countText} recursos compartidos guardados en este servidor.} other {Esto cambia {countText} recursos compartidos guardados en este servidor.}}",
   "@suggestedOps.server.sharesAffected": {
