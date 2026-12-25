@@ -43,7 +43,7 @@ export interface ServerForm {
    */
   nameFilledAt: string | null
   remoteRoot: string
-  /** Where the place lands when opened, at or under `remoteRoot`. Empty is the root. */
+  /** Where the place lands when opened, at or under `remoteRoot`. Empty is the root, or on SFTP the home folder. */
   startFolder: string
   keyFile: string
   useAgent: boolean
@@ -541,7 +541,7 @@ function startFolderOf(form: ServerForm): string | null {
 
 /**
  * Whether `startFolder` is the root or sits under it, compared by whole path
- * components. An empty start folder means the root, so it always is.
+ * components. An empty one names no folder, so it always is.
  *
  * ❗ The sheet's inline MIRROR of `saved_server_fields::start_folder_under_root`,
  * for feedback before a round-trip. The backend stays authoritative and answers

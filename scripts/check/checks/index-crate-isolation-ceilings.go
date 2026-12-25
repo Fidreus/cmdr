@@ -228,13 +228,17 @@ var surfaceGuardedCrates = []struct {
 		// `sign_in_to_sftp_volume`, `SftpVolume::{sign_in, redial_params}`), paid for by
 		// narrowing the ladder, the reconnect policy, and the dial to `pub(crate)`.
 		//
+		// RAISED 29 -> 30 for `SftpVolume::home_folder`: a server with no start folder
+		// opens in the account's home. Only this crate can ask the server for it, and only
+		// the app holds the root and start folder it's weighed against.
+		//
 		// Item-by-item, and what each module is for: `crates/cmdr-sftp/DETAILS.md`
 		// § "The public surface is capped".
 		Name: "cmdr-sftp",
 		Ceilings: surfaceCeilings{
 			RootPromises:   10,
 			PublicModules:  3,
-			SubsystemItems: 29,
+			SubsystemItems: 30,
 		},
 	},
 	{

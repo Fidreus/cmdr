@@ -487,6 +487,62 @@ async fn sftp_integration_the_reconnect_switch_moves_the_saved_entry_and_the_liv
     sftp_volume_wiring::disconnect(volume_id.as_str()).await;
 }
 
+// ── Where it opens ───────────────────────────────────────────────────
+
+/// ❗ **With no start folder, a server opens in the account's home**, asked of a real
+/// OpenSSH: under a root that holds it, and at the root under one that doesn't. The saved
+/// start folder stays empty, a typed one wins, and clearing it on the live place goes home.
+#[tokio::test]
+#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
+async fn sftp_integration_a_server_with_no_start_folder_opens_at_home() {
+    let _secrets = crate::test_support::isolate_secrets();
+    signed_in_already(&stock_params()).await;
+    let home = format!("/home/{FIXTURE_USER}");
+    for (root, start, saved, landing) in [
+        ("/", None, None, Some(home.as_str())),
+        (FIXTURE_ROOT, None, None, None),
+        ("/", Some(FIXTURE_ROOT), Some(FIXTURE_ROOT), Some(FIXTURE_ROOT)),
+        ("/", Some("/"), Some("/"), None),
+    ] {
+        let params = SftpConnectionParams {
+            // allowed-native-text: the server's own folder, a constant of this cell
+            remote_root: PathBuf::from(root),
+            ..stock_params()
+        };
+        let SftpConnection::Connected { volume_id } = sftp_volume_wiring::connect_and_register(
+            "",
+            start.map(str::to_string),
+            params.clone(),
+            "sftp-home",
+            None,
+            None,
+        )
+        .await
+        else {
+            panic!("a fixture with its key approved and its password stored must connect");
+        };
+        let landing_now = || crate::network::server_places::landing_of(volume_id.as_str());
+        assert_eq!(
+            landing_now(),
+            landing.map(|folder| app_path(&params, folder)),
+            "{root} {start:?}"
+        );
+        let entry = sftp_known_servers::find(&params.host, params.port, &params.username).expect("saved");
+        assert_eq!(entry.start_folder.as_deref(), saved, "{root} {start:?}: what's saved");
+
+        if start == Some(FIXTURE_ROOT) {
+            let outcome = sftp_volume_wiring::save_without_connecting(edited(&params, root)).await;
+            assert_eq!(outcome, SavedServerOutcome::Saved);
+            assert_eq!(
+                landing_now(),
+                Some(app_path(&params, &home)),
+                "cleared, it opens at home"
+            );
+        }
+        sftp_volume_wiring::disconnect(volume_id.as_str()).await;
+    }
+}
+
 // ── Editing a connected place ────────────────────────────────────────
 
 /// The saved entry an edit sheet sends for the fixture account, unnamed, at

@@ -11,6 +11,7 @@
  * `$effect`, the attempt id, and the words.
  */
 
+import { untrack } from 'svelte'
 import { connectPlace, cancelPlaceConnect, type ConnectFlowResult } from '#lib/servers/connect-flow.js'
 import { openSignInForPlace } from '#lib/servers/open-sign-in.js'
 import { wordDirectConnectionOff, wordPaneRefusal } from '#lib/servers/connect-refusals.js'
@@ -56,6 +57,12 @@ export interface PlaceConnectDeps {
    * connect.
    */
   landingOf?: (volumeId: string) => Promise<string | null>
+  /**
+   * What finds the folder an SFTP server picked without naming one opens at, or `null` when
+   * somebody named the folder the pane stands in (`../navigate/opening-path.ts`). Taken as
+   * the dial starts, called once the server is live: only then is its home folder known.
+   */
+  openingPath?: () => (() => Promise<string>) | null
   /** Back to where the pane was before the place, for the view a cancel leaves. */
   goBack?: () => void
   /** Whether there is a back to go to; without one the view offers none. */
@@ -122,6 +129,12 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     }
     if (info?.connectionState !== 'saved') {
       // Live, gone, or a local volume: the pane shows its own listing again.
+      const stopped = untrack(() => state?.kind)
+      if (isLiveSession(info?.connectionState) && (stopped === 'refused' || stopped === 'not_connected')) {
+        // Something else connected it (Ask Cmdr, the other pane) under this pane's "not connected".
+        const openingPath = untrack(() => deps.openingPath?.() ?? null)
+        if (openingPath) void openPicked(volumeId, openingPath)
+      }
       state = null
       attemptId = null
       dialed = null
@@ -132,9 +145,18 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     void dial(volumeId, info)
   })
 
+  /** Enters a server somebody else's dial brought up where a pick of it opens. */
+  async function openPicked(volumeId: string, openingPath: () => Promise<string>) {
+    const volumePath = deps.getVolumePath()
+    const targetPath = await openingPath()
+    if (targetPath === volumePath || deps.getVolumeId() !== volumeId || deps.getCurrentPath() !== volumePath) return
+    deps.enter({ volumeId, volumePath, targetPath })
+  }
+
   async function dial(volumeId: string, info: VolumeInfo) {
     const thisDial = {}
     currentDial = thisDial
+    const openingPath = deps.openingPath?.() ?? null
     state = {
       kind: 'connecting',
       cancel: () => {
@@ -165,13 +187,17 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
         const landing = await landingOf(volumeId)
         const root = deps.getVolumePath()
         const volumePath = landing ?? root
-        const targetPath = await folderThatExists(
-          volumeId,
-          rebaseOnRoot(deps.getCurrentPath(), root, volumePath),
-          volumePath,
-        )
+        const asked = rebaseOnRoot(deps.getCurrentPath(), root, volumePath)
+        const targetPath =
+          openingPath && asked === volumePath
+            ? await openingPath()
+            : await folderThatExists(volumeId, asked, volumePath)
+        // Finding the folder asks the server, and the pane may have left meanwhile.
+        if (currentDial !== thisDial || deps.getVolumeId() !== volumeId) return
         state = null
-        deps.enter({ volumeId, volumePath, targetPath })
+        // ❗ Decided here, so a root somebody asked for isn't corrected to the home folder.
+        const exact = targetPath === volumePath && volumeScheme(volumeId) === 'sftp'
+        deps.enter({ volumeId, volumePath, targetPath, ...(exact ? { exact } : {}) })
         return
       }
       case 'connected_elsewhere': {

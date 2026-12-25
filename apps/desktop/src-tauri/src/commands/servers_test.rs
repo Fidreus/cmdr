@@ -461,8 +461,8 @@ async fn saving_a_start_folder_outside_the_root_is_refused_and_writes_nothing() 
     assert_eq!(stored.start_folder, None);
 }
 
-/// The start folder is stored normalized, and the root itself stores as none,
-/// so one landing has one spelling.
+/// The start folder is stored normalized, and the root itself stays: on SFTP an empty
+/// one opens the account's home folder.
 #[tokio::test]
 async fn saving_a_start_folder_under_the_root_stores_it_normalized() {
     let host = "192.0.2.62";
@@ -476,6 +476,10 @@ async fn saving_a_start_folder_under_the_root_stores_it_normalized() {
 
     let at_root = update_saved_server(sftp_target(host, 2222, "test_user_1", Some("/srv/data")), None).await;
     assert_eq!(at_root, SavedServerOutcome::Saved);
+    assert_eq!(stored().start_folder.as_deref(), Some("/srv/data"));
+
+    let emptied = update_saved_server(sftp_target(host, 2222, "test_user_1", None), None).await;
+    assert_eq!(emptied, SavedServerOutcome::Saved);
     assert_eq!(stored().start_folder, None);
 }
 

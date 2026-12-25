@@ -80,7 +80,7 @@
     import { createTrailingRowPane } from './servers/trailing-row-pane'
     import { getMutationTick, getSnapshot, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
     import RemoteConnectView from './alt-views/RemoteConnectView.svelte'
-    import { createPlaceConnect } from './connect/place-connect.svelte'
+    import { createPlaceConnect, type PlaceConnectDeps } from './connect/place-connect.svelte'
     import { createLiveRetry } from './connect/live-retry.svelte'
     import { createPaneVolumeState } from '../navigation/pane-volume-state.svelte'
     import { answersNow } from '../navigation/connection-state'
@@ -245,6 +245,8 @@
          * (a first-paint error: history isn't persisted across sessions).
          */
         canGoBack?: boolean
+        /** Finds where a server picked without naming a folder opens (`navigate/opening-path.ts`). */
+        openingPath?: PlaceConnectDeps['openingPath']
         /** Called when user clicks "Go back" on the error screen */
         onGoBack?: () => void
         /**
@@ -299,6 +301,7 @@
         onOpenHome,
         onConnectThroughServers,
         canGoBack = false,
+        openingPath,
         onGoBack,
         onCommand,
         onRevealSearchResult,
@@ -834,6 +837,7 @@
         getEnteredPath: () => initialPath,
         enter: (change) => { breadcrumb.handleVolumeChange(change) },
         landingOf: placeRootOf,
+        openingPath: () => openingPath?.() ?? null,
         goBack: () => onGoBack?.(),
         canGoBack: () => canGoBack,
     })

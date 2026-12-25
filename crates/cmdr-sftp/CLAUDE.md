@@ -7,7 +7,7 @@ Cmdr's SFTP backend: one SSH connection and one SFTP channel per volume. No `tau
 - `transport.rs` + `transport/` (the ONLY place naming `russh`: the dial, the sign-in ladder, the agent seam),
   `trust.rs` + `known_hosts.rs` (host-key decisions), `auth.rs` (the rung ladder), `extensions.rs`, `errors.rs`.
 - `volume/`: the `Volume` impl by job: `paths`, `query`, `streams`, `writes`, `copy`, `scan`, `mutation`, `attributes`,
-  `state` + `reconnect`, `mapping`, `volume_impl`, `testing`.
+  `state` + `reconnect`, `home`, `mapping`, `volume_impl`, `testing`.
 - **The scan, `mkdir -p`, and every listing-cache patch are `cmdr_fs::volume`'s** (`ScanSource`, `MakesDirectories`,
   `PatchSource`). ❌ Never re-copy one here. `crates/cmdr-fs/DETAILS.md` § "Bodies a backend gets for free".
 

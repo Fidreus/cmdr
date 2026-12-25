@@ -918,6 +918,12 @@ no session behind it, so every listing on it would refuse until something dials.
 - **It dials where the pane already stands.** Picking a `saved` place sends the pane straight to its start folder
   (`../navigation/picked-volume-path.ts`), so `connected` reloads the landing rather than navigating after the fact: no
   second history entry, and no pinned-tab fork on arrival. A restored tab or a favorite keeps its own deeper path.
+- **❗ An SFTP server picked with no start folder opens where its connect says.** Its home folder is known only once it
+  connected, so the pick commits the root and marks the tab `picked` (`navigate/opening-path.ts`), and `connected`
+  enters the best path instead: the other pane's folder, the remembered one, the landing, the root, in
+  `determineNavigationPath`'s own order. An unmarked root (a restored tab, Go to path, an agent's path) was asked for,
+  so it's entered `exact`. A picked root no listing showed is never remembered as the last-used folder, or a cancelled
+  dial would win over the home folder next time.
 - **`connected` ENTERS the place** (`enter`, which is `breadcrumb.handleVolumeChange`: the route a switcher pick takes)
   rather than waiting for the row to flip to `direct` on the next broadcast, which is what makes the place feel like it
   opened rather than waited. ❗ Entering, ❌ not reloading the listing: the root, the path, the listing, and the disk

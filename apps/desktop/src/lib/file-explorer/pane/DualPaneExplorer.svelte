@@ -47,6 +47,8 @@
     import type { SortColumn, WriteOperationError, FileEntry } from '../types'
     import { ensureFontMetricsLoaded } from '#lib/font-metrics/index.js'
     import { determineNavigationPath } from '../navigation/path-navigation'
+    import { landingOfVolume } from '../navigation/volume-landing'
+    import { openingPathOf } from './navigate/opening-path'
     import { createVolumeRootFollow } from './navigate/volume-root-follow'
     import { listedOsVolumeHolding } from './volume/volume-holding'
     import { createMountScope } from '#lib/utils/mount-scope.js'
@@ -428,7 +430,7 @@
             const held = listedOsVolumeHolding(path, volumes)
             return held && { volumeId: held.volume.id, path: held.path }
         },
-        getVolumeLandingById: (volumeId) => volumes.find((v) => v.id === volumeId)?.landingPath,
+        getVolumeLanding: (volumeId) => landingOfVolume(volumeId, volumes),
         getVolumeConnectionStateById: (volumeId) => volumes.find((v) => v.id === volumeId)?.connectionState,
         determineNavigationPath: (args) => determineNavigationPath(args),
         persist: (event) => {
@@ -1710,6 +1712,7 @@
                     onConnectThroughServers={(server: NfsMountSource | null) => {
                         connectThroughServersIn(paneId, server)
                     }}
+                    openingPath={() => openingPathOf(navigateDeps, paneId)}
                     canGoBack={canGoBack(getActiveTab(tabMgr).history)}
                     onGoBack={() => {
                         navigateIntent({ pane: paneId, to: { history: 'back' }, source: 'user' })

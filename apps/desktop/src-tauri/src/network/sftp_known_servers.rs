@@ -48,13 +48,14 @@ pub struct KnownSftpServer {
     /// CEILING: nothing on this place navigates above it.
     pub remote_root: String,
     /// Where a pane lands when the place itself is opened: an absolute,
-    /// normalized server-side path at or under `remote_root`. `None` is the root.
+    /// normalized server-side path at or under `remote_root`. `None` is the account's
+    /// home folder (`saved_server_fields::landing_folder`), ❌ never written here.
     ///
     /// ❗ Every writer runs it through
-    /// `saved_server_fields::start_folder_under_root` first, so a stored value
-    /// never sits outside the root it belongs to, and the root itself stores as
-    /// `None`. `serde(default)` lets a server saved before the field existed land
-    /// at its root, the way it always has.
+    /// `saved_server_fields::sftp_start_folder_under_root` first, so a stored value
+    /// never sits outside the root it belongs to, and the root itself stays when a
+    /// person typed it: `None` would open home. `serde(default)` reads a server saved
+    /// before the field existed as having none.
     #[serde(default)]
     pub start_folder: Option<String>,
     /// A private key file to offer. ❗ A path, not a secret: its passphrase (if

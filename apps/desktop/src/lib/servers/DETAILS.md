@@ -295,8 +295,10 @@ typed address left it as the sheet's only URL-shaped field, and a root got "wide
 most of the settings someone came to change live there (the name sits above, under the address). The start folder must
 be the root or under it, by whole components: `server-form.ts::isStartFolderUnderRoot` mirrors the backend's
 `start_folder_under_root` (`.` and `..` resolved, a relative path read from `/`), so the sentence arrives before a
-round-trip, once the field has lost focus and again on Save or Connect. The backend stays authoritative. A pasted
-address's path fills the root folder.
+round-trip, once the field has lost focus and again on Save or Connect. Empty opens the root, except on SFTP, where it
+opens the account's home folder, and the field's placeholder and help line say so; typing the root there opens the root
+(`apps/desktop/src-tauri/src/network/DETAILS.md` § "The start folder, and what a connect carries beside its params").
+The backend stays authoritative. A pasted address's path fills the root folder.
 
 **Saving answers a typed outcome** (`server-outcomes.ts::readSavedServerOutcome`). `saved` writes the Remember flip and
 the typed password, then closes. ❗ Every refusal writes NOTHING, the password included, keeps the sheet open, and puts

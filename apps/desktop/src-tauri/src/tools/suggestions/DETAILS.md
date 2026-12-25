@@ -180,8 +180,8 @@ the write; any refusal writes nothing.
   - `smb`. Add: `host` (required), `port` (445), `username`, `share`, `name` (the HOST's). Edit (`editing` is any of
     the host's share volume ids): `name` (the host's, ❌ never a share's). The draft records how many saved shares the
     host has, for the card.
-  - `sftp`. Add: `host`, `username` (both required), `port` (22), `path` (the remote root, `/`), `startFolder`, `name`.
-    Edit: `name`, `path`, `startFolder`.
+  - `sftp`. Add: `host`, `username` (both required), `port` (22), `path` (the remote root, `/`), `startFolder` (the
+    account's home folder), `name`. Edit: `name`, `path`, `startFolder`.
   - `webdav`. Add: `url`, `username` (both required), `path` (`/`), `startFolder`, `name`. Edit: `name`, `path`,
     `startFolder`.
   - `nfs`. Add: `host`, `export` (both required), `port` (absent asks the portmapper), `uid`, `gid`, `startFolder`,

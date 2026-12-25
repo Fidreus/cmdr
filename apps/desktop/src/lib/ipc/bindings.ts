@@ -7966,6 +7966,12 @@ export const commands = {
    */
   listSavedServers: () => __TAURI_INVOKE<SavedServer[]>('list_saved_servers'),
   /**
+   *  Where opening the place `volume_id` lands right now, as an app path, or `None` for its
+   *  root. For a landing decided the moment a place connected, ahead of the debounced
+   *  `volumes-changed` whose row carries the same answer. Cached state only, ❌ never the wire.
+   */
+  placeLanding: (volumeId: string) => __TAURI_INVOKE<string | null>('place_landing', { volumeId }),
+  /**
    *  The id of the saved server whose Servers row opens the share list at `path`, or `None`:
    *  what Edit server edits on a share list. Cached state only, ❌ never the wire.
    */
@@ -27279,7 +27285,8 @@ export type ServerTarget =
       remoteRoot: string
       /**
        *  Where a pane lands when the place itself is opened: an absolute
-       *  server-side path at or under `remote_root`. `None` is the root.
+       *  server-side path at or under `remote_root`. `None` is the account's home
+       *  folder, or the root when that doesn't hold it.
        */
       startFolder: string | null
       // A private key file to offer. ❗ A path, ❌ never a secret.

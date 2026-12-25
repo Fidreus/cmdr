@@ -441,8 +441,8 @@ Inside this listing, `LocationCategory::Network` comes only from the servers arm
 enrichment: one row per SFTP or WebDAV place the app knows, registered or merely saved (state `Saved`, the greyed row
 with the hollow dot). `category: Network`, `fs_type: "sftp"` / `"webdav"`, `is_ejectable: false` (a server has nothing
 to unplug; its control says Disconnect), `supports_trash: false`, `pinned: Some(_)`, and `landing_path`: the saved start
-folder as an app path, or `None` when the place lands at its root (no start folder, or one the root no longer holds). A
-pane picking a `saved` place goes straight to that landing: `apps/desktop/src/lib/file-explorer/navigation/DETAILS.md` §
+folder, or a connected SFTP server's home folder, as an app path, or `None` when the place lands at its root
+(`network/DETAILS.md` § "The start folder, and what a connect carries beside its params"). A pane picking a `saved` place goes straight to that landing: `apps/desktop/src/lib/file-explorer/navigation/DETAILS.md` §
 `path-navigation.ts`.
 
 ❗ **A `saved` row and the volume it becomes share ONE id**, minted by `cmdr_fs::volume::sftp_volume_id` /

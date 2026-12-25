@@ -287,6 +287,7 @@ pub async fn save_without_connecting(server: KnownWebdavServer) -> SavedServerOu
         app_prefix,
         saved_start_folder: webdav_known_servers::find(&server.url, &server.username)
             .and_then(|saved| saved.start_folder),
+        home: None,
     };
     let label = server.label();
     let edit = PlaceEdit {

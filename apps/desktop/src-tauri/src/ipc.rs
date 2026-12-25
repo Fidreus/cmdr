@@ -857,6 +857,7 @@ macro_rules! ipc_command_manifest {
             cfg(all()) {
                 typed: [
                     crate::commands::servers::list_saved_servers,
+                    crate::commands::servers::place_landing,
                     crate::commands::servers::saved_server_of_share_list,
                     crate::commands::servers::share_list_host,
                     crate::commands::servers::connect_saved_place,

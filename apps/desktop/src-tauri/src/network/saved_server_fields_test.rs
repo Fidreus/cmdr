@@ -183,6 +183,47 @@ fn a_start_folder_at_the_root_is_stored_as_none() {
     assert_eq!(start_folder_under_root("/", Some("/")), Ok(None));
 }
 
+/// ❗ For SFTP, no start folder means home, so the root typed out has to stay typed out.
+#[test]
+fn an_sftp_start_folder_at_the_root_stays() {
+    assert_eq!(
+        sftp_start_folder_under_root("/srv/data/", Some("/srv/./data")),
+        Ok(Some("/srv/data".into()))
+    );
+    assert_eq!(sftp_start_folder_under_root("/", Some("/")), Ok(Some("/".into())));
+    assert_eq!(sftp_start_folder_under_root("/", Some(" ")), Ok(None));
+    assert_eq!(sftp_start_folder_under_root("/", None), Ok(None));
+    assert_eq!(
+        sftp_start_folder_under_root("/srv/data", Some("/etc")),
+        Err(StartFolderOutsideRoot)
+    );
+    assert_eq!(sftp_start_folder_for_root("/srv/data", Some("/etc".into())), None);
+}
+
+#[test]
+fn a_place_lands_on_its_start_folder_then_home_then_the_root() {
+    let home = Some("/home/test_user_1");
+    for (root, start, home, landing) in [
+        ("/", None, home, home),
+        ("/", Some(""), home, home),
+        ("/home/test_user_1", None, home, None),
+        // Home outside the root, a sibling that only shares its spelling included.
+        ("/srv/data", None, home, None),
+        ("/home/test_user", None, home, None),
+        ("/", None, None, None),
+        // The start folder wins, the root typed out included.
+        ("/", Some("/srv/data"), home, Some("/srv/data")),
+        ("/", Some("/"), home, None),
+        ("/srv/data", Some("/etc"), home, None),
+    ] {
+        assert_eq!(
+            landing_folder(root, start, home).as_deref(),
+            landing,
+            "{root} {start:?} {home:?}"
+        );
+    }
+}
+
 /// The prod case: a root widened to `testshare`, landing where it used to be rooted.
 #[test]
 fn a_start_folder_under_the_root_is_stored_normalized() {

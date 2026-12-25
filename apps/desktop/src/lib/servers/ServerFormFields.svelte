@@ -24,7 +24,8 @@
      *
      * ❗ **The root folder is a CEILING, the start folder is a LANDING.** Nothing
      * navigates above the root; opening the place lands on the start folder, which
-     * has to be the root or under it. Empty means the root.
+     * has to be the root or under it. Empty means the account's home folder on SFTP,
+     * and the root everywhere else.
      */
     import { tick } from 'svelte'
     import Button from '#lib/ui/Button.svelte'
@@ -281,8 +282,15 @@
         if (isS3) return tString('servers.sheet.secretAccessKey')
         return secretIsPassphrase ? tString('servers.sheet.passphrase') : tString('servers.sheet.password')
     })
-    /** An empty start folder opens the root, so the root is what the empty field shows. */
-    const startFolderPlaceholder = $derived(form.remoteRoot.trim() === '' ? '/' : form.remoteRoot.trim())
+    /** What an empty start folder opens is what the empty field shows: SFTP's home folder, else the root. */
+    const startFolderPlaceholder = $derived.by(() => {
+        if (isSftp) return tString('servers.sheet.sftpStartFolderPlaceholder')
+        return form.remoteRoot.trim() === '' ? '/' : form.remoteRoot.trim()
+    })
+    const startFolderHelp = $derived.by(() => {
+        if (isSftp) return tString('servers.sheet.sftpStartFolderHelp')
+        return isNfs ? tString('servers.sheet.nfsStartFolderHelp') : tString('servers.sheet.startFolderHelp')
+    })
 
     async function browseForKeyFile() {
         const picked = await pickKeyFile()
@@ -594,7 +602,7 @@
                     <p id="server-start-folder-refusal" class="field-refusal type-caption" role="alert">{startFolderRefusal}</p>
                 {:else}
                     <p id="server-start-folder-help" class="field-help type-hint">
-                        {isNfs ? tString('servers.sheet.nfsStartFolderHelp') : tString('servers.sheet.startFolderHelp')}
+                        {startFolderHelp}
                     </p>
                 {/if}
             </div>

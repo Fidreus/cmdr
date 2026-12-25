@@ -250,6 +250,20 @@ describe('SignInSheet: names from the SSH config', () => {
     expect(input('server-name').value).toBe('keyless too')
   })
 
+  it('says an empty start folder opens home on SFTP, and the root elsewhere', async () => {
+    const attempt = (): Promise<SignInAttemptOutcome> => Promise.resolve({ kind: 'handed_off' })
+    for (const [protocol, placeholder, help] of [
+      ['sftp', 'Home folder', 'Where the server opens. Leave it empty to open your home folder on the server.'],
+      ['webdav', '/', 'Where the server opens. Leave it empty to open the root folder.'],
+    ] as const) {
+      await renderSheet({ mode: 'add', protocol, attempt })
+      await flush()
+      expect(input('server-start-folder').placeholder).toBe(placeholder)
+      expect(document.body.querySelector('#server-start-folder-help')?.textContent.trim()).toBe(help)
+      document.body.innerHTML = ''
+    }
+  })
+
   it('warns under a typed name that goes through another server, and fills nothing', async () => {
     await openSftpSheet()
     await type('jumped')
