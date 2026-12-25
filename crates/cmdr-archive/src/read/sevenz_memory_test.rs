@@ -106,17 +106,32 @@ fn on_a_runtime<T>(work: impl Future<Output = T>) -> T {
         .block_on(work)
 }
 
+/// A dictionary of 2 MiB and `size` bytes of data, more than a read may hold beside the dictionary,
+/// so holding on to the output would show. One test per method: an unoptimized build unpacks
+/// slowly, and all three in one ran out of time on Windows.
+fn a_dictionary_within_the_limit_takes_no_more_than_itself(method: EncoderConfiguration, size: usize) {
+    assert!(size > BESIDE_THE_DICTIONARY);
+    let source = seven_z(vec![method], &[size]);
+    let (bytes, used) = read(&source, 0);
+    assert_eq!(bytes.expect("reads"), size);
+    assert!(used.peak < (2 * MIB + BESIDE_THE_DICTIONARY) as i64, "{used:?}");
+    assert_eq!(read_in_one_pass(&source, 0, size).expect("reads"), size);
+}
+
 #[test]
-fn a_dictionary_within_the_limit_reads_and_takes_no_more_than_itself() {
-    // Three times as much data as the dictionary, so holding on to the output would show.
-    const SIZE: usize = 6 * MIB;
-    for methods in [vec![lzma2(2 * MIB)], vec![lzma(2 * MIB)], vec![ppmd(2 * MIB)]] {
-        let source = seven_z(methods, &[SIZE]);
-        let (bytes, used) = read(&source, 0);
-        assert_eq!(bytes.expect("reads"), SIZE);
-        assert!(used.peak < (2 * MIB + BESIDE_THE_DICTIONARY) as i64, "{used:?}");
-        assert_eq!(read_in_one_pass(&source, 0, SIZE).expect("reads"), SIZE);
-    }
+fn an_lzma2_dictionary_within_the_limit_reads_and_takes_no_more_than_itself() {
+    a_dictionary_within_the_limit_takes_no_more_than_itself(lzma2(2 * MIB), 6 * MIB);
+}
+
+#[test]
+fn an_lzma_dictionary_within_the_limit_reads_and_takes_no_more_than_itself() {
+    a_dictionary_within_the_limit_takes_no_more_than_itself(lzma(2 * MIB), 6 * MIB);
+}
+
+#[test]
+fn a_ppmd_model_within_the_limit_reads_and_takes_no_more_than_itself() {
+    // PPMd is about 15 times as slow as the other two, so it gets less.
+    a_dictionary_within_the_limit_takes_no_more_than_itself(ppmd(2 * MIB), 4 * MIB);
 }
 
 #[test]
