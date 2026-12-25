@@ -319,10 +319,13 @@
         if (confirming) return false
         if (startInBackground && !canTrashInBackground) return false
         confirming = true
+        // The mode the person pressed on: Shift moving while this waits must not turn a trash into a
+        // delete nothing undoes. (Online-only content can, and hands the press back below.)
+        const permanently = isPermanent
         const origin = originOf(mcpRequestId)
         handedBackForOnlineOnly = false
         log.info('Delete confirmed: isPermanent={isPermanent}, items={count}, inBackground={inBackground}', {
-            isPermanent,
+            isPermanent: permanently,
             count: deleteItemCount(items),
             inBackground: startInBackground,
         })
@@ -350,7 +353,7 @@
         }
 
         confirmed = true
-        onConfirm(scan.previewId, isPermanent, origin)
+        onConfirm(scan.previewId, permanently, origin)
         return true
     }
 

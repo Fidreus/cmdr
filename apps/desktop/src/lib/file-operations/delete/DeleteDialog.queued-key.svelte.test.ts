@@ -130,6 +130,19 @@ function typeKey(target: HTMLElement, init: KeyboardEventInit & { type?: 'keydow
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20))
 
+/** Holds the scan's start, which every confirm awaits, until the returned call. */
+function heldScanStart(): () => void {
+  let start: (value: { previewId: string }) => void = () => {}
+  vi.mocked(startScanPreview).mockReturnValueOnce(
+    new Promise((resolve) => {
+      start = resolve
+    }),
+  )
+  return () => {
+    start({ previewId: 'preview-1' })
+  }
+}
+
 describe('a queued Enter', () => {
   it('confirms a trash, once', async () => {
     const { confirms } = mountDialog({ queuedKey: 'Enter' })
@@ -151,4 +164,19 @@ describe('a queued Enter', () => {
       expect(target.querySelector('[role="alertdialog"]')).not.toBeNull()
     },
   )
+})
+
+describe('a confirm keeps the mode it was pressed in', () => {
+  it('trashes when Shift goes down while it waits', async () => {
+    const start = heldScanStart()
+    const { confirms, target } = mountDialog()
+    await tick()
+    typeKey(target, { key: 'Enter' })
+    await tick()
+    typeKey(target, { key: 'Shift', shiftKey: true })
+    await tick()
+    start()
+    await settled()
+    expect(confirms).toEqual([false])
+  })
 })
