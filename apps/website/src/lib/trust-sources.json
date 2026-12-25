@@ -13,7 +13,9 @@
         "apps/desktop/src-tauri/Info.plist",
         "apps/desktop/src-tauri/tauri*.conf.json",
         "docs/open-source-policy.md",
-        ".github/workflows/release*.yml"
+        ".github/workflows/release*.yml",
+        "apps/desktop/src-tauri/Entitlements.release.plist",
+        "apps/desktop/src-tauri/Info.release.plist"
       ]
     },
     {
@@ -244,7 +246,10 @@
         "apps/desktop/src-tauri/src/commands/file_compare.rs",
         "apps/desktop/src-tauri/src/sync/preset_store.rs",
         "apps/desktop/src-tauri/src/file_system/open_rules/store.rs",
-        "apps/desktop/src-tauri/src/themes/**"
+        "apps/desktop/src-tauri/src/themes/**",
+        "apps/desktop/src-tauri/src/agent/activity/**",
+        "apps/desktop/src-tauri/src/file_system/known_tags.rs",
+        "apps/desktop/src-tauri/src/about/handoff.rs"
       ]
     },
     {
@@ -266,7 +271,12 @@
         "scripts/build-pkg.sh",
         "docs/guides/releasing.md",
         "apps/desktop/src-tauri/src/updater/**",
-        "crates/cmdr-update-trust/**"
+        "crates/cmdr-update-trust/**",
+        "apps/desktop/src-tauri/Entitlements.release.plist",
+        "apps/desktop/src-tauri/Info.release.plist",
+        "scripts/macos-entitlements/**",
+        "scripts/macos-launch-check/**",
+        "apps/desktop/src-tauri/src/licensing/verification.rs"
       ]
     },
     {
@@ -295,7 +305,14 @@
         "apps/desktop/src-tauri/src/network/mdns_discovery.rs",
         "apps/desktop/src-tauri/src/updater/platform/macos/local_network_refresh.rs",
         "apps/desktop/src-tauri/src/after_update.rs",
-        "crates/cmdr-adb/src/server.rs"
+        "crates/cmdr-adb/src/server.rs",
+        "apps/desktop/src-tauri/Info.release.plist",
+        "apps/desktop/src-tauri/src/mcp/socket/**",
+        "apps/desktop/src-tauri/src/mcp/policy.rs",
+        "crates/cmdr-cli/**",
+        "apps/desktop/src-tauri/src/background/**",
+        "apps/desktop/src-tauri/src/settings_link/**",
+        "apps/desktop/src-tauri/src/settings/agent_access.rs"
       ]
     },
     {
@@ -322,7 +339,9 @@
         "apps/desktop/src-tauri/src/about/model.rs",
         "apps/desktop/src-tauri/src/about/verdict/**",
         "crates/cmdr-about/src/model.rs",
-        "apps/desktop/src-tauri/src/agent/prompts/about_verdict*.md"
+        "apps/desktop/src-tauri/src/agent/prompts/about_verdict*.md",
+        "apps/desktop/src-tauri/src/agent/chat/runtime/cmdr_md.rs",
+        "apps/desktop/src-tauri/src/about/**"
       ]
     },
     {
@@ -340,7 +359,11 @@
     {
       "page": "/trust",
       "anchor": "accessibility",
-      "paths": ["apps/website/src/lib/accessibility-report.ts", "docs/notes/accessibility-audit-2026-10.md"]
+      "paths": [
+        "apps/website/src/lib/accessibility-report.ts",
+        "docs/notes/accessibility-audit-2026-10.md",
+        "apps/desktop/src/lib/file-explorer/views/file-row-a11y.ts"
+      ]
     },
     {
       "page": "/trust",
@@ -401,7 +424,10 @@
         "apps/desktop/src/lib/updates/**",
         "apps/desktop/src-tauri/src/updater/**",
         "apps/desktop/src-tauri/src/data_wipe/**",
-        "docs/guides/privacy-requests.md"
+        "docs/guides/privacy-requests.md",
+        "apps/desktop/src-tauri/src/mcp/socket/**",
+        "apps/desktop/src-tauri/src/mcp/policy.rs",
+        "crates/cmdr-cli/**"
       ]
     },
     {
@@ -618,7 +644,10 @@
         "apps/desktop/src-tauri/src/favorites/**",
         "crates/cmdr-menu/**",
         "apps/desktop/src/routes/compare/compare-keyboard.ts",
-        "apps/desktop/src/lib/sync/sync-keys.ts"
+        "apps/desktop/src/lib/sync/sync-keys.ts",
+        "apps/desktop/src/lib/file-explorer/tags/**",
+        "apps/desktop/src/lib/file-explorer/views/FullListHeader.svelte",
+        "apps/desktop/src/lib/file-explorer/pane/type-to-jump/**"
       ]
     },
     {

@@ -115,10 +115,11 @@ const toc = [
     </li>
     <li>
       <strong>Security and privacy decisions are written down</strong> in
-      <a href={`${repo}/blob/main/docs/security.md`}>docs/security.md</a>, each with its reasoning: why the app ships
-      with no entitlements, why the AI assistant's file changes wait for your approval (apart from creating an empty
-      folder or file and changing tags), exactly what an error report can contain, which data the AI assistant can send
-      to a provider, and why there's no per-window permission check on the app's internal commands.
+      <a href={`${repo}/blob/main/docs/security.md`}>docs/security.md</a>, each with its reasoning: why the app's three
+      entitlements don't weaken the hardened runtime, why the AI assistant's file changes wait for your approval (apart
+      from creating an empty folder or file and changing tags), exactly what an error report can contain, which data the
+      AI assistant can send to a provider, and why there's no per-window permission check on the app's internal
+      commands.
     </li>
     <li>
       <strong>A whole-app threat model</strong>
@@ -288,19 +289,24 @@ const toc = [
       over every lockfile, and <code>cargo-deny</code> for Rust) against the locked versions.
     </li>
     <li>
-      <strong>Every night, on GitHub</strong> (the macOS checks fall back to our own Mac when GitHub has none free): the
-      full check run on the main branch, so two changes that each passed alone but break together get caught within a
-      day. Also <code>govulncheck</code> for the Go build scripts, an unused-dependency scan, and live tests against
-      five AI providers' real APIs. Also fuzzing: random-input testing, 18 minutes each, of the parsers that read data
-      from outside (Android phones, WebDAV, S3, and NFS server responses, archives, PDFs, image headers, and macOS's
-      record of where a downloaded file came from), where each target checks real properties such as round trips, and 30
-      minutes of newly generated file operation sequences (five hours on Sundays). Plus the mutant check and Miri, which
-      runs the tests of the pure-Rust <code>unsafe</code> code and reports undefined behavior. The macOS lints of the
-      release build run on this schedule too, and before every release tag.
+      <strong>Every night, on GitHub</strong> (Miri runs on the maintainer's separate Mac when it's online, and the
+      other macOS checks move there when GitHub has no machine free): the full check run on the main branch, so two
+      changes that each passed alone but break together get caught within a day. Also <code>govulncheck</code> for the
+      Go build scripts, an unused-dependency scan, and live tests against five AI providers' real APIs. Also fuzzing:
+      random-input testing, 18 minutes each, of the parsers that read data from outside (Android phones, WebDAV, S3, and
+      NFS server responses, archives, PDFs, image headers, and macOS's record of where a downloaded file came from),
+      where each target checks real properties such as round trips, and 30 minutes of newly generated file operation
+      sequences (five hours on Sundays). Plus the mutant check and Miri, which runs the tests of the pure-Rust
+      <code>unsafe</code> code and reports undefined behavior. The macOS lints of the release build run on this schedule
+      too, and before every release tag.
     </li>
     <li>
       <strong>Every release, on GitHub (macOS)</strong>: a check that the built app uses no macOS framework or function
       newer than the oldest macOS version Cmdr supports. The framework half also runs before every Rust change lands.
+      The signed app is also started before it's uploaded, and the release stops unless it passes Gatekeeper, stays up,
+      and quits cleanly. The maintainer can skip that start for one named release if the check itself is at fault, and
+      the release run records the skip. Another check stops a release whose app carries any entitlement beyond the three
+      expected ones.
     </li>
     <li><strong>On demand</strong>: a 30-minute stress test of repeated copies from an SMB server.</li>
   </ul>
@@ -330,8 +336,11 @@ const toc = [
   <ul>
     <li>
       <strong>Vulnerability and license policy (<code>cargo-deny</code>)</strong>: any known vulnerability in a Rust
-      crate that ships in the Mac app fails the check, at any depth. Licenses must be on an allowlist, and crates may
-      only come from crates.io or from this repository (no Git sources, no wildcard versions). No advisory is ignored.
+      crate that ships in the Mac app fails the check, at any depth. The exception is the few crates kept as patched
+      copies: <code>cargo-deny</code> skips those, and the daily <code>osv-scanner</code> run covers them. Licenses must
+      be on an allowlist, and crates may only come from crates.io or from this repository (no Git sources, no wildcard
+      versions). The <code>cargo-deny</code> policy ignores no advisory. <code>osv-scanner</code> has a short public
+      list of ignored ones, each with its reason.
     </li>
     <li>
       <strong>When the scans run</strong>: <code>cargo-deny</code> and <code>osv-scanner</code> run on the maintainer's
@@ -392,10 +401,14 @@ const toc = [
       <strong>A guard step</strong> also refuses a tag that would offer users an older version than the current one.
     </li>
     <li>
-      <strong>Where it builds</strong>: GitHub-hosted macOS machines, a fresh one per build. The machine image is
-      pinned, and the build stops if the macOS SDK isn't the expected one. Two builds compile in parallel (Apple Silicon
-      and Intel), then three signed apps come out of them: one per chip and a universal one. From tag to published
-      release takes {releaseBuildMinutes.min}–{releaseBuildMinutes.max} minutes.
+      <strong>Where it builds</strong>: the code compiles on GitHub-hosted macOS machines, a fresh one per build.
+      Signing runs there too. If GitHub twice has no machine free for it, signing can move to the maintainer's separate
+      Mac, under a user account that does nothing else. The machine image is pinned, and the build stops if the macOS
+      SDK isn't the expected one. Two builds compile in parallel (Apple Silicon and Intel), then three signed apps come
+      out of them: one per chip and a universal one. From tag to published release takes {releaseBuildMinutes.min}–{
+        releaseBuildMinutes.max
+      }
+      minutes.
     </li>
     <li>
       <strong>Signing</strong>: each build is signed with Apple's Developer ID, notarized by Apple, and signed again
@@ -423,8 +436,10 @@ const toc = [
       <strong>Signing keys</strong>: Apple's signing and notarization credentials sit in a protected GitHub environment
       that only release tags reach, only after the tag's signature checks out, and only once the maintainer approves
       that build's signing step. Nobody can skip the approval, administrators included, so a pushed tag alone can't get
-      a build signed. The update-signing key never reaches GitHub: the maintainer signs each update on his own Mac, and
-      only after checking the build's provenance. <strong>Not in place</strong>: a reproducible build.
+      a build signed. If signing has to move to the maintainer's separate Mac, a second environment with the same rules
+      holds the Apple keys for that one release, and they're deleted from it afterwards. The update-signing key never
+      reaches GitHub: the maintainer signs each update on his own Mac, and only after checking the build's provenance.
+      <strong>Not in place</strong>: a reproducible build.
     </li>
   </ul>
 
