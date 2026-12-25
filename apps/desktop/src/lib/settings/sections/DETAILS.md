@@ -696,12 +696,14 @@ it. It reads the list on mount, renders whatever each write answers, and follows
 anywhere else.
 
 **One inline editor, keyboard-first.** "Add a rule…" opens the editor under the list; Edit swaps the row for it. The
-field takes focus; Enter saves; Escape cancels and stops there (the window's own Escape would close Settings). Closing
-returns focus to the button that opened it, and a removal lands on the next rule's Edit, or on "Add a rule…". A refusal
-shows above the buttons (`role="alert"`) and keeps what was typed. One about the extensions marks the field
-(`aria-invalid`, described by it) and focuses it; "Choose an app for Open, View, or Edit." describes the three dropdowns
-and focuses the first. Saves and removals speak through a `LiveAnnouncer`, since the row that said what changed is gone
-or rewritten. Each row's Edit and Remove stay one word, described by the row's own text (app and extensions).
+field takes focus, and the whole form scrolls into view (again when a refusal adds its line), so neither Save nor its
+answer hides below the window; Enter saves; Escape cancels and stops there (the window's own Escape would close
+Settings). Closing returns focus to the button that opened it, and a removal lands on the next rule's Edit, or on "Add a
+rule…". A refusal shows above the buttons (`role="alert"`) and keeps what was typed. One about the extensions marks the
+field (`aria-invalid`, described by it) and focuses it; "Choose an app for Open, View, or Edit." describes the three
+dropdowns and focuses the first. Saves and removals speak through a `LiveAnnouncer`, since the row that said what
+changed is gone or rewritten. Each row's Edit and Remove stay one word, described by the row's own text (app and
+extensions).
 
 **Each dropdown's label shows its key**, a live `ShortcutChip` (`nav.open`, `file.viewInApp`, `file.edit`), so View
 reads as ⌥F3 and not as Cmdr's own viewer on F3. The chip isn't clickable: opening the shortcut settings would take the

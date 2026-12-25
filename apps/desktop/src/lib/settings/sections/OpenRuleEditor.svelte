@@ -118,6 +118,7 @@
     /** Whether the note is about the extensions (marks the field invalid) or the apps. */
     let noteIsAboutExtensions = $state(false)
     let saving = $state(false)
+    let formElement = $state<HTMLFormElement | undefined>()
     let fieldElement = $state<HTMLInputElement | undefined>()
     let choosersElement = $state<HTMLElement | undefined>()
 
@@ -131,8 +132,16 @@
     )
 
     onMount(() => {
-        void tick().then(() => fieldElement?.focus())
+        void tick().then(() => {
+            fieldElement?.focus()
+            showWholeForm()
+        })
     })
+
+    /** Under a few rules the form's end is below the window, and a refused Save would explain itself unseen. */
+    function showWholeForm(): void {
+        formElement?.scrollIntoView({ block: 'nearest' })
+    }
 
     // Only the newest answer lands: typing on while an older query is out would
     // otherwise show the list for what was typed before.
@@ -192,6 +201,8 @@
     function showNote(message: string, aboutExtensions: boolean): void {
         note = message
         noteIsAboutExtensions = aboutExtensions
+        // Once the note has its line, and after the focus move.
+        void tick().then(showWholeForm)
     }
 
     function editedRule(): OpenRule {
@@ -255,7 +266,13 @@
 <!-- The keydown only catches Escape bubbling up from the field, the dropdown, and the
      buttons, which are the keyboard path themselves. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="rule-editor" aria-label={groupLabel} onsubmit={handleSubmit} onkeydown={handleKeydown}>
+<form
+    class="rule-editor"
+    aria-label={groupLabel}
+    bind:this={formElement}
+    onsubmit={handleSubmit}
+    onkeydown={handleKeydown}
+>
     <div class="editor-field">
         <label for={fieldId}>{tString('settings.openRules.editor.extensionsLabel')}</label>
         <TextInput
@@ -316,6 +333,8 @@
         flex-direction: column;
         gap: var(--spacing-sm);
         padding: var(--spacing-sm) 0;
+        /* Room below the buttons, and above the field under the page's fading top edge. */
+        scroll-margin-block: var(--spacing-2xl) var(--spacing-lg);
     }
 
     .editor-choosers {

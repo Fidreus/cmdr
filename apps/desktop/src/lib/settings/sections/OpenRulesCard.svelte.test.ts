@@ -430,6 +430,23 @@ describe('adding a rule', () => {
     expect(target.querySelector('.editor-note')).toBeNull()
   })
 
+  it('scrolls the whole form into view as it opens, and again when a save is refused', async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+    ipc.openRulesSave.mockRejectedValue(new OpenRuleRefused({ kind: 'noApp' }))
+    const target = await mountCard()
+    button(target, 'Add a rule…').click()
+    await settle()
+    const form = target.querySelector('.rule-editor')
+    expect(form).not.toBeNull()
+    expect(scrollIntoView.mock.contexts).toEqual([form])
+
+    button(target, 'Save').click()
+    await settle()
+    expect(target.querySelector('.editor-note')).not.toBeNull()
+    expect(scrollIntoView.mock.contexts).toEqual([form, form])
+    scrollIntoView.mockRestore()
+  })
+
   it('Escape closes the editor and gives focus back to “Add a rule…”', async () => {
     const target = await mountCard()
     button(target, 'Add a rule…').click()
