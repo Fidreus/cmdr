@@ -47,4 +47,4 @@ local volume. `platform/windows/`: the drive table, `storage.rs` (which drives e
 - **Five more rules own a `DETAILS.md` section each**: why a volume left, which mounts get a row, another account's mounts, cloud-drive
   prefixes ahead of `statfs`, and the FDA gate on launch-time icon / LaunchServices / TCC reads.
 
-Decisions, edge cases: `DETAILS.md`. Read it before non-trivial work.
+Read `DETAILS.md` before non-trivial work.
