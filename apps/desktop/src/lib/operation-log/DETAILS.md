@@ -64,7 +64,9 @@ Checkboxes, the disclosure, and the header box are pointer targets only (`tabind
 Deviations from the mockup, each for a reason:
 
 - **The cursor row's story is a line under the tree**, not a popover under the row: an absolute popover inside a
-  windowed row clips at the viewport and covers the rows below. The same words are each row's `aria-describedby`.
+  windowed row clips at the viewport and covers the rows below. The same words are each row's `aria-describedby`. A
+  story longer than its two reserved lines takes height from the list, so the tree brings the cursor row back into view
+  when the line grows.
 - **A small fresh tree opens its top folders by itself** (up to eight, when the whole tree fits one window), so the
   mockup's open folders read at a glance; anything bigger opens shut.
 

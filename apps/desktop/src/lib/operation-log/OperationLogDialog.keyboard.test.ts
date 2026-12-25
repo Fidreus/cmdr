@@ -463,3 +463,39 @@ describe('anywhere in the dialog', () => {
     expect(operationLogState.open).toBe(true)
   })
 })
+
+describe('a long story under the tree', () => {
+  it('keeps the cursor row in view when the story takes height from the list', async () => {
+    ipc.getOperationLogTree.mockImplementation(() =>
+      Promise.resolve(
+        treeView([fileRow(1, { label: 'a.txt' }), fileRow(2, { outcome: 'skipped', skipReason: 'bothKept' })], {
+          tally: tally({ selected: 1, selectable: 1 }),
+        }),
+      ),
+    )
+    // jsdom has no layout: a story is as tall as it is long.
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('tree-tip') ? this.textContent.trim().length : 0
+    })
+    onTestFinished(() => {
+      height.mockRestore()
+    })
+    await mountWithTree([opRow('op-1')])
+    treeGrid().focus()
+    // Whether the story was already up when the row was asked into view: a reveal before that is one too early.
+    const revealedWithStory: boolean[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      if (this.getAttribute('data-index') !== '1') return
+      revealedWithStory.push(document.querySelector('.tree-tip')?.textContent.trim() !== '')
+    }
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    })
+
+    press(treeGrid(), 'ArrowDown')
+    await tick()
+    expect(revealedWithStory).toContain(true)
+  })
+})
