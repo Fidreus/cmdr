@@ -328,9 +328,10 @@ and starts holding the hourglass for the better part of a full scan.
 
 `admit_must_scan` sits in front of the split and is where every watcher's lost-events signal lands, whichever OS raised
 it (`../../../watch/DETAILS.md` § "When the OS drops events"): a branch-watched volume queues the anchor on the drain
-whatever its depth, and any other volume routes by depth. A boot disk whose branch set covers `/` is one of the others.
+whatever its depth, and any other volume routes by depth. A main disk whose branch set covers its root is one of the
+others, Windows' `C:/` included.
 
-### `/` never belongs on the drain (#2020)
+### A volume's root never belongs on the drain (#2020)
 
 While `/` is queued, every path on the disk is under it, so the live loop drops every removal, and each dropped one
 queues `/` again. One stray anchor thus becomes a cycle that lasts until the app quits: walk the disk, rest 30 minutes
@@ -343,8 +344,14 @@ closed at its source (which one that run hit isn't known: no line named it):
 - an event on `/` itself, read as a new folder called `""` (`handle_creation_or_modification` returns before that);
 - an escalation stopped by a file row right under `/` (`resolve_escalation_anchor` answers `None`).
 
-`queue_must_scan_sub_dirs` warns when `/` still arrives, so a log names it. One known way is left on purpose: a branch
-at `/` whose buffer overflowed during its own walk (`Promoted::relist`) really does need its ground listed again.
+**And the door itself turns a root away**: `queue_must_scan_sub_dirs` hands a volume's own root to the visible sweep,
+whoever queued it and however deep the drive is mounted. That covers a branch at `/` whose buffer overflowed during its
+own walk (`Promoted::relist`), a Linux drive at `/run/media/me/X` (depth 4, so `route.rs` reads it as narrow), and a
+file row right under an external drive's root. A walk's own escalation to the root is left owed (`due.rs`), since the
+drain thread can't ask for a sweep.
+
+**The exception is a branch-confined external drive** whose set covers its root: it has no sweep to take, so its root
+still walks on the drain, and loose files deleted meanwhile wait for the next walk.
 
 ### An anchor that arrives during a scan
 

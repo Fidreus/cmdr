@@ -238,11 +238,11 @@ impl EventReconciler {
             );
             return;
         }
-        if self.space.is_boot_disk() && path == Path::new("/") {
-            // Nothing should put `/` here (`route_to_visible_sweep` is its place), and
-            // while it's queued every removal on the disk is under it. Named, so a log
-            // says which feeder did.
-            log::warn!("MustScanSubDirs: the whole disk was queued on the per-folder drain");
+        // ❌ A volume's own root never rests here, whoever queued it: every removal is under
+        // it, and each dropped one queues it again (#2020). Confined volumes have no sweep.
+        if native_text(&path) == self.space.volume_root_string() && !self.is_branch_confined() {
+            self.route_to_visible_sweep(path, writer, SweepReason::ShallowAnchor);
+            return;
         }
         DEBUG_STATS.record_must_scan(&native_text(&path));
         // Stat the anchor for its birthtime BEFORE it's queued or held: a subtree
@@ -598,7 +598,7 @@ pub(super) fn start_next_rescan(drain: RescanDrain, writer: &IndexWriter) {
         let cpu = cpu_before
             .zip(cmdr_fs::thread_cpu::current_thread_cpu_time())
             .map(|(before, after)| after.saturating_sub(before));
-        let (escalation, walk_cost, reread) = match walked {
+        let (escalation, walk_cost, mut reread) = match walked {
             Ok(mut summary) => {
                 if !summary.cancelled {
                     summary.removed +=
@@ -629,7 +629,14 @@ pub(super) fn start_next_rescan(drain: RescanDrain, writer: &IndexWriter) {
         // follow-up rescan is covered from the moment it's queued. The anchor is a
         // proper ancestor of `path` (never equal), so it doesn't affect `path`'s
         // own release decision. The drain below picks it up.
-        if let Some(anchor) = escalation {
+        //
+        // ❌ Never the volume's root, which `queue_must_scan_sub_dirs` keeps off the drain:
+        // the ground stays owed, and the next event under it takes the visible sweep.
+        let volume_root = space_for_task.volume_root_string();
+        reread &= escalation
+            .as_ref()
+            .is_none_or(|anchor| native_text(anchor) != volume_root);
+        if let Some(anchor) = escalation.filter(|anchor| native_text(anchor) != volume_root) {
             // Same settle question as any other enqueue: the missing chain is
             // often missing precisely BECAUSE it was created seconds ago, and
             // that is the subtree we don't want to walk yet.

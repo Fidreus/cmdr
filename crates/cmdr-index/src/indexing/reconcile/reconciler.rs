@@ -24,7 +24,7 @@
 //! [`subtree`] walks a subtree through those two, [`events`] turns one FSEvent into
 //! writes, and [`finish`] ends a full-rescan walk.
 
-use crate::indexing::paths::app_text::native_text;
+use crate::indexing::paths::app_text::{local_path, native_text};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -45,6 +45,7 @@ use rusqlite::Connection;
 use crate::indexing::IndexPathSpace;
 use crate::indexing::deletes;
 use crate::indexing::hold::VolumeWork;
+use crate::indexing::volume::ROOT_VOLUME_ID;
 use crate::indexing::watch::watcher::FsChangeEvent;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
 use cmdr_fs::firmlinks;
@@ -340,16 +341,21 @@ impl EventReconciler {
     /// Whether this reconciler answers for only part of its volume, so a whole-volume
     /// scan is work nobody asked for.
     ///
-    /// ⚠️ A boot disk whose set covers `/` answers for all of it: that's what the
+    /// ⚠️ A main disk whose set covers its root answers for all of it: that's what the
     /// folder-by-folder first index leaves for the rest of the session
     /// (`lifecycle/phases/completion.rs`, step 9), and a branch watch only runs while
     /// indexing is on (`master::branch_watch_allowed`). Reading it as confined put `/`
-    /// on the throttled drain (#2020). An external drive stays confined: it's opt-in,
-    /// and its sweep window is 45 seconds.
+    /// on the throttled drain (#2020). The main disk is known by its volume id: on
+    /// Windows it's mount-rooted (`C:/`), so `is_boot_disk` doesn't name it. An
+    /// external drive stays confined: it's opt-in, and its sweep window is 45 seconds.
     fn is_branch_confined(&self) -> bool {
         use crate::indexing::watch::branches::WatchScope;
         match &self.scope {
-            Some(WatchScope::Branches(watch)) => !(self.space.is_boot_disk() && watch.covers(Path::new("/"))),
+            Some(WatchScope::Branches(watch)) => {
+                let is_main_disk = self.space.is_boot_disk() || self.volume_id.as_str() == ROOT_VOLUME_ID;
+                let root = self.space.volume_root_string();
+                !(is_main_disk && local_path(&root).is_some_and(|root| watch.covers(&root)))
+            }
             Some(WatchScope::WholeVolume(_)) | None => false,
         }
     }

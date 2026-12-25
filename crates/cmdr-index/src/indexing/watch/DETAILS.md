@@ -156,7 +156,7 @@ branches under it, in which case it waits rather than walking into the walk.
 ground a cover walk holds (any volume), and on a branch-watched volume never outside the branches — an escalation anchor
 in unwalked ground is left to the next search, which is where growing coverage belongs. A branch-watched volume also
 never routes a shallow `MustScanSubDirs` to the visible scanner, whose shallow arm rescans the WHOLE volume, except a
-boot disk whose set covers `/`, which IS a whole volume (`EventReconciler::is_branch_confined`).
+main disk whose set covers its root, which IS a whole volume (`EventReconciler::is_branch_confined`).
 
 **The journal position follows the STREAM, not what was processed.** A branch-watched loop discards most events, and
 `process_live_batch` only advances `last_event_id` for what it wrote; left there, a volume with quiet branches would age

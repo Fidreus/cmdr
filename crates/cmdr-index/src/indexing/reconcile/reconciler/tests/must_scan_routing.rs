@@ -413,6 +413,107 @@ fn a_top_level_file_row_never_escalates_to_the_whole_boot_disk() {
     writer.shutdown();
 }
 
+/// A volume's own root takes the visible sweep however it gets to the queue: on the
+/// drain, every removal on the volume is under it, and each one queues it again (#2020).
+/// Linux mounts drives deep enough (`/run/media/me/X`) to read as a narrow anchor.
+#[tokio::test]
+async fn a_volumes_root_never_rests_on_the_drain() {
+    for (name, space, root) in [
+        ("boot", IndexPathSpace::root(), "/"),
+        (
+            "drive",
+            IndexPathSpace::mount_rooted("/run/media/me/X"),
+            "/run/media/me/X",
+        ),
+    ] {
+        for by_event in [true, false] {
+            let volume_id = test_volume_id(&format!("smb://reconciler-test-root-{name}-{by_event}"));
+            let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
+            let mut reconciler =
+                EventReconciler::new_for(volume_id.clone(), space.clone(), VolumeWork::for_test(&volume_id));
+            reconciler.switch_to_live();
+            reconciler.rescan_active.store(true, Ordering::Relaxed);
+            let sink = Arc::new(Mutex::new(Vec::<String>::new()));
+            reconciler.set_recording_scan_trigger(Arc::clone(&sink));
+
+            if by_event {
+                let event = make_event(root, 1, must_scan_dir_flags());
+                reconciler.process_live_event(&event, &conn, &writer, &mut HashSet::new());
+            } else {
+                // An escalation, or a branch whose buffer overflowed during its walk.
+                let root = local_path(root).unwrap();
+                reconciler.queue_must_scan_sub_dirs(root.into_owned(), &writer);
+            }
+
+            assert_eq!(reconciler.rescan_scopes(), Vec::<PathBuf>::new(), "{name}, {by_event}");
+            assert_eq!(sink.lock().unwrap().len(), 1, "{name}, {by_event}: one visible sweep");
+            writer.shutdown();
+        }
+    }
+}
+
+/// A walk that finds a file row where a folder should be asks for its parent's listing.
+/// When that's the drive's root, the drain leaves it: the ground stays owed instead.
+#[tokio::test]
+async fn a_walks_own_escalation_never_puts_a_drives_root_on_the_drain() {
+    let volume_id = test_volume_id("smb://reconciler-test-drain-escalation");
+    let (writer, _dir, conn) = setup_test_writer();
+    let drive = non_excluded_tempdir();
+    IndexStore::insert_entry_v2(&conn, ROOT_ID, "home", false, false, None, None, None, None).unwrap();
+    let mut reconciler = EventReconciler::new_for(
+        volume_id.clone(),
+        IndexPathSpace::mount_rooted(native_text(drive.path()).into_owned()),
+        VolumeWork::for_test(&volume_id),
+    );
+    reconciler.within(crate::indexing::watch::branches::WatchScope::WholeVolume(
+        crate::indexing::watch::branches::live_for(&volume_id),
+    ));
+    reconciler.switch_to_live();
+    // Holds a walk of the root, should one start.
+    let _gate = rescan::gate::GateHandle::arm(drive.path());
+    let anchor = drive.path().join("home/project");
+    reconciler.queue_must_scan_sub_dirs(anchor.clone(), &writer);
+    cmdr_fs::testing::wait_until_async(Duration::from_secs(10), "the walk to end", || {
+        !reconciler.rescan_scopes().contains(&anchor)
+    })
+    .await;
+
+    // An escalation is queued before the walk's own slot empties, so it would show here.
+    assert_eq!(reconciler.rescan_scopes(), Vec::<PathBuf>::new());
+    assert_eq!(rescans_due(&volume_id), [native_text(&anchor).into_owned()]);
+    writer.shutdown();
+}
+
+/// Windows' system drive is mount-rooted (`C:/`) and still the disk the folder-by-folder
+/// first index covers whole, so it isn't confined either.
+#[tokio::test]
+async fn a_windows_system_drive_covered_branch_by_branch_is_a_whole_volume() {
+    use crate::indexing::watch::branches::{AfterWalk, WatchScope, live_for};
+    for (volume_id, sweeps) in [(root_volume_id(), 1), (test_volume_id("reconciler-test-external-d"), 0)] {
+        let (writer, _dir, conn) = setup_test_writer();
+        let mut reconciler = EventReconciler::new_for(
+            volume_id.clone(),
+            IndexPathSpace::mount_rooted("C:/"),
+            VolumeWork::for_test(&volume_id),
+        );
+        reconciler.switch_to_live();
+        reconciler.rescan_active.store(true, Ordering::Relaxed);
+        let sink = Arc::new(Mutex::new(Vec::<String>::new()));
+        reconciler.set_recording_scan_trigger(Arc::clone(&sink));
+        let watch = live_for(&volume_id);
+        let covered = vec!["C:/".to_string()];
+        watch.begin_covering(&covered);
+        watch.finish_covering(&covered, AfterWalk::Watch);
+        reconciler.within(WatchScope::Branches(watch));
+
+        let event = make_event("C:/", 1, must_scan_dir_flags());
+        reconciler.process_live_event(&event, &conn, &writer, &mut HashSet::new());
+        assert_eq!(sink.lock().unwrap().len(), sweeps, "{volume_id}");
+        assert_eq!(reconciler.rescan_scopes().len(), 1 - sweeps, "{volume_id}");
+        writer.shutdown();
+    }
+}
+
 /// A boot disk whose branch set covers `/` is a whole volume, so a lost-events signal at
 /// `/` meets the once-a-day sweep and never the drain (#2020).
 ///
