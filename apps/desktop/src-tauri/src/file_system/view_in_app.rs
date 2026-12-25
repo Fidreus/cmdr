@@ -60,7 +60,7 @@ fn view_launch(
 }
 
 /// Opens `path` in the View app its open rule names. `volume_id` is the volume the row lives on, as
-/// for `open_with_default_app`.
+/// for `open_with_default_app`. `needs_copy` says only a route serves the file (inside an archive).
 ///
 /// `launch_copy` sends the app at the given path a read-only copy of the file and answers whether
 /// one is on its way. `false` (a folder inside an archive, which no app reads) reads as no View
@@ -68,10 +68,10 @@ fn view_launch(
 pub async fn view_in_app(
     path: String,
     volume_id: Option<String>,
+    needs_copy: bool,
     launch_copy: impl FnOnce(&str, PathBuf) -> bool,
 ) -> Result<ViewInAppOutcome, OpenPathError> {
     let rule = rule_for(&path, RuleRole::View).await?;
-    let needs_copy = crate::location::path_volume::routes_over_its_parent(&path);
     let reaches = volume_id.as_deref().is_none_or(paths_reach_other_apps);
     let opened = match view_launch(rule, &path, needs_copy, reaches)? {
         None => false,

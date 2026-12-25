@@ -294,22 +294,22 @@ func TestRealDocsOnlyClass(t *testing.T) {
 		"apps/website/CLAUDE.md":                             true,
 		"apps/desktop/src-tauri/src/analytics/DETAILS.md":    false, // `analytics-event-catalog` reads it
 		"apps/desktop/src-tauri/src/agent/prompts/system.md": false, // compiled into the app
-		"CHANGELOG.md":                          false, // compiled into the app, and on the website
-		"SECURITY.md":                           false, // Scorecard reads it
-		"docs/security.md":                      false, // the same
-		"LICENSE":                               false,
-		"CLA.md":                                false,
-		"THIRD-PARTY-NOTICES.md":                false,
-		"docs/i18n/hu/style.md":                 false, // the i18n checks read it
-		"docs/a-new-folder/x.md":                false, // a folder nobody listed
-		"docs/notes/data.json":                  false,
-		"apps/api-server/CLAUDE.md":             false, // its lane's filter has no docs exception
-		"apps/website/src/content/blog/x.md":    false,
-		"scripts/slow-checks-fixer/prompt.md":   false,
-		".github/pull_request_template.md":      false,
-		".github/workflows/ci.yml":              false,
-		".claude/skills/cmdr-incident/SKILL.md": false,
-		"vendor/rfd/README.md":                  false,
+		"CHANGELOG.md":                                          false, // compiled into the app, and on the website
+		"SECURITY.md":                                           false, // Scorecard reads it
+		"docs/security.md":                                      false, // the same
+		"LICENSE":                                               false,
+		"CLA.md":                                                false,
+		"THIRD-PARTY-NOTICES.md":                                false,
+		"docs/i18n/hu/style.md":                                 false, // the i18n checks read it
+		"docs/a-new-folder/x.md":                                false, // a folder nobody listed
+		"docs/notes/data.json":                                  false,
+		"apps/api-server/CLAUDE.md":                             false, // its lane's filter has no docs exception
+		"apps/website/src/content/blog/x.md":                    false,
+		"scripts/slow-checks-fixer/prompt.md":                   false,
+		".github/pull_request_template.md":                      false,
+		".github/workflows/ci.yml":                              false,
+		".claude/skills/cmdr-incident/SKILL.md":                 false,
+		"vendor/rfd/README.md":                                  false,
 		"scripts/release-assets/testdata/v0.61.0/CHANGELOG.md":  false,
 		"apps/desktop/src-tauri/src/ai/about_verdict/rubric.md": false,
 	} {

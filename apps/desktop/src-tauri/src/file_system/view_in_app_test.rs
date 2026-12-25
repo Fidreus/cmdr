@@ -83,6 +83,6 @@ fn a_missing_view_app_opens_nothing() {
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 #[tokio::test]
 async fn off_macos_there_is_never_a_view_rule() {
-    let answer = view_in_app(FILE.to_string(), None, |_, _| panic!("no copy launches here")).await;
+    let answer = view_in_app(FILE.to_string(), None, false, |_, _| panic!("no copy launches here")).await;
     assert_eq!(answer, Ok(ViewInAppOutcome::NoViewRule));
 }
