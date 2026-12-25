@@ -6,6 +6,8 @@
 //!   so the total, the ranking, the row cap, and the "hidden by excludes" count are over what's inside.
 //! - **A folder's size isn't said, sorted by, or filtered on.** It counts everything below the folder,
 //!   the places left out included.
+//! - **The order is by name and date alone.** How much a folder matters comes from what's below it too, so files
+//!   next to the places left out would move up or down with what's in there.
 //! - **Nothing is walked, and no read of the disk is joined.** A read goes down into whatever is there, and
 //!   other searches share it, so its length and its folder count would speak of places outside. The folders
 //!   inside that the index doesn't cover are answered beside the rows instead.
@@ -33,11 +35,12 @@ use crate::search::live::{
     CoverageFacts, LiveAnswer, LiveRun, ResultStream, RunSink, SearchPhase, SearchRunError, UnresolvedScope, WalkEnding,
 };
 use crate::search::matcher::{CompiledQuery, Evaluator};
+use crate::search::ranking::ImportanceWeights;
 use crate::search::seam::{
     CoveredHalf, DirSizeSource, SearchError, SearchRows, SourceError, resolve_scope, search_covered,
 };
 use crate::search::types::SearchQuery;
-use crate::search::volumes::{self, LoadedVolume, VolumeLoad};
+use crate::search::volumes::{LoadedVolume, VolumeLoad};
 
 /// Whether the caller was given the place at an absolute app path.
 pub(crate) type Inside = Arc<dyn Fn(&str) -> bool + Send + Sync>;
@@ -157,7 +160,7 @@ fn answer(
         left_out: rows_outside(query, &index, &scope, inside)?,
         index,
     };
-    let weights = volumes::weights_for(&target.volume_id);
+    let weights = ImportanceWeights::empty();
     search_covered(
         &source,
         &source,

@@ -195,6 +195,38 @@ async fn a_search_never_finds_or_counts_what_the_grant_leaves_out() {
     assert_eq!(counted["matchCount"], 0);
 }
 
+/// A folder matters more for what's below it, the places left out included, and a person's search puts files
+/// from a folder that matters first.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_searchs_order_says_nothing_of_whats_outside() {
+    use crate::tools::resources::importance::tests::{scored_signals, write_db};
+    use cmdr_index::importance::PathClass;
+
+    let rig = rig("search-order", Given::home(&[]));
+    for file in ["report-a.txt", "Work/report-b.txt", "Work/reports/report-c.txt"] {
+        std::fs::write(rig.home(file), "mine").expect("a file");
+    }
+    let indexed = Indexed::of(&rig, &[]);
+    let home = rig.text("").trim_end_matches('/').to_string();
+    let (work, reports) = (rig.text("Work"), rig.text("Work/reports"));
+    let mut seen = Vec::new();
+    // The home folder as it scores beside a project in Documents, and as it does without one.
+    for home_class in [PathClass::ProjectRoot, PathClass::Neutral] {
+        let scored = |class| scored_signals(class, 1_700_000_000);
+        let rows = [
+            (home.as_str(), scored(home_class)),
+            (work.as_str(), scored(PathClass::UserContent)),
+            (reports.as_str(), scored(PathClass::UserContent)),
+        ];
+        write_db(&indexed.data, "root", &rows, 1_700_000_000);
+        indexed.read(&rig, &[]);
+        let all = search(&rig, json!({ "pattern": "report-", "type": "file" })).await;
+        let first = search(&rig, json!({ "pattern": "report-", "type": "file", "limit": 1 })).await;
+        seen.push((all, first));
+    }
+    assert_eq!(seen[0], seen[1]);
+}
+
 /// A folder's size counts what's in the folders below it that the grant leaves out, and a filter or an
 /// order by size reads it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

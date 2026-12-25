@@ -444,7 +444,7 @@ budgets `cmdr-agent-tools`'; `apps/desktop/src-tauri/src/tools/hosted/live_searc
 
 **An agent's search under a grant isn't live** (`execute/granted_run.rs`, `run_granted_collected`): it answers from the
 index alone, over a row source that lets through only what's inside (`OnlyInside`), so the count, the cap, and the order
-are all about those rows. Which folders inside the index doesn't cover comes back beside the answer. Why no walk:
+are all about those rows. Importance weights stay out of that order. Which folders inside the index doesn't cover comes back beside the answer. Why no walk:
 `crates/cmdr-agent-tools/DETAILS.md` § Under a grant.
 
 ### The shape
