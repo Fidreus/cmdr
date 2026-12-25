@@ -27,7 +27,8 @@ describe('getUserFriendlyMessage', () => {
       const error: WriteOperationError = { type: 'destination_exists', path: '/dest/file.txt' }
       const result = getUserFriendlyMessage(error)
 
-      expect(result.title).toBe('File already exists')
+      expect(result.title).toBe('Name already taken')
+      expect(result.suggestion).not.toMatch(/delete/i)
     })
 
     it('returns user-friendly message for permission_denied error', () => {

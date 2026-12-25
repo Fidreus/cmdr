@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Файл уже існує",
+  "errors.write.destinationExists.title": "Назву вже зайнято",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "У місці призначення вже є файл із такою назвою.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "За шляхом «{path}» уже щось є. Cmdr цього не чіпав, ваші оригінали не змінено.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Виберіть іншу назву чи розташування або спершу видаліть наявний файл.",
+  "errors.write.destinationExists.message.move": "За шляхом «{path}» уже щось є. Cmdr цього не чіпав, а все, що ще не переміщено, лишилося на старому місці.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "За шляхом «{path}» уже щось є, і Cmdr цього не чіпав.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Спробуйте ще раз або виберіть іншу назву чи розташування.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Неможливо скопіювати папку в саму себе",
   "@errors.write.destinationInsideSource.title.copy": {

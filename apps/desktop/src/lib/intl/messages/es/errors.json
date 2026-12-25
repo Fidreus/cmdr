@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "El archivo ya existe",
+  "errors.write.destinationExists.title": "El nombre ya está ocupado",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Ya hay un archivo con este nombre en el destino.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Ya hay algo en “{path}”. Cmdr no lo ha tocado y tus originales están intactos.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Elige un nombre o una ubicación distintos, o elimina primero el archivo existente.",
+  "errors.write.destinationExists.message.move": "Ya hay algo en “{path}”. Cmdr no lo ha tocado, y lo que aún no se ha movido sigue en su lugar anterior.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Ya hay algo en “{path}” y Cmdr no lo ha tocado.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Inténtalo de nuevo, o elige un nombre o una ubicación distintos.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "No se puede copiar una carpeta dentro de sí misma",
   "@errors.write.destinationInsideSource.title.copy": {

@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Le fichier existe déjà",
+  "errors.write.destinationExists.title": "Ce nom est déjà pris",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Il y a déjà un fichier portant ce nom à la destination.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Il y a déjà quelque chose à l’emplacement « {path} ». Cmdr n’y a pas touché, et vos originaux sont intacts.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Choisissez un nom ou un emplacement différent, ou supprimez d’abord le fichier existant.",
+  "errors.write.destinationExists.message.move": "Il y a déjà quelque chose à l’emplacement « {path} ». Cmdr n’y a pas touché, et ce qui n’a pas encore été déplacé est toujours à sa place d’origine.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Il y a déjà quelque chose à l’emplacement « {path} », et Cmdr n’y a pas touché.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Réessayez, ou choisissez un nom ou un emplacement différent.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Copie d’un dossier dans lui-même impossible",
   "@errors.write.destinationInsideSource.title.copy": {

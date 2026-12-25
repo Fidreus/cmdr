@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "A fájl már létezik",
+  "errors.write.destinationExists.title": "A név már foglalt",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "A célhelyen már van egy ilyen nevű fájl.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Itt már van valami: „{path}”. A Cmdr nem nyúlt hozzá, és az eredetiek érintetlenek.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Válassz másik nevet vagy helyet, vagy előbb töröld a meglévő fájlt.",
+  "errors.write.destinationExists.message.move": "Itt már van valami: „{path}”. A Cmdr nem nyúlt hozzá, és amit még nem helyezett át, az a régi helyén van.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Itt már van valami: „{path}”. A Cmdr nem nyúlt hozzá.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Próbáld újra, vagy válassz másik nevet vagy helyet.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Egy mappa nem másolható önmagába",
   "@errors.write.destinationInsideSource.title.copy": {

@@ -169,7 +169,7 @@
     "chosen": "gibt es bereits",
     "confidence": "high",
     "forms": "existence is the catalog's gibt es idiom (In diesem Ordner gibt es bereits …, Unter „{path}“ gibt es bereits etwas.); Diesen Ordner gibt es noch nicht",
-    "sources": "catalog (conflictExistsFolder, errors.write.destinationExists.message)"
+    "sources": "catalog (conflictExistsFolder, errors.write.destinationExists.message.copy)"
   },
   "android-platform-tools": {
     "accept": ["Platform Tools"],

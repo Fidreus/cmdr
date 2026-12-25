@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Tệp đã tồn tại",
+  "errors.write.destinationExists.title": "Tên đã được dùng",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Đã có một tệp trùng tên này tại đích.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Đã có thứ gì đó ở “{path}”. Cmdr không động đến nó, và các bản gốc của bạn vẫn nguyên vẹn.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Chọn một tên hoặc vị trí khác, hoặc xóa tệp hiện có trước.",
+  "errors.write.destinationExists.message.move": "Đã có thứ gì đó ở “{path}”. Cmdr không động đến nó, và những gì chưa di chuyển vẫn ở chỗ cũ.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Đã có thứ gì đó ở “{path}”, và Cmdr không động đến nó.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Hãy thử lại, hoặc chọn một tên hoặc vị trí khác.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Không thể sao chép một thư mục vào chính nó",
   "@errors.write.destinationInsideSource.title.copy": {

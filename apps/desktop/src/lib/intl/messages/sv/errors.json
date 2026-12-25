@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Filen finns redan",
+  "errors.write.destinationExists.title": "Namnet är redan taget",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Det finns redan en fil med det här namnet på målet.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Det finns redan något på ”{path}”. Cmdr lät det vara, och dina original är orörda.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Välj ett annat namn eller en annan plats, eller radera den befintliga filen först.",
+  "errors.write.destinationExists.message.move": "Det finns redan något på ”{path}”. Cmdr lät det vara, och det som inte har flyttats än ligger kvar på sin gamla plats.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Det finns redan något på ”{path}”, och Cmdr lät det vara.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Försök igen, eller välj ett annat namn eller en annan plats.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Det går inte att kopiera en mapp in i sig själv",
   "@errors.write.destinationInsideSource.title.copy": {

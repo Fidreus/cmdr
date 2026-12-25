@@ -1329,17 +1329,25 @@
   "@errors.write.noLongerConnected.suggestion": {
     "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Datei existiert bereits",
+  "errors.write.destinationExists.title": "Name bereits belegt",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Am Ziel gibt es bereits eine Datei mit diesem Namen.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Unter „{path}“ gibt es bereits etwas. Cmdr hat es nicht angerührt, und deine Originale sind unberührt.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Wähle einen anderen Namen oder Ort, oder lösche zuerst die vorhandene Datei.",
+  "errors.write.destinationExists.message.move": "Unter „{path}“ gibt es bereits etwas. Cmdr hat es nicht angerührt, und was noch nicht bewegt wurde, liegt weiter an seinem alten Ort.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Unter „{path}“ gibt es bereits etwas, und Cmdr hat es nicht angerührt.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Versuche es noch einmal, oder wähle einen anderen Namen oder Ort.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Ordner kann nicht in sich selbst kopiert werden",
   "@errors.write.destinationInsideSource.title.copy": {

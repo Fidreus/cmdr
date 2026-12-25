@@ -387,6 +387,18 @@
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "e7b89c1"
   },
+  "errors.write.destinationExists.message.copy": "Ya hay algo en “{path}”. Cmdr no lo tocó y tus originales están intactos.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "a3bb982"
+  },
+  "errors.write.destinationExists.message.move": "Ya hay algo en “{path}”. Cmdr no lo tocó, y lo que aún no se movió sigue en su lugar anterior.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "0cfcd4b"
+  },
+  "errors.write.destinationExists.message.other": "Ya hay algo en “{path}” y Cmdr no lo tocó.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "3608f56"
+  },
   "errors.write.destinationNotAFolder.message": "Cmdr no pudo crear la carpeta de destino porque hay un archivo en “{path}”, donde tiene que haber una carpeta. No se escribió nada y los originales están intactos.",
   "@errors.write.destinationNotAFolder.message": {
     "sourceHash": "33614a7"

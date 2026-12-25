@@ -10,7 +10,7 @@
 //! The mirror at a destination: a folder holding only the decomposed file answers "free" for its
 //! name, so a write there added a look-alike without asking. That's a taken name nothing here can
 //! overwrite or delete, refused as `NameOutOfReach`, ❌ never as the plain "already exists", whose
-//! advice (delete the existing file) nobody could follow.
+//! advice (try again) nobody could follow.
 //!
 //! Detection: `cmdr-local`'s `twin_names.rs`. Only a volume with a local path can meet this; every other
 //! backend finds a name by its own bytes (`look_alike.rs`). `DETAILS.md` § "Two files under one

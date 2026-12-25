@@ -1972,19 +1972,38 @@
     },
     "screenshot": "transfer-error-source_no_longer_connected.png"
   },
-  "errors.write.destinationExists.title": "File already exists",
-  "errors.write.destinationExists.message": "There’s already a file with this name at the destination.",
-  "errors.write.destinationExists.suggestion": "Choose a different name or location, or delete the existing file first.",
+  "errors.write.destinationExists.title": "Name already taken",
+  "errors.write.destinationExists.message.copy": "There’s already something at “{path}”. Cmdr left it alone, and your originals are untouched.",
+  "errors.write.destinationExists.message.move": "There’s already something at “{path}”. Cmdr left it alone, and whatever hasn’t moved yet is still in its old place.",
+  "errors.write.destinationExists.message.other": "There’s already something at “{path}”, and Cmdr left it alone.",
+  "errors.write.destinationExists.suggestion": "Try again, or choose a different name or location.",
   "@errors.write.destinationExists.title": {
-    "description": "Title of the copy/move error dialog when a file with the same name already exists at the destination. Plain text.",
+    "description": "Title of the dialog when a copy, move, or compress stopped because something is already at the place it was about to write to, often because another app or person put it there meanwhile. It may be a file or a folder, so don’t say which. Plain text.",
     "screenshot": "transfer-error-destination_exists.png"
   },
-  "@errors.write.destinationExists.message": {
-    "description": "Body of the copy/move error dialog when a same-named file already exists at the destination. Plain text. Uses a contraction (\"There's\").",
+  "@errors.write.destinationExists.message.copy": {
+    "description": "Body of that dialog for a copy or a compress. Two facts: what’s already there wasn’t changed, and neither were the files being copied. Plain text.",
+    "placeholders": {
+      "path": "the full path of what’s already there, shown as it is (e.g. /Users/test_user_11/Documents/report.pdf)"
+    },
+    "screenshot": "transfer-error-destination_exists.png"
+  },
+  "@errors.write.destinationExists.message.move": {
+    "description": "Body of that dialog for a move (or a move to the trash). A folder may be half moved by then, so never say that every original is still in its place: only what hasn’t moved yet is. Plain text.",
+    "placeholders": {
+      "path": "the full path of what’s already there, shown as it is (e.g. /Users/test_user_11/Documents/report.pdf)"
+    },
+    "screenshot": "transfer-error-destination_exists.png"
+  },
+  "@errors.write.destinationExists.message.other": {
+    "description": "Body of that dialog for any other operation, such as a delete or a sync. It says only that what’s already there wasn’t changed. Plain text.",
+    "placeholders": {
+      "path": "the full path of what’s already there, shown as it is (e.g. /Users/test_user_11/Documents/report.pdf)"
+    },
     "screenshot": "transfer-error-destination_exists.png"
   },
   "@errors.write.destinationExists.suggestion": {
-    "description": "Recovery suggestion when a same-named file already exists at the destination. Plain text.",
+    "description": "What to do next in that dialog. Never advise deleting what’s there: it may be something a person has just saved. Plain text.",
     "screenshot": "transfer-error-destination_exists.png"
   },
   "errors.write.destinationInsideSource.title.copy": "Can’t copy a folder into itself",
