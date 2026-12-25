@@ -60,6 +60,17 @@ pub fn count_panics() -> PanicCount {
 /// wire answers `DeviceDisconnected`. Its id and app root come from `params`, the
 /// way a dial's would.
 pub fn offline_volume(name: &str, params: SftpConnectionParams, rung: AuthRungUsed, host: VolumeHost) -> SftpVolume {
+    offline_volume_with_home(name, params, rung, host, None)
+}
+
+/// [`offline_volume`], as if its connect had learned that the account's home is `home`.
+pub fn offline_volume_with_home(
+    name: &str,
+    params: SftpConnectionParams,
+    rung: AuthRungUsed,
+    host: VolumeHost,
+    home: Option<&str>,
+) -> SftpVolume {
     let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username);
     SftpVolume {
         name: name.to_string(),
@@ -87,6 +98,7 @@ pub fn offline_volume(name: &str, params: SftpConnectionParams, rung: AuthRungUs
             // moves it the way the app does, through `set_auto_reconnect`.
             auto_reconnect: AtomicBool::new(true),
             auth_attempt_spent: AtomicBool::new(false),
+            home: home.map(str::to_string),
             host,
         }),
     }

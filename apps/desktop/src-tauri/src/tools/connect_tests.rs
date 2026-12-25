@@ -106,8 +106,13 @@ impl ConnectPorts for Fake {
         match volume_id {
             "lan" => Some("/Volumes/testshare-2".to_string()),
             "ts" => Some("/Volumes/testshare".to_string()),
+            "sftp" => Some("sftp://test_user_1@testnas.local:22/".to_string()),
             _ => None,
         }
+    }
+
+    fn landing(&self, volume_id: &str) -> Option<String> {
+        (volume_id == "sftp").then(|| "sftp://test_user_1@testnas.local:22/home/test_user_1".to_string())
     }
 }
 
@@ -228,6 +233,36 @@ async fn a_live_volume_answers_already_connected_without_a_dial() {
     assert!(answer.get("via").is_none());
     assert!(ports.dialed().is_empty());
     assert_eq!(ports.reconnects.load(Ordering::SeqCst), 0);
+}
+
+/// A server opens in its home folder here as in a pane, by whichever move it came up.
+#[tokio::test]
+async fn a_place_that_opens_elsewhere_than_its_root_says_where() {
+    let sftp = |live, state| {
+        volume(
+            "sftp",
+            "sftp://test_user_1@testnas.local:22/",
+            live,
+            state,
+            "test_user_1",
+        )
+    };
+    let home = json!({ "volumeId": "sftp", "path": "sftp://test_user_1@testnas.local:22/home/test_user_1" });
+
+    let live = Fake::new(vec![sftp(true, ConnectionState::Direct)])
+        .standing_of("sftp", Standing::Registered(Some(ConnectionState::Direct)));
+    let mut dropped = Fake::new(vec![sftp(true, ConnectionState::Disconnected)])
+        .standing_of("sftp", Standing::Registered(Some(ConnectionState::Disconnected)));
+    dropped.reconnect_settles = Settled::Live;
+    let mut absent = Fake::new(vec![sftp(false, ConnectionState::Saved)]);
+    absent.dial_answers = Ok(ServerConnectOutcome::Connected {
+        volume_id: "sftp".to_string(),
+    });
+    for ports in [live, dropped, absent] {
+        let answer = connect(&ports, "sftp").await;
+        assert_eq!(answer["opensAt"], home, "{answer}");
+        assert_eq!(answer["location"]["path"], "sftp://test_user_1@testnas.local:22/");
+    }
 }
 
 #[tokio::test]

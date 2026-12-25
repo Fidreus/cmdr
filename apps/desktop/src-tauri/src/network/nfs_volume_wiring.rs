@@ -298,6 +298,7 @@ pub(crate) async fn save_without_connecting_with(
         live,
         app_prefix: place.params().app_root(),
         saved_start_folder: saved_start_folder.clone(),
+        home: None,
     };
     let edit = PlaceEdit {
         label: &label,

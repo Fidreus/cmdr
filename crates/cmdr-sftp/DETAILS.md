@@ -41,6 +41,22 @@ cosmetic: at 2 MiB, eight 255 KiB reads already fill the channel, so a request w
 measure the same 14–18 MB/s at 50 ms RTT. Raising it is what lets depth pay at all (§ "The read window"). It does
 **nothing** for uploads, where the server's window governs and OpenSSH fixes it at 2 MiB.
 
+## The home folder
+
+`SftpVolume::home_folder` is where `sftp` would start: the account's home, for a server with no start folder to open at
+(the app decides what counts: `apps/desktop/src-tauri/src/network/DETAILS.md` § "The start folder, and what a connect
+carries beside its params"). `src/volume/home.rs` asks once, right after the dial: a realpath of `.`, then a stat of the
+answer. ❌ Never `/home/<account>`, which is wrong on macOS, a NAS, and a chroot.
+
+- **It may never cost the connect.** A refusal, a missing folder, a file, or anything but an absolute POSIX path is
+  `None`, and so is a server slower than `HOME_BUDGET` (1 s, against two round trips).
+- ❗ **Asking can end the session**: a home whose name isn't UTF-8 (§ "Crate hazards", 4). The connect then dials once
+  more and doesn't ask. The sign-in was accepted a moment ago, so a second one can't lock the account.
+- **Kept for the volume's life**, across reconnects and edits. A reconnect doesn't ask again: panes are already standing
+  somewhere.
+- Servers that refuse or never answer run inside the test (`transport/test_peers.rs`'s `FakeSftp`), since no fixture
+  does either.
+
 ## The read window
 
 A sequential SFTP read is one request, one round trip, one chunk: 255 KiB over a 50 ms link is about 5 MB/s whatever the
@@ -1418,7 +1434,7 @@ the path marked in it too. Reports redact and cap that field: `apps/desktop/src-
 ## The public surface is capped
 
 `cmdr-sftp` is in `guardedIndexCrates`, so nothing here may name `cmdr`, `tauri`, or `tauri-specta`. It is also in
-`surfaceGuardedCrates`, capped at **10 root promises / 3 public modules / 29 items in them** (measured with the check's
+`surfaceGuardedCrates`, capped at **10 root promises / 3 public modules / 30 items in them** (measured with the check's
 own `countSurface`). That's the shape `cmdr-smb` and `cmdr-archive` carry: no slack, so the first widening is a decision
 rather than a silent drift. Raising it is allowed when the wider surface is genuinely the better design, said here and
 in the commit message; ❌ never to get the check green. Same contract as the index crates
@@ -1434,8 +1450,10 @@ need from them (`SftpConnectError`, `ServerExtensions`, `SftpConnectionParams`) 
 that way: a `pub mod` promises everything `pub` inside it, and `trust` and `known_hosts` in particular hold the
 man-in-the-middle decision, which nothing outside this crate has any business reaching into.
 
-What the 29 items pay for beyond the crate's first shape:
+What the 30 items pay for beyond the crate's first shape:
 
+- **The home folder** (§ "The home folder"): `SftpVolume::home_folder` costs one. Only this crate can ask the server,
+  and only the app knows the root and start folder it's weighed against.
 - **The two per-server switches**: `auth::UnattendedReconnect`, `SftpVolume::set_auto_reconnect`, and
   `SftpVolume::unattended_reconnect` cost three, and narrowing `transport::presented_host_key` to `pub(crate)` gave one
   back. That one was `pub` and unreachable anyway: it returns `trust::PresentedHostKey`, whose module is `pub(crate)`,

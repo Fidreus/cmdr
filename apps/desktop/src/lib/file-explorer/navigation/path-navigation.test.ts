@@ -275,7 +275,7 @@ describe('determineNavigationPath', () => {
       volumePath: SERVER_ROOT,
       targetPath: SERVER_ROOT,
       otherPane: defaultOtherPane,
-      landingPath: SERVER_LANDING,
+      landing: () => Promise.resolve(SERVER_LANDING),
     })
     await vi.advanceTimersByTimeAsync(500)
 
@@ -294,7 +294,7 @@ describe('determineNavigationPath', () => {
       volumePath: SERVER_ROOT,
       targetPath: SERVER_ROOT,
       otherPane: defaultOtherPane,
-      landingPath: SERVER_LANDING,
+      landing: () => Promise.resolve(SERVER_LANDING),
     })
     await vi.advanceTimersByTimeAsync(500)
 

@@ -5664,6 +5664,8 @@ export type MessageKey =
   | 'servers.sheet.save'
   | 'servers.sheet.secretAccessKey'
   | 'servers.sheet.secretKeptPlaceholder'
+  | 'servers.sheet.sftpStartFolderHelp'
+  | 'servers.sheet.sftpStartFolderPlaceholder'
   | 'servers.sheet.signIn'
   | 'servers.sheet.signInTitle'
   | 'servers.sheet.signInWithCredentials'

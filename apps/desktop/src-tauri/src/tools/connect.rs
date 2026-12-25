@@ -81,6 +81,10 @@ pub(crate) struct ConnectAnswer {
     /// `alreadyConnected`. It may have moved since the model last saw it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub location: Option<Location>,
+    /// The folder the place opens in when that isn't its root: its start folder, else an
+    /// SFTP account's home folder. Where a pane would land, so the model starts there too.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub opens_at: Option<Location>,
     /// The volume asked, when another member of its share answered.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub via: Option<Via>,
@@ -96,6 +100,7 @@ impl ConnectAnswer {
         Self {
             outcome,
             location: None,
+            opens_at: None,
             via: None,
             reason: None,
             detail: detail(outcome),
@@ -145,6 +150,8 @@ pub(crate) trait ConnectPorts: Sync {
     fn dial<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, SavedPlaceDial>;
     /// A registered volume's root as an app path.
     fn root(&self, volume_id: &str) -> Option<String>;
+    /// Where the volume opens when that isn't its root, as an app path.
+    fn landing(&self, volume_id: &str) -> Option<String>;
 }
 
 /// `connect_volume`'s schema: one volume id, nothing else. ❌ No secret, account,
@@ -191,7 +198,7 @@ pub(crate) async fn run(ports: &impl ConnectPorts, volume_id: &str, cancel: &Can
     tokio::select! {
         biased;
         () = cancel.cancelled() => ConnectAnswer::of(ConnectOutcome::Cancelled),
-        answer = connect(ports, volume_id) => answer,
+        answer = connect(ports, volume_id) => with_landing(answer, ports),
     }
 }
 
@@ -243,6 +250,18 @@ async fn connect(ports: &impl ConnectPorts, asked: &str) -> ConnectAnswer {
         }
         Standing::Absent => answer_dial(via, ports.dial(&target).await, |id| ports.root(id)),
     }
+}
+
+/// `answer`, saying where the volume it names opens. One step for every arm, so a new one
+/// can't leave it out.
+fn with_landing(answer: ConnectAnswer, ports: &impl ConnectPorts) -> ConnectAnswer {
+    let opens_at = answer.location.as_ref().and_then(|location| {
+        ports.landing(&location.volume_id).map(|path| Location {
+            volume_id: location.volume_id.clone(),
+            path,
+        })
+    });
+    ConnectAnswer { opens_at, ..answer }
 }
 
 /// A dial's answer, in the tool's vocabulary. `root` reads where the volume it
@@ -340,9 +359,11 @@ fn via_of(asked: &str) -> Via {
 /// user reads the model's words, ❌ never these.
 fn detail(outcome: ConnectOutcome) -> &'static str {
     match outcome {
-        ConnectOutcome::Connected => "Connected. Its locations start at location.path.",
+        ConnectOutcome::Connected => {
+            "Connected. Its locations start at location.path; it opens in opensAt when that's here."
+        }
         ConnectOutcome::AlreadyConnected => {
-            "Already connected; nothing was dialed. Its locations start at location.path."
+            "Already connected; nothing was dialed. Its locations start at location.path; it opens in opensAt when that's here."
         }
         ConnectOutcome::StillReconnecting => {
             "Cmdr is still reconnecting it. Tell the user it's reconnecting; don't call again to check."
@@ -463,6 +484,10 @@ impl<R: Runtime> ConnectPorts for AppPorts<'_, R> {
             live: Some(&live),
             ..RootSources::default()
         })
+    }
+
+    fn landing(&self, volume_id: &str) -> Option<String> {
+        crate::network::server_places::landing_of(volume_id)
     }
 }
 

@@ -80,7 +80,7 @@
     import { createTrailingRowPane } from './servers/trailing-row-pane'
     import { getMutationTick, getSnapshot, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
     import RemoteConnectView from './alt-views/RemoteConnectView.svelte'
-    import { createPlaceConnect } from './connect/place-connect.svelte'
+    import { createPlaceConnect, type PlaceConnectDeps } from './connect/place-connect.svelte'
     import { createLiveRetry } from './connect/live-retry.svelte'
     import { createPaneVolumeState } from '../navigation/pane-volume-state.svelte'
     import { answersNow } from '../navigation/connection-state'
@@ -245,6 +245,8 @@
          * (a first-paint error: history isn't persisted across sessions).
          */
         canGoBack?: boolean
+        /** Finds where a server picked without naming a folder opens (`navigate/opening-path.ts`). */
+        openingPath?: PlaceConnectDeps['openingPath']
         /** Called when user clicks "Go back" on the error screen */
         onGoBack?: () => void
         /**
@@ -299,6 +301,7 @@
         onOpenHome,
         onConnectThroughServers,
         canGoBack = false,
+        openingPath,
         onGoBack,
         onCommand,
         onRevealSearchResult,
@@ -834,6 +837,7 @@
         getEnteredPath: () => initialPath,
         enter: (change) => { breadcrumb.handleVolumeChange(change) },
         landingOf: placeRootOf,
+        openingPath: () => openingPath?.() ?? null,
         goBack: () => onGoBack?.(),
         canGoBack: () => canGoBack,
     })
@@ -976,6 +980,11 @@
     export function isLoading(): boolean {
         // An `.exe` probe counts: Esc (routed by `isLoading`) is how a person stops it.
         return loading || activation.isProbing()
+    }
+
+    /** Whether a picked server is connecting with its opening folder still to come (`place-connect.svelte.ts`). */
+    export function isOpeningPlace(): boolean {
+        return placeConnect.holdsListing && placeConnect.state?.kind === 'connecting'
     }
 
     export function isStalled(): boolean {
@@ -1884,6 +1893,7 @@
             onVolumeChange?.(change)
         },
         onRequestFocus: () => onRequestFocus?.(),
+        holdsListing: () => placeConnect.holdsListing,
         loadDirectory: (path) => void loader.loadDirectory({ path }),
     })
 
@@ -2139,12 +2149,25 @@
 
     // Reactive path loading on persistence restore and prop changes. The truth
     // table is pure, in `path-sync.ts`.
+    let heldForPlace = false
     $effect(() => {
+        const holdsPlace = placeConnect.holdsListing
+        // Entering a place loads it already; this is for a hold that ended any other way.
+        const released = heldForPlace && !holdsPlace && untrack(() => !loading && listingId === '')
+        // The rows of the folder the pane left are no rows of this server: nothing may act on them.
+        if (holdsPlace && !heldForPlace) {
+            untrack(() => {
+                loader.leaveListing()
+                selectionInfo.clear()
+            })
+        }
+        heldForPlace = holdsPlace
         const action = resolveInitialPathAction({
             initialPath, // Track this
             currentPath: untrack(() => currentPath), // Don't track: user navigation changes this
             isSearchResultsView,
-            deviceIsConnecting: deviceConnect.holdsListing,
+            isHeld: deviceConnect.holdsListing || holdsPlace,
+            released,
         })
 
         switch (action.kind) {
@@ -2341,9 +2364,9 @@
         if (unreachable) {
             log.debug('[FilePane] onMount: SKIPPING loadDirectory for unreachable tab, paneId={paneId}', { paneId })
             loading = false
-        } else if (deviceConnect.holdsListing) {
-            // A restored tab on a phone: the dial owns the pane until it answers.
-            log.debug('[FilePane] onMount: SKIPPING loadDirectory while the phone opens, paneId={paneId}', { paneId })
+        } else if (deviceConnect.holdsListing || placeConnect.holdsListing) {
+            // A phone (a restored tab), or a picked server: the dial owns the pane until it answers.
+            log.debug('[FilePane] onMount: SKIPPING loadDirectory while a connect holds the pane, paneId={paneId}', { paneId })
             loading = false
         } else if (!isSearchResultsView) {
             log.debug('[FilePane] onMount: triggering loadDirectory for paneId={paneId}', { paneId })

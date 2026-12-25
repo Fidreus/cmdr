@@ -349,6 +349,27 @@ describe('createSelectionInfoFeed', () => {
       expect(feed.stats).toBeNull()
     })
 
+    it('drops counts read from a listing the pane has since left', async () => {
+      let resolveRead!: (stats: unknown) => void
+      ipc.getListingStats.mockReturnValue(new Promise((resolve) => (resolveRead = resolve)))
+      const { feed, setListingId } = create()
+      const read = feed.fetchStats()
+      setListingId('')
+      resolveRead({ totalCount: 3 })
+      await read
+      expect(feed.stats).toBeNull()
+    })
+
+    it('clear drops the counts and the entry of a folder the pane left', async () => {
+      const { feed } = create({ cursorIndex: 1 })
+      await feed.fetchStats()
+      await feed.fetchEntry()
+      expect(feed.stats).not.toBeNull()
+      feed.clear()
+      expect(feed.stats).toBeNull()
+      expect(feed.entry).toBeNull()
+    })
+
     it('falls back to null stats when the fetch throws', async () => {
       ipc.getListingStats.mockRejectedValue(new Error('gone'))
       const { feed } = create()

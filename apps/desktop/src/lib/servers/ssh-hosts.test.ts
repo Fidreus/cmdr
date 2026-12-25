@@ -16,7 +16,8 @@ const testbox: SshConfigHost = {
 describe('ssh hosts in the add form', () => {
   it('fills the address, the account, and the key, and leaves the agent switch alone', () => {
     for (const useAgent of [true, false]) {
-      const patched = { ...emptyServerForm(), protocol: 'sftp' as const, useAgent, ...formPatchFromSshHost(testbox) }
+      const patched = { ...emptyServerForm(), protocol: 'sftp' as const, useAgent }
+      Object.assign(patched, formPatchFromSshHost(testbox, patched))
       // The sheet re-reads the address after every change to it: the account must survive that.
       const form = applyParsedAddress(patched, parseServerAddress(patched.address))
       expect(serverTargetFrom(form)).toMatchObject({
@@ -30,10 +31,12 @@ describe('ssh hosts in the add form', () => {
   })
 
   it('leaves port 22 unsaid and the key field empty when there is none', () => {
-    expect(formPatchFromSshHost({ ...testbox, port: 22, keyFile: null })).toEqual({
+    expect(formPatchFromSshHost({ ...testbox, port: 22, keyFile: null }, emptyServerForm())).toEqual({
       address: 'box.example.com',
       username: 'test_user_1',
       keyFile: '',
+      displayName: 'testbox',
+      nameFilledAt: 'box.example.com',
     })
   })
 

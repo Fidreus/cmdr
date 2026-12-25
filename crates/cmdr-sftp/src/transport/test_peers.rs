@@ -37,6 +37,82 @@ pub(crate) struct Door {
     pub key_then_password: bool,
     /// Lets anybody in who asks with `none`.
     pub open: bool,
+    /// Serves SFTP this way once somebody is in; `None` turns every channel away.
+    pub sftp: Option<FakeSftp>,
+}
+
+/// How a [`FakeSftp`] answers a realpath.
+#[derive(Clone, Copy, Default)]
+pub(crate) enum Realpath {
+    /// This path, in the server's own bytes.
+    Is(&'static [u8]),
+    /// `SSH_FX_OP_UNSUPPORTED`.
+    #[default]
+    Refused,
+    /// Never.
+    Silent,
+}
+
+/// The least of an SFTP v3 server: it says hello, answers realpath and stat, and turns
+/// down everything else. For what no Docker server does, like refusing realpath.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct FakeSftp {
+    pub realpath: Realpath,
+    pub folders: &'static [&'static str],
+    pub files: &'static [&'static str],
+}
+
+impl FakeSftp {
+    /// The reply to one packet (its length prefix taken off), or `None` for silence.
+    fn answer(&self, packet: &[u8]) -> Option<Vec<u8>> {
+        const INIT: u8 = 1;
+        const REALPATH: u8 = 16;
+        const STAT: u8 = 17;
+        const LSTAT: u8 = 7;
+        let (&kind, rest) = packet.split_first()?;
+        if kind == INIT {
+            return Some(framed(&[&[2], &3u32.to_be_bytes()]));
+        }
+        let (id, body) = rest.split_at(4);
+        // Status code, then an empty message and language.
+        let status = |code: u32| framed(&[&[101], id, &code.to_be_bytes(), &[0; 8]]);
+        let (no_such_file, unsupported) = (2, 8);
+        Some(match kind {
+            REALPATH => match self.realpath {
+                Realpath::Silent => return None,
+                Realpath::Refused => status(unsupported),
+                Realpath::Is(path) => {
+                    let len = u32::try_from(path.len()).expect("a short path").to_be_bytes();
+                    // One name, its long form the same, and no attributes.
+                    framed(&[&[104], id, &1u32.to_be_bytes(), &len, path, &len, path, &[0; 4]])
+                }
+            },
+            STAT | LSTAT => {
+                let path = std::str::from_utf8(body.get(4..).unwrap_or_default()).unwrap_or_default();
+                let mode: u32 = if self.folders.contains(&path) {
+                    0o040_755
+                } else if self.files.contains(&path) {
+                    0o100_644
+                } else {
+                    return Some(status(no_such_file));
+                };
+                // Attributes holding the permissions alone.
+                framed(&[&[105], id, &4u32.to_be_bytes(), &mode.to_be_bytes()])
+            }
+            _ => status(unsupported),
+        })
+    }
+}
+
+/// One SFTP packet: `parts`, behind their length.
+fn framed(parts: &[&[u8]]) -> Vec<u8> {
+    let body = parts.concat();
+    let mut packet = u32::try_from(body.len())
+        .expect("a short packet")
+        .to_be_bytes()
+        .to_vec();
+    packet.extend(body);
+    packet
 }
 
 /// A server that writes down what it was offered.
@@ -91,6 +167,7 @@ impl RecordingServer {
             while let Ok((stream, _)) = listener.accept().await {
                 let handler = Recorder {
                     door: door.clone(),
+                    unread: Vec::new(),
                     seen: Arc::clone(&recorded),
                 };
                 let config = Arc::clone(&config);
@@ -107,6 +184,8 @@ impl RecordingServer {
 
 struct Recorder {
     door: Door,
+    /// SFTP bytes that don't make a whole packet yet.
+    unread: Vec<u8>,
     seen: Arc<Mutex<Vec<Seen>>>,
 }
 
@@ -127,6 +206,52 @@ impl Recorder {
 
 impl server::Handler for Recorder {
     type Error = russh::Error;
+
+    async fn channel_open_session(
+        &mut self,
+        _channel: russh::Channel<server::Msg>,
+        reply: server::ChannelOpenHandle,
+        _session: &mut server::Session,
+    ) -> Result<(), Self::Error> {
+        // Dropping `reply` turns the channel away.
+        if self.door.sftp.is_some() {
+            reply.accept().await;
+        }
+        Ok(())
+    }
+
+    async fn subsystem_request(
+        &mut self,
+        channel: russh::ChannelId,
+        _name: &str,
+        session: &mut server::Session,
+    ) -> Result<(), Self::Error> {
+        session.channel_success(channel)
+    }
+
+    async fn data(
+        &mut self,
+        channel: russh::ChannelId,
+        data: &[u8],
+        session: &mut server::Session,
+    ) -> Result<(), Self::Error> {
+        let Some(sftp) = self.door.sftp else { return Ok(()) };
+        self.unread.extend_from_slice(data);
+        while let Some(len) = self
+            .unread
+            .first_chunk::<4>()
+            .map(|len| u32::from_be_bytes(*len) as usize)
+        {
+            if self.unread.len() < 4 + len {
+                break;
+            }
+            let packet: Vec<u8> = self.unread.drain(..4 + len).skip(4).collect();
+            if let Some(reply) = sftp.answer(&packet) {
+                session.data(channel, reply)?;
+            }
+        }
+        Ok(())
+    }
 
     async fn auth_none(&mut self, _user: &str) -> Result<Auth, Self::Error> {
         self.saw(Seen::None);

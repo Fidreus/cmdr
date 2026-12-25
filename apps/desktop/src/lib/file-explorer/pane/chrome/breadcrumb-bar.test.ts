@@ -337,6 +337,17 @@ describe('createBreadcrumbHandlers', () => {
       expect(calls.loadDirectory).not.toHaveBeenCalled()
     })
 
+    it('leaves the load to the connect of a picked server, whose hold starts with the switch', () => {
+      let held = false
+      const switching = { ...deps, onVolumeChange: () => (held = true), holdsListing: () => held }
+      createBreadcrumbHandlers(switching).handleVolumeChange({
+        volumeId: 'sftp-nas',
+        volumePath: 'sftp://test_user_1@testnas.local:22/',
+        targetPath: 'sftp://test_user_1@testnas.local:22/',
+      })
+      expect(calls.loadDirectory).not.toHaveBeenCalled()
+    })
+
     it('loads a connected MTP storage target', () => {
       createBreadcrumbHandlers(deps).handleVolumeChange({
         volumeId: 'mtp-2097152:65537',

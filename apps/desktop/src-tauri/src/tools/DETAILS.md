@@ -1093,6 +1093,9 @@ races it.
   `NoUI` anyway (`network/CLAUDE.md`). A Keychain access prompt on a user-started turn is acceptable (invariant 7).
   `connected` echoes the root it landed on, which may have moved (`testshare-2`).
 
+**`opensAt`** beside `location` is where a pane would open the place when that isn't its root: its start folder, or an
+SFTP account's home folder (`network/server_places.rs`'s landing). Added in one step for every arm (`with_landing`).
+
 **One share, one connect** (`crates/cmdr-agent-tools/src/place/same_share.rs` `connect_target`, on the same `redirectable` proof every read
 uses): a member whose same-account sibling is serving answers `alreadyConnected` with the sibling's `location` and
 `via` naming the volume asked; with none serving, the dial goes to the member connected most recently
@@ -1104,7 +1107,7 @@ call during a pane's Enter shares that dial's outcome instead of registering a s
 which leaves the flight; the dial is called off once nobody waits on it, so Stop never ends a dial the pane still
 wants. The handler races the turn's token itself, so a stop reads `outcome: cancelled`.
 
-**The result is always an answer**, `{ outcome, location?, via?, reason?, detail }`: `reason` is the dial's own outcome
+**The result is always an answer**, `{ outcome, location?, opensAt?, via?, reason?, detail }`: `reason` is the dial's own outcome
 name for `rejected` / `unreachable` / `needsApproval`, mapped exhaustively in `connect.rs::classify` (no `_ =>`, so a
 new `ServerConnectOutcome` is a compile error there). `refusedInBackground` is the gate's, never the handler's.
 

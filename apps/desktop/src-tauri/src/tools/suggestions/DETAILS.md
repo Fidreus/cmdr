@@ -180,8 +180,8 @@ the write; any refusal writes nothing.
   - `smb`. Add: `host` (required), `port` (445), `username`, `share`, `name` (the HOST's). Edit (`editing` is any of
     the host's share volume ids): `name` (the host's, ❌ never a share's). The draft records how many saved shares the
     host has, for the card.
-  - `sftp`. Add: `host`, `username` (both required), `port` (22), `path` (the remote root, `/`), `startFolder`, `name`.
-    Edit: `name`, `path`, `startFolder`.
+  - `sftp`. Add: `host`, `username` (both required), `port` (22), `path` (the remote root, `/`), `startFolder` (the
+    account's home folder), `name`. Edit: `name`, `path`, `startFolder`.
   - `webdav`. Add: `url`, `username` (both required), `path` (`/`), `startFolder`, `name`. Edit: `name`, `path`,
     `startFolder`.
   - `nfs`. Add: `host`, `export` (both required), `port` (absent asks the portmapper), `uid`, `gid`, `startFolder`,
@@ -230,10 +230,12 @@ in the handler (`../../network/DETAILS.md` § SSH config aliases), and the draft
 `keyFile` beside the alias. A model-supplied `keyFile` is still `secretRefused`.
 
 - ❗ **The model hears the alias and nothing it stands for.** The names go to the AI provider, the rest stays home (the cloud AI
-  disclosure promises it). So the group's title is the name or the alias, `list_suggestions` and `get_suggestion_group` drop the
+  disclosure promises it). So the group's title is the name (the alias unless the call gave one), `list_suggestions` and `get_suggestion_group` drop the
   resolved fields (`list.rs::as_the_model_reads_it`), and no refusal quotes one. `alreadySaved` comes without its
   `serverId` here: `list_volumes` would turn the id into an address. Once the user saves the server it's a saved place like
   any other, and its address reads as theirs do.
+- **With no `name`, the alias is saved as the server's name**, as the add form's own pick does. So it meets the rule for a typed
+  name: another saved server wearing it is `nameTaken`, and a `name` gets past that.
 - **Refusals**: `unknownSshHost`; `sshHostProxied` (a `ProxyJump` or `ProxyCommand`, without saying which or through what);
   `sshHostUnusable` (the config's address, account, or key path isn't one plain visible thing, the rule every typed value meets).
 - **Ask Cmdr's alone.** An outside client's `sshHost` is `unboundField` whether or not the name exists, and nothing reads the

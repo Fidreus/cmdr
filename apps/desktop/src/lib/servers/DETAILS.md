@@ -295,8 +295,10 @@ typed address left it as the sheet's only URL-shaped field, and a root got "wide
 most of the settings someone came to change live there (the name sits above, under the address). The start folder must
 be the root or under it, by whole components: `server-form.ts::isStartFolderUnderRoot` mirrors the backend's
 `start_folder_under_root` (`.` and `..` resolved, a relative path read from `/`), so the sentence arrives before a
-round-trip, once the field has lost focus and again on Save or Connect. The backend stays authoritative. A pasted
-address's path fills the root folder.
+round-trip, once the field has lost focus and again on Save or Connect. Empty opens the root, except on SFTP, where it
+opens the account's home folder, and the field's placeholder and help line say so; typing the root there opens the root
+(`apps/desktop/src-tauri/src/network/DETAILS.md` § "The start folder, and what a connect carries beside its params").
+The backend stays authoritative. A pasted address's path fills the root folder.
 
 **Saving answers a typed outcome** (`server-outcomes.ts::readSavedServerOutcome`). `saved` writes the Remember flip and
 the typed password, then closes. ❗ Every refusal writes NOTHING, the password included, keeps the sheet open, and puts
@@ -597,8 +599,12 @@ here.
   empty list. The names arrive after the sheet opens, so the swap hands the caret over to the new input. Both carry
   `#server-address`.
 - **Read while the form is open and no longer**: once each time SFTP comes on screen, dropped when it goes.
-- **A pick fills the address with its port, the username, and the key file**, all editable, and opens Advanced when
-  there's a key, since that's where it shows. The ssh-agent switch, the name, and the folders stay as they were.
+- **A pick fills the address with its port, the username, the key file, and the name**, all editable, and opens Advanced
+  when there's a key, since that's where it shows. The ssh-agent switch and the folders stay as they were.
+- ❗ **A name the person typed is never overwritten.** Only an empty name, or one an earlier pick filled, takes the
+  alias. A filled one remembers its address (`ServerForm.nameFilledAt`) and goes when the address changes, as an
+  address-filled username does; typing into the field makes it the person's. A name another server already has is fine,
+  as for a typed one: the form has no such check.
 - ❗ **A name typed out in full counts as a pick**, on Return or on leaving the field, ❌ never mid-word (`m1` may be
   the start of `m1mbp`). Only text typed since the last fill counts: a name that is its own address would otherwise undo
   an edited username every time the field lost focus.

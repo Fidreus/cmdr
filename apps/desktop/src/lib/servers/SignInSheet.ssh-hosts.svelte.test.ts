@@ -201,6 +201,69 @@ describe('SignInSheet: names from the SSH config', () => {
     expect(targets()).toEqual([expect.objectContaining({ host: '192.168.50.20', username: 'test_user_1' })])
   })
 
+  it('fills the name from a pick, and saves it', async () => {
+    await openSftpSheet()
+    await browse()
+    await pick('testbox')
+    expect(input('server-name').value).toBe('testbox')
+    exactButton('Add').click()
+    await flush()
+    expect(targets()).toEqual([expect.objectContaining({ displayName: 'testbox' })])
+  })
+
+  it('fills the name from one typed out in full, ❌ not mid-word', async () => {
+    await openSftpSheet()
+    await type('testbox')
+    expect(input('server-name').value).toBe('')
+    await leaveTheField()
+    expect(input('server-name').value).toBe('testbox')
+  })
+
+  it('moves a filled name along with the pick, and clears it with the address', async () => {
+    await openSftpSheet()
+    await browse()
+    await pick('testbox')
+    await type('keyless')
+    await pressReturn()
+    expect(input('server-name').value).toBe('keyless')
+    await type('192.168.50.20')
+    expect(input('server-name').value).toBe('')
+  })
+
+  it('never touches a name the person typed, before the pick or over the filled one', async () => {
+    await openSftpSheet()
+    typeInto(input('server-name'), 'My box')
+    await tick()
+    await browse()
+    await pick('testbox')
+    expect(input('server-name').value).toBe('My box')
+
+    typeInto(input('server-name'), '')
+    await tick()
+    await type('keyless')
+    await leaveTheField()
+    expect(input('server-name').value).toBe('keyless')
+    typeInto(input('server-name'), 'keyless too')
+    await tick()
+    await type('testbox')
+    await leaveTheField()
+    expect(input('server-name').value).toBe('keyless too')
+  })
+
+  it('says an empty start folder opens home on SFTP, and the root elsewhere', async () => {
+    const attempt = (): Promise<SignInAttemptOutcome> => Promise.resolve({ kind: 'handed_off' })
+    for (const [protocol, placeholder, help] of [
+      ['sftp', 'Home folder', 'Where the server opens. Leave it empty to open your home folder on the server.'],
+      ['webdav', '/', 'Where the server opens. Leave it empty to open the root folder.'],
+    ] as const) {
+      await renderSheet({ mode: 'add', protocol, attempt })
+      await flush()
+      expect(input('server-start-folder').placeholder).toBe(placeholder)
+      expect(document.body.querySelector('#server-start-folder-help')?.textContent.trim()).toBe(help)
+      document.body.innerHTML = ''
+    }
+  })
+
   it('warns under a typed name that goes through another server, and fills nothing', async () => {
     await openSftpSheet()
     await type('jumped')

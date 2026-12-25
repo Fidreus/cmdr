@@ -1298,6 +1298,7 @@ export {
   cancelServerConnect,
   disconnectPlace,
   setPlacePinned,
+  placeLanding,
   setPlaceAutoReconnect,
   forgetServer,
   hasServerSecret,

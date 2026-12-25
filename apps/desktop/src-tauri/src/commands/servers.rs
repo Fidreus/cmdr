@@ -63,6 +63,15 @@ pub fn list_saved_servers(app: tauri::AppHandle) -> Vec<SavedServer> {
     )
 }
 
+/// Where opening the place `volume_id` lands right now, as an app path, or `None` for its
+/// root. For a landing decided the moment a place connected, ahead of the debounced
+/// `volumes-changed` whose row carries the same answer. Cached state only, ❌ never the wire.
+#[tauri::command]
+#[specta::specta]
+pub fn place_landing(volume_id: String) -> Option<String> {
+    server_places::landing_of(&volume_id)
+}
+
 /// The id of the saved server whose Servers row opens the share list at `path`, or `None`:
 /// what Edit server edits on a share list. Cached state only, ❌ never the wire.
 #[tauri::command]
@@ -161,7 +170,8 @@ pub async fn connect_server(
             auto_reconnect,
         } => {
             // ❗ Before the dial, so a refusal registers nothing and saves nothing.
-            let Ok(start_folder) = saved_server_fields::start_folder_under_root(&remote_root, start_folder.as_deref())
+            let Ok(start_folder) =
+                saved_server_fields::sftp_start_folder_under_root(&remote_root, start_folder.as_deref())
             else {
                 return ServerConnectOutcome::StartFolderOutsideRoot;
             };

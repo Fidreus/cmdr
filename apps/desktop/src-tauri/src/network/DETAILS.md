@@ -1909,12 +1909,22 @@ rule both stores share:
 - **At or under the root, by whole path components.** Both sides go through
   `cmdr_fs::volume::remote_paths::normalize_remote_path`, the spelling `RemoteRoot` gives a root, so `/srv/data-1` and
   `/srv/data/../etc` are both outside `/srv/data`. A relative start folder is read from `/`, the way a relative root is.
-- **One landing, one spelling.** An empty start folder and the root itself both store as `None`; a deeper one stores
-  normalized.
+- **One landing, one spelling.** A start folder stores normalized. An empty one stores as `None`, and so does the root
+  itself, except on SFTP (`sftp_start_folder_under_root`): `None` there means home, so a typed root has to stay.
 - **Where a person typed it, a refusal; where a connect carries it, a drop.** `start_folder_under_root` answers a typed
   `StartFolderOutsideRoot` for `save_without_connecting` and `connect_server`, and nothing is written.
   `start_folder_for_root` is the connect path's rule: a SAVED start folder carried across a root that changed under it
   lands the place at its root, because nobody is there to read a refusal.
+
+❗ **Where a place opens is decided in ONE place**, `server_places.rs` (`ServerPlace::landing_path`, over
+`saved_server_fields::landing_folder`): the start folder, else, for a connected SFTP server, the account's home folder,
+else the root. It sits there because that module already joins the store with the live registry, and every door reads its
+answer: the volume row's `landing_path`, `place_landing` (the same, without waiting for `volumes-changed`), and
+`connect_volume`'s `opensAt`. A folder the root doesn't hold, home included, is no landing.
+
+**The home folder is SFTP's alone, asked of the server on connect and ❌ never saved**
+(`crates/cmdr-sftp/DETAILS.md` § "The home folder"). So a saved row nobody connected has no landing yet, and the pane
+that dials it asks once it's live (`apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § "A pane on a saved place").
 
 ❗ **A connect rebuilds the saved entry whole**, from `params` plus the `display_name` and `start_folder` passed beside
 them (neither is a connection param). So a caller with no field of its own passes the SAVED values:
@@ -1990,7 +2000,7 @@ rides that instance's connection, and a fresh one keeps serving the place.
 **`volume-root-changed`** (`volume_broadcast::VolumeRootChanged`: `volumeId`, `oldRoot`, `newRoot`, `oldLanding`,
 `newLanding`, and `kind: edited`; a renamed drive sends the same event as `moved`) goes out after the install, only when the root or the landing moved. Every path is an APP path minted
 from the place's own prefix (`cmdr_fs::volume::ids::sftp_app_root` or `webdav_app_root`), and a landing is the start
-folder, else the root. The old landing is the saved start folder only while the LIVE root holds it, so a store that
+folder, else SFTP's home folder (`ConnectedPlace::home`), else the root. The old landing is the saved start folder only while the LIVE root holds it, so a store that
 drifted from the session reports the old root. It isn't debounced, unlike `volumes-changed`, so it reaches the panes
 first.
 

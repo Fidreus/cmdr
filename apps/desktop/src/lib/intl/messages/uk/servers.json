@@ -788,6 +788,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "Де відкривається сервер. Залиште поле порожнім, щоб відкрити свою домашню папку на сервері.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Домашня папка",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "Файл ключа",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"

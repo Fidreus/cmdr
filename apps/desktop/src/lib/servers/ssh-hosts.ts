@@ -33,13 +33,18 @@ export function sshHostNamed(hosts: readonly SshConfigHost[], address: string): 
 }
 
 /**
- * What picking a name fills in: the address with its port, the account, and the key file. All stay
- * editable, and the ssh-agent switch stays as the form has it.
+ * What picking a name fills in: the address with its port, the account, the key file, and the
+ * server's name. All stay editable, and the ssh-agent switch stays as the form has it.
+ *
+ * ❗ A name the person typed stays: only an empty one, or one an earlier pick filled, takes the alias.
  */
-export function formPatchFromSshHost(host: SshConfigHost): Pick<ServerForm, 'address' | 'username' | 'keyFile'> {
+export function formPatchFromSshHost(host: SshConfigHost, form: ServerForm): Partial<ServerForm> {
+  const address = hostWithPort(host.host, host.port, 'sftp')
+  const nameIsFree = form.displayName.trim() === '' || form.nameFilledAt !== null
   return {
-    address: hostWithPort(host.host, host.port, 'sftp'),
+    address,
     username: host.username,
     keyFile: host.keyFile ?? '',
+    ...(nameIsFree ? { displayName: host.alias, nameFilledAt: address } : {}),
   }
 }

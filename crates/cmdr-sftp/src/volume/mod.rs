@@ -29,6 +29,7 @@ use crate::transport::{self, DialOutcome, HostKeyPrompt, HostKeyPromptKind, SshC
 
 mod attributes;
 mod copy;
+mod home;
 mod mapping;
 mod mutation;
 mod paths;
@@ -40,6 +41,7 @@ mod streams;
 mod volume_impl;
 mod writes;
 
+use home::HomeAnswer;
 pub use reconnect::SignInAnswer;
 pub use state::ConnectionState;
 use state::SignInStanding;
@@ -125,6 +127,9 @@ struct SftpVolumeInner {
     /// Whether the one unattended authentication attempt has been spent
     /// (`reconnect.rs`). ❌ Never a loop: repeated refusals lock accounts.
     auth_attempt_spent: AtomicBool,
+    /// The account's home folder on the server, asked once at the first connect
+    /// (`home.rs`). `None` when the server didn't say, or it isn't a folder.
+    home: Option<String>,
     /// Everything this backend asks the app around it.
     host: VolumeHost,
 }
@@ -200,6 +205,14 @@ impl SftpVolume {
         cancel: CancellationToken,
     ) -> Result<SignInAnswer, SftpConnectError> {
         self.inner.do_sign_in(round, remember, cancel).await
+    }
+
+    /// The account's home folder, as the server's own absolute path: where `sftp`
+    /// would start. `None` when the server didn't say, or named no folder.
+    ///
+    /// ❗ It may sit outside this volume's root, which the caller has to check.
+    pub fn home_folder(&self) -> Option<&str> {
+        self.inner.home.as_deref()
     }
 
     /// Which credential built the live session.
@@ -377,7 +390,20 @@ pub async fn sign_in_to_sftp_volume(
         Some(with) => with.offered_with(params.clone()),
         None => params.clone(),
     };
-    let outcome = transport::dial(offered, host.clone(), round, cancel.clone()).await?;
+    let mut outcome = transport::dial(offered.clone(), host.clone(), round.clone(), cancel.clone()).await?;
+    let mut home = None;
+    if let DialOutcome::Connected { connection, .. } = &outcome {
+        match home::ask_home(connection, &cancel).await? {
+            HomeAnswer::At(folder) => home = Some(folder),
+            HomeAnswer::Unsaid => {}
+            // ❗ Where home is may never cost the connect, so it comes up again, unasked.
+            // Boxed, so the rare second dial doesn't double this future.
+            HomeAnswer::SessionLost => {
+                log::info!(target: "volume", "asking where home is ended an sftp session; connecting again without it");
+                outcome = Box::pin(transport::dial(offered, host.clone(), round, cancel.clone())).await?;
+            }
+        }
+    }
     let params = match &with {
         Some(with) => with.kept_in(params),
         None => params,
@@ -419,6 +445,7 @@ pub async fn sign_in_to_sftp_volume(
                     unmounted: AtomicBool::new(false),
                     auto_reconnect: AtomicBool::new(auto_reconnect),
                     auth_attempt_spent: AtomicBool::new(false),
+                    home,
                     host,
                 }),
             }))

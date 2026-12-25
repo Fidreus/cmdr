@@ -152,7 +152,8 @@ pub async fn connect_and_register_since(
     let round = with.map(|with| round_of(with, secret.as_ref()));
     let attended = round.is_some();
     let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username);
-    let start_folder = saved_server_fields::start_folder_for_root(&params.remote_root.to_string_lossy(), start_folder);
+    let start_folder =
+        saved_server_fields::sftp_start_folder_for_root(&params.remote_root.to_string_lossy(), start_folder);
     let (host, offer) =
         one_shot_credentials::host_for_dial(&params.credential_service(), &params.username, secret).await;
     let (cancel, attempt) = ATTEMPTS.register_dialing(attempt_id, vec![volume_id.clone()], set_out);
@@ -288,7 +289,7 @@ fn failed(error: SftpConnectError) -> SftpConnection {
 /// NOTHING, the store included. The order and the refusals: `live_server_edit.rs`.
 pub async fn save_without_connecting(server: KnownSftpServer) -> SavedServerOutcome {
     let Ok(start_folder) =
-        saved_server_fields::start_folder_under_root(&server.remote_root, server.start_folder.as_deref())
+        saved_server_fields::sftp_start_folder_under_root(&server.remote_root, server.start_folder.as_deref())
     else {
         return SavedServerOutcome::StartFolderOutsideRoot;
     };
@@ -314,6 +315,7 @@ pub async fn save_without_connecting(server: KnownSftpServer) -> SavedServerOutc
         app_prefix: cmdr_fs::volume::sftp_app_root(&server.host, server.port, &server.username),
         saved_start_folder: sftp_known_servers::find(&server.host, server.port, &server.username)
             .and_then(|saved| saved.start_folder),
+        home: sftp.home_folder().map(str::to_string),
     };
     let label = server.label();
     let edit = PlaceEdit {
@@ -398,6 +400,13 @@ pub async fn approve_host_key(
     fingerprint: &str,
 ) -> Result<HostKeyApproval, SftpConnectError> {
     cmdr_sftp::volume::approve_host_key(&crate::volume_host::host(), host, port, algorithm, fingerprint).await
+}
+
+/// The account's home folder on `volume`'s server, as it said when `volume` connected.
+/// `None` for a volume that isn't SFTP, too.
+pub fn home_folder(volume: &dyn Volume) -> Option<String> {
+    let sftp = volume.as_any().downcast_ref::<SftpVolume>()?;
+    sftp.home_folder().map(str::to_string)
 }
 
 /// Drops an SFTP volume's session and takes it out of the registry.

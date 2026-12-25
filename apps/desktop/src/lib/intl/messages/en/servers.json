@@ -1109,6 +1109,14 @@
     "screenshot": "server-sign-in-refused-local-network.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
+  "servers.sheet.sftpStartFolderHelp": "Where the server opens. Leave it empty to open your home folder on the server.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "description": "One line under the Start folder field for an SFTP server, in place of servers.sheet.startFolderHelp: it is where the server opens, and leaving it empty opens the home folder of the account the user signs in with, on the server, not the home folder of this computer. The server says which folder that is."
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Home folder",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "description": "Grey placeholder in the empty Start folder field for an SFTP server: what an empty field opens, the account’s home folder on the server. Use the same words for “home folder” as servers.sheet.sftpStartFolderHelp. A NOUN phrase, no final period."
+  },
   "servers.sheet.keyFile": "Key file",
   "@servers.sheet.keyFile": {
     "description": "Label of the field for the SSH private key file to sign in with. “Key” is an SSH key. Two words.",

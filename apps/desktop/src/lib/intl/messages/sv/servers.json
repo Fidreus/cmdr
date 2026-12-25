@@ -791,6 +791,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "Mappen servern öppnas i. Lämna fältet tomt för att öppna din hemmapp på servern.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Hemmapp",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "Nyckelfil",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"

@@ -229,6 +229,7 @@ export const notInDemo = {
   cancelServerConnect: NETWORK,
   disconnectPlace: NETWORK,
   setPlacePinned: NETWORK,
+  placeLanding: NETWORK,
   setPlaceAutoReconnect: NETWORK,
   forgetServer: NETWORK,
   hasServerSecret: NETWORK,

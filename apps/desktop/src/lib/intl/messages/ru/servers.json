@@ -788,6 +788,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "Папка, открываемая на сервере. Оставьте пустым, чтобы открывать свою папку пользователя на сервере.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Папка пользователя",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "Файл ключа",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"

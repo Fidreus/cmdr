@@ -164,7 +164,8 @@ pub enum ServerTarget {
         /// The remote directory the place is rooted at. Absolute, server-side.
         remote_root: String,
         /// Where a pane lands when the place itself is opened: an absolute
-        /// server-side path at or under `remote_root`. `None` is the root.
+        /// server-side path at or under `remote_root`. `None` is the account's home
+        /// folder, or the root when that doesn't hold it.
         start_folder: Option<String>,
         /// A private key file to offer. ❗ A path, ❌ never a secret.
         key_file: Option<String>,

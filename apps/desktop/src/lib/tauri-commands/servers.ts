@@ -162,6 +162,13 @@ export const disconnectPlace = forwardIpc(() => commands.disconnectPlace)
 export const setPlacePinned = forwardIpc(() => commands.setPlacePinned)
 
 /**
+ * Where opening the place `volumeId` lands right now, or `null` for its root. The volume
+ * row's `landingPath`, without the wait for the `volumes-changed` a connect sends: an SFTP
+ * server's home folder is known only once it connected.
+ */
+export const placeLanding = forwardIpc(() => commands.placeLanding)
+
+/**
  * Moves a saved place's "Reconnect automatically" switch, answering whether a
  * saved place was there. Moves the stored switch AND a connected volume's live
  * one, the same two copies the sign-in sheet's save moves, but touches no other

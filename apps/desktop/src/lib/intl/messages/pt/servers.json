@@ -789,6 +789,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "A pasta em que o servidor abre. Deixe em branco para abrir a sua pasta pessoal no servidor.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Pasta pessoal",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "Arquivo de chave",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"
