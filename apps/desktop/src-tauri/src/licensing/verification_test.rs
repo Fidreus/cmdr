@@ -151,6 +151,56 @@ fn every_trusted_key_is_well_formed() {
     }
 }
 
+/// A placeholder in the list must trust nothing. Some points have no private key and still pass a
+/// signature anyone can write down: with the point of order one (`01`, then zeros) this forgery
+/// verifies over EVERY message, and all zeros passes one in four.
+#[test]
+fn a_placeholder_key_verifies_nothing() {
+    let one = format!("01{}", "00".repeat(31));
+    let zeros = "00".repeat(32);
+    let mut forged = [0u8; 64];
+    forged[0] = 1;
+    let forged = BASE64.encode(forged);
+
+    for placeholder in ["", "TODO", one.as_str(), zeros.as_str()] {
+        let keys = only_k1(placeholder);
+        for attempt in 0..32 {
+            let json = LICENSE_JSON.replace("txn_1", &format!("txn_{attempt}"));
+            let payload = BASE64.encode(json);
+            for license in [format!("{payload}.{forged}"), format!("v2.k1.{payload}.{forged}")] {
+                let result = validate_license_key_with(&license, &keys);
+                assert!(
+                    matches!(result, Err(LicenseActivationError::BadSignature)),
+                    "{placeholder:?}: {result:?}"
+                );
+            }
+        }
+        assert!(
+            ed25519_key_from_hex(placeholder).is_none(),
+            "{placeholder:?} reads as a key"
+        );
+    }
+}
+
+/// What a release build says to everything the public test key can sign, under every id the
+/// production list has or will have.
+#[test]
+fn the_production_list_refuses_whatever_the_test_key_signs() {
+    let test_key = test_only_dev_k2();
+    let answer = answer_json("txn_1", NONCE, "active");
+
+    assert!(validate_license_key_with(&server_v2_license(), PRODUCTION_KEYS).is_err());
+    assert!(validate_license_key_with(&legacy_license(&test_key, LICENSE_JSON), PRODUCTION_KEYS).is_err());
+    let (payload, signature) = sign_answer(&test_key, &answer);
+    assert!(check_answer(&payload, &signature, PRODUCTION_KEYS).is_err());
+    for kid in ["k1", "k2", "k3", ""] {
+        let license = v2_license(kid, &test_key, LICENSE_JSON);
+        assert!(validate_license_key_with(&license, PRODUCTION_KEYS).is_err(), "{kid:?}");
+        let (payload, signature) = keyed_answer(kid, &test_key, &keyed_answer_json(kid, "active"));
+        assert!(check_answer(&payload, &signature, PRODUCTION_KEYS).is_err(), "{kid:?}");
+    }
+}
+
 // Signing the way the server does
 
 fn public_hex(key: &SigningKey) -> &'static str {
@@ -588,6 +638,38 @@ fn refuses_a_tampered_verdict() {
     let result = verify_validation_answer_with_public_key(&tampered, &signature, "txn_1", NONCE, &public_key_hex);
 
     assert!(matches!(result, Err(AnswerRejection::BadSignature)));
+}
+
+/// An answer saved from an earlier request, or from a server that signed no nonce, and two answers
+/// with their halves swapped: none of them says anything about this request.
+#[test]
+fn refuses_old_and_mixed_up_answers_in_both_formats() {
+    let (first, _, keys) = two_keys();
+    let other_nonce = "f".repeat(32);
+    let without_nonce = |json: String| json.replacen(&format!(r#""nonce":"{NONCE}","#), "", 1);
+
+    let legacy = sign_answer(&first, &answer_json("txn_1", NONCE, "active"));
+    let keyed = keyed_answer("k1", &first, &keyed_answer_json("k1", "invalid"));
+    for ((payload, _), (_, signature)) in [(&legacy, &keyed), (&keyed, &legacy)] {
+        let mixed = check_answer(payload, signature, &keys);
+        assert!(matches!(mixed, Err(AnswerRejection::BadSignature)), "{mixed:?}");
+    }
+
+    let replayed = keyed_answer_json("k1", "invalid").replace(NONCE, &other_nonce);
+    let (payload, signature) = keyed_answer("k1", &first, &replayed);
+    assert!(matches!(
+        check_answer(&payload, &signature, &keys),
+        Err(AnswerRejection::WrongNonce)
+    ));
+    for (payload, signature) in [
+        sign_answer(&first, &without_nonce(answer_json("txn_1", NONCE, "invalid"))),
+        keyed_answer("k1", &first, &without_nonce(keyed_answer_json("k1", "invalid"))),
+    ] {
+        assert!(matches!(
+            check_answer(&payload, &signature, &keys),
+            Err(AnswerRejection::BadPayload)
+        ));
+    }
 }
 
 fn keyed_answer_json(kid: &str, status: &str) -> String {

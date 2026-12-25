@@ -293,9 +293,11 @@ fn verify_validation_answer_with(
     Ok(answer)
 }
 
+/// ❌ Never drop the `is_weak` check: a weak key, which an all-zero placeholder is, verifies signatures
+/// nobody needed a private key for. No generated pair ever has one.
 fn ed25519_key_from_hex(public_key_hex: &str) -> Option<VerifyingKey> {
     let bytes: [u8; 32] = hex_decode(public_key_hex).ok()?.try_into().ok()?;
-    VerifyingKey::from_bytes(&bytes).ok()
+    VerifyingKey::from_bytes(&bytes).ok().filter(|key| !key.is_weak())
 }
 
 fn hex_decode(hex: &str) -> Result<Vec<u8>, ()> {

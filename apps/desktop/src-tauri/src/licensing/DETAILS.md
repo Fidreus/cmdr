@@ -212,9 +212,10 @@ anything that could read that file could mint a license valid on every shipped b
 install that's already out. The server signs with `k1` until its `LICENSE_SIGNING_KID` says otherwise.
 
 **The guards**, in `verification_test.rs`, are written to hold under `cargo test` and `cargo test --release`: both lists
-equal a pinned copy (ids, algorithms, key bytes), no test key is in the production list, each build uses its own list,
-and every key is well-formed with a unique id. `rotation_rehearsal_test.rs` runs a rotation through the app: activate,
-validate, restart.
+equal a pinned copy (ids, algorithms, key bytes), no test key is in the production list, that list refuses whatever the
+test key signs, each build uses its own list, and every key is well-formed with a unique id. A weak key counts as no key
+(`ed25519_key_from_hex`): a placeholder like all zeros would otherwise verify signatures made without a private half.
+`rotation_rehearsal_test.rs` runs a rotation through the app: activate, validate, restart.
 
 Making the backup, switching to it, and retiring a leaked key, with what each costs:
 `docs/guides/rotating-license-keys.md`.
