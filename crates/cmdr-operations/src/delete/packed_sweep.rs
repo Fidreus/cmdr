@@ -34,6 +34,7 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::UserFlags;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
+use self::last_look::{CutOff, ends_the_sweep};
 use super::super::event_sinks::OperationEventSink;
 use super::super::journal::OriginalsGone;
 use super::super::packed_attributes::Answers;
@@ -152,6 +153,8 @@ struct Sweep<'s> {
     tally: Mutex<Tally>,
     /// What a volume that isn't a local disk said its files wear.
     attributes: Mutex<Answers>,
+    /// What a dropped connection left open, for the run after it.
+    cut_off: Mutex<CutOff>,
     /// The sources in the order they go, so one ask covers many.
     sources: Vec<AppPathBuf>,
 }
@@ -205,6 +208,7 @@ pub(super) async fn delete_packed_originals(
                 last_emit: crate::rt::now(),
             }),
             attributes: Mutex::default(),
+            cut_off: Mutex::default(),
             sources: in_order.iter().map(|(source, _)| (*source).clone()).collect(),
         };
         sweep.report(None);
@@ -348,6 +352,7 @@ impl Sweep<'_> {
         through_outages(self.state, &[self.volume], || async {
             if again.swap(true, Ordering::Relaxed) {
                 self.attributes.lock_ignore_poison().forget();
+                self.settle_cut_off().await?;
             }
             if let Some(item) = tags_of {
                 match self.volume.entry_kind(item).await {
@@ -500,6 +505,8 @@ impl Sweep<'_> {
                 None => {}
             }
         }
+        // By name, so an object store's batch is one stretch of its listing (`list_files_again`).
+        level.files.sort_unstable();
         Ok(Some(level))
     }
 
@@ -577,7 +584,6 @@ impl Sweep<'_> {
                 kept => stayed.count(kept),
             }
         }
-        let doomed = self.still_as_packed(doomed, rows, folder, stayed).await?;
         for file in &doomed {
             if self.wears_a_lock(file).await {
                 return Err(SweepStop {
@@ -586,20 +592,7 @@ impl Sweep<'_> {
                 });
             }
         }
-        // Nothing sits between a judgment and its delete. Every file that went is counted before
-        // the first failure ends the delete.
-        let results = self.delete_together(&doomed).await;
-        let mut failure = None;
-        for (file, result) in doomed.iter().zip(results) {
-            match result {
-                Ok(()) => self.file_done(file),
-                Err(VolumeError::NotFound(_)) => {}
-                Err(error) => {
-                    failure.get_or_insert_with(|| SweepStop::at(file, error));
-                }
-            }
-        }
-        failure.map_or(Ok(()), Err)
+        self.take_group(&doomed, rows, folder, stayed).await
     }
 
     /// Whether `file` wears a lock the OS would delete through (Windows' read-only file).
@@ -685,7 +678,7 @@ impl Sweep<'_> {
     /// A folder (or the junk in it) the volume wouldn't remove stays, as in any
     /// delete; only a dropped share or a cancel stops the sweep there.
     fn kept_by_the_volume(&self, path: &AppPath, error: VolumeError, stayed: &mut Stayed) -> Result<bool, SweepStop> {
-        if error.transport_fault().is_some() || matches!(error, VolumeError::Cancelled(_)) {
+        if ends_the_sweep(&error) {
             return Err(SweepStop::at(path, error));
         }
         log::warn!(

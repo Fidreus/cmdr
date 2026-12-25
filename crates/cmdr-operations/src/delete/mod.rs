@@ -91,6 +91,9 @@ mod packed_archive_tests;
 /// The same delete keeps an item whose tags or other attributes the archive doesn't hold.
 #[cfg(test)]
 mod packed_attributes_tests;
+/// On a server, that delete takes a few originals side by side, each on its own answer.
+#[cfg(test)]
+mod packed_group_tests;
 /// On a server, that delete asks about each original again right before it goes.
 #[cfg(test)]
 mod packed_last_look_tests;

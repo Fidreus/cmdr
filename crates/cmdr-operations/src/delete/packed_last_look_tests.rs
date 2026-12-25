@@ -145,6 +145,13 @@ crate::forward_volume_methods!(impl Volume for SharedServer, inner => every_othe
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         self.list_directory(path, on_progress)
     }
+    fn list_files_again<'a>(
+        &'a self,
+        dir: &'a AppPath,
+        _files: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
+        self.list_directory(dir, None)
+    }
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
@@ -247,20 +254,20 @@ async fn a_picked_file_saved_after_its_first_look_stays() {
 /// file is asked at its own turn, ❌ never all of them before the first one goes.
 #[tokio::test]
 async fn a_file_saved_while_the_others_go_stays() {
-    // The order they go in changes from run to run, so `saved.txt` is first now and then.
-    for _ in 0..8 {
-        let cell = Cell::new();
-        let server = SharedServer::on(&cell, Kind::OneByOne, Numbers::Nowhere).await;
-        let sources = [posix("/docs")];
-        let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
-        server.save_at(Moment::FirstDelete, 1);
+    let cell = Cell::new();
+    let server = SharedServer::on(&cell, Kind::OneByOne, Numbers::Nowhere).await;
+    let sources = [posix("/docs")];
+    let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
+    // They go by name, so `a.txt` is the first.
+    server.save_at(Moment::FirstDelete, 1);
 
-        cell.delete(REMOTE, &sources, &packed_by).await;
+    cell.delete(REMOTE, &sources, &packed_by).await;
 
-        let saved = *server.saved.lock_ignore_poison();
-        let kept = server.content("saved.txt").await;
-        assert_eq!(kept.as_deref(), saved.then_some(&b"new!"[..]));
-    }
+    assert!(
+        *server.saved.lock_ignore_poison(),
+        "precondition: it was still there to save"
+    );
+    assert_eq!(server.content("saved.txt").await.as_deref(), Some(&b"new!"[..]));
 }
 
 /// ❗ On a server that numbers nothing, two saves on one step of its clock look the same. A file

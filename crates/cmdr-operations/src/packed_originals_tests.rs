@@ -121,6 +121,48 @@ fn new_tags_beside_a_file_are_a_change_of_that_file() {
     assert_eq!(stamp(fresh).judge(&fresh), Verdict::Unproven);
 }
 
+/// The last look at a file on a server: anything missing from the answer, or a link where the file
+/// was, never reads as "the same". Only the node may be missing, which SMB's stat has none of.
+#[test]
+fn an_answer_with_something_missing_never_lets_a_file_go() {
+    let path = AppPathBuf::parse("/a.txt", cmdr_fs::app_path::PathFlavor::Posix).expect("a plain path");
+    let mut packed = FileEntry::test_row("a.txt", "/a.txt", false, false);
+    packed.size = Some(4);
+    packed.modified_at = Some(READ_AT - 3600);
+    packed.node_id = Some(ListedNode::InFolder(1));
+    let look = Look::of_listed(&packed);
+    let original = PackedOriginal {
+        path: &path,
+        is_directory: false,
+        size: 4,
+        modified: None,
+        look: Some(&look),
+    };
+    let record = PackedOriginals::of(
+        &cmdr_fs::volume::InMemoryVolume::new("Test"),
+        OsJunkFiles::Include,
+        at(READ_AT),
+        None,
+        std::iter::once((original, None)),
+    );
+    let judged = |change: fn(&mut FileEntry)| {
+        let mut now = packed.clone();
+        change(&mut now);
+        record.judge_last_look(&path, &now)
+    };
+    assert_eq!(judged(|_| {}), Verdict::Unchanged);
+    assert_eq!(judged(|now| now.node_id = None), Verdict::Unchanged);
+    assert_eq!(
+        judged(|now| now.node_id = Some(ListedNode::InFolder(2))),
+        Verdict::Changed
+    );
+    assert_eq!(judged(|now| now.size = None), Verdict::Changed);
+    assert_eq!(judged(|now| now.modified_at = None), Verdict::Changed);
+    assert_eq!(judged(|now| now.modified_at = Some(0)), Verdict::Changed);
+    assert_eq!(judged(|now| now.is_symlink = true), Verdict::Changed);
+    assert_eq!(judged(|now| now.is_directory = true), Verdict::Changed);
+}
+
 fn record_of(files: usize) -> PackedOriginals {
     let volume = cmdr_fs::volume::InMemoryVolume::new("Test");
     let paths: Vec<AppPathBuf> = (0..files)

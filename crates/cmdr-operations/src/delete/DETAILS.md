@@ -280,12 +280,22 @@ originals must still be there". Pinned by `packed_archive_tests.rs`.
   listed again when its rows are over 5 seconds old (ten listing times, for a slow one). A top-level file's stat is
   compared with its stat.
 - **A server is asked about each file again right before it goes** (`packed_sweep/last_look.rs`, #2526), after
-  everything else that has to be asked. What it doesn't answer for stays (`Unproven`). A group is asked together and
-  then deleted together (`Sweep::group_size`), so no answer waits out another file's delete, and the round trips
-  overlap: as many files as the server takes side by side (`max_concurrent_ops`), 16 at most.
+  everything else that has to be asked. What it doesn't answer for stays (`Unproven`). A few files go side by side, so
+  the round trips overlap: as many as the server takes (`max_concurrent_ops`), 16 at most (`Sweep::group_size`).
+  - ❗ **Each file goes right after its own answer** (`Sweep::take`), ❌ never once its whole group has answered: one
+    slow answer (a WebDAV one may take a minute) would age all the others, and a save in that time would be lost.
+  - **A refused delete gets one more turn by itself**, asked about again, once the ones beside it are through: a server
+    that locks as it deletes answers `423` to a file only for being busy with its neighbor. Refused again, it ends the
+    delete and is the file the message names. Everything that went by then is counted and in the history.
+  - **A dropped connection leaves the deletes that were out open** (`CutOff`). Once the server is back, one that's gone
+    counts as deleted and gets its history row, as in `outage.rs`, and one that's there is judged anew.
+  - **Cancel** is asked between a file's answer and its delete, **Pause** between groups; what waited is asked again. A
+    folder's files are all through before the folder's own turn.
+  - Pinned by `packed_group_tests.rs`.
   - A stat's date agrees with the listing's there, and a node id counts only where both have one: SMB's stat has none.
-  - **An object store** is asked by listing the folder again before each batch of a thousand, ❌ never by a stat, whose
-    date on S3 is another one (`LandedModified`). So one folder of n thousand files costs about n²/2 listing requests.
+  - **An object store** is asked by a listing before each batch of a thousand, ❌ never by a stat, whose date on S3 is
+    another one (`LandedModified`). `Volume::list_files_again` lists only the stretch of names the batch covers, and a
+    folder's files go by name, so that's about one request a batch, whatever the folder's size.
   - **A phone over MTP** isn't asked again: it has no stat of one file (`stat_lists_the_parent`), so its rows are the
     last look.
   - What it costs: `docs/notes/packed-delete-last-look.md`. Pinned by `packed_last_look_tests.rs`.
@@ -369,11 +379,12 @@ sidecar's 16 MiB. A kept folder's other files still go. Pinned by `packed_attrib
 whatever it holds. OS junk the compress left out goes with its folder, as in a move.
 
 **What it can still miss**: a save between the last look and the delete (microseconds locally, a round trip or two on a
-server, up to the 5 seconds or ten listing times on a phone, twice that on one that reports no changes, whose listings
-`cmdr-mtp` keeps 5 seconds itself), a same-size save on a server that also kept the date, a server whose clock runs more
-than about 10 seconds behind while the file was saved right before the compress, an app still writing through an open
-file, and a save another computer made on a mounted share, which macOS can hide for as long as it caches the file's
-attributes. New tags on a server can be missed for as long as an ask's answers are used (above).
+server, on S3 also the 1 s and 2 s a throttled batch waits before `cmdr-s3` sends it again, up to the 5 seconds or ten
+listing times on a phone, twice that on one that reports no changes, whose listings `cmdr-mtp` keeps 5 seconds itself),
+a same-size save on a server that also kept the date, a server whose clock runs more than about 10 seconds behind while
+the file was saved right before the compress, an app still writing through an open file, and a save another computer
+made on a mounted share, which macOS can hide for as long as it caches the file's attributes. New tags on a server can
+be missed for as long as an ask's answers are used (above).
 
 **The history counts what went** (`finalize_op_counting`), ❌ never the plan: a finished operation is summed up by its
 item count, and "Deleted 3 items" over a file that stayed is a lie.

@@ -15,13 +15,19 @@ before and after taking turns (4-core Linux VM, release build, Docker fixtures o
 | SMB (Samba)          | not measured             | not measured            |                  |                  |
 | SFTP (stock OpenSSH) | not measured             | not measured            |                  |                  |
 
-**It's faster, though it asks more**: one stat more per file, but the files of a group are asked, and then deleted, side
-by side, where they went one after another before. The WebDAV fixture runs at a width of 4. A server at a width of 1
-only gets the extra round trip per file.
+"After" is the fix's first version (`083297112a`), which asked a whole group and then deleted it. Now each file goes
+right after its own answer: the same requests, with no wait for the group's slowest answer. Not measured again yet.
+
+**It's faster, though it asks more**: one stat more per file, but the files of a group go side by side, where they went
+one after another before. The WebDAV fixture runs at a width of 4. A server at a width of 1 only gets the extra round
+trip per file.
 
 SMB and SFTP are open: that VM couldn't build their fixture images (its network refuses Alpine's package servers).
 
 **What loopback hides**: a round trip here is far under a millisecond, so these numbers say nothing about a slow link.
+
+**An object store isn't in the table**: it has one listing request more per 1,000 files (`crates/cmdr-s3/DETAILS.md`,
+`list_files_again`).
 
 ## Measure again
 

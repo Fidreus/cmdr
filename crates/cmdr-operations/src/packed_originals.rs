@@ -387,7 +387,7 @@ impl PackedOriginals {
         let Some((Some(stamp), _)) = self.files.get(file) else {
             return Verdict::Unproven;
         };
-        if now.is_directory || !stamp.look.still_matches(&Look::of_listed(now)) {
+        if now.is_directory || now.is_symlink || !stamp.look.still_matches(&Look::of_listed(now)) {
             Verdict::Changed
         } else if !stamp.shows_saves {
             Verdict::Unproven
