@@ -38,8 +38,8 @@ function refusalTypeOf(error: unknown): string | undefined {
  * would read how often rows moved in the ones it wasn't given.
  */
 function newRevision(): number {
-  const [high, low] = crypto.getRandomValues(new Uint32Array(2))
-  return (high % 2 ** 16) * 2 ** 32 + low
+  const [random] = crypto.getRandomValues(new BigUint64Array(1))
+  return Number(BigInt.asUintN(48, random))
 }
 
 /** Whether applying `batch` can put another file on some row. A file that changed in place can't. */
