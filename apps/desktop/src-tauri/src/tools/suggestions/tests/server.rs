@@ -14,7 +14,7 @@ use crate::agent::store::proposals::{ServerDraft, get_group, read_server_proposa
 use crate::agent::suggested_ops::server::test_fixtures::{
     NFS_ID, S3_ACCOUNT, S3_BUCKET_ID, SFTP_ID, SMB_SHARE, WEBDAV_ID, saved, sftp_saved, smb_saved,
 };
-use crate::agent::types::{DraftProtocol, ProposalVerb, TurnOrigin};
+use crate::agent::types::{DraftProtocol, ProposalStatus, ProposalVerb, TurnOrigin};
 use crate::network::ssh_config::{SshHost, SshProxy};
 use crate::tools::suggestions::server::{ServerRefusal, apply_server, problem_content};
 use crate::tools::suggestions::server_plan::{FieldRule, Known, PlannedServer, ServerProblem, SshNames, plan_server};
@@ -785,5 +785,119 @@ fn an_ssh_name_from_an_outside_client_is_no_field_at_all() {
                 }
             );
         }
+    }
+}
+
+/// ❗ An outside agent gets no SSH name from Cmdr, so a card holding one doesn't exist for it: not on
+/// a list or in its counts, and by id it answers what an id nobody ever had answers.
+#[test]
+fn a_card_from_an_ssh_name_doesnt_exist_for_an_outside_client() {
+    use crate::tools::suggestions::audience::Audience;
+    use crate::tools::suggestions::group::read_group;
+    use crate::tools::suggestions::list::groups_for;
+    use crate::tools::suggestions::propose::{ApplyRefusal, apply_refusal_content};
+
+    let conn = migrated_conn();
+    let hidden = stage(&conn, json!({ "protocol": "sftp", "sshHost": "testbox" })).expect("staged");
+    let hidden_id = hidden.groups[0].group_id;
+    let plain = stage(
+        &conn,
+        json!({ "protocol": "sftp", "host": "new.lan", "username": "test_user_1" }),
+    )
+    .expect("staged");
+    let plain_id = plain.groups[0].group_id;
+    let ids = |audience, status| -> Vec<i64> {
+        groups_for(&conn, status, audience)
+            .expect("list")
+            .iter()
+            .map(|summary| summary.group.id)
+            .collect()
+    };
+    for status in [None, Some(ProposalStatus::Pending)] {
+        assert_eq!(ids(Audience::Outside, status), [plain_id]);
+        assert_eq!(ids(Audience::AskCmdr, status), [plain_id, hidden_id]);
+    }
+    let read = |audience, id| read_group(&conn, id, audience, 10, 0).expect("read").is_some();
+    assert!(!read(Audience::Outside, hidden_id));
+    assert!(read(Audience::Outside, plain_id));
+    assert!(read(Audience::AskCmdr, hidden_id));
+
+    // Every way to name it in an amend, for both propose tools, beside an id that was never given out.
+    let answer = |file_tool: bool, sweep_id: i64, group_id: Option<i64>| -> String {
+        let refusal = if file_tool {
+            let mut group =
+                json!({ "verb": "trash", "displayName": "Old", "sourceVolumeId": "root", "paths": ["/tmp/a"] });
+            if let Some(id) = group_id {
+                group["groupId"] = json!(id);
+            }
+            let call = json!({ "sweepId": sweep_id, "groups": [group] });
+            let planned = super::plan_sweep(&call, super::NOW, &super::local_facts()).expect("a valid call");
+            let index = super::FakeIndex::with(Vec::new());
+            crate::tools::suggestions::propose::apply_planned_sweep(
+                &conn,
+                &index,
+                planned,
+                None,
+                Initiator::AiClient,
+                100,
+            )
+            .expect_err("refused")
+        } else {
+            let mut call =
+                json!({ "protocol": "sftp", "host": "b.lan", "username": "test_user_1", "sweepId": sweep_id });
+            if let Some(id) = group_id {
+                call["groupId"] = json!(id);
+            }
+            let known = Known {
+                saved: &saved(),
+                ssh: &SshNames::NotForThisCaller,
+            };
+            match apply_server(&conn, known, &call, TurnOrigin::Text, None, Initiator::AiClient, 100) {
+                Err(ServerRefusal::Apply(refusal)) => refusal,
+                other => panic!("refused by the store, not {other:?}"),
+            }
+        };
+        assert!(!matches!(refusal, ApplyRefusal::Store(_)), "{refusal:?}");
+        apply_refusal_content(&refusal).to_string()
+    };
+    const NOBODYS: i64 = 987_654;
+    for file_tool in [true, false] {
+        for sweep_id in [hidden.sweep_id, plain.sweep_id] {
+            assert_eq!(
+                answer(file_tool, sweep_id, Some(hidden_id)).replace(&hidden_id.to_string(), "#"),
+                answer(file_tool, sweep_id, Some(NOBODYS)).replace(&NOBODYS.to_string(), "#"),
+            );
+        }
+        // A sweep that holds nothing else is as unknown as one that isn't there.
+        assert_eq!(
+            answer(file_tool, hidden.sweep_id, None).replace(&hidden.sweep_id.to_string(), "#"),
+            answer(file_tool, NOBODYS, None).replace(&NOBODYS.to_string(), "#"),
+        );
+    }
+
+    // Whatever became of the card since.
+    conn.execute("UPDATE proposals SET status = 'completed' WHERE id = ?1", [hidden_id])
+        .expect("complete");
+    assert_eq!(ids(Audience::Outside, None), [plain_id]);
+    assert!(!read(Audience::Outside, hidden_id));
+}
+
+#[test]
+fn only_the_agent_itself_reads_as_ask_cmdr() {
+    use crate::tools::policy::Caller;
+    use crate::tools::suggestions::audience::Audience;
+
+    let agent = Caller::Agent {
+        origin: TurnOrigin::Text,
+    };
+    assert_eq!(Audience::of(agent.initiator()), Audience::AskCmdr);
+    for caller in [
+        Caller::External { direct: true },
+        Caller::External { direct: false },
+        Caller::Socket {
+            standing: cmdr_grants::Standing::Granted { contents: true },
+        },
+    ] {
+        assert_eq!(Audience::of(caller.initiator()), Audience::Outside, "{caller:?}");
     }
 }

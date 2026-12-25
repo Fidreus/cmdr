@@ -856,7 +856,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
-        run: app_params crate::tools::suggestions::execute_list_suggestions
+        run: ctx_params crate::tools::suggestions::execute_list_suggestions
     },
     "get_suggestion_group" => {
         id: GetSuggestionGroup,
@@ -867,7 +867,7 @@ mcp_tools! {
         access: Access::Read,
         reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
-        run: app_params crate::tools::suggestions::execute_get_suggestion_group
+        run: ctx_params crate::tools::suggestions::execute_get_suggestion_group
     },
     "propose_suggestions" => {
         id: ProposeSuggestions,

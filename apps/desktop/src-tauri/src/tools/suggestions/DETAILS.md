@@ -237,8 +237,13 @@ in the handler (`../../network/DETAILS.md` § SSH config aliases), and the draft
 - **Refusals**: `unknownSshHost`; `sshHostProxied` (a `ProxyJump` or `ProxyCommand`, without saying which or through what);
   `sshHostUnusable` (the config's address, account, or key path isn't one plain visible thing, the rule every typed value meets).
 - **Ask Cmdr's alone.** An outside client's `sshHost` is `unboundField` whether or not the name exists, and nothing reads the
-  config for it. Its schema doesn't list the property (`../DETAILS.md` § The rule). A card Ask Cmdr staged does show its alias in
-  `list_suggestions`, which outside clients can read.
+  config for it. Its schema doesn't list the property (`../DETAILS.md` § The rule).
+- ❗ **A card holding an alias doesn't exist for an outside agent** (David, 2026-12-25: outside agents get no alias names from Cmdr).
+  The alias is in its `sshHost`, its title, and maybe its rationale, so `audience.rs` withholds the whole group, whatever its status:
+  dropped before `list_suggestions` counts anything, `found: false` by id, and `unknownGroup` for an amend, checked ahead of its
+  sweep and status. A sweep holding nothing else is `unknownSweep`. So every answer is the one an id nobody ever had gets. Only
+  `Initiator::Agent` reads as Ask Cmdr. `cmdr://state` names the review dialog and none of its cards. What can still hint: a gap in the
+  group ids, and once the user approves, the saved server under whatever name it has.
 
 ## The selector schema, and the one predicate that isn't there
 

@@ -14,6 +14,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Runtime};
 
+use super::audience::Audience;
 use super::propose::{
     ApplyRefusal, ProposeReport, ResolvedGroup, apply_refusal_content, check_amendable, now_secs, sweep_for,
     write_group,
@@ -145,11 +146,13 @@ pub(super) fn apply_server(
     if !origin.user_started() {
         return Err(ServerRefusal::Problem(ServerProblem::RefusedInBackground));
     }
+    let audience = Audience::of(proposer);
     let planned = plan_server(params, known).map_err(ServerRefusal::Problem)?;
     if let Some(group_id) = planned.group_id {
-        check_amendable(conn, 0, group_id, planned.sweep_id).map_err(ServerRefusal::Apply)?;
+        check_amendable(conn, audience, 0, group_id, planned.sweep_id).map_err(ServerRefusal::Apply)?;
     }
-    let sweep_id = sweep_for(conn, planned.sweep_id, conversation_id, None, now).map_err(ServerRefusal::Apply)?;
+    let sweep_id =
+        sweep_for(conn, audience, planned.sweep_id, conversation_id, None, now).map_err(ServerRefusal::Apply)?;
     let group = NewGroup {
         proposer,
         intent: GroupIntent::SaveServer {
