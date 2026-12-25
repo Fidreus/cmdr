@@ -22,7 +22,7 @@ use cmdr_fs::volume::{MountClass, Volume, VolumeId, VolumeScheme};
 use super::{LocationCategory, LocationInfo};
 #[cfg(test)]
 use crate::ignore_poison::IgnorePoison;
-use crate::volume_registry::get_volume_manager;
+use crate::volume_registry::{RootReplacement, get_volume_manager};
 
 /// How long an adoption may hold up the start that asked for it. It lists one local folder, so only
 /// a wedged one gets near this.
@@ -37,7 +37,8 @@ pub(crate) struct CloudDriveFolder {
 }
 
 /// Registers every cloud drive in `rows` (a finished discovery) that nothing serves yet. A drive
-/// already registered stays as it is, whatever runs on it. Blocking.
+/// already registered stays as it is, whatever runs on it, unless its folder is gone and a row has
+/// the ID's new one. Blocking.
 pub(crate) fn register_found(rows: &[LocationInfo]) {
     let drives = rows
         .iter()
@@ -52,7 +53,7 @@ pub(crate) fn register_found(rows: &[LocationInfo]) {
 ///
 /// ❗ The exact ID is the whole safety argument, as in `mount_registration::adopt_mount_serving`:
 /// it only ever confirms what the caller already believes, so a write can't land on another drive.
-/// Blocking.
+/// An ID two folders answer to is adopted by neither. Blocking.
 pub(crate) fn adopt(volume_id: &str) -> Option<Arc<dyn Volume>> {
     adopt_where(
         volume_id,
@@ -132,13 +133,18 @@ fn adopt_where(
     if VolumeScheme::of(volume_id) != VolumeScheme::Cloud {
         return None;
     }
-    let (found, volume) = folders()
+    let mut matching = folders()
         .into_iter()
         .filter(|drive| drive.id.as_str() == volume_id)
-        .find_map(|drive| {
+        .filter_map(|drive| {
             let volume = volume_on(&drive.name, &drive.root)?;
             holds(volume.root()).then_some((drive, volume))
-        })?;
+        });
+    let (found, volume) = matching.next()?;
+    // Two folders answering to one ID, and nothing here says which one the caller means.
+    if matching.next().is_some() {
+        return None;
+    }
     log::info!(
         target: "volumes",
         "Adopting the cloud drive at {} for volume {volume_id}, which nothing had registered.",
@@ -150,20 +156,45 @@ fn adopt_where(
     manager.get(volume_id)
 }
 
-/// Registers the cloud drive `name` at `root`, unless the registry knows `id` at that root.
+/// Registers the cloud drive `name` at `root`, unless something serves `id` already. An `id` whose
+/// folder is gone moves here: a client can rename its folder and keep the ID (`OneDrive`,
+/// `OneDrive-Personal`), and a write sent to the old root would land under it.
 fn register(id: &VolumeId, name: &str, root: &Path) {
     let manager = get_volume_manager();
-    // Asked first, since every discovery comes here: two folders one ID names (`OneDrive` and
-    // `OneDrive-Personal`) are reported once, ❌ not on every refresh.
-    if manager.find_by_root(root).is_some_and(|(known, _)| known == *id) {
+    // Asked first, since every discovery comes here: two folders one ID names are reported once,
+    // ❌ not on every refresh.
+    let is_known = manager.find_by_root(root).is_some_and(|(known, _)| known == *id);
+    let serving = manager.get(id);
+    let stranded = serving.filter(|serving| is_gone(serving.root()));
+    // A discovery can land long after it looked, so its folder may have left since.
+    if (is_known && stranded.is_none()) || !root.is_dir() {
         return;
     }
     let Some(volume) = volume_on(name, root) else {
         return;
     };
-    if manager.register_if_absent(id, volume) {
-        log::debug!(target: "volumes", "Registered cloud drive: {id} -> {}", LogPrivate::dir_path(root));
+    match stranded {
+        // Only over the volume looked at, so whoever replaced it a moment ago keeps the ID.
+        Some(old) => {
+            if let RootReplacement::Replaced { .. } = manager.replace_root_in_place(id.as_str(), &old, volume) {
+                log::info!(target: "volumes", "Cloud drive {id} moved to {}", LogPrivate::dir_path(root));
+            }
+        }
+        None => {
+            if manager.register_if_absent(id, volume) {
+                log::debug!(target: "volumes", "Registered cloud drive: {id} -> {}", LogPrivate::dir_path(root));
+            }
+        }
     }
+}
+
+/// Whether the folder a drive is served from provably isn't there. ❗ Any other answer (a refused or
+/// failed read) keeps the drive where it is.
+fn is_gone(root: &AppPath) -> bool {
+    super::mount_text_of(root).is_some_and(|text| {
+        std::fs::symlink_metadata(super::os_mount_path(&text))
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+    })
 }
 
 /// The volume a cloud drive's folder is: the one construction, whoever registers it.
@@ -263,6 +294,78 @@ mod tests {
         }
         get_volume_manager().unregister(&id);
         get_volume_manager().unregister(&other_id);
+    }
+
+    /// Two folder names can answer to one ID (`OneDrive`, `OneDrive-Personal`), so a client that
+    /// renames its folder keeps the ID. ❗ Left at the old root, the drive reads as gone, and a write
+    /// that makes its missing folders makes them UNDER that root.
+    #[tokio::test]
+    async fn a_drive_whose_folder_changed_its_name_follows_it() {
+        let home = TestDir::new("cloud-drive-renamed");
+        let (before, after) = (home.join("OneDrive"), home.join("OneDrive-Personal"));
+        std::fs::create_dir(&before).expect("the first folder");
+        let id = format!("cloud-{}", unique_test_id("renamed"));
+        register_found(&[row_for_test(&id, &before)]);
+
+        std::fs::rename(&before, &after).expect("the client renames it");
+        register_found(&[row_for_test(&id, &after)]);
+
+        let volume = get_volume_manager().get(&id).expect("registered");
+        assert_eq!(volume.root(), &*native_app_path(&after));
+        volume
+            .create_directory_all(&native_app_path(after.join("Reports")))
+            .await
+            .expect("a write");
+        assert!(after.join("Reports").is_dir(), "it lands in the drive");
+        assert!(!before.exists(), "nothing brings the old folder back");
+        get_volume_manager().unregister(&id);
+    }
+
+    /// The same, when both folders were there for a while: the second is known as a fallback root.
+    #[test]
+    fn a_drive_whose_first_folder_leaves_moves_to_its_second() {
+        let home = TestDir::new("cloud-drive-two-folders");
+        let (first, second) = (home.join("OneDrive"), home.join("OneDrive-Personal"));
+        std::fs::create_dir(&first).expect("the first folder");
+        std::fs::create_dir(&second).expect("the second folder");
+        let id = format!("cloud-{}", unique_test_id("two-folders"));
+        register_found(&[row_for_test(&id, &first), row_for_test(&id, &second)]);
+
+        std::fs::remove_dir(&first).expect("the first one leaves");
+        register_found(&[row_for_test(&id, &second)]);
+
+        let volume = get_volume_manager().get(&id).expect("registered");
+        assert_eq!(volume.root(), &*native_app_path(&second));
+        get_volume_manager().unregister(&id);
+    }
+
+    /// A discovery held up by a hung mount can land long after it looked.
+    #[test]
+    fn a_drive_that_left_before_its_discovery_landed_is_not_registered() {
+        let home = TestDir::new("cloud-drive-late");
+        let id = format!("cloud-{}", unique_test_id("late"));
+        register_found(&[row_for_test(&id, &home.join("OneDrive"))]);
+        assert!(get_volume_manager().get(&id).is_none());
+    }
+
+    /// By ID alone nothing says which of two folders a write means, and the wrong one would take it.
+    #[test]
+    fn an_id_two_folders_answer_to_is_adopted_only_for_a_path() {
+        let home = TestDir::new("cloud-drive-ambiguous");
+        let id = format!("cloud-{}", unique_test_id("ambiguous"));
+        let folder = |name: &str| CloudDriveFolder {
+            id: cmdr_fs::testing::test_volume_id(&id),
+            name: "OneDrive".to_string(),
+            root: home.join(name),
+        };
+        let both = || vec![folder("OneDrive"), folder("OneDrive-Personal")];
+        assert!(adopt_where(&id, both, |_| true).is_none());
+        assert!(get_volume_manager().get(&id).is_none());
+
+        let inside = native_app_path(home.join("OneDrive-Personal").join("Documents"));
+        let volume = adopt_where(&id, both, |root| inside.starts_with(root)).expect("the path tells them apart");
+        assert_eq!(volume.root(), &*native_app_path(home.join("OneDrive-Personal")));
+        get_volume_manager().unregister(&id);
     }
 
     /// A cloud ID nothing serves, whose folder is there: by ID alone, and for a path in it.

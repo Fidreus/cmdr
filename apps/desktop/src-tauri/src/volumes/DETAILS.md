@@ -288,12 +288,20 @@ from the registry, and a discovery that lands past its deadline still registers.
 fails or the Full Disk Access question is open, and retiring would take a live drive from under a running copy. A drive
 that did leave keeps an entry whose root is gone, so opening it says the folder isn't there.
 
+**An ID follows its folder** (`register`). Two folder names can answer to one ID (`OneDrive` and `OneDrive-Personal`), so a
+client that renames its folder keeps the ID. When a discovery lists a folder for an ID whose registered root is provably
+gone (`NotFound`, ❌ no other failed read), the ID moves there through `replace_root_in_place`. **Why**: `LocalVolume`
+anchors a path off its root UNDER the root, so with the old root still serving, the drive read as gone and a write that
+makes its missing folders landed in `<old root>/Users/…`. While both folders exist, the first registered one keeps the ID, and
+the other can't be reached through it.
+
 **Adoption** is the net under that, for a drive somebody reaches before a discovery does (an agent's tool, a restored tab,
 a start on a stale ID). `adopt_serving` answers the listing (`host_wiring/listing/volumes.rs`: the ID and the path must
 both be the drive's), `adopt` answers the write engine, which asks by ID alone
 (`OperationVolumes::adopt_unregistered`). Both look the drive up among `cloud_drive_folders()`, which lists folders and
 reads no icon, and register it only when a folder there derives exactly the requested ID, for the reason
-`mount_registration::adopt_mount_serving` gives. An ID of another scheme costs nothing, and while the Full Disk Access
+`mount_registration::adopt_mount_serving` gives. An ID two folders answer to is adopted only for a path, which
+says which one is meant. An ID of another scheme costs nothing, and while the Full Disk Access
 question is open nothing is read or adopted.
 
 **The watch** (`cloud_watch.rs`) is how a drive's row turns up, or goes, by itself: on macOS, a change among the folders
