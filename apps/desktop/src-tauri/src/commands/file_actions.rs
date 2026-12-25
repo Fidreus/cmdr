@@ -174,7 +174,8 @@ pub async fn view_in_app(
     listing_id: Option<String>,
 ) -> Result<ViewInAppOutcome, OpenPathError> {
     let listing_id = listing_id.map(cmdr_listing::ListingId::from_wire);
-    crate::file_system::view_in_app::view_in_app(path, volume_id, move |path, app_path| {
+    let needs_copy = crate::location::path_volume::routes_over_its_parent(&path);
+    crate::file_system::view_in_app::view_in_app(path, volume_id, needs_copy, move |path, app_path| {
         platform::launch_view_copy(&app, path, app_path, listing_id.as_ref())
     })
     .await
