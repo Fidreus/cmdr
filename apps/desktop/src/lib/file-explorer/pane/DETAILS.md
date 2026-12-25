@@ -1927,6 +1927,10 @@ subscriber. Two behaviors the fold preserves byte-for-byte:
   and tabs showed it, and only when a pane stood on it. The event's `cause` decides, ❌ never the frontend: an eject
   stays quiet, and so does a drive whose going an operation reports (`apps/desktop/src-tauri/src/volumes/DETAILS.md` §
   "Why a volume left"). The name is read before the first `await`, since the volume list drops the drive a moment later.
+  The folder watcher or a failed listing can move the pane home before the mount watcher speaks (`navigateToFallback`,
+  `fellOffVolume`), so `handleFellOffVolume` remembers what the pane fell off, for as long as it stands where that put
+  it. On macOS an idle pane rarely gets there first: `NSWorkspace` spoke within 75 ms of the folder going, and the
+  listing's re-read waits out a 200 ms debounce (macOS 27.0.1, six `hdiutil detach -force`, 2026-12-25).
 - **Per-source focus.** The `'fallback'` / `'cancel'` flows re-anchor DOM focus (the cancel flow calls
   `focusActivePane()`) but do NOT shift the focused pane — unlike a `'user'` / `'mcp'` volume select, which makes the
   navigated pane focused. `shiftsFocus(source)` in `navigate.ts` is the single source of that rule. The `'fallback'` and

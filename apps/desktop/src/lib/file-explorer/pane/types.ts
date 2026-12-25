@@ -76,6 +76,8 @@ export interface VolumeChangePayload {
    * the other pane's or the remembered folder instead.
    */
   exact?: boolean
+  /** The pane's folder went, and its volume's root with it: nobody chose this change. */
+  fellOffVolume?: boolean
 }
 
 /**

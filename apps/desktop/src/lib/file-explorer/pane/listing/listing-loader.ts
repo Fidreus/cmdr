@@ -380,7 +380,9 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     if (target === '~' || target === '/') {
       if (deps.getVolumeId() !== 'root' && deps.onVolumeChange) {
         log.info('Volume root unreachable, switching to root volume with path: {target}', { target })
-        deps.onVolumeChange({ volumeId: 'root', volumePath: '/', targetPath: target, exact: true })
+        // `null` is a person leaving a volume that stopped answering; a walk-up answers a rung.
+        const fellOffVolume = validPath !== null
+        deps.onVolumeChange({ volumeId: 'root', volumePath: '/', targetPath: target, exact: true, fellOffVolume })
       } else {
         landOnFallback(target)
       }

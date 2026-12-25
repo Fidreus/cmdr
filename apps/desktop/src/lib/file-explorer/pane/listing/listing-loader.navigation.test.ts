@@ -118,8 +118,17 @@ describe('createListingLoader — navigateToFallback / handleCancelLoading / nav
       volumePath: '/',
       targetPath: '~',
       exact: true,
+      fellOffVolume: true,
     })
     expect(state.currentPath).toBe('/a') // outside-volume path handed to onVolumeChange, currentPath left as-is
+  })
+
+  it('navigateToFallback says it was nobody’s pick only for a walk-up, never for a person who left', () => {
+    const { loader, spies } = makeHarness({ volumeId: 'smb-host', volumePath: '/Volumes/x' })
+    loader.navigateToFallback(null)
+    expect(spies.onVolumeChange).toHaveBeenCalledWith(
+      expect.objectContaining({ targetPath: '~', fellOffVolume: false }),
+    )
   })
 
   it('navigateToFallback loads the target in-place when it is inside the volume', async () => {

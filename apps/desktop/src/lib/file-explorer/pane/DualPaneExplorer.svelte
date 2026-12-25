@@ -1663,7 +1663,12 @@
                     onCursorReading={(reading: CursorReading) => {
                         recordCursor(getCurrentEntry(getPaneHistory(paneId)), reading)
                     }}
-                    onVolumeChange={({ volumeId, targetPath, exact }: VolumeChangePayload) => {
+                    onVolumeChange={(change: VolumeChangePayload) => {
+                        if (change.fellOffVolume) {
+                            edgeFlow.handleFellOffVolume(paneId, change)
+                            return
+                        }
+                        const { volumeId, targetPath, exact } = change
                         navigateIntent({
                             pane: paneId,
                             to: { selectVolume: { volumeId, path: targetPath } },

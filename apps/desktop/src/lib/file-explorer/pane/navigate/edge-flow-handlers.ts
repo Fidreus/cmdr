@@ -31,7 +31,7 @@ import type { VolumeUnmounted } from '#lib/ipc/bindings.js'
 import type { VolumeInfo } from '../../types'
 import type { NavigateIntent, NavigateResult, NavigateTo } from './navigate'
 import type { ReturnPoint } from './return-point'
-import type { CancelLoadingPayload, ListingLoad } from '../types'
+import type { CancelLoadingPayload, ListingLoad, VolumeChangePayload } from '../types'
 import { lastName, parentOrRoot, pathRelativeTo } from '#lib/path/grammar.js'
 
 const log = getAppLogger('fileExplorer')
@@ -53,6 +53,15 @@ export interface EdgeFlowHandlers {
   handleRetryUnreachable: (pane: 'left' | 'right') => Promise<void>
   handleOpenHome: (pane: 'left' | 'right') => Promise<void>
   handleVolumeUnmount: (event: VolumeUnmounted) => Promise<void>
+  /** The pane's folder is gone, its whole volume with it, so it goes to `change`'s place. */
+  handleFellOffVolume: (pane: 'left' | 'right', change: VolumeChangePayload) => void
+}
+
+/** A pane the folder watcher moved off a volume before a mount watcher said the volume left. */
+interface FellOff {
+  from: Location
+  /** Where it landed. Once it stands elsewhere, the person has moved on. */
+  landing: { tabId: string; historyIndex: number }
 }
 
 /**
@@ -175,16 +184,16 @@ export function createEdgeFlowHandlers(deps: EdgeFlowHandlersDeps): EdgeFlowHand
   }
 
   /**
-   * Whether `pane` stands on what left. A volume id means the volume itself is gone, so every pane on
+   * Whether `place` is on what left. A volume id means the volume itself is gone, so every pane on
    * it moves. A mount path alone means only that path is gone: the volume may still serve from another
    * root (a macOS double mount, a Windows share whose mapped letter went while its UNC spelling stays,
    * #1492), so only a pane standing under the path moves.
    */
-  function standsOn(pane: 'left' | 'right', { volumeId, volumePath }: VolumeUnmounted): boolean {
-    if (volumeId !== null) return deps.getPaneVolumeId(pane) === volumeId
+  function isOn(place: Location, { volumeId, volumePath }: VolumeUnmounted): boolean {
+    if (volumeId !== null) return place.volumeId === volumeId
     // Folded: the mount watcher's spelling of a root can differ in case from the pane's
     // (`w:/` and `W:/`), and two live mount points told apart by case alone don't occur.
-    return volumePath !== '' && pathRelativeTo(deps.getPanePath(pane), volumePath, { caseSensitive: false }) !== null
+    return volumePath !== '' && pathRelativeTo(place.path, volumePath, { caseSensitive: false }) !== null
   }
 
   /**
@@ -202,11 +211,41 @@ export function createEdgeFlowHandlers(deps: EdgeFlowHandlersDeps): EdgeFlowHand
     })
   }
 
+  const placeOf = (pane: 'left' | 'right'): Location => ({
+    volumeId: deps.getPaneVolumeId(pane),
+    path: deps.getPanePath(pane),
+  })
+
+  function landingOf(pane: 'left' | 'right'): FellOff['landing'] {
+    const tab = getActiveTab(deps.getTabMgr(pane))
+    return { tabId: tab.id, historyIndex: tab.history.currentIndex }
+  }
+
+  const fellOff = new Map<'left' | 'right', FellOff>()
+
+  function handleFellOffVolume(pane: 'left' | 'right', { volumeId, targetPath, exact }: VolumeChangePayload): void {
+    const from = placeOf(pane)
+    deps.navigate({ pane, to: { selectVolume: { volumeId, path: targetPath } }, source: 'user', exact })
+    fellOff.set(pane, { from, landing: landingOf(pane) })
+  }
+
+  /** Whether `pane` was on what left until its folder went, and still stands where that put it. Asked once. */
+  function justFellOff(pane: 'left' | 'right', event: VolumeUnmounted): boolean {
+    const fall = fellOff.get(pane)
+    if (!fall || !isOn(fall.from, event)) return false
+    fellOff.delete(pane)
+    const now = landingOf(pane)
+    return now.tabId === fall.landing.tabId && now.historyIndex === fall.landing.historyIndex
+  }
+
   async function handleVolumeUnmount(event: VolumeUnmounted): Promise<void> {
-    const affected = (['left', 'right'] as const).filter((pane) => standsOn(pane, event))
-    if (affected.length === 0) return
+    const panes = ['left', 'right'] as const
+    const affected = panes.filter((pane) => isOn(placeOf(pane), event))
+    const alreadyHome = panes.filter((pane) => justFellOff(pane, event))
+    if (affected.length === 0 && alreadyHome.length === 0) return
     // Before the awaits: the volume list drops the drive, and its name, a moment later.
     sayItWentAway(event)
+    if (affected.length === 0) return
     const defaultVolumeId = await getDefaultVolumeId()
     // Navigate to home directory, falling back to / if home doesn't exist
     const homePath = (await pathExists('~')) ? '~' : '/'
@@ -226,5 +265,12 @@ export function createEdgeFlowHandlers(deps: EdgeFlowHandlersDeps): EdgeFlowHand
     }
   }
 
-  return { handleCancelLoading, handleMtpFatalError, handleRetryUnreachable, handleOpenHome, handleVolumeUnmount }
+  return {
+    handleCancelLoading,
+    handleMtpFatalError,
+    handleRetryUnreachable,
+    handleOpenHome,
+    handleVolumeUnmount,
+    handleFellOffVolume,
+  }
 }

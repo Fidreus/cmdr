@@ -340,6 +340,73 @@ describe('createEdgeFlowHandlers', () => {
       },
     )
 
+    /** A pane on `usb` whose store follows `navigate`, as the app's does. */
+    function movingPane() {
+      const place = { volumeId: 'usb', path: 'W:/open' }
+      const history = { currentIndex: 0 }
+      const tabMgr = { tabs: [{ id: 't', unreachable: null, history }], activeTabId: 't' } as unknown as TabManager
+      const { handlers, navigate } = setup({
+        volumes: [stick],
+        volumeIdByPane: {
+          get left() {
+            return place.volumeId
+          },
+          right: 'root',
+        },
+        pathByPane: {
+          get left() {
+            return place.path
+          },
+          right: '~',
+        },
+        tabMgr,
+      })
+      const goTo = (volumeId: string, path: string) => {
+        Object.assign(place, { volumeId, path })
+        history.currentIndex += 1
+      }
+      navigate.mockImplementation((intent) => {
+        if ('selectVolume' in intent.to) goTo(intent.to.selectVolume.volumeId, intent.to.selectVolume.path)
+        return { status: 'started', settled: Promise.resolve() }
+      })
+      return { handlers, navigate, goTo }
+    }
+    const home = { volumeId: 'root', volumePath: '/', targetPath: '~', exact: true }
+
+    it('also when the folder watcher moved the pane home before the mount watcher spoke, once', async () => {
+      const { handlers, navigate } = movingPane()
+
+      handlers.handleFellOffVolume('left', home)
+      expect(shown()).toEqual([])
+      await handlers.handleVolumeUnmount(pulled)
+      expect(shown()).toEqual(['TEST-STICK was disconnected.'])
+      expect(navigate).toHaveBeenCalledTimes(1)
+
+      clearAllToasts()
+      await handlers.handleVolumeUnmount(pulled)
+      expect(shown()).toEqual([])
+    })
+
+    it('never for an eject the folder watcher saw first', async () => {
+      const { handlers } = movingPane()
+
+      handlers.handleFellOffVolume('left', home)
+      await handlers.handleVolumeUnmount({ ...pulled, cause: 'onPurpose' })
+
+      expect(shown()).toEqual([])
+    })
+
+    it('never once the pane went elsewhere, or for another drive', async () => {
+      const { handlers, goTo } = movingPane()
+
+      handlers.handleFellOffVolume('left', home)
+      await handlers.handleVolumeUnmount({ ...pulled, volumeId: 'other', volumePath: 'X:/' })
+      expect(shown()).toEqual([])
+      goTo('root', '/tmp')
+      await handlers.handleVolumeUnmount(pulled)
+      expect(shown()).toEqual([])
+    })
+
     it('never when no pane was on it', async () => {
       const { handlers } = setup({ volumes: [stick] })
 
