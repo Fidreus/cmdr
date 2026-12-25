@@ -24,9 +24,22 @@ const privateKeys: ReadonlyMap<string, (env: SigningEnv) => string | undefined> 
   ['k2', (env: SigningEnv) => env.ED25519_PRIVATE_KEY_K2],
 ])
 
+/**
+ * A secret as a private key, or `null` when it isn't one: 32 bytes as hex. ❌ Never hand the signer
+ * anything else: its hex decoding turns a wrong paste into some other key, and buyers would get
+ * licenses no app accepts.
+ */
+function readPrivateKey(secret: string | undefined): string | null {
+  const hex = secret?.trim().toLowerCase() ?? ''
+  return /^[0-9a-f]{64}$/.test(hex) ? hex : null
+}
+
 function signerFor(kid: string, env: SigningEnv): LicenseSigner | null {
-  const privateKeyHex = privateKeys.get(kid)?.(env)
-  return privateKeyHex ? { kid, privateKeyHex } : null
+  const privateKeyHex = readPrivateKey(privateKeys.get(kid)?.(env))
+  if (!privateKeyHex) return null
+  // The first key pasted in as another one: it would sign under a name no app knows it by.
+  if (kid !== legacyKid && privateKeyHex === readPrivateKey(env.ED25519_PRIVATE_KEY)) return null
+  return { kid, privateKeyHex }
 }
 
 function configuredKid(env: SigningEnv): string {
@@ -35,13 +48,17 @@ function configuredKid(env: SigningEnv): string {
 
 /**
  * The key that mints new licenses: `LICENSE_SIGNING_KID`, or `k1` when it's unset. Throws when that
- * key isn't configured. ❌ Never fall back to another one: a half-done rotation that quietly kept
- * minting with a leaked key is worse than a purchase Paddle redelivers.
+ * key's secret is missing or isn't a key. ❌ Never fall back to another one: a half-done rotation that
+ * quietly kept minting with a leaked key is worse than a purchase Paddle redelivers.
  */
 export function mintingSigner(env: SigningEnv): LicenseSigner {
   const kid = configuredKid(env)
   const signer = signerFor(kid, env)
-  if (!signer) throw new Error(`No private key configured for license signing key ${JSON.stringify(kid)}`)
+  if (!signer) {
+    // Only what looks like an id goes into the message: it's logged, and a key can be pasted anywhere.
+    const name = /^k\d{1,3}$/.test(kid) ? kid : '(not a key id)'
+    throw new Error(`No usable private key configured for license signing key ${name}`)
+  }
   return signer
 }
 

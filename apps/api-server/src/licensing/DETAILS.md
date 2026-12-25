@@ -101,8 +101,9 @@ Validation: POST /validate → dispatch on the transaction id's namespace
 
 `signing-keys.ts` maps each key id to its secret: `k1` is `ED25519_PRIVATE_KEY`, `k2` is `ED25519_PRIVATE_KEY_K2`.
 
-- **Minting** uses the key `LICENSE_SIGNING_KID` names, and `k1` when it's unset. If that key's secret is missing,
-  minting throws (Paddle redelivers the purchase) rather than using another key.
+- **Minting** uses the key `LICENSE_SIGNING_KID` names, and `k1` when it's unset. If that key's secret is missing, isn't
+  32 bytes as hex, or is `k1`'s under another id, minting throws (Paddle redelivers the purchase) rather than using
+  another key. A well-formed but wrong secret is what `scripts/check-signing-key.js` catches.
 - **`/validate` answers** use the first of these the client trusts: the minting key, then any other we hold. A client
   that sent no `trustedKids`, or none we hold, gets the old format, signed with `k1`. With no `k1` either, the answer
   goes out unsigned, and the app keeps its cached status.

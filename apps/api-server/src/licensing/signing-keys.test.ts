@@ -25,6 +25,34 @@ describe('mintingSigner', () => {
     expect(() => mintingSigner({ ...both, LICENSE_SIGNING_KID: 'k9' })).toThrow()
   })
 
+  it('refuses to mint with a secret that is no key, rather than signing with the garbage it decodes to', () => {
+    const hex = 'bb'.repeat(32)
+    for (const broken of ['not a key '.repeat(7).slice(0, 64), hex.slice(2), `${hex}bb`, `0x${hex.slice(2)}`, '   ']) {
+      expect(() => mintingSigner({ ...rotated, ED25519_PRIVATE_KEY_K2: broken }), broken).toThrow()
+      expect(() => mintingSigner({ ED25519_PRIVATE_KEY: broken }), broken).toThrow()
+    }
+  })
+
+  it('reads a key pasted with whitespace around it', () => {
+    expect(mintingSigner({ ...rotated, ED25519_PRIVATE_KEY_K2: ` ${k2.privateKeyHex}\n` })).toEqual(k2)
+  })
+
+  it('refuses the first key pasted in as the second, which every app would refuse', () => {
+    expect(() => mintingSigner({ ...rotated, ED25519_PRIVATE_KEY_K2: k1.privateKeyHex.toUpperCase() })).toThrow()
+    expect(mintingSigner({ ...both, ED25519_PRIVATE_KEY_K2: k1.privateKeyHex })).toEqual(k1)
+  })
+
+  it('never repeats a private key set as the key id by mistake', () => {
+    let message = ''
+    try {
+      mintingSigner({ ...both, LICENSE_SIGNING_KID: k2.privateKeyHex })
+    } catch (error) {
+      message = String(error)
+    }
+    expect(message).toContain('signing key')
+    expect(message).not.toContain(k2.privateKeyHex)
+  })
+
   it('never puts a private key in the message when it refuses', () => {
     let message = ''
     try {
@@ -57,6 +85,14 @@ describe('validationSigning', () => {
   it('falls back to the old format when the client trusts no key we hold', () => {
     expect(validationSigning(k1Only, ['k2'])).toEqual({ signer: k1, format: 'legacy' })
     expect(validationSigning(k1Only, ['constructor'])).toEqual({ signer: k1, format: 'legacy' })
+  })
+
+  it('skips a secret that is no key', () => {
+    expect(validationSigning({ ...rotated, ED25519_PRIVATE_KEY_K2: 'zz'.repeat(32) }, ['k1', 'k2'])).toEqual({
+      signer: k1,
+      format: 'keyed',
+    })
+    expect(validationSigning({ ED25519_PRIVATE_KEY: 'zz'.repeat(32) }, [])).toBeNull()
   })
 
   it('signs nothing for an old client once the first key is gone', () => {

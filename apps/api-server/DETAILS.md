@@ -107,7 +107,10 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   clients). `src/telemetry/DETAILS.md` § The OS field. `client-os-migration.test.ts` holds migration `0033` to the
   schema it meets in production.
 - **`scripts/generate-keys.js`**: Ed25519 key pair generation: a dev or first-setup pair, or with `--offline-backup` the
-  backup, printed and never saved (`docs/guides/rotating-license-keys.md`).
+  backup, never saved (`docs/guides/rotating-license-keys.md`). It shows the private half on the terminal's second
+  screen until Enter, so none reaches the scrollback, and refuses a pipe, a redirect, and any option it doesn't know.
+- **`scripts/check-signing-key.js`**: asks the live server for an answer signed with one key id, and checks it against
+  the app's key list. The gate before `LICENSE_SIGNING_KID` changes. Its pure half is `signing-key-check.js`.
 - **`scripts/setup-cf-infra.sh`**: Cloudflare KV namespace provisioning + the R2 lifecycle rule.
 - **`scripts/mint-license.js`** / **`scripts/revoke-license.js`**: hand out a license, or take one back. They share
   `scripts/admin-api.js` (token + request) and `scripts/license-dates.js` (the mint's `--issued-at` / `--expires`,
