@@ -321,6 +321,7 @@
             listingId={newFolderDialogProps.listingId}
             showHiddenFiles={newFolderDialogProps.showHiddenFiles}
             initialName={newFolderDialogProps.initialName}
+            typedName={newFolderDialogProps.typedName}
             volumeId={newFolderDialogProps.volumeId}
             initiator={newFolderDialogProps.initiator}
             startedBy={startedByWhenGuarded(newFolderDialogProps.initiator, newFolderDialogProps.guard)}
@@ -336,6 +337,7 @@
             listingId={newFileDialogProps.listingId}
             showHiddenFiles={newFileDialogProps.showHiddenFiles}
             initialName={newFileDialogProps.initialName}
+            typedName={newFileDialogProps.typedName}
             volumeId={newFileDialogProps.volumeId}
             initiator={newFileDialogProps.initiator}
             startedBy={startedByWhenGuarded(newFileDialogProps.initiator, newFileDialogProps.guard)}

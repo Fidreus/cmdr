@@ -2566,6 +2566,13 @@ is worded per mode and promises no more than that.
     confirms what nothing undoes. With the confirmation skipped it adds nothing. Everywhere else it's swallowed: a name
     or a change nobody saw needs a real answer, and promised files (a browser image) land at a moment nobody can time a
     key to. After ⇧F8 Shift may still be down, so a non-transfer press takes ⇧Enter too, confirming nothing.
+  - **Letters typed for New folder or New file are the name** (`typedName`), Space included, so "F7, foo" neither jumps
+    nor toggles a selection. The dialog opens on it as if typed over the selected pre-fill: caret at the end, validated.
+    Backspace edits it (alone, it erases the pre-fill), and what follows an Enter is dropped, or it would edit a name
+    the person had finished. A printable key is type-to-jump's (`isPrintableKey`), so a character macOS types with ⌥
+    isn't held. ⇧Space is a space here, whatever it's bound to. No key falls between the wait's end and the field's
+    focus: the mount and `NewEntryNameField`'s `tick` are microtasks, so no keydown runs between them (pinned by
+    `dialogs/DialogManager.typed-name.svelte.test.ts`). ❌ Don't put a timer, a frame, or an IPC call in that stretch.
   - **A second command starts nothing.** F5 / F6 / ⌥F5 for a waiting transfer are held in order as `queuedOperations`
     and run as if pressed in its dialog (F5, F5 selects the name; F5, F6 is a move;
     `file-operations/transfer/DETAILS.md` § "The operation keys inside the dialog"), unless an Enter came first, whose

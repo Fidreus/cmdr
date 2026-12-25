@@ -21,6 +21,8 @@
         showHiddenFiles: boolean
         /** Pre-fill name (full filename with extension, or empty) */
         initialName: string
+        /** Typed before the dialog was up (`pending-press-keys.ts`): it stands in for `initialName`, as if typed over it. */
+        typedName?: string
         /** Volume ID for the filesystem (like "root" for local, "mtp-336592896:65537" for MTP) */
         volumeId: string
         /** Who triggered this create (`aiClient` for the MCP `mkfile` tool). */
@@ -38,6 +40,7 @@
         listingId,
         showHiddenFiles,
         initialName,
+        typedName,
         volumeId,
         initiator,
         startedBy,
@@ -46,7 +49,7 @@
         onCancel,
     }: Props = $props()
 
-    let fileName = $state(initialName)
+    let fileName = $state(typedName ?? initialName)
 
     // Name validation + clash lookup; `NewEntryNameField` runs its lifecycle.
     const check = new NewEntryNameCheck({
@@ -116,7 +119,15 @@
     {#snippet title()}{tString('fileOperations.mkfile.title')}{/snippet}
 
     <div class="dialog-body">
-        <NewEntryNameField kind="file" {currentPath} {volumeId} {check} bind:value={fileName} onSubmit={() => void handleConfirm()} />
+        <NewEntryNameField
+            kind="file"
+            {currentPath}
+            {volumeId}
+            {check}
+            keepTyping={typedName !== undefined}
+            bind:value={fileName}
+            onSubmit={() => void handleConfirm()}
+        />
 
         {#if submission.phase === 'stillCreating'}
             <StillCreatingNotice

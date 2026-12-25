@@ -354,6 +354,8 @@ export interface NewFolderDialogPropsData {
   listingId: string
   showHiddenFiles: boolean
   initialName: string
+  /** Typed while the command waited (`pending-press-keys.ts`): the field opens on it in place of `initialName`. */
+  typedName?: string
   volumeId: string
   /** Who started this create. */
   initiator: Initiator
@@ -368,6 +370,8 @@ export interface NewFileDialogPropsData {
   listingId: string
   showHiddenFiles: boolean
   initialName: string
+  /** Typed while the command waited (`pending-press-keys.ts`): the field opens on it in place of `initialName`. */
+  typedName?: string
   volumeId: string
   /** Who started this create. */
   initiator: Initiator

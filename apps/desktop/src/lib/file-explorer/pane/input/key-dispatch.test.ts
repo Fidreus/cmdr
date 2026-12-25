@@ -95,7 +95,7 @@ describe('createKeyDispatch', () => {
   it('claims Enter and Escape for a waiting F5/F6, so neither reaches the pane or the global shortcuts', () => {
     const left = makePaneRef({ isLoading: vi.fn(() => true) })
     const keys = createPendingPressKeys()
-    const finish = keys.begin({ opensTransferDialog: true })
+    const finish = keys.begin({ opens: 'transfer' })
     const kd = setup({ left }, undefined, keys)
 
     const enter = keyEvent('Enter')
@@ -115,12 +115,29 @@ describe('createKeyDispatch', () => {
   it('leaves other keys to the pane while an F5/F6 waits', () => {
     const left = makePaneRef()
     const keys = createPendingPressKeys()
-    keys.begin({ opensTransferDialog: true })
+    keys.begin({ opens: 'transfer' })
     const kd = setup({ left }, undefined, keys)
 
     kd.handleKeyDown(keyEvent('ArrowDown'))
 
     expect(left.handleKeyDown).toHaveBeenCalled()
+  })
+
+  it('claims a name typed while New folder waits: no type-to-jump, and Space toggles no selection', () => {
+    const left = makePaneRef()
+    const keys = createPendingPressKeys()
+    const finish = keys.begin({ opens: 'name' })
+    const kd = setup({ left }, undefined, keys)
+
+    for (const char of ['a', ' ', 'b']) {
+      const e = keyEvent(char)
+      kd.handleKeyDown(e)
+      expect(e.stopPropagationSpy).toHaveBeenCalled()
+    }
+
+    expect(left.handleJumpKeystroke).not.toHaveBeenCalled()
+    expect(left.handleKeyDown).not.toHaveBeenCalled()
+    expect(finish().typedName).toBe('a b')
   })
 
   // The switcher's own keys never reach here (its `Menu` catches them on a document capture

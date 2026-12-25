@@ -34,7 +34,9 @@ backend refuses the call anyway (an empty `done`); `lib/ai/DETAILS.md` § Cloud 
 
 `../NewEntryNameField.svelte` focuses and selects the box in its own `onMount`, and `ModalDialog` skips its scrim focus
 when something inside already owns it (why, and the ordering that made this a bug: `#lib/ui/DETAILS.md` § ModalDialog).
-Guarded by `NewFolderDialog.focus.test.ts` and the F7 round-trip in `file-operations.spec.ts`.
+Guarded by `NewFolderDialog.focus.test.ts` and the F7 round-trip in `file-operations.spec.ts`. A name typed before the
+dialog was up arrives as `typedName` and stands in for the pre-fill, caret at its end:
+`../../file-explorer/pane/DETAILS.md` § "A key typed while a file command waits".
 
 ### A slow volume is "still creating", never a failure
 

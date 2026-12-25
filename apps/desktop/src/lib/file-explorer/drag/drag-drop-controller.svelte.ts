@@ -225,7 +225,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     recordedIdentity?: SelfDragIdentity,
     promised?: { dropId: string; sourceDisplay: string },
   ) {
-    const opened = await pendingPressKeys.run({ byPerson: true, opensTransferDialog: true }, (waiting) =>
+    const opened = await pendingPressKeys.run({ byPerson: true, opens: 'transfer' }, (waiting) =>
       openDropTransfer(paths, targetPane, targetFolderPath, operation, recordedIdentity, promised, waiting),
     )
     if (!opened && promised) void releasePromiseDrop(promised.dropId)

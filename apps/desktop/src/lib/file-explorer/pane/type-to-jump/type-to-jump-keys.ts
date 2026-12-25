@@ -36,9 +36,13 @@ export function isTypeToJumpChar(e: KeyboardEvent): boolean {
   return /^[\p{L}\p{N}]$/u.test(e.key)
 }
 
+/** True for ANY single printable character with no command modifier: Space, punctuation, and what Shift types too. */
+export function isPrintableKey(e: KeyboardEvent): boolean {
+  return !holdsCommandModifier(e) && e.key.length === 1
+}
+
 /**
- * True for ANY single printable character with no command-modifier (Shift is
- * allowed). Superset of `isTypeToJumpChar` that also covers punctuation, space,
+ * `isPrintableKey`, bar a ⇧Space that has a command. Superset of `isTypeToJumpChar` that also covers punctuation, space,
  * etc. Used ONLY while a jump is already active (buffer non-empty): once you're
  * typing a name, every printable key extends the buffer instead of triggering a
  * single-char command like `-` (deselect) or Space (toggle selection). After the
@@ -50,10 +54,10 @@ export function isTypeToJumpChar(e: KeyboardEvent): boolean {
  * has no key off macOS), it stays a space for anyone typing with Shift held.
  */
 export function isPrintableJumpContinuation(e: KeyboardEvent): boolean {
-  if (holdsCommandModifier(e)) return false
+  if (!isPrintableKey(e)) return false
   // eslint-disable-next-line cmdr/no-raw-key-match -- not a superset: ⌘⌃⌥ bailed above, so this is exactly ⇧Space, and the combo it asks about is any command's.
   if (e.shiftKey && e.key === ' ' && isBoundByAnyCommand(resolveKeyCombo(e))) return false
-  return e.key.length === 1
+  return true
 }
 
 /** Keys that should clear an in-flight type-to-jump buffer (then fall through). */

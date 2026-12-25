@@ -487,7 +487,7 @@ describe('drag-drop-controller — native listeners', () => {
 
     it('starts nothing, and presses no key in the dialog, while a press already waits', async () => {
       const { controller, showTransfer, pendingPressKeys } = create()
-      const finish = pendingPressKeys.begin({ opensTransferDialog: true })
+      const finish = pendingPressKeys.begin({ opens: 'transfer' })
       await controller.handleFileDrop(['/a/f'], 'right')
       expect(showTransfer).not.toHaveBeenCalled()
       expect(finish().operations).toEqual([])

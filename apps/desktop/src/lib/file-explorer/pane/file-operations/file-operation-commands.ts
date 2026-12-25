@@ -30,7 +30,13 @@ import { duplicateInPlace } from './duplicate-command'
 import { openChangeAttributesDialog } from './change-attributes-opener'
 import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import { openRenameAsMove } from './rename-as-move'
-import { isPersonAtKeyboard, queuedEnter, type PendingPressKeys, type WaitingPress } from './pending-press-keys'
+import {
+  isPersonAtKeyboard,
+  queuedEnter,
+  queuedName,
+  type PendingPressKeys,
+  type WaitingPress,
+} from './pending-press-keys'
 import type { RenameAsMoveRequest } from '../../rename/rename-flow.svelte'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type {
@@ -215,7 +221,9 @@ export function createFileOperationCommands(
    */
   async function openNewFolderDialog(args: OpenNamingDialogArgs) {
     await answeringDialogOpen(args.mcpRequestId, () =>
-      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args) }, (waiting) => showNewFolderDialog(args, waiting)),
+      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args), opens: 'name' }, (waiting) =>
+        showNewFolderDialog(args, waiting),
+      ),
     )
   }
 
@@ -247,7 +255,8 @@ export function createFileOperationCommands(
     }
 
     const initialName = await getInitialFolderName(paneRef)
-    if (!waiting.goOn()) return false
+    const held = waiting.goOn()
+    if (!held) return false
 
     dialogs.showNewFolder({
       pane,
@@ -255,6 +264,7 @@ export function createFileOperationCommands(
       listingId: paneListingId,
       showHiddenFiles: access.getShowHiddenFiles(),
       initialName,
+      ...queuedName(held),
       volumeId: volumeIdForPane,
       initiator,
       guard,
@@ -269,7 +279,9 @@ export function createFileOperationCommands(
    */
   async function openNewFileDialog(args: OpenNamingDialogArgs) {
     await answeringDialogOpen(args.mcpRequestId, () =>
-      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args) }, (waiting) => showNewFileDialog(args, waiting)),
+      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args), opens: 'name' }, (waiting) =>
+        showNewFileDialog(args, waiting),
+      ),
     )
   }
 
@@ -298,7 +310,8 @@ export function createFileOperationCommands(
     }
 
     const initialName = await getInitialFileName(paneRef)
-    if (!waiting.goOn()) return false
+    const held = waiting.goOn()
+    if (!held) return false
 
     dialogs.showNewFile({
       pane,
@@ -306,6 +319,7 @@ export function createFileOperationCommands(
       listingId: paneListingId,
       showHiddenFiles: access.getShowHiddenFiles(),
       initialName,
+      ...queuedName(held),
       volumeId: volumeIdForPane,
       initiator,
       guard,

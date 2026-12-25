@@ -234,6 +234,40 @@ describe('F5 with another command on top', () => {
   })
 })
 
+describe.each([
+  { name: 'New folder', open: 'openNewFolderDialog', lands: 'showNewFolder', preFill: 'doc' },
+  { name: 'New file', open: 'openNewFileDialog', lands: 'showNewFile', preFill: 'doc.txt' },
+] as const)('$name', ({ open, lands, preFill }) => {
+  it('hands its dialog the name typed meanwhile', async () => {
+    const { dialogs, keys, commands } = rig()
+    const pressing = commands[open](BY_A_PERSON)
+    for (const char of ['a', ' ', 'b']) expect(keys.hold(key(char))).toBe(true)
+    settle()
+    await pressing
+    expect(dialogs[lands]).toHaveBeenCalledWith(expect.objectContaining({ typedName: 'a b', initialName: preFill }))
+  })
+
+  it('hands it none when nothing was typed', async () => {
+    const { dialogs, commands } = rig()
+    const pressing = commands[open](BY_A_PERSON)
+    settle()
+    await pressing
+    expect((dialogs[lands].mock.calls[0] as [object])[0]).not.toHaveProperty('typedName')
+  })
+
+  it.each([
+    { initiator: 'agent', mcpRequestId: 'r1' },
+    { initiator: 'user', guard: true },
+  ] as const)('holds no letters for a start by %o', async (args) => {
+    const { dialogs, keys, commands } = rig()
+    const pressing = commands[open](args)
+    expect(keys.hold(key('a'))).toBe(false)
+    settle()
+    await pressing
+    expect((dialogs[lands].mock.calls[0] as [object])[0]).not.toHaveProperty('typedName')
+  })
+})
+
 describe('F8', () => {
   it('hands its dialog the Enter', async () => {
     const { dialogs, keys, commands } = rig()
