@@ -167,6 +167,10 @@ async fn the_state_lists_only_what_the_grant_covers() {
         state.contains("dialogs: []\n"),
         "an archive nobody named isn't said: {state}"
     );
+    // It reads the disk's space for itself when nothing polls it, so there's a number to leave out.
+    let _ = crate::space_poller::index_storage_low();
+    let whole = by_anyone(&rig, "cmdr://state?include=volumes").await;
+    assert!(whole.contains("totalBytes"), "{whole}");
     let volumes = read(&rig, "cmdr://state?include=volumes").await;
     let ids: Vec<&str> = volumes
         .lines()
@@ -176,7 +180,7 @@ async fn the_state_lists_only_what_the_grant_covers() {
         ids.iter().all(|id| *id == "root"),
         "the disk home is on, and no other: {volumes}"
     );
-    assert!(!volumes.contains("usedBytes"), "{volumes}");
+    assert!(!volumes.contains("Bytes"), "{volumes}");
 
     rig.credit(Rig::AGENT, live.queued_id().as_str());
     let state = read(&rig, "cmdr://state?include=operations").await;
@@ -222,7 +226,7 @@ async fn importance_ranks_counts_and_scores_only_whats_inside() {
         let paths: Vec<String> = folders.iter().map(|folder| rig.text(folder)).collect();
         let rows: Vec<_> = paths
             .iter()
-            .map(|path| (path.as_str(), scored_signals(PathClass::ProjectRoot, now)))
+            .map(|path| (path.trim_end_matches('/'), scored_signals(PathClass::ProjectRoot, now)))
             .collect();
         // Into the same files: a reader keeps its connection, and one to a file that's gone reads the old rows.
         write_db(&data, "root", &rows, now);
@@ -234,11 +238,13 @@ async fn importance_ranks_counts_and_scores_only_whats_inside() {
         "cmdr://importance?threshold=0.1".into(),
         format!("cmdr://importance?top=5&under={}", rig.text("Work")),
         format!("cmdr://importance?path={}", rig.text("Work")),
+        format!("cmdr://importance?path={}", rig.text("").trim_end_matches('/')),
     ];
     let mut seen = Vec::new();
     let mut whole = Vec::new();
     let inside = ["Work", "Work/reports"].map(String::from);
-    let outside = ["Documents", "Documents/secret", "Library/secret"].map(String::from);
+    // The home folder itself among them: its score speaks of Documents too.
+    let outside = ["", "Documents", "Documents/secret", "Library/secret"].map(String::from);
     for folders in [inside.to_vec(), [&inside[..], &outside[..]].concat()] {
         score(&folders);
         let mut views = Vec::new();
@@ -248,12 +254,13 @@ async fn importance_ranks_counts_and_scores_only_whats_inside() {
         seen.push(views);
         whole.push(by_anyone(&rig, "cmdr://importance?top=5").await);
     }
-    assert!(
-        !whole[0].contains("Documents") && whole[1].contains("Documents"),
-        "the second world is there to be read: {whole:?}"
-    );
+    assert_ne!(whole[0], whole[1], "the second world is there to be read");
     assert_eq!(seen[0], seen[1]);
     assert!(seen[0][1].contains(&rig.text("Work")), "{}", seen[0][1]);
+    assert!(
+        !seen[0].concat().contains("generation"),
+        "it counts every scoring of the volume"
+    );
 
     let refused = async |uri: String| {
         read_resource_as(rig.app.handle(), &rig.ctx(), &uri)
