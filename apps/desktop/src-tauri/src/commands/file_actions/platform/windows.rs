@@ -128,7 +128,7 @@ fn as_explorer_sees_it(path: cmdr_fs::app_path::AppPathBuf) -> cmdr_fs::app_path
     ) else {
         return path;
     };
-    let copy = std::path::PathBuf::from(copy);
+    let copy = PathBuf::from(copy);
     if !copy.exists() {
         return path;
     }
@@ -140,8 +140,8 @@ fn as_explorer_sees_it(path: cmdr_fs::app_path::AppPathBuf) -> cmdr_fs::app_path
 
 /// `%LOCALAPPDATA%\Packages\<family name>\LocalCache` when this process runs as a package, else
 /// `None`. Asked once (`GetCurrentPackageFamilyName`, `appmodel.h`, Win32 since Windows 8).
-fn package_local_cache() -> Option<std::path::PathBuf> {
-    static CACHE: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
+fn package_local_cache() -> Option<PathBuf> {
+    static CACHE: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     CACHE
         .get_or_init(|| {
             let family = package_family_name()?;
