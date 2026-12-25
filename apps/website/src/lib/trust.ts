@@ -87,7 +87,7 @@ export const networkConnections: NetworkConnection[] = [
     destination: '<code>api.getcmdr.com</code> (older versions use <code>license.getcmdr.com</code>)',
     when: 'Only when a commercial license is installed: at activation, then once every seven days.',
     sends:
-      "The license's transaction id, and a device id that's a one-way hash (SHA-256) of the Mac's hardware UUID. Activation sends the short license code. Both also send the ids of the signing keys the app trusts, which are the same for every install of a version.",
+      "The license's transaction id, and a device id that's a one-way hash (SHA-256) of the Mac's hardware UUID. Activation sends the short license code. In versions after 0.65.0, both also send the ids of the signing keys the app trusts, which are the same for every install of a version.",
     control:
       "Free personal-use installs never make this call. The license itself is checked offline with a signature, and the check only learns whether a license was revoked, expired, or renewed. The server signs its answer, so nobody else can revoke your license. If the server can't be reached, nothing changes: a perpetual license keeps working forever, and a time-limited one runs to its end date. No managed preference turns it off, since a paid license has to stay checkable.",
   },
