@@ -7,8 +7,6 @@
 
 use std::path::PathBuf;
 
-use crate::auth::SignInWith;
-
 /// Everything needed to open (and later re-open) one SFTP volume.
 ///
 /// ❗ No secret lives here. A password and a key passphrase both come from the
@@ -72,41 +70,6 @@ impl SftpConnectionParams {
     #[must_use]
     pub fn without_agent(mut self) -> Self {
         self.use_agent = false;
-        self
-    }
-
-    /// What a round picking `with` dials with: the picked key and no other, so a
-    /// round that fails says something about the pick.
-    #[must_use]
-    pub(crate) fn offering(mut self, with: &SignInWith) -> Self {
-        match with {
-            SignInWith::Agent => {
-                self.use_agent = true;
-                self.key_file = None;
-            }
-            SignInWith::KeyFile { path } => {
-                self.use_agent = false;
-                self.key_file = Some(cmdr_fs::native_text::os_path(path).to_path_buf());
-            }
-            SignInWith::Password | SignInWith::KeyPassphrase => {}
-        }
-        self
-    }
-
-    /// What a round picking `with` leaves behind once it CONNECTED: the params the
-    /// next dial uses, and the ones to save.
-    ///
-    /// Picking the agent keeps a saved key file, which the ladder only reaches when
-    /// the agent's keys stop working. ❗ Picking a key file switches the agent OFF:
-    /// its keys go first, and each one a server turns down counts toward the limit
-    /// that hangs up before the picked file's turn.
-    #[must_use]
-    pub(crate) fn having_picked(mut self, with: &SignInWith) -> Self {
-        match with {
-            SignInWith::Agent => self.use_agent = true,
-            SignInWith::KeyFile { .. } => self = self.offering(with),
-            SignInWith::Password | SignInWith::KeyPassphrase => {}
-        }
         self
     }
 

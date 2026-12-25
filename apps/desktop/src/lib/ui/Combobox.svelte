@@ -167,7 +167,7 @@
                 {placeholder}
                 aria-label={ariaLabel}
                 aria-describedby={describedBy}
-                bind:ref={() => inputElement ?? null, (node) => (inputElement = (node as HTMLInputElement | null) ?? undefined)}
+                bind:ref={() => inputElement ?? null, (node) => (inputElement = node ?? undefined)}
             />
             {#if loading}
                 <span class="combobox-spinner">

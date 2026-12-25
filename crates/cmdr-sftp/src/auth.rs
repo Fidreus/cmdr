@@ -74,6 +74,46 @@ pub enum SignInWith {
     },
 }
 
+/// On the pick rather than on the params, so `params` never has to know this module.
+impl SignInWith {
+    /// What a round of this pick dials with: the picked key and no other, so a round
+    /// that fails says something about the pick.
+    #[must_use]
+    pub(crate) fn offered_with(&self, mut params: SftpConnectionParams) -> SftpConnectionParams {
+        match self {
+            Self::Agent => {
+                params.use_agent = true;
+                params.key_file = None;
+            }
+            Self::KeyFile { path } => {
+                params.use_agent = false;
+                params.key_file = Some(cmdr_fs::native_text::os_path(path).to_path_buf());
+            }
+            Self::Password | Self::KeyPassphrase => {}
+        }
+        params
+    }
+
+    /// What this pick leaves behind once it CONNECTED: the params the next dial uses,
+    /// and the ones to save.
+    ///
+    /// Picking the agent keeps a saved key file, which the ladder only reaches when
+    /// the agent's keys stop working. ❗ Picking a key file switches the agent OFF:
+    /// its keys go first, and each one a server turns down counts toward the limit
+    /// that hangs up before the picked file's turn.
+    #[must_use]
+    pub(crate) fn kept_in(&self, mut params: SftpConnectionParams) -> SftpConnectionParams {
+        match self {
+            Self::Agent => {
+                params.use_agent = true;
+                params
+            }
+            Self::KeyFile { .. } => self.offered_with(params),
+            Self::Password | Self::KeyPassphrase => params,
+        }
+    }
+}
+
 /// One round of a sign-in a person is watching.
 ///
 /// ❌ No `Debug`: it holds a plaintext secret.

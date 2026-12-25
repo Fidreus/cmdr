@@ -849,10 +849,10 @@ a password that theirs is wrong hides the one case a sign-in fixes. Agent keys t
 server that also takes a password nobody typed, since that's every password account of someone who uses keys elsewhere.
 
 **A person's round (`SignInRound`) offers what they picked and nothing else.** An agent's keys in front of a picked file
-count toward `MaxAuthTries`, which hangs up before the file's turn. The dial runs on `SftpConnectionParams::offering`,
-and `having_picked` reaches the redial params (and the saved server) only once it connected. Picking a key file switches
-the agent off; picking the agent keeps a saved key file. A round with a key gets `KEY_APPROVAL_TIMEOUT`, since the agent
-may be asking the person first.
+count toward `MaxAuthTries`, which hangs up before the file's turn. The dial runs on `SignInWith::offered_with`, and
+`SignInWith::kept_in` reaches the redial params (and the saved server) only once it connected. Picking a key file
+switches the agent off; picking the agent keeps a saved key file. A round with a key gets `KEY_APPROVAL_TIMEOUT`, since
+the agent may be asking the person first.
 
 **A passphrase is never a password on the wire.** A typed secret is what the sheet asked for (`SignInWith`). The stored
 one could be either, so it's tried on the key file and then as a password, unless it unlocked the file. A stored secret

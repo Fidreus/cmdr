@@ -36,7 +36,7 @@
 //!   backstop. Abandoning one is safe on its own terms
 //!   (`transport::PendingEngine`). A person's sign-in brings a token of its own.
 //! - ❗ **What a person picked in a sign-in stays only once it connected**
-//!   (`SftpConnectionParams::having_picked`). The dial runs on a copy.
+//!   (`SignInWith::kept_in`). The dial runs on a copy.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -325,7 +325,7 @@ impl SftpVolumeInner {
         };
         let with = round.as_ref().map(|round| round.with.clone());
         let params = match &with {
-            Some(with) => self.params().offering(with),
+            Some(with) => with.offered_with(self.params()),
             None => self.params(),
         };
 
@@ -361,7 +361,7 @@ impl SftpVolumeInner {
                 self.signed_in(rung, accepts);
                 if let Some(with) = &with {
                     let mut params = self.params.write_ignore_poison();
-                    *params = params.clone().having_picked(with);
+                    *params = with.kept_in(params.clone());
                 }
                 self.auth_attempt_spent.store(false, Ordering::Relaxed);
                 self.connection.install();

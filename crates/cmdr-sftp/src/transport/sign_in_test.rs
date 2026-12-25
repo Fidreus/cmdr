@@ -191,7 +191,7 @@ async fn a_key_file_that_cannot_be_read_is_its_own_reason() {
     let missing = SignInWith::KeyFile {
         path: "/nowhere/id_ed25519".to_string(),
     };
-    let params = params_for(&server).offering(&missing);
+    let params = missing.offered_with(params_for(&server));
 
     let refused = sign_in(&server, &params, None, picked(missing, None)).await;
     assert_eq!(refused.unwrap_err(), SignInReason::KeyFileUnreadable);
@@ -208,7 +208,7 @@ async fn an_encrypted_key_file_asks_for_its_passphrase_and_knows_a_wrong_one() {
     .await;
     let file = KeyOnDisk::writing(&key, Some(PASSPHRASE));
     let _agent = run_agent_holding(&[]).await;
-    let params = params_for(&server).offering(&file.pick());
+    let params = file.pick().offered_with(params_for(&server));
 
     let needed = sign_in(&server, &params, None, picked(file.pick(), None)).await;
     assert_eq!(needed.unwrap_err(), SignInReason::KeyPassphraseNeeded);
@@ -263,7 +263,7 @@ async fn the_agents_keys_stay_home_until_somebody_picks_them() {
 
     let entered = sign_in(
         &server,
-        &params.offering(&SignInWith::Agent),
+        &SignInWith::Agent.offered_with(params),
         None,
         picked(SignInWith::Agent, None),
     )
@@ -275,7 +275,7 @@ async fn the_agents_keys_stay_home_until_somebody_picks_them() {
 #[tokio::test]
 async fn an_empty_agent_and_a_turned_down_key_are_two_reasons() {
     let server = RecordingServer::start(keys_only(None)).await;
-    let params = params_for(&server).offering(&SignInWith::Agent);
+    let params = SignInWith::Agent.offered_with(params_for(&server));
 
     {
         let _agent = run_agent_holding(&[]).await;

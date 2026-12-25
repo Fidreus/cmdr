@@ -179,7 +179,7 @@ fn key_file(path: &str) -> SignInWith {
 #[test]
 fn a_round_offers_only_what_was_picked() {
     let saved = params().with_key_file("/keys/saved");
-    let rungs = |with: SignInWith| ladder(&saved.clone().offering(&with), Some(&with), BOTH);
+    let rungs = |with: SignInWith| ladder(&with.offered_with(saved.clone()), Some(&with), BOTH);
 
     assert_eq!(rungs(SignInWith::Agent), vec![AuthRung::Agent]);
     assert_eq!(
@@ -202,18 +202,18 @@ fn a_round_offers_only_what_was_picked() {
 fn a_pick_that_connected_changes_the_next_dial() {
     let saved = params().without_agent().with_key_file("/keys/saved");
 
-    let agent = saved.clone().having_picked(&SignInWith::Agent);
+    let agent = SignInWith::Agent.kept_in(saved.clone());
     assert!(agent.use_agent);
     assert_eq!(agent.key_file, Some(PathBuf::from("/keys/saved")));
 
-    let picked = params().having_picked(&key_file("/keys/picked"));
+    let picked = key_file("/keys/picked").kept_in(params());
     assert!(
         !picked.use_agent,
         "its keys would go first and use up the server's attempts"
     );
     assert_eq!(picked.key_file, Some(PathBuf::from("/keys/picked")));
 
-    let password = saved.having_picked(&SignInWith::Password);
+    let password = SignInWith::Password.kept_in(saved);
     assert!(
         !password.use_agent,
         "typing a password is no consent to show agent keys"

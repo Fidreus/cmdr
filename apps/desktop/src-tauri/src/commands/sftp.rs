@@ -307,7 +307,8 @@ pub async fn sign_in_to_sftp_volume(
     secret: Option<SecretOffer>,
     attempt_id: String,
 ) -> SftpSignInReply {
-    let answer = sftp_volume_wiring::sign_in(&volume_id, ssh, secret, &attempt_id).await;
+    // Boxed to keep the dispatched future small (`DETAILS.md` § "What a dispatch costs the main thread").
+    let answer = Box::pin(sftp_volume_wiring::sign_in(&volume_id, ssh, secret, &attempt_id)).await;
     SftpSignInReply {
         outcome: outcome_from_sftp(answer.connection),
         remember_refused: answer.remember_refused,

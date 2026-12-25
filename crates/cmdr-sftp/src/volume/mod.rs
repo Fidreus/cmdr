@@ -374,12 +374,12 @@ pub async fn sign_in_to_sftp_volume(
     let auto_reconnect = params.auto_reconnect;
     let with: Option<SignInWith> = round.as_ref().map(|round| round.with.clone());
     let offered = match &with {
-        Some(with) => params.clone().offering(with),
+        Some(with) => with.offered_with(params.clone()),
         None => params.clone(),
     };
     let outcome = transport::dial(offered, host.clone(), round, cancel.clone()).await?;
     let params = match &with {
-        Some(with) => params.having_picked(with),
+        Some(with) => with.kept_in(params),
         None => params,
     };
 
