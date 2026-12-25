@@ -105,8 +105,9 @@ export interface TimedOut<T> {
  * (`#lib/ipc/typed-failure.ts`).
  *
  * A tagged wire error (`{ type: 'timedOut', … }`, the shape every typed command
- * family ships) becomes `Error("timedOut")` rather than a blob of JSON, so a log
- * line names the REASON. Plain strings become `new Error(string)`; anything else
+ * family ships; `kind` and `code` tags count too) becomes `Error("timedOut")`
+ * rather than a blob of JSON, so a log line names the REASON and the catch site
+ * still finds the tag. Plain strings become `new Error(string)`; anything else
  * falls back to JSON.
  *
  * Use this in typed-bindings error paths:
@@ -117,7 +118,7 @@ export function throwIpcError(error: unknown): never {
   if (typeof error === 'string') throw new Error(error)
   if (typeof error === 'object' && error !== null) {
     const fields = error as Record<string, unknown>
-    for (const key of ['message', 'type', 'kind'] as const) {
+    for (const key of ['message', 'type', 'kind', 'code'] as const) {
       if (typeof fields[key] === 'string') throw Object.assign(new Error(fields[key]), error)
     }
   }
