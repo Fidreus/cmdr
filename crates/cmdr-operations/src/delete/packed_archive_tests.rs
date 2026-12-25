@@ -15,9 +15,16 @@ use crate::testing::{TestOperationLog, TestOperations, app_path_of};
 use cmdr_fs::app_path;
 use cmdr_fs::testing::wait_until_async;
 
-/// Undoes operation `op_id` the way the history's "Roll back" does: the gate, then the engine.
+/// Undoes operation `op_id` the way the history's "Roll back" does: the gate, then the engine. The
+/// operation's last event goes out before its history row is finished, and the gate reads that row.
 pub(super) async fn undo(cell: &Cell, log: &TestOperationLog, op_id: &str) -> RollbackReport {
     let op_id = OperationId::from_wire(op_id.to_string());
+    let db = log.db().to_path_buf();
+    wait_until_async(WAIT, "the operation to be journaled", || {
+        let row = open_read_connection(&db).and_then(|conn| read_operation(&conn, op_id.as_str()));
+        row.is_ok_and(|row| row.is_some_and(|row| row.ended_at.is_some()))
+    })
+    .await;
     let volumes = &**cell.engine.volumes();
     let plan = rollback_operation(volumes, log.writer(), &op_id, |_plan| Ok(())).expect("the gate lets it through");
     let reversal = Reversal::on(&cell.engine, "undo");
