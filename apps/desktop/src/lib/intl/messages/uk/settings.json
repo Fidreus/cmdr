@@ -2651,9 +2651,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Правил ще немає, тож кожен файл відкривається звичною для нього програмою.",
+  "settings.openRules.intro": "Виберіть програми, щоб відкривати, переглядати й редагувати файли деяких типів. Ваші правила мають пріоритет над звичними програмами.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Правил ще немає, тож для кожного файлу використовуються звичні програми.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Додати правило…",
   "@settings.openRules.add": {
@@ -2666,6 +2670,23 @@
   "settings.openRules.remove": "Вилучити",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Відкрити",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Переглянути",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Редагувати",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}: <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67",
+    "sameAsSourceJustification": "Placeholder-only frame; Ukrainian also writes the colon tight with a space after it."
   },
   "settings.openRules.appMissing": "Програму «{appName}» не інстальовано",
   "@settings.openRules.appMissing": {
@@ -2695,6 +2716,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "Типова програма",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "Те саме, що й «Відкрити»",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "Програма з параметра «Програма для редагування файлів»",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "Вибрати програму…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2715,6 +2748,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Виберіть програму для дії «Відкрити», «Переглянути» або «Редагувати».",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "Схоже, що «{extension}» — не розширення файлу.",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2727,13 +2764,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Правило для {extensions} збережено.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Правило для {extensions} вилучено.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "відкрити за допомогою, відкривати програмою, завжди відкривати, типова програма, програма за замовчуванням, тип файлу, асоціація файлів, розширення, правило, правила, відкриття файлів, відкривати файли",
+  "settings.behavior.openRules.keywords": "відкрити за допомогою, відкривати програмою, завжди відкривати, типова програма, програма за замовчуванням, переглянути в програмі, переглядати, переглядач, редагувати в, редактор, змінювати, тип файлу, асоціація файлів, розширення, правило, правила, відкриття файлів, відкривати файли",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Запамʼятовані програми",
   "@settings.sendTo.card.title": {

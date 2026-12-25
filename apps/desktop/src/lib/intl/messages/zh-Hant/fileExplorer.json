@@ -359,6 +359,14 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
+  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 檢視 .{extension} 檔案，但這部 Mac 上沒有這個 App。} windows {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 檢視 .{extension} 檔案，但這台電腦上沒有這個 App。} other {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 檢視 .{extension} 檔案，但這台電腦上沒有這個 App。}}",
+  "@fileExplorer.open.ruleAppMissing.viewMessage": {
+    "sourceHash": "3675d71"
+  },
+  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 編輯 .{extension} 檔案，但這部 Mac 上沒有這個 App。} windows {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 編輯 .{extension} 檔案，但這台電腦上沒有這個 App。} other {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 編輯 .{extension} 檔案，但這台電腦上沒有這個 App。}}",
+  "@fileExplorer.open.ruleAppMissing.editMessage": {
+    "sourceHash": "430b39f"
+  },
   "fileExplorer.open.ruleAppMissing.openInApp": "用 {appName} 開啟",
   "@fileExplorer.open.ruleAppMissing.openInApp": {
     "sourceHash": "6aa73d7"

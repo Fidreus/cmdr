@@ -148,6 +148,9 @@ record the outcome in `terms.json` or `decisions.md`).
   «підготовка списку».
 - **Select via Space** (`fileExplorer.quickLookHint.spaceSelects`): «додає … до вибраних»; «вибирає» once «вибир» is an
   accepted stem.
+- **View in app** (`commands.fileViewInApp.label`, `menu.file.viewInApp`, `settings.openRules.role.view`): «Переглянути
+  в програмі» and «Переглянути» follow the verb in `menu.file.view`, not the palette's «Перегляд». Tentative, settled
+  without the reference pile; confirm it reads as another app, not as inside Cmdr.
 
 ## Agreement with counts
 

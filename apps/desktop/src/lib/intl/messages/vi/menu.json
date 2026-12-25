@@ -108,6 +108,10 @@
   "@menu.file.view": {
     "sourceHash": "dcc839a"
   },
+  "menu.file.viewInApp": "Xem bằng ứng dụng",
+  "@menu.file.viewInApp": {
+    "sourceHash": "9a47dc2"
+  },
   "menu.file.edit": "Sửa trong trình soạn thảo",
   "@menu.file.edit": {
     "sourceHash": "691ca0f"

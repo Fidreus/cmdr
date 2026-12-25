@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Visa i tillhörande app",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Öppnar filen under markören i den app som dina regler väljer för visning, annars på samma sätt som ”Öppna i tillhörande app”.",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "Jämför innehåll…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

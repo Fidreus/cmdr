@@ -315,6 +315,10 @@
   "@settings.openRules.enterBrowses": {
     "sourceHash": "112b517"
   },
+  "settings.openRules.editor.noRule.open": "App predeterminada",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "ad9bca4"
+  },
   "settings.openRules.editor.notSaved": "Cmdr no pudo guardar esta regla. Inténtalo de nuevo en un momento.",
   "@settings.openRules.editor.notSaved": {
     "sourceHash": "c9d787f"
@@ -323,13 +327,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "de7ed1a"
   },
+  "settings.openRules.announce.saved": "Se guardó la regla para {extensions}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "1d14bc3"
+  },
   "settings.openRules.announce.removed": "Se quitó la regla para {extensions}.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "d8b7949"
   },
-  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, aplicación predeterminada, aplicación, programa, tipo de archivo, asociación de archivos, extensión, reglas, apertura de archivos, abrir archivos",
+  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, aplicación predeterminada, aplicación, programa, ver con, ver en la app, visor, visualizar, editar con, editor, tipo de archivo, asociación de archivos, extensión, reglas, apertura de archivos, abrir archivos",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "48874c2"
+    "sourceHash": "68efb8b"
   },
   "settings.sendTo.appNotChecked": "Cmdr no pudo comprobar {appName} a tiempo. Puede que su unidad no responda.",
   "@settings.sendTo.appNotChecked": {

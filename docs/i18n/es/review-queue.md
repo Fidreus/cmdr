@@ -109,3 +109,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **Filter by tag** (`fileExplorer.tagFilter.*`): tentative, settled from the catalog with the reference pile absent.
   `Desmarcar etiquetas` for "Clear tags" (`Borrar` or `Quitar` would read as taking the tags off the files), and
   `Alguna de 3 etiquetas` for "Any of 3 tags" (at least one), want a native read.
+- **View in app → `Ver en la app`** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): tentative, built on the
+  shipped `Abrir en la app` with the reference pile absent. Confirm that `la app` doesn't read as Cmdr itself, right
+  under a plain `Ver`; `Ver en otra app` is the alternative, and `Abrir en la app` would then need a look too.

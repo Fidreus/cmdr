@@ -361,6 +361,14 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
+  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} zobrazují v aplikaci {appName} a tato aplikace na tomto Macu není.} windows {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} zobrazují v aplikaci {appName} a tato aplikace na tomto počítači není.} other {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} zobrazují v aplikaci {appName} a tato aplikace na tomto počítači není.}}",
+  "@fileExplorer.open.ruleAppMissing.viewMessage": {
+    "sourceHash": "3675d71"
+  },
+  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} upravují v aplikaci {appName} a tato aplikace na tomto Macu není.} windows {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} upravují v aplikaci {appName} a tato aplikace na tomto počítači není.} other {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} upravují v aplikaci {appName} a tato aplikace na tomto počítači není.}}",
+  "@fileExplorer.open.ruleAppMissing.editMessage": {
+    "sourceHash": "430b39f"
+  },
   "fileExplorer.open.ruleAppMissing.openInApp": "Otevřít v aplikaci {appName}",
   "@fileExplorer.open.ruleAppMissing.openInApp": {
     "sourceHash": "6aa73d7"

@@ -2652,9 +2652,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Chưa có quy tắc nào, nên mọi tệp đều mở bằng ứng dụng thường dùng.",
+  "settings.openRules.intro": "Chọn ứng dụng để mở, xem và chỉnh sửa một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng thường dùng.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Chưa có quy tắc nào, nên mọi tệp đều được mở, xem và chỉnh sửa bằng ứng dụng thường dùng.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Thêm quy tắc…",
   "@settings.openRules.add": {
@@ -2667,6 +2671,23 @@
   "settings.openRules.remove": "Gỡ bỏ",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Mở",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Xem",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Sửa",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}: <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67",
+    "sameAsSourceJustification": "Placeholder and tag only; Vietnamese writes the colon tight with a space after it, like English."
   },
   "settings.openRules.appMissing": "{appName} không được cài đặt",
   "@settings.openRules.appMissing": {
@@ -2696,6 +2717,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "Ứng dụng mặc định",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "Giống “Mở”",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "Ứng dụng trong “Chỉnh sửa tệp bằng”",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "Chọn ứng dụng…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2716,6 +2749,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Hãy chọn một ứng dụng cho “Mở”, “Xem” hoặc “Sửa”.",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "“{extension}” trông không giống một đuôi tệp.",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2728,13 +2765,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Đã lưu quy tắc cho {extensions}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Đã gỡ bỏ quy tắc cho {extensions}.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "mở bằng, luôn mở bằng, ứng dụng mặc định, chương trình mặc định, kiểu tệp, liên kết tệp, phần mở rộng, đuôi, quy tắc, luật, mở tệp, cách mở tệp",
+  "settings.behavior.openRules.keywords": "mở bằng, luôn mở bằng, ứng dụng mặc định, chương trình mặc định, xem bằng, xem bằng ứng dụng, trình xem, sửa bằng, chỉnh sửa bằng, trình soạn thảo, trình chỉnh sửa, kiểu tệp, liên kết tệp, phần mở rộng, đuôi, quy tắc, luật, mở tệp, cách mở tệp",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Ứng dụng đã ghi nhớ",
   "@settings.sendTo.card.title": {

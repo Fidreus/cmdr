@@ -361,6 +361,14 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
+  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {Cmdr n’a pas ouvert {fileName}. Selon vos règles, les fichiers .{extension} se visualisent avec {appName}, et cette app ne se trouve pas sur ce Mac.} windows {Cmdr n’a pas ouvert {fileName}. Selon vos règles, les fichiers .{extension} se visualisent avec {appName}, et cette app ne se trouve pas sur ce PC.} other {Cmdr n’a pas ouvert {fileName}. Selon vos règles, les fichiers .{extension} se visualisent avec {appName}, et cette app ne se trouve pas sur cet ordinateur.}}",
+  "@fileExplorer.open.ruleAppMissing.viewMessage": {
+    "sourceHash": "3675d71"
+  },
+  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {Cmdr n’a pas ouvert {fileName}. Selon vos règles, les fichiers .{extension} se modifient avec {appName}, et cette app ne se trouve pas sur ce Mac.} windows {Cmdr n’a pas ouvert {fileName}. Selon vos règles, les fichiers .{extension} se modifient avec {appName}, et cette app ne se trouve pas sur ce PC.} other {Cmdr n’a pas ouvert {fileName}. Selon vos règles, les fichiers .{extension} se modifient avec {appName}, et cette app ne se trouve pas sur cet ordinateur.}}",
+  "@fileExplorer.open.ruleAppMissing.editMessage": {
+    "sourceHash": "430b39f"
+  },
   "fileExplorer.open.ruleAppMissing.openInApp": "Ouvrir dans {appName}",
   "@fileExplorer.open.ruleAppMissing.openInApp": {
     "sourceHash": "6aa73d7"

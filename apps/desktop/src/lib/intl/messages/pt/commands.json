@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Visualizar no app",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Abre o arquivo sob o cursor no app que as suas regras escolhem para visualizá-lo, ou então do mesmo jeito que “Abrir no app”.",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "Comparar por conteúdo…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

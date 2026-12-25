@@ -107,6 +107,10 @@
   "@menu.file.view": {
     "sourceHash": "dcc839a"
   },
+  "menu.file.viewInApp": "Ver en la app",
+  "@menu.file.viewInApp": {
+    "sourceHash": "9a47dc2"
+  },
   "menu.file.edit": "Editar en el editor",
   "@menu.file.edit": {
     "sourceHash": "691ca0f"

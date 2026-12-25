@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Просмотр в приложении",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Открыть файл под курсором в приложении, которое выбрано для просмотра в ваших правилах, или, если правила нет, так же, как команда «Открыть в приложении».",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "Сравнить по содержимому…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

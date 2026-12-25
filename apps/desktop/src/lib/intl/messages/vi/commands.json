@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Xem bằng ứng dụng",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Mở tệp dưới con trỏ bằng ứng dụng mà quy tắc của bạn chọn để xem tệp đó, nếu không có thì mở như lệnh “Mở bằng ứng dụng”.",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "So sánh theo nội dung…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

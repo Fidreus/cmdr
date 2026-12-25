@@ -111,3 +111,6 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
 - **Several files on Enter** (`fileExplorer.openSelection.reason.*`): each reason heads one or many names, hence the
   neutral `O que foi movido…`, `o que não é um arquivo comum…`, and `a abertura ainda pode acontecer`. No pile lookup.
   Confirm they read naturally in a small toast.
+- **View in app → `Visualizar no app`** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): tentative, built on the
+  shipped `Abrir no app` with the reference pile absent. Confirm that `no app` doesn't read as Cmdr itself, right under
+  a plain `Visualizar`.

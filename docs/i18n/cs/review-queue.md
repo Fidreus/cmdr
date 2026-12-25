@@ -71,3 +71,5 @@ Awaiting a native read, from the keymap batch:
 - `fileExplorer.tagFilter.anyOf`, `fileExplorer.tagFilter.clear`: `3 značky, stačí jedna` (at least one of the picked
   tags) and `Zrušit výběr značek` (unchecks the picks, touches no file) are tentative, settled without the reference
   pile; confirm both read clearly in the popover.
+- `commands.fileViewInApp.label`, `menu.file.viewInApp`: `Zobrazit v přiřazené aplikaci` is tentative, built on
+  `commands.navOpenInDefaultApp.label` without the reference pile; confirm it reads apart from Cmdr's own `Zobrazit`.

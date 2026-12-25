@@ -87,6 +87,10 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
   reads as silent exams. Confirm it fits as a chip.
 - **„Approved“ status → `Zugestimmt`** (`activity.proposal.approved`): follows the approve ruling and
   `Du hast zugestimmt`, but reads stiff as a bare tag; `Genehmigt` is the alternative.
+- **View in app** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): tentative, settled without the reference
+  pile: `In App ansehen`, from `Ansehen` (F3) and `In App öffnen`. The missing-app messages
+  (`fileExplorer.open.ruleAppMissing.viewMessage`, `.editMessage`) say `siehst du dir … mit {appName} an` /
+  `bearbeitest du … mit {appName}`, since `zeigt {appName} … an` would drop the label's verb. Confirm both.
 
 ## Overflow checks
 

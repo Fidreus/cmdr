@@ -5157,7 +5157,8 @@
     "chosen": "規則",
     "forms": "classifier 條 (這條規則, 另一條規則); the submenu → Cmdr 的 .{ext} 檔案規則; Remove the rule → 移除規則; Add a rule… → 加入規則⋯; New rule → 新規則",
     "confidence": "high",
-    "sources": "Microsoft TBX rule (a set of conditions) → 規則 (HKG, TWN); catalog mtp.permissionDialog udev 規則, multiRename.nameMask 名稱規則"
+    "sources": "Microsoft TBX rule (a set of conditions) → 規則 (HKG, TWN); catalog mtp.permissionDialog udev 規則, multiRename.nameMask 名稱規則",
+    "note": "Tentative, no pile here: View in app = 用 App 檢視, built on 用 App 開啟 (commands.fileViewInApp.label); your usual apps = 平常的 App."
   },
   "theme-mode": {
     "chosen": "淺色或深色模式",

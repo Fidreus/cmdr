@@ -2981,7 +2981,7 @@
   "see": {
     "chosen": "Ver",
     "accept": ["consult"],
-    "forms": "See X → Ver X; distinct from Show → Mostrar; the View menu → Visualización; F3 View → Ver",
+    "forms": "See X → Ver X; distinct from Show → Mostrar; the View menu → Visualización; F3 View → Ver; View in app (the command) → Ver en la app, beside Abrir en la app",
     "confidence": "high",
     "sources": "catalog (menu.file.view)",
     "exceptions": {

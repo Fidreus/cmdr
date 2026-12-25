@@ -2655,9 +2655,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Aún no hay reglas, así que todos los archivos se abren con su app habitual.",
+  "settings.openRules.intro": "Elige apps para abrir, ver y editar algunos tipos de archivo. Tus reglas tienen prioridad sobre tus apps habituales.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Aún no hay reglas, así que todos los archivos usan tus apps habituales.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Añadir regla…",
   "@settings.openRules.add": {
@@ -2670,6 +2674,23 @@
   "settings.openRules.remove": "Quitar",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Abrir",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Ver",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Editar",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}: <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67",
+    "sameAsSourceJustification": "Placeholders and a colon only; Spanish writes the colon tight to the word, like English."
   },
   "settings.openRules.appMissing": "La app {appName} no está instalada",
   "@settings.openRules.appMissing": {
@@ -2699,6 +2720,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "App por omisión",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "Igual que “Abrir”",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "La app de “Editar archivos con”",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "Seleccionar app…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2719,6 +2752,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Elige una app para “Abrir”, “Ver” o “Editar”.",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "“{extension}” no parece una extensión de archivo.",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2731,13 +2768,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Se ha guardado la regla para {extensions}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Se ha quitado la regla para {extensions}.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, por omisión, aplicación, programa, tipo de archivo, asociación de archivos, extensión, reglas, apertura de archivos, abrir archivos",
+  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, por omisión, aplicación, programa, ver con, ver en la app, visor, visualizar, editar con, editor, tipo de archivo, asociación de archivos, extensión, reglas, apertura de archivos, abrir archivos",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Apps recordadas",
   "@settings.sendTo.card.title": {

@@ -152,6 +152,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **Several files on Enter** (`fileExplorer.openSelection.reason.*`): each reason heads one or many names, hence the
   neutral `Ce qui a été déplacé…`, `ce qui n’est pas un fichier ordinaire…`, and `l’ouverture reste donc possible`. No
   pile lookup. Confirm they read naturally in a small toast.
+- **View in app → `Visualiser dans l’app`** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): tentative, built on
+  the shipped `Ouvrir dans l’app` with the reference pile absent. Confirm that `l’app` doesn’t read as Cmdr itself,
+  right under a plain `Visualiser`; and that `se visualisent avec` / `se modifient avec`
+  (`fileExplorer.open.ruleAppMissing.viewMessage`, `.editMessage`) read as naturally as `s’ouvrent avec`.
 
 ## Overflow (check against the `en-XA` pseudolocale)
 

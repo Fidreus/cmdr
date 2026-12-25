@@ -2665,9 +2665,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Aucune règle pour l’instant, donc chaque fichier s’ouvre avec son application habituelle.",
+  "settings.openRules.intro": "Choisissez des apps pour ouvrir, visualiser et modifier certains types de fichiers. Vos règles l’emportent sur vos apps habituelles.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Aucune règle pour l’instant, donc tous les fichiers utilisent vos apps habituelles.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Ajouter une règle…",
   "@settings.openRules.add": {
@@ -2680,6 +2684,22 @@
   "settings.openRules.remove": "Retirer",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Ouvrir",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Visualiser",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Modifier",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role} : <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67"
   },
   "settings.openRules.appMissing": "App non installée : {appName}",
   "@settings.openRules.appMissing": {
@@ -2710,6 +2730,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "Application par défaut",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "Comme « Ouvrir »",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "L’app de « Modifier les fichiers avec »",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "Choisir une app…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2730,6 +2762,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Choisissez une app pour « Ouvrir », « Visualiser » ou « Modifier ».",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "« {extension} » ne ressemble pas à une extension de fichier.",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2742,13 +2778,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Règle pour {extensions} enregistrée.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Règle pour {extensions} retirée.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "ouvrir avec, toujours ouvrir avec, application par défaut, app par défaut, programme, logiciel, type de fichier, association de fichiers, associer, extension, règles, ouverture des fichiers, ouvrir un fichier, double-clic",
+  "settings.behavior.openRules.keywords": "ouvrir avec, toujours ouvrir avec, application par défaut, app par défaut, programme, logiciel, visualiser dans l’app, afficher avec, visionneuse, lecteur, modifier avec, éditer, éditeur, type de fichier, association de fichiers, associer, extension, règles, ouverture des fichiers, ouvrir un fichier, double-clic",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Apps mémorisées",
   "@settings.sendTo.card.title": {

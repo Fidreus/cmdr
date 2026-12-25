@@ -4548,7 +4548,7 @@
   "see": {
     "chosen": "Просмотр",
     "accept": ["просмотр", "посмотр", "смотр"],
-    "forms": "F3 command and function-key label: «Просмотр»; prose: «Посмотреть историю…», «Посмотреть N пунктов избранного»",
+    "forms": "F3 command and function-key label: «Просмотр»; View in app (commands.fileViewInApp.label, menu.file.viewInApp): «Просмотр в приложении», after «Открыть в приложении» (tentative); prose: «Посмотреть историю…», «Посмотреть N пунктов избранного»",
     "avoid": [
       {
         "form": "Вид",
