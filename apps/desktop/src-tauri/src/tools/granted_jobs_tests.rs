@@ -131,6 +131,41 @@ async fn anothers_operation_reads_like_one_that_never_was() {
     assert!(still.iter().any(|op| op.operation_id == queued), "nor this one");
 }
 
+/// The app keeps the last endings in memory, everybody's: others' coming after an agent's own say nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn how_its_own_operation_ended_doesnt_go_away_as_others_end() {
+    use crate::host_wiring::operations::terminal_effects::{AppTerminalEffects, TerminalEffects};
+
+    let rig = rig("jobs-ended", Given::home(&[]));
+    let live = QueuedOperationFixture::park_on(rig.engine(), "jobs-ended");
+    let mine = live.queued_id().to_string();
+    rig.credit(Rig::AGENT, &mine);
+    rig.credit(OTHER, live.holder_id().as_str());
+    let ends = |id: &str| {
+        let ended = SettledOp {
+            operation_type: WriteOperationType::Copy,
+            ending: SettledEnding::Completed,
+            files_done: Some(3),
+            files_skipped: None,
+            bytes_done: Some(9),
+            error: None,
+            skipped: SkipList::Unrecorded,
+        };
+        AppTerminalEffects { operations: None }.record_terminal(id, ended);
+    };
+    ends(&mine);
+    let ask = async || {
+        let complete = json!({ "condition": "operation_complete", "value": mine, "timeoutSeconds": 0 });
+        rig.call("await", complete).await
+    };
+    let before = ask().await.expect("it ended");
+    for n in 0..30 {
+        ends(&format!("a-persons-op-{n}"));
+        ends(live.holder_id().as_str());
+    }
+    assert_eq!(ask().await.expect("it still did"), before);
+}
+
 /// Its own, while it's live and nothing is journaled yet.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agent_steers_its_own_operation_and_a_sweep_touches_no_other() {

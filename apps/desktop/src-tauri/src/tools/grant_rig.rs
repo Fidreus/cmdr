@@ -31,6 +31,7 @@ use super::hosted::test_host::{FixedFacts, NoIndex, Route, Volumes};
 use super::sensitive::AppNeverGrantable;
 use super::{ToolCtx, ToolResult, execute_tool};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
+use crate::grants::agent_ops::agent_ops;
 use crate::grants::platform::Os;
 use crate::grants::scope::{AgentScope, HostFacts, KnownFolders, carve_outs, lent_folders, read_ground};
 use crate::grants::{AgentCall, Lookup};
@@ -251,7 +252,7 @@ pub(super) fn rig_with(label: &str, given: impl FnOnce(&Path) -> Given, more: im
     let disk = crate::volume_registry::get_volume_manager()
         .get("root")
         .expect("the scratch disk is registered");
-    let credits = Arc::new(AppOperationCredit::over(engine.clone(), Arc::default()));
+    let credits = Arc::new(AppOperationCredit::over(engine.clone(), Arc::clone(agent_ops())));
     let mut host = Host::builder(crate::volume_host::host().runtime(), MAX_TOOL_RESULT_TOKENS)
         .engine(engine.clone())
         .log_reads(Arc::new(RigJournal(log.db().to_path_buf())))
