@@ -952,4 +952,4 @@ future macOS version breaks it.
 ## Dependencies
 
 - External: `dirs`, `objc2`, `objc2_foundation`, `objc2_app_kit` (`NSWorkspace`), `block2` (`RcBlock`).
-- Internal: `crate::file_system::volume::{manager::get_volume_manager, LocalPosixVolume}`, `crate::icons::get_icon_for_path`.
+- Internal: `crate::volume_registry::get_volume_manager`, `crate::file_system::volume::LocalPosixVolume`, `crate::icons::get_icon_for_path`.

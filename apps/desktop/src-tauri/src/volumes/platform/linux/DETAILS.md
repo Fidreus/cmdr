@@ -12,7 +12,7 @@ Decision rationale for the Linux arm. `CLAUDE.md` holds the must-knows; the seam
 
 `linux_mounts` (`/proc/mounts` parsing + fstype lookup), `dirs`, `libc` (`poll`), `cmdr_local::space::get_volume_space` (free space, the reading `volumes::get_volume_space` re-exports on every OS;
 `crates/cmdr-local/DETAILS.md` § "Local volume space"), `zbus` (GVFS's mount
-tracker), and `crate::file_system::volume::{manager::get_volume_manager, LocalPosixVolume}`.
+tracker), and `crate::volume_registry::get_volume_manager`, and `crate::file_system::volume::LocalPosixVolume`.
 
 ## Decisions
 
