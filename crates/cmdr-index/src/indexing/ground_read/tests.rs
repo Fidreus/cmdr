@@ -314,6 +314,35 @@ fn a_root_says_what_it_is_unless_the_caller_knows() {
     assert!(found.outcome.finished);
 }
 
+/// The index lists a folder for a while after it's deleted, so a search is sent to read it. There's
+/// nothing left in it to miss, so the search mustn't say it came back short.
+#[test]
+fn a_folder_that_is_gone_from_the_disk_leaves_nothing_unread() {
+    let (drive, tree) = local(test_volume_id("ground-vanished-test"));
+    write(tree.path(), &["here/a.txt"]);
+    let roots = ["gone", "here"].map(|name| GroundRoot {
+        path: drive.path(name),
+        known: true,
+    });
+    let read = drive
+        .index
+        .read_ground(&drive.volume_id, roots.to_vec(), &CancellationToken::new())
+        .expect("the drive can be read");
+    let found = Found::of(read);
+
+    assert_eq!(found.unread, []);
+    assert_eq!(
+        found.outcome,
+        GroundOutcome {
+            finished: true,
+            ..GroundOutcome::default()
+        }
+    );
+    assert_eq!(found.named("a.txt").parent, found.roots[1].id);
+    // Nobody saw it empty either: it may be back by the next search.
+    assert!(!found.listed.contains(&found.roots[0].id));
+}
+
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn a_second_name_for_a_file_is_told_apart() {
