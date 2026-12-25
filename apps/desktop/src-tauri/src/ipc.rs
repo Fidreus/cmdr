@@ -812,6 +812,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::sftp::save_sftp_credentials,
                     crate::commands::sftp::get_known_sftp_servers,
                     crate::commands::sftp::get_sftp_unattended_reconnect,
+                    crate::commands::sftp::sign_in_to_sftp_volume,
                 ]
                 dispatch_only: []
             }

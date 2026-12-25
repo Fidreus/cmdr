@@ -23,10 +23,12 @@
 use serde::{Deserialize, Serialize};
 
 use crate::network::keychain::{self, KeychainError};
+use crate::network::one_shot_credentials::SecretOffer;
 use crate::network::sftp_host_keys::{self, TrustedHostKey};
 use crate::network::sftp_known_servers::{self, KnownSftpServer};
 use crate::network::sftp_volume_wiring;
-use cmdr_sftp::auth::UnattendedReconnect;
+use crate::saved_servers::{ServerConnectOutcome, outcome_from_sftp};
+use cmdr_sftp::auth::{SignInWith, UnattendedReconnect};
 use cmdr_sftp::transport::HostKeyPrompt;
 use cmdr_sftp::volume::HostKeyApproval;
 
@@ -225,6 +227,43 @@ pub(crate) async fn delete_sftp_credentials(host: String, port: u16, username: S
 /// event as a user saying no, and the frontend words those differently.
 fn keychain_timed_out() -> KeychainError {
     KeychainError::Other("the secret store didn't answer".to_string())
+}
+
+// ============================================================================
+// Signing back in
+// ============================================================================
+
+/// How a sign-in on a registered SFTP volume ended.
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SftpSignInReply {
+    /// The same answer a first connect gives, so the sheet reads both one way.
+    pub outcome: ServerConnectOutcome,
+    /// The Remember box was on and the secret store wouldn't keep the secret. The
+    /// connection stands; the sheet says `secret_not_stored`.
+    pub remember_refused: bool,
+}
+
+/// Signs back in on a REGISTERED SFTP volume with what the person picked: a password, a
+/// passphrase, their agent's keys, or a key file.
+///
+/// ❗ SFTP's own beside the backend-neutral `reconnect_volume_with_credentials`, which
+/// can carry neither a key nor the reason a server said no. `attempt_id` is the caller's,
+/// for `cancel_server_connect`. A picked key is saved on the server once it connected,
+/// and a cancel saves nothing.
+#[tauri::command]
+#[specta::specta]
+pub async fn sign_in_to_sftp_volume(
+    volume_id: String,
+    ssh: SignInWith,
+    secret: Option<SecretOffer>,
+    attempt_id: String,
+) -> SftpSignInReply {
+    let answer = sftp_volume_wiring::sign_in(&volume_id, ssh, secret, &attempt_id).await;
+    SftpSignInReply {
+        outcome: outcome_from_sftp(answer.connection),
+        remember_refused: answer.remember_refused,
+    }
 }
 
 // ============================================================================

@@ -9,7 +9,9 @@ use crate::network::s3_volume_wiring::S3Connection;
 use crate::network::sftp_volume_wiring::SftpConnection;
 use crate::network::smb_direct_off::DirectOffScope;
 use crate::network::webdav_volume_wiring::WebdavConnection;
+use cmdr_fs::volume::SignInShape;
 use cmdr_fs::volume::tls::CertificatePrompt;
+use cmdr_sftp::auth::SignInReason;
 use cmdr_sftp::transport::HostKeyPrompt;
 
 /// One host key, named the way a human checks it against `ssh-keygen -lf`.
@@ -48,6 +50,16 @@ pub enum ServerConnectOutcome {
     /// The credential offered was refused. ❗ Only a freshly typed one moves this
     /// forward; retrying the same secret can lock the account.
     AuthenticationRejected,
+    /// SFTP only: the server didn't let us in, and this is what to ask the person for.
+    /// ❗ The only answer an SFTP sign-in ends in, so its sheet never has to guess: a
+    /// place that isn't connected has no volume to ask (`get_volume_sign_in_state`), and
+    /// the shape a dial just learned from the server is the truth.
+    NeedsSshSignIn {
+        /// What the server takes, as the form the sheet renders.
+        shape: SignInShape,
+        /// Why nobody got in.
+        reason: SignInReason,
+    },
     /// Nothing was ever offered. ❗ Not a rejection: telling someone who has
     /// never entered a password that theirs is wrong is what collapsing the two
     /// does.
@@ -166,8 +178,14 @@ pub(crate) fn outcome_from_sftp(connection: SftpConnection) -> ServerConnectOutc
         SftpConnection::HostKeyRevoked { algorithm, fingerprint } => {
             ServerConnectOutcome::HostKeyRevoked(SftpHostKeyIdentity { algorithm, fingerprint })
         }
-        SftpConnection::AuthenticationRejected => ServerConnectOutcome::AuthenticationRejected,
-        SftpConnection::NeedsCredentials => ServerConnectOutcome::NeedsCredentials,
+        SftpConnection::SignInRefused(refusal) => match refusal.shape() {
+            // It takes nothing Cmdr speaks, so there is nothing to ask a person for.
+            SignInShape::Nothing => ServerConnectOutcome::AuthMethodUnsupported,
+            shape => ServerConnectOutcome::NeedsSshSignIn {
+                shape,
+                reason: refusal.reason,
+            },
+        },
         SftpConnection::TimedOut => ServerConnectOutcome::TimedOut,
         SftpConnection::Unreachable => ServerConnectOutcome::Unreachable,
         SftpConnection::Cancelled => ServerConnectOutcome::Cancelled,

@@ -370,6 +370,32 @@ pub fn set_auto_reconnect(host: &str, port: u16, username: &str, on: bool) -> bo
     moved
 }
 
+/// Records which keys `(host, port, username)` signs in with, answering whether an
+/// entry was there: what a sign-in picked, once it connected.
+///
+/// ❗ Its own writer, for the same reason as [`set_auto_reconnect`].
+pub fn set_keys(host: &str, port: u16, username: &str, key_file: Option<String>, use_agent: bool) -> bool {
+    let moved = {
+        let mut store = known().lock_ignore_poison();
+        match store
+            .known_sftp_servers
+            .iter_mut()
+            .find(|entry| same_server(entry, host, port, username))
+        {
+            Some(entry) => {
+                entry.key_file = key_file;
+                entry.use_agent = use_agent;
+                true
+            }
+            None => false,
+        }
+    };
+    if moved {
+        save();
+    }
+    moved
+}
+
 /// Drops the entry for `(host, port, username)`, answering whether one was there.
 ///
 /// ❌ Leaves the secret store and the trusted host key alone: forgetting a server

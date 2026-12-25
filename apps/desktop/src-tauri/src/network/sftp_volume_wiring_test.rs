@@ -13,8 +13,8 @@ use cmdr_fs::app_path::AppPath;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use cmdr_fs::volume::ConnectionState;
-use cmdr_sftp::auth::UnattendedReconnect;
+use cmdr_fs::volume::{ConnectionState, SignInShape, SshAsk};
+use cmdr_sftp::auth::{SignInReason, SignInWith, UnattendedReconnect};
 use cmdr_sftp::volume::testing::{FIXTURE_PASSWORD, FIXTURE_ROOT, FIXTURE_USER, fixture_port};
 
 use crate::network::one_shot_credentials::SecretOffer;
@@ -22,6 +22,7 @@ use crate::network::saved_server_fields::SavedServerOutcome;
 use crate::network::sftp_known_servers::KnownSftpServer;
 use crate::network::sftp_volume_wiring::{self, SftpConnection};
 use crate::network::{keychain, sftp_host_keys, sftp_known_servers};
+use crate::saved_servers::ServerConnectOutcome;
 use cmdr_sftp::{SftpConnectionParams, SftpVolume};
 
 const FIXTURE: &str = "sftp-servers/start.sh (sftp-fixture)";
@@ -633,4 +634,97 @@ async fn sftp_integration_a_connected_root_the_server_lacks_is_refused_and_write
     );
 
     sftp_volume_wiring::disconnect(volume_id.as_str()).await;
+}
+
+// ── What a sign-in keeps ─────────────────────────────────────────────
+
+/// ❗ The bug this came from: a key-only server saved with neither an agent nor a key
+/// file. A pick is saved by the round that CONNECTED and by no other, on a first dial and
+/// on a volume that needs a new sign-in alike.
+#[tokio::test]
+#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
+async fn sftp_integration_a_picked_key_is_saved_only_once_it_connected() {
+    let _secrets = crate::test_support::isolate_secrets();
+    let params = SftpConnectionParams::new("127.0.0.1", fixture_port("KEYONLY", 12481), FIXTURE_USER, FIXTURE_ROOT)
+        .without_agent();
+    signed_in_already(&params).await;
+    sftp_known_servers::remember(KnownSftpServer {
+        host: params.host.clone(),
+        port: params.port,
+        username: params.username.clone(),
+        display_name: String::new(),
+        remote_root: FIXTURE_ROOT.to_string(),
+        start_folder: None,
+        key_file: None,
+        use_agent: false,
+        auto_reconnect: true,
+        pinned: true,
+        last_connected_at: String::new(),
+    });
+    let keys = || {
+        let saved = sftp_known_servers::find(&params.host, params.port, &params.username).expect("it's saved");
+        (saved.key_file, saved.use_agent)
+    };
+    let place = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username).into_unswept();
+    let good = cmdr_sftp::volume::testing::fixture_key_path("keyonly")
+        .to_string_lossy()
+        .to_string();
+    let pick = |path: &str| SignInWith::KeyFile { path: path.to_string() };
+    let dial = async |with| {
+        crate::saved_servers::sign_in_to_saved_place(&place, "keys", None, None, with)
+            .await
+            .expect("it's saved and not connected")
+    };
+
+    let refused = dial(None).await;
+    assert!(
+        matches!(
+            refused,
+            ServerConnectOutcome::NeedsSshSignIn {
+                shape: SignInShape::Ssh {
+                    ask: SshAsk::Keys,
+                    password_accepted: false
+                },
+                reason: SignInReason::NothingOffered,
+            }
+        ),
+        "got {refused:?}"
+    );
+    let missing = dial(Some(pick("/nowhere/id_ed25519"))).await;
+    assert!(
+        matches!(
+            missing,
+            ServerConnectOutcome::NeedsSshSignIn {
+                reason: SignInReason::KeyFileUnreadable,
+                ..
+            }
+        ),
+        "got {missing:?}"
+    );
+    assert_eq!(keys(), (None, false), "neither round connected, so neither is saved");
+
+    let connected = dial(Some(pick(&good))).await;
+    assert!(
+        matches!(connected, ServerConnectOutcome::Connected { .. }),
+        "got {connected:?}"
+    );
+    assert_eq!(keys(), (Some(good.clone()), false));
+
+    // The same on the volume that's registered now, whose saved key goes missing.
+    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let volume = manager.get(&place).expect("a connect registers its volume");
+    let sftp = volume.as_any().downcast_ref::<SftpVolume>().expect("an SFTP one");
+    sftp.set_redial_params(&params.remote_root, None, false);
+    sftp_known_servers::set_keys(&params.host, params.port, &params.username, None, false);
+    sftp.simulate_session_loss().await;
+
+    let missing = sftp_volume_wiring::sign_in(&place, pick("/nowhere/id_ed25519"), None, "keys-again").await;
+    assert!(matches!(missing.connection, SftpConnection::SignInRefused(_)));
+    assert_eq!(keys(), (None, false));
+
+    let back = sftp_volume_wiring::sign_in(&place, pick(&good), None, "keys-again").await;
+    assert!(matches!(back.connection, SftpConnection::Connected { .. }));
+    assert_eq!(keys(), (Some(good), false));
+
+    sftp_volume_wiring::disconnect(&place).await;
 }

@@ -287,6 +287,11 @@ pub(crate) fn classify(outcome: &ServerConnectOutcome) -> (ConnectOutcome, &'sta
         ServerConnectOutcome::NeedsHostKeyApproval(_) => (NeedsApproval, "needs_host_key_approval"),
         ServerConnectOutcome::NeedsCertificateApproval(_) => (NeedsApproval, "needs_certificate_approval"),
         ServerConnectOutcome::NeedsCredentials => (NeedsCredentials, "needs_credentials"),
+        // SFTP's one refusal, under the names every other protocol answers with.
+        ServerConnectOutcome::NeedsSshSignIn { reason, .. } if reason.was_turned_down() => {
+            (Rejected, "authentication_rejected")
+        }
+        ServerConnectOutcome::NeedsSshSignIn { .. } => (NeedsCredentials, "needs_credentials"),
         ServerConnectOutcome::HostKeyRevoked(_) => (Rejected, "host_key_revoked"),
         ServerConnectOutcome::AuthenticationRejected => (Rejected, "authentication_rejected"),
         ServerConnectOutcome::AuthMethodUnsupported => (Rejected, "auth_method_unsupported"),

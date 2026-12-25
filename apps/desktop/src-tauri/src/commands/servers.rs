@@ -34,6 +34,7 @@ use crate::network::{
     webdav_known_servers,
 };
 use cmdr_sftp::SftpConnectionParams;
+use cmdr_sftp::auth::SignInWith;
 
 // Every core lives below `commands` (`saved_servers`), where Ask Cmdr reads and saves too.
 use crate::saved_servers::{
@@ -98,6 +99,10 @@ pub fn share_list_host(path: String) -> Option<crate::network::NetworkHost> {
 /// the account a field on it. SFTP and WebDAV ignore it, since their volume id IS
 /// the account.
 ///
+/// `ssh` is what the person picked on an SFTP place's sheet (a password, their agent's
+/// keys, a key file), and all that dial offers. `None` walks the saved server's whole
+/// ladder.
+///
 /// ❗ **One dial per place** (`saved_servers`): a second caller while a dial
 /// is out (a pane's Enter and Ask Cmdr's `connect_volume`) shares its outcome
 /// instead of dialing again, which would register a second volume.
@@ -108,8 +113,9 @@ pub async fn connect_saved_place(
     attempt_id: String,
     secret: Option<SecretOffer>,
     username: Option<String>,
+    ssh: Option<SignInWith>,
 ) -> Result<ServerConnectOutcome, SavedPlaceRefusal> {
-    crate::saved_servers::connect_saved_place(&volume_id, &attempt_id, secret, username).await
+    crate::saved_servers::sign_in_to_saved_place(&volume_id, &attempt_id, secret, username, ssh).await
 }
 
 /// The volume id of the saved NFS place an OS-mounted share comes from, or `None`

@@ -16,6 +16,11 @@ use crate::network::known_shares;
 /// opened describes a session that may already be gone. This reads the live
 /// volume, which is the only moment the answer is true.
 ///
+/// ❗ **For a REGISTERED volume.** A saved SFTP place that isn't connected has no
+/// session to read what its server takes off, so its sheet opens on the shape the dial
+/// answered (`ServerConnectOutcome::NeedsSshSignIn`), and the `Password` below is only
+/// what stands behind a host-key step nobody has answered yet.
+///
 /// A volume with no sign-in story of its own, and an id nothing is registered
 /// under, both answer `Password` (`Volume::sign_in_prompt`'s default): the one
 /// safe way to be wrong here is a needless password box, because a wrong

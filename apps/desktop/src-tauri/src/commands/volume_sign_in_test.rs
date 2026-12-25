@@ -58,15 +58,19 @@ async fn an_id_nothing_is_registered_under_asks_for_a_password() {
 /// union from it, and the sheet switches on `kind`.
 #[test]
 fn the_sign_in_shape_rides_the_wire_tagged_on_kind() {
-    use cmdr_fs::volume::SignInShape;
+    use cmdr_fs::volume::{SignInShape, SshAsk};
 
     assert_eq!(
         serde_json::to_value(SignInShape::Nothing).unwrap(),
         serde_json::json!({ "kind": "nothing" })
     );
     assert_eq!(
-        serde_json::to_value(SignInShape::KeyPassphrase).unwrap(),
-        serde_json::json!({ "kind": "key_passphrase" })
+        serde_json::to_value(SignInShape::Ssh {
+            ask: SshAsk::KeyPassphrase,
+            password_accepted: false
+        })
+        .unwrap(),
+        serde_json::json!({ "kind": "ssh", "ask": "key_passphrase", "passwordAccepted": false })
     );
     assert_eq!(
         serde_json::to_value(SignInShape::UsernamePassword { guest_allowed: true }).unwrap(),

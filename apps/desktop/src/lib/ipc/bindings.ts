@@ -7580,6 +7580,11 @@ export const commands = {
    *  opened describes a session that may already be gone. This reads the live
    *  volume, which is the only moment the answer is true.
    *
+   *  ❗ **For a REGISTERED volume.** A saved SFTP place that isn't connected has no
+   *  session to read what its server takes off, so its sheet opens on the shape the dial
+   *  answered (`ServerConnectOutcome::NeedsSshSignIn`), and the `Password` below is only
+   *  what stands behind a host-key step nobody has answered yet.
+   *
    *  A volume with no sign-in story of its own, and an id nothing is registered
    *  under, both answer `Password` (`Volume::sign_in_prompt`'s default): the one
    *  safe way to be wrong here is a needless password box, because a wrong
@@ -7771,6 +7776,33 @@ export const commands = {
       | 'rung_cannot'
       | null
     >('get_sftp_unattended_reconnect', { volumeId }),
+  /**
+   *  Signs back in on a REGISTERED SFTP volume with what the person picked: a password, a
+   *  passphrase, their agent's keys, or a key file.
+   *
+   *  ❗ SFTP's own beside the backend-neutral `reconnect_volume_with_credentials`, which
+   *  can carry neither a key nor the reason a server said no. `attempt_id` is the caller's,
+   *  for `cancel_server_connect`. A picked key is saved on the server once it connected,
+   *  and a cancel saves nothing.
+   */
+  signInToSftpVolume: (
+    volumeId: string,
+    ssh: SignInWith,
+    secret: {
+      /**
+       *  The secret itself: a password, a key file's passphrase, whatever the
+       *  account's rung wants. ❌ Never logged, never in an event, never a property.
+       */
+      secret: string
+      /**
+       *  The "Remember in Keychain" switch as the sheet showed it. `true` files the
+       *  secret once the dial went through ([`DialOffer::went_through`]); `false`
+       *  keeps it in memory for this attempt only.
+       */
+      remember: boolean
+    } | null,
+    attemptId: string,
+  ) => __TAURI_INVOKE<SftpSignInReply>('sign_in_to_sftp_volume', { volumeId, ssh, secret, attemptId }),
   /**
    *  Pins the certificate a person approved for `(host, port)`: the fingerprint
    *  the connect's `NeedsCertificateApproval` showed, exactly as shown.
@@ -7968,6 +8000,10 @@ export const commands = {
    *  the account a field on it. SFTP and WebDAV ignore it, since their volume id IS
    *  the account.
    *
+   *  `ssh` is what the person picked on an SFTP place's sheet (a password, their agent's
+   *  keys, a key file), and all that dial offers. `None` walks the saved server's whole
+   *  ladder.
+   *
    *  ❗ **One dial per place** (`saved_servers`): a second caller while a dial
    *  is out (a pane's Enter and Ask Cmdr's `connect_volume`) shares its outcome
    *  instead of dialing again, which would register a second volume.
@@ -7989,9 +8025,26 @@ export const commands = {
       remember: boolean
     } | null,
     username: string | null,
+    ssh:
+      // The typed password.
+      | { kind: 'password' }
+      // The typed passphrase, for the key file already saved.
+      | { kind: 'key_passphrase' }
+      /**
+       *  The keys in the ssh-agent. ❗ Picking this is the consent to show them to
+       *  this server.
+       */
+      | { kind: 'agent' }
+      // This key file, with the typed passphrase when it needs one.
+      | {
+          kind: 'key_file'
+          // Where it is on this machine.
+          path: string
+        }
+      | null,
   ) =>
     typedError<ServerConnectOutcome, SavedPlaceRefusal>(
-      __TAURI_INVOKE('connect_saved_place', { volumeId, attemptId, secret, username }),
+      __TAURI_INVOKE('connect_saved_place', { volumeId, attemptId, secret, username, ssh }),
     ),
   /**
    *  The volume id of the saved NFS place an OS-mounted share comes from, or `None`
@@ -26805,6 +26858,19 @@ export type ServerConnectOutcome =
    */
   | { outcome: 'authentication_rejected' }
   /**
+   *  SFTP only: the server didn't let us in, and this is what to ask the person for.
+   *  ❗ The only answer an SFTP sign-in ends in, so its sheet never has to guess: a
+   *  place that isn't connected has no volume to ask (`get_volume_sign_in_state`), and
+   *  the shape a dial just learned from the server is the truth.
+   */
+  | {
+      outcome: 'needs_ssh_sign_in'
+      // What the server takes, as the form the sheet renders.
+      shape: SignInShape
+      // Why nobody got in.
+      reason: SignInReason
+    }
+  /**
    *  Nothing was ever offered. ❗ Not a rejection: telling someone who has
    *  never entered a password that theirs is wrong is what collapsing the two
    *  does.
@@ -27418,6 +27484,17 @@ export type SftpHostKeyIdentity = {
   fingerprint: string
 }
 
+// How a sign-in on a registered SFTP volume ended.
+export type SftpSignInReply = {
+  // The same answer a first connect gives, so the sheet reads both one way.
+  outcome: ServerConnectOutcome
+  /**
+   *  The Remember box was on and the secret store wouldn't keep the secret. The
+   *  connection stands; the sheet says `secret_not_stored`.
+   */
+  rememberRefused: boolean
+}
+
 /**
  *  Whether an SFTP volume can actually come back on its own as it stands.
  *
@@ -27710,6 +27787,23 @@ export type ShownSizes = {
   onDiskDiffers: boolean
 }
 
+// Why a server let nobody in, in the terms a sign-in sheet words.
+export type SignInReason =
+  // Nothing was offered. ❗ Not a rejection.
+  | 'nothing_offered'
+  // The server turned the password down.
+  | 'password_rejected'
+  // The server turned down every key it was shown.
+  | 'keys_rejected'
+  // There is no ssh-agent, or it holds no keys.
+  | 'agent_holds_no_keys'
+  // The key file is missing, unreadable, or not a private key.
+  | 'key_file_unreadable'
+  // The key file is encrypted, and nothing unlocked it.
+  | 'key_passphrase_needed'
+  // The passphrase somebody typed doesn't unlock the key file.
+  | 'key_passphrase_wrong'
+
 /**
  *  What a "Sign in" affordance on a volume asks a person for: the FORM the sheet
  *  renders, decided by the backend rather than by the sheet's mode or the
@@ -27721,12 +27815,16 @@ export type ShownSizes = {
  *  so a value stored earlier describes a session that may no longer exist, and it
  *  goes wrong in both directions: a stale [`Nothing`](Self::Nothing) leaves a
  *  volume that now wants a password with no way in, and a stale
- *  [`KeyPassphrase`](Self::KeyPassphrase) asks for a secret the session doesn't
- *  use. [`Volume::sign_in_prompt`](super::Volume::sign_in_prompt) is the read.
+ *  [`Password`](Self::Password) asks for a secret the session doesn't use.
+ *  [`Volume::sign_in_prompt`](super::Volume::sign_in_prompt) is the read.
+ *
+ *  ❗ A saved place that isn't connected has no volume to ask, so ITS shape rides
+ *  the answer of the dial that needed a person
+ *  (`ServerConnectOutcome::NeedsSshSignIn` in the app).
  *
  *  ❗ **Whether the username is editable is a property of the VARIANT, not of the
- *  sheet's mode.** [`Password`](Self::Password) and
- *  [`KeyPassphrase`](Self::KeyPassphrase) render it read-only, because SFTP's and
+ *  sheet's mode.** [`Password`](Self::Password) and [`Ssh`](Self::Ssh) render it
+ *  read-only, because SFTP's and
  *  WebDAV's `reconnect_with_credentials` refuse a changed username: the volume id
  *  IS the account, and authenticating as somebody else under this volume's name
  *  would index another account's files.
@@ -27760,14 +27858,25 @@ export type SignInShape =
    */
   | { kind: 'password' }
   /**
-   *  The passphrase on a key file, under a read-only username.
+   *  An SSH server that takes keys, under a read-only username: the ssh-agent, a
+   *  key file, a key file's passphrase, and a password where the server takes one
+   *  too. A server that takes only a password is [`Password`](Self::Password).
    *
-   *  ❗ Same rule as [`Password`](Self::Password), refresh included: this is
-   *  NOT a never-save variant. Encrypting a key asks that the passphrase not be
-   *  left lying around, and a user who chose to remember it has already
-   *  answered that question themselves.
+   *  ❗ Same rule as [`Password`](Self::Password) for a typed passphrase, refresh
+   *  included: this is NOT a never-save variant. Encrypting a key asks that the
+   *  passphrase not be left lying around, and a user who chose to remember it has
+   *  already answered that question themselves.
    */
-  | { kind: 'key_passphrase' }
+  | {
+      kind: 'ssh'
+      // What to ask for first.
+      ask: SshAsk
+      /**
+       *  Whether the server takes a typed password as well. ❗ `false` means ❌ no
+       *  password box at all: nothing typed there could work.
+       */
+      passwordAccepted: boolean
+    }
   /**
    *  An S3 secret access key, under the access key id it belongs to, read-only.
    *
@@ -27784,6 +27893,29 @@ export type SignInShape =
       kind: 'username_password'
       // Whether the sheet offers "Connect as guest" beside the two fields.
       guestAllowed: boolean
+    }
+
+/**
+ *  What a person picked in the sign-in sheet, which is ALL that round offers.
+ *
+ *  ❗ Also what says what a typed secret IS: a passphrase is ❌ never sent to a
+ *  server as a password.
+ */
+export type SignInWith =
+  // The typed password.
+  | { kind: 'password' }
+  // The typed passphrase, for the key file already saved.
+  | { kind: 'key_passphrase' }
+  /**
+   *  The keys in the ssh-agent. ❗ Picking this is the consent to show them to
+   *  this server.
+   */
+  | { kind: 'agent' }
+  // This key file, with the typed passphrase when it needs one.
+  | {
+      kind: 'key_file'
+      // Where it is on this machine.
+      path: string
     }
 
 /**
@@ -28619,6 +28751,15 @@ export type SqlitePageCache = {
    */
   liveReadConnections: number
 }
+
+// Which question an [`SignInShape::Ssh`] sheet opens on.
+export type SshAsk =
+  // Which key to use: the ones in the ssh-agent, or a key file.
+  | 'keys'
+  // The account's password.
+  | 'password'
+  // The passphrase on the key file.
+  | 'key_passphrase'
 
 /**
  *  What becomes of a [`StagedLeftovers`] group.
