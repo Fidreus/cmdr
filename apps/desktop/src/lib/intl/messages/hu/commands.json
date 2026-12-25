@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Megtekintés appban",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Megnyitja a kurzor alatti fájlt abban az appban, amelyet a szabályaid a megtekintéséhez választanak, különben ugyanúgy, ahogy a Megnyitás appban parancs.",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "Összehasonlítás tartalom alapján…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

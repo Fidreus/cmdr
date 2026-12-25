@@ -107,6 +107,10 @@
   "@menu.file.view": {
     "sourceHash": "dcc839a"
   },
+  "menu.file.viewInApp": "Переглянути в програмі",
+  "@menu.file.viewInApp": {
+    "sourceHash": "9a47dc2"
+  },
   "menu.file.edit": "Редагувати в редакторі",
   "@menu.file.edit": {
     "sourceHash": "691ca0f"

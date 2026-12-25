@@ -1007,6 +1007,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Toon in app",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Opent het bestand onder de cursor in de app die je regels kiezen om het te tonen, anders net als ‘Open in app’.",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "Vergelijk op inhoud…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

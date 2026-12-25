@@ -365,6 +365,14 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
+  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájlt ebben az appban tekintesz meg: {appName}. Ez az app azonban nincs ezen a Macen.} windows {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájlt ebben az appban tekintesz meg: {appName}. Ez az app azonban nincs ezen a gépen.} other {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájlt ebben az appban tekintesz meg: {appName}. Ez az app azonban nincs ezen a számítógépen.}}",
+  "@fileExplorer.open.ruleAppMissing.viewMessage": {
+    "sourceHash": "3675d71"
+  },
+  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájlt ebben az appban szerkesztesz: {appName}. Ez az app azonban nincs ezen a Macen.} windows {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájlt ebben az appban szerkesztesz: {appName}. Ez az app azonban nincs ezen a gépen.} other {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájlt ebben az appban szerkesztesz: {appName}. Ez az app azonban nincs ezen a számítógépen.}}",
+  "@fileExplorer.open.ruleAppMissing.editMessage": {
+    "sourceHash": "430b39f"
+  },
   "fileExplorer.open.ruleAppMissing.openInApp": "Megnyitás ezzel: {appName}",
   "@fileExplorer.open.ruleAppMissing.openInApp": {
     "sourceHash": "6aa73d7"

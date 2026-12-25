@@ -2863,7 +2863,7 @@
   "see": {
     "chosen": "Ver",
     "accept": ["Visualizar"],
-    "forms": "buttons and links Ver X (Ver detalhes da licença, Ver por quê); Visualizar is the View menu",
+    "forms": "buttons and links Ver X (Ver detalhes da licença, Ver por quê); Visualizar is the View menu and the F3 View action; View in app (the command) → Visualizar no app, beside Abrir no app",
     "confidence": "high",
     "sources": "shipped pt catalog",
     "exceptions": {

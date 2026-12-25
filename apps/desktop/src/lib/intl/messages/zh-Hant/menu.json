@@ -107,6 +107,10 @@
   "@menu.file.view": {
     "sourceHash": "dcc839a"
   },
+  "menu.file.viewInApp": "用 App 檢視",
+  "@menu.file.viewInApp": {
+    "sourceHash": "9a47dc2"
+  },
   "menu.file.edit": "用編輯器編輯",
   "@menu.file.edit": {
     "sourceHash": "691ca0f"

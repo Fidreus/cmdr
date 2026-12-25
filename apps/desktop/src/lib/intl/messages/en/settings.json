@@ -3314,7 +3314,7 @@
   },
   "settings.openRules.role.view": "View",
   "@settings.openRules.role.view": {
-    "description": "VERB (imperative), a label with two uses in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title): above the dropdown that picks the app the View in app command shows files in (a key chip follows it), and before that app's name in the rule list (\"View: VLC\", settings.openRules.appForRole). Looking at a file without changing it, in another app than Cmdr's own viewer. Use the word of commands.fileView.label."
+    "description": "VERB (imperative), a label with two uses in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title): above the dropdown that picks the app the View in app command shows files in (a key chip follows it), and before that app's name in the rule list (\"View: VLC\", settings.openRules.appForRole). Looking at a file without changing it, in another app than Cmdr's own viewer. Use the word of the File menu's View (menu.file.view)."
   },
   "settings.openRules.role.edit": "Edit",
   "@settings.openRules.role.edit": {

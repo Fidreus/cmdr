@@ -3111,7 +3111,7 @@
     "exceptions": {
       "menu.bar.view": "The macos branch is Apple's Innehåll (Finder and Safari); the windows and other branches say Visa (Microsoft TBX View menu item, Thunar, Dolphin)."
     },
-    "forms": "See {count} favorites → Visa {count} favoriter; the F3 command Visa; se is looking at something (Se vad som ändrats, Se varför)",
+    "forms": "See {count} favorites → Visa {count} favoriter; the F3 command Visa; se is looking at something (Se vad som ändrats, Se varför); View in app (another app, not Cmdr’s viewer) → Visa i tillhörande app, beside Öppna i tillhörande app (tentative)",
     "sources": "catalog"
   },
   "select": {

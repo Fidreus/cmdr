@@ -2888,7 +2888,7 @@
   "see": {
     "chosen": "xem",
     "confidence": "high",
-    "forms": "See N favorites → Xem {count} mục ưa thích; the F3 view command → Xem",
+    "forms": "See N favorites → Xem {count} mục ưa thích; the F3 view command → Xem; View in app (the command) → Xem bằng ứng dụng (tentative, mirrors Mở bằng ứng dụng)",
     "sources": "macOS Finder (TL_HELP_BACK Xem các thư mục bạn đã xem)"
   },
   "select": {

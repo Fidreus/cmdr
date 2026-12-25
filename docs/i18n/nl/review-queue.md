@@ -63,6 +63,9 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   unverified.
 - `settings.ai.reasoningEfforts.label.*` → `Redeneerinspanning` / `Inspanning` / `Denkniveau`: no provider ships Dutch
   docs; confirm the compound `Redeneerinspanning` doesn’t read too heavy.
+- **View in app** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): tentative, settled without the reference
+  pile: `Toon in app`, from `Toon` (F3) and `Open in app`. It sits close to `Toon in Finder`, which only reveals the
+  file; confirm the two don't get mixed up.
 
 ## Phrasing and tone
 

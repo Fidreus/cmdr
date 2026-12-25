@@ -1560,7 +1560,8 @@
       "askCmdr.renameReview.title": "Review file renames → Átnevezések áttekintése: the dialog is about files, so the noun is dropped for length.",
       "errors.write.readOnlyDevice.source.suggestion": "Copy the files instead → Másold őket inkább: the pronoun points back at the files the title names.",
       "fileOperations.rollbackConfirm.bodyStopAndMoveBack": "any file it replaced → Amit felülírt: a number-neutral free relative, as in the body's siblings.",
-      "settings.behavior.textEditorApp.label": "Edit files in [app] → Szerkesztésre használt app: a label can't run on into an unknown app name (see decisions)."
+      "settings.behavior.textEditorApp.label": "Edit files in [app] → Szerkesztésre használt app: a label can't run on into an unknown app name (see decisions).",
+      "settings.openRules.editor.noRule.edit": "Quotes the label of settings.behavior.textEditorApp.label (Szerkesztésre használt app), which has no word for files."
     }
   },
   "file-handle": {
@@ -3578,7 +3579,7 @@
   "see": {
     "chosen": "megtekintés",
     "accept": ["megtekint", "nézd meg", "megnéz", "mutat", "megtud"],
-    "forms": "the F3 view command → Megtekintés; See N favorites → N kedvenc megtekintése; the View menu → Nézet (a noun menu title)",
+    "forms": "the F3 view command → Megtekintés; View in app (the command) → Megtekintés appban (tentative, mirrors Megnyitás appban); See N favorites → N kedvenc megtekintése; the View menu → Nézet (a noun menu title)",
     "confidence": "high",
     "sources": "macOS (A(z) %@ megtekintéséhez, Megosztott (csak megtekintés)); ms (view → megtekint)",
     "exceptions": {

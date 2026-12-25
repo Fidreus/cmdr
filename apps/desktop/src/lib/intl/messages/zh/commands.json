@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "用应用查看",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "在你的规则选择用来查看的应用中打开光标所在的文件，没有选择时，就按“用应用打开”的方式打开。",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "按内容比较…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

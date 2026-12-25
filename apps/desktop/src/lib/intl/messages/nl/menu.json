@@ -110,6 +110,10 @@
   "@menu.file.view": {
     "sourceHash": "dcc839a"
   },
+  "menu.file.viewInApp": "Toon in app",
+  "@menu.file.viewInApp": {
+    "sourceHash": "9a47dc2"
+  },
   "menu.file.edit": "Bewerk in editor",
   "@menu.file.edit": {
     "sourceHash": "691ca0f"

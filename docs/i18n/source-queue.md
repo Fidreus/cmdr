@@ -325,6 +325,17 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `host-key` in `concepts.json` matches "ssh key(s)", but `servers.sheet.useSshAgent`, `servers.sheet.sshKeysOnly`, and
   their siblings mean the person's own keys, the other end of the connection. Give those their own `ssh-key` concept and
   drop "ssh key(s)" from `host-key`, then drop the wider accept forms in sv and zh-Hant. (sv, zh-Hant)
+- Open, View, and Edit apps batch (#2093), English side: `fileExplorer.open.ruleAppMissing.viewMessage` and
+  `.editMessage` make the rules do the viewing and editing; "Your rules use {appName} to edit .{extension} files" would
+  carry over word for word (de, sv). `settings.openRules.empty` has the file using the app; "so Cmdr uses your usual
+  apps for every file" would be easier (hu, vi).
+- `settings.openRules.editor.noRule.view` and `settings.openRules.refusal.noApp` name the Open, View, and Edit labels
+  without quotes, beside a row that quotes "Edit files in"; quote them all. (es, fr, pt)
+- `commands.fileViewInApp.label` and `menu.file.viewInApp`: pairing with "Open in app" and keeping "app" from reading as
+  Cmdr itself pull apart where the pair needs an article (es, fr, pt), and "View" shares its verb with "Show in Finder"
+  (nl, sv). Say in the description which one wins.
+- `settings.openRules.editor.noRule.edit` only quotes the label "Edit files in"; a key-scoped `notMatch` on `file` would
+  spare a locale whose label has no such word its exception. (hu)
 
 ## For the next translator pass
 
@@ -642,3 +653,7 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - SSH sign-in batch (three translators, 13 locales): `i18n:brief` refuses `es-419`, so its nine forks had no brief or
   run directory. An `accept` form typed with a plain space never matches a no-break space, and nothing says why. (cs,
   es-419)
+- Open, View, and Edit apps batch (#2093, five parallel translators, 13 locales, cloud container): `i18n:check-locale`
+  can't end all ✓ outside a worktree, since its `citations` step refuses without `-m`; a read-only mode would let a
+  translator finish. `i18n:values --keys` refuses the whole call when one pattern matches nothing. No reference pile
+  there, so "View in app" follows each language's shipped "Open in app" and is `tentative`. (all)

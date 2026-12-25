@@ -145,3 +145,8 @@ item once settled, and record the outcome in `terms.json` or `decisions.md`.
   beside `Фильтровать по тегам`, or is the longer `Хотя бы один из 3 тегов` needed (tight in a 320 px header)?
 - **Tag filter "Clear tags"** (`fileExplorer.tagFilter.clear`): `Снять выбор` drops the word `теги`, so it can't read as
   taking tags off files. Clear enough on its own under the list?
+- **View in app** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): `Просмотр в приложении` keeps the noun of
+  `Просмотр` right above it, beside the verb in `Открыть в приложении`. Natural, or is `Просмотреть в приложении`
+  better? Tentative, settled without the reference pile.
+- **Rule list verbs** (`settings.openRules.role.view`): `Просмотр` sits between `Открыть` and `Редактировать` on one
+  line. Does the mix of noun and verbs read fine?

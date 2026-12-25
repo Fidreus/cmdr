@@ -365,6 +365,14 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
+  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {Cmdr no ha abierto {fileName}. Tus reglas usan {appName} para ver los archivos .{extension}, y esa app no está en este Mac.} windows {Cmdr no ha abierto {fileName}. Tus reglas usan {appName} para ver los archivos .{extension}, y esa app no está en este PC.} other {Cmdr no ha abierto {fileName}. Tus reglas usan {appName} para ver los archivos .{extension}, y esa app no está en este ordenador.}}",
+  "@fileExplorer.open.ruleAppMissing.viewMessage": {
+    "sourceHash": "3675d71"
+  },
+  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {Cmdr no ha abierto {fileName}. Tus reglas usan {appName} para editar los archivos .{extension}, y esa app no está en este Mac.} windows {Cmdr no ha abierto {fileName}. Tus reglas usan {appName} para editar los archivos .{extension}, y esa app no está en este PC.} other {Cmdr no ha abierto {fileName}. Tus reglas usan {appName} para editar los archivos .{extension}, y esa app no está en este ordenador.}}",
+  "@fileExplorer.open.ruleAppMissing.editMessage": {
+    "sourceHash": "430b39f"
+  },
   "fileExplorer.open.ruleAppMissing.openInApp": "Abrir en {appName}",
   "@fileExplorer.open.ruleAppMissing.openInApp": {
     "sourceHash": "6aa73d7"

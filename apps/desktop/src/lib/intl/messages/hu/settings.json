@@ -2654,9 +2654,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Még nincs szabály, ezért minden fájl a szokásos appjában nyílik meg.",
+  "settings.openRules.intro": "Válassz appokat bizonyos fájltípusok megnyitásához, megtekintéséhez és szerkesztéséhez. A szabályaid elsőbbséget élveznek a szokásos appjaiddal szemben.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Még nincs szabály, ezért a Cmdr minden fájlhoz a szokásos appjaidat használja.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Szabály hozzáadása…",
   "@settings.openRules.add": {
@@ -2669,6 +2673,23 @@
   "settings.openRules.remove": "Eltávolítás",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Megnyitás",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Megtekintés",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Szerkesztés",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}: <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67",
+    "sameAsSourceJustification": "Placeholder and tag only; Hungarian writes the colon tight with a space after it, like English."
   },
   "settings.openRules.appMissing": "{appName} nincs telepítve",
   "@settings.openRules.appMissing": {
@@ -2698,6 +2719,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "Alapértelmezett app",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "Ugyanaz, mint a Megnyitásnál",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "A „Szerkesztésre használt app” szerinti",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "App kiválasztása…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2718,6 +2751,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Válassz egy appot a Megnyitás, a Megtekintés vagy a Szerkesztés mezőben.",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "„{extension}” nem tűnik fájlkiterjesztésnek.",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2730,13 +2767,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Szabály mentve: {extensions}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Szabály eltávolítva: {extensions}.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "megnyitás ezzel, mindig ezzel nyissa meg, alapértelmezett app, alapértelmezett alkalmazás, alapértelmezett program, fájltípus, fájltársítás, társítás, kiterjesztés, szabály, szabályok, melyik app nyissa meg, fájlok megnyitása, megnyitás, társított app",
+  "settings.behavior.openRules.keywords": "megnyitás ezzel, mindig ezzel nyissa meg, alapértelmezett app, alapértelmezett alkalmazás, alapértelmezett program, megtekintés appban, megtekintés ezzel, megjelenítő, nézegető, szerkesztés ezzel, szerkesztő, fájltípus, fájltársítás, társítás, kiterjesztés, szabály, szabályok, melyik app nyissa meg, fájlok megnyitása, megnyitás, társított app",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Megjegyzett appok",
   "@settings.sendTo.card.title": {

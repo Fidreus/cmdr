@@ -3889,7 +3889,7 @@
   "see": {
     "chosen": "Перегляд",
     "accept": ["перегля", "Дізнатися чому"],
-    "forms": "F3 command «Перегляд»; prose «Переглянути історію», «Переглянути 12 улюблених»; See why → «Чому?» or «Дізнатися чому»",
+    "forms": "F3 command «Перегляд», the File menu item and the rule form's View label «Переглянути»; View in app (commands.fileViewInApp.label, menu.file.viewInApp) → «Переглянути в програмі», after «Відкрити в програмі» (tentative); prose «Переглянути історію», «Переглянути 12 улюблених»; See why → «Чому?» or «Дізнатися чому»",
     "confidence": "high",
     "sources": "Total Commander uk 1072 «F3 Перегляд»; DC and Dolphin View → «Перегляд»; macOS AppKit View → «Перегляд»",
     "exceptions": {

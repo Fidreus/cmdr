@@ -2354,7 +2354,7 @@
   "see": {
     "chosen": "zobrazit",
     "accept": ["zobraz", "ukáž", "prohlíž"],
-    "forms": "F3 command (menu.file.view) → Zobrazit; See license details → Zobrazit podrobnosti licence; the View MENU (menu.bar.view) → Zobrazení",
+    "forms": "F3 command (menu.file.view) → Zobrazit; View in app (commands.fileViewInApp.label, menu.file.viewInApp) → Zobrazit v přiřazené aplikaci, after Open in app's Otevřít v přiřazené aplikaci (tentative); See license details → Zobrazit podrobnosti licence; the View MENU (menu.bar.view) → Zobrazení",
     "confidence": "high",
     "sources": "Total Commander (F3 Zobrazit); macOS Finder MenuBar (View → Zobrazení)"
   },

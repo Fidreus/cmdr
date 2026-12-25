@@ -143,6 +143,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   in a diff tool; confirm what a Vietnamese developer expects.
 - **`Cách mở tệp`** (`settings.openRules.card.title`): "Opening files" as a noun heading; bare `Mở tệp` reads as the
   Open file command, so `Cách mở tệp` ("how files open") is coined. Confirm it reads as a card heading.
+- **`Xem bằng ứng dụng`** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): tentative, settled without the pile
+  on the model of `Mở bằng ứng dụng`; confirm it reads as "view it in another app", apart from `Xem` above it.
 - **`{appName} không được cài đặt`** (`settings.openRules.appMissing`): follows `aboutThis` precedent, but `không được`
   can also read "not allowed"; `chưa được cài đặt` implies "not yet". Confirm which a native reader prefers.
 - **`Lam hoài cổ` / `Xám cổ điển` / `Tạo chủ đề mẫu`** (`settings.theme.option.builtIn.*`,

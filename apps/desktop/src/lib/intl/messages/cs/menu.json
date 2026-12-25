@@ -107,6 +107,10 @@
   "@menu.file.view": {
     "sourceHash": "dcc839a"
   },
+  "menu.file.viewInApp": "Zobrazit v přiřazené aplikaci",
+  "@menu.file.viewInApp": {
+    "sourceHash": "9a47dc2"
+  },
   "menu.file.edit": "Upravit v editoru",
   "@menu.file.edit": {
     "sourceHash": "691ca0f"

@@ -77,6 +77,11 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **Synchronize folders vocabulary** (`sync.*`): `Jämför bara`, `Åt båda hållen`, `Spegla →` (GNOME's Spegla),
   `Lägg undan` (set aside), `en daterad mapp`, `Likadana` (equal), and `laddades upp` (upload, tentative: macOS has no
   plain verb). Confirm they read naturally in the dialog.
+- **View in app** (`commands.fileViewInApp.label`, `menu.file.viewInApp`): tentative, settled without the reference
+  pile: `Visa i tillhörande app`, from `Visa` (F3) and `Öppna i tillhörande app`. It sits close to `Visa i Finder`,
+  which only reveals the file. The missing-app messages (`fileExplorer.open.ruleAppMissing.viewMessage`, `.editMessage`)
+  say `Enligt dina regler visar du …`, since `Dina regler redigerar …` reads as the rules doing the editing. Confirm
+  both.
 
 ## Phrasing and tone
 

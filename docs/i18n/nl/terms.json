@@ -3205,7 +3205,7 @@
       "menu.bar.view": "The View menu title is Weergave in every branch: Apple's title, the Microsoft TBX View menu item, Nautilus, and Thunar (Dolphin says Beeld).",
       "queue.chip.failed": "\"To see why\" in running prose: om te zien waarom."
     },
-    "forms": "See (look only) → Bekijk (Bekijk {count} favorieten); the F3 View command → Toon; the menu bar's View menu → Weergave (Apple's title)",
+    "forms": "See (look only) → Bekijk (Bekijk {count} favorieten); the F3 View command → Toon; the menu bar's View menu → Weergave (Apple's title); View in app (another app, not Cmdr’s viewer) → Toon in app, beside Open in app (tentative)",
     "sources": "macOS (View → Weergave for the menu); catalog (commands.logOperationLog.label Bekijk)"
   },
   "select": {

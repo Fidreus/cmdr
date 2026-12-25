@@ -2652,9 +2652,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "還沒有規則，所以每個檔案都會用平常的 App 開啟。",
+  "settings.openRules.intro": "為某些類型的檔案選擇開啟、檢視和編輯時使用的 App。你的規則優先於平常的 App。",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "還沒有規則，所以每個檔案都會使用平常的 App。",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "加入規則⋯",
   "@settings.openRules.add": {
@@ -2667,6 +2671,22 @@
   "settings.openRules.remove": "移除",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "開啟",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "檢視",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "編輯",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}：<app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67"
   },
   "settings.openRules.appMissing": "沒有安裝 {appName}",
   "@settings.openRules.appMissing": {
@@ -2696,6 +2716,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "預設 App",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "與「開啟」相同",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "「編輯檔案時使用」中的 App",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "選擇 App⋯",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2716,6 +2748,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "請為「開啟」、「檢視」或「編輯」選擇一個 App。",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "「{extension}」看起來不像副檔名。",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2728,13 +2764,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "已儲存 {extensions} 的規則。",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "已移除 {extensions} 的規則。",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "開啟方式, 開啟檔案, 開檔, 打開, 預設, 預設 App, 預設程式, 應用程式, 檔案類型, 類型, 檔案關聯, 關聯, 副檔名, 規則, 每次都用, 一律, 用什麼開",
+  "settings.behavior.openRules.keywords": "開啟方式, 開啟檔案, 開檔, 打開, 預設, 預設 App, 預設程式, 應用程式, 用 App 檢視, 檢視器, 檢視方式, 查看, 用什麼看, 編輯器, 編輯方式, 用什麼編輯, 檔案類型, 類型, 檔案關聯, 關聯, 副檔名, 規則, 每次都用, 一律, 用什麼開",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "記住的 App",
   "@settings.sendTo.card.title": {

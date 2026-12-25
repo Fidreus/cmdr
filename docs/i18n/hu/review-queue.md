@@ -99,6 +99,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **`ai.cloudConsent.changed.*.title` → `… mert (kicsit) változott, mit küld el a Cmdr`**: avoids the legal-sounding
   `feltételek`; does it read naturally as a heading?
 - **`askCmdr.gate.consentChanged.body` → `Légyszi`**: the only place the app uses this casual a word.
+- **`Megtekintés appban`** (`commands.fileViewInApp.label`, `menu.file.viewInApp`) and
+  **`A „Szerkesztésre használt app” szerinti`** (`settings.openRules.editor.noRule.edit`): tentative, settled without
+  the pile, on the models of `Megnyitás appban` and `Rendszer szerinti`. Confirm the second reads as "the app that
+  setting names" in a dropdown.
 
 ## Length
 

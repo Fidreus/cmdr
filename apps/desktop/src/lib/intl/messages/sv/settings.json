@@ -2661,9 +2661,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Inga regler än, så varje fil öppnas i sin vanliga app.",
+  "settings.openRules.intro": "Välj appar för att öppna, visa och redigera vissa sorters filer. Dina regler går före dina vanliga appar.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Inga regler än, så dina vanliga appar används för alla filer.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Lägg till regel…",
   "@settings.openRules.add": {
@@ -2676,6 +2680,23 @@
   "settings.openRules.remove": "Ta bort",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Öppna",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Visa",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Redigera",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}: <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67",
+    "sameAsSourceJustification": "Placeholder and tag only; Swedish writes the colon with no space before it, like English."
   },
   "settings.openRules.appMissing": "Appen {appName} är inte installerad",
   "@settings.openRules.appMissing": {
@@ -2705,6 +2726,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "Standardappen",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "Samma som ”Öppna”",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "Appen i ”Redigera filer i”",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "Välj app…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2725,6 +2758,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Välj en app för ”Öppna”, ”Visa” eller ”Redigera”.",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "”{extension}” ser inte ut som ett filtillägg.",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2737,13 +2774,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Sparade regeln för {extensions}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Tog bort regeln för {extensions}.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "öppna med, öppna alltid med, standardapp, standardprogram, filtyp, filtyper, filassociation, filkoppling, filtillägg, regel, regler, välj app, koppla app, öppna filer, filöppning",
+  "settings.behavior.openRules.keywords": "öppna med, öppna alltid med, standardapp, standardprogram, visa i app, visa med, visare, visningsprogram, redigera i, redigera med, redigerare, editor, filtyp, filtyper, filassociation, filkoppling, filtillägg, regel, regler, välj app, koppla app, öppna filer, filöppning",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Ihågkomna appar",
   "@settings.sendTo.card.title": {

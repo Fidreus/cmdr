@@ -2652,9 +2652,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Zatím tu nejsou žádná pravidla, takže se každý soubor otevírá ve své obvyklé aplikaci.",
+  "settings.openRules.intro": "Vyberte aplikace pro otevírání, zobrazování a úpravy některých druhů souborů. Pravidla mají přednost před vašimi obvyklými aplikacemi.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Zatím tu nejsou žádná pravidla, takže se pro každý soubor používají vaše obvyklé aplikace.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Přidat pravidlo…",
   "@settings.openRules.add": {
@@ -2667,6 +2671,23 @@
   "settings.openRules.remove": "Odstranit",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Otevřít",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Zobrazit",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Upravit",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}: <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67",
+    "sameAsSourceJustification": "Placeholder-only frame; Czech also writes the colon tight with a space after it."
   },
   "settings.openRules.appMissing": "Aplikace {appName} není nainstalovaná",
   "@settings.openRules.appMissing": {
@@ -2696,6 +2717,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "Výchozí aplikace",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "Stejně jako „Otevřít“",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "Podle nastavení „Upravovat soubory v aplikaci“",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "Vybrat aplikaci…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2716,6 +2749,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Vyberte aplikaci pro „Otevřít“, „Zobrazit“ nebo „Upravit“.",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "„{extension}“ nevypadá jako přípona souboru.",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2728,13 +2765,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Uloženo pravidlo pro {extensions}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Odstraněno pravidlo pro {extensions}.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "otevřít v aplikaci, vždy otvírat, výchozí aplikace, typ souboru, přidružení souborů, asociace, přípona, pravidla, otevírat pomocí, dvojklik, program, otevírání souborů, přiřazená aplikace",
+  "settings.behavior.openRules.keywords": "otevřít v aplikaci, vždy otvírat, výchozí aplikace, zobrazit v aplikaci, prohlížet, prohlížeč, upravit v aplikaci, editor, typ souboru, přidružení souborů, asociace, přípona, pravidla, otevírat pomocí, dvojklik, program, otevírání souborů, přiřazená aplikace",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Zapamatované aplikace",
   "@settings.sendTo.card.title": {

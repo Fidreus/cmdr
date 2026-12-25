@@ -2652,9 +2652,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "还没有规则，所以每个文件都用它平常的 App 打开。",
+  "settings.openRules.intro": "为某些类型的文件选择打开、查看和编辑时使用的 App。你的规则优先于平常的 App。",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "还没有规则，所以每个文件都使用平常的 App。",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "添加规则…",
   "@settings.openRules.add": {
@@ -2667,6 +2671,22 @@
   "settings.openRules.remove": "移除",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "打开",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "查看",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "编辑",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}：<app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67"
   },
   "settings.openRules.appMissing": "没有安装 {appName}",
   "@settings.openRules.appMissing": {
@@ -2696,6 +2716,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "默认应用",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "和“打开”相同",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "“编辑文件时使用”中的 App",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "选取 App…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2716,6 +2748,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "请为“打开”、“查看”或“编辑”选择一个 App。",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "“{extension}”看起来不像文件扩展名。",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2728,13 +2764,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "已保存 {extensions} 的规则。",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "已移除 {extensions} 的规则。",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "打开方式、始终打开、默认应用、默认、文件类型、文件关联、关联、后缀、后缀名、类型、用什么打开、打开文件、规则",
+  "settings.behavior.openRules.keywords": "打开方式、始终打开、默认应用、默认、用应用查看、查看器、查看方式、用什么查看、编辑器、编辑方式、用什么编辑、文件类型、文件关联、关联、后缀、后缀名、类型、用什么打开、打开文件、规则",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "记住的 App",
   "@settings.sendTo.card.title": {

@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Переглянути в програмі",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Відкриває файл під курсором програмою, яку ваші правила вибирають для перегляду, а без правила — так само, як команда «Відкрити в програмі».",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "Порівняти за вмістом…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

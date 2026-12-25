@@ -2651,9 +2651,13 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.empty": "Правил пока нет, поэтому каждый файл открывается в своем обычном приложении.",
+  "settings.openRules.intro": "Выберите, в каких приложениях открывать, просматривать и редактировать файлы некоторых типов. Ваши правила имеют приоритет над привычными приложениями.",
+  "@settings.openRules.intro": {
+    "sourceHash": "62aae1e"
+  },
+  "settings.openRules.empty": "Правил пока нет, поэтому для каждого файла используются привычные приложения.",
   "@settings.openRules.empty": {
-    "sourceHash": "6e32936"
+    "sourceHash": "3b38408"
   },
   "settings.openRules.add": "Добавить правило…",
   "@settings.openRules.add": {
@@ -2666,6 +2670,23 @@
   "settings.openRules.remove": "Убрать",
   "@settings.openRules.remove": {
     "sourceHash": "c3812fc"
+  },
+  "settings.openRules.role.open": "Открыть",
+  "@settings.openRules.role.open": {
+    "sourceHash": "ed077f3"
+  },
+  "settings.openRules.role.view": "Просмотр",
+  "@settings.openRules.role.view": {
+    "sourceHash": "dcc839a"
+  },
+  "settings.openRules.role.edit": "Редактировать",
+  "@settings.openRules.role.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.appForRole": "{role}: <app></app>",
+  "@settings.openRules.appForRole": {
+    "sourceHash": "09e5e67",
+    "sameAsSourceJustification": "Placeholder-only frame; Russian also writes the colon tight with a space after it."
   },
   "settings.openRules.appMissing": "Приложение {appName} не установлено",
   "@settings.openRules.appMissing": {
@@ -2695,6 +2716,18 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
+  "settings.openRules.editor.noRule.open": "Приложение по умолчанию",
+  "@settings.openRules.editor.noRule.open": {
+    "sourceHash": "e736541"
+  },
+  "settings.openRules.editor.noRule.view": "То же, что «Открыть»",
+  "@settings.openRules.editor.noRule.view": {
+    "sourceHash": "5f905a3"
+  },
+  "settings.openRules.editor.noRule.edit": "Приложение из параметра «Редактор файлов»",
+  "@settings.openRules.editor.noRule.edit": {
+    "sourceHash": "b1ffc54"
+  },
   "settings.openRules.editor.chooseApp": "Выбрать приложение…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2715,6 +2748,10 @@
   "@settings.openRules.refusal.noExtensions": {
     "sourceHash": "0904634"
   },
+  "settings.openRules.refusal.noApp": "Выберите приложение для действия «Открыть», «Просмотр» или «Редактировать».",
+  "@settings.openRules.refusal.noApp": {
+    "sourceHash": "6a53925"
+  },
   "settings.openRules.refusal.badExtension": "Это не похоже на расширение файла: «{extension}».",
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
@@ -2727,13 +2764,17 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
   },
+  "settings.openRules.announce.saved": "Правило для файлов {extensions} сохранено.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "eae3b9d"
+  },
   "settings.openRules.announce.removed": "Правило для файлов {extensions} удалено.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "b47f8ba"
   },
-  "settings.behavior.openRules.keywords": "открывать в приложении, открыть с помощью, всегда открывать, приложение по умолчанию, программа по умолчанию, тип файла, ассоциация файлов, сопоставление файлов, привязка, расширение, правила, программа, открытие файлов",
+  "settings.behavior.openRules.keywords": "открывать в приложении, открыть с помощью, всегда открывать, приложение по умолчанию, программа по умолчанию, просмотр в приложении, просматривать, просмотрщик, редактировать в, редактор, изменять, тип файла, ассоциация файлов, сопоставление файлов, привязка, расширение, правила, программа, открытие файлов",
   "@settings.behavior.openRules.keywords": {
-    "sourceHash": "e9c33dd"
+    "sourceHash": "81ea673"
   },
   "settings.sendTo.card.title": "Запомненные приложения",
   "@settings.sendTo.card.title": {

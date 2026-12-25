@@ -1004,6 +1004,14 @@
   "@commands.fileView.label": {
     "sourceHash": "dcc839a"
   },
+  "commands.fileViewInApp.label": "Zobrazit v přiřazené aplikaci",
+  "@commands.fileViewInApp.label": {
+    "sourceHash": "9a47dc2"
+  },
+  "commands.fileViewInApp.description": "Otevře soubor pod kurzorem v aplikaci, kterou pro zobrazení vyberou vaše pravidla, jinak stejně jako příkaz „Otevřít v přiřazené aplikaci“.",
+  "@commands.fileViewInApp.description": {
+    "sourceHash": "c3e4c86"
+  },
   "commands.fileCompareByContent.label": "Porovnat podle obsahu…",
   "@commands.fileCompareByContent.label": {
     "sourceHash": "92aac12"

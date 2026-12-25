@@ -3295,7 +3295,7 @@
       "askCmdr.wakeToast.openThread": "See why as a terse link → Warum?",
       "menu.bar.view": "a menu title, not the see/F3 verb: the macos branch is Apple's Darstellung, the windows and other branches Ansicht (Microsoft TBX View menu item, Nautilus, Thunar, Dolphin)"
     },
-    "forms": "look at something → ansehen (Vollständiges Änderungsprotokoll ansehen, Dateien ansehen); the F3 View action → Ansehen; the View MENU title → Darstellung",
+    "forms": "look at something → ansehen (Vollständiges Änderungsprotokoll ansehen, Dateien ansehen); the F3 View action → Ansehen; the View MENU title → Darstellung; View in app (another app, not Cmdr’s viewer) → In App ansehen, beside In App öffnen (tentative)",
     "sources": "catalog (settings.appearance.showFunctionKeyBar.description … Ansehen, Kopieren usw.)"
   },
   "select": {
