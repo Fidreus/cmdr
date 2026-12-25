@@ -94,6 +94,7 @@
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
     import { smbReconnectManager } from '../network/smb-reconnect-manager.svelte'
     import type { TransferOperationType } from '../types'
+    import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
     import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
     import { createDialogState } from './dialogs/dialog-state.svelte'
     import type {
@@ -858,7 +859,7 @@
     }
 
     /** Opens the transfer dialog with the current selection info. */
-    export async function openTransferDialog(operationType: TransferOperationType, args: OpenTransferDialogArgs) {
+    export async function openTransferDialog(operationType: DialogOperation, args: OpenTransferDialogArgs) {
         await fileOps.openTransferDialog(operationType, args)
     }
 

@@ -2558,6 +2558,15 @@ is worded per mode and promises no more than that.
   `queuedKey` at mount: Escape closes it before the scan starts; Enter waits for the destination check's first answer
   (`whenAnswered`), then goes the way a person's Enter does, so a folder that takes no writes stops it at the red
   notice. One `PendingPressKeys` per explorer, made in `DualPaneExplorer` and handed to both sides.
+- **A copy, move, or compress command during that wait goes to the dialog too, ❌ never to a second press.** Left alone,
+  a second F5 took the holding over and opened a second dialog over the first. `showTransferDialog` asks
+  `pendingPressKeys.holdOperation` first, so the hold covers the key, the F-key bar, the palette, and the menu, and sits
+  behind the dispatch core's keyboard-and-menu dedup (❌ don't hold them in `key-dispatch.ts`: the menu's half of the
+  same press would count again). The dialog gets them in order as `queuedOperations` and runs them as if pressed in it
+  (F5, F5 selects the name; F5, F6 is a move; `file-operations/transfer/DETAILS.md` § "The operation keys inside the
+  dialog"). One given after an Enter is swallowed, since it would change what the Enter confirmed, and an Escape drops
+  them all. An agent's or a guarded start neither holds nor is held. With "Skip confirmation" on and no dialog to show,
+  they're dropped and the first press's operation runs: ❌ never turn a copy into a move nobody saw.
 - **Async continuations are not row installations.** Operation name and pending rename lookups hold async-work leases,
   capture listing/generation/revision/work tokens, and validate the backend revision before writing. Compare selections,
   clearing an operation snapshot, reconfiguration, and disposal invalidate old work. Pending rename still allows the

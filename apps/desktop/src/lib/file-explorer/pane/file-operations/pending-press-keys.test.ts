@@ -17,8 +17,8 @@ describe('createPendingPressKeys', () => {
     const finish = keys.begin()
     expect(keys.hold(key('Enter'))).toBe(true)
     expect(keys.hold(key('Enter'))).toBe(true)
-    expect(finish()).toBe('Enter')
-    expect(finish()).toBeUndefined()
+    expect(finish().key).toBe('Enter')
+    expect(finish()).toEqual({ operations: [] })
     // The press is over: Enter is the pane's again.
     expect(keys.hold(key('Enter'))).toBe(false)
   })
@@ -28,12 +28,12 @@ describe('createPendingPressKeys', () => {
     let finish = keys.begin()
     keys.hold(key('Enter'))
     keys.hold(key('Escape'))
-    expect(finish()).toBe('Escape')
+    expect(finish().key).toBe('Escape')
 
     finish = keys.begin()
     keys.hold(key('Escape'))
     keys.hold(key('Enter'))
-    expect(finish()).toBe('Escape')
+    expect(finish().key).toBe('Escape')
   })
 
   it('leaves every other key, and a modified Enter or Escape, to the pane', () => {
@@ -43,7 +43,7 @@ describe('createPendingPressKeys', () => {
     expect(keys.hold(key('a'))).toBe(false)
     expect(keys.hold(key('Enter', { metaKey: true }))).toBe(false)
     expect(keys.hold(key('Escape', { shiftKey: true }))).toBe(false)
-    expect(finish()).toBeUndefined()
+    expect(finish()).toEqual({ operations: [] })
   })
 
   it('gives a newer press the keys, and an older press finishing late takes none of them', () => {
@@ -51,9 +51,37 @@ describe('createPendingPressKeys', () => {
     const first = keys.begin()
     keys.hold(key('Enter'))
     const second = keys.begin()
-    expect(first()).toBeUndefined()
+    expect(first()).toEqual({ operations: [] })
     // The older press ending doesn't stop the newer one holding keys.
     expect(keys.hold(key('Escape'))).toBe(true)
-    expect(second()).toBe('Escape')
+    expect(second().key).toBe('Escape')
+  })
+
+  it('holds the operations given while a press waits, in order, and none otherwise', () => {
+    const keys = createPendingPressKeys()
+    expect(keys.holdOperation('copy')).toBe(false)
+    const finish = keys.begin()
+    expect(keys.holdOperation('copy')).toBe(true)
+    expect(keys.holdOperation('move')).toBe(true)
+    expect(finish()).toEqual({ operations: ['copy', 'move'] })
+    expect(keys.holdOperation('move')).toBe(false)
+  })
+
+  it('takes an operation after an Enter without keeping it, so it changes nothing the Enter confirmed', () => {
+    const keys = createPendingPressKeys()
+    const finish = keys.begin()
+    keys.holdOperation('move')
+    keys.hold(key('Enter'))
+    expect(keys.holdOperation('copy')).toBe(true)
+    expect(finish()).toEqual({ key: 'Enter', operations: ['move'] })
+  })
+
+  it('drops the operations under an Escape', () => {
+    const keys = createPendingPressKeys()
+    const finish = keys.begin()
+    keys.holdOperation('move')
+    keys.hold(key('Escape'))
+    keys.holdOperation('copy')
+    expect(finish()).toEqual({ key: 'Escape', operations: [] })
   })
 })

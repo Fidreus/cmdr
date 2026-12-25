@@ -15,12 +15,17 @@ import type { FilePaneAPI, OpenTransferDialogArgs } from '../types'
 import type { TransferOperationType } from '../../types'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
-import type { PendingPressKeys, QueuedPressKey } from './pending-press-keys'
+import type { HeldPress, PendingPressKeys } from './pending-press-keys'
 
 type DialogState = ReturnType<typeof createDialogState>
 
-/** Answers the Enter or Escape the person pressed while the press waited, once (`pending-press-keys.ts`). */
-type TakeHeldKey = () => QueuedPressKey | undefined
+/** Answers what the person pressed while the press waited, once (`pending-press-keys.ts`). */
+type TakeHeldKey = () => HeldPress
+
+/** Whether a person at the keyboard pressed this, rather than an agent or a guarded start. */
+export function isPersonAtKeyboard(trigger: OpenTransferDialogArgs): boolean {
+  return trigger.initiator === 'user' && trigger.mcpRequestId === undefined && !trigger.guard
+}
 
 /**
  * The last step of every transfer entry from the keyboard, the menu, and MCP: read what the
@@ -132,14 +137,15 @@ export function createTransferDialogOpener(
     const duplicateFollowUp: DuplicateFollowUp = trigger.initiator === 'user' ? 'openRenameEditor' : 'nothing'
     // Taken only now, past the home-folder guard: a key held for a dialog must never answer
     // that guard's alert instead. A refusal there leaves it to the opener's finish, which drops it.
-    const queuedKey = takeHeldKey?.()
+    const held = takeHeldKey?.()
     dialogs.showTransfer({
       ...props,
       presetOnConflict: trigger.onConflict,
       initiator: trigger.initiator,
       guard: trigger.guard,
       duplicateFollowUp,
-      ...(queuedKey ? { queuedKey } : {}),
+      ...(held?.key ? { queuedKey: held.key } : {}),
+      ...(held?.operations.length ? { queuedOperations: held.operations } : {}),
     })
     return true
   }
@@ -197,8 +203,7 @@ export function createTransferDialogOpener(
     // A person's own press holds the Enter or Escape they type while it waits, for the
     // dialog (ERR-MESYQ: "F6, Enter" opened the files). Nobody types behind an agent's or a
     // guarded press. Whatever is still held when the press ends without a dialog is dropped.
-    const personAtKeyboard = trigger.initiator === 'user' && trigger.mcpRequestId === undefined && !trigger.guard
-    const takeHeldKey = personAtKeyboard ? pendingPressKeys.begin() : undefined
+    const takeHeldKey = isPersonAtKeyboard(trigger) ? pendingPressKeys.begin() : undefined
     try {
       return await openWithHeldKey(operationType, sourcePaneRef, pane, trigger, takeHeldKey)
     } finally {

@@ -1,5 +1,6 @@
 <script lang="ts" module>
     import type { IconName } from './icons/icon-map'
+    import type { TooltipParam } from '#lib/tooltip/tooltip.js'
 
     /**
      * Option for the `ToggleGroup` primitive.
@@ -33,7 +34,7 @@
         hint?: string
         warning?: string
         disabled?: boolean
-        tooltip?: string
+        tooltip?: TooltipParam
         keyShortcuts?: string
         ariaLabel?: string
     }

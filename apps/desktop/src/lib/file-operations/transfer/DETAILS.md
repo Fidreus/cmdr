@@ -120,6 +120,9 @@ facts that none of those carry live here:
   check and the policy rules (§ "The remembered conflict policy") and hears each pick through `onPick`. Its radio list
   lives in `conflict-policy-labels.ts`, which the progress dialog's caption words its policy from too (§ "The
   conflict-policy caption").
+- **The operation keys inside the setup dialog are two files** (§ "The operation keys inside the dialog"):
+  `operation-keys.ts` matches the keys, holds the early ones, and drives the box; `destination-selection.ts` is the pure
+  range logic.
 - **The done state is four files** (§ "The done state"): `transfer-progress-state.svelte.ts` holds it (`done`,
   `closeDone`), `transfer-done-summary.ts` words the title and figures, `TransferDoneSummary.svelte` renders the lines
   under the bars, and `transfer-done-undo.svelte.ts` is the Undo controller.
@@ -820,6 +823,33 @@ or changed by then (someone undid the compress while Cmdr asked), everything sta
 (`archiveUnconfirmed`). The TRASH takes everything, newcomers included, because Undo brings it back. Pinned by
 `compress-move-sources.test.ts`, `dialog-state.compress-move.svelte.test.ts`, `TransferDialog.compress-move.test.ts`,
 `compress-basic.spec.ts` (the trash), and `mtp-move-into-archive.spec.ts` (no trash).
+
+### The operation keys inside the dialog
+
+F5, F6, and ⌥F5 (`file.copy`, `file.move`, `file.compress`, rebound keys included) keep working in the open dialog
+(#2505, Total Commander's F5, F5). The toggle's cells show each key in their tooltip and `aria-keyshortcuts`.
+
+- **The active operation's key steps the box's selection**: the whole path (how it opens), the last name without its
+  extension, that name with it, and round (`destination-selection.ts`). Empty and repeated steps drop out, so a folder
+  or an extensionless name has two. Any other selection, or focus elsewhere in the dialog, goes to the bare name, read
+  from the text as it is now. A trailing slash is skipped and makes the name a folder's; several items' box names a
+  folder, whose dots never split. Unlike F2's cycle there's no extension-only step.
+- **Another operation's key is the toggle** (`changeOperation`). Copy ↔ Move leaves the box alone, so the text, the
+  selection, and focus stay; to or from Compress the text is new, and its bare name gets selected. The free archive name
+  arriving later keeps whichever step was selected (`suggested-archive-name.svelte.ts`).
+- **Rename mode is a move only**: the move key steps, the other two are claimed and do nothing.
+- **Nothing switches the operation once a confirm is under way** (`operationIsLocked`, for the toggle too): the confirm
+  awaits the box, the scan's start, or, for a queued Enter, the destination check, and reads the operation after that.
+- **Early keys run in order after the box's first focus and selection** (`operationKeys.settle()`): the ones held while
+  the press waited (`queuedOperations`, `pane/DETAILS.md` § "A copy, move, or compress command during that wait"), then
+  any pressed while the mount still resolves the home folder. A confirm that beats the mount settles them first, so F6,
+  Enter always moves. The scan state ignores a switch before `scan.start()`, or the mount would start a second walk.
+- **Both roads of a key land here**: the dialog's keydown, and the native menu's accelerator through
+  `#lib/commands/menu-claims.ts`, with the echo of one press dropped per operation.
+- **A key that types or edits text stays the field's** when someone binds an operation to it
+  (`#lib/shortcuts/text-combos.ts`: ⌘C, ⌘V, word motion, …). Outside a field it works.
+- **`setSelectionRange` alone may not scroll** in WebKit, so `selectInBox` measures the text and sets `scrollLeft` for a
+  name past the box's edge (verified on macOS 27.2, a 1,254 px path in a 406 px box in the dev app, 2026-12-25).
 
 ### Rename mode (F2 on a big S3 folder)
 

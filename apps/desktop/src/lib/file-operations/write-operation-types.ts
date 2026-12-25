@@ -68,6 +68,9 @@ export type TransferOperationType =
   | 'attributes'
   | 'tag'
 
+/** The operations the transfer dialog sets up, and switches between. */
+export type DialogOperation = Extract<TransferOperationType, 'copy' | 'move' | 'compress'>
+
 /** Phase of a write operation. */
 export type WriteOperationPhase =
   | 'preparing'

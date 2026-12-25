@@ -2,6 +2,7 @@ import { getSelectionSnapshot, type Initiator } from '#lib/tauri-commands/index.
 import { readPressedRows, type PressedPane } from '../listing/pressed-rows'
 import type { TransferOperationType, VolumeInfo } from '../../types'
 import type { DuplicateFollowUp } from './duplicate-rename'
+import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
 import type { QueuedPressKey } from './pending-press-keys'
 
 export interface TransferContext {
@@ -61,6 +62,12 @@ export interface TransferDialogPropsData {
    * dialog acts on once it opens: Enter confirms, Escape closes (`pending-press-keys.ts`).
    */
   queuedKey?: QueuedPressKey
+  /**
+   * The copy, move, and compress commands given during that wait, which the dialog runs as if
+   * pressed in it. ❗ With confirmations skipped no dialog shows and they're dropped: the first
+   * press's operation runs, ❌ never another one nobody saw.
+   */
+  queuedOperations?: DialogOperation[]
 }
 
 /**
@@ -73,7 +80,7 @@ export interface TransferDialogPropsData {
  */
 export type TransferDialogPropsDraft = Omit<
   TransferDialogPropsData,
-  'duplicateFollowUp' | 'initiator' | 'guard' | 'queuedKey'
+  'duplicateFollowUp' | 'initiator' | 'guard' | 'queuedKey' | 'queuedOperations'
 >
 
 /**

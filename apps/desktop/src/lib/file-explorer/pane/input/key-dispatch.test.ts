@@ -109,7 +109,7 @@ describe('createKeyDispatch', () => {
     expect(left.handleKeyDown).not.toHaveBeenCalled()
     // Escape went to the waiting press, not to cancelling the pane's load.
     expect(left.handleCancelLoading).not.toHaveBeenCalled()
-    expect(finish()).toBe('Escape')
+    expect(finish().key).toBe('Escape')
   })
 
   it('leaves other keys to the pane while an F5/F6 waits', () => {

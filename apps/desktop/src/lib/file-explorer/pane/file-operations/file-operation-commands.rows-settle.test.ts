@@ -290,4 +290,24 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
     const [props] = dialogs.showTransfer.mock.calls[0] as [Record<string, unknown>]
     expect(props.queuedKey).toBeUndefined()
   })
+
+  it('hands an F6 pressed during the wait to the one dialog, never opening a second', async () => {
+    buildFromSelectionSpy.mockResolvedValue({ operationType: 'copy' })
+    const { paneRef, settle } = waitingPane()
+    const access = buildAccess({ focusedPane: 'left', paneRefs: { left: paneRef }, volumes: [volume()] })
+    const dialogs = buildDialogs()
+    const commands = create(access, dialogs)
+
+    const opening = commands.openTransferDialog('copy', { initiator: 'user' })
+    await Promise.resolve()
+    const second = commands.openTransferDialog('copy', { initiator: 'user' })
+    const third = commands.openTransferDialog('move', { initiator: 'user' })
+    settle(true)
+    await Promise.all([opening, second, third])
+
+    expect(dialogs.showTransfer).toHaveBeenCalledTimes(1)
+    expect(dialogs.showTransfer).toHaveBeenCalledWith(
+      expect.objectContaining({ operationType: 'copy', queuedOperations: ['copy', 'move'] }),
+    )
+  })
 })

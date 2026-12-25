@@ -203,6 +203,7 @@
                     startedBy={startedByWhenGuarded(shownTransfer.current.initiator, shownTransfer.current.guard)}
                     newName={shownTransfer.current.newName}
                     queuedKey={shownTransfer.current.queuedKey}
+                    queuedOperations={shownTransfer.current.queuedOperations}
                     onConfirm={onTransferConfirm}
                     registerConfirmer={registerTransferConfirmer}
                     onCancel={onTransferCancel}

@@ -16,7 +16,7 @@ import {
   type DeleteSourceItem,
 } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { getCommonParentPath, getDestinationVolumeInfo } from './transfer-operations'
-import { createTransferDialogOpener } from './transfer-dialog-opener'
+import { createTransferDialogOpener, isPersonAtKeyboard } from './transfer-dialog-opener'
 import { capabilitiesForPane } from '../volume/volume-capabilities'
 import { rowIsServedByGitPortal } from '../volume/row-capabilities'
 import { pathCrossesArchiveBoundary } from '../volume/archive-paths'
@@ -42,7 +42,8 @@ import type {
   OpenTransferDialogArgs,
   StartRenameOptions,
 } from '../types'
-import type { FileEntry, TransferOperationType } from '../../types'
+import type { FileEntry } from '../../types'
+import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
 
@@ -357,18 +358,20 @@ export function createFileOperationCommands(
   }
 
   /** Opens the transfer dialog with the current selection info. */
-  async function openTransferDialog(operationType: TransferOperationType, args: OpenTransferDialogArgs) {
+  async function openTransferDialog(operationType: DialogOperation, args: OpenTransferDialogArgs) {
     await answeringDialogOpen(args.mcpRequestId, () => showTransferDialog(operationType, args))
   }
 
-  async function showTransferDialog(
-    operationType: TransferOperationType,
-    args: OpenTransferDialogArgs,
-  ): Promise<boolean> {
+  async function showTransferDialog(operationType: DialogOperation, args: OpenTransferDialogArgs): Promise<boolean> {
     // Nothing new starts behind a dialog: the confirmation would stack over what
     // the user is reading, and this command reaches us from the native menu, whose
     // items stay clickable whatever is on screen. `operation-start-gate.ts`.
     if (operationStartIsBlocked(args.mcpRequestId)) return false
+
+    // An F5/F6 is still waiting for its rows: this one is for its dialog (`pending-press-keys.ts`).
+    if (isPersonAtKeyboard(args) && pendingPressKeys.holdOperation(operationType)) {
+      return false
+    }
 
     const sourcePane = args.pane ?? access.getFocusedPane()
     const sourcePaneRef = access.getPaneRef(sourcePane)
