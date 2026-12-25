@@ -65,6 +65,7 @@ fn list_objects_asks_for_v2_url_encoded_keys_one_folder_deep() {
         prefix: "photos/2024 trip/",
         delimiter: Some("/"),
         continuation_token: Some("abc+="),
+        start_after: None,
         max_keys: Some(500),
     };
     let request = list_objects(&aws(), "photos", &params).unwrap();
@@ -72,6 +73,18 @@ fn list_objects_asks_for_v2_url_encoded_keys_one_folder_deep() {
         request.url().as_str(),
         "https://photos.s3.us-east-1.amazonaws.com/?continuation-token=abc%2B%3D&delimiter=%2F\
          &encoding-type=url&list-type=2&max-keys=500&prefix=photos%2F2024%20trip%2F"
+    );
+
+    // From a key on, which goes out as text, `+` and all.
+    let from = ListObjectsParams {
+        prefix: "photos/",
+        start_after: Some("photos/a+b.jpg"),
+        ..ListObjectsParams::default()
+    };
+    assert_eq!(
+        list_objects(&aws(), "photos", &from).unwrap().url().as_str(),
+        "https://photos.s3.us-east-1.amazonaws.com/?encoding-type=url&list-type=2&prefix=photos%2F\
+         &start-after=photos%2Fa%2Bb.jpg"
     );
 
     // Path style, and the bucket root without a prefix.

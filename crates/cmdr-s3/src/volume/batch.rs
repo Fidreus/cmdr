@@ -85,6 +85,7 @@ impl S3Volume {
                 prefix: &prefix,
                 delimiter: None,
                 continuation_token: token.as_deref(),
+                start_after: None,
                 max_keys: Some(u32::try_from(room.min(1_000)).unwrap_or(1_000)),
             };
             let request = ops::list_objects(client.profile(), bucket, &params)

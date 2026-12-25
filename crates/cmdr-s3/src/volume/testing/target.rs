@@ -340,6 +340,7 @@ impl S3Target {
                 prefix,
                 delimiter: None,
                 continuation_token: token.as_deref(),
+                start_after: None,
                 max_keys: None,
             };
             let request = ops::list_objects(client.profile(), bucket, &params).expect("a listing builds");

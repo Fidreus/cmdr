@@ -1024,6 +1024,29 @@ pub trait Volume: Send + Sync {
         None
     }
 
+    /// The rows `dir`'s listing gives `files` now, for a caller that listed them before and must
+    /// know they're still the same right before it deletes them. One that's gone has no row, and
+    /// rows nobody asked for may come along.
+    ///
+    /// ❗ The rows of [`list_directory`](Self::list_directory), ❌ never of
+    /// [`get_metadata`](Self::get_metadata), whose date is another one on an object store.
+    ///
+    /// Default: the whole listing. A backend that batches its deletes
+    /// ([`delete_batch_size`](Self::delete_batch_size)) overrides it to list only the stretch of
+    /// names `files` cover: a big folder is asked about once per batch.
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` when the folder is gone, and every file with it.
+    fn list_files_again<'a>(
+        &'a self,
+        dir: &'a AppPath,
+        files: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
+        let _ = files;
+        self.list_directory(dir, None)
+    }
+
     // ========================================
     // Mutation notification
     // ========================================

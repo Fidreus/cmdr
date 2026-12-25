@@ -40,6 +40,7 @@ mod mutation;
 mod paths;
 mod query;
 mod reconnect;
+mod relist;
 mod scan;
 mod server_copy;
 mod share_link;
@@ -412,6 +413,8 @@ mod read_test;
 mod reconnect_test;
 #[cfg(test)]
 mod refused_name_test;
+#[cfg(test)]
+mod relist_test;
 #[cfg(test)]
 mod share_link_test;
 #[cfg(test)]

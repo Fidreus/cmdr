@@ -110,7 +110,8 @@ macro_rules! forward_volume_methods {
             can_hold_links, links_land_last, links_among, create_symlink,
             node_identity, reached_node, resolved_path, create_file, create_directory, create_directory_all, apply_metadata,
             folder_metadata, clear_blockers, delete, delete_with_cancel, delete_directory, rename, rename_work,
-            renames_can_copy, tally_subtree, delete_files, delete_batch_size, notify_mutation, connection_state, off_switch,
+            renames_can_copy, tally_subtree, delete_files, delete_batch_size, list_files_again,
+            notify_mutation, connection_state, off_switch,
             connection_generation, backend_kind, namer, sign_in_prompt, retirement, on_unmount, on_superseded,
             rejoin_as_superseded,
             attempt_reconnect, reconnect_with_credentials, remember_sign_in, can_watch_listings,
@@ -379,6 +380,12 @@ macro_rules! forward_volume_methods {
     };
     (@one $i:ident $w:tt, delete_batch_size) => {
         $crate::forward_volume_methods!(@sync $i $w, delete_batch_size() -> Option<::std::num::NonZeroUsize>);
+    };
+    (@one $i:ident $w:tt, list_files_again) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, list_files_again(
+            dir: &'a ::cmdr_fs::app_path::AppPath,
+            files: &'a [::cmdr_fs::app_path::AppPathBuf]
+        ) -> Result<Vec<::cmdr_fs::entry::FileEntry>, ::cmdr_fs::volume::VolumeError>);
     };
     (@one $i:ident $w:tt, notify_mutation) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, notify_mutation(

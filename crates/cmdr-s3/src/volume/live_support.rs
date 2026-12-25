@@ -284,6 +284,7 @@ impl Live {
                 prefix,
                 delimiter: None,
                 continuation_token: token.as_deref(),
+                start_after: None,
                 max_keys: None,
             };
             let request = ops::list_objects(client.profile(), &self.bucket, &params).expect("builds");

@@ -813,6 +813,7 @@ async fn live_listing_with_a_delimiter_and_awkward_names() {
             prefix: &prefix,
             delimiter: Some("/"),
             continuation_token: None,
+            start_after: None,
             max_keys: None,
         };
         let request = ops::list_objects(client.profile(), &live.bucket, &params).expect("builds");
@@ -1022,6 +1023,7 @@ async fn stale_keys(live: &Live, client: &S3Client, bucket: &str) -> Vec<String>
             prefix: LIVE_ROOT,
             delimiter: None,
             continuation_token: token.as_deref(),
+            start_after: None,
             max_keys: None,
         };
         let request = ops::list_objects(client.profile(), bucket, &params).expect("builds");

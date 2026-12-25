@@ -110,6 +110,9 @@ pub(crate) struct ListObjectsParams<'a> {
     /// `/` for a folder view, `None` for a recursive one.
     pub delimiter: Option<&'a str>,
     pub continuation_token: Option<&'a str>,
+    /// Lists only the keys after this one, there or not. ❗ In the provider's own spelling
+    /// (`ProviderProfile::normalize_key`), and not beside a `continuation_token`, which knows it.
+    pub start_after: Option<&'a str>,
     pub max_keys: Option<u32>,
 }
 
@@ -153,6 +156,9 @@ pub(crate) fn list_objects(
     }
     if let Some(token) = params.continuation_token {
         request = request.query("continuation-token", token);
+    }
+    if let Some(key) = params.start_after {
+        request = request.query("start-after", key);
     }
     if let Some(max) = params.max_keys {
         request = request.query("max-keys", &max.to_string());

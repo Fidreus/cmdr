@@ -119,6 +119,39 @@ async fn rename_work_tells_a_folder_and_a_big_file_from_a_small_file(service: Fi
     ));
 }
 
+/// ❗ A real server lists from `start-after` on, in key order: a batch in the middle of a folder comes
+/// back whole, with the size and date its listing gave.
+async fn a_batch_asked_about_again_looks_as_it_was_listed(service: FixtureService) {
+    let volume = connect_fixture(service, Some(FIXTURE_BUCKET)).await;
+    let prefix = scratch_prefix("batch-relist");
+    let keys: Vec<String> = (0..1_205).map(|n| format!("{prefix}f{n:04}.txt")).collect();
+    let mut seeds: Vec<Seed<'_>> = keys.iter().map(|key| object(key, b"x")).collect();
+    // A folder in the middle of the stretch.
+    let nested = format!("{prefix}f1100/inner.txt");
+    seeds.push(object(&nested, b"in"));
+    seed(service, FIXTURE_BUCKET, &seeds).await;
+    let folder = at(&volume, prefix.trim_end_matches('/'));
+    let look = |row: &cmdr_fs::entry::FileEntry| (row.name.wire().into_owned(), row.size, row.modified_at);
+    let listed = volume.list_directory(&folder, None).await.expect("a listing");
+
+    for stretch in [0..1_000, 1_000..1_205, 1_204..1_205] {
+        let batch: Vec<AppPathBuf> = keys[stretch.clone()].iter().map(|key| at(&volume, key)).collect();
+        let mut again: Vec<_> = (volume.list_files_again(&folder, &batch).await.expect("rows").iter())
+            .map(look)
+            .collect();
+        again.sort();
+        let mut expected: Vec<_> = (listed.iter())
+            .filter(|row| batch.iter().any(|path| *row.path.as_app_path() == **path))
+            .map(look)
+            .collect();
+        expected.sort();
+        assert_eq!(expected.len(), batch.len(), "precondition: {stretch:?} is listed");
+        assert_eq!(again, expected, "{stretch:?}");
+    }
+    let everything: Vec<AppPathBuf> = keys.iter().map(|key| at(&volume, key)).collect();
+    assert!(volume.delete_files(&everything).await.iter().all(Result::is_ok));
+}
+
 /// One `#[tokio::test]` per fixture for each cell, `#[ignore]`d for the shared
 /// fixture lane.
 macro_rules! on_both_fixtures {
@@ -141,6 +174,9 @@ on_both_fixtures! {
     a_batch_delete_of_1005_files_clears_them_all
         => a_batch_delete_of_1005_files_clears_them_all_on_versitygw,
            a_batch_delete_of_1005_files_clears_them_all_on_garage;
+    a_batch_asked_about_again_looks_as_it_was_listed
+        => a_batch_asked_about_again_looks_as_it_was_listed_on_versitygw,
+           a_batch_asked_about_again_looks_as_it_was_listed_on_garage;
     a_tally_counts_objects_but_not_markers_and_stops_past_its_cap
         => a_tally_counts_objects_but_not_markers_and_stops_past_its_cap_on_versitygw,
            a_tally_counts_objects_but_not_markers_and_stops_past_its_cap_on_garage;

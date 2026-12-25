@@ -371,8 +371,11 @@ fn head_then_maybe_replace(world: &Mutex<World>, key: &str) -> Option<Stored> {
     Some(seen)
 }
 
-/// `ListObjectsV2`, every match as `Contents` (no delimiter folding), and ❗
-/// B2's refusal of a prefix no key could carry.
+/// How many keys one listing page holds, as S3's.
+const PAGE: usize = 1_000;
+
+/// `ListObjectsV2`, every match as `Contents` (no delimiter folding), a thousand a page
+/// (the token is the last key of the page before), and ❗ B2's refusal of a prefix no key could carry.
 fn list(world: &Mutex<World>, query: &str) -> String {
     let prefix = param(query, "prefix").unwrap_or_default();
     let mut world = world.lock_ignore_poison();
@@ -380,10 +383,20 @@ fn list(world: &Mutex<World>, query: &str) -> String {
     if prefix.len() > 1024 {
         return error("400 Bad Request", "InvalidRequest");
     }
-    let contents: String = world
+    let after = param(query, "continuation-token").or_else(|| param(query, "start-after"));
+    let matching: Vec<(&String, &Stored)> = world
         .objects
         .iter()
-        .filter(|(key, _)| key.starts_with(&prefix))
+        .filter(|(key, _)| key.starts_with(&prefix) && after.as_ref().is_none_or(|after| *key > after))
+        .take(PAGE + 1)
+        .collect();
+    let truncated = matching.len() > PAGE;
+    let page = &matching[..matching.len().min(PAGE)];
+    let next = page.last().filter(|_| truncated).map_or(String::new(), |(key, _)| {
+        format!("<NextContinuationToken>{key}</NextContinuationToken>")
+    });
+    let contents: String = page
+        .iter()
         .map(|(key, stored)| {
             format!(
                 "<Contents><Key>{key}</Key><Size>{}</Size><ETag>{}</ETag><LastModified>2026-10-02T10:00:00.000Z</LastModified></Contents>",
@@ -392,7 +405,7 @@ fn list(world: &Mutex<World>, query: &str) -> String {
         })
         .collect();
     ok_xml(&format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult><Name>{BUCKET}</Name><Prefix>{prefix}</Prefix><IsTruncated>false</IsTruncated>{contents}</ListBucketResult>"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ListBucketResult><Name>{BUCKET}</Name><Prefix>{prefix}</Prefix><IsTruncated>{truncated}</IsTruncated>{next}{contents}</ListBucketResult>"
     ))
 }
 

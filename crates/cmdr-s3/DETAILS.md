@@ -769,6 +769,12 @@ folder wins over an object of the same name (`NameHolds`), except where the list
   trait's contract is files the caller just listed. A throttle, a server fault, or a failed connection sends the batch
   again after 1 s and 2 s (`ask_again_on_a_blip`; the request is idempotent), pinned by `batch_retry_test.rs` over
   `fake_s3.rs`.
+- **`list_files_again`** (`relist.rs`) is how the delete after "Move into the archive" asks about a batch right before
+  it goes: `ListObjectsV2` with `start-after` just before the batch's first key, up to its last, so about one request
+  for a thousand files next to each other, however big the folder. The rows are the listing's own (`LastModified`),
+  since that's what they're compared with. A server that ignored `start-after`, or listed out of key order, would cost
+  requests or leave files without a row, which keeps them. Pinned by `relist_test.rs` over `fake_s3.rs`, and on both
+  fixtures by `batch_test.rs`; no real provider has been asked yet.
 - **`rename`** moves one file of up to the part floor (64 MiB, `copies_whole`): `CopyObject` keeping the metadata (so
   the mtime survives), a HEAD proving the copy is ours, then the source's delete, so the worst a failure leaves is two
   copies. `force: false` refuses a taken name first.

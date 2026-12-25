@@ -409,6 +409,15 @@ impl Volume for S3Volume {
         std::num::NonZeroUsize::new(crate::ops::MAX_DELETE_KEYS)
     }
 
+    /// The stretch of the listing `files` cover (`relist.rs`).
+    fn list_files_again<'a>(
+        &'a self,
+        dir: &'a AppPath,
+        files: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.list_files_again_impl(dir, files)).await })
+    }
+
     /// `CopyObject` or `UploadPartCopy` within one account, this place or a
     /// sibling (`server_copy.rs`). Whole-publish like every write here.
     fn copy_on_server<'a>(

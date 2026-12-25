@@ -127,6 +127,7 @@ impl S3Volume {
                         prefix: &prefix,
                         delimiter: Some("/"),
                         continuation_token: token.as_deref(),
+                        start_after: None,
                         max_keys: None,
                     };
                     let request = ops::list_objects(client.profile(), bucket, &params)
@@ -225,6 +226,7 @@ impl S3Volume {
             prefix: &prefix,
             delimiter: Some("/"),
             continuation_token: None,
+            start_after: None,
             max_keys: Some(1),
         };
         let request = ops::list_objects(client.profile(), bucket, &params)
