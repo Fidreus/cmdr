@@ -1266,4 +1266,50 @@ describe('a paste while it reads the clipboard', () => {
     expect(dialogsStub.startTransferProgress).toHaveBeenCalledTimes(1)
     expect(dialogsStub.startTransferProgress.mock.calls[0][0].operationType).toBe('copy')
   })
+
+  it.each([{ paths: ['/a.txt'] }, { paths: [] }])(
+    'lands in the pane it was pressed in when focus moves meanwhile ($paths)',
+    async ({ paths }) => {
+      const answer = slowClipboard(paths)
+      let focused: 'left' | 'right' = 'left'
+      const access: PaneAccess = {
+        ...buildAccess(),
+        getFocusedPane: () => focused,
+        getPanePath: (pane) => `/${pane}/dir`,
+        getPaneVolumeId: (pane) => (pane === 'left' ? 'root' : 'ext'),
+      }
+      const pasting = createClipboardOperations(access, buildDialogs()).pasteFromClipboard(false)
+      focused = 'right'
+      answer()
+      await pasting
+
+      if (paths.length > 0) {
+        expect(dialogsStub.startTransferProgress).toHaveBeenCalledWith(
+          expect.objectContaining({ destinationPath: '/left/dir', destVolumeId: 'root', direction: 'left' }),
+        )
+      } else {
+        expect(pasteClipboardContentAsFileSpy).toHaveBeenCalledWith(
+          expect.objectContaining({ directory: '/left/dir', volumeId: 'root', originPane: 'left' }),
+        )
+      }
+    },
+  )
+
+  it('keeps the folder and the volume it was pressed on when the pane goes elsewhere meanwhile', async () => {
+    const answer = slowClipboard(['/a.txt'])
+    let volumeId = 'root'
+    const access: PaneAccess = {
+      ...buildAccess(),
+      getPanePath: () => (volumeId === 'root' ? '/here' : '/Volumes/ext'),
+      getPaneVolumeId: () => volumeId,
+    }
+    const pasting = createClipboardOperations(access, buildDialogs()).pasteFromClipboard(false)
+    volumeId = 'ext'
+    answer()
+    await pasting
+
+    expect(dialogsStub.startTransferProgress).toHaveBeenCalledWith(
+      expect.objectContaining({ destinationPath: '/here', destVolumeId: 'root' }),
+    )
+  })
 })

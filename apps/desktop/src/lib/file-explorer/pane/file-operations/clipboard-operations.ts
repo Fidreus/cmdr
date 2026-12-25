@@ -482,8 +482,7 @@ export function createClipboardOperations(
    * state and runs `pasteClipboardContentAsFile` (create a file from text/image/
    * PDF content, or replicate today's warn toast when nothing is created).
    */
-  async function runContentPasteFallback() {
-    const focused = access.getFocusedPane()
+  async function runContentPasteFallback(focused: 'left' | 'right') {
     const paneRef = access.getPaneRef(focused)
     await pasteClipboardContentAsFile({
       volumeId: access.getPaneVolumeId(focused),
@@ -542,8 +541,10 @@ export function createClipboardOperations(
     // `operation-start-gate.ts`.
     if (operationStartIsBlocked()) return false
 
+    // The pane as pressed: focus can move, and the pane can navigate, while the clipboard is read.
     const focused = access.getFocusedPane()
     const destPath = access.getPanePath(focused)
+    const destVolId = access.getPaneVolumeId(focused)
     if (refusesPaste(focused, destPath)) return false
 
     const result = await readClipboardFiles()
@@ -552,7 +553,7 @@ export function createClipboardOperations(
       // No file URLs on the clipboard. Fall back to the "paste content as a
       // file" flow (gated by `fileOperations.pasteClipboardAsFile`).
       if (!waiting.goOn()) return false
-      await runContentPasteFallback()
+      await runContentPasteFallback(focused)
       return true
     }
 
@@ -576,7 +577,6 @@ export function createClipboardOperations(
     // route and duplicates them.
     if (pasteWouldMoveNothing(operationType, sourcePaths, destPath)) return false
 
-    const destVolId = access.getPaneVolumeId(access.getFocusedPane())
     const sourceFolderPath = getCommonParentPath(sourcePaths)
 
     // Per-type top-level split for the completion toast ("Copied 1 file and 2
@@ -595,9 +595,9 @@ export function createClipboardOperations(
       // only clears a selection while the named pane still shows the folder
       // the paste came from (`dialog-state` § "Birth context"), so a pane
       // showing something else is left alone.
-      sourcePaneSide: access.getFocusedPane() === 'left' ? 'right' : 'left',
+      sourcePaneSide: focused === 'left' ? 'right' : 'left',
       destinationPath: destPath,
-      direction: access.getFocusedPane() === 'left' ? 'left' : 'right',
+      direction: focused === 'left' ? 'left' : 'right',
       previewId: null,
       sourceVolumeId,
       destVolumeId: destVolId,
