@@ -142,6 +142,7 @@ const EXPECTED_UNSCOPED_TOOLS: &[(&str, &str)] = &[
         "propose_server",
         "says which servers are saved, and rewrites a waiting suggestion by its id",
     ),
+    ("list_ssh_hosts", "names servers from the user's SSH config"),
     (
         "unlock",
         "its refusal names the archive that's asking, wherever that is",

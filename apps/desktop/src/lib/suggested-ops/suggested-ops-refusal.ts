@@ -34,7 +34,7 @@ export type FileGroupRefusal = Extract<
 /** Why a server card's save gave it back: nothing was written. */
 export type ServerRefusal = Extract<
   ServerApprovalResultView,
-  { kind: 'refused' | 'addServer' | 'serverChanged' | 'alreadySaved' | 'nameTaken' }
+  { kind: 'refused' | 'addServer' | 'serverChanged' | 'sshConfigChanged' | 'alreadySaved' | 'nameTaken' }
 >
 
 /**
@@ -67,6 +67,7 @@ export function isServerRefusal(result: ServerApprovalResultView): result is Ser
     case 'refused':
     case 'addServer':
     case 'serverChanged':
+    case 'sshConfigChanged':
     case 'alreadySaved':
     case 'nameTaken':
       return true
@@ -185,7 +186,7 @@ function couldNotStart(): RefusalReason {
 
 /**
  * A server card that came back unsaved. The save's own refusals read as the servers sheet says
- * them; the three only a suggestion meets (the server moved, it got saved, its name got taken,
+ * them; the four only a suggestion meets (the server moved, its SSH name did, it got saved, its name got taken,
  * all since the AI suggested it) have their own words.
  */
 function serverRefusalReason(answer: ServerRefusal, server: ServerProposalView | null): RefusalReason {
@@ -208,6 +209,11 @@ function serverRefusalReason(answer: ServerRefusal, server: ServerProposalView |
       return {
         message: tString('suggestedOps.refusal.serverChanged.message'),
         suggestion: tString('suggestedOps.refusal.serverChanged.suggestion'),
+      }
+    case 'sshConfigChanged':
+      return {
+        message: tString('suggestedOps.refusal.sshConfigChanged.message', { alias: escapeHtml(answer.alias) }),
+        suggestion: tString('suggestedOps.refusal.sshConfigChanged.suggestion'),
       }
     case 'alreadySaved':
       return {

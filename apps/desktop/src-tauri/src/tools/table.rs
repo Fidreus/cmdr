@@ -891,6 +891,17 @@ mcp_tools! {
         load: Load::Deferred,
         run: ctx_params crate::tools::suggestions::execute_propose_server
     },
+    "list_ssh_hosts" => {
+        id: ListSshHosts,
+        brief: "List the names in the user's SSH config, to suggest one as a server.",
+        desc: "List the host names in the user's own SSH config: names only. When the user asks to add a server by a name they use (\"my M1\"), find it here and send it as propose_server's sshHost. Only when the user asked.",
+        schema: crate::tools::ssh_hosts::list_ssh_hosts_schema(),
+        subject: SubjectSpec::None,
+        access: Access::AskCmdrOnly("the names of the user's servers come from a file outside agents don't get to read through Cmdr"),
+        reach: Reach::Unscoped("names servers from the user's SSH config"),
+        load: Load::Deferred,
+        run: params_only crate::tools::ssh_hosts::execute_list_ssh_hosts
+    },
     "nothing_to_suggest" => {
         id: NothingToSuggest,
         brief: "Say the activity you were shown is not worth raising, and stop.",

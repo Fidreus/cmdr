@@ -166,9 +166,22 @@
             {/if}
         </dl>
 
+        {#if group.server && group.server.sshHost !== null}
+            <!-- Cmdr's own check, so the address above can be read against a name the person knows. -->
+            <p class="server-note type-caption" data-test="server-ssh-host">
+                {tString('suggestedOps.server.matchesSshHost', { alias: group.server.sshHost })}
+            </p>
+        {/if}
+
+        {#if group.server?.asksHowToSignIn}
+            <p class="server-note type-caption" data-test="server-asks-sign-in">
+                {tString('suggestedOps.server.asksHowToSignIn')}
+            </p>
+        {/if}
+
         {#if group.server && group.server.sharesAffected !== null}
             <!-- An SMB edit applies to the host, so it reaches every share saved under it. -->
-            <p class="shares type-caption">
+            <p class="server-note type-caption">
                 {tString('suggestedOps.server.sharesAffected', {
                     countText: formatInteger(group.server.sharesAffected),
                     count: group.server.sharesAffected,
@@ -328,7 +341,7 @@
         vertical-align: middle;
     }
 
-    .shares {
+    .server-note {
         margin: 0;
     }
 

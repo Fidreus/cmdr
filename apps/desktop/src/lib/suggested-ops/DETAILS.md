@@ -331,8 +331,10 @@ file list. The backend: `apps/desktop/src-tauri/src/agent/suggested_ops/DETAILS.
   label where it has one. An edit's changed rows show `old → new` (a screen reader hears "changes to"), unchanged rows
   plain, and an absent value says "Not set". `addressIsNew` puts an "A new address" pill beside the address: a fact Cmdr
   read now, beside an AI that may call it "your NAS". An SMB edit says under the facts how many saved shares on that
-  host it changes (`sharesAffected`, counted when the card was read). Unlabelled, like every Cmdr fact; only the
-  rationale goes through `AgentReason`.
+  host it changes (`sharesAffected`, counted when the card was read). Unlabelled, like every Cmdr fact; an add the AI
+  picked by a name in the person's SSH config says "Matches testbox in your SSH config" there, under the real address,
+  account, and key file, and an SFTP add with no key file says Cmdr will ask how to sign in. Only the rationale goes
+  through `AgentReason`.
 - **One input: the reason for a no** (David, 2026-12-23, #2038). Everything else on the card is read-only by design, so
   a password field can't appear, and none of the draft's fields could hold one (`agent/store/proposals/DETAILS.md`).
   `RejectWithReason` takes the group's id and which kind of card it's on, never a text from the card: the AI or a
@@ -347,9 +349,9 @@ file list. The backend: `apps/desktop/src-tauri/src/agent/suggested_ops/DETAILS.
 - **A refusal gives the card back** under "Why this wasn't saved". It sits in `refusals` as `{ kind: 'server', answer }`
   (its `refused` carries a `SavedServerOutcome`, not a write error, so it can't share the file kinds). A refused save
   and an SMB add's `AddServerError` read through the servers sheet (`readSavedServerOutcome`, `wordConnectRefusal`), one
-  sentence carrying its own fix; `serverChanged`, `alreadySaved`, and `nameTaken` have their own two-line copy. The
-  message is escaped whole: it renders through the same `{@html}` boundary as a write error. `listChanged` raises the
-  change notice, as for a file group.
+  sentence carrying its own fix; `serverChanged`, `sshConfigChanged`, `alreadySaved`, and `nameTaken` have their own
+  two-line copy. The message is escaped whole: it renders through the same `{@html}` boundary as a write error.
+  `listChanged` raises the change notice, as for a file group.
 - **No "partial" note yet**: the backend's `saved` answer carries no note (`ServerSaveNote` has no producer), so the
   card has nothing to show after a save; the group leaves the list.
 

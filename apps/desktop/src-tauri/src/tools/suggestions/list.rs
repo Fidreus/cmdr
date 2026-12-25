@@ -109,6 +109,21 @@ pub(super) struct ServerOut {
     pub editing: Option<String>,
 }
 
+/// A draft without what an SSH name stands for. The model knows the name, since it picked it; the
+/// address, account, and key file behind it are for the card alone.
+fn as_the_model_reads_it(draft: ServerDraft) -> ServerDraft {
+    if draft.ssh_host.is_none() {
+        return draft;
+    }
+    ServerDraft {
+        host: None,
+        port: None,
+        username: None,
+        key_file: None,
+        ..draft
+    }
+}
+
 fn is_zero(count: &u64) -> bool {
     *count == 0
 }
@@ -271,7 +286,7 @@ pub(super) fn to_group_summary(summary: GroupSummary) -> GroupSummaryOut {
         taken_over_op_count: retired_op_count,
         from_selector: group.selector.is_some(),
         server: server.map(|proposal| ServerOut {
-            draft: proposal.draft,
+            draft: as_the_model_reads_it(proposal.draft),
             editing: proposal.edit.map(|edit| edit.editing),
         }),
     }

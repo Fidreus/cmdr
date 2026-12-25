@@ -575,6 +575,8 @@ describe('a server card', () => {
       ],
       addressIsNew: true,
       sharesAffected: null,
+      sshHost: null,
+      asksHowToSignIn: false,
     },
   }
   const editCard = {
@@ -590,6 +592,8 @@ describe('a server card', () => {
       ],
       addressIsNew: false,
       sharesAffected: 3,
+      sshHost: null,
+      asksHowToSignIn: false,
     },
   }
 
@@ -683,7 +687,7 @@ describe('a server card', () => {
     expect(rows).toContainEqual({ text: 'Not set changes to test_user_3', arrow: true })
     expect(rows).toContainEqual({ text: 'testshare.local', arrow: false })
     expect(host.textContent).not.toContain('A new address')
-    expect(host.querySelector('.shares')?.textContent).toContain('This changes 3 saved shares on this server.')
+    expect(host.querySelector('.server-note')?.textContent).toContain('This changes 3 saved shares on this server.')
     expect(host.querySelector('.group-head')?.textContent).toContain('Change server settings')
     const buttons = [...host.querySelectorAll('button')].map((b) => b.textContent.trim())
     expect(buttons).toContain('Save changes')

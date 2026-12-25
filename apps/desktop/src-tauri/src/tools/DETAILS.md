@@ -15,7 +15,9 @@ write }`; Ask Cmdr, the HTTP door, and every call site with only an access pass 
 - Agent, on a turn the user started: `Sensitive` asks, `DevOnly` refuses, everything else allows.
 - Agent, on a turn Cmdr started (a wake, a follow-up): `Read`, `ReadContents`, `Propose`, and `Memory` allow; `DevOnly`
   refuses; the rest refuse `refusedInBackground`.
-- Outside client, direct: everything allows.
+- `AskCmdrOnly`: the agent on a turn the user started, and nobody else. To every outside client, direct mode and grants
+  included, it's an unknown tool (below).
+- Outside client, direct: everything else allows.
 - Outside client, not direct (every release build): `Sensitive` asks; `ReadContents`, `Memory`, and `DevOnly` refuse
   `directModeOff`; the rest allow.
 
@@ -38,7 +40,7 @@ Dialogs are for "right now, on a turn you started"; proposals are for batches an
 system prompt says which to use.
 
 **There are no per-caller lists.** Every tool is reachable by both callers, or its entry carries a reason (`DevOnly`,
-`Load::Meta`), pinned by `every_tool_is_reachable_by_both_callers_or_carries_a_reason`. `execute_tool` asks `admit` before
+`AskCmdrOnly`, `Load::Meta`), pinned by `every_tool_is_reachable_by_both_callers_or_carries_a_reason`. `execute_tool` asks `admit` before
 the schema check, a question, or a handler; `../agent/tool_gate.rs` asks it too, to shape a refusal as a tool result and
 because `propose_rename_plan` goes around `execute_tool`. It's pure, so the two can't disagree.
 
@@ -46,9 +48,17 @@ What the agent is told about (the declarations plus the prompt's one-liners, § 
 refuse on a user-started turn, whatever turn the call serves: a user turn and a follow-up can share a thread, and those
 bytes are the provider's cache key. So a wake sees `copy` and hears `refusedInBackground` if it calls it.
 
-`tools/list` shows an outside client the whole table but `Meta` entries, each with annotations generated from `access`
+`tools/list` shows an outside client the whole table but `Meta` and `AskCmdrOnly` entries, each with annotations generated from `access`
 (`Access::hints`): `Read` and `ReadContents` `readOnlyHint: true`; `Propose`, `Memory`, `Session`, `AppState`, and
 `LightWrite` `destructiveHint: false`; `Initiate`, `Sensitive`, and `DevOnly` `destructiveHint: true`.
+
+**What only Ask Cmdr may know (`AskCmdrOnly`).** One tool, `list_ssh_hosts`: an outside agent can't read `~/.ssh/config`
+through Cmdr, so it isn't told Cmdr would answer from it either. `ask_cmdr_alone` keeps the tool off `tools/list` and answers a call with the
+same "Unknown tool" a made-up name gets, and `admit` refuses it again (`askCmdrOnly`) if a path ever skips that. A PARAMETER can be
+Ask Cmdr's alone too (`ASK_CMDR_ONLY_PROPERTIES` in `registry.rs`: `propose_server`'s `sshHost`): `outside_schema` drops it from
+what an outside client lists and from what its call is checked against, and the handler refuses it again. So the mention of
+`list_ssh_hosts` lives in that property's description, ❌ never in the tool's `desc`, which everyone reads. Pinned by
+`an_outside_client_cant_find_or_call_what_is_ask_cmdrs_alone`.
 
 **Why one table.** Two surfaces once existed because of one `consumers` field nobody chose: every tool was tagged
 outside-client-only when the agent was fenced off from writes, and each new tool defaulted to agent-only. So nothing here
@@ -500,6 +510,7 @@ Tests: `granted_tests.rs` (whole calls through `execute_tool`), `agent_path/scop
   - `Initiate`: opens a dialog or editor a person confirms.
   - `LightWrite`: writes with no confirmation, the ONE written exception (`mkdir` and `mkfile` with a name, and the path-addressed creates and `tag_items`).
   - `Sensitive`: runs after a person confirms an Ask.
+  - `AskCmdrOnly(reason)`: reads something only Ask Cmdr may know, on a turn the user started (§ The rule).
   - `DevOnly(reason)`: never the agent, and an outside client only in direct mode (§ Direct mode).
   - `GrantRequest`: the one access a socket caller with no grant can run (`request_access`, G6a); Ask Cmdr and the HTTP door refuse it. No tool declares it yet.
 
@@ -1009,6 +1020,10 @@ tool-result JSON the model reads.
 - **`nothing_to_suggest`** (`quiet.rs`) — one argument, a short `reason`, and no effect at all. See § A tool that is
   only a signal.
 - **`memory_write` / `memory_edit`** (`memory.rs`) — the two `Access::Memory` tools. See § The two tools that write.
+- **`list_ssh_hosts`** (`ssh_hosts.rs`, `Access::AskCmdrOnly`) — the alias names in the user's `~/.ssh/config`, as
+  `{ names, returned, total, truncated }`, at most 200. ❗ Names alone: no address, port, account, key path, or word that one goes through a
+  proxy, here or in a log. The disclosure says exactly that (`ai.cloudConsent.askCmdr.item.sshNames`), so a field added here is
+  a consent change. The file's rules: `../network/DETAILS.md` § SSH config aliases.
 - **`connect_volume`** (`connect.rs`, `Access::Session`) — brings a place the user saved to
   life by `volumeId`. See § Connecting a saved place.
 

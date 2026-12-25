@@ -15,11 +15,62 @@ use crate::agent::suggested_ops::server::test_fixtures::{
     NFS_ID, S3_ACCOUNT, S3_BUCKET_ID, SFTP_ID, SMB_SHARE, WEBDAV_ID, saved, sftp_saved, smb_saved,
 };
 use crate::agent::types::{DraftProtocol, ProposalVerb, TurnOrigin};
+use crate::network::ssh_config::{SshHost, SshProxy};
 use crate::tools::suggestions::server::{ServerRefusal, apply_server, problem_content};
-use crate::tools::suggestions::server_plan::{FieldRule, PlannedServer, ServerProblem, plan_server};
+use crate::tools::suggestions::server_plan::{FieldRule, Known, PlannedServer, ServerProblem, SshNames, plan_server};
+
+/// What each alias stands for. Every value is one no call and no other fixture spells, so a leak into
+/// an answer is a plain substring.
+fn ssh() -> SshNames {
+    let host = |alias: &str, host: &str| SshHost {
+        alias: alias.into(),
+        host: host.into(),
+        port: 2277,
+        username: "test_user_77".into(),
+        key_file: Some("/keys/id_77".into()),
+        proxy: None,
+    };
+    SshNames::Known(vec![
+        host("testbox", "box77.example.com"),
+        SshHost {
+            key_file: None,
+            ..host("keyless", "keyless77.example.com")
+        },
+        SshHost {
+            proxy: Some(SshProxy::Jump {
+                host: "bastion77.example.com".into(),
+            }),
+            ..host("jumped", "inner77.example.com")
+        },
+        SshHost {
+            proxy: Some(SshProxy::Command),
+            ..host("carried", "inner77.example.com")
+        },
+        SshHost {
+            port: 22,
+            username: "test_user_13".into(),
+            ..host("builds", "build.lan")
+        },
+        host("odd", "box77 example"),
+        SshHost {
+            username: "root\u{202e}77".into(),
+            ..host("spoofed", "box77.example.com")
+        },
+        SshHost {
+            key_file: Some("/keys/id\n77".into()),
+            ..host("odd-key", "box77.example.com")
+        },
+    ])
+}
 
 fn plan(call: Value) -> Result<PlannedServer, ServerProblem> {
-    plan_server(&call, &saved())
+    plan_server(
+        &call,
+        Known {
+            saved: &saved(),
+            ssh: &ssh(),
+        },
+    )
 }
 
 fn refused(call: Value) -> ServerProblem {
@@ -339,7 +390,19 @@ fn a_name_another_saved_server_wears_refuses_folded() {
     let mut saved = saved();
     saved.rows[0].name = "Kr\u{00E4}mer".into();
     let call = json!({ "protocol": "smb", "host": "10.0.0.66", "name": "Kra\u{0308}mer" });
-    assert_eq!(token(&plan_server(&call, &saved).expect_err("taken")), "nameTaken");
+    assert_eq!(
+        token(
+            &plan_server(
+                &call,
+                Known {
+                    saved: &saved,
+                    ssh: &ssh()
+                }
+            )
+            .expect_err("taken")
+        ),
+        "nameTaken"
+    );
 }
 
 #[test]
@@ -465,7 +528,18 @@ fn proposal_rows(conn: &Connection) -> i64 {
 }
 
 fn stage(conn: &Connection, call: Value) -> Result<crate::tools::suggestions::propose::ProposeReport, ServerRefusal> {
-    apply_server(conn, &saved(), &call, TurnOrigin::Text, None, Initiator::Agent, 100)
+    apply_server(
+        conn,
+        Known {
+            saved: &saved(),
+            ssh: &ssh(),
+        },
+        &call,
+        TurnOrigin::Text,
+        None,
+        Initiator::Agent,
+        100,
+    )
 }
 
 #[test]
@@ -473,7 +547,19 @@ fn a_turn_the_user_didnt_start_stages_nothing() {
     let conn = migrated_conn();
     for origin in [TurnOrigin::Wake, TurnOrigin::Outcomes] {
         let call = json!({ "protocol": "sftp", "host": "new.lan", "username": "test_user_13" });
-        let refusal = apply_server(&conn, &saved(), &call, origin, None, Initiator::Agent, 100).expect_err("refused");
+        let refusal = apply_server(
+            &conn,
+            Known {
+                saved: &saved(),
+                ssh: &ssh(),
+            },
+            &call,
+            origin,
+            None,
+            Initiator::Agent,
+            100,
+        )
+        .expect_err("refused");
         assert!(
             matches!(refusal, ServerRefusal::Problem(ServerProblem::RefusedInBackground)),
             "{origin:?}"
@@ -567,4 +653,137 @@ fn every_refusal_says_nothing_was_staged_and_names_its_field() {
         server_id: SFTP_ID.to_string(),
     });
     assert_eq!(content["serverId"], SFTP_ID);
+}
+
+// ── By a name in the user's SSH config ───────────────────────────────────────
+
+/// Fails when an answer to the model holds anything an alias stands for.
+fn assert_tells_nothing(answer: &Value) {
+    let text = answer.to_string();
+    for detail in ["77", "build.lan", "test_user_13", "/keys", "bastion", "sftp-"] {
+        assert!(!text.contains(detail), "{detail} in {text}");
+    }
+}
+
+#[test]
+fn an_ssh_name_stages_what_it_stands_for_and_tells_the_model_only_the_name() {
+    use crate::agent::store::proposals::{GroupSummary, list_groups};
+
+    let conn = migrated_conn();
+    let report = stage(&conn, json!({ "protocol": "sftp", "sshHost": "testbox" })).expect("staged");
+    let group_id = report.groups[0].group_id;
+
+    let draft = read_server_proposal(&conn, group_id)
+        .expect("read")
+        .expect("server")
+        .draft;
+    assert_eq!(
+        draft,
+        ServerDraft {
+            host: Some("box77.example.com".into()),
+            port: Some(2277),
+            username: Some("test_user_77".into()),
+            key_file: Some("/keys/id_77".into()),
+            ssh_host: Some("testbox".into()),
+            remote_root: Some("/".into()),
+            ..ServerDraft::new(DraftProtocol::Sftp)
+        }
+    );
+    let group = get_group(&conn, group_id).expect("read").expect("group");
+    assert_eq!(
+        group.display_name, "testbox",
+        "the title is the name, never the address"
+    );
+
+    assert_tells_nothing(&serde_json::to_value(&report).expect("json"));
+    // Nor does reading the suggestion back.
+    let summary: GroupSummary = list_groups(&conn, None).expect("list").remove(0);
+    let read_back = serde_json::to_value(crate::tools::suggestions::list::to_group_summary(summary)).expect("json");
+    assert_eq!(read_back["server"]["sshHost"], "testbox");
+    assert_tells_nothing(&read_back);
+}
+
+#[test]
+fn an_ssh_name_takes_a_name_and_folders_but_no_address_of_its_own() {
+    let planned = plan(json!({
+        "protocol": "sftp", "sshHost": "keyless", "name": "My box", "path": "/srv", "startFolder": "/srv/x",
+    }))
+    .expect("planned");
+    assert_eq!(planned.display_name, "My box");
+    assert_eq!(planned.draft.key_file, None);
+    for (field, value) in [
+        ("host", json!("new.lan")),
+        ("port", json!(22)),
+        ("username", json!("test_user_1")),
+    ] {
+        let mut call = json!({ "protocol": "sftp", "sshHost": "testbox" });
+        call[field] = value;
+        assert_eq!(refused(call), ServerProblem::UnboundField { field: field.into() });
+    }
+}
+
+#[test]
+fn an_ssh_name_is_for_an_sftp_add_alone() {
+    for call in [
+        json!({ "protocol": "smb", "host": "nas2.lan", "sshHost": "testbox" }),
+        json!({ "protocol": "webdav", "url": "https://d.lan/", "username": "test_user_1", "sshHost": "testbox" }),
+        json!({ "protocol": "nfs", "host": "f.lan", "export": "/x", "sshHost": "testbox" }),
+        json!({ "protocol": "sftp", "editing": SFTP_ID, "sshHost": "testbox" }),
+    ] {
+        assert_eq!(
+            refused(call.clone()),
+            ServerProblem::UnboundField {
+                field: "sshHost".into()
+            },
+            "{call}"
+        );
+    }
+}
+
+/// ❗ Each refusal has its token, and none says what the name stands for.
+#[test]
+fn an_ssh_name_cmdr_cant_use_refuses_typed_and_tells_nothing() {
+    for (alias, expected) in [
+        ("nobody", "unknownSshHost"),
+        ("TESTBOX", "unknownSshHost"),
+        ("jumped", "sshHostProxied"),
+        ("carried", "sshHostProxied"),
+        ("odd", "sshHostUnusable"),
+        ("spoofed", "sshHostUnusable"),
+        ("odd-key", "sshHostUnusable"),
+        // Its address is the fixture's saved build box.
+        ("builds", "alreadySaved"),
+    ] {
+        let problem = refused(json!({ "protocol": "sftp", "sshHost": alias }));
+        let answer = problem_content(&problem);
+        assert_eq!(answer["refusal"], expected, "{alias}");
+        assert_eq!(answer["readyForReview"], false);
+        assert!(answer.get("serverId").is_none());
+        assert_tells_nothing(&answer);
+    }
+}
+
+/// An outside client's `sshHost` is no field, whether or not the name exists.
+#[test]
+fn an_ssh_name_from_an_outside_client_is_no_field_at_all() {
+    for alias in ["testbox", "nobody"] {
+        for call in [
+            json!({ "protocol": "sftp", "sshHost": alias }),
+            json!({ "protocol": "sftp", "sshHost": alias, "host": "new.lan", "username": "test_user_1" }),
+        ] {
+            assert_eq!(
+                plan_server(
+                    &call,
+                    Known {
+                        saved: &saved(),
+                        ssh: &SshNames::NotForThisCaller
+                    }
+                )
+                .expect_err("refused"),
+                ServerProblem::UnboundField {
+                    field: "sshHost".into()
+                }
+            );
+        }
+    }
 }

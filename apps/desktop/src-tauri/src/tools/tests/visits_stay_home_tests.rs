@@ -156,7 +156,7 @@ fn fs_root(app_path: &str) -> String {
 /// with an acknowledgment. Exhaustive, so a new class is a decision here.
 fn answers_with_what_cmdr_knows(access: Access) -> bool {
     match access {
-        Access::Read | Access::ReadContents => true,
+        Access::Read | Access::ReadContents | Access::AskCmdrOnly(_) => true,
         Access::Propose
         | Access::Memory
         | Access::Session

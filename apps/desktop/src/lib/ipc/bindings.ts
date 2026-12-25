@@ -12058,13 +12058,15 @@ export type ClosedFile = {
 export type CloudAiConsentChange =
   /**
    *  Only that cloud AI may look into spreadsheets, docs, and presentations, that a continued
-   *  card's AI take goes to Ask Cmdr, and that the list names `CMDR.md`.
+   *  card's AI take goes to Ask Cmdr, that Ask Cmdr may read the server names in the SSH config,
+   *  and that the list names `CMDR.md`.
    */
   | 'documents'
   /**
    *  Only that it and "Tell me about this" may look up facts about files (download site, signer,
    *  git status), and what's inside docs, that a continued card's AI take goes to Ask Cmdr,
-   *  and that the list names `CMDR.md`.
+   *  that Ask Cmdr may read the server names in the SSH config, and that the list names
+   *  `CMDR.md`.
    */
   | 'fileFactsAndDocuments'
   // Too much for one sentence, so the notice points at the full list.
@@ -26845,6 +26847,8 @@ export type ServerApprovalResultView =
    *  the card shows), so saving would overwrite a change the card didn't show.
    */
   | { kind: 'serverChanged' }
+  // The SSH config name the card came from leads somewhere else now, or is gone.
+  | { kind: 'sshConfigChanged'; alias: string }
   // That server was saved since the AI suggested adding it, as the place with this id.
   | { kind: 'alreadySaved'; serverId: string }
   // Another saved server took this name since the AI suggested it.
@@ -27038,6 +27042,8 @@ export type ServerField =
   | 'bucket'
   // Where a pane opens once connected.
   | 'startFolder'
+  // SFTP: the private key it signs in with, from the user's SSH config.
+  | 'keyFile'
   // NFS: the user and group ids every request acts as.
   | 'uid'
   | 'gid'
@@ -27169,6 +27175,13 @@ export type ServerProposalView = {
    *  gone (approving it then refuses).
    */
   sharesAffected: number | null
+  // The name in the user's SSH config this add came from, when it did.
+  sshHost: string | null
+  /**
+   *  An SFTP add that saves no way to sign in: no key file, and the SSH agent off, so the first
+   *  connect asks.
+   */
+  asksHowToSignIn: boolean
 }
 
 // Which protocol a saved server speaks.
@@ -28787,19 +28800,6 @@ export type SshAsk =
   // The passphrase on the key file.
   | 'key_passphrase'
 
-/**
- *  What becomes of a [`StagedLeftovers`] group.
- *
- *  ❗ Typed, so the readout words each one without reading a path or a message:
- *  a removable scratch file and a COMPLETE file waiting for its name are
- *  different news, and only the second is the user's data.
- */
-export type StagedLeftoverFate =
-  /**
-   *  The destination answered and refused the delete (an abandoned write's
-   *  handle can hold the file open for as long as its session lives). Cmdr
-   *  tries once more a few seconds later, then the next time it connects to
-   *  the destination.
 // One alias from `~/.ssh/config`, resolved to what the add form fills in.
 export type SshConfigHost = {
   // The name on its `Host` line.
@@ -28827,6 +28827,19 @@ export type SshConfigProxy =
   // A program (`ProxyCommand`).
   | { kind: 'command' }
 
+/**
+ *  What becomes of a [`StagedLeftovers`] group.
+ *
+ *  ❗ Typed, so the readout words each one without reading a path or a message:
+ *  a removable scratch file and a COMPLETE file waiting for its name are
+ *  different news, and only the second is the user's data.
+ */
+export type StagedLeftoverFate =
+  /**
+   *  The destination answered and refused the delete (an abandoned write's
+   *  handle can hold the file open for as long as its session lives). Cmdr
+   *  tries once more a few seconds later, then the next time it connects to
+   *  the destination.
    */
   | 'refused'
   // The destination was out. Cmdr removes them as soon as it's back.

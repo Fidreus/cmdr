@@ -790,11 +790,12 @@ const toc = [
       <strong>Ask Cmdr</strong> (the assistant, off by default): file and folder names, paths, sizes, and dates, the
       names of drives, network shares, and favorites, and the assistant's own notes. When the user's question needs it,
       also parts of text files, text from PDF pages, archive listings, photo metadata (which can include GPS location),
-      text read from images, and, in versions after 0.65.0, the sheet names and some rows of spreadsheets. It can look
-      up what a file or folder is, which sends the same facts as "Tell me about this" (below), without the look inside
-      the file. To tell whether a file already exists elsewhere, it can compare it byte for byte with same-size files on
-      the user's indexed drives; Cmdr reads both on the Mac and sends only which ones match, never their bytes. It can
-      also read Cmdr's own state, its settings with anything that looks like a secret masked, and its recent logs with
+      text read from images, and, in versions after 0.65.0, the sheet names and some rows of spreadsheets, and the
+      server names in the user's SSH config (never the addresses, usernames, or keys behind them). It can look up what a
+      file or folder is, which sends the same facts as "Tell me about this" (below), without the look inside the file.
+      To tell whether a file already exists elsewhere, it can compare it byte for byte with same-size files on the
+      user's indexed drives; Cmdr reads both on the Mac and sends only which ones match, never their bytes. It can also
+      read Cmdr's own state, its settings with anything that looks like a secret masked, and its recent logs with
       identifying details replaced. When Ask Cmdr is on, it also looks at folders that changed recently on its own and
       suggests what to do, sending the same kinds of data; turn that off in Settings › AI. In a chat the user started,
       the assistant can work the app, connect a place the user saved, and create folders, create files, and tag files

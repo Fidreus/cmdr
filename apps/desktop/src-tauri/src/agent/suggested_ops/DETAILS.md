@@ -160,7 +160,9 @@ an add one of a saved server (`alreadySaved`, which `remember` would then silent
 another server's (`nameTaken`). An edit re-reads the saved place and refuses `serverChanged` when its address or any
 editable field no longer matches the card's `previous`; the SMB host's share count is the card's description, not the
 host, so it never reads as drift, and nothing a reconnect writes is in a draft. A place forgotten since answers the
-core's own `Unreachable`, unasked. Each of these gives the card back: nothing was written.
+core's own `Unreachable`, unasked. An add that came from an SSH config name (`sshHost`) resolves the name again and refuses
+`sshConfigChanged` when it's gone, goes through a proxy now, or gives another address, port, account, or key file: the card
+says "Matches testbox in your SSH config", so that has to be true at the click. Each of these gives the card back: nothing was written.
 
 **Decision: a claim goes back only when nothing was written.** `SaveResult` is `Saved` or `Refused`: every
 `SavedServerOutcome` refusal and both `AddServerError`s are made BEFORE the core writes (checked against `saves.rs`, the
@@ -178,7 +180,8 @@ still stores one (`mark_server_group_completed`), ready for a core that grows a 
 **What each save is, and why it can't contact or move anything:**
 
 - An SFTP, WebDAV, NFS, or S3 add: `save_target` with the draft plus the add form's defaults ("Reconnect
-  automatically" on, no key file), which dials nothing for a place nobody connected. The SSH agent is the one
+  automatically" on, and the key file the SSH config names, for an add by `sshHost`), which dials nothing for a place nobody
+  connected. The SSH agent is the one
   exception, saved OFF (`placement::target_of`): `../../tools/suggestions/DETAILS.md` § Proposing a server says why.
 - An SMB add: `manual_servers::save_manual_server_without_contact` on `smb://host:port[/share]` (the same save the
   sheet's "Add anyway" makes), ❌ never `add_manual_server` with `Reachability::Check` (it probes, and joins
@@ -191,7 +194,8 @@ still stores one (`mark_server_group_completed`), ready for a core that grows a 
 
 **The card** (`server/card.rs::server_card`, `SuggestedGroupView.server`): the fields the click saves in a fixed order,
 an edit's old value beside each changed one, `addressIsNew` (no saved server of any protocol is at that host), and an
-SMB edit's `sharesAffected`, counted LIVE from the host's group. All read at list time from cached state, ❌ never the
+SMB edit's `sharesAffected`, counted LIVE from the host's group. An add from the SSH config carries its `sshHost`, and an SFTP
+add with no key file says the first connect will ask (`asksHowToSignIn`: no key, and the agent is off). All read at list time from cached state, ❌ never the
 network.
 
 ## What the user's answer teaches the agent
