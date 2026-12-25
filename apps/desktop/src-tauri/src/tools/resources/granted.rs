@@ -328,15 +328,8 @@ async fn state_yaml<R: Runtime>(
         queue.retain(|row| own.contains(&row.snapshot.operation_id));
         yaml.push_str(&operations::build_operations_yaml(&queue, super::now_unix_ms()));
     }
-    if opts.includes("recentErrors") {
-        let mut inside = Vec::new();
-        for error in crate::ui_state::listing_errors::snapshot() {
-            if views.holds(&error.path).await {
-                inside.push(error);
-            }
-        }
-        yaml.push_str(&super::build_recent_errors_yaml(&inside));
-    }
+    // No `recentErrors`: the app keeps the last few of everybody's, so which ones are still there says how many
+    // folders outside didn't list.
     Ok(yaml)
 }
 

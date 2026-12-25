@@ -157,20 +157,12 @@ async fn the_state_lists_only_what_the_grant_covers() {
     let rig = rig("views-state", Given::home(&[]));
     stand(&rig, |_, _| {});
     let live = QueuedOperationFixture::park_on(rig.engine(), "views-state");
-    crate::ui_state::listing_errors::record(
-        &cmdr_listing::ListingId::from_wire("listing-secret"),
-        "root",
-        &rig.text("Documents/secret"),
-        "gone",
-        None,
-    );
     let tracker = rig.app.state::<SoftDialogTracker>();
     tracker.open("archive-password".into());
     let prompts = ArchivePasswordPromptStore::default();
     rig.app.manage(prompts);
     let state = read(&rig, "cmdr://state").await;
     assert!(state.contains("operations: []\n"), "{state}");
-    assert!(state.contains("recentErrors: []\n"), "{state}");
     assert!(
         state.contains("dialogs: []\n"),
         "an archive nobody named isn't said: {state}"
@@ -194,6 +186,24 @@ async fn the_state_lists_only_what_the_grant_covers() {
     );
 }
 
+/// The app keeps the last few listings that went wrong, wherever they were, so one inside is there or not
+/// depending on how many came after it outside.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_state_says_nothing_of_how_many_folders_outside_didnt_list() {
+    let rig = rig("views-errors", Given::home(&[]));
+    stand(&rig, |_, _| {});
+    let went_wrong = |folder: &str| {
+        let listing = cmdr_listing::ListingId::from_wire("listing-1");
+        crate::ui_state::listing_errors::record(&listing, "root", &rig.text(folder), "gone", None);
+    };
+    went_wrong("Work/reports");
+    let before = read(&rig, "cmdr://state").await;
+    for _ in 0..30 {
+        went_wrong("Documents/secret");
+    }
+    assert_eq!(read(&rig, "cmdr://state").await, before);
+}
+
 /// Folder importance, over scores for folders on both sides.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn importance_ranks_counts_and_scores_only_whats_inside() {
@@ -208,14 +218,13 @@ async fn importance_ranks_counts_and_scores_only_whats_inside() {
         std::env::set_var("CMDR_DATA_DIR", data.as_ref());
     }
     let now = crate::tools::resources::indexing::now_unix_seconds();
-    let score = |folders: &[&str]| {
+    let score = |folders: &[String]| {
         let paths: Vec<String> = folders.iter().map(|folder| rig.text(folder)).collect();
         let rows: Vec<_> = paths
             .iter()
             .map(|path| (path.as_str(), scored_signals(PathClass::ProjectRoot, now)))
             .collect();
-        let _ = cmdr_fs::dir_read::remove_dir_all(&*data);
-        std::fs::create_dir_all(&*data).expect("a data dir");
+        // Into the same files: a reader keeps its connection, and one to a file that's gone reads the old rows.
         write_db(&data, "root", &rows, now);
         write_db(&data, "smb-nas", &rows, now);
     };
@@ -227,24 +236,22 @@ async fn importance_ranks_counts_and_scores_only_whats_inside() {
         format!("cmdr://importance?path={}", rig.text("Work")),
     ];
     let mut seen = Vec::new();
-    for folders in [
-        &["Work", "Work/reports"][..],
-        &[
-            "Work",
-            "Work/reports",
-            "Documents",
-            "Documents/secret",
-            "Library/secret",
-            "Documents/other",
-        ],
-    ] {
-        score(folders);
+    let mut whole = Vec::new();
+    let inside = ["Work", "Work/reports"].map(String::from);
+    let outside = ["Documents", "Documents/secret", "Library/secret"].map(String::from);
+    for folders in [inside.to_vec(), [&inside[..], &outside[..]].concat()] {
+        score(&folders);
         let mut views = Vec::new();
         for uri in &uris {
             views.push(read(&rig, uri).await);
         }
         seen.push(views);
+        whole.push(by_anyone(&rig, "cmdr://importance?top=5").await);
     }
+    assert!(
+        !whole[0].contains("Documents") && whole[1].contains("Documents"),
+        "the second world is there to be read: {whole:?}"
+    );
     assert_eq!(seen[0], seen[1]);
     assert!(seen[0][1].contains(&rig.text("Work")), "{}", seen[0][1]);
 

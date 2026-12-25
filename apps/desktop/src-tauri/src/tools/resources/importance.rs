@@ -247,7 +247,7 @@ fn no_data_for(volume_id: &str) -> String {
 type Keep<'a> = &'a dyn Fn(&VolumeId, &str) -> bool;
 
 /// Read up to `fetch` rows per requested volume (at or under `scope.under`, at or
-/// above `threshold`), shape each into a [`RankedFolder`] (with no `why` yet), and
+/// above `threshold`, among the ones `keep` keeps), shape each into a [`RankedFolder`] (with no `why` yet), and
 /// merge them highest score first (ties by path for determinism). The `bool` says
 /// whether some volume had more rows than `fetch`, so a caller can tell its window was
 /// cut.
@@ -263,11 +263,11 @@ fn read_ranked(
     let mut folders = Vec::new();
     for volume_id in ranked_volumes(data_dir, scope)? {
         let index = ImportanceIndex::open(data_dir, &volume_id, available_for(&volume_id));
-        let weights = index.top_under(fetch + 1, threshold, under).unwrap_or_default();
+        let weights = first_kept(fetch + 1, &volume_id, keep, |n| {
+            index.top_under(n, threshold, under).unwrap_or_default()
+        });
         window_cut |= weights.len() > fetch;
-        let kept = |path: &str| keep.is_none_or(|keep| keep(&volume_id, path));
-        let weights = weights.into_iter().take(fetch).filter(|w| kept(&w.path));
-        folders.extend(weights.map(|w| RankedFolder {
+        folders.extend(weights.into_iter().take(fetch).map(|w| RankedFolder {
             volume_id: volume_id.clone(),
             path: w.path,
             score: w.score.value(),
@@ -285,12 +285,34 @@ fn read_ranked(
     Ok((folders, window_cut))
 }
 
+/// The first `n` rows `keep` keeps, `read(n)` being the first `n` of all. It reads on past the ones left out, so
+/// they take no room and don't show in what comes back: under a grant, how many there are is what's outside.
+fn first_kept(
+    n: usize,
+    volume_id: &VolumeId,
+    keep: Option<Keep<'_>>,
+    read: impl Fn(usize) -> Vec<ScoredWeight>,
+) -> Vec<ScoredWeight> {
+    let (mut kept, mut judged, mut window) = (Vec::new(), 0, n);
+    loop {
+        let rows = read(window);
+        let was_all = rows.len() < window;
+        let new = rows.into_iter().skip(judged);
+        kept.extend(new.filter(|row| keep.is_none_or(|keep| keep(volume_id, &row.path))));
+        if was_all || kept.len() >= n {
+            kept.truncate(n);
+            return kept;
+        }
+        judged = window;
+        window = window.saturating_mul(COLLAPSE_OVERFETCH);
+    }
+}
+
 /// Read, fold, and grow the window until folding leaves MORE than `keep` rows, the
 /// volume runs out, or the window reaches [`MAX_FOLD_WINDOW`]. Returns the folded
 /// list (untruncated, `why` still empty) and whether the last window was cut.
 ///
-/// With `only`, the rows a grant leaves out go before anything folds them in or counts them, one window of the
-/// full size is read whatever they are, and nothing says it was cut: how many there were is what's outside.
+/// With `only`, the rows a grant leaves out go before anything folds them in or counts them ([`first_kept`]).
 fn read_folded(
     data_dir: &Path,
     scope: RankedScope<'_>,
@@ -301,13 +323,9 @@ fn read_folded(
     // As the ranked rows spell it: they come straight from the store.
     let home = BootDisk::here().home_in_store();
     let under = scope.under;
-    if only.is_some() {
-        let (ranked, _) = read_ranked(data_dir, scope, under.unwrap_or(""), MAX_FOLD_WINDOW, threshold, only)?;
-        return Ok((collapse_descendants(ranked, under, &home), false));
-    }
     let mut fetch = (keep * COLLAPSE_OVERFETCH).clamp(1, MAX_FOLD_WINDOW);
     loop {
-        let (ranked, window_cut) = read_ranked(data_dir, scope, under.unwrap_or(""), fetch, threshold, None)?;
+        let (ranked, window_cut) = read_ranked(data_dir, scope, under.unwrap_or(""), fetch, threshold, only)?;
         let folders = collapse_descendants(ranked, under, &home);
         if folders.len() > keep || !window_cut || fetch == MAX_FOLD_WINDOW {
             return Ok((folders, window_cut));

@@ -47,10 +47,12 @@ A row parked on a Stop-mode name clash also carries a `pendingConflict:` block â
 - **`cmdr://state`**: a pane outside is `path: outsideGrant` with the tabs that are inside, and reads the same whatever it
   shows. A pane inside keeps its rows, minus every folder's recursive size, what a link leads to, and, for an entry
   that's outside itself, all but its name and kind. No `generation:` (it moves with every pane), no volume's space (it
-  counts what's outside), no mount trouble. Volumes, favorites, listings, recent errors, and viewers are filtered by
+  counts what's outside), no mount trouble. Volumes, favorites, listings, and viewers are filtered by
   place; operations by who started them; the password prompt shows for an archive inside.
+  No `recentErrors`: its ring is everybody's, so which ones are still in it tells how many came after them.
 - **`cmdr://importance`**: a folder outside, or one above a folder the grant leaves out, is dropped before folding and
-  counting, since a score sums up what's below. `?path=` on a folder like that answers `status: notShown`, and one
+  counting, since a score sums up what's below. The read goes on past the dropped ones (`first_kept`), so any number of
+  them takes no room from what's inside. `?path=` on a folder like that answers `status: notShown`, and one
   outside refuses `outsideGrant`. No generation and no totals.
 - **`cmdr://indexing`**: volumes with something inside, as an outline without entry counts. One outside reads like one with
   no index.
