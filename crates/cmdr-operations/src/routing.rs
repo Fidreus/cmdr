@@ -821,6 +821,6 @@ mod renames;
 mod retry;
 mod source_routes;
 #[cfg(any(test, feature = "testing"))]
-pub(crate) use source_routes::reference as source_routes_reference;
+pub(crate) use source_routes::gate_answers;
 #[cfg(test)]
 mod tests;

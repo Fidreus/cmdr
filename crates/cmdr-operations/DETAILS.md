@@ -3009,9 +3009,9 @@ only by duplicating it.
   returns which route it was as an `Option<RoutedKind>`. Two routes qualify: an archive-inner batch goes to its
   `ArchiveVolume`, and a path inside a repo's virtual `.git` trees goes to the repo's `GitPortalVolume`. The first path
   decides, because `one_source_volume` refuses a batch that straddles a route first (next bullet). A cheap string
-  pre-filter (`volume::manager::path_routes_over_its_parent`) keeps a plain path off the parent-aware resolve entirely,
-  and it is deliberately narrow at the edges: the `.zip` FILE itself is a plain file copied through its parent volume,
-  and a `.git` path counts only while the portal is switched on.
+  pre-filter (`volume::manager::app_path_routes_over_its_parent`) keeps a plain path off the parent-aware resolve
+  entirely, and it is deliberately narrow at the edges: the `.zip` FILE itself is a plain file copied through its parent
+  volume, and a `.git` path counts only while the portal is switched on.
 - **`source_on_another_volume` looks at every source, but asks each folder once** (`src/routing/source_routes.rs`). A
   repo's `Browse snapshots` row and its real files share one folder, so no folder answers for its items: a move of the
   mix would end half-done. What a folder can say is `OperationVolumes::routes_in_folder`: every name in it routes

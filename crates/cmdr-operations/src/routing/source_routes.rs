@@ -102,44 +102,11 @@ impl crate::Operations {
     }
 }
 
-/// The check with every path asked by itself: the plain reading `source_on_another_volume` has to
-/// agree with, for its tests to hold it to and its bench to compare with.
+/// What the batch's gate says of each path, in order, for the app to hold to its real routes.
 #[cfg(any(test, feature = "testing"))]
-pub(crate) mod reference {
-    use super::*;
-
-    /// `source_on_another_volume`, the whole gate question asked of every path.
-    pub(crate) async fn source_on_another_volume_by_name(
-        volumes: &dyn OperationVolumes,
-        volume_id: &str,
-        paths: &[AppPathBuf],
-    ) -> Option<AppPathBuf> {
-        let mut met: Vec<Arc<dyn Volume>> = Vec::new();
-        let mut first = None;
-        for path in paths {
-            let mut route = None;
-            if volumes.routes_over_its_parent(path) {
-                route = met.iter().find(|met| path.starts_with(met.root())).cloned();
-                if route.is_none() {
-                    let resolved = volumes.resolve(volume_id, path).await;
-                    route = resolved.routed.and(resolved.volume);
-                    met.extend(route.clone());
-                }
-            }
-            // `None` is the drive; two routes are one when they're the same volume object.
-            let served_by = route.as_ref().map(|route| Arc::as_ptr(route).cast::<()>());
-            if *first.get_or_insert(served_by) != served_by {
-                return Some(path.clone());
-            }
-        }
-        None
-    }
-
-    /// What the batch's gate says of each path, in order.
-    pub(crate) fn gate_answers(volumes: &dyn OperationVolumes, paths: &[AppPathBuf]) -> Vec<bool> {
-        let mut gate = SourceGate::new(volumes);
-        paths.iter().map(|path| gate.may_be_routed(path)).collect()
-    }
+pub(crate) fn gate_answers(volumes: &dyn OperationVolumes, paths: &[AppPathBuf]) -> Vec<bool> {
+    let mut gate = SourceGate::new(volumes);
+    paths.iter().map(|path| gate.may_be_routed(path)).collect()
 }
 
 #[cfg(test)]
