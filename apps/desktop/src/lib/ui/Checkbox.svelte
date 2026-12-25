@@ -33,6 +33,11 @@
          * composite widget whose own key (Space) checks it instead.
          */
         tabindex?: -1 | 0
+        /**
+         * Paints the box alone: no input, no focus, hidden from assistive tech. For a row that is itself
+         * the control (an `option` with `aria-checked`), where a real input would nest one control in another.
+         */
+        decorative?: boolean
         children?: Snippet
     }
 
@@ -47,14 +52,29 @@
         required = false,
         onCheckedChange,
         tabindex,
+        decorative = false,
         children,
     }: Props = $props()
     /* eslint-enable prefer-const */
 
     // Ark's `checked` accepts `boolean | 'indeterminate'`.
     const checkedState = $derived(indeterminate ? ('indeterminate' as const) : checked)
+    /** Ark's own `data-state` words, for the decorative box, which the rules below paint the same way. */
+    const dataState = $derived(indeterminate ? 'indeterminate' : checked ? 'checked' : 'unchecked')
 </script>
 
+{#snippet glyphs()}
+    <span class="checkbox-check"><Icon name="check" size={12} aria-hidden="true" /></span>
+    <span class="checkbox-dash" aria-hidden="true"></span>
+{/snippet}
+
+{#if decorative}
+    <span class="checkbox-root" aria-hidden="true">
+        <span class="checkbox-control" data-state={dataState} data-disabled={disabled ? '' : undefined}>
+            <span class="checkbox-indicator">{@render glyphs()}</span>
+        </span>
+    </span>
+{:else}
 <Checkbox.Root
     class="checkbox-root"
     checked={checkedState}
@@ -67,8 +87,7 @@
 >
     <Checkbox.Control class="checkbox-control">
         <Checkbox.Indicator class="checkbox-indicator">
-            <span class="checkbox-check"><Icon name="check" size={12} aria-hidden="true" /></span>
-            <span class="checkbox-dash" aria-hidden="true"></span>
+            {@render glyphs()}
         </Checkbox.Indicator>
     </Checkbox.Control>
     {#if children}
@@ -86,6 +105,7 @@
         {tabindex}
     />
 </Checkbox.Root>
+{/if}
 
 <style>
     /* Ark's `Root` is a `<label>`, `display: inline` by default, which baseline-aligns
