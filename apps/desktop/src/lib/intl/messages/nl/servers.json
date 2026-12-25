@@ -792,6 +792,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "De map waarin de server opent. Laat dit leeg om je thuismap op de server te openen.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Thuismap",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "Sleutelbestand",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"

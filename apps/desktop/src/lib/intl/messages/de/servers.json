@@ -792,6 +792,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "In diesem Ordner öffnet sich der Server. Leer lassen, um deinen persönlichen Ordner auf dem Server zu öffnen.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Persönlicher Ordner",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "Schlüsseldatei",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"

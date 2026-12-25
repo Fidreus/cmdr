@@ -788,6 +788,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "打开这台服务器时进入的文件夹。留空则打开你在服务器上的个人文件夹。",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "个人文件夹",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "密钥文件",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"

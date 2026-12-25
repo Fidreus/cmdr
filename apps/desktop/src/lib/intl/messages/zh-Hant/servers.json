@@ -788,6 +788,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "開啟這個伺服器時，會從這個資料夾開始。留空的話，就會開啟你在伺服器上的個人專屬資料夾。",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "個人專屬資料夾",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "金鑰檔案",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"

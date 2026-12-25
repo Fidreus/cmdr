@@ -788,6 +788,14 @@
   "@servers.sheet.startFolderHelp": {
     "sourceHash": "514018e"
   },
+  "servers.sheet.sftpStartFolderHelp": "Thư mục hiện ra đầu tiên khi bạn mở máy chủ. Để trống để mở thư mục chính của bạn trên máy chủ.",
+  "@servers.sheet.sftpStartFolderHelp": {
+    "sourceHash": "6ce0be7"
+  },
+  "servers.sheet.sftpStartFolderPlaceholder": "Thư mục chính",
+  "@servers.sheet.sftpStartFolderPlaceholder": {
+    "sourceHash": "6772da5"
+  },
   "servers.sheet.keyFile": "Tệp khóa",
   "@servers.sheet.keyFile": {
     "sourceHash": "33c7999"
