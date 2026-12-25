@@ -1208,7 +1208,7 @@ was in use, and every kind but a move (a rename's rows go one by one).
 **Measured** with `move_back_cost_tests.rs`, 10,000 files of 4 KB, debug build, in a Linux container, 2026-12-25. Linux
 syncs each file as it's written, so its own flush is cheap, and the last row waits another 10 ms per flush, which is
 what a barrier cost on an M1's internal SSD (11.1 ms a file with one flush each and 1.3 ms with none, before files
-shared one). Not yet measured on a Mac, a USB stick, or a spinning disk.
+shared one). Not yet measured on a spinning disk or a real USB stick.
 
 | The home's flush       | One per file | Shared (59 flushes) |
 | ---------------------- | ------------ | ------------------- |
@@ -1217,6 +1217,10 @@ shared one). Not yet measured on a Mac, a USB stick, or a spinning disk.
 | The same, 10 ms slower | 164.2 s      | 32.6 s              |
 
 The rows differ by a few seconds from run to run, so what's left of the flush is below that.
+
+On an M3 Mac's internal SSD, shared, the same 10,000 files take 12.9 s with the disk's own flush and 12.8 s with none.
+500 files onto a FAT32 and an exFAT disk image there (`TMPDIR` set to it) take 3.9 s and 2.4 s and all leave: a file's
+look reads the same right after it landed and after the shared flush, on both.
 
 ### What counts as already gone
 
