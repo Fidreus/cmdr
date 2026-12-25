@@ -159,7 +159,8 @@
         {
             id: 'size',
             label: tString('operationLog.tree.columnSize'),
-            width: { kind: 'fixed', px: 90 },
+            // A folder's count in the longer languages: "20.000 Dateien".
+            width: { kind: 'fixed', px: 120 },
             align: 'end',
             tone: 'secondary',
             cell: sizeCell,
