@@ -143,6 +143,34 @@ fn a_damaged_file_is_set_aside_and_the_list_starts_empty() {
     assert_eq!(attached(&dir).rules(), vec![rule(&["flac"], "player")]);
 }
 
+/// A write that stopped halfway, or one broken rule, in either version: the bytes are kept as they
+/// were, so no rule is lost for good, and the person is told once.
+#[test]
+fn a_half_written_file_of_either_version_is_kept_whole() {
+    let whole_v1 = r#"{"version": 1, "rules": [{"extensions": ["flac"], "app": {"bundleId": null, "path": "/Applications/player.app", "displayName": "player"}}]}"#;
+    let whole_v2 = r#"{"version": 2, "rules": [{"extensions": ["flac"], "open": null, "view": null, "edit": {"bundleId": null, "path": "/Applications/editor.app", "displayName": "editor"}}]}"#;
+    let broken = [
+        &whole_v1[..whole_v1.len() - 3],
+        &whole_v2[..whole_v2.len() - 3],
+        // Nothing past the version.
+        r#"{"version": 1"#,
+        // Version 2's shape under version 1's number.
+        r#"{"version": 1, "rules": [{"extensions": ["flac"], "open": null}]}"#,
+        r#"{"rules": []}"#,
+        "",
+    ];
+    for file in broken {
+        let notices = testing::capture_recoveries();
+        let dir = TestDir::new("open_rules_half_written");
+        std::fs::write(dir.join(FILENAME), file).expect("write");
+        assert!(attached(&dir).rules().is_empty(), "{file}");
+        let kept = testing::kept_copies(&dir.join(FILENAME));
+        assert_eq!(kept.len(), 1, "{file}");
+        assert_eq!(std::fs::read(&kept[0]).expect("kept"), file.as_bytes());
+        assert_eq!(notices.recoveries().len(), 1, "{file}");
+    }
+}
+
 /// A file from a newer Cmdr could mean something this one can't read, so it's kept, not
 /// overwritten.
 #[test]
