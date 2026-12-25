@@ -41,11 +41,19 @@ test.beforeEach(() => {
 })
 
 /**
- * Waits out a quick find that carried on after its results landed, then closes the toast saying how it went.
+ * What the quick find tests search for: the `left/bulk` folder, which `recreateFixtures` leaves alone.
  *
- * The `beforeEach` has rebuilt the folder a moment ago, so a quick machine searches it before the index has caught up.
- * The search then reads the folder itself, and its toast stays: rightly, but the leak guard fails a test over it. Usually
- * the index answers the whole search and there's no toast at all.
+ * ❌ Not the files it deletes and writes again. Search answers from a copy of the index that's kept for up to 30 s, and a
+ * copy made while those files were gone lacks them for that long, a retry included.
+ */
+const QUICK_FIND_TEXT = 'bulk'
+const QUICK_FIND_ROW = '.file-pane.is-focused .file-entry[data-filename$="/left/bulk"]'
+
+/**
+ * Waits out a quick find that carries on after its first results landed, then closes the toast saying how it went.
+ *
+ * The `beforeEach` has just made folders the index hasn't listed yet. The search reads those from the disk, and its toast
+ * stays up meanwhile: rightly, but the leak guard fails a test over it.
  */
 async function settleQuickFind(tauriPage: PageLike): Promise<void> {
   await expect
@@ -194,7 +202,7 @@ test.describe('Type-to-jump', () => {
   test('quick find turns what was typed into a search-results pane', async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)
     await useJumpMode(tauriPage)
-    await typeChars(tauriPage, 'file')
+    await typeChars(tauriPage, QUICK_FIND_TEXT)
     await tauriPage.waitForSelector(INDICATOR, 3000)
 
     // The registry path, not the keyboard one: `dispatchMenuCommand` is unaffected by
@@ -209,7 +217,7 @@ test.describe('Type-to-jump', () => {
       tauriPage,
       async () =>
         (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename=".."]')) === 0 &&
-        (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename*="/file"]')) > 0,
+        (await tauriPage.count(QUICK_FIND_ROW)) > 0,
       waitBudget(15000),
     )
     expect(landed).toBe(true)
@@ -223,7 +231,7 @@ test.describe('Type-to-jump', () => {
     await ensureAppReady(tauriPage)
     await ensureMcpClient(tauriPage)
     await mcpCall('set_setting', { id: 'fileExplorer.typeToJump.mode', value: 'filter' })
-    await typeChars(tauriPage, 'file')
+    await typeChars(tauriPage, QUICK_FIND_TEXT)
     await tauriPage.waitForSelector(INDICATOR, 3000)
 
     await dispatchMenuCommand(tauriPage, 'search.quickFind')
@@ -232,7 +240,7 @@ test.describe('Type-to-jump', () => {
       tauriPage,
       async () =>
         (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename=".."]')) === 0 &&
-        (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename*="/file"]')) > 0,
+        (await tauriPage.count(QUICK_FIND_ROW)) > 0,
       waitBudget(15000),
     )
     expect(landed).toBe(true)
