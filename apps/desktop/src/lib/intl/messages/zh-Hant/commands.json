@@ -1008,7 +1008,7 @@
   "@commands.fileViewInApp.label": {
     "sourceHash": "9a47dc2"
   },
-  "commands.fileViewInApp.description": "在你的規則選來檢視的 App 中開啟游標所在的檔案，沒有選擇時，則照「用 App 開啟」的方式開啟。",
+  "commands.fileViewInApp.description": "用你的規則為檢視選擇的 App 開啟游標所在的檔案，沒有選擇時則和「用 App 開啟」相同。",
   "@commands.fileViewInApp.description": {
     "sourceHash": "c3e4c86"
   },

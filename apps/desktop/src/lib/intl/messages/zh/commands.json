@@ -1008,7 +1008,7 @@
   "@commands.fileViewInApp.label": {
     "sourceHash": "9a47dc2"
   },
-  "commands.fileViewInApp.description": "在你的规则选择用来查看的应用中打开光标所在的文件，没有选择时，就按“用应用打开”的方式打开。",
+  "commands.fileViewInApp.description": "用你的规则为查看选择的应用打开光标所在的文件，没有选择时和“用应用打开”一样。",
   "@commands.fileViewInApp.description": {
     "sourceHash": "c3e4c86"
   },

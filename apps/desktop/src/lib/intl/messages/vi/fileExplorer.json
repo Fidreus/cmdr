@@ -365,11 +365,11 @@
   "@fileExplorer.open.ruleAppMissing.message": {
     "sourceHash": "3e8c916"
   },
-  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} xem bằng {appName}, nhưng ứng dụng đó không có trên máy Mac này.} windows {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} xem bằng {appName}, nhưng ứng dụng đó không có trên PC này.} other {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} xem bằng {appName}, nhưng ứng dụng đó không có trên máy tính này.}}",
+  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} được xem bằng {appName}, nhưng ứng dụng đó không có trên máy Mac này.} windows {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} được xem bằng {appName}, nhưng ứng dụng đó không có trên PC này.} other {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} được xem bằng {appName}, nhưng ứng dụng đó không có trên máy tính này.}}",
   "@fileExplorer.open.ruleAppMissing.viewMessage": {
     "sourceHash": "3675d71"
   },
-  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} chỉnh sửa bằng {appName}, nhưng ứng dụng đó không có trên máy Mac này.} windows {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} chỉnh sửa bằng {appName}, nhưng ứng dụng đó không có trên PC này.} other {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} chỉnh sửa bằng {appName}, nhưng ứng dụng đó không có trên máy tính này.}}",
+  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} được chỉnh sửa bằng {appName}, nhưng ứng dụng đó không có trên máy Mac này.} windows {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} được chỉnh sửa bằng {appName}, nhưng ứng dụng đó không có trên PC này.} other {Cmdr không mở “{fileName}”. Theo quy tắc của bạn, tệp .{extension} được chỉnh sửa bằng {appName}, nhưng ứng dụng đó không có trên máy tính này.}}",
   "@fileExplorer.open.ruleAppMissing.editMessage": {
     "sourceHash": "430b39f"
   },
