@@ -9,7 +9,7 @@ use cmdr_operations::testing::possibly_routed;
 use proptest::prelude::*;
 
 use crate::file_system::git::wiring::set_virtual_portal_enabled;
-use crate::file_system::volume::manager::app_path_routes_over_its_parent;
+use crate::volume_registry::app_path_routes_over_its_parent;
 
 /// Paths as rows spell them, in any host's grammar, canonical or not.
 fn rows<S: AsRef<str>>(texts: &[S]) -> Vec<AppPathBuf> {

@@ -228,7 +228,7 @@ pub async fn sign_in(volume_id: &str, with: SignInWith, secret: Option<SecretOff
         connection,
         remember_refused: false,
     };
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let Some(volume) = manager.get(volume_id) else {
         return ended(SftpConnection::Unreachable);
     };
@@ -294,7 +294,7 @@ pub async fn save_without_connecting(server: KnownSftpServer) -> SavedServerOutc
     };
     let server = KnownSftpServer { start_folder, ..server };
     let volume_id = cmdr_fs::volume::sftp_volume_id(&server.host, server.port, &server.username);
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     // Typed rather than a guess at the id's shape, the same way `disconnect` asks.
     let Some(live) = manager
         .get(&volume_id)
@@ -359,7 +359,7 @@ pub fn apply_auto_reconnect(host: &str, port: u16, username: &str, on: bool) -> 
         return false;
     }
     let volume_id = cmdr_fs::volume::sftp_volume_id(host, port, username);
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     if let Some(live) = manager.get(&volume_id)
         && let Some(sftp) = live.as_any().downcast_ref::<SftpVolume>()
     {
@@ -381,7 +381,7 @@ pub fn credential_service(host: &str, port: u16) -> String {
 /// answer: the rung is a fact about a live session, and there is no session to
 /// have one.
 pub async fn unattended_reconnect(volume_id: &str) -> Option<UnattendedReconnect> {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let volume = manager.get(volume_id)?;
     let sftp = volume.as_any().downcast_ref::<SftpVolume>()?;
     Some(sftp.unattended_reconnect().await)
@@ -407,7 +407,7 @@ pub async fn approve_host_key(
 /// go, and ❌ there is no `Sftp::close()` anywhere, because it hangs forever over
 /// a `russh` channel.
 pub async fn disconnect(volume_id: &str) -> bool {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let Some(volume) = manager.get(volume_id) else {
         return false;
     };
