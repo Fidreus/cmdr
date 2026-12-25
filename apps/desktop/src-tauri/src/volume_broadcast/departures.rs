@@ -51,6 +51,7 @@ impl Departures {
         self.asked.retain(|_, asker| *asker != Asker::Eject(flight_id));
     }
 
+    #[allow(dead_code, reason = "only macOS learns of a refused unmount this way")]
     fn call_off_system(&mut self, key: &str) {
         if self.asked.get(key) == Some(&Asker::System) {
             self.asked.remove(key);
@@ -105,7 +106,8 @@ pub(crate) fn system_asked(key: &str) {
 }
 
 /// `key` is still here after the OS was asked to take it down: that unmount was refused. ❗ An eject's
-/// own ask is the eject's to call off.
+/// own ask is the eject's to call off. Only macOS learns of a refusal this way.
+#[allow(dead_code, reason = "only macOS learns of a refused unmount this way")]
 pub(crate) fn system_refused(key: &str) {
     DEPARTURES.lock_ignore_poison().call_off_system(key);
 }
