@@ -82,7 +82,6 @@
     interface Props {
         /** Called when user selects a result: receives the full path. */
         onNavigate: (path: string) => void
-        /** Called when the user clicks a folder in a result's path: receives that folder's path. */
         /** Called when dialog is closed. */
         onClose: () => void
         /**
