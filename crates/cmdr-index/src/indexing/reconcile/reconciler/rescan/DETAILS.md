@@ -284,6 +284,20 @@ every event delete goes through (drive still mounted, volume root still there: `
 A locked folder, an I/O error, an unplugged drive, and a renamed volume all keep their rows. The climb never reaches the
 volume root.
 
+The drain runs beside the live loop, so three more checks keep a rename from reading as a deletion:
+
+- **The row is looked up again at the writer's turn** (`ResolveThenWrite`): the live loop may have moved it since, and a
+  delete by id would follow it to the folder's new name.
+- **The parent is the folder the index knows, by inode**: after `mv projects old && mkdir projects`, the new folder
+  lacks everything, and all of it is still in `old`. A macOS firmlink (`/Applications`, `/Users`) has two inodes, one in
+  its parent's listing and one in its own `lstat`, and either counts (verified on macOS 27.0, `readdir` against `lstat`,
+  2026-12-25). An index without inodes (FAT) can't tell, so it trusts the name.
+- **Names compare the way the index matches them**: on a case-sensitive drive, the old capitals of a renamed folder are
+  "not found" while the folder is there.
+
+**Cost**: one `lstat` for a folder that's there. For a deleted tree, one listing of its parent, on the drain's own
+thread: 0.3 s for a parent holding 50,000 files (debug build, M1, 2026-12-25).
+
 - **After the walk, ❌ never during**: the walk's queued rows would land under a deleted parent.
 - **In the drain, ❌ not in `reconcile_subtree`**: a search's repair walk shares that function, and covering only adds.
 - **What it can't catch**: a lost removal with no rescan anchored inside the deleted folder, which takes a delete too

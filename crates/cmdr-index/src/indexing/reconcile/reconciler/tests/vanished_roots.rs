@@ -180,3 +180,121 @@ fn a_parent_that_will_not_list_confirms_nothing() {
     assert!(tree.holds("projects/doomed"), "nobody saw the parent without it");
     tree.writer.shutdown();
 }
+
+/// ❗ A folder renamed while its rescan waits: the live loop's move can land between the
+/// drain's look and the writer's turn. The row then names the folder under its NEW name,
+/// so the delete has to find it still at the old one.
+#[test]
+fn a_folder_renamed_before_the_delete_lands_keeps_its_rows() {
+    let tree = Indexed::on_the_boot_disk();
+    let at = |relative: &str| {
+        let absolute = tree.space.absolute(&native_text(&tree.path(relative)));
+        tree.space.resolve_abs(&tree.conn, &absolute).unwrap()
+    };
+    let doomed = at("projects/doomed").unwrap();
+    let projects = at("projects").unwrap();
+    // A read from before the move, which is what the drain can be holding.
+    let before = IndexStore::open_read_connection(&tree.writer.db_path()).unwrap();
+    before.execute_batch("BEGIN").unwrap();
+    IndexStore::get_entry_by_id(&before, doomed).unwrap();
+
+    std::fs::rename(tree.path("projects/doomed"), tree.path("projects/moved")).unwrap();
+    tree.writer
+        .send(WriteMessage::MoveEntryV2 {
+            entry_id: doomed,
+            new_parent_id: projects,
+            new_name: "moved".to_string(),
+        })
+        .unwrap();
+    tree.writer.flush_blocking().unwrap();
+    rescan::vanished::reap_a_vanished_root(
+        &tree.path("projects/doomed/deps"),
+        &tree.space,
+        &before,
+        &tree.writer,
+        &tree.work,
+    );
+    tree.writer.flush_blocking().unwrap();
+
+    assert!(tree.holds("projects/moved/deps/pkg/index.js"), "it was only renamed");
+    tree.writer.shutdown();
+}
+
+/// ❗ `mv projects old && mkdir projects`: the new folder lacks everything the old one
+/// had, and all of it is still on disk. The rename moves those rows, so they must be there.
+#[cfg(unix)]
+#[test]
+fn a_folder_swapped_for_a_new_one_keeps_the_old_ones_rows() {
+    let tree = Indexed::on_the_boot_disk();
+    std::fs::rename(tree.path("projects"), tree.path("old")).unwrap();
+    std::fs::create_dir(tree.path("projects")).unwrap();
+    tree.rescan("projects/doomed/deps");
+
+    assert!(tree.holds("projects/doomed/deps/pkg/index.js"));
+    tree.writer.shutdown();
+}
+
+/// The tree's own removal event can still turn up, more than once, around the rescan that
+/// noticed. It's taken off its parents' sizes once.
+#[test]
+fn a_tree_reported_gone_three_times_leaves_its_parents_sizes_once() {
+    let tree = Indexed::on_the_boot_disk();
+    let projects = tree.space.absolute(&native_text(&tree.path("projects")));
+    let files_in_projects = || {
+        let id = tree.space.resolve_abs(&tree.conn, &projects).unwrap().unwrap();
+        let stats = IndexStore::get_dir_stats_by_id(&tree.conn, id).unwrap().unwrap();
+        (stats.recursive_file_count, stats.recursive_dir_count)
+    };
+    assert_eq!(files_in_projects(), (2, 4), "precondition");
+    let before = IndexStore::open_read_connection(&tree.writer.db_path()).unwrap();
+    before.execute_batch("BEGIN").unwrap();
+    tree.space.resolve_abs(&before, &projects).unwrap();
+    cmdr_fs::dir_read::remove_dir_all(tree.path("projects/doomed")).unwrap();
+
+    // Both look before either delete lands, as the drain and the live loop can.
+    let mut live = EventReconciler::new();
+    live.switch_to_live();
+    let gone = make_event(&format!("{projects}/doomed"), 1, removed_dir_flags());
+    live.process_live_event(&gone, &before, &tree.writer, &mut HashSet::new());
+    live.flush_deletes(&tree.writer);
+    let anchor = tree.path("projects/doomed/deps");
+    rescan::vanished::reap_a_vanished_root(&anchor, &tree.space, &before, &tree.writer, &tree.work);
+    live.process_live_event(&gone, &before, &tree.writer, &mut HashSet::new());
+    live.flush_deletes(&tree.writer);
+    tree.writer.flush_blocking().unwrap();
+
+    assert_eq!(files_in_projects(), (1, 1), "`kept` and its file are what's left");
+    tree.writer.shutdown();
+}
+
+/// A folder made again between the two looks at the disk is there, so its row stays.
+#[test]
+fn a_folder_made_again_while_the_rescan_looks_keeps_its_row() {
+    let tree = Indexed::on_the_boot_disk();
+    cmdr_fs::dir_read::remove_dir_all(tree.path("projects/doomed")).unwrap();
+    let gate = rescan::gate::GateHandle::arm(&tree.path("projects/doomed"));
+    let again = tree.path("projects/doomed");
+    std::thread::scope(|threads| {
+        threads.spawn(|| {
+            assert!(gate.wait_until_held(Duration::from_secs(10)), "the drain finds it gone");
+            std::fs::create_dir(&again).unwrap();
+            gate.open();
+        });
+        tree.rescan("projects/doomed/deps");
+    });
+
+    assert!(tree.holds("projects/doomed"));
+    tree.writer.shutdown();
+}
+
+/// A walk stopped by its volume's teardown decides nothing more.
+#[test]
+fn a_stopped_walk_takes_nothing_out() {
+    let tree = Indexed::on_the_boot_disk();
+    cmdr_fs::dir_read::remove_dir_all(tree.path("projects/doomed")).unwrap();
+    tree.work.cancel.cancel();
+    tree.rescan("projects/doomed/deps");
+
+    assert!(tree.holds("projects/doomed"));
+    tree.writer.shutdown();
+}

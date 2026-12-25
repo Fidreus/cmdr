@@ -29,7 +29,7 @@ pub(super) mod due;
 pub(super) mod route;
 mod settle;
 pub(super) mod throttle;
-mod vanished;
+pub(super) mod vanished;
 
 use self::hold::{
     adopt_picked_holds, hold_if_eligible, reconcile_with_eligibility, release_and_emit_completion, release_rescan_hold,
