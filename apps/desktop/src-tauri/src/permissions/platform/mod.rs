@@ -8,6 +8,7 @@ mod imp;
 
 /// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
 fn _signatures() {
+    let _: fn() -> Option<bool> = answer_without_asking;
     let _: fn() -> bool = check_full_disk_access_quiet;
     let _: fn() -> bool = check_full_disk_access;
     let _: fn() -> u32 = os_major_version;
@@ -16,7 +17,11 @@ fn _signatures() {
     let _: fn(String) -> Result<(), String> = open_system_settings_url;
 }
 
+/// The answer where the OS needn't be asked, else `None`.
+pub(super) use imp::answer_without_asking;
+
 /// Whether the app may read everything the user can, with no side effects: safe to poll.
+/// ❗ Can hang for good on macOS, so only `shared_check` calls it.
 pub(super) use imp::check_full_disk_access_quiet;
 
 /// The same answer, and on macOS a denial also gets Cmdr listed in System Settings.

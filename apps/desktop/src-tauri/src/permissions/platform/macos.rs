@@ -1,5 +1,8 @@
 //! macOS permission checking and System Settings helpers.
 //!
+//! ❗ Every probe here can hang for good when macOS's permission service is stuck, so callers go through
+//! `super::shared_check`, ❌ never straight here and never on the main thread.
+//!
 //! # Full Disk Access: detect vs. register (single source of truth)
 //!
 //! This module doc is the canonical place for how FDA works in Cmdr.
@@ -211,6 +214,26 @@ fn probe_fda_quiet() -> bool {
     false
 }
 
+/// The `CMDR_MOCK_FDA` override, when it gives an answer.
+pub(crate) fn answer_without_asking() -> Option<bool> {
+    if mocks_a_stuck_service() {
+        return None;
+    }
+    mock_fda_override(true)
+}
+
+/// `CMDR_MOCK_FDA=stuck`: a permission service that never answers, for trying a launch against one.
+fn mocks_a_stuck_service() -> bool {
+    std::env::var("CMDR_MOCK_FDA").is_ok_and(|mock| mock == "stuck")
+}
+
+/// Hangs for good under `CMDR_MOCK_FDA=stuck`, as the real `open()` does.
+fn hang_if_mocked_stuck() {
+    while mocks_a_stuck_service() {
+        std::thread::park();
+    }
+}
+
 /// Polls FDA status without TCC-registration side effects.
 ///
 /// Same return contract as `check_full_disk_access` (`true` = granted) and
@@ -222,6 +245,7 @@ fn probe_fda_quiet() -> bool {
 /// one-shot registration moments (it's the one that gets Cmdr into the FDA
 /// list); this one is purely for detection.
 pub(crate) fn check_full_disk_access_quiet() -> bool {
+    hang_if_mocked_stuck();
     if let Some(mocked) = mock_fda_override(true) {
         return mocked;
     }
@@ -234,6 +258,7 @@ pub(crate) fn check_full_disk_access_quiet() -> bool {
 /// and the macOS-version split. For repeated, side-effect-free polling, use
 /// `check_full_disk_access_quiet`.
 pub(crate) fn check_full_disk_access() -> bool {
+    hang_if_mocked_stuck();
     if let Some(mocked) = mock_fda_override(false) {
         return mocked;
     }

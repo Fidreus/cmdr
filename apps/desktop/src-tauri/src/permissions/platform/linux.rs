@@ -5,6 +5,11 @@
 //! returns `true`. System settings openers attempt `xdg-open` for the
 //! appropriate settings panels.
 
+/// `true`: Linux has no such grant to lack.
+pub(crate) fn answer_without_asking() -> Option<bool> {
+    Some(true)
+}
+
 /// Always returns `true` on Linux (no app sandboxing).
 pub(crate) fn check_full_disk_access() -> bool {
     true

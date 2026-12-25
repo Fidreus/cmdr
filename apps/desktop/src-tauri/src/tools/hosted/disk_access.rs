@@ -26,7 +26,7 @@ impl AppDiskAccess {
             fda_pending: crate::fda_gate::is_fda_pending_runtime,
             is_protected: cmdr_fs::tcc_paths::is_potentially_tcc_restricted,
             denial_is_privacy: cmdr_fs::tcc_paths::tcc_denial_is_plausible,
-            holds: crate::permissions::check_full_disk_access_quiet,
+            holds: || crate::permissions::full_disk_access_quiet().unwrap_or(false),
         }
     }
 }

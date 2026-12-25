@@ -377,6 +377,9 @@ pub fn run() {
 
             logging::startup::init();
             claim.log(); // what the claim found, now that a logger can record it
+            // Asked here, read at the FDA gate below: the OS's permission service can hang, and setup runs
+            // on the main thread, so nothing in it may wait for the answer (`permissions/shared_check.rs`).
+            let fda_check = permissions::LaunchCheck::begin();
             state_recovery::sweep_leftover_temps_of(app.handle()); // before anything writes one
             open_file_limit.log(); // the raise at the top of `run`
 
@@ -587,7 +590,12 @@ pub fn run() {
             // resolution stacks several TCC prompts (MediaLibrary, AppData, Desktop,
             // Documents, Downloads, ...) on top of our in-app onboarding modal.
             // See `crate::fda_gate` and `volumes/CLAUDE.md` § "FDA gate".
-            let os_fda_granted_for_gate = permissions::check_full_disk_access();
+            // No answer yet reads as not granted, so the gate stays shut and nothing trips a prompt. A launch
+            // that reaches the explorer opens it from the frontend (`fda_gate.rs`).
+            let os_fda_granted_for_gate = fda_check.answer_now().unwrap_or_else(|| {
+                log::warn!(target: "fda_probe", "macOS hasn't answered about Full Disk Access yet; going on without it");
+                false
+            });
             fda_gate::set_fda_pending(fda_gate::is_fda_pending(
                 saved_settings.full_disk_access_choice,
                 os_fda_granted_for_gate,

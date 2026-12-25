@@ -105,6 +105,13 @@ describe('loadPersistedState on a first run', () => {
     expect(appStatus.saveAppStatusNow).not.toHaveBeenCalled()
   })
 
+  it('leaves both panes on home when macOS never answers about Full Disk Access', async () => {
+    commands.checkFullDiskAccessQuiet.mockRejectedValue(new Error('timed out'))
+    const state = await initialize()
+    expect(getActiveTab(state.leftTabMgr).path).toBe('~')
+    expect(getActiveTab(state.rightTabMgr).path).toBe('~')
+  })
+
   it('keeps a returning user on their own paths, and marks the install so it stays that way', async () => {
     appStatus.hasPersistedPaneState.mockResolvedValue(true)
     appStatus.loadPaneTabs.mockImplementation((side: 'left' | 'right') => {

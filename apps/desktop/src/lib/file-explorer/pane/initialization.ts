@@ -62,7 +62,8 @@ export async function loadPersistedState(): Promise<InitializedState> {
     isAutomatedRun: isE2eRun,
     layoutAlreadyApplied: status.firstRunLayoutApplied,
     hasPersistedPaneState,
-    hasFullDiskAccess: checkFullDiskAccessQuiet,
+    // No answer (macOS's permission service can hang) leaves the panes as they are.
+    hasFullDiskAccess: () => checkFullDiskAccessQuiet().catch(() => false),
     pathExists,
   })
   if (firstRun.kind === 'openHomeAndDownloads') {

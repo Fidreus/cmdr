@@ -8564,7 +8564,7 @@ export const commands = {
    *  and the macOS-version split. For repeated, side-effect-free polling, use
    *  `check_full_disk_access_quiet`.
    */
-  checkFullDiskAccess: () => __TAURI_INVOKE<boolean>('check_full_disk_access'),
+  checkFullDiskAccess: () => typedError<boolean, DeadlineError>(__TAURI_INVOKE('check_full_disk_access')),
   /**
    *  Polls FDA status without TCC-registration side effects.
    *
@@ -8577,7 +8577,7 @@ export const commands = {
    *  one-shot registration moments (it's the one that gets Cmdr into the FDA
    *  list); this one is purely for detection.
    */
-  checkFullDiskAccessQuiet: () => __TAURI_INVOKE<boolean>('check_full_disk_access_quiet'),
+  checkFullDiskAccessQuiet: () => typedError<boolean, DeadlineError>(__TAURI_INVOKE('check_full_disk_access_quiet')),
   /**
    *  The OS's major version: on macOS, `13` for Ventura and `14` for Sonoma; `0` off macOS, where
    *  nothing asks.

@@ -3,6 +3,57 @@
 //! doc, `platform/macos.rs`.
 
 mod platform;
+mod shared_check;
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use cmdr_fs::deadline::DeadlineError;
+use shared_check::{Run, SharedCheck};
+
+/// How long a caller waits for the OS. It answers in about a millisecond, unless its permission service is stuck.
+const ANSWER_LIMIT: Duration = Duration::from_secs(2);
+
+static CHECK: SharedCheck = SharedCheck::new(platform::check_full_disk_access);
+static QUIET_CHECK: SharedCheck = SharedCheck::new(platform::check_full_disk_access_quiet);
+
+/// Launch's question, asked early so the answer is in by the time setup reads it.
+pub(crate) enum LaunchCheck {
+    /// Nothing to ask the OS: no such permission here, or a test override.
+    Known(bool),
+    Asked(Arc<Run>),
+}
+
+impl LaunchCheck {
+    /// Asks, without waiting.
+    pub(crate) fn begin() -> Self {
+        match platform::answer_without_asking() {
+            Some(answer) => Self::Known(answer),
+            None => Self::Asked(CHECK.start()),
+        }
+    }
+
+    /// The answer if it's in. ❌ Never wait for it: setup runs on the main thread.
+    pub(crate) fn answer_now(&self) -> Option<bool> {
+        match self {
+            Self::Known(answer) => Some(*answer),
+            Self::Asked(run) => run.answer_now(),
+        }
+    }
+}
+
+/// The quiet answer for a caller on a worker thread, or `None` when the OS doesn't give one in time.
+pub(crate) fn full_disk_access_quiet() -> Option<bool> {
+    QUIET_CHECK.start().answer_within(ANSWER_LIMIT)
+}
+
+/// Waits for `check` on the blocking pool, so neither the main thread nor the async runtime does.
+async fn answer(check: &'static SharedCheck) -> Result<bool, DeadlineError> {
+    tauri::async_runtime::spawn_blocking(|| check.start().answer_within(ANSWER_LIMIT))
+        .await
+        .map_err(|e| DeadlineError::Unexpected { detail: e.to_string() })?
+        .ok_or(DeadlineError::TimedOut)
+}
 
 /// Polls FDA status without TCC-registration side effects.
 ///
@@ -16,8 +67,8 @@ mod platform;
 /// list); this one is purely for detection.
 #[tauri::command]
 #[specta::specta]
-pub fn check_full_disk_access_quiet() -> bool {
-    platform::check_full_disk_access_quiet()
+pub async fn check_full_disk_access_quiet() -> Result<bool, DeadlineError> {
+    answer(&QUIET_CHECK).await
 }
 
 /// Detects FDA by probing TCC-protected files, and on a denial fires every
@@ -27,8 +78,8 @@ pub fn check_full_disk_access_quiet() -> bool {
 /// `check_full_disk_access_quiet`.
 #[tauri::command]
 #[specta::specta]
-pub fn check_full_disk_access() -> bool {
-    platform::check_full_disk_access()
+pub async fn check_full_disk_access() -> Result<bool, DeadlineError> {
+    answer(&CHECK).await
 }
 
 /// The OS's major version: on macOS, `13` for Ventura and `14` for Sonoma; `0` off macOS, where
