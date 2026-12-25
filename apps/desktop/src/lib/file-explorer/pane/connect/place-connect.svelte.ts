@@ -100,8 +100,7 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
   /** The server whose opening folder is being found, from the dial's start until the pane enters it. */
   let finding = $state<string | null>(null)
   const holdsListing = $derived(
-    (deps.openingPath?.() ?? null) !== null &&
-      (deps.getCurrentVolumeInfo()?.connectionState === 'saved' || finding === deps.getVolumeId()),
+    awaitsOpeningPath() && (deps.getCurrentVolumeInfo()?.connectionState === 'saved' || finding === deps.getVolumeId()),
   )
   /** The mount path last followed, so a volume-list refresh before the pane's root catches up doesn't enter twice. */
   let followed: string | null = null
@@ -110,47 +109,9 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     const info = deps.getCurrentVolumeInfo()
     const volumeId = deps.getVolumeId()
     const landing = `${volumeId}#${String(placeMoveCount(volumeId))}`
-    // ❗ A live share is followed to wherever its mount IS. Its next mount can land
-    // on another `/Volumes` path than the one the pane was entered at, and a pane
-    // whose root and volume disagree lists one server under another's path, where
-    // a write would reach the wrong one (QA round 4, R3-A). The live row's path is
-    // `statfs`'s, so it is the one to trust.
-    if (info && volumeScheme(volumeId) === 'smb' && isLiveSession(info.connectionState)) {
-      const root = deps.getVolumePath()
-      const entered = deps.getEnteredPath()
-      // ❗ Also when the root matches but the folder is outside the mount: a mount that
-      // finished after a Cancel left the pane at the stale saved path, listing "Not
-      // connected yet" over a share that was live elsewhere (final QA).
-      const outside = !isAtOrUnder(entered, info.path)
-      if ((info.path !== root || outside) && followed !== `${volumeId}:${info.path}:${entered}`) {
-        followed = `${volumeId}:${info.path}:${entered}`
-        log.info('The share {volumeId} is mounted at {path}, not {root} (pane sent to {entered}); following it', {
-          volumeId,
-          path: info.path,
-          root,
-          entered,
-        })
-        deps.enter({
-          volumeId,
-          volumePath: info.path,
-          // A folder below another root of this same share (a Windows share's UNC root, a second macOS
-          // mount) is the same folder on the row's root, whatever root the pane held.
-          targetPath: listedOsVolumeHolding(entered, [info])?.path ?? rebaseOnRoot(entered, root, info.path),
-        })
-      }
-    }
+    if (info) followMount(info, volumeId)
     if (info?.connectionState !== 'saved') {
-      if (isLiveSession(info?.connectionState)) {
-        // The row went live before the dial's own answer, which says where the pane goes.
-        if (untrack(() => finding) === volumeId) return
-        // Something else connected it (Ask Cmdr, the other pane) under this pane's "not connected".
-        const stopped = untrack(() => state?.kind)
-        const picked = untrack(() => (deps.openingPath?.() ?? null) !== null)
-        if (picked && (stopped === 'refused' || stopped === 'not_connected')) {
-          void openPicked(volumeId)
-          return
-        }
-      }
+      if (isLiveSession(info?.connectionState) && opensAsPicked(volumeId)) return
       // Live, gone, or a local volume: the pane shows its own listing again.
       finding = null
       state = null
@@ -162,6 +123,56 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     dialed = landing
     void dial(volumeId, info)
   })
+
+  /**
+   * ❗ A live share is followed to wherever its mount IS. Its next mount can land
+   * on another `/Volumes` path than the one the pane was entered at, and a pane
+   * whose root and volume disagree lists one server under another's path, where
+   * a write would reach the wrong one (QA round 4, R3-A). The live row's path is
+   * `statfs`'s, so it is the one to trust.
+   */
+  function followMount(info: VolumeInfo, volumeId: string) {
+    if (volumeScheme(volumeId) !== 'smb' || !isLiveSession(info.connectionState)) return
+    const root = deps.getVolumePath()
+    const entered = deps.getEnteredPath()
+    // ❗ Also when the root matches but the folder is outside the mount: a mount that
+    // finished after a Cancel left the pane at the stale saved path, listing "Not
+    // connected yet" over a share that was live elsewhere (final QA).
+    const outside = !isAtOrUnder(entered, info.path)
+    if ((info.path !== root || outside) && followed !== `${volumeId}:${info.path}:${entered}`) {
+      followed = `${volumeId}:${info.path}:${entered}`
+      log.info('The share {volumeId} is mounted at {path}, not {root} (pane sent to {entered}); following it', {
+        volumeId,
+        path: info.path,
+        root,
+        entered,
+      })
+      deps.enter({
+        volumeId,
+        volumePath: info.path,
+        // A folder below another root of this same share (a Windows share's UNC root, a second macOS
+        // mount) is the same folder on the row's root, whatever root the pane held.
+        targetPath: listedOsVolumeHolding(entered, [info])?.path ?? rebaseOnRoot(entered, root, info.path),
+      })
+    }
+  }
+
+  /** Whether the pane stands on a picked server whose opening folder is still to be found. */
+  function awaitsOpeningPath(): boolean {
+    return (deps.openingPath?.() ?? null) !== null
+  }
+
+  /** Whether a server whose row just went live is entered as a pick, and so not where the pane stands. */
+  function opensAsPicked(volumeId: string): boolean {
+    // The row went live before the dial's own answer, which says where the pane goes.
+    if (untrack(() => finding) === volumeId) return true
+    // Something else connected it (Ask Cmdr, the other pane) under this pane's "not connected".
+    const stopped = untrack(() => state?.kind)
+    if (stopped !== 'refused' && stopped !== 'not_connected') return false
+    if (!untrack(awaitsOpeningPath)) return false
+    void openPicked(volumeId)
+    return true
+  }
 
   /** Enters a server that is live by another route than this pane's dial, where a pick of it opens. */
   async function openPicked(volumeId: string) {
@@ -197,10 +208,32 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     state = null
   }
 
+  /** What a cancelled dial leaves: the place when it came up anyway, else a way to connect again. */
+  async function settleCancelled(volumeId: string, thisDial: object, info: VolumeInfo) {
+    // ❗ A kernel mount can finish after the Cancel: then the place is live, the
+    // `$effect` has already followed it, and there's nothing "not connected" to say.
+    // A picked server still has its folder to find.
+    if (isLiveSession(deps.getCurrentVolumeInfo()?.connectionState)) {
+      if (finding === volumeId) await enterLive(volumeId, thisDial)
+      else state = null
+      return
+    }
+    // ❗ Says nothing about WHY (the user pressed the button), but stays on the
+    // place: its name, a way to connect again, and the way back.
+    finding = null
+    state = {
+      kind: 'not_connected',
+      connect: () => {
+        void dial(volumeId, deps.getCurrentVolumeInfo() ?? info)
+      },
+      goBack: deps.goBack && deps.canGoBack?.() !== false ? deps.goBack : null,
+    }
+  }
+
   async function dial(volumeId: string, info: VolumeInfo) {
     const thisDial = {}
     currentDial = thisDial
-    finding = untrack(() => (deps.openingPath?.() ?? null) !== null) ? volumeId : null
+    finding = untrack(awaitsOpeningPath) ? volumeId : null
     state = {
       kind: 'connecting',
       cancel: () => {
@@ -239,24 +272,7 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
         // to `disconnected`. Keep the spinner until it does.
         return
       case 'cancelled':
-        // ❗ A kernel mount can finish after the Cancel: then the place is live, the
-        // `$effect` has already followed it, and there's nothing "not connected" to say.
-        // A picked server still has its folder to find.
-        if (isLiveSession(deps.getCurrentVolumeInfo()?.connectionState)) {
-          if (finding === volumeId) await enterLive(volumeId, thisDial)
-          else state = null
-          return
-        }
-        // ❗ Says nothing about WHY (the user pressed the button), but stays on the
-        // place: its name, a way to connect again, and the way back.
-        finding = null
-        state = {
-          kind: 'not_connected',
-          connect: () => {
-            void dial(volumeId, deps.getCurrentVolumeInfo() ?? info)
-          },
-          goBack: deps.goBack && deps.canGoBack?.() !== false ? deps.goBack : null,
-        }
+        await settleCancelled(volumeId, thisDial, info)
         return
       case 'refused':
         finding = null
