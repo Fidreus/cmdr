@@ -246,6 +246,9 @@ func checkMutantRecord(rootDir string, r mutantRecord, kinds []propertyKind, kno
 	if r.Find == r.Replace {
 		problems = append(problems, "`replace` equals `find`, so the mutant changes nothing")
 	}
+	if r.Expect != "" && strings.Contains(r.Replace, r.Expect) {
+		problems = append(problems, "`replace` prints its own `expect`, so the property wouldn't be what catches the mutant")
+	}
 	problems = append(problems, checkMutantTarget(rootDir, r)...)
 	if kind != nil {
 		problems = append(problems, kind.checkRecord(rootDir, r)...)

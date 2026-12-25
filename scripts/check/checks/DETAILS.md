@@ -1113,8 +1113,9 @@ guarded code fails at the commit that moved it, not days later in the slow lane.
 **The slow half** works in a mirror at `target/property-mutants/tree` (every file `git ls-files -co --exclude-standard`
 lists; no `.git`), ❌ never in the checkout: a mutant an interrupted run left behind must never reach a commit, and a
 lane running beside it must never compile one. Each record's catcher runs without its mutant, which must pass (a red
-baseline proves nothing; records with the same property and input share that run), then with it, which must fail
-printing `expect`. A green mutant run is reported as SURVIVED: the property is vacuous for that bug.
+baseline proves nothing; records with the same property and input share that run) without printing `expect` (a test's
+own name is in every run), then with it, which must fail printing `expect`. A `replace` that holds its own `expect` is
+refused by the fast half. A green mutant run is reported as SURVIVED: the property is vacuous for that bug.
 `TestPropertyMutants_AVacuousPropertyIsCaught` pins that verdict.
 
 - **The sync keeps cargo warm and honest.** It rewrites only files whose bytes differ, so an untouched file keeps its

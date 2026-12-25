@@ -146,6 +146,17 @@ func TestPropertyMutants_RedForTheWrongReasonFails(t *testing.T) {
 	}
 }
 
+// A test's own name is in every run's output, so it would match whatever went wrong.
+func TestPropertyMutants_AnExpectAGreenRunPrintsFails(t *testing.T) {
+	record := capRecord()
+	record.Expect = "ok"
+	root := newMutantRepo(t, []mutantRecord{record, capRecord()})
+	_, err := runToyMutants(t, root)
+	if err == nil || !strings.Contains(err.Error(), "prints \"ok\" without the mutant too") || !strings.Contains(err.Error(), "1 of 2") {
+		t.Fatalf("an `expect` that's there without the mutant must be reported, for its own record alone, got: %v", err)
+	}
+}
+
 func TestPropertyMutants_RedWithoutTheMutantFails(t *testing.T) {
 	root := newMutantRepo(t, []mutantRecord{capRecord()})
 	writeTestFile(t, root, "src/limits.txt", "floor=1\ncap=10\ncap=11\n")
@@ -187,6 +198,7 @@ func TestMutantRecords_ValidationNamesEachProblem(t *testing.T) {
 		{"multi-line", func(r *mutantRecord) { r.Replace = "cap=1\ncap=2" }, "spans lines"},
 		{"no-op", func(r *mutantRecord) { r.Replace = r.Find }, "changes nothing"},
 		{"no expect", func(r *mutantRecord) { r.Expect = "" }, "`expect` is empty"},
+		{"prints its own expect", func(r *mutantRecord) { r.Replace = "cap=cap exceeded" }, "prints its own `expect`"},
 		{"escaping path", func(r *mutantRecord) { r.File = "../outside.txt" }, "isn't a repo-relative path"},
 		{"absolute path", func(r *mutantRecord) { r.File = "/etc/hosts" }, "isn't a repo-relative path"},
 	}

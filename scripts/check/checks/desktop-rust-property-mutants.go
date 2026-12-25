@@ -278,29 +278,37 @@ func (k *mutantKiller) build(what string, records []numberedMutant) error {
 }
 
 // greenWithoutMutant runs the records' catchers with no mutant on, and returns
-// the records whose catcher passed: a red one's failure can't show its mutant was
-// caught. Records that run the same thing share the run.
+// the records whose catcher passed without printing their `expect`: a red run's
+// failure, or a message that's always there, can't show the mutant was caught.
+// Records that run the same thing share the run.
 func (k *mutantKiller) greenWithoutMutant(records []numberedMutant) []numberedMutant {
 	type catcher struct{ property, input string }
-	problems := map[catcher]string{}
+	type verdict struct{ problem, output string }
+	verdicts := map[catcher]verdict{}
 	var green []numberedMutant
 	for _, r := range records {
 		c := catcher{property: r.Property, input: r.Input}
-		problem, ran := problems[c]
+		clean, ran := verdicts[c]
 		if !ran {
 			start := time.Now()
 			run, err := k.kind.run(k.tree, r.mutantRecord, nil)
 			k.report(progressLine("clean", r, k.total, start))
 			switch {
 			case err != nil:
-				problem = fmt.Sprintf("doesn't run without the mutant: %v", err)
+				clean.problem = fmt.Sprintf("doesn't run without the mutant: %v", err)
 			case run.failed:
-				problem = "is red WITHOUT the mutant, so its failure can't show the mutant was caught:\n" + indentOutput(run.output)
+				clean.problem = "is red WITHOUT the mutant, so its failure can't show the mutant was caught:\n" + indentOutput(run.output)
 			}
-			problems[c] = problem
+			clean.output = run.output
+			verdicts[c] = clean
 		}
-		if problem != "" {
-			k.fail(r, "%s", problem)
+		switch {
+		case clean.problem != "":
+			k.fail(r, "%s", clean.problem)
+			continue
+		case strings.Contains(clean.output, r.Expect):
+			k.fail(r, "prints %q without the mutant too, so printing it can't show the mutant was caught. "+
+				"Expect the words of the assertion that fails.", r.Expect)
 			continue
 		}
 		green = append(green, r)
