@@ -46,25 +46,28 @@ pub mod benchmark;
 pub mod byte_size;
 pub mod clone_file;
 pub mod cloud_files;
-#[cfg(target_os = "macos")]
 pub mod cloud_provider;
 pub mod deadline;
 pub mod dir_read;
+pub mod disk;
 pub mod durable;
 pub mod entry;
 pub mod error_detail;
+pub mod extra_streams;
 pub mod file_extension;
 pub mod file_identity;
 pub mod file_provider;
 pub mod filesystem_kind;
 pub mod finder_automation;
-#[cfg(not(target_family = "wasm"))]
 pub mod finder_tags;
 pub mod firmlinks;
 pub mod git_meta;
 pub mod go_to_path;
+pub mod held_folder;
 pub mod icons;
 pub mod ignore_poison;
+pub mod link_refusal;
+pub mod listed_once;
 pub mod log_detail;
 pub mod log_error;
 pub mod log_json;
@@ -81,6 +84,7 @@ pub mod metadata;
 pub mod mount_layout;
 pub mod name_fold;
 pub mod native_text;
+pub mod numbered_names;
 // Host-only: the browser has no process limits.
 #[cfg(cmdr_host)]
 pub mod open_file_limit;
@@ -106,6 +110,7 @@ pub mod thread_cpu;
 pub mod thread_qos;
 pub mod tilde;
 pub mod twin_path;
+pub mod typed_destination;
 pub mod typed_path;
 pub mod utility_pool;
 pub mod validation;

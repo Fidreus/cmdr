@@ -21,6 +21,7 @@
 
 use crate::indexing::lifecycle::freshness;
 use crate::indexing::lifecycle::state;
+use cmdr_fs::volume::VolumeId;
 
 /// Turn on indexing for an MTP volume (the per-drive "Turn on indexing" action,
 /// routed here by `commands/indexing.rs` for `mtp-*` volume ids).
@@ -30,7 +31,7 @@ use crate::indexing::lifecycle::state;
 /// index is already active. Errors (as a plain string for the IPC surface) only
 /// on an internal start failure or an unregistered volume — there's no typed
 /// gate reason because MTP has no connection-upgrade step to refuse.
-pub(crate) fn start_indexing_for_mtp(volume_id: String) -> Result<(), String> {
+pub(crate) fn start_indexing_for_mtp(volume_id: VolumeId) -> Result<(), String> {
     // ❌ Not `is_active`: a volume with a teardown claimed on it is active right up
     // to the moment it stops, and this is the enable that has to bring it back.
     if state::is_active_and_staying(&volume_id) {
@@ -95,7 +96,7 @@ mod tests {
     use crate::indexing::stress_test_helpers;
     use crate::indexing::volume::IndexVolumeKind;
 
-    fn with_reserved_volume(vid: &str, initial: Freshness, body: impl FnOnce()) {
+    fn with_reserved_volume(vid: &VolumeId, initial: Freshness, body: impl FnOnce()) {
         stress_test_helpers::with_reserved_volume(vid, IndexVolumeKind::Mtp, initial, body);
     }
 

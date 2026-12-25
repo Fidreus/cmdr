@@ -5,6 +5,177 @@ This file holds all notable changes to Cmdr over time.
 The format is based on [keep a changelog](https://keepachangelog.com/en/1.1.0/), and we use
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [0.66.0] - 2026-12-25
+
+**Cmdr has its birthday today!** 🎂
+
+I made the first commit on Christmas Day 2025. A year, ~20,000 commits and ~75 releases later, it's a feature-rich file
+manager that works reliably with servers, phones, USB sticks, in 14 languages, now used by 2,000+ people each month!
+
+Thank you for all the bug reports, ideas, kind words, AND for contributions! Extremely grateful to everyone who
+contributed code this year! In alphabetical order: Dung Nguyen, Fredrik Idréus, Gábor Gyebnár, Jiri Slovacek, Krzysztof
+Słomka, Mikhail Larionov, Nick Fay, stan270, and symunona ❤️
+
+Also, big release today! My two highlights:
+
+1. **Flexible columns**: in Full view, you can now reorder and hide columns, and show attributes and tags!
+2. **Finder tags**: add/remove/rename macOS tags (try with `⌃T`), filter (just type `tag:red` in a pane), and search
+   (`⌘F`, then type "tag:red").
+
+Also smaller features and 50+ fixes.
+
+Happy holidays, and please spread the word about Cmdr! :)
+
+### Added
+
+- Add, remove, and rename any Finder tag with ⌃T, across many files at once, each change undoable (bfb890e09, 5b8139bbf,
+  2654a9fd4, 1c4947636, fd80f1303, f9e06dae5)
+- Filter a pane by Finder tag: type `tag:red`, or pick tags from the Filter badge (fc45ec5e2, 4d01ce348, 4217f1c74,
+  b08d053ff)
+- Find files by Finder tag in ⌘F, with `tag:red` (34ed94093, 16a08cad7, 6ecfdf698, 243d49298, c9505fc2f)
+- Add sortable Tags and Attributes columns to Full view, and choose which columns each tab shows (04f3b375a, 4e66c6666,
+  ce48c97e8, c336a1ac3, c0bbf8b6b, 39c39ce51)
+- Drag Full view's column headers to reorder them, and their borders to resize them, per tab (01f2f836f, b539a372c,
+  4fd90f692, 86d2b99af, 75a0e410e)
+- Add quick find (⌘⇧F), contributed by Krzysztof Słomka: search all subfolders for the name you started typing in a pane
+  (ce8a9a9f5, b300b94bc, 1fb491d17, ffbebcfbd, 43627ff77, a7156cd19, 9e50f63c9)
+- Add "Move into the archive" to the Compress dialog, contributed by Fredrik Idréus: remove the originals once the
+  archive is written and checked, but keep any whose tags or other data it can't hold (59cea6e2a, b8848f355, b0576acc8,
+  08309d046, 3976e31c1, 34a4ba95f)
+- Add a setting to turn the trash off, contributed by Fredrik Idréus: deleting then always asks first (15bf4c8f2,
+  fc90f6c9d, d83496833)
+- Say in "File already exists" whether two local files are the same, and show their differences side by side,
+  contributed by Fredrik Idréus (7f73ba1c4, b7dd35f06, 42cb18ee8)
+- Choose which file extensions Cmdr opens as archives, contributed by Fredrik Idréus (cfd6bc96e, 9b0329bd9, 328eb72eb)
+- Edit inside .docx, .jar, .epub, and similar files like in a zip, contributed by Fredrik Idréus (bac324a48, 68f88d81e)
+- Connect to WebDAV servers that only take Digest sign-in, contributed by Fredrik Idréus (968b46bdb, 99586b0f3,
+  e71cbdd65, 1afdf53bf)
+- Add a setting to keep SMB shares inside Cmdr only, out of Finder, contributed by Dung Nguyen (e42b18e53, 314ceb672,
+  37fac240e)
+- Add SFTP servers by their name in your SSH config, and sign in with your SSH keys or a key file when the server asks
+  for one (e2741e0f1, 1297550b6, a55519c73, f0aa11813, 9e24a0f25)
+- Keep Cmdr running in the menu bar with its window closed, with your transfers listed there (off by default)
+  (3b12dfc1e)
+- Press F5 or F6 again in the copy or move dialog to select just the name or to switch between the two, and F5, F2 to
+  copy in the background (5cfd8047b, 4b57a5ab2)
+- Add a setting to make Enter open all selected files (d612dc500, be1d72bdf, 5ba22a55c, bae48946d)
+- Add an AI activity window: everything Ask Cmdr and other AI apps read, suggested, and changed (2f0b441e7, 31971513d,
+  5e9cd14ee)
+- Let Ask Cmdr and "Tell me about this" read spreadsheets (9009061ce, e57db7d5a)
+- Continue from "Tell me about this" in Ask Cmdr with the card's answer already in the chat (16f42c2a5, 2eb018eb7,
+  70cc8372c)
+- Copy a link to any setting from its row (4ab2b6b19, f26d2555e, 0d0ee2d2b)
+- Say when an archive holds files Cmdr can't show (d5f66c781, 61bbb5ef5)
+
+### Changed
+
+- Wait up to 15 minutes for a server that stops answering mid-transfer, where Cmdr gave up after three quick tries
+  (ba7a25dc4, d7fff96a8, 7be7e78c1, 87a7707ed)
+- Start copying thousands of selected files at once, where 10,000 took 12 seconds (8a5e89141, fee8003f8)
+- Keep a move on one disk instant even with a broken link among the items (12611ae1e)
+- Keep undo working after a crash in the middle of an operation (2dd9fd3fe, a2f1d1705, 018db60bb, f9091c6a2)
+- Ask once more before using cloud AI, because the list of what Cmdr may send now covers spreadsheets and office
+  documents (599f61b05, 7b2a544f5, 773108d7a, e672e2bfa)
+- Connect AI apps through the `cmdr mcp` command: the MCP server's network port and token are gone, so existing
+  connections need a new setup (fc7a2fddc, 6faa1a35c)
+- Make long Ask Cmdr chats cheaper: tool results take a third fewer tokens, and answering a cost question late no longer
+  re-bills the chat (2dd5e79ef, 6ddcf0c73)
+- Make Ask Cmdr's cleanups go with a best guess and ask only when a wrong one would matter (7f7e8669f)
+- Follow your `CMDR.md` also when Ask Cmdr starts by itself (b9cb7f8cf)
+- Keep search results out of the drive index when you search a folder that isn't indexed (e67aae8e6, 469856d88)
+- Open SFTP servers in your home folder when they have no start folder set, where they opened at `/` (4db1be981,
+  d88bc1c45)
+- Suggest a free name for a new archive when the first one is taken (5e9c89d1f)
+- Ask before making an archive too big for Cmdr to open, where it refused (7da92dd3a, 5bc01bb79)
+- Open compressed RAR 4 files of any size, and start copying from solid RARs right away (87f681b11, 5320e2c2e)
+- Say why a folder sync skipped items (4984ea283)
+- Hide the speed and time left while a copy stands still (dd4473529, 99a072d07)
+- Read Finder tags on a NAS about twice as fast (e39001287, 87be33be8)
+- Use less memory and CPU for big SMB transfers (127997bb9)
+- Make the focus ring and the "App" size and date colors readable with every accent color (0eda6fb24, ee28342ce,
+  293277d95, 67a3ff964)
+
+### Fixed
+
+- Fix deleting, moving, or overwriting a link on a network share reaching the files it leads to (8dd8fa7ff, 230be993a,
+  b36daaa8f, 7a397453a, ef572a5af, 52e6d8eb6, ad8d9951f)
+- Fix tagging a link on a network share overwriting the file it leads to (8a1a9cf8c)
+- Fix copies, moves, deletes, and size counts going in circles over a link that leads back up its own path on a network
+  share (9fbe5d8ef, 2d663d7ad, b38732a96, 3e378e26d)
+- Fix Overwrite destroying a file when the incoming item is a link to that same file (e4754326b, 95c2f06e4)
+- Fix Overwrite losing a file when you move two files whose names differ only in capitals or accents (6531b605a)
+- Fix mix-ups on network shares that hold two files with the same-looking accented name, and the pane crashing on them
+  (6923f0197, dee145628, 90171de66, df579901b, 51be4f848)
+- Fix an accented file showing twice on a network share after a copy (7ff6277a4, 009a211bd)
+- Fix undoing a compress deleting the archive when the originals were already gone (2268bd71c, 388b70cf6)
+- Fix undoing a copy deleting it after the original changed at the same size (582ec7849, 45a80b3ac)
+- Fix undo claiming success after a rename that replaced a file (756c80e97)
+- Fix pressing Shift right after confirming "Move to trash" deleting the files for good (e67a7b5db)
+- Fix iCloud Drive files Cmdr didn't create refusing to go to the trash (be1f72b7b)
+- Fix "Keep both" replacing a file saved under the new name in the meantime (12b8bffd1, f5d2587ca, e942c13a4)
+- Fix moving files into a zip losing the tags, icons, and other data the zip can't hold: those originals now stay
+  (cfe81e1e4)
+- Fix a zip edit overwriting changes another app made to the zip meanwhile (ff7a35ab0, 6ca73736b, 7072528b3)
+- Fix deleting or renaming a folder in a zip also hitting files Cmdr couldn't show, or the wrong file (34e1334df,
+  8c0a19ee4, 6b822a9f6)
+- Fix links in archives coming out as small text files, which broke apps you extracted (54fcb2e1f, edf375c6f)
+- Fix hard links, sparse files, and some files over 8 GB coming out of tars empty or damaged (e3734af0f, 89556a088,
+  cedb0aeb3)
+- Fix garbled Cyrillic, Chinese, Korean, and accented names in old tar and cabinet archives (554dda82f, 260b508ea,
+  4bc9f4d77, c1e36c120)
+- Fix a small, crafted archive taking gigabytes of memory (374fb4506, a87929ed1, 371194d3d, d37dfbb2d)
+- Fix archives too large for Cmdr being called damaged (3962343e6, 9fe90d7bc)
+- Fix deletes, renames, and new files inside a zip missing from History, contributed by stan270 (b498f6474, 899f22ba6)
+- Fix a mirror losing the old file or folder when it's stopped while replacing it (96431eff8, 13b85fd0b, def8c7b3c)
+- Fix a mirror to a mounted share skipping changed files with accented names (c6975f78a)
+- Fix a folder sync hanging on a name the destination can't store (c0d8a7f3c, 777398fc1)
+- Fix WebDAV copies, renames, and new files overwriting existing ones on some servers (7d9b5d323, 3240d7529)
+- Fix one broken link stopping a whole copy, move, or sync (bbd703685, 83c896dbb)
+- Fix folders with links not copying to FAT and exFAT drives (21d13c4ba)
+- Fix files with rare characters in their names not copying between shares, phones, and servers (7bb3c3248, fb3fa36c1)
+- Fix a copy hanging when you cancel right as "File already exists" comes up (67de0df2f)
+- Fix progress bars saying 100% too early (80c22436a, d5c912ad0)
+- Fix the first letters after F7 or ⇧F4 landing in the pane, and other keys pressed before a dialog opens getting lost
+  (1a7a9d404, dac56d5f0, 10b4bc6e5)
+- Fix a paste landing in the other pane when you press Tab right after ⌘V (c7ebed8e3)
+- Fix ⌘A pressed right before entering a folder selecting everything in it (15b21f22b)
+- Fix deleted folders staying in search and folder sizes for half an hour or more, and the needless full-disk scans
+  behind it (67cb7ca7c, eea93a2c8)
+- Fix folder sizes going stale on a busy Mac (110cfac56)
+- Fix renaming a drive emptying its index (85a55a838)
+- Fix image indexing and photo thumbnails downloading photos that are only in the cloud (2187e73e5, 36d15b724,
+  44f9d821f)
+- Fix Ask Cmdr telling the AI how often you open a folder (71a5893c9, 0718d283e, 4c2cc838a)
+- Fix Ask Cmdr mistaking a file for its own copy, or counting one backup twice (17738e013, 7877b06da, f59d8d2d9)
+- Fix wrong cost estimates for new AI models (019917b91)
+- Fix AI features not working with `gpt-oss` models (5ae136999, 454828b28)
+- Fix Cmdr going around a proxy whose address it can't read: it now says what's wrong (5c2dcc9c3, 6bf1b9b57, d36c35c76)
+- Fix shares staying on, or going back to, Cmdr's direct connection after you turned it off (e57b1485c, 9c359f182,
+  398c68efb)
+- Fix Cmdr freezing at launch when macOS's permission service hangs (0a5114974)
+- Fix macOS asking for a server's password again after you decline (e4a42827e)
+- Fix archives on a server not opening again after a dropped connection (805bc3575)
+- Fix folders in a search result's path not opening under your home folder, on servers, and on phones (55a024c12,
+  91e974be9)
+- Fix PDFs with a few stray bytes at the start not opening in the viewer (bad6215fb)
+- Fix the arrow keys not working when the operation log opens (55ec0d61e)
+- Fix the Local AI settings saying the model needs 400 MB of memory: it's about 7 GB (37469d51a, 3a2f81c9b)
+
+### Non-app
+
+- Get Cmdr's Windows port closer to release: "Open in Cmdr" in Windows 11's right-click menu, a Store package, honest
+  Recycle Bin errors, long paths, and names ending in a period (35998db93, 295a2358d, aa0698b81, 7f926e79e, 1d678180f,
+  84bd95b52)
+- Make the Linux port handle network shares mounted, unmounted, or frozen outside Cmdr (45a034859, aa87b8c55, d5becf6d9)
+- Build the base for giving AI agents access only to the folders you choose (not available yet) (0b9b9e1f6, bd36b3851,
+  5be537df0, 0ec642061)
+- Prepare license keys for rotation, so a leaked signing key can be replaced without breaking existing licenses
+  (d49bc1552, 1457881b9, b798cb4bb)
+- Launch every macOS release build before uploading it (2a81c5ffb)
+- Make plain `pnpm check` run what a branch can break, and let parallel runs share one CPU budget (37683849d, f562f2229)
+- Track how often LLMs recommend Cmdr (2439bbdde)
+- Say on the pricing page what a late renewal costs (5fad39351)
+
 ## [0.65.0] - 2026-12-18
 
 Three main things now (and a _lot_ of smaller things):

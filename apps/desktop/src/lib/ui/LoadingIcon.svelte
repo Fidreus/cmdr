@@ -17,6 +17,8 @@
         loadedCount?: number
         /** Work the listing does before its first entry, with its own measure (a backup's index load). */
         phase?: ListingPhase | null
+        /** Why tags are being read: the pane sorts by them, or its filter asks for one. */
+        reason?: 'sort' | 'filter'
         finalizingCount?: number
         showCancelHint?: boolean
         /**
@@ -31,6 +33,7 @@
         openingFolder = false,
         loadedCount,
         phase = null,
+        reason = 'sort',
         finalizingCount,
         showCancelHint = false,
         mountedAfterMs = 0,
@@ -40,7 +43,8 @@
 
     /**
      * "48 MB of 312 MB", in the live rounded form a readout that moves several times a second uses.
-     * An unpack whose outer archive records no size counts up alone ("48 MB").
+     * An unpack whose outer archive records no size counts up alone ("48 MB"), and so does a
+     * contents list only part of the archive holds: how big a part, nobody knows yet.
      */
     function amountText(p: ListingPhase): string {
         // Reading tags draws its own "Reading tags…" branch (`readingTagsAmountText`); no byte readout here.
@@ -50,19 +54,22 @@
             return tString('ui.loadingIcon.backupIndexAmount', { doneText, totalText: sizeDisplayText(p.totalBytes, true) })
         }
         if (p.totalBytes === null) return doneText
-        return tString('ui.loadingIcon.unpackingAmount', { doneText, totalText: sizeDisplayText(p.totalBytes, true) })
+        const totalText = sizeDisplayText(p.totalBytes, true)
+        return p.kind === 'readingArchive'
+            ? tString('ui.loadingIcon.readingArchiveAmount', { doneText, totalText })
+            : tString('ui.loadingIcon.unpackingAmount', { doneText, totalText })
     }
     const phaseAmountText = $derived(phase ? amountText(phase) : '')
-    // An unpack of unknown size (a lone `.gz`) gets a busy bar: an empty one under a climbing
+    // A read or an unpack of unknown size gets a busy bar: an empty one under a climbing
     // count reads as stuck. An index with nothing to read has no fraction; an empty bar beats NaN.
     const phaseFraction = $derived.by(() => {
         if (!phase) return 0
         if (phase.kind === 'readingTags') return phase.total ? phase.done / phase.total : null
-        if (phase.kind === 'unpackingArchive' && phase.totalBytes === null) return null
+        if (phase.totalBytes === null) return null
         return phase.totalBytes ? phase.doneBytes / phase.totalBytes : 0
     })
 
-    // "Reading tags…": a pane sorted by tags reads every row's tags before it shows its list. It
+    // "Reading tags…": a pane sorted or filtered by tags reads every row's tags before it shows its list. It
     // arrives after `listing-read-complete` on a first load, so it wins over "finalizing" below.
     const readingTags = $derived(phase?.kind === 'readingTags' ? phase : null)
     const readingTagsEta = createReadingTagsEta()
@@ -121,10 +128,19 @@
             </div>
         {/if}
         <!-- Said once: the line is static for the whole wait, unlike the ticking readout above it. -->
-        <div class="why-hint type-hint" role="status" aria-live="polite">{tString('ui.loadingIcon.readingTagsWhy')}</div>
+        <div class="why-hint type-hint" role="status" aria-live="polite">{tString(reason === 'filter' ? 'ui.loadingIcon.readingTagsWhyFilter' : 'ui.loadingIcon.readingTagsWhy')}</div>
     {:else if finalizingCount !== undefined}
         <div class="loading-text type-description">
             {tString('ui.loadingIcon.finalizing', { countText: formatNumber(finalizingCount), count: finalizingCount })}
+        </div>
+    {:else if phase?.kind === 'readingArchive'}
+        <div class="loading-text type-description">{tString('ui.loadingIcon.readingArchive', { amountText: phaseAmountText })}</div>
+        <div class="phase-bar">
+            <ProgressBar
+                value={phaseFraction}
+                ariaLabel={tString('ui.loadingIcon.readingArchiveAria')}
+                ariaValuetext={phaseAmountText}
+            />
         </div>
     {:else if phase?.kind === 'unpackingArchive'}
         <div class="loading-text type-description">{tString('ui.loadingIcon.unpackingArchive', { amountText: phaseAmountText })}</div>

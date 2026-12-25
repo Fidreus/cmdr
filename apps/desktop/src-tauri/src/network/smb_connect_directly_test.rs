@@ -16,7 +16,7 @@ impl Registered {
     fn at(label: &str, root: &std::path::Path) -> Self {
         let id = format!("test-connect-directly-{label}");
         get_volume_manager().register(
-            &id,
+            &cmdr_fs::testing::test_volume_id(&id),
             Arc::new(LocalVolume::local_folder(label, root, crate::volume_host::host())),
         );
         Self(id)
@@ -244,4 +244,86 @@ async fn asking_for_a_direct_session_switches_the_share_back_on() {
     set_direct_connection_enabled(server, share, true);
     assert!(found.is_ok(), "the share is there: {found:?}");
     assert!(enabled, "asking for the direct session must switch the share back on");
+}
+
+/// An agent's tool and the indexer reach the upgrade with nobody clicking for it. Both used the
+/// person's door, which connected a switched-off share AND switched it back on: turning drive
+/// indexing off and on again was enough.
+#[tokio::test]
+async fn an_upgrade_nobody_clicked_for_leaves_what_a_person_switched_off() {
+    use crate::network::known_shares::{direct_connection_enabled, set_direct_connection_enabled};
+    use crate::network::smb_switches::set_direct_smb_enabled;
+
+    let dir = TestDir::new("connect_directly_unasked");
+    let volume = Registered::at("unasked", &dir);
+    let (server, share) = ("198.51.100.45", "stays-off");
+    let limit = Duration::from_secs(3);
+
+    set_direct_connection_enabled(server, share, false);
+    let share_off =
+        connect_directly_unless_switched_off_within(&volume.0, limit, move |_| mounted_share(server, share)).await;
+    let still_off = !direct_connection_enabled(&[server], share);
+    set_direct_connection_enabled(server, share, true);
+
+    set_direct_smb_enabled(false);
+    let all_off =
+        connect_directly_unless_switched_off_within(&volume.0, limit, move |_| mounted_share(server, share)).await;
+    let clicked = claim_mounted_share_within(&volume.0, limit, move |_| mounted_share(server, share)).await;
+    set_direct_smb_enabled(true);
+
+    assert!(
+        matches!(share_off, Err(DirectConnectionOff)),
+        "the share's switch: {share_off:?}"
+    );
+    assert!(still_off, "and it stays off");
+    assert!(matches!(all_off, Err(DirectConnectionOff)), "the setting: {all_off:?}");
+    assert!(clicked.is_ok(), "a person's click still goes through: {clicked:?}");
+}
+
+/// A mount read that finds `share` from `server`.
+fn mounted_share(server: &str, share: &str) -> MountRead {
+    MountRead::Smb(SmbMountInfo {
+        server: server.to_string(),
+        share: share.to_string(),
+        subpath: None,
+        username: None,
+        port: 445,
+    })
+}
+
+/// A guest's mount has no password to save, so asking for one had no answer: "Turn on direct
+/// connection" in the delete dialog ended at a sign-in on a share that connects by itself (#2298).
+#[tokio::test]
+async fn a_guests_mount_connects_as_a_guest_and_an_accounts_mount_asks() {
+    use cmdr_smb::volume::testing::memory_server::MemorySmbServer;
+
+    let _secrets = crate::test_support::isolate_secrets();
+    let server = MemorySmbServer::start(&["docs"]).await;
+    let port = server.port();
+    let mounted_as = move |account: Option<&'static str>| {
+        move |_: &str| {
+            MountRead::Smb(SmbMountInfo {
+                server: "127.0.0.1".to_string(),
+                share: "docs".to_string(),
+                subpath: None,
+                username: account.map(str::to_string),
+                port,
+            })
+        }
+    };
+    let limit = Duration::from_secs(3);
+    let dir = TestDir::new("connect_directly_guest");
+
+    let account = Registered::at("account", &dir);
+    let asked = connect_directly_unless_switched_off_within(&account.0, limit, mounted_as(Some("test_user_1"))).await;
+    assert!(
+        matches!(asked, Ok(UpgradeResult::CredentialsNeeded { .. })),
+        "{asked:?}"
+    );
+
+    let guest = Registered::at("guest", &dir);
+    let connected = connect_directly_unless_switched_off_within(&guest.0, limit, mounted_as(Some("GUEST"))).await;
+    assert!(matches!(connected, Ok(UpgradeResult::Success)), "{connected:?}");
+    let volume = get_volume_manager().get(&guest.0).expect("registered");
+    assert_eq!(volume.backend_kind(), cmdr_fs::volume::BackendKind::Smb);
 }

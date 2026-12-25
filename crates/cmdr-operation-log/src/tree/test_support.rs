@@ -7,7 +7,9 @@ use std::path::PathBuf;
 use rusqlite::Connection;
 
 use super::summary::{TreeDirRow, aggregate_op, read_tree_dirs};
-use crate::store::{OperationLogStore, open_read_connection, operation_log_db_path, reconstruct_dir_path};
+use crate::store::{
+    OperationLogStore, open_read_connection, open_write_connection, operation_log_db_path, reconstruct_dir_path,
+};
 use crate::types::{
     EntryType, ExecutionStatus, Initiator, ItemOutcome, OpKind, RollbackState, RowRole, SearchCoverage, SkipReason,
 };
@@ -42,6 +44,21 @@ impl Journal {
         open_read_connection(&self.path).expect("read connection")
     }
 
+    /// Renames every stored folder `(from, to)`, for a name only another OS's paths give.
+    pub(super) fn rename_dirs(&self, renames: &[(&str, &str)]) {
+        self.writer.flush_blocking().expect("flush");
+        let conn = open_write_connection(&self.path).expect("write connection");
+        for (from, to) in renames {
+            let changed = conn
+                .execute(
+                    "UPDATE dirs SET name = ?2, name_folded = ?2 WHERE name = ?1",
+                    [from, to],
+                )
+                .expect("rename a folder");
+            assert_eq!(changed, 1, "one folder named {from}");
+        }
+    }
+
     pub(super) fn open(&self, op_id: &str, kind: OpKind) {
         self.open_with(op_id, kind, None);
     }
@@ -51,6 +68,7 @@ impl Journal {
             .open_operation(OpenOperation {
                 op_id: OperationId::from_wire(op_id),
                 kind,
+                archive_subkind: None,
                 initiator: Initiator::User,
                 source_volume_id: Some("v".into()),
                 dest_volume_id: None,
@@ -75,6 +93,7 @@ impl Journal {
                 seq,
                 outcome,
                 skip_reason,
+                came_home: None,
             })
             .collect();
         self.writer
@@ -214,6 +233,7 @@ pub(super) fn item(
         dest_identity: None,
         tags: None,
         attributes: None,
+        source_mtime: None,
     }
 }
 

@@ -10,6 +10,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use cmdr_fs::finder_tags;
 use cmdr_fs::log_private::LogPrivate;
 use rusqlite::Connection;
 
@@ -21,7 +22,7 @@ use crate::indexing::paths::path_prefix::compute_parent_path;
 use crate::indexing::scanner::{self, LiveWalk};
 use crate::indexing::store::IndexStore;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
-use cmdr_fs::file_identity::NodeStat;
+use cmdr_fs::dir_read::lstat_listed;
 
 use super::diff::{LiveChild, MissingRows, diff_dir_against_db};
 use super::dir_read::read_fs_children;
@@ -205,7 +206,7 @@ pub(in crate::indexing) fn reconcile_subtree(
             };
 
             // Stat the root directory and upsert it
-            let stat = match NodeStat::lstat(root) {
+            let stat = match lstat_listed(root) {
                 Ok(m) => m,
                 Err(e) => {
                     // The root vanished between the event and now: nothing to index
@@ -246,6 +247,7 @@ pub(in crate::indexing) fn reconcile_subtree(
                 // Null the inode on FAT/exFAT (unstable derived inode).
                 inode: space.trust_inode(snap.inode),
                 nlink: snap.nlink,
+                tags: finder_tags::try_read_tags(root).ok(),
             });
 
             // Flush so the read connection can see the new entry
@@ -366,6 +368,8 @@ pub(in crate::indexing) fn reconcile_subtree(
                 // stores can never feed a false rename match.
                 snap.inode = space.trust_inode(snap.inode);
                 LiveChild {
+                    // Read here, unlike a full rescan: nothing goes over these rows again later.
+                    tags: finder_tags::try_read_tags(&dir_path.join(&child.name)).ok(),
                     name: child.name,
                     is_directory: child.is_dir,
                     is_symlink: child.is_symlink,

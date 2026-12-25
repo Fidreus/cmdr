@@ -28,12 +28,15 @@ use cmdr_fs::volume::SupportedDates;
 use cmdr_fs::volume::app_paths::RootMove;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::ListingHost;
-use cmdr_fs::volume::{DirectoryChange, ResolvedVolume, RoutedKind, Volume};
+use cmdr_fs::volume::{DirectoryChange, ResolvedVolume, RoutedKind, Volume, VolumeId};
 use cmdr_listing::testing::TestEngine;
 use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, TagReads, sort_entries};
 use cmdr_operation_log::rollback::VolumeLookup;
 
-use super::super::types::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
+use super::super::types::{
+    LeftoversKeptEvent, LinkDoubt, OperationsChanged, RenamedItemBack, WriteConflictCompareProgressEvent,
+    WriteConflictComparedEvent, WriteProgressEvent,
+};
 use super::{
     EngineEvents, InstantMutationFact, OperationErrorReport, OperationVolumes, OwnWrites, Pacing, UnregisteredVolume,
     VolumeAnswer,
@@ -54,11 +57,14 @@ pub struct RecordingEngineEvents {
     pub transfers_started: Mutex<Vec<Vec<String>>>,
     pub transfers_finished: Mutex<Vec<Vec<String>>>,
     pub leftovers_kept: Mutex<Vec<LeftoversKeptEvent>>,
+    pub renamed_items_back: Mutex<Vec<RenamedItemBack>>,
     pub instant_mutations: Mutex<Vec<InstantMutationFact>>,
     /// `(initiator, narrowed, report)` per reversal that ran.
     pub rollbacks: Mutex<Vec<(Initiator, bool, RollbackReport)>>,
     pub error_reports: Mutex<Vec<OperationErrorReport>>,
     pub scan_wait_progress: Mutex<Vec<WriteProgressEvent>>,
+    pub conflict_compare_progress: Mutex<Vec<WriteConflictCompareProgressEvent>>,
+    pub conflicts_compared: Mutex<Vec<WriteConflictComparedEvent>>,
 }
 
 impl EngineEvents for RecordingEngineEvents {
@@ -77,6 +83,9 @@ impl EngineEvents for RecordingEngineEvents {
     fn leftovers_kept(&self, notice: LeftoversKeptEvent) {
         self.leftovers_kept.lock_ignore_poison().push(notice);
     }
+    fn renamed_item_back(&self, notice: RenamedItemBack) {
+        self.renamed_items_back.lock_ignore_poison().push(notice);
+    }
     fn instant_mutation_settled(&self, fact: InstantMutationFact) {
         self.instant_mutations.lock_ignore_poison().push(fact);
     }
@@ -90,6 +99,12 @@ impl EngineEvents for RecordingEngineEvents {
     }
     fn scan_wait_progress(&self, event: WriteProgressEvent) {
         self.scan_wait_progress.lock_ignore_poison().push(event);
+    }
+    fn conflict_compare_progress(&self, event: WriteConflictCompareProgressEvent) {
+        self.conflict_compare_progress.lock_ignore_poison().push(event);
+    }
+    fn conflict_compared(&self, event: WriteConflictComparedEvent) {
+        self.conflicts_compared.lock_ignore_poison().push(event);
     }
 }
 
@@ -116,10 +131,28 @@ pub struct FakeVolumes {
     no_local_disk: AtomicBool,
     /// Set by [`Self::move_root`]: where each volume's recorded paths move now.
     root_moves: Mutex<HashMap<String, RootMove>>,
+    /// Set by [`Self::reach_share_at`]: a share's active root and its others.
+    share_roots: Mutex<HashMap<String, RootMove>>,
     /// Set by [`Self::set_ejecting`]: the volumes an eject is taking down.
     ejecting: Mutex<Vec<String>>,
     /// Told when [`Self::set_ejecting`] ends an eject.
     eject_listeners: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
+    /// Set by [`Self::appears_when_asked`].
+    unnoticed: Mutex<HashMap<String, Arc<dyn Volume>>>,
+    /// Set by [`Self::play_share`].
+    shares: Mutex<Vec<FakeShare>>,
+}
+
+/// A mounted share [`FakeVolumes`] knows, and what asking for its direct connection answers.
+struct FakeShare {
+    volume_id: String,
+    root: AppPathBuf,
+    direct: Result<Arc<dyn Volume>, LinkDoubt>,
+    times_asked: usize,
+    /// How often it was connected for picked files and links alone.
+    times_connected_soon: usize,
+    /// Set by [`FakeVolumes::only_mounted`].
+    only_mounted_as: Option<String>,
 }
 
 /// A path prefix [`FakeVolumes`] serves through a route rather than its drive.
@@ -136,6 +169,14 @@ impl FakeVolumes {
         self.root_moves
             .lock_ignore_poison()
             .insert(volume_id.to_string(), root_move);
+    }
+
+    /// From now on, the share `volume_id` is reached at every root in `roots`, as the app answers
+    /// for a Windows share at its drive letter and its UNC root.
+    pub fn reach_share_at(&self, volume_id: &str, roots: RootMove) {
+        self.share_roots
+            .lock_ignore_poison()
+            .insert(volume_id.to_string(), roots);
     }
 
     /// From now on, `volume_id` is (or, with `false`, isn't) being ejected. An
@@ -161,6 +202,51 @@ impl FakeVolumes {
     /// so `"root"` is a volume like any other.
     pub fn without_local_disk(&self) {
         self.no_local_disk.store(true, Ordering::Relaxed);
+    }
+
+    /// From now on, the volume registered under `volume_id` is a share mounted at `root`: asking
+    /// for its direct connection registers `direct` in its place, or answers why there is none.
+    /// Playing it again changes the answer.
+    pub fn play_share(&self, volume_id: &str, root: &AppPath, direct: Result<Arc<dyn Volume>, LinkDoubt>) {
+        let mut shares = self.shares.lock_ignore_poison();
+        shares.retain(|share| share.volume_id != volume_id);
+        shares.push(FakeShare {
+            volume_id: volume_id.to_string(),
+            root: root.to_owned(),
+            direct,
+            times_asked: 0,
+            times_connected_soon: 0,
+            only_mounted_as: None,
+        });
+    }
+
+    /// From now on, the share played under `volume_id` is only mounted: no volume serves it, and
+    /// only the mount table names it, as `label`.
+    pub fn only_mounted(&self, volume_id: &str, label: &str) {
+        let mut shares = self.shares.lock_ignore_poison();
+        if let Some(share) = shares.iter_mut().find(|share| share.volume_id == volume_id) {
+            share.only_mounted_as = Some(label.to_string());
+        }
+        drop(shares);
+        self.unregister(volume_id);
+    }
+
+    /// How often the share was put on its direct connection for picked files and links alone.
+    pub fn times_share_was_connected_soon(&self, volume_id: &str) -> usize {
+        let shares = self.shares.lock_ignore_poison();
+        shares
+            .iter()
+            .find(|share| share.volume_id == volume_id)
+            .map_or(0, |share| share.times_connected_soon)
+    }
+
+    /// How often the share's direct connection was asked for.
+    pub fn times_share_was_asked(&self, volume_id: &str) -> usize {
+        let shares = self.shares.lock_ignore_poison();
+        shares
+            .iter()
+            .find(|share| share.volume_id == volume_id)
+            .map_or(0, |share| share.times_asked)
     }
 
     /// Serves every path strictly under `under` (on any volume id) through
@@ -201,6 +287,19 @@ impl FakeVolumes {
     pub fn register(&self, volume_id: &str, volume: Arc<dyn Volume>) {
         self.volumes.lock_ignore_poison().insert(volume_id.to_string(), volume);
         self.announce(volume_id);
+    }
+
+    /// From now on, `volume` is there but nothing has registered it, as a cloud drive set up while
+    /// the app runs: the host registers it once it's asked ([`OperationVolumes::adopt_unregistered`]).
+    pub fn appears_when_asked(&self, volume_id: &str, volume: Arc<dyn Volume>) {
+        self.unnoticed
+            .lock_ignore_poison()
+            .insert(volume_id.to_string(), volume);
+    }
+
+    /// The volume registered under `volume_id` left, as an ejected drive does.
+    pub fn unregister(&self, volume_id: &str) {
+        self.volumes.lock_ignore_poison().remove(volume_id);
     }
 
     /// The volume registered under `volume_id` reconnected in place: tells
@@ -246,6 +345,10 @@ impl VolumeLookup for FakeVolumes {
 }
 
 impl OperationVolumes for FakeVolumes {
+    fn share_root_move(&self, volume_id: &str) -> Option<RootMove> {
+        self.share_roots.lock_ignore_poison().get(volume_id).cloned()
+    }
+
     fn resolve<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
         let resolved = match self.route_for(path, true) {
             Some((kind, volume)) => ResolvedVolume {
@@ -270,13 +373,14 @@ impl OperationVolumes for FakeVolumes {
         Box::pin(async move { resolved })
     }
     fn routes_over_its_parent(&self, path: &AppPath) -> bool {
-        self.route_for(path, false).is_some()
+        let undecided = |(under, _): &(AppPathBuf, RoutedKind)| *path != **under && path.starts_with(under);
+        self.route_for(path, false).is_some() || self.undecided.lock_ignore_poison().iter().any(undecided)
     }
-    fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
-        Box::pin(async { false })
+    fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+        Box::pin(async move { matches!(self.route_for(path, false), Some((RoutedKind::Archive, _))) })
     }
-    fn path_crosses_archive_boundary<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
-        Box::pin(async { false })
+    fn path_crosses_archive_boundary<'a>(&'a self, _volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+        Box::pin(async move { matches!(self.route_for(path, true), Some((RoutedKind::Archive, _))) })
     }
     fn find_by_root(&self, root: &AppPath) -> Option<(String, Arc<dyn Volume>)> {
         self.volumes
@@ -295,9 +399,64 @@ impl OperationVolumes for FakeVolumes {
     fn unregistered<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async { UnregisteredVolume::Gone })
     }
+    fn adopt_unregistered<'a>(&'a self, volume_id: &'a str) -> VolumeAnswer<'a, ()> {
+        let found = self.unnoticed.lock_ignore_poison().remove(volume_id);
+        if let Some(volume) = found {
+            self.register(volume_id, volume);
+        }
+        Box::pin(async {})
+    }
 
     fn local_disk_id(&self) -> Option<&str> {
         (!self.no_local_disk.load(Ordering::Relaxed)).then_some(cmdr_fs::volume::DEFAULT_VOLUME_ID)
+    }
+
+    fn share_at(&self, _volume_id: &str, path: &AppPath) -> Option<String> {
+        let shares = self.shares.lock_ignore_poison();
+        shares
+            .iter()
+            .find(|share| path.starts_with(&share.root) && share.only_mounted_as.is_none())
+            .map(|share| share.volume_id.clone())
+    }
+
+    fn mounted_share_at(&self, path: &AppPath) -> Option<(String, String)> {
+        let shares = self.shares.lock_ignore_poison();
+        shares.iter().find_map(|share| {
+            let label = share.only_mounted_as.clone()?;
+            path.starts_with(&share.root).then(|| (share.volume_id.clone(), label))
+        })
+    }
+
+    fn connect_share<'a>(&'a self, volume_id: &'a str) -> VolumeAnswer<'a, Result<(), LinkDoubt>> {
+        Box::pin(async move {
+            let direct = {
+                let mut shares = self.shares.lock_ignore_poison();
+                let share = shares
+                    .iter_mut()
+                    .find(|share| share.volume_id == volume_id && share.only_mounted_as.is_none())
+                    .ok_or(LinkDoubt::NotReachable)?;
+                share.times_asked += 1;
+                share.direct.clone()?
+            };
+            self.register(volume_id, direct);
+            Ok(())
+        })
+    }
+
+    fn connect_share_soon<'a>(&'a self, volume_id: &'a str) -> VolumeAnswer<'a, ()> {
+        Box::pin(async move {
+            let direct = {
+                let mut shares = self.shares.lock_ignore_poison();
+                let Some(share) = shares.iter_mut().find(|share| share.volume_id == volume_id) else {
+                    return;
+                };
+                share.times_connected_soon += 1;
+                share.direct.clone()
+            };
+            if let Ok(direct) = direct {
+                self.register(volume_id, direct);
+            }
+        })
     }
 
     fn is_ejecting(&self, volume_id: &str) -> bool {
@@ -332,7 +491,7 @@ impl RecordingOwnWrites {
 
 impl OwnWrites for RecordingOwnWrites {
     fn announce(&self, path: &Path) {
-        let existed = path.symlink_metadata().is_ok();
+        let existed = cmdr_fs::disk::symlink_metadata(path).is_ok();
         self.announced.lock_ignore_poison().push((path.to_path_buf(), existed));
     }
 }
@@ -413,7 +572,7 @@ pub struct PaneOrderListings {
 
 impl PaneOrderListings {
     /// No panes; the collator is built on first use.
-    const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self {
             collator: OnceLock::new(),
         }
@@ -421,19 +580,19 @@ impl PaneOrderListings {
 }
 
 impl ListingHost for PaneOrderListings {
-    fn directory_changed(&self, _volume_id: &str, _parent_path: &AppPath, _change: DirectoryChange) {}
+    fn directory_changed(&self, _volume_id: &VolumeId, _parent_path: &AppPath, _change: DirectoryChange) {}
 
-    fn authoritative_listing(&self, _volume_id: &str, _path: &AppPath) -> Option<Vec<FileEntry>> {
+    fn authoritative_listing(&self, _volume_id: &VolumeId, _path: &AppPath) -> Option<Vec<FileEntry>> {
         None
     }
 
-    fn volumes_with_open_listings(&self, _volume_id_prefix: &str) -> Vec<String> {
+    fn volumes_with_open_listings(&self, _volume_id_prefix: &str) -> Vec<VolumeId> {
         Vec::new()
     }
 
     fn refresh_archive_listings<'a>(
         &'a self,
-        _volume_id: &'a str,
+        _volume_id: &'a VolumeId,
         _archive_path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async {})
@@ -457,7 +616,7 @@ impl ListingHost for PaneOrderListings {
 }
 
 /// The panes a test shows, answered the way the app answers them
-/// (`listing_host::backends::AppListings`): by a real listing engine, here one
+/// (`host_wiring::listing::backends::AppListings`): by a real listing engine, here one
 /// of the test's own. The fresh-listing oracle is the engine's, so it answers
 /// only for a listing the test inserted ([`Self::panes`] with
 /// `TestListing::insert`) on a volume the test showed it ([`Self::show_volume`])
@@ -499,21 +658,21 @@ impl PaneListings {
 }
 
 impl ListingHost for PaneListings {
-    fn directory_changed(&self, volume_id: &str, parent_path: &AppPath, change: DirectoryChange) {
+    fn directory_changed(&self, volume_id: &VolumeId, parent_path: &AppPath, change: DirectoryChange) {
         self.panes.directory_changed(volume_id, parent_path, change);
     }
 
-    fn authoritative_listing(&self, volume_id: &str, path: &AppPath) -> Option<Vec<FileEntry>> {
+    fn authoritative_listing(&self, volume_id: &VolumeId, path: &AppPath) -> Option<Vec<FileEntry>> {
         self.panes.authoritative_listing(volume_id, path)
     }
 
-    fn volumes_with_open_listings(&self, volume_id_prefix: &str) -> Vec<String> {
+    fn volumes_with_open_listings(&self, volume_id_prefix: &str) -> Vec<VolumeId> {
         self.panes.volume_ids_with_listings(volume_id_prefix)
     }
 
     fn refresh_archive_listings<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         archive_path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async move { self.panes.refresh_archive_listings(volume_id, archive_path).await })

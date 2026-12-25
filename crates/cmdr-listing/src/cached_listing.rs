@@ -6,6 +6,7 @@
 //! walk. The helpers that patch these records are `mutate.rs`, the diff they
 //! queue is `diff_emitter.rs`, and the orphan reaper is `orphan_reaper.rs`.
 
+use crate::listing_id::ListingId;
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashMap;
@@ -13,21 +14,23 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLockReadGuard};
 
 use crate::Inner;
+use crate::diff::DiffChange;
 use crate::diff_emitter::{CacheWrite, Publish};
 use crate::fact_sweep::{ListingWants, TagSweepState, TagsState};
 use crate::host::{ListingVolumes, ScratchVisibility};
-use crate::name_filter::NameFilter;
+use crate::look_alike::{FormIndex, Incoming, LookAlike, RereadPace, proves_one_file};
 use crate::patch_log::{Observed, PatchLog};
 use crate::path_index::PathIndexCache;
 pub(crate) use crate::pipeline::OverlayRows;
-use crate::pipeline::{ListedDates, ListedTags, Prepared};
+use crate::pipeline::{ListedDates, ListedFacts, ListedForms, ListedTags, Prepared};
 use crate::read_generation::ReadGeneration;
+use crate::row_filter::RowFilter;
 use crate::sorting::{EffectiveSort, TagReads, sort_entries};
 use crate::visible_rows::{ScratchProjection, VisibleRows, VisibleRowsCache};
 use cmdr_collation::NameCollator;
 use cmdr_fs::entry::{FileEntry, TagRef};
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
-use cmdr_fs::volume::SupportedDates;
+use cmdr_fs::volume::{SupportedDates, UnicodeForms, VolumeId};
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
 impl Inner {
@@ -36,7 +39,10 @@ impl Inner {
     ///
     /// Normal directories keep the shared-lock path and do not scan or clone entries.
     /// A drifted projection is rechecked and published under the mutation lock.
-    pub(crate) fn reconciled_cache(&self, ids: &[&str]) -> RwLockReadGuard<'_, HashMap<String, CachedListing>> {
+    pub(crate) fn reconciled_cache(
+        &self,
+        ids: &[&ListingId],
+    ) -> RwLockReadGuard<'_, HashMap<ListingId, CachedListing>> {
         // Read once, before the lock: the settings are engine state, and every
         // listing in this pass reconciles to the same answer.
         let visibility = self.scratch_visibility();
@@ -66,7 +72,7 @@ impl Inner {
     }
 
     /// Whether the cache holds `listing_id`.
-    pub(crate) fn contains(&self, listing_id: &str) -> bool {
+    pub(crate) fn contains(&self, listing_id: &ListingId) -> bool {
         self.cache.read_ignore_poison().contains_key(listing_id)
     }
 }
@@ -89,7 +95,7 @@ impl ListingPath {
     /// when `volumes` serves nothing under that id.
     ///
     /// ❗ Call it before taking the cache: it asks the host's volume seam.
-    pub(crate) fn on_volume(volumes: &dyn ListingVolumes, volume_id: &str, path: &AppPath) -> Self {
+    pub(crate) fn on_volume(volumes: &dyn ListingVolumes, volume_id: &VolumeId, path: &AppPath) -> Self {
         let volume = volumes.get(volume_id);
         Self(volume.map_or_else(|| path.to_owned(), |volume| volume.listing_path(path)))
     }
@@ -103,7 +109,7 @@ impl ListingPath {
 /// Cached directory listing for on-demand virtual scrolling.
 pub(crate) struct CachedListing {
     /// Volume ID this listing belongs to (like "root", "dropbox")
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     /// The directory, in its volume's one spelling. See [`ListingPath`].
     pub(crate) path: ListingPath,
     /// Cached file entries, exactly what's on disk. What the PANE shows is a
@@ -118,8 +124,8 @@ pub(crate) struct CachedListing {
     scratch_projection: ScratchProjection,
     /// The pane's quick filter, if the user is typing one. Like
     /// `include_hidden`, it picks the row space every reader and every
-    /// `directory-diff` speaks. See `name_filter.rs`.
-    name_filter: Option<NameFilter>,
+    /// `directory-diff` speaks. See `row_filter.rs`.
+    row_filter: Option<RowFilter>,
     /// Row numbers over the visible subset of `entries`, per `include_hidden`.
     /// Rebuilt lazily after any mutation; see `visible_rows.rs`.
     visible_rows: VisibleRowsCache,
@@ -142,6 +148,13 @@ pub(crate) struct CachedListing {
     /// Whether that volume can hold Finder tags; with the requested column it
     /// derives [`Self::effective`] too (a sort by Tags falls back to Name).
     tag_reads: TagReads,
+    /// What two names that differ only in Unicode form are in this directory, from the volume
+    /// that last read it: which row a patch spelled another way is about (`look_alike.rs`).
+    unicode_forms: UnicodeForms,
+    /// Which names could be another spelling of one (`look_alike.rs`).
+    form_index: FormIndex,
+    /// When the next re-read a look-alike calls for may start.
+    pub(crate) look_alike_pace: RereadPace,
     /// What the pane wants read for the rows, where the tag sweep stands, and who waits
     /// on it (`fact_sweep.rs`).
     pub(crate) tag_sweep: TagSweepState,
@@ -195,6 +208,11 @@ pub(crate) struct CachedListing {
     /// its count moved off this, so a dotfile coming or going in a folder that
     /// looks empty still reaches the pane's empty state.
     reported_hidden_count: usize,
+    /// How many files the volume that last read this listing holds and doesn't list
+    /// (`Volume::unlisted_files`): an archive's, which the pane says in a line of its own.
+    unlisted_files: usize,
+    /// The one the pane last heard: a re-read that moves only this count still publishes.
+    reported_unlisted_files: usize,
 }
 
 impl CachedListing {
@@ -212,7 +230,7 @@ impl CachedListing {
     )]
     pub(crate) fn new(
         engine: &Inner,
-        volume_id: String,
+        volume_id: VolumeId,
         path: AppPathBuf,
         prepared: Prepared,
         include_hidden: bool,
@@ -220,21 +238,26 @@ impl CachedListing {
         sort_order: SortOrder,
         directory_sort_mode: DirectorySortMode,
     ) -> Self {
-        let (entries, overlay_rows, dates, tags) = prepared.into_parts();
+        let (entries, overlay_rows, facts) = prepared.into_parts();
         // A new listing has no earlier count or dates for `Unchanged` to keep,
         // so it carries none: Modified is the date every volume records.
         let overlay_rows = match overlay_rows {
             OverlayRows::Recounted(count) => count,
             OverlayRows::Unchanged => 0,
         };
-        let supported_dates = match dates {
+        let supported_dates = match facts.dates {
             ListedDates::Claimed(dates) => dates,
             ListedDates::Unchanged => SupportedDates::NONE,
         };
-        let tag_reads = match tags {
+        let tag_reads = match facts.tags {
             ListedTags::Claimed(tags) => tags,
             ListedTags::Unchanged => TagReads::Unreadable,
         };
+        let unicode_forms = match facts.forms {
+            ListedForms::Claimed(forms) => forms,
+            ListedForms::Unchanged => UnicodeForms::CantTell,
+        };
+        let unlisted_files = facts.unlisted_files.unwrap_or(0);
         let scratch_projection =
             ScratchProjection::for_entries(&entries, &ScratchProjection::default(), engine.scratch_visibility());
         Self {
@@ -243,7 +266,7 @@ impl CachedListing {
             entries,
             include_hidden,
             scratch_projection,
-            name_filter: None,
+            row_filter: None,
             visible_rows: VisibleRowsCache::new(),
             path_index: PathIndexCache::new(),
             sort_by,
@@ -251,6 +274,9 @@ impl CachedListing {
             directory_sort_mode,
             supported_dates,
             tag_reads,
+            unicode_forms,
+            form_index: FormIndex::default(),
+            look_alike_pace: RereadPace::default(),
             tag_sweep: TagSweepState::new(ListingWants::default(), TagsState::NotWanted),
             sequence: AtomicU64::new(0),
             created_at: crate::rt::now(),
@@ -261,6 +287,8 @@ impl CachedListing {
             reads_in_flight: 0,
             patch_log: PatchLog::default(),
             reported_hidden_count: 0,
+            unlisted_files,
+            reported_unlisted_files: unlisted_files,
         }
     }
 
@@ -288,11 +316,6 @@ impl CachedListing {
         if self.tracks_patches() {
             self.patch_log.note(name, now, observed());
         }
-    }
-
-    /// Whether a patch to `name` landed at or after `since` (`PatchLog::patched_since`).
-    pub(crate) fn patched_since(&self, name: &str, since: Option<ReadGeneration>) -> bool {
-        since.is_some_and(|since| self.patch_log.patched_since(name, since))
     }
 
     /// Whether a listing overlay contributed any of these rows.
@@ -337,16 +360,22 @@ impl CachedListing {
         self.directory_sort_mode = directory_sort_mode;
     }
 
-    /// Records the dates a re-read's volume records, unless nothing read through
-    /// a volume (`ListedDates::Unchanged`). Answers the effective column when
+    /// Records what a re-read's volume claims about the directory, keeping each answer
+    /// nothing read through a volume (`Unchanged`). Answers the effective column when
     /// that moved, so the re-read can tell the pane its displayed date changed.
-    pub(crate) fn set_listed_dates(&mut self, dates: ListedDates, tags: ListedTags) -> Option<SortColumn> {
+    pub(crate) fn set_listed_facts(&mut self, facts: ListedFacts) -> Option<SortColumn> {
         let before = self.effective().column();
-        if let ListedDates::Claimed(dates) = dates {
+        if let ListedDates::Claimed(dates) = facts.dates {
             self.supported_dates = dates;
         }
-        if let ListedTags::Claimed(tags) = tags {
+        if let ListedTags::Claimed(tags) = facts.tags {
             self.tag_reads = tags;
+        }
+        if let ListedForms::Claimed(forms) = facts.forms {
+            self.unicode_forms = forms;
+        }
+        if let Some(count) = facts.unlisted_files {
+            self.unlisted_files = count;
         }
         let after = self.effective().column();
         (before != after).then_some(after)
@@ -391,6 +420,17 @@ impl CachedListing {
         self.path_index.resolve_one(&self.entries, path)
     }
 
+    /// The row a change to `name` is about when none is spelled exactly so (`look_alike.rs`).
+    /// ❗ Ask [`Self::index_of_path`] first: an exact row always wins.
+    pub(crate) fn look_alike(&self, name: &str, incoming: Incoming) -> LookAlike {
+        self.form_index.find(&self.entries, self.unicode_forms, name, incoming)
+    }
+
+    /// What two Unicode forms of one name are in this directory.
+    pub(crate) fn unicode_forms(&self) -> UnicodeForms {
+        self.unicode_forms
+    }
+
     /// Where each of `paths` sits in `entries`, in the order given, `None` for the
     /// ones it doesn't hold. ONE build decision for the whole batch, so a caller
     /// with a path list reaches for this rather than looping
@@ -402,12 +442,11 @@ impl CachedListing {
     /// Replaces the tags on the entries `updates` names, in place, and reports the
     /// index of every row whose tags actually changed.
     ///
-    /// **Deliberately not routed through [`Self::entries_mut`].** A tag is not part
-    /// of a name, a sort key, or a path, so neither map can go stale from a tag
-    /// write, and dropping them here would make a whole-listing rebuild the price
-    /// of every enrichment chunk — the frontend sends one per 500 rows. ❗ If a tag
-    /// ever becomes a sort column or a visibility input, this has to go back
-    /// through `entries_mut`.
+    /// **Deliberately not routed through [`Self::entries_mut`]**: dropping both maps
+    /// would make a whole-listing rebuild the price of every enrichment chunk, and
+    /// the frontend sends one per 500 rows. ❗ So only for a pane where a tag neither
+    /// orders rows (a Tags sort writes row by row, `apply_tags_to_listing`) nor decides which
+    /// ones show ([`Self::set_filtering_tags_by_path`]).
     pub(crate) fn set_tags_by_path(&mut self, updates: Vec<(String, Vec<TagRef>)>) -> Vec<usize> {
         let found = self.indices_of_paths(updates.iter().map(|(path, _)| path.as_str()));
 
@@ -422,6 +461,47 @@ impl CachedListing {
             }
         }
         changed
+    }
+
+    /// [`Self::set_tags_by_path`] for a pane filtered by a tag ([`Self::filters_by_tag`]), whose rows
+    /// come and go with their tags: the changes to its rows, removals in the old rows' numbers and
+    /// the rest in the new ones', in row order.
+    ///
+    /// Order and paths stay, so only the row map is rebuilt, ONCE for the whole batch: once per
+    /// changed row held the write lock for seconds when many files in a huge folder got a tag.
+    pub(crate) fn set_filtering_tags_by_path(&mut self, updates: Vec<(String, Vec<TagRef>)>) -> Vec<DiffChange> {
+        let mut found = self.indices_of_paths(updates.iter().map(|(path, _)| path.as_str()));
+        found.sort_unstable();
+        found.dedup();
+        let before: HashMap<usize, Option<usize>> = {
+            let pane = self.pane_rows();
+            found
+                .into_iter()
+                .flatten()
+                .map(|index| (index, pane.row_of_entry(index)))
+                .collect()
+        };
+        let mut changed = self.set_tags_by_path(updates);
+        if changed.is_empty() {
+            return Vec::new();
+        }
+        changed.sort_unstable();
+        changed.dedup();
+        self.visible_rows.invalidate();
+        let pane = self.pane_rows();
+        let mut changes = Vec::with_capacity(changed.len());
+        let mut removed = Vec::new();
+        for index in changed {
+            let entry = &self.entries[index];
+            match (before.get(&index).copied().flatten(), pane.row_of_entry(index)) {
+                (None, None) => {}
+                (Some(row), None) => removed.push(DiffChange::removed(entry.clone(), row)),
+                (None, Some(row)) => changes.push(DiffChange::added(entry.clone(), row)),
+                (Some(_), Some(row)) => changes.push(DiffChange::modified(entry.clone(), row)),
+            }
+        }
+        changes.append(&mut removed);
+        changes
     }
 
     /// Rewrites the index-derived folder sizes of the entries at `paths`, in place: `update` gets
@@ -458,22 +538,27 @@ impl CachedListing {
         self.visible_rows.rows(
             &self.entries,
             include_hidden,
-            self.name_filter.as_ref(),
+            self.row_filter.as_ref(),
             &self.scratch_projection,
         )
     }
 
     /// The pane's quick filter, if any.
-    pub(crate) fn name_filter(&self) -> Option<&NameFilter> {
-        self.name_filter.as_ref()
+    pub(crate) fn row_filter(&self) -> Option<&RowFilter> {
+        self.row_filter.as_ref()
+    }
+
+    /// Whether a tag decides which rows the pane shows, so a tag change can add or remove one.
+    pub(crate) fn filters_by_tag(&self) -> bool {
+        self.row_filter.as_ref().is_some_and(RowFilter::has_tags)
     }
 
     /// Records the pane's quick filter. Reports whether it changed. A change
     /// drops the row map: unlike `include_hidden`, the filter isn't a slot key.
-    pub(crate) fn set_name_filter(&mut self, name_filter: Option<NameFilter>) -> bool {
-        let changed = self.name_filter != name_filter;
+    pub(crate) fn set_row_filter(&mut self, row_filter: Option<RowFilter>) -> bool {
+        let changed = self.row_filter != row_filter;
         if changed {
-            self.name_filter = name_filter;
+            self.row_filter = row_filter;
             self.visible_rows.invalidate();
         }
         changed
@@ -504,7 +589,9 @@ impl CachedListing {
     }
 
     /// Pin a newly admitted entry before deriving its row or publication count.
+    /// ❗ Every row a patch writes comes through here first: `form_index` learns its name.
     pub(crate) fn admit_entry(&mut self, entry: &FileEntry, visibility: ScratchVisibility) {
+        self.form_index.admit(&entry.listed_name());
         self.scratch_projection.admit(entry, visibility);
     }
 
@@ -513,22 +600,26 @@ impl CachedListing {
     }
 
     pub(crate) fn shows(&self, entry: &FileEntry) -> bool {
-        self.shows_with_filter(entry, self.include_hidden, self.name_filter.as_ref())
+        self.shows_with_filter(entry, self.include_hidden, self.row_filter.as_ref())
     }
 
     pub(crate) fn shows_with_filter(
         &self,
         entry: &FileEntry,
         include_hidden: bool,
-        filter: Option<&NameFilter>,
+        filter: Option<&RowFilter>,
     ) -> bool {
-        self.scratch_projection.shows(entry, include_hidden)
-            && filter.is_none_or(|filter| filter.matches(&entry.listed_name()))
+        self.scratch_projection.shows(entry, include_hidden) && filter.is_none_or(|filter| filter.matches(entry))
     }
 
     /// Commit projection drift BEFORE any consumer interprets old row indices.
     /// Both sides come from captured decisions, never a second ownership sample.
-    pub(crate) fn reconcile_scratch(&mut self, listing_id: &str, visibility: ScratchVisibility, publish: &Publish<'_>) {
+    pub(crate) fn reconcile_scratch(
+        &mut self,
+        listing_id: &ListingId,
+        visibility: ScratchVisibility,
+        publish: &Publish<'_>,
+    ) {
         let next = self.scratch_projection.live(visibility);
         if next == self.scratch_projection {
             return;
@@ -540,13 +631,10 @@ impl CachedListing {
                 .iter()
                 .filter(|e| {
                     next.shows(e, self.include_hidden)
-                        && self
-                            .name_filter
-                            .as_ref()
-                            .is_none_or(|filter| filter.matches(&e.listed_name()))
+                        && self.row_filter.as_ref().is_none_or(|filter| filter.matches(e))
                 })
                 .collect();
-            super::diff::diff_rows(&old, &new)
+            super::diff::diff_rows(&old, &new, |_, _| false)
         };
         self.scratch_projection = next;
         self.publish_transition(publish, listing_id, changes, None);
@@ -557,7 +645,7 @@ impl CachedListing {
         &mut self,
         entries: Vec<FileEntry>,
         visibility: ScratchVisibility,
-    ) -> Vec<super::diff::DiffChange> {
+    ) -> Vec<DiffChange> {
         let next = ScratchProjection::for_entries(&entries, &self.scratch_projection, visibility);
         let changes = {
             let old: Vec<_> = self.pane_rows().iter().collect();
@@ -565,15 +653,15 @@ impl CachedListing {
                 .iter()
                 .filter(|e| {
                     next.shows(e, self.include_hidden)
-                        && self
-                            .name_filter
-                            .as_ref()
-                            .is_none_or(|filter| filter.matches(&e.listed_name()))
+                        && self.row_filter.as_ref().is_none_or(|filter| filter.matches(e))
                 })
                 .collect();
-            super::diff::diff_rows(&old, &new)
+            super::diff::diff_rows(&old, &new, |old, new| {
+                proves_one_file(self.unicode_forms, old.node_id, new.node_id)
+            })
         };
         self.scratch_projection = next;
+        self.form_index.invalidate();
         *self.entries_mut() = entries;
         changes
     }
@@ -586,12 +674,7 @@ impl CachedListing {
     }
 
     /// Publication is part of the mutation, under the same cache write lock.
-    pub(crate) fn publish_changes(
-        &mut self,
-        publish: &Publish<'_>,
-        listing_id: &str,
-        changes: Vec<super::diff::DiffChange>,
-    ) {
+    pub(crate) fn publish_changes(&mut self, publish: &Publish<'_>, listing_id: &ListingId, changes: Vec<DiffChange>) {
         self.publish_changes_and_sort(publish, listing_id, changes, None);
     }
 
@@ -602,11 +685,12 @@ impl CachedListing {
     pub(crate) fn publish_changes_and_sort(
         &mut self,
         publish: &Publish<'_>,
-        listing_id: &str,
-        changes: Vec<super::diff::DiffChange>,
+        listing_id: &ListingId,
+        changes: Vec<DiffChange>,
         effective_sort_by: Option<SortColumn>,
     ) {
-        if changes.is_empty() && effective_sort_by.is_none() && !self.hidden_count_moved() {
+        let unlisted_moved = self.unlisted_files != self.reported_unlisted_files;
+        if changes.is_empty() && effective_sort_by.is_none() && !unlisted_moved && !self.hidden_count_moved() {
             return;
         }
         self.publish_transition(publish, listing_id, changes, effective_sort_by);
@@ -644,17 +728,23 @@ impl CachedListing {
         now != self.reported_hidden_count
     }
 
+    /// How many files this listing's volume holds and doesn't list.
+    pub(crate) fn unlisted_files(&self) -> usize {
+        self.unlisted_files
+    }
+
     fn publish_transition(
         &mut self,
         publish: &Publish<'_>,
-        listing_id: &str,
-        changes: Vec<super::diff::DiffChange>,
+        listing_id: &ListingId,
+        changes: Vec<DiffChange>,
         effective_sort_by: Option<SortColumn>,
     ) {
         let from_sequence = self.sequence.load(Ordering::Relaxed);
         let sequence = self.advance_sequence();
         let total_count = self.pane_rows().len();
         let hidden_count = self.report_hidden_count(self.include_hidden, total_count);
+        self.reported_unlisted_files = self.unlisted_files;
         publish.enqueue(
             listing_id,
             super::diff::DirectoryDiffBatch {
@@ -662,6 +752,7 @@ impl CachedListing {
                 sequence,
                 total_count,
                 hidden_count,
+                unlisted_count: self.unlisted_files,
                 changes,
                 effective_sort_by,
             },

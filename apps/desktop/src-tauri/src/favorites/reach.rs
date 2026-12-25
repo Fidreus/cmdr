@@ -16,11 +16,10 @@
 //! 3. Without one: the reach comes from the id's scheme alone ([`reach_without_row`]).
 
 use cmdr_fs::volume::app_paths::{path_is_under, rebase};
-use cmdr_fs::volume::{ConnectionState, DEFAULT_VOLUME_ID, DeviceReadiness, VolumeScheme, mtp_ids};
-
-use super::store::FavoriteVolume;
-use super::target::{DeviceBackend, FavoriteReach, OnDisk, UnpluggedKind};
-use crate::volume_listing::{LocationCategory, LocationInfo};
+use cmdr_fs::volume::{
+    ConnectionState, DEFAULT_VOLUME_ID, DeviceBackend, DeviceReadiness, FavoriteReach, FavoriteVolume,
+    LocationCategory, LocationInfo, OnDisk, UnpluggedKind, VolumeScheme, mtp_ids,
+};
 
 /// The two settings that decide whether an absent phone is unplugged or switched off. Both
 /// in-memory, read once per listing.
@@ -64,7 +63,12 @@ pub(crate) fn annotate(rows: &mut [LocationInfo], facts: &ReachFacts) -> Vec<(St
             Some(stored) => stored,
             None => match claim_for(&row.path, on_disk, &volumes) {
                 Some(claimed) => {
-                    let favorite_id = row.id.strip_prefix("fav-").unwrap_or(&row.id).to_string();
+                    let favorite_id = row
+                        .id
+                        .as_str()
+                        .strip_prefix("fav-")
+                        .unwrap_or(row.id.as_str())
+                        .to_string();
                     claims.push((favorite_id, claimed.clone()));
                     claimed
                 }
@@ -79,7 +83,7 @@ pub(crate) fn annotate(rows: &mut [LocationInfo], facts: &ReachFacts) -> Vec<(St
         };
 
         target.volume_id = Some(volume.id.clone());
-        let Some(volume_row) = volumes.iter().find(|candidate| candidate.id == volume.id) else {
+        let Some(volume_row) = volumes.iter().find(|candidate| candidate.id.as_str() == volume.id) else {
             target.volume_name = Some(volume.name);
             target.volume_root = None;
             target.reach = reach_without_row(&volume.id, facts, &volumes);
@@ -126,11 +130,11 @@ fn claim_for(path: &str, on_disk: OnDisk, volumes: &[LocationInfo]) -> Option<Fa
         OnDisk::Yes | OnDisk::Assumed => true,
         OnDisk::No | OnDisk::Unchecked => false,
     };
-    if row.id == DEFAULT_VOLUME_ID && !seen {
+    if row.id.as_str() == DEFAULT_VOLUME_ID && !seen {
         return None;
     }
     Some(FavoriteVolume {
-        id: row.id.clone(),
+        id: row.id.to_string(),
         root: row.path.clone(),
         name: row.name.clone(),
     })
@@ -170,7 +174,9 @@ fn reach_of_row(row: &LocationInfo, on_disk: OnDisk) -> FavoriteReach {
             ConnectionState::Saved
             | ConnectionState::Disconnected
             | ConnectionState::NeedsSignIn
-            | ConnectionState::NeedsHostKeyApproval,
+            | ConnectionState::NeedsHostKeyApproval
+            // For the moment until the system mount serves it, or it's a saved row again.
+            | ConnectionState::SwitchedOff,
         ) => return FavoriteReach::Connects,
     }
     match on_disk {

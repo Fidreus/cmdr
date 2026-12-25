@@ -3,11 +3,13 @@
 use std::time::Duration;
 
 use reqwest::Method;
+use reqwest::header::AUTHORIZATION;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use url::Url;
 
-use super::{Depth, PropfindOutcome, WebdavClient};
+use super::{Auth, Depth, PropfindOutcome, WebdavClient};
+use crate::digest::{Judged, SignInOffer};
 
 /// `cmdr stores these bytes verbatim\n` gzipped (`gzip -9n`): a file a server
 /// hands out with `Content-Encoding: gzip`, as one serving `.gz` files or
@@ -223,4 +225,26 @@ async fn the_next_request_brings_back_the_session_cookie_and_the_password() {
 #[test]
 fn the_client_is_built_with_http2() {
     assert!(cmdr_http::client_builder().http2_prior_knowledge().build().is_ok());
+}
+
+/// ❗ A signature is a secret's work, so it prints as `Sensitive` wherever the
+/// request is ever `Debug`-printed, reqwest's own logging included.
+#[test]
+fn a_digest_signature_is_marked_sensitive() {
+    let base = Url::parse("http://testnas.local/dav/").unwrap();
+    let mut client = WebdavClient::new(base.clone(), "user", "secret", None).unwrap();
+    let header = b"Digest realm=\"a\", nonce=\"n\", qop=\"auth\"".as_slice();
+    let SignInOffer::Digest(challenge) = SignInOffer::read([header]) else {
+        panic!("a challenge Cmdr answers");
+    };
+    client.sign_in_with_digest(challenge, Judged::Everything, base.clone(), None);
+    let Auth::Digest(sign_in) = &*client.auth else {
+        panic!("signed in with Digest");
+    };
+    let mut request = client.request(Method::GET, base).build().unwrap();
+
+    client.sign(&sign_in.session, &mut request);
+
+    assert!(request.headers()[AUTHORIZATION].is_sensitive());
+    assert!(!format!("{request:?}").contains("nonce"));
 }

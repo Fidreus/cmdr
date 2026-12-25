@@ -116,6 +116,7 @@ export type ListingErrorReason =
   | { reason: 'linkTargetUnreachable'; path: string }
   | { reason: 'linkNeedsConsent'; path: string; server: string; target: string }
   | { reason: 'smbEncryptionRequired'; path: string }
+  | { reason: 'smbDirectConnectionOff'; path: string }
   | { reason: 'smbNegotiationInvalid'; path: string }
   | { reason: 'smbEncryptionUnavailable'; path: string }
   // ── a server's share list (`smb://<server>`), worded by the share list's own words ──
@@ -134,6 +135,8 @@ export type ListingErrorReason =
   | { reason: 'isADirectory'; path: string }
   // ── archive (browsing a `.zip` that can't be read) ──
   | { reason: 'archiveUnreadable' }
+  // ── an archive past what Cmdr spends on one, which may be fine ──
+  | { reason: 'archiveTooLarge' }
   // ── an archive inside another archive, which isn't browsable yet (getcmdr/cmdr#1549) ──
   | { reason: 'nestedArchive'; path: string }
   // ── an archive inside an archive, too large to unpack for browsing ──

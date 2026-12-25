@@ -40,10 +40,11 @@ interface PaneState {
   loading: boolean
   totalCount: number
   hiddenCount: number
+  unlistedCount: number
   effectiveSortBy: SortColumn | null
   lastSequence: number
   error: string | null
-  friendlyError: unknown
+  listingError: unknown
   openingFolder: boolean
   stalled: PaneStall | null
   loadingCount: number | undefined
@@ -74,10 +75,11 @@ export function makeHarness(over: Partial<PaneState> = {}) {
     loading: true,
     totalCount: 0,
     hiddenCount: 0,
+    unlistedCount: 0,
     effectiveSortBy: null,
     lastSequence: 0,
     error: null,
-    friendlyError: null,
+    listingError: null,
     openingFolder: false,
     stalled: null,
     loadingCount: undefined,
@@ -150,6 +152,10 @@ export function makeHarness(over: Partial<PaneState> = {}) {
     setTotalCount: (c) => {
       state.totalCount = c
     },
+    getUnlistedCount: () => state.unlistedCount,
+    setUnlistedCount: (c) => {
+      state.unlistedCount = c
+    },
     getHiddenCount: () => state.hiddenCount,
     setHiddenCount: (c) => {
       state.hiddenCount = c
@@ -165,8 +171,8 @@ export function makeHarness(over: Partial<PaneState> = {}) {
     setError: (e) => {
       state.error = e
     },
-    setFriendlyError: (f) => {
-      state.friendlyError = f
+    setListingError: (e) => {
+      state.listingError = e
     },
     setOpeningFolder: (v) => {
       state.openingFolder = v

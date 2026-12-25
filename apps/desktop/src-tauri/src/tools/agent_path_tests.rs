@@ -134,6 +134,31 @@ async fn a_relative_path_is_refused_typed() {
     assert_eq!(refusal.token(), "pathRelative");
 }
 
+/// However an agent spells a Windows folder, a handler gets one spelling: the drive uppercase,
+/// `/` between names. A bare `C:` is the drive, as typed text reads everywhere
+/// (`NotAnAppPath::BareDrive`); `C:Testdir` starts at the drive's CURRENT folder, so it refuses.
+#[tokio::test]
+async fn a_drive_path_crosses_in_one_spelling() {
+    for (text, spelled) in [
+        (r"C:\Testdir\x", "C:/Testdir/x"),
+        (r"c:\Testdir\x", "C:/Testdir/x"),
+        ("c:/Testdir/x", "C:/Testdir/x"),
+        (r"C:\Testdir/x", "C:/Testdir/x"),
+        (r"C:/Testdir\\x\", "C:/Testdir/x"),
+        ("c:", "C:/"),
+    ] {
+        let crossed = door(text, Use::Read, &disk()).await;
+        if cfg!(windows) {
+            assert_eq!(crossed.expect("a drive path"), spelled, "{text}");
+        } else {
+            assert_eq!(crossed.expect_err("no drives here").token(), "pathRelative", "{text}");
+        }
+    }
+    for text in ["C:Testdir", r"c:Testdir\x"] {
+        assert!(door(text, Use::Read, &disk()).await.is_err(), "{text}");
+    }
+}
+
 #[tokio::test]
 async fn a_write_through_a_link_onto_another_volume_is_refused_with_where_it_leads() {
     if skip_without_symlinks() {
@@ -492,16 +517,18 @@ async fn a_scope_resolves_its_paths_and_keeps_its_patterns() {
     assert_eq!(typed["scope"], json!(format!("{base}/y, !node_modules, !{base}/y/z")));
 }
 
-/// The door splits a scope as the search parser does (quotes, `\,`), so no `..` hides in a part
+/// The door splits a scope as the search parser does (quotes, and `\,` off Windows), so no `..` hides in a part
 /// it misreads, and it re-spells each part so the parser reads back what the door resolved, a
 /// comma in a name included.
 #[tokio::test]
 async fn a_scope_reads_quotes_and_escapes_as_the_search_parser_does() {
     let dir = AppTestDir::new("agent_path_scope_quoted");
     let base = dir.app_path().wire();
+    // A comma escaped the platform's way: `\` separates on Windows, so quotes do it there.
+    let escaped_comma = if cfg!(windows) { "\",\"" } else { "\\," };
     let cases = [
         (
-            format!("{base}/a\\,b/../c"),
+            format!("{base}/a{escaped_comma}b/../c"),
             vec![format!("{base}/c")],
             Vec::<String>::new(),
         ),
@@ -517,10 +544,45 @@ async fn a_scope_reads_quotes_and_escapes_as_the_search_parser_does() {
         let typed = typed_params_over(fields("search"), &params, &disk())
             .await
             .unwrap_or_else(|err| panic!("{scope}: {err:?}"));
-        let read = cmdr_search::query::parse_scope(typed["scope"].as_str().expect("a scope"), None);
+        let read = cmdr_search::query::parse_scope(typed["scope"].as_str().expect("a scope"), None, PathFlavor::HOST);
         assert_eq!(read.include_paths, includes, "{scope}");
         assert_eq!(read.exclude_patterns, excludes, "{scope}");
     }
+}
+
+/// Regression (#1354): a Windows scope lost every `\`, for an agent as for the ⌘F box. The door
+/// reads it as the box's parser does, resolves its `..`, and hands a plain one on as typed.
+#[cfg(windows)]
+#[tokio::test]
+async fn a_native_windows_scope_reads_as_the_search_box_reads_it() {
+    let dir = AppTestDir::new("agent_path_scope_native");
+    let base = dir.app_path().wire().into_owned();
+    let native = base.replace('/', "\\");
+    let cases = [
+        (format!("{native}\\x"), format!("{base}/x")),
+        (format!("{native}\\x\\..\\y"), format!("{base}/y")),
+        (format!("\"{native}\\a,b\""), format!("{base}/a,b")),
+    ];
+    for (scope, expected) in cases {
+        let params = json!({ "scope": format!("{scope}, !{native}\\target, !node_modules") });
+        let typed = typed_params_over(fields("search"), &params, &disk())
+            .await
+            .unwrap_or_else(|err| panic!("{scope}: {err:?}"));
+        let read = crate::search::parse_scope(typed["scope"].as_str().expect("a scope"));
+        assert_eq!(read.include_paths, [expected], "{scope}");
+        assert_eq!(
+            read.exclude_patterns,
+            [format!("{base}/target"), "node_modules".to_string()]
+        );
+    }
+
+    let params = json!({ "scope": r"~\" });
+    let typed = typed_params_over(fields("search"), &params, &disk())
+        .await
+        .expect("resolves");
+    let read = crate::search::parse_scope(typed["scope"].as_str().expect("a scope"));
+    let home = crate::search::parse_scope("~");
+    assert_eq!(read.include_paths, home.include_paths);
 }
 
 #[tokio::test]

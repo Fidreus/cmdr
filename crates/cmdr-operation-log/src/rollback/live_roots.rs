@@ -62,6 +62,15 @@ impl<'a> LiveRoots<'a> {
         }
     }
 
+    /// `path` on `volume_id` where the undo finds it now, refused like a unit's
+    /// ([`Self::rebase`]) when the live root can't hold it.
+    pub(super) fn place(&mut self, volume_id: &str, path: AppPathBuf) -> Result<AppPathBuf, SkipReason> {
+        match self.moved(volume_id, &path) {
+            Ok(moved) => Ok(moved.unwrap_or(path)),
+            Err(Unplaceable) => Err(SkipReason::UnreadablePath),
+        }
+    }
+
     fn moved(&mut self, volume_id: &str, path: &AppPath) -> Result<Option<AppPathBuf>, Unplaceable> {
         let volumes = self.volumes;
         let Some(root_move) = self
@@ -137,12 +146,14 @@ mod tests {
             dest_path: Some(dest.to_owned()),
             size: Some(3),
             mtime: Some(7),
+            source_mtime: None,
             overwrote: false,
             outcome: ItemOutcome::Done,
             rollback_skip_reason: None,
             dest_identity: None,
             tags: None,
             attributes: None,
+            came_home: None,
         })
     }
 

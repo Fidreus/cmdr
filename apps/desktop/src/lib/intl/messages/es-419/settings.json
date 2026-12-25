@@ -27,9 +27,9 @@
   "@settings.appearance.appColor.description": {
     "sourceHash": "76afbf9"
   },
-  "settings.appearance.dateColors.description": "Colorea las fechas de modificación en la lista por antigüedad. App atenúa las fechas más antiguas hacia el color de texto predeterminado. Marchitamiento va de verde para archivos recientes a amarillo para los que envejecen y marrón para los antiguos.",
+  "settings.appearance.dateColors.description": "Colorea las fechas por antigüedad en todo Cmdr. App atenúa las fechas más antiguas hacia el color de texto predeterminado. Marchitamiento va de verde para archivos recientes a amarillo para los que envejecen y marrón para los antiguos.",
   "@settings.appearance.dateColors.description": {
-    "sourceHash": "eb695de"
+    "sourceHash": "e9a087c"
   },
   "settings.appearance.dateTimeFormat.opt.system": "Predeterminado del sistema",
   "@settings.appearance.dateTimeFormat.opt.system": {
@@ -111,9 +111,9 @@
   "@settings.archives.compressFormat.description": {
     "sourceHash": "538191a"
   },
-  "settings.mediaIndex.privacyNote": "Esto se ejecuta por completo en tu Mac usando el framework Vision integrado de Apple. Tus imágenes nunca salen de tu computadora y no interviene ningún proveedor de IA ni clave de API.",
+  "settings.mediaIndex.privacyNote": "{platform, select, macos {Esto se ejecuta por completo en tu Mac usando el framework Vision integrado de Apple. Tus imágenes nunca salen de tu computadora y no interviene ningún proveedor de IA ni clave de API.} windows {Esto se ejecuta por completo en tu PC. Tus imágenes nunca salen de él y no interviene ningún proveedor de IA ni clave de API.} other {Esto se ejecuta por completo en tu computadora. Tus imágenes nunca salen de ella y no interviene ningún proveedor de IA ni clave de API.}}",
   "@settings.mediaIndex.privacyNote": {
-    "sourceHash": "98b937a"
+    "sourceHash": "f3d07b2"
   },
   "settings.mediaIndex.clip.failed": "La descarga no se completó. Comprueba tu conexión e inténtalo de nuevo.",
   "@settings.mediaIndex.clip.failed": {
@@ -211,9 +211,13 @@
   "@settings.ai.cloudProviderConfigs.description": {
     "sourceHash": "6dbd153"
   },
-  "settings.network.directSmbConnection.description": "{platform, select, macos {Cuando está activado, Cmdr establece una conexión directa a los recursos compartidos SMB para acelerar las operaciones de archivos. El montaje del sistema se mantiene para el Finder y otras apps.} windows {Cuando está activado, Cmdr establece una conexión directa a los recursos compartidos SMB para acelerar las operaciones de archivos. La conexión del sistema se mantiene para el Explorador de archivos y otras apps.} other {Cuando está activado, Cmdr establece una conexión directa a los recursos compartidos SMB para acelerar las operaciones de archivos. El montaje del sistema se mantiene para tu administrador de archivos y otras apps.}}",
+  "settings.network.directSmbConnection.description": "{platform, select, macos {Cuando está activado, Cmdr establece una conexión directa a los recursos compartidos SMB para acelerar las operaciones de archivos. El montaje del sistema se mantiene para el Finder y otras apps. Al desactivarlo, las conexiones directas se cierran de inmediato, incluso durante una transferencia.} windows {Cuando está activado, Cmdr establece una conexión directa a los recursos compartidos SMB para acelerar las operaciones de archivos. La conexión del sistema se mantiene para el Explorador de archivos y otras apps. Al desactivarlo, las conexiones directas se cierran de inmediato, incluso durante una transferencia.} other {Cuando está activado, Cmdr establece una conexión directa a los recursos compartidos SMB para acelerar las operaciones de archivos. El montaje del sistema se mantiene para tu administrador de archivos y otras apps. Al desactivarlo, las conexiones directas se cierran de inmediato, incluso durante una transferencia.}}",
   "@settings.network.directSmbConnection.description": {
-    "sourceHash": "1065a40"
+    "sourceHash": "593151e"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu Mac: no se montan en el Finder y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos que tu Mac montó por su cuenta siguen como están.} windows {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu PC: no hay ninguna conexión en el Explorador de archivos y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos a los que tu PC se conectó por su cuenta siguen como están.} other {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu computadora: no se montan en tu administrador de archivos y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos que tu computadora montó por su cuenta siguen como están.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "602a03f"
   },
   "settings.network.requireSmbEncryption.description": "{platform, select, macos {Cmdr cifra sus conexiones SMB aunque el servidor no lo pida, incluidos los recursos compartidos a los que tu Mac se conectó sin cifrado. Las conexiones que Cmdr ya tiene abiertas siguen igual hasta que se reconecten.} windows {Cmdr cifra sus conexiones SMB aunque el servidor no lo pida, incluidos los recursos compartidos a los que tu PC se conectó sin cifrado. Las conexiones que Cmdr ya tiene abiertas siguen igual hasta que se reconecten.} other {Cmdr cifra sus conexiones SMB aunque el servidor no lo pida, incluidos los recursos compartidos a los que tu computadora se conectó sin cifrado. Las conexiones que Cmdr ya tiene abiertas siguen igual hasta que se reconecten.}}",
   "@settings.network.requireSmbEncryption.description": {
@@ -335,6 +339,10 @@
   "@settings.revealHandler.description": {
     "sourceHash": "d46bf80"
   },
+  "settings.revealHandler.uninstallWarningHomebrew": "<lead>Instalaste Cmdr con Homebrew, así que desactiva esto antes de ejecutar “brew uninstall”.</lead> macOS sigue enviando “Mostrar en el Finder” aquí, y sin Cmdr esos clics no hacen nada, sin avisar.",
+  "@settings.revealHandler.uninstallWarningHomebrew": {
+    "sourceHash": "94dabdc"
+  },
   "settings.behavior.textEditorApp.systemDefault": "Predeterminado del sistema ({app})",
   "@settings.behavior.textEditorApp.systemDefault": {
     "sourceHash": "d2bb44a"
@@ -350,6 +358,10 @@
   "settings.behavior.openTerminalHereToastSeen.description": "La primera vez que abres una carpeta en un terminal, Cmdr te dice qué app usó y dónde elegir otra. Desactiva esto para volver a ver el aviso.",
   "@settings.behavior.openTerminalHereToastSeen.description": {
     "sourceHash": "9e1f1a8"
+  },
+  "settings.behavior.enterOpensSelectionHintSeen.description": "La primera vez que presionas Intro con varios archivos seleccionados, Cmdr te indica la opción que los abre todos. Desactiva esto para volver a ver el aviso.",
+  "@settings.behavior.enterOpensSelectionHintSeen.description": {
+    "sourceHash": "96ae150"
   },
   "settings.behavior.dockPinNudgeOfferedAt.description": "Cuándo se hizo la oferta única de agregar Cmdr al Dock.",
   "@settings.behavior.dockPinNudgeOfferedAt.description": {
@@ -423,6 +435,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "82bbff8"
   },
+  "settings.control.copyLink": "Copiar enlace a esta opción",
+  "@settings.control.copyLink": {
+    "sourceHash": "6b8c3ef"
+  },
+  "settings.control.linkCopied": "Se copió el enlace a esta opción.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "f6d87a9"
+  },
+  "settings.control.linkCopyRefused": "El portapapeles no aceptó el enlace. ¿Lo intentas de nuevo?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "2b4ce05"
+  },
   "settings.control.customValuePlaceholder": "Ingresa un valor personalizado",
   "@settings.control.customValuePlaceholder": {
     "sourceHash": "0a5f99e"
@@ -451,9 +475,9 @@
   "@settings.appearance.tintGroupDescription": {
     "sourceHash": "25e3480"
   },
-  "settings.ai.tooltipLocal": "Ejecuta un modelo de lenguaje pequeño completamente en tu dispositivo. Privacidad máxima: nada sale de tu computadora. Funciona sin conexión. Usa ~2 GB de espacio en disco y ~400 MB de memoria (varía según el tamaño del contexto). Requiere Apple silicon (M1 o posterior) y macOS 14 o posterior.",
+  "settings.ai.tooltipLocal": "Ejecuta un modelo de lenguaje pequeño completamente en tu dispositivo. Privacidad máxima: nada sale de tu computadora. Funciona sin conexión. Usa ~2 GB de espacio en disco y ~7 GB de memoria (varía según el tamaño del contexto). Requiere Apple silicon (M1 o posterior) y macOS 14 o posterior.",
   "@settings.ai.tooltipLocal": {
-    "sourceHash": "92a710f"
+    "sourceHash": "a8cc5e6"
   },
   "settings.appearance.card.namesAndIcons": "Nombres e íconos",
   "@settings.appearance.card.namesAndIcons": {
@@ -699,9 +723,9 @@
   "@settings.behavior.textEditorHintSeen.descriptionWithoutKey": {
     "sourceHash": "8bbbe01"
   },
-  "settings.behavior.keepRunningInBackground.description": "{platform, select, macos {Las transferencias y la indexación continúan, y Cmdr se queda en la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Las transferencias y la indexación continúan, y Cmdr se queda en el área de notificación. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.} other {Las transferencias y la indexación continúan, y Cmdr se queda en la bandeja del sistema. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.}}",
+  "settings.behavior.keepRunningInBackground.description": "{platform, select, macos {Las transferencias y la indexación continúan, y Cmdr se queda en la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Las transferencias y la indexación continúan, y Cmdr se queda en el área de notificación. Para salir, elige Salir de Cmdr ahí.} other {Las transferencias y la indexación continúan, y Cmdr se queda en la bandeja del sistema. Para salir, elige Salir de Cmdr ahí.}}",
   "@settings.behavior.keepRunningInBackground.description": {
-    "sourceHash": "4466d60"
+    "sourceHash": "11bbdff"
   },
   "settings.behavior.keepRunningInBackground.keywords": "fondo, bandeja, ícono, minimizar, ocultar, cerrar ventana, seguir abierto, dejar abierto, salir",
   "@settings.behavior.keepRunningInBackground.keywords": {

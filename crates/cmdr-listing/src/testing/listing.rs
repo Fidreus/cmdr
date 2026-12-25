@@ -2,17 +2,18 @@
 //! reads it back and ends it.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::atomic::Ordering;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
-use cmdr_fs::testing::unique_test_id;
 
+use super::unique_listing_id;
 use crate::Listings;
 use crate::cached_listing::CachedListing;
 use crate::listing_id::ListingId;
 use crate::pipeline::{ListedDates, OverlayRows, Prepared};
-use cmdr_fs::volume::SupportedDates;
+use cmdr_fs::volume::{SupportedDates, UnicodeForms};
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
 /// A listing a test put into `engine`, ended on drop.
@@ -25,27 +26,22 @@ use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 /// `let _ = …`, which ends it at once.
 pub struct TestListingGuard {
     engine: Listings,
-    listing_id: String,
+    listing_id: ListingId,
 }
 
 impl TestListingGuard {
     /// Takes ownership of `listing_id` in `engine`, a listing a read opened
     /// rather than one this fixture inserted, so the test doesn't end it by hand.
-    pub fn adopt(engine: &Listings, listing_id: impl Into<String>) -> Self {
+    pub fn adopt(engine: &Listings, listing_id: ListingId) -> Self {
         Self {
             engine: engine.clone(),
-            listing_id: listing_id.into(),
+            listing_id,
         }
     }
 
     /// The listing id. Pass it wherever a test would have used a literal.
-    pub fn id(&self) -> &str {
+    pub fn id(&self) -> &ListingId {
         &self.listing_id
-    }
-
-    /// The listing id, as the public API takes it.
-    pub fn listing_id(&self) -> ListingId {
-        ListingId::new(&self.listing_id)
     }
 
     /// The engine holding this listing.
@@ -106,6 +102,7 @@ pub struct TestListing {
     sort_order: SortOrder,
     directory_sort_mode: DirectorySortMode,
     supported_dates: SupportedDates,
+    unicode_forms: UnicodeForms,
     entries: Vec<FileEntry>,
     include_hidden: bool,
     sequence: u64,
@@ -130,6 +127,7 @@ impl TestListing {
             sort_order: SortOrder::Ascending,
             directory_sort_mode: DirectorySortMode::LikeFiles,
             supported_dates: SupportedDates::ALL,
+            unicode_forms: UnicodeForms::TwoNames,
             entries: Vec::new(),
             include_hidden: true,
             sequence: 0,
@@ -163,6 +161,12 @@ impl TestListing {
     /// column its rows are in (`EffectiveSort`).
     pub fn supported_dates(mut self, dates: SupportedDates) -> Self {
         self.supported_dates = dates;
+        self
+    }
+
+    /// What two Unicode forms of one name are where the listing was read. Defaults to two names.
+    pub fn unicode_forms(mut self, forms: UnicodeForms) -> Self {
+        self.unicode_forms = forms;
         self
     }
 
@@ -205,13 +209,14 @@ impl TestListing {
     /// `let _ = …`: a `_` binding ends the listing before the test runs.
     pub fn insert(self, engine: &Listings, tag: &str) -> TestListingGuard {
         let inner = &engine.inner;
-        let listing_id = unique_test_id(tag);
+        let listing_id = unique_listing_id(tag);
         let listing = CachedListing::new(
             inner,
-            self.volume_id,
+            test_volume_id(&self.volume_id),
             self.path,
             Prepared::for_test(self.entries, OverlayRows::Recounted(self.overlay_rows))
-                .claiming(ListedDates::Claimed(self.supported_dates)),
+                .claiming(ListedDates::Claimed(self.supported_dates))
+                .claiming_forms(self.unicode_forms),
             self.include_hidden,
             self.sort_by,
             self.sort_order,

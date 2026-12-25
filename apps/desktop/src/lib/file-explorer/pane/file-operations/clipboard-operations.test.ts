@@ -118,10 +118,17 @@ vi.mock('#lib/logging/logger.js', () => ({
   getAppLogger: () => ({ error: logErrorSpy, warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }))
 
-import { createClipboardOperations } from './clipboard-operations'
+import { createClipboardOperations as createOperations } from './clipboard-operations'
+import { createPendingPressKeys } from './pending-press-keys'
 // The real classifier (volume store is mocked to empty; virtual ids short-circuit,
 // MTP ids classify via `volumeScheme`), used by the equivalence pin below.
 import { capabilitiesFor as capabilitiesForReal } from '../volume/volume-capabilities'
+
+const createClipboardOperations = (
+  access: PaneAccess,
+  dialogs: ReturnType<typeof buildDialogs>,
+  keys = createPendingPressKeys(),
+) => createOperations(access, dialogs, keys)
 
 /** Builds a `FilePaneAPI` stub exposing only the members the clipboard path reads. */
 function buildPaneRef(
@@ -180,7 +187,7 @@ const dialogsStub = {
 }
 
 function buildDialogs() {
-  return dialogsStub as unknown as Parameters<typeof createClipboardOperations>[1]
+  return dialogsStub as unknown as Parameters<typeof createOperations>[1]
 }
 
 beforeEach(() => {
@@ -399,6 +406,24 @@ describe('copyToClipboard', () => {
     })
     expect(getSelectionSnapshotSpy).not.toHaveBeenCalled()
     expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
+  })
+
+  it('refuses a copy or cut from a share kept inside Cmdr, whose paths no other app can open', async () => {
+    // `network.smbInAppOnly`: an ordinary `smb` volume, where only the path says there's no macOS
+    // mount. Unrefused, the press did nothing: the backend turned the path away and nobody said so.
+    const access = buildAccess({ volumeId: 'smb-testnas-share', path: 'smb-in-app://testnas.local:445/share' })
+    volumeStore.list = [{ id: 'smb-testnas-share', fsType: 'smbfs', category: 'network' } as unknown as VolumeInfo]
+    const ops = createClipboardOperations(access, buildDialogs())
+
+    await ops.copyToClipboard()
+    await ops.cutToClipboard()
+
+    expect(addToastSpy.mock.calls.map(([message]) => message as string)).toEqual([
+      'The clipboard can’t carry files from this server. Use F5 to copy them.',
+      'The clipboard can’t carry files from this server. Use F6 to move them.',
+    ])
+    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
+    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
   })
 
   it('names the key the user actually bound, so a rebound copy command is what the toast says', async () => {
@@ -1194,5 +1219,97 @@ describe('MTP clipboard-refusal equivalence', () => {
     expect(addToastSpy).toHaveBeenCalledWith(expect.stringContaining('A share is a place'), { level: 'info' })
     expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
     expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('a paste while it reads the clipboard', () => {
+  const key = (name: string) => new KeyboardEvent('keydown', { key: name, cancelable: true })
+
+  function slowClipboard(paths: string[]) {
+    let answer: () => void = () => {}
+    readClipboardFilesSpy.mockReturnValue(
+      new Promise((resolve) => {
+        answer = () => {
+          resolve({ paths, isCut: false })
+        }
+      }),
+    )
+    return () => {
+      answer()
+    }
+  }
+
+  it.each([
+    { holding: 'files', paths: ['/a.txt'] },
+    { holding: 'content', paths: [] },
+  ])('ends on an Escape with $holding on the clipboard', async ({ paths }) => {
+    const answer = slowClipboard(paths)
+    const keys = createPendingPressKeys()
+    const pasting = createClipboardOperations(buildAccess(), buildDialogs(), keys).pasteFromClipboard(false)
+    expect(keys.hold(key('Escape'))).toBe(true)
+    answer()
+    await pasting
+
+    expect(dialogsStub.startTransferProgress).not.toHaveBeenCalled()
+    expect(pasteClipboardContentAsFileSpy).not.toHaveBeenCalled()
+  })
+
+  it('keeps an Enter from the pane, and starts once for two presses', async () => {
+    const answer = slowClipboard(['/a.txt'])
+    const keys = createPendingPressKeys()
+    const operations = createClipboardOperations(buildAccess(), buildDialogs(), keys)
+    const pasting = [operations.pasteFromClipboard(false), operations.pasteFromClipboard(true)]
+    expect(keys.hold(key('Enter'))).toBe(true)
+    answer()
+    await Promise.all(pasting)
+
+    expect(dialogsStub.startTransferProgress).toHaveBeenCalledTimes(1)
+    expect(dialogsStub.startTransferProgress.mock.calls[0][0].operationType).toBe('copy')
+  })
+
+  it.each([{ paths: ['/a.txt'] }, { paths: [] }])(
+    'lands in the pane it was pressed in when focus moves meanwhile ($paths)',
+    async ({ paths }) => {
+      const answer = slowClipboard(paths)
+      let focused: 'left' | 'right' = 'left'
+      const access: PaneAccess = {
+        ...buildAccess(),
+        getFocusedPane: () => focused,
+        getPanePath: (pane) => `/${pane}/dir`,
+        getPaneVolumeId: (pane) => (pane === 'left' ? 'root' : 'ext'),
+      }
+      const pasting = createClipboardOperations(access, buildDialogs()).pasteFromClipboard(false)
+      focused = 'right'
+      answer()
+      await pasting
+
+      if (paths.length > 0) {
+        expect(dialogsStub.startTransferProgress).toHaveBeenCalledWith(
+          expect.objectContaining({ destinationPath: '/left/dir', destVolumeId: 'root', direction: 'left' }),
+        )
+      } else {
+        expect(pasteClipboardContentAsFileSpy).toHaveBeenCalledWith(
+          expect.objectContaining({ directory: '/left/dir', volumeId: 'root', originPane: 'left' }),
+        )
+      }
+    },
+  )
+
+  it('keeps the folder and the volume it was pressed on when the pane goes elsewhere meanwhile', async () => {
+    const answer = slowClipboard(['/a.txt'])
+    let volumeId = 'root'
+    const access: PaneAccess = {
+      ...buildAccess(),
+      getPanePath: () => (volumeId === 'root' ? '/here' : '/Volumes/ext'),
+      getPaneVolumeId: () => volumeId,
+    }
+    const pasting = createClipboardOperations(access, buildDialogs()).pasteFromClipboard(false)
+    volumeId = 'ext'
+    answer()
+    await pasting
+
+    expect(dialogsStub.startTransferProgress).toHaveBeenCalledWith(
+      expect.objectContaining({ destinationPath: '/here', destVolumeId: 'root' }),
+    )
   })
 })

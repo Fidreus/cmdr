@@ -7,13 +7,29 @@
   "@operationLog.dialog.loadError": {
     "sourceHash": "e8f023d"
   },
+  "operationLog.skipReason.alsoPicked": "Cmdr omitió esto porque iba a reemplazar otro elemento que elegiste.",
+  "@operationLog.skipReason.alsoPicked": {
+    "sourceHash": "79558f5"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr no pudo confirmar que todo lo que metió en este archivo comprimido siga en su lugar y sin cambios, así que lo conservó.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "dbdfbcc"
+  },
   "operationLog.summary.trash": "{platform, select, windows {{count, plural, one {Se movió {countText} elemento a la Papelera de reciclaje} many {Se movieron {countText} elementos a la Papelera de reciclaje} other {Se movieron {countText} elementos a la Papelera de reciclaje}}} other {{count, plural, one {Se movió {countText} elemento al basurero} many {Se movieron {countText} elementos al basurero} other {Se movieron {countText} elementos al basurero}}}}",
   "@operationLog.summary.trash": {
     "sourceHash": "4da0100"
   },
+  "operationLog.summary.archiveEditStopped": "No se pudo completar la edición de un archivo comprimido",
+  "@operationLog.summary.archiveEditStopped": {
+    "sourceHash": "f24553d"
+  },
   "operationLog.rollback.partiallyRolledBackNotice": "Cmdr revirtió lo que pudo y dejó el resto como estaba. Si reviertes el resto, Cmdr repasa la operación otra vez y vuelve a omitir todo aquello de lo que sigue sin estar seguro.",
   "@operationLog.rollback.partiallyRolledBackNotice": {
     "sourceHash": "84404d9"
+  },
+  "operationLog.rollback.nothingRolledBackNotice": "Cmdr omitió todo aquello de lo que no estaba seguro, así que no se revirtió nada. Si intentas la reversión de nuevo, Cmdr repasa la operación otra vez y vuelve a omitir todo aquello de lo que sigue sin estar seguro.",
+  "@operationLog.rollback.nothingRolledBackNotice": {
+    "sourceHash": "b5d2af2"
   },
   "operationLog.rollback.refusalTrashLocationUnknown": "{platform, select, windows {Windows no indicó en qué parte de la Papelera de reciclaje acabaron estos elementos, así que Cmdr no puede devolverlos a su lugar. Aun así, puedes restaurarlos por tu cuenta desde la Papelera de reciclaje.} other {El sistema no indicó en qué parte del basurero acabaron estos elementos, así que Cmdr no puede devolverlos a su lugar. Aun así, puedes restaurarlos por tu cuenta desde el basurero.}}",
   "@operationLog.rollback.refusalTrashLocationUnknown": {

@@ -9,7 +9,10 @@ use std::sync::Arc;
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::host::{EngineEvents, InstantMutationFact, OperationErrorReport};
-use cmdr_operations::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
+use cmdr_operations::{
+    LeftoversKeptEvent, OperationsChanged, RenamedItemBack, WriteConflictCompareProgressEvent,
+    WriteConflictComparedEvent, WriteProgressEvent,
+};
 
 use super::wire::{self, VolumesBusyChanged, emit};
 use crate::events::EventSink;
@@ -39,6 +42,9 @@ impl EngineEvents for DemoEngineEvents {
         emit(&*self.sink, wire::LEFTOVERS_KEPT, &notice);
     }
 
+    /// Nothing outlives the page, so no crash leaves an item hidden for the next one to find.
+    fn renamed_item_back(&self, _notice: RenamedItemBack) {}
+
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
 
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
@@ -53,4 +59,9 @@ impl EngineEvents for DemoEngineEvents {
     fn scan_wait_progress(&self, event: WriteProgressEvent) {
         emit(&*self.sink, wire::WRITE_PROGRESS, &event);
     }
+
+    // The engine compares a clash's files by itself only on local disks, and a page has none.
+    fn conflict_compare_progress(&self, _event: WriteConflictCompareProgressEvent) {}
+
+    fn conflict_compared(&self, _event: WriteConflictComparedEvent) {}
 }

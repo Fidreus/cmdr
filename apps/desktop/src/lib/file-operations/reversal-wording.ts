@@ -12,8 +12,11 @@
  * placeholders.
  */
 
+import type { TransferOperationType } from '#lib/file-explorer/types.js'
 import type { LifecycleStatus, OpKind, RollbackSupport, WriteOperationPhase } from '#lib/ipc/bindings.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
+import { isRemovingOriginals, opKindForTransferType } from './op-kind'
+import { isReversalPhase } from './progress-readout'
 
 /**
  * What rolling back will DO to the user's files.
@@ -101,6 +104,18 @@ export function inFlightRollbackVariant(kind: OpKind): RollbackConfirmVariant {
 }
 
 /**
+ * What a STILL-RUNNING operation does while its phase says it's reversing, for the dialog's title.
+ *
+ * A synchronize run has no Rollback, and `OpKind` counts it as a copy, whose reversal deletes. The
+ * phase means something else there: it stopped while it was replacing a folder, and it carries the
+ * old one's files back (`crates/cmdr-operations/src/synchronize/run_replacement.rs`). "Removing
+ * what was copied…" over that would be false and alarming.
+ */
+export function windDownVariant(type: TransferOperationType): RollbackConfirmVariant {
+  return type === 'sync' ? 'stopAndMoveBack' : inFlightRollbackVariant(opKindForTransferType(type))
+}
+
+/**
  * Why Rollback is off for an operation whose STRATEGY can't reverse, as the disabled
  * button's tooltip: the reason in the person's terms, then what the Cancel beside it
  * does instead. `null` when the operation can roll back.
@@ -150,12 +165,12 @@ export function rollbackBlockedTooltipKey(support: RollbackSupport): MessageKey 
  *
  * The `deleting` phase is the signal because it IS the sweep (`cross_fs.rs`'s
  * `delete_sources_after_move` opens it with an unthrottled 0-of-total tick, the same
- * one that retitles the dialog "Removing the originals…"). Only for a move: a delete
- * wears the phase too, and a copy's reversal deletes what it wrote whatever phase it
- * is in.
+ * one that retitles the dialog "Removing the originals…"). Only for a move, one into a
+ * zip included: a delete wears the phase too, and a copy's reversal deletes what it
+ * wrote whatever phase it is in.
  */
 export function reversalWindowClosed(kind: OpKind, phase: WriteOperationPhase | null): boolean {
-  return kind === 'move' && phase === 'deleting'
+  return isRemovingOriginals(kind, phase)
 }
 
 /** Why a live operation can't roll back right now. */
@@ -186,7 +201,7 @@ export function liveRollbackBlock(facts: {
 }): LiveRollbackBlock | null {
   if (facts.status !== 'running' && facts.status !== 'paused') return 'notRunning'
   if (facts.rollbackSupport !== 'supported') return 'cantReverse'
-  if (facts.phase === 'rolling_back') return 'alreadyRollingBack'
+  if (isReversalPhase(facts.phase)) return 'alreadyRollingBack'
   if (facts.phase === 'scanning') return 'nothingWrittenYet'
   if (reversalWindowClosed(facts.kind, facts.phase)) return 'reversalWindowClosed'
   return null
@@ -225,8 +240,12 @@ export function inFlightRollbackTooltipKey(variant: RollbackConfirmVariant): Mes
  * The two in-flight variants can't reach here — the backend sets `reverses` only on an
  * operation that IS the reversal of a finished one — but they're mapped so a new variant
  * is a compile error rather than a blank label.
+ *
+ * `phase` decides first: while an undone compress checks its originals nothing is being
+ * deleted yet, so it's named by the check.
  */
-export function reversalLabelKey(variant: RollbackConfirmVariant): MessageKey {
+export function reversalLabelKey(variant: RollbackConfirmVariant, phase: WriteOperationPhase | null): MessageKey {
+  if (phase === 'checking_originals') return 'queue.row.reversalCheckingOriginals'
   switch (variant) {
     case 'undoByMovingBack':
       return 'queue.row.reversalMovingBack'
@@ -254,8 +273,13 @@ export function reversalLabelKey(variant: RollbackConfirmVariant): MessageKey {
  * "Putting 1,240 files back". Each key takes `count` (the plural selector) and
  * `countText` (the same number, already grouped for the locale), and each has a `=0` arm
  * for the frames before the backend's journal count lands.
+ *
+ * The check of an undone compress's originals has a title of its own, with no count: the
+ * bar's numbers are the originals it's looking at, and "Deleting the 5,001 files" over them
+ * would be false and alarming.
  */
-export function reversalTitleKey(variant: RollbackConfirmVariant): MessageKey {
+export function reversalTitleKey(variant: RollbackConfirmVariant, phase: WriteOperationPhase | null): MessageKey {
+  if (phase === 'checking_originals') return 'fileOperations.transferProgress.titleReversalCheckingOriginals'
   switch (variant) {
     case 'undoByMovingBack':
       return 'fileOperations.transferProgress.titleReversalMovingBack'

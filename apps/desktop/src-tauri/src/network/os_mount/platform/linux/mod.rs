@@ -7,7 +7,10 @@ mod smbclient;
 
 use cmdr_smb::{ShareListError, ShareListResult};
 
-pub(crate) use mount::{mount_share_sync, unmount_smb_shares_from_host};
+use crate::network::server_identity::{self, SmbServer};
+use crate::volumes::{gvfs_shares, is_gvfs_share, smb_mount_info_at};
+
+pub(crate) use mount::mount_share_sync;
 
 /// `gio mount` keeps the plain answers: no sign-in helper sits between it and the server.
 pub(crate) const CAN_WEDGE: bool = false;
@@ -20,9 +23,18 @@ pub(crate) const MOUNT_LOG_WORDS: super::MountLogWords = super::MountLogWords {
     route_blockers: "a firewall rule",
 };
 
-/// The mount table's SMB mounts from `targets` (GVFS and CIFS).
-pub(crate) fn smb_mounts_from_host(targets: &[crate::network::server_identity::SmbServer]) -> Vec<String> {
-    crate::network::server_identity::smb_mounts_from(targets)
+/// The SMB mounts from `targets`: the mount table's (CIFS), and the shares GVFS lists. Read fresh,
+/// since it follows a Disconnect or a Forget that just changed them, and off the main thread.
+pub(crate) fn smb_mounts_from_host(targets: &[SmbServer]) -> Vec<String> {
+    let hosts = crate::network::fresh_discovered_hosts();
+    let gvfs = gvfs_shares::mounted().unwrap_or_else(gvfs_shares::last_listed);
+    let from_targets = |path: &String| {
+        smb_mount_info_at(path).is_some_and(|info| server_identity::mount_is_from(&info, targets, &hosts))
+    };
+    let mut mounts = super::unix::smb_mounts_from_host(targets);
+    mounts.retain(|path| !is_gvfs_share(path));
+    mounts.extend(gvfs.into_iter().filter(from_targets));
+    mounts
 }
 
 /// Nothing to hand over: `gio mount` takes Cmdr's credentials on stdin each time.
@@ -30,11 +42,6 @@ pub(crate) fn remember_os_sign_in(_server: &str, _username: &str, _password: &st
 
 /// Nothing was handed over.
 pub(crate) fn forget_os_sign_in(_server: &str) {}
-
-/// GVFS keeps no sign-in Cmdr reads.
-pub(crate) fn os_saved_account(_server: &str) -> Option<String> {
-    None
-}
 
 /// No sign-in helper.
 pub(crate) fn sign_in_helper_pid() -> Option<u32> {

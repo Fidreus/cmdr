@@ -18,8 +18,10 @@
 //! - **archive**: the immediate children of a `.zip` / tar / 7z, or of a directory inside
 //!   one, listed through the same volume routing the pane browses with; a FILE inside an
 //!   archive is extracted to the viewer's bounded temp and read as its own kind
-//!   (`archive.rs`). With `photoDates`, when every photo and video under it was taken, from
-//!   names and from a bounded prefix of each photo's bytes (`photo_dates.rs`).
+//!   (`archive.rs`). With `find`, the entries at any depth whose names match take the
+//!   listing's place (`archive_entries.rs`). With `photoDates`, when every photo and video
+//!   under it was taken, from names and from a bounded prefix of each photo's bytes
+//!   (`photo_dates.rs`).
 //! - **pdf**: the header version, the exact page count, title and author, and the text of
 //!   a page range (`pageStart` + `maxPages`, default three), or with `find` the matching
 //!   lines with their page (`pdf.rs`). A scan says `hasTextLayer: false`; an encrypted or
@@ -50,6 +52,9 @@
 //! The members of one solid or compressed archive share one decode (`one_pass`).
 
 mod archive;
+mod archive_entries;
+#[cfg(test)]
+mod archive_entries_tests;
 #[cfg(test)]
 mod archive_tests;
 mod exif;
@@ -60,6 +65,10 @@ mod find;
 mod find_tests;
 #[cfg(test)]
 mod git_snapshot_tests;
+mod held;
+mod held_rows;
+#[cfg(all(test, unix))] // the cells swap real folders for links
+mod held_tests;
 mod one_pass;
 #[cfg(test)]
 mod one_pass_tests;
@@ -96,24 +105,26 @@ use tauri::{AppHandle, Runtime};
 
 use cmdr_media_meta::PHOTO_HEAD_LEN;
 
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_viewer::content_kind::{
     CLASSIFY_HEAD_LEN, ViewerContentKind, classify_viewer_content, looks_binary, media_mime,
 };
 use crate::file_viewer::encoding::detect_from_head;
 use crate::file_viewer::materialize::{MaterializedFile, extract_if_routed_for_inspect, materialize_for_inspect};
-use crate::file_viewer::media::read_image_dimensions;
 use crate::file_viewer::{ArchiveFailureKind, ViewerError};
 use crate::search::{format_local_date, format_local_datetime, format_size};
 use crate::security_log::ContentTool;
 use crate::tools::sensitive::{self, GateStop, PROTECTED_NOTE, Protected};
-use crate::tools::{ToolError, ToolResult, fit_to_result_budget, is_virtual_path};
+use crate::tools::{ToolCtx, ToolError, ToolResult, fit_to_result_budget, is_virtual_path};
+use crate::volume_registry::get_volume_manager;
 
-pub use archive::{ArchiveContent, ArchiveEntry};
+pub use archive::ArchiveContent;
 use archive::{ExtractFn, Routed};
+pub use archive_entries::{ArchiveEntries, ArchiveEntry, EntryFacts, EntryPage, NameMatch, NameMatches};
 use exif::ExifFields;
 pub use exif::{Degrees, ExifFacts, GpsCoordinates, Orientation};
 pub use find::{FindHits, FindLine};
+use held::FileAt;
+pub(crate) use held::Held;
 pub use params::inspect_file_schema;
 use params::parse_params;
 pub(crate) use params::{Ask, MediaAsk, TextAsk, WindowOpts};
@@ -175,12 +186,16 @@ pub enum UnreadableReason {
     /// A password-protected archive, or an encrypted entry inside one. The tool has no
     /// password path (the viewer prompts the user; the agent can't).
     Encrypted,
-    /// An archive whose parse found a damaged structure (the archive layer's `IoError`).
+    /// An archive whose parse found a damaged structure (the archive layer's `ArchiveDamaged`).
     Corrupt,
-    /// An archive the archive layer can't or won't serve: an unsupported codec, a file
-    /// that isn't the archive its name claims, or a tree past its DoS cap (its
-    /// `NotSupported`). Not a damaged file, so never reported as one.
+    /// An archive the archive layer can't serve: an unsupported codec, or a file that
+    /// isn't the archive its name claims (its `NotSupported`), or a link inside one, which
+    /// has no contents. Not a damaged file, so
+    /// never reported as one.
     Unsupported,
+    /// An archive past what Cmdr spends on reading one (its `ArchiveTooLarge`): it may be
+    /// perfectly fine, and another app may open it. `list_dir` says the same.
+    TooLargeToBrowse,
     /// A file inside an archive over the viewer's 256 MiB extraction cap
     /// (`materialize::PREVIEW_CAP_BYTES`), refused before any byte was extracted.
     TooLargeToExtract,
@@ -390,6 +405,11 @@ pub(crate) fn inspect_path_asking(path: &str, ask: &Ask, cancel: &AtomicBool) ->
 /// redirect its temp).
 pub(crate) fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extract: ExtractFn) -> FileRow {
     let owned = path.to_string();
+    if let Some(held) = &ask.held
+        && let Some(native) = crate::app_text::native(path).filter(|native| held.covers(native))
+    {
+        return held_rows::inspect(held, path, &native, ask, cancel);
+    }
     // Before anything opens the file, an archive's temp extraction included. A hung mount holds
     // this thread, and the runner abandons it (`unreachable`), which reads nothing either.
     match sensitive::path_gate(path) {
@@ -411,8 +431,8 @@ pub(crate) fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extr
     if owning_volume.is_none() && is_virtual_path(path) {
         return FileRow::UnsupportedVolume { path: owned };
     }
-    let volume_id = owning_volume.unwrap_or_else(|| "root".to_string());
-    if let Routed::Row(row) = archive::route_archive_path(path, &volume_id, ask, cancel, extract) {
+    let volume_id = owning_volume.unwrap_or_else(cmdr_fs::volume::root_volume_id);
+    if let Routed::Row(row) = archive::route_archive_path(path, volume_id.as_str(), ask, cancel, extract) {
         return row;
     }
 
@@ -420,10 +440,10 @@ pub(crate) fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extr
     let Ok(at) = crate::app_text::parse_on_volume(path) else {
         return status_for(owned, ReadFailure::Io(ErrorKind::NotFound.into()));
     };
-    if let Some(row) = inspect_routed_path(&owned, &at, &volume_id, ask, cancel, extract) {
+    if let Some(row) = inspect_routed_path(&owned, &at, volume_id.as_str(), ask, cancel, extract) {
         return row;
     }
-    match materialize_for_inspect(&at, &volume_id, cancel) {
+    match materialize_for_inspect(&at, volume_id.as_str(), cancel) {
         Ok(Some(materialized)) => return inspect_materialized(&owned, &at, ask, cancel, materialized),
         Ok(None) => {}
         Err(e) => return status_for(owned, ReadFailure::Viewer(e)),
@@ -468,7 +488,7 @@ fn inspect_routed_path(
     cancel: &AtomicBool,
     extract: ExtractFn,
 ) -> Option<FileRow> {
-    use crate::file_system::volume::manager::app_path_routes_over_its_parent;
+    use crate::volume_registry::app_path_routes_over_its_parent;
 
     if !app_path_routes_over_its_parent(at) {
         return None;
@@ -492,7 +512,7 @@ fn inspect_materialized(
 ) -> FileRow {
     let _cleanup = archive::TempCleanup(materialized.cleanup_dir);
     let size = std::fs::metadata(&materialized.temp_file).map(|m| m.len()).unwrap_or(0);
-    match read_content(&materialized.temp_file, size, ask, cancel) {
+    match read_content(&materialized.temp_file, size, &ask.of_a_temp(), cancel) {
         Ok(content) => ok_row(owned.to_string(), source_path, Some(size), None, content),
         Err(failure) => status_for(owned.to_string(), failure),
     }
@@ -556,11 +576,18 @@ fn status_for(path: String, failure: ReadFailure) -> FileRow {
         },
         ReadFailure::Viewer(ViewerError::Cancelled) => FileRow::Unreachable { path },
         ReadFailure::Viewer(ViewerError::Archive {
-            failure: ArchiveFailureKind::Unsupported,
+            failure: ArchiveFailureKind::Unsupported | ArchiveFailureKind::Link,
             ..
         }) => FileRow::Unreadable {
             path,
             reason: UnreadableReason::Unsupported,
+        },
+        ReadFailure::Viewer(ViewerError::Archive {
+            failure: ArchiveFailureKind::TooLarge,
+            ..
+        }) => FileRow::Unreadable {
+            path,
+            reason: UnreadableReason::TooLargeToBrowse,
         },
         // An encrypted entry normally never gets here (`archive.rs` refuses it from the
         // index before extracting), but a pull that meets one says so.
@@ -588,26 +615,27 @@ fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<C
         return Ok(Content::Empty {});
     }
     let mut head = Vec::with_capacity(HEAD_LEN.min(size as usize));
-    std::fs::File::open(p)?.take(HEAD_LEN as u64).read_to_end(&mut head)?;
+    let file = FileAt::of(p, ask.held.as_ref());
+    file.open()?.take(HEAD_LEN as u64).read_to_end(&mut head)?;
     let classify_head = &head[..head.len().min(CLASSIFY_HEAD_LEN)];
     match classify_viewer_content(classify_head, None) {
         ViewerContentKind::Image => {
             let format = media_mime(classify_head, ViewerContentKind::Image).unwrap_or("application/octet-stream");
-            Ok(Content::Image(image_content(p, format, ask.media.fields)))
+            Ok(Content::Image(image_content(file, format, ask.media.fields)))
         }
-        ViewerContentKind::Pdf => Ok(Content::Pdf(pdf::read_pdf(p, size, &head, &ask.text, cancel)?)),
+        ViewerContentKind::Pdf => Ok(Content::Pdf(pdf::read_pdf(file, size, &head, &ask.text, cancel)?)),
         // The classifier never answers `Markdown` (that's the viewer's own call, by
         // extension); either way the agent reads the file's text.
         ViewerContentKind::Text | ViewerContentKind::Markdown => {
             // A photo the viewer doesn't render (a camera RAW, AVIF, JPEG XL) is still a
             // photo: the EXIF reader's own sniff, by the bytes as above.
             if let Some(format) = cmdr_media_meta::photo_mime(&head[..head.len().min(PHOTO_HEAD_LEN)]) {
-                return Ok(Content::Image(image_content(p, format, ask.media.fields)));
+                return Ok(Content::Image(image_content(file, format, ask.media.fields)));
             }
             let encoding = detect_from_head(&head);
             let binary = looks_binary(&head, encoding);
             // The classifier takes a PDF by its first bytes; readers accept one a little further in.
-            if let Some(content) = pdf::read_pdf_behind_preamble(p, size, &head, !binary, &ask.text, cancel)? {
+            if let Some(content) = pdf::read_pdf_behind_preamble(file, size, &head, !binary, &ask.text, cancel)? {
                 return Ok(Content::Pdf(content));
             }
             if binary {
@@ -616,7 +644,7 @@ fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<C
                     None => Content::Binary {},
                 });
             }
-            Ok(Content::Text(text::read_text(p, encoding, &ask.text, cancel)?))
+            Ok(Content::Text(text::read_text(file, encoding, &ask.text, cancel)?))
         }
     }
 }
@@ -625,11 +653,12 @@ fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<C
 /// call named some. The size is the EXIF reader's when it has one (a RAW's frame, never
 /// its IFD0 thumbnail), else the `image` crate's header read; a format the image-format
 /// table marks as stating only a thumbnail's size (SR2, MEF) gets none.
-fn image_content(p: &Path, format: &str, fields: Option<ExifFields>) -> ImageContent {
+fn image_content(file: FileAt<'_>, format: &str, fields: Option<ExifFields>) -> ImageContent {
     let photo = exif::container_carries_exif(format)
-        .then(|| exif::read_photo_facts(p))
+        .then(|| exif::read_photo_facts(file))
         .flatten();
-    let states_size = p
+    let states_size = file
+        .path()
         .extension()
         .and_then(|ext| ext.to_str())
         .and_then(cmdr_image_formats::image_format)
@@ -640,7 +669,7 @@ fn image_content(p: &Path, format: &str, fields: Option<ExifFields>) -> ImageCon
         Some((width, height))
     });
     let dims = states_size
-        .then(|| stated.or_else(|| read_image_dimensions(p)))
+        .then(|| stated.or_else(|| file.image_dimensions()))
         .flatten();
     let exif = photo.as_ref().and_then(exif::exif_facts);
     ImageContent {
@@ -685,11 +714,21 @@ pub(crate) fn shape_ok(paths: &[String], placed: PlacedRows) -> InspectResult {
 /// The call, minus the wire: parse, inspect every path on the blocking pool (bounded per
 /// path and per call; the members of one sequential archive share one decode,
 /// `one_pass.rs`), shape.
-pub(crate) async fn run(params: &Value) -> Result<InspectResult, ToolError> {
+///
+/// Under a grant (`held`), every file is opened in the folder the grant holds it in ([`held`]), the members of an
+/// archive included, so those don't share a decode.
+pub(crate) async fn run_on(params: &Value, held: Option<Held>) -> Result<InspectResult, ToolError> {
     let params = parse_params(params)?;
     let paths = params.paths.clone();
-    let ask = params.into_ask();
-    let passes = one_pass::passes(&paths, ask.clone());
+    let under_a_grant = held.is_some();
+    let ask = Ask {
+        held,
+        ..params.into_ask()
+    };
+    let mut passes = one_pass::passes(&paths, ask.clone());
+    if under_a_grant {
+        passes.groups.clear();
+    }
     let inspect: InspectFn = Arc::new(move |path, cancel| inspect_path_asking(path, &ask, cancel));
     let rows = runner::run_paths(&paths, &RUNNER, inspect, passes).await;
     for row in rows.iter().flatten() {
@@ -703,10 +742,22 @@ pub(crate) async fn run(params: &Value) -> Result<InspectResult, ToolError> {
         true => Some(crate::location::facts::now().await),
         false => None,
     };
-    Ok(shape_ok(&paths, place_rows(rows, facts.as_ref(), &registry_owner)))
+    let mut placed = place_rows(rows, facts.as_ref(), &registry_owner);
+    if under_a_grant {
+        // It names other volumes.
+        placed.nearby = None;
+    }
+    Ok(shape_ok(&paths, placed))
+}
+
+/// [`run_on`] for a caller without a grant.
+#[cfg(test)]
+async fn run(params: &Value) -> Result<InspectResult, ToolError> {
+    run_on(params, None).await
 }
 
 /// Handler.
-pub async fn execute_inspect_file<R: Runtime>(_app: &AppHandle<R>, params: &Value) -> ToolResult {
-    serde_json::to_value(run(params).await?).map_err(|e| ToolError::internal(e.to_string()))
+pub async fn execute_inspect_file<R: Runtime>(_app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
+    serde_json::to_value(run_on(params, ctx.scope().map(Held::of)).await?)
+        .map_err(|e| ToolError::internal(e.to_string()))
 }

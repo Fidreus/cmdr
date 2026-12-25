@@ -22,6 +22,23 @@ green, or renames or deletes a listed test, gets a warning on its light run that
 run's ID: run it, commit the list, land. It doesn't block, but the nightly goes red on a list that can shrink. The lane
 and the list's rules: `docs/tooling/ci.md` § Windows lane.
 
+### Windows tests from Linux, under Wine
+
+A cross-built test binary runs under Wine in seconds, a first read on path spelling before CI's Windows lane, ❌ never
+instead of it (all of this on Ubuntu 24.04, Wine 9.0, `x86_64-pc-windows-gnu`, 2026-12-23):
+
+- **Setup**: `apt-get install mingw-w64 wine64 nasm`, `rustup target add x86_64-pc-windows-gnu`, and the `Windows.h`
+  link from `scripts/check/checks/desktop-rust-linux-container.go`. Build with
+  `cargo test --no-run --lib -p <crate> --target x86_64-pc-windows-gnu` into a target dir of its own, then run the
+  `.exe` with `wine64`, a test filter, and the crate's folder as the working directory.
+- **Start Wine with a small environment and a UTF-8 locale** (`env -i … LC_ALL=C.UTF-8`): a long environment aborts it
+  (`free(): invalid pointer`), and without the locale every non-ASCII filename is "File not found".
+- **The app crate needs a linker wrapper** first on `PATH` as `x86_64-w64-mingw32-gcc`: it skips
+  `tauri-plugin-mcp-bridge`'s DLL (past mingw's export cap, and unused), and adds a stub for `_set_abort_behavior` plus
+  a trailing `-lmingw32`. Put `WebView2Loader.dll` and mingw's `libstdc++-6.dll` beside the exe.
+- **What fails there and passes on Windows**: symlinks and junctions, the Recycle Bin, local zip edits, and deleting a
+  read-only file. Compare with a run of the same cells before your change.
+
 ### `pnpm check disk-images` (real APFS and HFS+ disk images)
 
 The opt-in macOS lane for tests that need a real removable volume: the `cmdr_fs::testing::disk_images` harness's own
@@ -39,6 +56,15 @@ handle drops (unwind included); it derefs to `Path` and implements `AsRef<Path>`
 the `PathBuf` it replaced. It's the only sanctioned way to get a directory to write in — a fixed
 `std::env::temp_dir().join("cmdr_foo")` is shared by every process on the machine. Rules and the three failure modes:
 `../testing.md` § "Scratch directories (Rust)".
+
+### `cmdr_fs::testing::watch_answers` (what a live file watch says)
+
+`Heard` reads a real watch's reports up to a marker file it writes, so a cell can assert that something was NOT heard
+without a sleep; `Folders` is a folder to watch plus a neighbor to move things to and from. Every `notify` watcher has a
+`watch_answers_test` module on it (create, change, delete, renames in and out, both at once, the watched folder going),
+which is what a `notify` bump has to keep green. They run on Linux and Windows. On macOS they're `#[ignore]`d, since a
+loaded `fseventsd` starves them; by hand:
+`cargo nextest run --workspace --features cmdr/virtual-mtp --run-ignored all -E 'test(watch_answers_test::)'`.
 
 ### `crate::test_support::wait_until` / `wait_until_async` (waiting for background work)
 
@@ -83,13 +109,14 @@ them with production figures.
 A dependency of `cmdr-lib` and `cmdr-index`. Use for pure functions where the input space is large enough that example
 tests miss edge cases: comparators, parsers, transforms, generators. State a property (round-trip, idempotence, "output
 is valid for the consumer"), let proptest fuzz inputs. Patterns to copy: `indexing/aggregator/tests.rs` (topological
-sort), `crates/cmdr-search/src/query.rs` (glob_to_regex + scope parsing), `indexing/store/tests/path_resolution.rs`
-(platform_case_compare comparator laws). Keep properties **tight**: "function doesn't panic" is too weak.
+sort), `crates/cmdr-scope/src/glob.rs` (glob_to_regex), `crates/cmdr-search/src/query.rs` (scope parsing),
+`indexing/store/tests/path_resolution.rs` (platform_case_compare comparator laws). Keep properties **tight**: "function
+doesn't panic" is too weak.
 
 ### `cargo-fuzz` (fuzzing the parsers that read untrusted bytes)
 
 libFuzzer targets for the ADB, WebDAV, S3, NFS, archive, PDF, and image parsers live in `fuzz/` (repo root, outside the
-workspace, pinned nightly). `pnpm check fuzz` runs every target for `CMDR_FUZZ_SECONDS` (default 60); CI runs it for 20
+workspace, pinned nightly). `pnpm check fuzz` runs every target for `CMDR_FUZZ_SECONDS` (default 60); CI runs it for 18
 minutes per target in `slow-checks.yml`. Targets, adding one, and the reproduce-and-fix loop: `fuzz/DETAILS.md`.
 
 ### Generated write sequences (`write_sequences`)
@@ -98,8 +125,12 @@ One fuzz target isn't a parser: it turns its bytes into a short program of copie
 two `InMemoryVolume`s, each playing a real backend, with one interrupt per step at an exact volume call, and judges
 every step with the write engine's safety oracle. Its committed seeds replay on every land (`replay_shard_*`, nextest);
 the fuzzing runs nightly in its own `slow-checks.yml` jobs (30 minutes, five hours on Sundays). It doesn't touch real
-backend bytes (those stay on the Docker suites and hardware) or the local-disk engine. Replaying, shrinking, adding a
-seed: `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end".
+backend bytes (those stay on the Docker suites and hardware). Replaying, shrinking, adding a seed:
+`crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end".
+
+The local-disk engines have the same kind of programs, with undo through History as a step, on the real disk in a fenced
+scratch folder. Their seeds run in the normal suite, and the hunt only by hand:
+`crates/cmdr-operations/src/fuzzing/local/DETAILS.md` § "Hunting".
 
 ### Miri (undefined behavior in `unsafe` Rust)
 
@@ -144,11 +175,12 @@ and runs each crate's proofs into `target/kani/`. One proof by hand:
 
 ### Property mutants (every property can fail)
 
-Each property (a fuzz target's assertion, a Kani proof, or a Shuttle interleaving test) carries a recorded one-line
-change that must turn it red, in a `*.mutants.json` beside it. `pnpm check mutant-records` (in `--fast`) checks every
-record still applies; `pnpm check property-mutants` (minutes, CI nightly) applies each in a mirror of the tree and runs
-its catcher. Unlike `cargo-mutants`, which samples mutants for coverage triage, these are hand-picked and permanent: one
-per assertion, kept true as the code moves. Format and how-to: `scripts/check/checks/DETAILS.md` § "Property mutants".
+Each property (a fuzz target's assertion, a Kani proof, a Shuttle interleaving test, or a replayed seed list) carries a
+recorded one-line change that must turn it red, in a `*.mutants.json` beside it. `pnpm check mutant-records` (in
+`--fast`) checks every record still applies; `pnpm check property-mutants` (minutes, CI nightly) applies each in a
+mirror of the tree and runs its catcher. Unlike `cargo-mutants`, which samples mutants for coverage triage, these are
+hand-picked and permanent: one per assertion, kept true as the code moves. Format and how-to:
+`scripts/check/checks/DETAILS.md` § "Property mutants".
 
 ### `cargo-mutants` (mutation testing)
 

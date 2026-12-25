@@ -41,11 +41,11 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   unfollowed, `crates/cmdr-local/DETAILS.md` § "Following a link"); per-item failures map to `None` so a virtual MTP/SMB
   path on the pasteboard can't poison the batch. The pure `stat_paths_kinds_blocking` helper is reused by
   `clipboard.rs::read_clipboard_files`. `drag.rs`: native drag, self-drag overlay (see "Drag session locality" below).
-  `e2e_support.rs`: feature-gated E2E/debug commands. `path_checks.rs` holds the path limits and the existence probes: `path_exists` means these exact bytes; its twin `destination_exists` (the transfer and compress dialogs) also counts a name the volume holds in another Unicode spelling (`cmdr_operations::held_in_another_spelling`, one parent listing only after an exact miss of a non-ASCII name on a byte-exact volume), because the write lands on that entry. Both run detached (`deadline::timeout_detached_typed`) and are session-aware: a remote volume whose session
+  `e2e_support.rs`: feature-gated E2E/debug commands. `path_checks.rs` holds the path limits and the existence probes: `path_exists` means these exact bytes; its twin `destination_exists` (the transfer and compress dialogs) also counts a name the volume holds in another Unicode spelling (`cmdr_operations::held_in_another_spelling`, one parent listing only after an exact miss of a non-ASCII name on a byte-exact volume), because the write lands on that entry, and, on a mounted share or a USB stick, a name the folder lists while no lookup finds it (`cmdr_local::TwinNames`), because the write refuses it. `free_archive_path` asks the same of `w.zip`, `w (1).zip`, … for the name the Compress dialog suggests (`cmdr_fs::numbered_names`), 100 at most, all within one 10 s deadline. All run detached (`deadline::timeout_detached_typed`) and are session-aware: a remote volume whose session
   drops returns an immediate `false`, so it re-checks `connection_state()` and reports `timedOut: true` unless the
   session is still live, and a transient blip can't evict the user from a network folder. An id nothing registered but
   something still names answers `timedOut: true` too, never a confident `false`: a phone its device provider lists but
-  nobody dialed, or a saved SFTP / WebDAV server nobody connected (`server_volumes::place_root`). On a volume `std::fs`
+  nobody dialed, or a saved SFTP / WebDAV server nobody connected (`network::server_places::place_root`). On a volume `std::fs`
   reaches (`local_path()`), both stat it themselves (`path_checks.rs::local_exists`): only `NotFound` / `NotADirectory` is a
   "no", and any other error (EIO, ETIMEDOUT, EACCES from a struggling FUSE daemon like pCloud's) is `timedOut: true`,
   ❌ never a `false` that walks a pane off the drive. Every other volume is asked `Volume::presence`: only `Absent`
@@ -55,9 +55,10 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   `#lib/tauri-commands/ipc-types.ts`; every typed error enum's twin is generated into `#lib/ipc/bindings.ts`.
 - **`volumes.rs`** (macOS): `list_volumes`, `get_default_volume_id`, `get_volume_space`, `resolve_path_volume`
   (statfs-based, no volume enumeration), `resolve_location`. The latter two share one `resolve_path_to_volume` body
-  (protocol dispatch for `mtp://` / `smb://` plus the local `statfs` branch), so a virtual path resolves the same way
+  in `location/path_volume.rs` (protocol dispatch for `mtp://` / `smb://` plus the local `statfs` branch), so a virtual path resolves the same way
   for both; `resolve_path_volume` returns the `VolumeInfo`, `resolve_location` maps it to a `Location` (`volume_id` +
-  the input path). `resolve_location` is the canonical path→volume resolver for navigation edges: the `Location` type
+  the input path, a `~/…` one made absolute: a pane checks its path against its volume's root as text, and `~/…` is
+  under no root). `resolve_location` is the canonical path→volume resolver for navigation edges: the `Location` type
   lives in `crate::location` (shared across all three platform backends) and is the specta-export vehicle that lands
   `Location` + `ResolveLocationResult` in `bindings.ts`. The frontend wraps it as `resolveLocation`
   (`#lib/tauri-commands/storage.ts`, with the outer FE timeout layer) and
@@ -113,8 +114,11 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
     the frontend derives one (`network/DETAILS.md` § "An unnamed server's label, and names that only repeat the
     address").
   - ❗ **`ServerConnectOutcome` is the SUPERSET** of the two per-protocol enums, so a sign-in UI branches once instead
-    of twice. `auth_method_unsupported` stays its own outcome rather than collapsing into `authentication_rejected`: a
-    Digest-only server never saw the password, so "check your password" is the wrong fix to put in front of someone.
+    of twice. `auth_method_unsupported` stays its own outcome rather than collapsing into `authentication_rejected`: an
+    NTLM-only server never judged the password, so "check your password" is the wrong fix to put in front of someone.
+    Every refused SFTP sign-in is `needs_ssh_sign_in`, with the form to ask with and the reason: an absent place has no
+    volume for `get_volume_sign_in_state` to ask. `sign_in_to_sftp_volume` (`sftp.rs`) answers a registered volume the
+    same way. `crates/cmdr-sftp/DETAILS.md` § "The auth ladder".
   - ❗ **`connect_saved_place` refuses a REGISTERED id** (`SavedPlaceRefusal::AlreadyConnected`). Re-dialing would
     register a second volume under the same id; a session that dropped is mended by
     `volume_sign_in.rs::reconnect_volume_with_credentials`, which is what enforces the read-only username rule and the
@@ -127,7 +131,8 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
     the flights first; the backends only ever see the flight's own attempt id. `ServerConnectOutcome` and
     `SavedPlaceRefusal` live there too, re-exported here. Rules: the "Dialing a saved place" entry of
     `network/DETAILS.md`.
-  - ❗ **An SMB host's identity is where it dials, address AND port**: `apps/desktop/src-tauri/src/saved_servers/DETAILS.md` § "SMB hosts".
+  - ❗ **An SMB host's identity is where it dials, address AND port**: `apps/desktop/src-tauri/src/network/DETAILS.md` § "SMB hosts in the
+    listing".
   - `eject_and_update_saved_smb_host` is `update_saved_smb_host` for the sheet's "Eject and save": the same id and
     fields plus the sheet's attempt id, which `cancel_server_connect` calls off. Both share `saved_servers::smb_hosts::plan_edit`, so
     they can't read one edit two ways (`docs/notes/server-address-move.md` § "SMB: a pending move").
@@ -172,7 +177,7 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
     whatever outcomes the protocol adds to the superset. The frontend then branches once, in a `switch` it already has.
     S3 plugged in that way: its account is an endpoint plus an access key, its places are buckets (plus the account root),
     and its sign-in is `SignInShape::AccessKeys`. The listing groups an account's places under ONE `SavedServer` whose
-    id is the account root's place id, the SMB host → shares shape (`saved_servers/s3_accounts.rs`); every per-place command
+    id is the account root's place id, the SMB host → shares shape (`network/saved_listing/s3_accounts.rs`); every per-place command
     takes the place's own volume id. Its outcomes add `access_denied`, `bucket_list_refused`, `bucket_not_found`,
     `region_mismatch`, `clock_skewed`, and `not_an_s3_endpoint`, with a wrong secret reusing `authentication_rejected`.
 - **`volume_sign_in.rs`**: the backend-neutral sign-in commands, one per `Volume` trait method: in-place reconnect
@@ -228,17 +233,16 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   reading reachable from outside the app; recipes live in `docs/tooling/memory-debugging.md`.
 - **`eject.rs`**: `eject_volume(volume_id)` + `eject_all_on_disk(volume_id)` + `get_busy_volume_ids()` + `get_ejecting_volume_ids()`, thin delegates.
   The teardown logic (joining an eject already running, kind dispatch, the pure unit-tested `decide_eject_action`, the
-  busy-volume guard, and the `diskutil`/`umount`/MTP shell-out) lives in `file_system::volume::eject`. `EjectError` IS the wire type, so the command returns it unchanged
+  busy-volume guard, and the `diskutil`/`umount`/MTP shell-out) lives in `volume_lifecycle::eject`. `EjectError` IS the wire type, so the command returns it unchanged
   and the frontend words each variant from `errors.eject.*`. `get_busy_volume_ids()` bootstraps the picker's busy set (see
   `crates/cmdr-operations/DETAILS.md` § "Busy-volumes set").
 - **`favorites.rs`**: `add_favorite`, `remove_favorite`, `rename_favorite`, `reorder_favorites`. Pass-throughs over
   `crate::favorites::store`; each persists `favorites.json` (5s write timeout) then re-emits `volumes-changed`. No
-  `list_favorites` (listing rides `list_volumes` / `volumes-changed`). Carries one piece of judgment, the add gate
-  (`favorite_volume_for`, answering the volume a favorite lives on, `AddFavoriteError::NotAPlace` /
-  `PlaceNotConnected`, or `TimedOut` when volume resolution has no answer): the store stays sync and
-  `AppHandle`-free, so the one reading that needs volume state lives at the command every add surface shares. See
-  `favorites/DETAILS.md` § The add gate.
+  `list_favorites` (listing rides `list_volumes` / `volumes-changed`). An add goes through the add gate
+  (`../favorite_gate.rs`), which can refuse: `favorites/DETAILS.md` § The add gate.
 - **`font_metrics.rs`**: `store_font_metrics`, `has_font_metrics`.
+- **`known_dialogs.rs`**: `register_known_dialogs`, the main window's startup registration, which also clears what a
+  reload orphaned: open dialogs, the archive-password mirror, and a waiting tool question.
 - **`logging.rs`**: `batch_fe_logs` (forwards batched frontend log entries into the fern logger) and `set_log_level`.
 - **`icons.rs`**: `get_icons`, `get_custom_folder_icon_ids` (visible-range custom-folder detection),
   `refresh_directory_icons`, cache clear.
@@ -272,6 +276,8 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   the blocking pool, emitting each step as `operation-log-tree-backfill`; `cancel_operation_log_tree_backfill` asks it to
   stop (`crates/cmdr-operation-log/DETAILS.md` § "Tree summary"). `get_operation_log_tree` hands the read the log's
   own registry (`tree_backfills`), so an op its backfill is building answers `building`.
+- **`platform/pending_reveals.rs`** (macOS and Windows): `drain_pending_reveals`, the frontend's "I'm listening now". It runs a
+  parked jump-list task (`shell_open/`), then delivers the parked reveals (`reveal::delivery::drain`).
 - **`restricted_paths.rs`**: `get_restricted_paths`: read-only snapshot for the frontend store bootstrap. See
   `crate::restricted_paths` for the state machine and the `restricted-paths-changed` event payload.
 - **`file_viewer.rs`**: session lifecycle, regex/literal search with mode flags, word wrap, menu state (including
@@ -398,14 +404,14 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   it when that holder ends (`indexing/lifecycle/DETAILS.md` § The one walk a volume remembers), a promise the UI has to
   voice, since nothing else marks the wait, and they stay two variants because the user's next question differs. Every
   per-drive start (`enable_drive_index`, `rescan_drive_index`, the resume loop) and `disable_drive_index` go through
-  `file_system/volume/drive_release/` (`file_system/volume/DETAILS.md` § "One release, one start"): a person's start
+  `volume_lifecycle/drive_release/` (`volume_lifecycle/DETAILS.md` § "One release, one start"): a person's start
   waits out an unmount in progress and answers `DriveLeaving` when the drive leaves, and the resume loop skips a leaving
   drive.
 - **`media_index/`**: the media-index IPC surface, one module per family: `search.rs` (OCR, tag, semantic,
-  find-similar, dedup), `state.rs` (per-volume state + covered-count preview), `reclaim.rs` (preview + prune),
+  find-similar, dedup), `state.rs` (per-volume state, read in `../media_index_state.rs` with the ONE enabled-volume rule, + covered-count preview), `reclaim.rs` (preview + prune),
   `file_status.rs` (per-file overlay + per-folder badge), `clip_model.rs` (install state, download, delete),
-  `thumbnail.rs` (grid tokens), and `policy.rs` (the coverage-CHANGING setters). `mod.rs` keeps the hit-limit clamp and
-  the ONE enabled-volume rule, and glob-re-exports the rest so `generate_handler!` can resolve each command's hidden
+  `thumbnail.rs` (picture tiles' tokens, which never download a cloud-only file), and `policy.rs` (the coverage-CHANGING setters). `mod.rs` keeps the hit-limit clamp,
+  and glob-re-exports the rest so `generate_handler!` can resolve each command's hidden
   `__cmd__*` macros through the same path. The subsystem itself is reached through `media_index::read` / `gate` /
   `network::config`. Behavior rationale: `media_index/DETAILS.md` § "The IPC surface".
 - **`importance.rs`**: `record_visit(Location)`, the fire-and-forget navigation-visit feeder. Gated on the volume's
@@ -572,7 +578,11 @@ of `file_system/{write_ops,volume_copy,attributes}.rs`, `rename.rs`, and `operat
 
 ### Sent paths
 
-A path the frontend sends is read as an app path at the command edge, `wire_path.rs`, through
+Two files hold it. `../wire_path.rs` only turns the text into a path (`app_path`, `native`, `local`, `start_path`,
+`on_volume`) and asks no volume, so modules below the command edge read through it too. `wire_path.rs` here re-exports
+it for the commands and adds the readings that ask a volume (`routes_over_its_parent`, the destination box's).
+
+A path the frontend sends is read as an app path at the command edge, through
 `AppPathBuf::from_wire` (its canonical form, trailing dots and spaces, and case: `crates/cmdr-fs/DETAILS.md` § "App
 paths"). Why each rule, so it can't change which file a path names, or changes it toward the safe answer:
 
@@ -627,14 +637,14 @@ The rules at this edge:
   OS spellings (home, tabs, mounts) or feeds the shell takes `app_text::native_plain`.
 - **The route gate reads the app path too** (`routes_over_its_parent`, over `app_path_routes_over_its_parent`): no
   route serves text that's no app path.
-- **One reading of app text for every layer**: `apps/desktop/src-tauri/src/app_text.rs` (`parse`, `native`, `routes_over_its_parent`) is what
+- **One reading of app text for every layer**: `apps/desktop/src-tauri/src/app_text.rs` (`parse`, `native`) is what
   `wire_path` reads through, and what the subsystems that get rows as `String`s use below the command edge (the sync
   badges' cache, a favorite's folder, the About card's probe and route, the icons, the Dock menu's names), ❌ never a
   `Path::new` of a row. `parse_on_volume` reads text that may be ANY volume's (a journal row, a card's place, an index
   row): host flavor, else POSIX, so a phone's `/DCIM/x` reads on Windows too. `last_name` reads through it.
 - **Native text has its own doors**: `apps/desktop/src-tauri/src/native_text.rs` (`os_path`, `os_path_buf`,
   `env_path`) for a path the OS or the environment spelled (an env var, a settings value naming a binary or key file, a
-  process's executable, a test's native fixture literal), and `volumes::os_mount_path` for mount-table text. ❌ Neither
+  process's executable, a test's native fixture literal), and `cmdr_fs::app_path::mount_text::os_mount_path` for mount-table text. ❌ Neither
   takes app text.
 - **No app text crosses into `std::path` as text.** Each engine entry takes the app path (the scan preview, the git
   portal's rows, the operation log's lookup, the inspect tool's route and materializer, a promise drag's rows, which
@@ -652,9 +662,9 @@ The rules at this edge:
   `C:/` takes the Move dialog's `/Users/x` as `C:/Users/x` (a same-root move once handed the engine the bare `/Users/x`,
   which its `from_wire` refused as "a path shaped for another OS"). The other same-root commands (delete, trash,
   rename, create) take row or pane paths, never the box.
-- **A `..` in the box is the person's, and the backend resolves it** (`wire_path::destination`): the part before the
-  first `..` anchors on the root, then `AppHost::on_volume(dest).resolve_typed(…, TypedBy::Person)` asks the volume
-  doing the write, so `x/link/../dst` (with `x/link -> real/sub`) is `real/dst`, where `ls` puts it. The probes resolve
+- **A `..` in the box is the person's, and the backend resolves it** (`wire_path::destination`, over the
+  rule the browser demo shares, `cmdr_fs::typed_destination`): the part before the first `..` anchors on the root, then
+  `AppHost::on_volume(dest)` asks the volume doing the write, so `x/link/../dst` (with `x/link -> real/sub`) is `real/dst`, where `ls` puts it. The probes resolve
   inside their own detached budget (a hung volume is "couldn't tell"), and the starts (`copy_between_volumes`,
   `move_between_volumes`, `compress_files`) and `scan_volume_for_conflicts` take `transfer_destination` /
   `box_destination`, so the engine never sees a `..`. A refusal is typed: a volume that didn't answer in 2 s is
@@ -730,6 +740,39 @@ target asks is whether a `file://` URL built from the path opens in ANOTHER app,
 `/Volumes/…` paths, and promise-only drags are rejected by every target except Finder. The mistake looks like "drag to
 Mail or a browser silently does nothing" while a Finder drop keeps working.
 
+## What a dispatch costs the main thread
+
+An async command's body runs on a worker, but its dispatch runs on the main thread, whose stack is 1 MB on Windows (8 MB
+on macOS and Linux, which hides a deep one). Two things decide the cost, and an unoptimized Windows build overflowed on
+a rename over both (#2168; main-thread frames read in gdb on a Linux build with `opt-level = 0` and no debug assertions,
+2026-12-22):
+
+- **The dispatch table: one handler per command** (`ipc.rs`'s `define_command_handlers!`). One `generate_handler![]`
+  over all 640 commands is one function whose unoptimized frame holds a slot for each: 545 KB, paid by every dispatch.
+- **The command's future: 8 KB at most**, held by `ipc_dispatch_stack_tests.rs`. It's built on the main thread and moved
+  by value through about eight frames between Tauri's wrapper and tokio's task cell, so its size counts many times over:
+  `rename_file`'s 20 KB came to about 490 KB. Over the cap, box the part that makes it big: the `cmdr_fs::deadline`
+  helpers and `reply_within` box the work they're handed (`crates/cmdr-fs/src/deadline/DETAILS.md` § "The work is
+  boxed"), and anything else takes a `Box::pin` where the command awaits it. Ordinary commands don't come near it: the
+  largest is 5.8 KB on macOS and Linux, and 8 of macOS's 661 pass 4 KB (2026-12-23). A future's size differs per OS, and
+  a macOS-only command is measured only by a Mac's `pnpm check` or the macOS CI lane.
+
+The deepest the main thread's stack went over the smoke's flows (list, navigate, copy, rename, delete, menu bar, quit),
+on Linux, before and after both (`[stack]` in `/proc/<pid>/maps`, `e2e-light` at each level, 2026-12-22):
+
+| Build           | Before   | After  |
+| --------------- | -------- | ------ |
+| `opt-level = 3` | 588 KB   | 188 KB |
+| `opt-level = 0` | 1,136 KB | 348 KB |
+
+At level 3 the compiler folds the dispatch table's slots away, and the rename's future alone took the stack past half of
+what Windows has. **To reproduce a Windows overflow on Linux**, start the app under `ulimit -s 1024`: the old
+unoptimized build died on the rename there just as on Windows.
+
+`ipc_dispatch.rs` watches the real thing: after each dispatch on Windows it reads how deep the main thread's stack has
+ever gone (`platform::stack_use`), logs each new depth, and warns past half. The Windows E2E smoke fails past that half
+(`docs/tooling/ci.md` § Windows E2E smoke).
+
 ## IPC deadlines detach, never drop
 
 An IPC deadline is a promise about the REPLY, not permission to abandon half-written work. `tokio::time::timeout(d,
@@ -761,7 +804,7 @@ is spawned deeper down (a volume's `get_metadata`, a link walk), `BlockingBudget
 `BlockingBudget::try_hold` slot, move it INTO the detached work, and answer "couldn't check" when none is left. The
 Suggested ops list adds a single-flight per destination on top (`agent/suggested_ops_checks.rs`).
 
-**The one deliberate drop: an unlock.** `unlock_container` (`file_system/unlock.rs`) drops the container's unlock
+**The one deliberate drop: an unlock.** `unlock_container` (over `../file_system/volume/unlock.rs`, which the agent tools' `unlock` calls too) drops the container's unlock
 future on its 30 s budget or its cancel token, because detaching would be the bug here: a detached repo
 unlock finishes behind the reply and keeps the password after the person was told it didn't. It's safe because
 `PasswordLocked::unlock` is cancel-safe by contract (`crates/cmdr-fs/src/volume/password_locked.rs`): the slow part runs
@@ -773,7 +816,7 @@ in-memory forget (the dialog's Cancel); `forget_saved_container_password` is the
 (`PasswordLocked::forget_saved_password`), answering the typed `PasswordForgotten`.
 
 The dialog's Cancel reaches the token by name: the frontend picks an `unlock_id` per check and hands it to both
-`unlock_container` and `cancel_container_unlock`, which share a small in-flight registry in the same file. Two IPC calls
+`unlock_container` and `cancel_container_unlock`, which share a small in-flight registry in `file_system/unlock.rs`. Two IPC calls
 aren't ordered, so a cancel that overtakes its unlock leaves a cancelled token the unlock then claims (answering
 `Cancelled` at once), and an unlock's guard removes its entry however it ends. A cancel that lands after its unlock
 finished leaves a marker nothing claims; past 32 entries a cancel sweeps the cancelled ones, so they can't pile up.

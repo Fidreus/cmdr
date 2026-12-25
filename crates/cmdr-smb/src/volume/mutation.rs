@@ -153,6 +153,8 @@ impl SmbVolume {
             LogPrivate::path(&smb_path)
         );
 
+        // An old Samba deletes a link's target instead (`link_sense.rs`).
+        self.refuse_acting_through(&smb_path).await?;
         // A read of this file may still be closing on the transfer session, and a
         // delete overtaking that leaves the file listed (`closing_reads.rs`).
         self.inner.closing_reads.settled(&smb_path).await;
@@ -212,12 +214,18 @@ impl SmbVolume {
             force
         );
 
+        // An old Samba renames a link's target instead, or replaces it (`link_sense.rs`).
+        self.refuse_acting_through(&smb_from).await?;
+        if force {
+            self.refuse_acting_through(&smb_to).await?;
+        }
         if force {
             self.replacing_rename(&smb_from, &smb_to).await?;
         } else {
             self.plain_rename(&smb_from, &smb_to).await?;
         }
 
+        self.inner.link_sense.forget_ids();
         self.notify_renamed(from, to).await;
         Ok(())
     }

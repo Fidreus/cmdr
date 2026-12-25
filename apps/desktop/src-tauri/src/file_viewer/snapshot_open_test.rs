@@ -15,7 +15,7 @@ use cmdr_fs::testing::app_path_of_native;
 #[test]
 fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
     use crate::file_system::git;
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
     use cmdr_local::LocalVolume;
     use std::sync::Arc;
@@ -25,7 +25,7 @@ fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
     fixture.commit_file("notes.txt", b"first line\nsecond line\n", "initial");
     // (nextest isolates the process-global manager per test.)
     get_volume_manager().register(
-        "root",
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(LocalVolume::local_folder(
             "Root",
             dir.to_str().unwrap(),

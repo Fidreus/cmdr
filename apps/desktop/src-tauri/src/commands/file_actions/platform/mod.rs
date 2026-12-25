@@ -4,6 +4,8 @@
 use std::future::Future;
 use std::path::PathBuf;
 
+use cmdr_listing::ListingId;
+
 use crate::file_system::get_info::GetInfoError;
 use crate::file_system::text_editor::{EditorOpenReport, OpenInEditorError};
 
@@ -17,7 +19,24 @@ mod imp;
 #[cfg(any(target_os = "windows", test))]
 mod msix_appdata;
 
-const _: fn(&cmdr_fs::app_path::AppPath) -> Result<TrashView, cmdr_operations::MutationError> = open_trash_view;
+/// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
+fn _signatures() {
+    let _: fn(&cmdr_fs::app_path::AppPath) -> Result<TrashView, cmdr_operations::MutationError> = open_trash_view;
+    // An `async fn` doesn't coerce to a fn pointer, so these pins name each one's arguments and the
+    // output its future resolves to.
+    let _: fn() = || {
+        fn resolves_to<T, F: Future<Output = T>>(_: F) {}
+        resolves_to::<Result<(), RevealError>, _>(reveal_in_file_manager(String::new()));
+        resolves_to::<Result<(), GetInfoError>, _>(get_info(String::new()));
+        resolves_to::<Result<EditorOpenReport, OpenInEditorError>, _>(open_in_editor(
+            String::new(),
+            String::new(),
+            false,
+            false,
+        ));
+    };
+    let _: fn(&tauri::AppHandle, &str, PathBuf, Option<&ListingId>) -> bool = launch_view_copy;
+}
 
 /// What [`open_trash_view`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
@@ -66,20 +85,6 @@ pub enum RevealError {
 /// `path`'s drive keeps one. [`TrashView::NoView`] on macOS and Linux, with no I/O.
 pub(super) use imp::open_trash_view;
 
-// An `async fn` doesn't coerce to a fn pointer, so these pins name each one's arguments and the
-// output its future resolves to.
-const _: fn() = || {
-    fn resolves_to<T, F: Future<Output = T>>(_: F) {}
-    resolves_to::<Result<(), RevealError>, _>(reveal_in_file_manager(String::new()));
-    resolves_to::<Result<(), GetInfoError>, _>(get_info(String::new()));
-    resolves_to::<Result<EditorOpenReport, OpenInEditorError>, _>(open_in_editor(
-        String::new(),
-        String::new(),
-        false,
-        false,
-    ));
-};
-
 /// Shows `path` in the OS's file manager, or says why it didn't.
 pub(super) use imp::reveal_in_file_manager;
 
@@ -89,8 +94,6 @@ pub(super) use imp::get_info;
 /// Opens `path` in the text editor `app_choice` names, falling back to the OS's default. macOS: an
 /// open rule's Edit app comes first, unless `ignore_rules`.
 pub(super) use imp::open_in_editor;
-
-const _: fn(&tauri::AppHandle, &str, PathBuf, &str) -> bool = launch_view_copy;
 
 /// Sends the app at a path a read-only copy of a file only a route serves, for "View in app", and
 /// answers whether one is on its way. `false` for a folder there, and where there are no open rules.

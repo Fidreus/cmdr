@@ -52,7 +52,7 @@ async fn dial(
     let host = VolumeHost::builder().credentials(Arc::new(credentials)).build();
     connect_webdav_volume(
         "fixture",
-        &format!("webdav-test-{cell}"),
+        &cmdr_fs::testing::test_volume_id(&format!("webdav-test-{cell}")),
         params,
         host,
         CancellationToken::new(),
@@ -468,6 +468,85 @@ async fn a_streamed_write_lands_byte_exact_and_leaves_no_temp_sibling() {
     clean(&volume, &dir).await;
 }
 
+/// `mod_dav` takes a body of unknown length and stores every byte of it, an
+/// empty one included, and the volume goes on counting it as a server that does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn an_upload_of_unknown_length_lands_byte_exact() {
+    let (volume, dir) = stock_with_scratch().await;
+    for (name, len) in [("empty.bin", 0), ("big.bin", 3 * 1024 * 1024 + 11)] {
+        let path = child(&dir, name);
+        let bytes = fixture_large_bytes(len);
+        let written = volume
+            .write_from_stream(
+                &path,
+                WriteMode::CreateOrReplace,
+                StreamLength::Unknown,
+                source(bytes.clone()),
+                &|_| ControlFlow::Continue(()),
+            )
+            .await
+            .expect(FIXTURE);
+        assert_eq!(written.bytes, len as u64, "{name}");
+        assert_same_bytes(&read_whole(&volume, &path).await, &bytes, name);
+    }
+    assert!(volume.supports_unknown_length_writes(), "the server took both");
+    clean(&volume, &dir).await;
+}
+
+/// A source whose tail doesn't read: `bytes`, slowly enough to be on the wire,
+/// then a failure.
+struct FailsAtItsEnd(Box<dyn VolumeReadStream>);
+
+impl VolumeReadStream for FailsAtItsEnd {
+    fn next_chunk(&mut self) -> Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
+        Box::pin(async move {
+            let next = self.0.next_chunk().await;
+            Some(next.unwrap_or_else(|| Err(VolumeError::ArchiveDamaged("the tail doesn't decode".into()))))
+        })
+    }
+    fn total_size(&self) -> StreamLength {
+        StreamLength::Unknown
+    }
+    fn bytes_read(&self) -> u64 {
+        self.0.bytes_read()
+    }
+    fn modified_at(&self) -> Option<std::time::SystemTime> {
+        None
+    }
+}
+
+/// ❗ With no length on the request, only how the body ENDS tells the server
+/// whether it has the whole file. A source that fails cuts the connection, so
+/// nothing lands, and the failure is the source's own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn a_source_of_unknown_length_that_fails_partway_lands_nothing() {
+    let (volume, dir) = stock_with_scratch().await;
+    let path = child(&dir, "damaged.bin");
+    // Past what's read before a request goes out.
+    let slow = unhurried_source(
+        fixture_large_bytes(3 * 1024 * 1024),
+        512 * 1024,
+        Duration::from_millis(40),
+    );
+
+    let failed = volume
+        .write_from_stream(
+            &path,
+            WriteMode::CreateOrReplace,
+            StreamLength::Unknown,
+            Box::new(FailsAtItsEnd(slow)),
+            &|_| ControlFlow::Continue(()),
+        )
+        .await;
+
+    assert!(matches!(failed, Err(VolumeError::ArchiveDamaged(_))), "{failed:?}");
+    assert!(!volume.exists(&path).await, "a prefix must never pass for the file");
+    assert!(volume.supports_unknown_length_writes(), "the server did nothing wrong");
+    clean(&volume, &dir).await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
 async fn a_source_that_ends_early_never_reaches_the_users_filename() {
@@ -761,33 +840,133 @@ async fn copy_within_uses_the_servers_copy_verb() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn a_digest_only_server_is_a_typed_refusal() {
+async fn a_digest_only_server_signs_in_and_takes_every_verb() {
     if not_for_your_own_server("`webdav-fixture-digest`, a server that offers no Basic scheme") {
         return;
     }
-    // `webdav-fixture-digest` offers no Basic scheme. The right credentials sent
-    // the wrong way have to come back as a typed answer, ❌ never as a loop, a
-    // transport error, or a password in the clear on a retry.
-    let refused = dial("DIGEST", 13481, Some(FIXTURE_PASSWORD), "digest-only").await;
-    assert!(
-        matches!(
-            refused,
-            Err(WebdavConnectError::AuthMethodUnsupported | WebdavConnectError::AuthenticationRejected)
-        ),
-        "got {:?}",
-        refused.map(|_| "a volume")
+    // ❗ The real thing the arithmetic answers to: `mod_auth_digest` checks the
+    // hash, the `uri` against its own request line, and the count. Names with a
+    // space, an `&`, and an `ü` say the target it hashed is the encoded one.
+    let volume = connect_fixture("DIGEST", 13481).await;
+    let dir = scratch_dir_at(&volume).await;
+
+    let root = volume.list_directory(volume.root(), None).await.expect(FIXTURE);
+    assert!(root.iter().any(|e| e.name == "naïve name.txt"));
+    assert_eq!(read_whole(&volume, &at(&volume, "naïve name.txt")).await, b"ok\n");
+    let large = at(&volume, FIXTURE_LARGE_FILE);
+    let range = volume.read_range(&large, 1_000_000, 300_000).await.expect(FIXTURE);
+    assert_same_bytes(
+        &range,
+        &fixture_large_bytes(1_300_000)[1_000_000..],
+        "a bounded range over Digest",
     );
+
+    let draft = child(&dir, "draft & ü.txt");
+    let kept = child(&dir, "kept (1).txt");
+    let copy = child(&dir, "copy.txt");
+    volume.create_file(&draft, b"mine").await.expect(FIXTURE);
+    volume.rename(&draft, &kept, false).await.expect(FIXTURE);
+    volume
+        .copy_within(&kept, &copy, &|_, _| ControlFlow::Continue(()))
+        .await
+        .expect(FIXTURE);
+    assert_eq!(read_whole(&volume, &copy).await, b"mine");
+    volume.create_directory(&child(&dir, "album")).await.expect(FIXTURE);
+    volume.delete(&child(&dir, "album")).await.expect(FIXTURE);
+    volume.delete(&kept).await.expect(FIXTURE);
+    let names: Vec<String> = volume
+        .list_directory(&dir, None)
+        .await
+        .expect(FIXTURE)
+        .iter()
+        .map(|e| e.name.wire().into_owned())
+        .collect();
+    assert_eq!(names, ["copy.txt"]);
+
+    volume.simulate_session_loss().await;
+    volume.attempt_reconnect().await.expect("a reconnect signs in again");
+    assert!(volume.exists(&copy).await);
+
+    clean(&volume, &dir).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn a_big_upload_streams_to_a_digest_only_server() {
+    if not_for_your_own_server("`webdav-fixture-digest`, a server that offers no Basic scheme") {
+        return;
+    }
+    // The body goes out once, so this is the request a nonce can't fail late.
+    let volume = connect_fixture("DIGEST", 13481).await;
+    let dir = scratch_dir_at(&volume).await;
+    let path = child(&dir, "big.bin");
+    let bytes = fixture_large_bytes(24 * 1024 * 1024);
+
+    let written = write(&volume, &path, bytes.clone()).await.expect(FIXTURE);
+
+    assert_eq!(written, bytes.len() as u64);
+    assert_same_bytes(
+        &read_whole(&volume, &path).await,
+        &bytes,
+        "a streamed write over Digest",
+    );
+    assert_no_staging_leftovers(&volume, &dir, "an upload over Digest").await;
+
+    clean(&volume, &dir).await;
+}
+
+/// Neither a length nor a second chance: the request a Digest server judges by
+/// its head alone, and the question about the stored length after it. A source
+/// that fails partway still lands nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn an_upload_of_unknown_length_lands_on_a_digest_only_server() {
+    if not_for_your_own_server("`webdav-fixture-digest`, a server that offers no Basic scheme") {
+        return;
+    }
+    let volume = connect_fixture("DIGEST", 13481).await;
+    let dir = scratch_dir_at(&volume).await;
+    let bytes = fixture_large_bytes(3 * 1024 * 1024 + 11);
+    let upload = async |name: &str, stream: Box<dyn VolumeReadStream>| {
+        volume
+            .write_from_stream(
+                &child(&dir, name),
+                WriteMode::CreateOrReplace,
+                StreamLength::Unknown,
+                stream,
+                &|_| ControlFlow::Continue(()),
+            )
+            .await
+    };
+
+    let written = upload("whole.bin", source(bytes.clone())).await.expect(FIXTURE);
+    assert_eq!(written.bytes, bytes.len() as u64);
+    assert_same_bytes(
+        &read_whole(&volume, &child(&dir, "whole.bin")).await,
+        &bytes,
+        "over Digest",
+    );
+
+    let slow = unhurried_source(bytes, 1024 * 1024, Duration::from_millis(40));
+    let failed = upload("damaged.bin", Box::new(FailsAtItsEnd(slow))).await;
+    assert!(matches!(failed, Err(VolumeError::ArchiveDamaged(_))), "{failed:?}");
+    assert!(!volume.exists(&child(&dir, "damaged.bin")).await);
+    assert!(volume.supports_unknown_length_writes(), "the server did nothing wrong");
+
+    clean(&volume, &dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
 async fn a_wrong_password_is_authentication_rejected() {
-    let refused = dial("APACHE", 13480, Some("not-the-password"), "wrong-password").await;
-    assert!(
-        matches!(refused, Err(WebdavConnectError::AuthenticationRejected)),
-        "got {:?}",
-        refused.map(|_| "a volume")
-    );
+    for (service, port) in [("APACHE", 13480), ("DIGEST", 13481)] {
+        let refused = dial(service, port, Some("not-the-password"), "wrong-password").await;
+        assert!(
+            matches!(refused, Err(WebdavConnectError::AuthenticationRejected)),
+            "{service}: got {:?}",
+            refused.map(|_| "a volume")
+        );
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

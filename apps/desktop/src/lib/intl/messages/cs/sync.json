@@ -373,6 +373,10 @@
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
+  "sync.undecided.nameOutOfReach": "Na jedné straně je položka s tímto názvem, kterou tento počítač nedokáže otevřít, takže Cmdr nechává tento řádek, jak je",
+  "@sync.undecided.nameOutOfReach": {
+    "sourceHash": "4fa16b2"
+  },
   "sync.problem.volumeNotFound": "Disk {side, select, left {levé} other {pravé}} složky už není připojený.",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
@@ -527,7 +531,7 @@
   },
   "sync.guard.tooManyRemovals": "Tímto by se {side, select, left {vlevo} other {vpravo}} smazalo {removingText} z {totalText} porovnaných položek, víc než limit {limitText} %. Změňte plán, nebo zvyšte limit v Nastavení.",
   "@sync.guard.tooManyRemovals": {
-    "sourceHash": "ec873bd"
+    "sourceHash": "72b3210"
   },
   "sync.guard.emptySideWouldMirror": "{side, select, left {Levá} other {Pravá}} složka je prázdná, takže zrcadlení z ní by smazalo všechno na druhé straně. Zkontrolujte, že je připojený správný disk.",
   "@sync.guard.emptySideWouldMirror": {

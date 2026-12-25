@@ -5,31 +5,55 @@
 
 use super::fs_type::supports_trash_for_mount;
 use super::{LocationCategory, LocationInfo, MountEntry, linux_mounts};
-use std::path::Path;
+use crate::volumes::cloud_drives::CloudDriveFolder;
+use cmdr_fs::volume::cloud_provider_volume_id;
+use std::path::{Path, PathBuf};
 
 /// Get cloud drives by checking common locations.
 pub(super) fn get_cloud_drives(mounts: &[MountEntry]) -> Vec<LocationInfo> {
-    let home = dirs::home_dir().unwrap_or_default();
-    let mut drives = Vec::new();
+    cloud_drives_in(&dirs::home_dir().unwrap_or_default(), mounts)
+}
 
-    let candidates = [
-        (home.join("Dropbox"), "Dropbox", "cloud-dropbox"),
-        (home.join("Google Drive"), "Google Drive", "cloud-google-drive"),
-        (home.join(".local/share/Nextcloud"), "Nextcloud", "cloud-nextcloud"),
-        (home.join("OneDrive"), "OneDrive", "cloud-onedrive"),
-    ];
+/// The folder of every sync client in the home folder.
+pub(crate) fn cloud_drive_folders() -> Vec<CloudDriveFolder> {
+    folders_in(&dirs::home_dir().unwrap_or_default())
+}
 
-    for (path, name, id) in candidates {
-        if path.is_dir() {
-            let path_str = path.to_string_lossy().to_string();
-            let mount = linux_mounts::mount_entry_for_path_from_entries(Path::new(&path_str), mounts);
+/// None: each client's folder sits in the home folder.
+pub(crate) fn cloud_storage_folder() -> Option<PathBuf> {
+    None
+}
+
+fn folders_in(home: &Path) -> Vec<CloudDriveFolder> {
+    [
+        ("Dropbox", "Dropbox", "dropbox"),
+        ("Google Drive", "Google Drive", "google-drive"),
+        (".local/share/Nextcloud", "Nextcloud", "nextcloud"),
+        ("OneDrive", "OneDrive", "onedrive"),
+    ]
+    .into_iter()
+    .map(|(folder, name, provider)| CloudDriveFolder {
+        id: cloud_provider_volume_id(provider),
+        name: name.to_string(),
+        root: home.join(folder),
+    })
+    .filter(|drive| drive.root.is_dir())
+    .collect()
+}
+
+/// [`get_cloud_drives`] for the home folder `home`.
+fn cloud_drives_in(home: &Path, mounts: &[MountEntry]) -> Vec<LocationInfo> {
+    let mut drives: Vec<LocationInfo> = folders_in(home)
+        .into_iter()
+        .map(|drive| {
+            let mount = linux_mounts::mount_entry_for_path_from_entries(&drive.root, mounts);
             let fs_type = mount.map(|mount| mount.fstype.clone());
             let supports_trash =
                 mount.is_some_and(|mount| supports_trash_for_mount(Some(&mount.device), Some(&mount.fstype)));
-            drives.push(LocationInfo {
-                id: id.to_string(),
-                name: name.to_string(),
-                path: path_str,
+            LocationInfo {
+                id: drive.id,
+                name: drive.name,
+                path: drive.root.to_string_lossy().into_owned(),
                 category: LocationCategory::CloudDrive,
                 icon: None,
                 is_ejectable: false,
@@ -50,10 +74,36 @@ pub(super) fn get_cloud_drives(mounts: &[MountEntry]) -> Vec<LocationInfo> {
                 root_label: None,
                 mount_account: None,
                 alias_roots: Vec::new(),
-            });
-        }
-    }
+            }
+        })
+        .collect();
 
     drives.sort_by_key(|d| d.name.to_lowercase());
     drives
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TestDir;
+
+    /// Saved tabs and favorites name these ids, so their text can't move.
+    #[test]
+    fn every_client_keeps_the_id_saved_state_names() {
+        let home = TestDir::new("linux-cloud-drives");
+        for folder in ["Dropbox", "Google Drive", ".local/share/Nextcloud", "OneDrive"] {
+            std::fs::create_dir_all(home.join(folder)).expect("a client's folder");
+        }
+        let rows = cloud_drives_in(&home, &[]);
+        let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "cloud-dropbox",
+                "cloud-google-drive",
+                "cloud-nextcloud",
+                "cloud-onedrive"
+            ]
+        );
+    }
 }

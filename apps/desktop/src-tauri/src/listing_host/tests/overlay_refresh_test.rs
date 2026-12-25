@@ -12,10 +12,11 @@
 //! count is the engine's own cell (`crates/cmdr-listing/src/overlay_read_paths_test.rs`).
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_listing::ListingId;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::file_system::volume::manager::get_volume_manager;
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::testing::unique_test_id;
 use cmdr_fs::volume::Volume;
 use cmdr_listing::testing::{TestListing, decorate, full_refresh};
@@ -50,7 +51,7 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
 
     let volume_id = unique_test_id("overlay-refresh-vol");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Repo", &dir, crate::volume_host::host()));
-    get_volume_manager().register(&volume_id, Arc::clone(&volume));
+    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&volume_id), Arc::clone(&volume));
 
     // A pane's listing as the first read left it: real entries plus the six.
     let mut entries = volume.list_directory(&dot_git_app, None).await.expect("listing .git");
@@ -99,7 +100,7 @@ async fn a_full_refresh_of_dot_git_tracks_what_the_overlay_contributes() {
 }
 
 /// One watcher-driven `FullRefresh` of `path`, landing on `listing_id`.
-async fn refresh(volume_id: &str, path: &cmdr_fs::app_path::AppPath, listing_id: &str) {
+async fn refresh(volume_id: &str, path: &cmdr_fs::app_path::AppPath, listing_id: &ListingId) {
     full_refresh(listings(), volume_id, path, listing_id).await;
 }
 
@@ -117,7 +118,7 @@ async fn a_listing_refresh_of_dot_git_keeps_the_portal_rows() {
 
     let volume_id = unique_test_id("overlay-listing-refresh-vol");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Repo", &dir, crate::volume_host::host()));
-    get_volume_manager().register(&volume_id, Arc::clone(&volume));
+    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&volume_id), Arc::clone(&volume));
 
     let mut entries = volume.list_directory(&dot_git_app, None).await.expect("listing .git");
     let added = decorate(listings(), "root", &volume, &dot_git_app, &mut entries).await;

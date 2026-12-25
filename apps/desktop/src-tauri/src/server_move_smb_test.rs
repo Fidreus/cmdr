@@ -8,8 +8,10 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::favorites::store as favorites;
-use crate::network::known_shares::{AuthOptions, ConnectionMode};
+use crate::favorites::store::{self as favorites, FavoriteVolume};
+use crate::file_system::volume::ConnectionState;
+use crate::network::known_shares::{AuthOptions, CompletedMove, ConnectionMode};
+use crate::network::smb_move_landing::complete;
 use crate::operations_host::app_engine;
 use cmdr_operations::testing::QueuedOperationFixture;
 
@@ -169,8 +171,11 @@ async fn an_address_another_host_holds_is_refused() {
 async fn a_share_still_mounted_from_the_old_address_refuses_the_move() {
     let id = "smb-198-18-0-40-mounted";
     let host = saved_host(mounted_row("198.18.0.40", 445, "mounted-test", id));
-    let manager = crate::file_system::volume::manager::get_volume_manager();
-    manager.register(id, Arc::new(cmdr_fs::volume::InMemoryVolume::new("mounted-test")));
+    let manager = crate::volume_registry::get_volume_manager();
+    manager.register(
+        &cmdr_fs::testing::test_volume_id(id),
+        Arc::new(cmdr_fs::volume::InMemoryVolume::new("mounted-test")),
+    );
 
     let outcome = move_host(host, SmbServer::new("198.18.0.41", 445), &[], no_manual_entry).await;
     manager.unregister(id);
@@ -267,15 +272,18 @@ async fn a_move_between_two_spellings_of_one_key_keeps_the_password() {
 fn host_with_two_mounted_shares(address: &str, ids: [&str; 2]) -> SmbHost {
     assert!(known_shares::remember_share(mounted_row(address, 445, "first", ids[0])).is_none());
     let host = saved_host(mounted_row(address, 445, "second", ids[1]));
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     for id in ids {
-        manager.register(id, Arc::new(cmdr_fs::volume::InMemoryVolume::new(id)));
+        manager.register(
+            &cmdr_fs::testing::test_volume_id(id),
+            Arc::new(cmdr_fs::volume::InMemoryVolume::new(id)),
+        );
     }
     host
 }
 
 fn unregister(ids: &[&str]) {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     for id in ids {
         manager.unregister(id);
     }
@@ -392,11 +400,11 @@ async fn eject_and_save_takes_down_every_old_address_mount_then_moves() {
         vec![
             OldMount::Volume {
                 share: "first".to_string(),
-                volume_id: ids[0].to_string()
+                volume_id: cmdr_fs::testing::test_volume_id(ids[0])
             },
             OldMount::Volume {
                 share: "second".to_string(),
-                volume_id: ids[1].to_string()
+                volume_id: cmdr_fs::testing::test_volume_id(ids[1])
             },
         ]
     );

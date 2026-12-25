@@ -7,12 +7,16 @@
 //! **Data-safety-critical**: every act here fails safe. Drift, an unverifiable
 //! precondition, an occupied target, or a gone original is a SKIP, never an act.
 
-use cmdr_fs::app_path::{AppPath, PathArithmetic};
-
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::app_path::AppPath;
+use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
 use super::super::store::RollbackUnit;
 use super::super::types::{EntryType, OpKind, SkipReason};
+use super::came_home::{End, home_with_its_copy, remove_moved_copy};
+use super::copy_links::LinksSinceCopy;
+use super::last_try::{LastTry, WaitingCopy};
+use super::originals::{OriginalChecks, PackedOriginals, original_stays};
 use super::target::{missing_item, removal_target, vanished_item};
 use super::{
     ActRefusal, InverseAct, InverseAction, ItemResult, RollbackRunner, SnapshotVerdict, VolumeLookup,
@@ -22,138 +26,115 @@ use super::{
 /// Reverse one item: derive the inverse action, recheck against the snapshot, and
 /// (only if it verifies AND the target is clear) hand the decided act to the
 /// runner. Every read here goes through the `Volume` trait, so local and remote
-/// verify uniformly.
+/// verify uniformly. `last_try` is what an earlier try saw of the item, when one met
+/// something that held it.
 pub(super) async fn reverse_item(
     volumes: &dyn VolumeLookup,
     runner: &dyn RollbackRunner,
     kind: OpKind,
     unit: &RollbackUnit,
+    originals: &mut OriginalChecks<'_>,
+    last_try: &mut LastTry,
 ) -> ItemResult {
     let Some(action) = item_action(kind, unit.entry_type, is_created_in_place(unit)) else {
         return ItemResult::Skipped(SkipReason::Failed);
     };
     match action {
-        InverseAction::RemoveFileIfUnchanged => remove_file_if_unchanged(volumes, runner, unit, false).await,
-        InverseAction::RemoveCopyIfOriginalStays => remove_file_if_unchanged(volumes, runner, unit, true).await,
-        InverseAction::RemoveDirIfEmpty => remove_dir_if_empty(volumes, runner, unit).await,
-        InverseAction::RestoreMove => restore_move(volumes, runner, unit).await,
+        InverseAction::RemoveFileIfUnchanged => {
+            remove_file_if_unchanged(volumes, runner, unit, Redundant::Always, last_try).await
+        }
+        InverseAction::RemoveCopyIfOriginalStays => {
+            let redundant = Redundant::WhileItsOriginalStays(&mut originals.links);
+            remove_file_if_unchanged(volumes, runner, unit, redundant, last_try).await
+        }
+        InverseAction::RemoveArchiveIfOriginalsStay => {
+            let redundant = Redundant::WhileEveryOriginalStays(originals.packed);
+            remove_file_if_unchanged(volumes, runner, unit, redundant, last_try).await
+        }
+        InverseAction::RemoveDirIfEmpty => remove_dir_if_empty(volumes, runner, unit, &mut originals.links).await,
+        InverseAction::RestoreMove => restore_move(volumes, runner, kind, unit, &mut originals.links, last_try).await,
         InverseAction::RestoreTags => restore_tags(volumes, runner, unit).await,
         InverseAction::RestoreAttributes => restore_attributes(volumes, runner, unit).await,
     }
 }
 
-/// Remove the file a removal inverse targets, once it verifies against its snapshot.
-/// `check_original` (a copy) also requires the original to still be there
-/// ([`original_stays`]); it's checked after the copy verifies, so a copy already
-/// gone stays an idempotent no-op whatever happened to its original.
+/// What must hold beyond the file's own snapshot before a removal takes it.
+enum Redundant<'a> {
+    /// Nothing: the operation made the file from nothing (a new file).
+    Always,
+    /// A copy: its original is still where it was copied from.
+    WhileItsOriginalStays(&'a mut LinksSinceCopy),
+    /// A compress's archive: every original it packed is still in place.
+    WhileEveryOriginalStays(PackedOriginals<'a>),
+}
+
+/// Remove the file a removal inverse targets, once it verifies against its snapshot and
+/// `redundant` holds. The originals are checked after the file verifies, so one already
+/// gone stays an idempotent no-op whatever happened to its originals.
 async fn remove_file_if_unchanged(
     volumes: &dyn VolumeLookup,
     runner: &dyn RollbackRunner,
     unit: &RollbackUnit,
-    check_original: bool,
+    redundant: Redundant<'_>,
+    last_try: &mut LastTry,
 ) -> ItemResult {
     let (vol_id, app) = removal_target(unit);
     let Some(volume) = volumes.get(vol_id) else {
         return ItemResult::Skipped(SkipReason::Failed);
     };
+    let live = match landed_file_unchanged(&*volume, app, unit).await {
+        Ok(entry) => entry,
+        Err(left) => return left,
+    };
+    if !last_try.saw_the_same(&live) {
+        return ItemResult::Skipped(SkipReason::Drift);
+    }
+    // Checking a big compress's originals can take minutes, long enough for someone to
+    // add to the archive, so its own check runs again right before the act.
+    let recheck = matches!(redundant, Redundant::WhileEveryOriginalStays(_));
+    let kept = match redundant {
+        Redundant::Always => Ok(()),
+        Redundant::WhileItsOriginalStays(links) => original_stays(volumes, unit, live.modified_at, links).await,
+        Redundant::WhileEveryOriginalStays(packed) => packed.stay(volumes, runner).await,
+    };
+    if let Err(reason) = kept {
+        return ItemResult::Skipped(reason);
+    }
+    if recheck && let Err(left) = landed_file_unchanged(&*volume, app, unit).await {
+        return left;
+    }
+    let removed = runner
+        .perform(InverseAct::RemoveFile {
+            volume: &volume,
+            path: app,
+        })
+        .await;
+    removal_verdict(removed, &*volume, app)
+}
+
+/// The live entry at `app`, once it's proven to be what `unit`'s operation landed there,
+/// unchanged; else what the undo records for it.
+async fn landed_file_unchanged(
+    volume: &dyn Volume,
+    app: &AppPath,
+    unit: &RollbackUnit,
+) -> Result<FileEntry, ItemResult> {
     let live = match volume.get_metadata(app).await {
         Ok(entry) => entry,
         // Already gone ⇒ the desired end state already holds (idempotent), as long
         // as the volume still reaches the path.
-        Err(VolumeError::NotFound(_)) => return missing_item(&[(&*volume, app)]),
-        Err(_) => return ItemResult::Skipped(SkipReason::Failed),
+        Err(VolumeError::NotFound(_)) => return Err(missing_item(&[(volume, app)])),
+        Err(e) => return Err(ItemResult::Skipped(SkipReason::of_refusal(&e))),
     };
     // It must be the very node the op landed, when the op recorded which: a file
     // saved over the copy since can share its size and date.
-    if let Err(skip) = landed_node_holds(&*volume, app, unit).await {
-        return ItemResult::Skipped(skip);
-    }
+    landed_node_holds(volume, app, unit)
+        .await
+        .map_err(ItemResult::Skipped)?;
     match verify_snapshot(unit.size, unit.mtime, live.size, live.modified_at) {
-        SnapshotVerdict::Match => {
-            if check_original && let Err(kept) = original_stays(volumes, unit, live.modified_at).await {
-                return ItemResult::Skipped(kept);
-            }
-            let removed = runner
-                .perform(InverseAct::RemoveFile {
-                    volume: &volume,
-                    path: app,
-                })
-                .await;
-            removal_verdict(removed, &*volume, app)
-        }
-        SnapshotVerdict::Drift => ItemResult::Skipped(SkipReason::Drift),
-        SnapshotVerdict::Unverifiable => ItemResult::Skipped(SkipReason::UnverifiablePrecondition),
-    }
-}
-
-/// Whether a copy's original is still where it was copied from (`unit.source_path`
-/// on `unit.source_volume_id`), as the file that was copied: present, a file, and
-/// the recorded size. Undoing a copy deletes it permanently, and "the copy is
-/// redundant" only holds while the original exists: copy photos off a card, delete
-/// them there, and the copy is the only one left.
-///
-/// Size only, never mtime: a local copy records the source's preserved mtime, but a
-/// volume copy records the destination's own, which no source matches.
-///
-/// Fails safe on doubt: gone, a directory now, or a different size is
-/// [`SkipReason::OriginalGone`]; a source volume that isn't registered, a stat that
-/// errors for another reason, a size the backend can't report, or a `NotFound` for a
-/// path outside the volume's root (a narrowed remote place, see [`missing_item`]) is
-/// [`SkipReason::UnverifiablePrecondition`]. An original that a later logged
-/// operation moved elsewhere counts as gone too: the journal isn't consulted, so a
-/// copy is only ever removed against an original seen in place.
-async fn original_stays(
-    volumes: &dyn VolumeLookup,
-    unit: &RollbackUnit,
-    copy_modified: Option<u64>,
-) -> Result<(), SkipReason> {
-    let path = &unit.source_path;
-    // Through the route that serves the path: an extract's original sits inside an archive.
-    let Some(volume) = volumes.serving(&unit.source_volume_id, path).await else {
-        return Err(SkipReason::UnverifiablePrecondition);
-    };
-    let original = match volume.get_metadata(path).await {
-        Ok(entry) => entry,
-        Err(VolumeError::NotFound(_)) if path.starts_with(volume.root()) => {
-            return Err(SkipReason::OriginalGone);
-        }
-        Err(_) => return Err(SkipReason::UnverifiablePrecondition),
-    };
-    if original.is_directory {
-        return Err(SkipReason::OriginalGone);
-    }
-    match (unit.size, original.size) {
-        (None, _) => Ok(()),
-        // A route's volume (an archive) may list an entry with no size (a bare `.gz`, a solid
-        // stream), though the entry is there. Nothing about its content can be checked, so the
-        // archive file itself must not have changed since the copy landed: its date no later than
-        // the copy's. A replaced archive, or a date nobody can read, keeps the copy.
-        (Some(_), None) if volume.routes_over_a_parent() => {
-            archive_untouched_since(volumes, unit, &*volume, copy_modified).await
-        }
-        (Some(_), None) => Err(SkipReason::UnverifiablePrecondition),
-        (Some(recorded), Some(live)) if live as i64 == recorded => Ok(()),
-        (Some(_), Some(_)) => Err(SkipReason::OriginalGone),
-    }
-}
-
-/// Whether the archive file that serves `volume` is no newer than the copy taken from it.
-async fn archive_untouched_since(
-    volumes: &dyn VolumeLookup,
-    unit: &RollbackUnit,
-    volume: &dyn Volume,
-    copy_modified: Option<u64>,
-) -> Result<(), SkipReason> {
-    let Some(parent) = volumes.get(&unit.source_volume_id) else {
-        return Err(SkipReason::UnverifiablePrecondition);
-    };
-    let archive_modified = match parent.get_metadata(volume.root()).await {
-        Ok(entry) => entry.modified_at,
-        Err(_) => None,
-    };
-    match (archive_modified, copy_modified) {
-        (Some(archive), Some(copy)) if archive <= copy => Ok(()),
-        _ => Err(SkipReason::UnverifiablePrecondition),
+        SnapshotVerdict::Match => Ok(live),
+        SnapshotVerdict::Drift => Err(ItemResult::Skipped(SkipReason::Drift)),
+        SnapshotVerdict::Unverifiable => Err(ItemResult::Skipped(SkipReason::UnverifiablePrecondition)),
     }
 }
 
@@ -164,9 +145,12 @@ fn removal_verdict(removed: Result<(), ActRefusal>, volume: &dyn Volume, path: &
         Ok(()) => ItemResult::Reversed,
         Err(ActRefusal::Volume(VolumeError::NotFound(_))) => missing_item(&[(volume, path)]),
         Err(ActRefusal::Locked) => ItemResult::Skipped(SkipReason::Locked),
-        // Only an attributes write answers it; a removal that did would have changed nothing.
-        Err(ActRefusal::NotTheCheckedItem) => ItemResult::Skipped(SkipReason::Drift),
-        Err(ActRefusal::Volume(_)) => ItemResult::Skipped(SkipReason::Failed),
+        // Only an attributes write or a move back answers these; a removal that did would
+        // have changed nothing.
+        Err(ActRefusal::NotTheCheckedItem | ActRefusal::MovedCopyStays(_) | ActRefusal::MovedCopyWaits(_)) => {
+            ItemResult::Skipped(SkipReason::Drift)
+        }
+        Err(ActRefusal::Volume(e)) => ItemResult::Skipped(SkipReason::of_refusal(&e)),
     }
 }
 
@@ -174,6 +158,7 @@ async fn remove_dir_if_empty(
     volumes: &dyn VolumeLookup,
     runner: &dyn RollbackRunner,
     unit: &RollbackUnit,
+    links: &mut LinksSinceCopy,
 ) -> ItemResult {
     let (vol_id, app) = removal_target(unit);
     let Some(volume) = volumes.get(vol_id) else {
@@ -185,6 +170,9 @@ async fn remove_dir_if_empty(
         return missing_item(&[(&*volume, app)]);
     }
     if let Err(skip) = landed_node_holds(&*volume, app, unit).await {
+        return ItemResult::Skipped(skip);
+    }
+    if let Err(skip) = links.reach_the_folder_made(&*volume, app).await {
         return ItemResult::Skipped(skip);
     }
     // Only remove a directory the undo created if it's still empty — a file added
@@ -201,7 +189,7 @@ async fn remove_dir_if_empty(
             removal_verdict(removed, &*volume, app)
         }
         Ok(_) => ItemResult::Skipped(SkipReason::DirNotEmpty),
-        Err(_) => ItemResult::Skipped(SkipReason::Failed),
+        Err(e) => ItemResult::Skipped(SkipReason::of_refusal(&e)),
     }
 }
 
@@ -222,11 +210,41 @@ async fn landed_node_holds(volume: &dyn Volume, path: &AppPath, unit: &RollbackU
         Ok(Some(live)) if live == recorded => Ok(()),
         Ok(Some(_)) => Err(SkipReason::Drift),
         Ok(None) => Err(SkipReason::UnverifiablePrecondition),
-        Err(_) => Err(SkipReason::Failed),
+        Err(e) => Err(SkipReason::of_refusal(&e)),
     }
 }
 
-async fn restore_move(volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner, unit: &RollbackUnit) -> ItemResult {
+/// The verdict on an item to move back that isn't where the op left it (`sides`: there, then
+/// home).
+async fn gone_from_where_it_landed(sides: [(&dyn Volume, &AppPath); 2]) -> ItemResult {
+    let [_, (home, home_path)] = sides;
+    match home.get_metadata(home_path).await {
+        Ok(_) => missing_item(&sides),
+        Err(VolumeError::NotFound(_)) => vanished_item(&sides),
+        Err(e) => ItemResult::Skipped(SkipReason::of_refusal(&e)),
+    }
+}
+
+/// [`gone_from_where_it_landed`] for an item whose new name the undo already gave back to the
+/// batch's item that had it first (`store::name_given_back`), whatever sits there.
+pub(super) async fn moved_on(volumes: &dyn VolumeLookup, unit: &RollbackUnit) -> ItemResult {
+    let (Some(from_id), Some(from_path)) = (&unit.dest_volume_id, &unit.dest_path) else {
+        return ItemResult::Skipped(SkipReason::Failed);
+    };
+    let (Some(from), Some(to)) = (volumes.get(from_id), volumes.get(&unit.source_volume_id)) else {
+        return ItemResult::Skipped(SkipReason::Failed);
+    };
+    gone_from_where_it_landed([(&*from, from_path), (&*to, &unit.source_path)]).await
+}
+
+async fn restore_move(
+    volumes: &dyn VolumeLookup,
+    runner: &dyn RollbackRunner,
+    kind: OpKind,
+    unit: &RollbackUnit,
+    links: &mut LinksSinceCopy,
+    last_try: &mut LastTry,
+) -> ItemResult {
     if !unit.awaits_reversal() {
         return ItemResult::Skipped(SkipReason::Failed);
     }
@@ -257,15 +275,25 @@ async fn restore_move(volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner, u
         // back home (an earlier undo, Finder's Put Back) is the end state we wanted; absent
         // from home too (trash emptied, deleted since) means nothing came back, and the
         // undo must say so rather than credit a restore that never happened.
-        Err(VolumeError::NotFound(_)) => {
-            return match to_volume.get_metadata(to_app).await {
-                Ok(_) => missing_item(&sides),
-                Err(VolumeError::NotFound(_)) => vanished_item(&sides),
-                Err(_) => ItemResult::Skipped(SkipReason::Failed),
-            };
-        }
-        Err(_) => return ItemResult::Skipped(SkipReason::Failed),
+        Err(VolumeError::NotFound(_)) => return gone_from_where_it_landed(sides).await,
+        Err(e) => return ItemResult::Skipped(SkipReason::of_refusal(&e)),
     };
+    // An earlier try brought the file home and couldn't remove this copy. With nothing at home
+    // any more, this copy is the only one left, so the whole move runs again.
+    if let Some(record) = last_try.came_home.or(unit.came_home)
+        && !matches!(to_volume.get_metadata(to_app).await, Err(VolumeError::NotFound(_)))
+    {
+        let [moved, home] = [(&from_volume, from_app), (&to_volume, to_app)].map(|(volume, path)| End { volume, path });
+        let unchanged = landed_node_holds(&*from_volume, from_app, unit).await.is_ok()
+            && verify_snapshot(unit.size, unit.mtime, from_entry.size, from_entry.modified_at)
+                == SnapshotVerdict::Match;
+        if !unchanged {
+            return ItemResult::Skipped(SkipReason::BothKept);
+        }
+        // A record of this very try's own round: the retry comes right behind the copy home.
+        let on_the_spot = last_try.came_home.is_some();
+        return remove_moved_copy(runner, unit, &record, moved, home, on_the_spot).await;
+    }
     // It must be the very node the op left there, when the op recorded which: the
     // Trash gives a freed name to the next item trashed under it, and a folder's
     // recheck below is existence alone.
@@ -290,20 +318,31 @@ async fn restore_move(volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner, u
     // lets the same-entry rename land where the volume reports the target "exists".
     let same_volume = from_vol_id == to_vol_id;
     let mut force = false;
+    // Where one rename carries a folder, the one that landed is the item itself. Elsewhere the
+    // move made it, empty, and it comes home by being made there again.
+    let is_directory = unit.entry_type == EntryType::Dir;
+    let remade = is_directory && !(same_volume && runner.one_rename_carries(&from_volume, from_app, to_app).await);
     if let Ok(occupant) = to_volume.get_metadata(to_app).await {
         if is_self_collision(&*to_volume, same_volume, from_app, to_app, &from_entry, &occupant).await {
             force = true;
+        } else if kind == OpKind::Move && remade {
+            let [moved, home] =
+                [(&from_volume, from_app), (&to_volume, to_app)].map(|(volume, path)| End { volume, path });
+            return give_way_to_home(runner, unit, moved, home, links).await;
         } else {
             return ItemResult::Skipped(SkipReason::RestoreTargetOccupied);
         }
     }
 
-    // A cross-volume restore is always per-leaf (directories are recorded per file,
-    // and cross-volume can't be a self-collision, so the target is clear); a
-    // directory row reaching the streaming path would be a journal-shape bug, so
-    // refuse it here rather than asking the executor to guess.
-    if !same_volume && from_entry.is_directory {
+    // A folder where a FILE landed is somebody else's. A listing calls a link to a folder one too.
+    if !same_volume && from_entry.is_directory && !from_entry.is_symlink && !is_directory {
         return ItemResult::Skipped(SkipReason::Failed);
+    }
+    // Only an EMPTY folder is remade on a row of its own; one with files comes home with them,
+    // each on its own row. So one with something in it now holds something this operation didn't
+    // put there, and it stays. Asked before the act, which makes the folders above its home.
+    if remade && let Err(reason) = still_the_empty_folder(&*from_volume, from_app, unit, links).await {
+        return ItemResult::Skipped(reason);
     }
     match runner
         .perform(InverseAct::Restore {
@@ -313,14 +352,80 @@ async fn restore_move(volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner, u
             to_path: to_app,
             same_volume,
             force,
+            is_directory,
+            moved_copy_may_wait: last_try.may_wait,
         })
         .await
     {
         Ok(()) => ItemResult::Reversed,
+        // The bytes are home; only the copy they came from stayed. Remembered, so that a
+        // retry or the next undo removes only that.
+        Err(ActRefusal::MovedCopyStays(half)) => home_with_its_copy(last_try, &half),
+        // As it stands, the file is at both places. `home_group.rs` takes it from here.
+        Err(ActRefusal::MovedCopyWaits(half)) => {
+            last_try.waiting = Some(WaitingCopy {
+                from: from_volume,
+                home: to_volume,
+                half,
+            });
+            ItemResult::Skipped(SkipReason::MovedCopyStays)
+        }
         Err(ActRefusal::Volume(VolumeError::AlreadyExists(_))) => {
             ItemResult::Skipped(SkipReason::RestoreTargetOccupied)
         }
         Err(ActRefusal::Volume(VolumeError::NotFound(_))) => missing_item(&sides),
-        Err(_) => ItemResult::Skipped(SkipReason::Failed),
+        Err(ActRefusal::Volume(e)) => ItemResult::Skipped(SkipReason::of_refusal(&e)),
+        Err(ActRefusal::Locked | ActRefusal::NotTheCheckedItem) => ItemResult::Skipped(SkipReason::Failed),
     }
+}
+
+/// `Ok` while the folder at `path` is the one `unit`'s move landed, with nothing in it.
+async fn still_the_empty_folder(
+    volume: &dyn Volume,
+    path: &AppPath,
+    unit: &RollbackUnit,
+    links: &mut LinksSinceCopy,
+) -> Result<(), SkipReason> {
+    // A row that names its node was checked against it already.
+    if unit.dest_identity.is_none() {
+        links.reach_the_folder_made(volume, path).await?;
+    }
+    match volume.list_directory(path, None).await {
+        Ok(entries) if entries.is_empty() => Ok(()),
+        Ok(_) => Err(SkipReason::DirNotEmpty),
+        Err(e) => Err(SkipReason::of_refusal(&e)),
+    }
+}
+
+/// A folder a move made, whose home is taken. By a folder, which a file's undo made on its way in, or the
+/// person did: then an empty one here has nothing left to bring, and goes. Anything else at home,
+/// or a folder here with something in it, leaves both as they are.
+async fn give_way_to_home(
+    runner: &dyn RollbackRunner,
+    unit: &RollbackUnit,
+    moved: End<'_>,
+    home: End<'_>,
+    links: &mut LinksSinceCopy,
+) -> ItemResult {
+    let occupied = ItemResult::Skipped(SkipReason::RestoreTargetOccupied);
+    if !matches!(home.volume.entry_kind(home.path).await, Ok(EntryKind::Directory)) {
+        return occupied;
+    }
+    // A link made since can lead home to this very folder.
+    let node = moved.volume.node_identity(moved.path).await.ok().flatten();
+    if node.is_some() && node == home.volume.node_identity(home.path).await.ok().flatten() {
+        return occupied;
+    }
+    match still_the_empty_folder(&**moved.volume, moved.path, unit, links).await {
+        Ok(()) => {}
+        Err(SkipReason::DirNotEmpty) => return occupied,
+        Err(reason) => return ItemResult::Skipped(reason),
+    }
+    let removed = runner
+        .perform(InverseAct::RemoveDir {
+            volume: moved.volume,
+            path: moved.path,
+        })
+        .await;
+    removal_verdict(removed, &**moved.volume, moved.path)
 }

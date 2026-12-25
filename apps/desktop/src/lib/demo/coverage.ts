@@ -68,6 +68,7 @@ const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
 const THEME_FILES = 'no themes folder: theme files live in the app data dir, which a page has none of'
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
+const CONFLICT_COMPARE = "the demo's in-memory volumes aren't local disks, so no clash is ever compared by itself"
 const COMPARE_WINDOW = 'The compare window is a desktop window of its own, which the demo does not open'
 const SYNC =
   "Synchronize folders' sessions and runs live in the app's backend (`src-tauri/src/sync/`), which the demo doesn't host"
@@ -112,6 +113,7 @@ export const notInDemo = {
   // Cmdr's own open rules: they name apps on the visitor's Mac, which a page can't see or launch.
   openPathIgnoringRules: OS_SHELL,
   viewInApp: OS_SHELL,
+  openSelection: OS_SHELL,
   openRulesList: OS_SHELL,
   // Enter on an `.exe` probes it for a self-extracting RAR (`pane/opening/entry-activation.ts`).
   probeSfxArchive: SFX_PROBE,
@@ -154,6 +156,7 @@ export const notInDemo = {
   getSmbDiagnostics: NETWORK,
   refreshVolumes: NETWORK,
   setDirectSmbConnection: NETWORK,
+  setSmbInAppOnly: NETWORK,
   setSmbConcurrencyCmd: NETWORK,
   setNetworkTimeout: NETWORK,
   setShareCacheDuration: NETWORK,
@@ -179,7 +182,9 @@ export const notInDemo = {
   systemSavedSmbAccount: NETWORK,
   listSharesWithSystemSavedPassword: NETWORK,
   getSmbDirectConnectionEnabled: NETWORK,
+  checkHiddenLinks: NETWORK,
   setSmbDirectConnectionEnabled: NETWORK,
+  allowSmbDirectConnection: NETWORK,
   getSmbShareParent: NETWORK,
   setSmbShareParentRow: NETWORK,
   reconnectVolume: NETWORK,
@@ -199,7 +204,9 @@ export const notInDemo = {
   listTrustedSftpHostKeys: NETWORK,
   saveSftpCredentials: NETWORK,
   getKnownSftpServers: NETWORK,
+  listSshConfigHosts: NETWORK,
   getSftpUnattendedReconnect: NETWORK,
+  signInToSftpVolume: NETWORK,
   approveWebdavCertificate: NETWORK,
   forgetWebdavCertificate: NETWORK,
   listTrustedWebdavCertificates: NETWORK,
@@ -223,6 +230,7 @@ export const notInDemo = {
   cancelServerConnect: NETWORK,
   disconnectPlace: NETWORK,
   setPlacePinned: NETWORK,
+  placeLanding: NETWORK,
   setPlaceAutoReconnect: NETWORK,
   forgetServer: NETWORK,
   hasServerSecret: NETWORK,
@@ -254,6 +262,7 @@ export const notInDemo = {
   notifyArchivePasswordPrompt: ARCHIVES,
   notifyArchivePasswordDismissed: ARCHIVES,
   compressFiles: ARCHIVES,
+  freeArchivePath: ARCHIVES,
   // Git
   subscribeGitState: GIT,
   unsubscribeGitState: GIT,
@@ -318,6 +327,8 @@ export const notInDemo = {
   answerToolAsk: AI,
   translateSearchQuery: AI,
   translateSelectionQuery: AI,
+  // "Continue in Ask Cmdr" on the "Tell me about this" card.
+  aboutHandOff: AI,
   askCmdrSendMessage: AI,
   askCmdrCancel: AI,
   askCmdrKeepGoing: AI,
@@ -404,6 +415,7 @@ export const notInDemo = {
   pickMenuBarItem: IN_PAGE_MENUS,
   openContextMenuInPage: IN_PAGE_MENUS,
   pickContextMenuItem: IN_PAGE_MENUS,
+  retryConflictCompare: CONFLICT_COMPARE,
   // The compare window (Compare by content, ⇧F3): the demo opens no second window for it yet
   compareOpen: COMPARE_WINDOW,
   compareGetLines: COMPARE_WINDOW,

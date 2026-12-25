@@ -2,15 +2,16 @@
 
 pub(crate) mod apartment;
 pub(crate) mod app_identity;
-pub(crate) mod assoc;
 pub(crate) mod files;
 mod keymenu;
 pub(crate) mod registry;
 pub(crate) mod shell;
+mod stack;
 mod version;
 mod webview;
 
 pub(crate) use app_identity::claim as claim_app_identity;
+pub(crate) use stack::stack_use;
 pub(crate) use webview::prepare_webview;
 
 use super::PlatformCapabilities;
@@ -74,7 +75,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         memory_diagnostics: false,
         // `cmdr_fs::process_cpu`'s Toolhelp thread walk.
         cpu_diagnostics: true,
-        mcp_http_door: crate::mcp::HTTP_DOOR,
+        mcp_http_door: crate::test_mode::E2E_HONORED,
     }
 }
 

@@ -7,6 +7,7 @@ import type { TransferOperationType, VolumeInfo } from '#lib/file-explorer/types
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { WriteConflictEvent } from '#lib/ipc/bindings.js'
 import { tString } from '#lib/intl/messages.svelte.js'
+import { formatInteger } from '#lib/intl/number-format.js'
 import { isPathOnVolume, isPlainFilesystemPath, parentOf, toCanonical } from '#lib/path/canonical.js'
 import { shownName } from '#lib/path/escape.js'
 import { suggestCompressArchiveName } from './transfer-compress-name'
@@ -20,10 +21,12 @@ import { isLocalPath, joinPath, parsePath, rootOf, typedSeparators } from '#lib/
 export function generateTitle(operationType: TransferOperationType, files: number, folders: number): string {
   const parts: string[] = []
   if (files > 0) {
-    parts.push(tString('fileOperations.transferDialog.filesPart', { countText: String(files), count: files }))
+    parts.push(tString('fileOperations.transferDialog.filesPart', { countText: formatInteger(files), count: files }))
   }
   if (folders > 0) {
-    parts.push(tString('fileOperations.transferDialog.foldersPart', { countText: String(folders), count: folders }))
+    parts.push(
+      tString('fileOperations.transferDialog.foldersPart', { countText: formatInteger(folders), count: folders }),
+    )
   }
   if (parts.length === 0) {
     return tString('fileOperations.transferDialog.titleVerbOnly', { verb: operationType })
@@ -321,6 +324,19 @@ export function splitPathLeaf(path: string): { folder: string; leaf: string } {
 }
 
 /**
+ * The destination box's text without the stray spaces around it. ❗ A trailing space the item's OWN
+ * name ends in stays: `spaced ` and `spaced` are two files, so an untouched box that lost it would
+ * land the item under the other's name, over it with an Overwrite (#1842).
+ */
+export function trimmedTarget(path: string, ownName = ''): string {
+  if (ownName !== ownName.trimEnd()) {
+    const kept = path.trimStart()
+    if (typedSeparators(kept).split('/').at(-1) === ownName) return kept
+  }
+  return path.trim()
+}
+
+/**
  * Split a complete transfer target, resolving relative paths against the source folder.
  * A trailing slash means "into this folder": the item keeps `intoFolderName` (its own name),
  * so a pasted folder path never turns into the item's new name.
@@ -332,7 +348,7 @@ export function resolveTransferFilename(
   intoFolderName?: string,
 ): { parent: string; name: string } | null {
   // On Windows a typed `\` separates too (`C:\Users\`); elsewhere it's a name character.
-  const trimmed = typedSeparators(path.trim())
+  const trimmed = typedSeparators(trimmedTarget(path, intoFolderName))
   const entered = trimmed.endsWith('/') && intoFolderName ? `${trimmed}${intoFolderName}` : trimmed
   const leaf = entered.split('/').at(-1)
   if (!leaf || leaf === '.' || leaf === '..' || entered === '~') return null

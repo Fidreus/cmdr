@@ -885,3 +885,138 @@ async fn a_file_indexed_while_a_walk_holds_its_listing_stays_indexed() {
 
     writer.shutdown();
 }
+
+// ── Finder tags ──────────────────────────────────────────────────
+
+/// A tag set or cleared in Finder moves neither the size nor the mtime, on a file or a folder; the
+/// event for it is all there is to go by.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_watched_tag_change_reaches_the_row() {
+    let test_dir = non_excluded_tempdir();
+    let (writer, _dir, conn) = setup_test_writer();
+    ensure_path_in_db(&writer.db_path(), &native_text(test_dir.path()), &writer);
+    let file = test_dir.path().join("report.txt");
+    let folder = test_dir.path().join("Project");
+    std::fs::write(&file, "x").unwrap();
+    std::fs::create_dir(&folder).unwrap();
+
+    let red = vec![TagRef {
+        name: "Red".to_string(),
+        color: 6,
+    }];
+    for tags in [red, Vec::new()] {
+        for (path, flags) in [(&file, modified_file_flags()), (&folder, created_dir_flags())] {
+            cmdr_fs::testing::metadata_fixture::set_finder_tags(path, &tags);
+            let text = native_text(path);
+            process_fs_event(
+                &make_event(&text, 1, flags),
+                &IndexPathSpace::root(),
+                &conn,
+                &writer,
+                None,
+                &mut None,
+            );
+            writer.flush_blocking().unwrap();
+            let id = store::resolve_path(&conn, &text).unwrap().expect("indexed");
+            assert_eq!(
+                IndexStore::get_entry_by_id(&conn, id).unwrap().unwrap().tags,
+                tags,
+                "{text}"
+            );
+        }
+    }
+    writer.shutdown();
+}
+
+/// An app that saves by writing a new file and moving it over the old one: the name now belongs to
+/// another file, with that file's tags.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_replaced_files_row_carries_the_new_files_tags() {
+    let test_dir = non_excluded_tempdir();
+    let (writer, _dir, conn) = setup_test_writer();
+    ensure_path_in_db(&writer.db_path(), &native_text(test_dir.path()), &writer);
+    let file = test_dir.path().join("report.txt");
+    let text = native_text(&file).into_owned();
+    let tagged = |name: &str| {
+        vec![TagRef {
+            name: name.to_string(),
+            color: 0,
+        }]
+    };
+    let mut seen = Vec::new();
+    for tags in [tagged("Draft"), tagged("Final"), Vec::new()] {
+        let fresh = test_dir.path().join("fresh.tmp");
+        std::fs::write(&fresh, "x").unwrap();
+        cmdr_fs::testing::metadata_fixture::set_finder_tags(&fresh, &tags);
+        std::fs::rename(&fresh, &file).unwrap();
+        process_fs_event(
+            &make_event(&text, 1, modified_file_flags()),
+            &IndexPathSpace::root(),
+            &conn,
+            &writer,
+            None,
+            &mut None,
+        );
+        writer.flush_blocking().unwrap();
+        let id = store::resolve_path(&conn, &text).unwrap().expect("indexed");
+        seen.push(IndexStore::get_entry_by_id(&conn, id).unwrap().unwrap().tags);
+    }
+    assert_eq!(seen, [tagged("Draft"), tagged("Final"), Vec::new()]);
+    writer.shutdown();
+}
+
+// ── An event on the volume root itself (#2020) ───────────────────
+
+/// An event on the volume's own root queues no walk and stores no row.
+///
+/// The regression: the root has no parent and no name, so the event looked up a child
+/// called `""` under the root, found none, and read as "a folder that just appeared".
+/// That queued a walk of the WHOLE disk on the throttled drain. While the walk rested
+/// (30 minutes), `/` was an ancestor of every path there is, so the live loop dropped
+/// every removal on the disk, and each dropped one queued `/` again: deleted folders
+/// stayed listed for half an hour at a time, until the app quit. The full sweep reaps
+/// the nameless row, so the next event on the root started it over, once a day.
+#[tokio::test]
+async fn an_event_on_the_volume_root_queues_no_walk_and_stores_no_row() {
+    let volume = non_excluded_tempdir();
+    let drive_root = native_text(volume.path()).into_owned();
+    for (space, root) in [
+        (IndexPathSpace::root(), "/".to_string()),
+        (IndexPathSpace::mount_rooted(drive_root.clone()), drive_root),
+    ] {
+        let (writer, _db_dir, conn) = setup_test_writer();
+        let mut reconciler = EventReconciler::new_for(root_volume_id(), space, VolumeWork::for_test(&root_volume_id()));
+        reconciler.switch_to_live();
+        // Keeps a queued anchor in the set, so nothing walks the real disk here.
+        reconciler.set_rescan_active_for_test(true);
+
+        let metadata_only = FsEventFlags {
+            item_is_dir: true,
+            ..Default::default()
+        };
+        let mut origins = HashSet::new();
+        for (id, flags) in [metadata_only, created_dir_flags(), removed_dir_flags()]
+            .into_iter()
+            .enumerate()
+        {
+            reconciler.process_live_event(&make_event(&root, id as u64 + 1, flags), &conn, &writer, &mut origins);
+            reconciler.flush_deletes(&writer);
+        }
+        writer.flush_blocking().unwrap();
+
+        assert_eq!(
+            reconciler.pending_rescans_snapshot(),
+            Vec::<PathBuf>::new(),
+            "an event on {root} must not queue a walk of the whole volume"
+        );
+        let children: Vec<String> = IndexStore::list_children_on(ROOT_ID, &conn)
+            .unwrap()
+            .into_iter()
+            .map(|row| row.name)
+            .collect();
+        assert_eq!(children, Vec::<String>::new(), "the root is not its own child");
+        writer.shutdown();
+    }
+}

@@ -147,6 +147,14 @@
   "@main.revealNotShown.notInFolder": {
     "sourceHash": "295785f"
   },
+  "main.refusedProxy.variable": "Cmdr anslöt inte, eftersom det inte går att använda proxyadressen i miljövariabeln {variable}. Moln-AI, uppdateringar och WebDAV- eller S3-servrar kanske inte fungerar förrän du rättar eller tar bort variabeln och startar om Cmdr.",
+  "@main.refusedProxy.variable": {
+    "sourceHash": "a45697f"
+  },
+  "main.refusedProxy.systemSettings": "{platform, select, macos {Cmdr anslöt inte, eftersom det inte går att använda proxyservern som är inställd i {systemSettings} > Nätverk. Moln-AI, uppdateringar och WebDAV- eller S3-servrar kanske inte fungerar förrän du rättar eller tar bort proxyservern.} windows {Cmdr anslöt inte, eftersom det inte går att använda proxyservern som är inställd i Inställningar > Nätverk och Internet. Moln-AI, uppdateringar och WebDAV- eller S3-servrar kanske inte fungerar förrän du rättar eller tar bort proxyservern.} other {Cmdr anslöt inte, eftersom det inte går att använda proxyservern som är inställd i systemets nätverksinställningar. Moln-AI, uppdateringar och WebDAV- eller S3-servrar kanske inte fungerar förrän du rättar eller tar bort proxyservern.}}",
+  "@main.refusedProxy.systemSettings": {
+    "sourceHash": "70fd7f0"
+  },
   "main.revealTabsDropped": "{opened, plural, one {Öppnade # mapp} other {Öppnade # mappar}}. {dropped} till fick inte plats, eftersom en panel rymmer högst {limit} flikar.",
   "@main.revealTabsDropped": {
     "sourceHash": "ef684aa"
@@ -287,13 +295,13 @@
   "@main.backgroundClose.title": {
     "sourceHash": "392c177"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i menyraden för att öppna Cmdr igen. Välj Avsluta där eller tryck på ⌘Q för att stänga av Cmdr helt.} windows {Dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i meddelandefältet för att öppna Cmdr igen. Välj Avsluta där eller tryck på Ctrl+Q för att stänga av Cmdr helt.} other {Dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i systembrickan för att öppna Cmdr igen. Välj Avsluta där eller tryck på Ctrl+Q för att stänga av Cmdr helt.}}",
+  "main.backgroundClose.body": "{platform, select, macos {Dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i menyraden för att öppna Cmdr igen. Välj Avsluta där eller tryck på ⌘Q för att stänga av Cmdr helt.} windows {Dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i meddelandefältet för att öppna Cmdr igen. Välj Avsluta där för att stänga av Cmdr helt.} other {Dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i systembrickan för att öppna Cmdr igen. Välj Avsluta där för att stänga av Cmdr helt.}}",
   "@main.backgroundClose.body": {
-    "sourceHash": "7883cc6"
+    "sourceHash": "77e1ed1"
   },
-  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr körs vidare så att en agent kan nå Cmdr, och dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i menyraden för att öppna Cmdr igen. Välj Avsluta där eller tryck på ⌘Q för att stänga av Cmdr helt.} windows {Cmdr körs vidare så att en agent kan nå Cmdr, och dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i meddelandefältet för att öppna Cmdr igen. Välj Avsluta där eller tryck på Ctrl+Q för att stänga av Cmdr helt.} other {Cmdr körs vidare så att en agent kan nå Cmdr, och dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i systembrickan för att öppna Cmdr igen. Välj Avsluta där eller tryck på Ctrl+Q för att stänga av Cmdr helt.}}",
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr körs vidare så att en agent kan nå Cmdr, och dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i menyraden för att öppna Cmdr igen. Välj Avsluta där eller tryck på ⌘Q för att stänga av Cmdr helt.} windows {Cmdr körs vidare så att en agent kan nå Cmdr, och dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i meddelandefältet för att öppna Cmdr igen. Välj Avsluta där för att stänga av Cmdr helt.} other {Cmdr körs vidare så att en agent kan nå Cmdr, och dina överföringar och din indexering fortsätter. Klicka på Cmdrs symbol i systembrickan för att öppna Cmdr igen. Välj Avsluta där för att stänga av Cmdr helt.}}",
   "@main.backgroundClose.bodyAgents": {
-    "sourceHash": "17d4812"
+    "sourceHash": "5b78706"
   },
   "main.backgroundClose.gotIt": "Uppfattat",
   "@main.backgroundClose.gotIt": {

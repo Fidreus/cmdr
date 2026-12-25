@@ -7,7 +7,7 @@ import {
   planCompletionToasts,
 } from './transfer-complete-toast'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
-import type { LostMetadata } from '#lib/ipc/bindings.js'
+import type { AskedAboutArchive, LostMetadata, SkipReasonCount } from '#lib/ipc/bindings.js'
 
 // The composer resolves its wording through `t()` (catalog + ICU), which reads
 // the active locale. Pin en-US so these golden assertions are the parity net:
@@ -20,6 +20,208 @@ afterAll(() => {
 })
 
 describe('composeTransferCompleteToast', () => {
+  it('says a synchronize synchronized, and never that it moved files or that a skipped one was there already', () => {
+    const run = { operationType: 'sync' as const, filesProcessed: 4 }
+    expect(composeTransferCompleteToast({ ...run, filesSkipped: 0 })).toBe('Synchronized 4 files')
+    expect(composeTransferCompleteToast({ ...run, filesSkipped: 1 })).toBe('Synchronized 3 files, 1 skipped')
+    expect(composeTransferCompleteToast({ ...run, filesSkipped: 4 })).toBe('Nothing synchronized, 4 skipped')
+  })
+
+  describe('a synchronize run that kept something under a new name (#2350)', () => {
+    const run = {
+      operationType: 'sync' as const,
+      filesProcessed: 5,
+      filesSkipped: 0,
+      keptAside: [{ path: '/nas/photos', keptAt: '/nas/photos (recovered)', reason: 'leftOfReplaced' as const }],
+    }
+    const LINE = '/nas/photos is replaced. What stayed of the old one is now at /nas/photos (recovered).'
+
+    it('says where it is on a line of its own', () => {
+      expect(composeTransferCompleteToast(run)).toBe(`Synchronized 5 files\n${LINE}`)
+    })
+
+    it('speaks even where a plain success wouldn’t, since nothing else on screen says it', () => {
+      const plan = planCompletionToasts(run, { keptOpen: true, doneToasts: false })
+      expect(plan.message).toContain(LINE)
+      expect(plan.level).toBe('info')
+    })
+
+    it('speaks beside the warning about an item out of reach, which doesn’t say it', () => {
+      const unreached = { itemCount: 1, named: [{ name: 'café.txt', folderName: 'photos' }] }
+      const outOfReach = { unreached, namesTaken: null, foldersKept: 0, skippedFiles: 1 }
+      const plan = planCompletionToasts(
+        { ...run, filesProcessed: 1, filesSkipped: 1, outOfReach },
+        { keptOpen: false, doneToasts: true },
+      )
+      expect(plan.message).toContain(LINE)
+      expect(plan.outOfReach).not.toBeNull()
+    })
+  })
+
+  describe('why a synchronize run skipped things (#2289)', () => {
+    const run = { operationType: 'sync' as const, filesProcessed: 5 }
+
+    it('gives each reason a counted line under the total', () => {
+      const skipReasons: SkipReasonCount[] = [
+        { reason: 'nameRefused', count: 1 },
+        { reason: 'targetChanged', count: 1 },
+      ]
+      expect(composeTransferCompleteToast({ ...run, filesSkipped: 2, skipReasons })).toBe(
+        [
+          'Synchronized 3 files, 2 skipped',
+          '1 item changed since the review.',
+          'Skipped 1 item because of a name the destination can’t store.',
+        ].join('\n'),
+      )
+    })
+
+    it('counts a change on either side as one reason, since the person hears the same thing', () => {
+      const skipReasons: SkipReasonCount[] = [
+        { reason: 'drift', count: 1 },
+        { reason: 'targetChanged', count: 2 },
+      ]
+      expect(composeTransferCompleteToast({ ...run, filesSkipped: 3, skipReasons })).toBe(
+        'Synchronized 2 files, 3 skipped\n3 items changed since the review.',
+      )
+    })
+
+    it('stays a short list with every reason at once', () => {
+      const skipReasons: SkipReasonCount[] = [
+        { reason: 'noContent', count: 2 },
+        { reason: 'linkNotHeld', count: 5 },
+        { reason: 'brokenLink', count: 3 },
+        { reason: 'dirNotEmpty', count: 1 },
+        { reason: 'targetChanged', count: 1_200 },
+        { reason: 'nameRefused', count: 2 },
+        { reason: 'drift', count: 34 },
+        { reason: 'unverifiablePrecondition', count: 2 },
+      ]
+      const toast = composeTransferCompleteToast({ ...run, filesProcessed: 1_252, filesSkipped: 1_249, skipReasons })
+      expect(toast.split('\n')).toEqual([
+        'Synchronized 3 files, 1,249 skipped',
+        '1,234 items changed since the review.',
+        'Cmdr couldn’t check 2 items.',
+        '1 folder still holds items.',
+        'Skipped 2 items because of names the destination can’t store.',
+        'Skipped 3 items because of broken symbolic links.',
+        'Skipped 5 items because the destination can’t hold links.',
+        'Skipped 2 items because of symbolic links or special files with no contents to copy.',
+      ])
+    })
+  })
+
+  it('says a zip edit is done, and never that it moved files', () => {
+    expect(composeTransferCompleteToast({ operationType: 'archive_edit', filesProcessed: 4, filesSkipped: 0 })).toBe(
+      'Done',
+    )
+  })
+
+  // #1843: a FAT or exFAT drive.
+  it('says how many links a drive that can’t hold them did without', () => {
+    const copied = (count: number) =>
+      composeTransferCompleteToast({
+        operationType: 'copy',
+        filesProcessed: 4 + count,
+        filesSkipped: count,
+        fileCount: 0,
+        folderCount: 1,
+        topLevelSkipped: { files: 0, folders: 0 },
+        skipReasons: [{ reason: 'linkNotHeld', count }],
+      })
+    expect(copied(1)).toBe('Copied 1 folder.\nSkipped 1 item because the destination can’t hold links.')
+    expect(copied(3)).toBe('Copied 1 folder.\nSkipped 3 items because the destination can’t hold links.')
+  })
+
+  it('says an item stayed because another picked one stands where it would land (#2454)', () => {
+    const skipReasons = (count: number): SkipReasonCount[] => [{ reason: 'alsoPicked', count }]
+    const input = { filesProcessed: 3, filesSkipped: 1, fileCount: 1, folderCount: 1, skipReasons: skipReasons(1) }
+    const said = composeTransferCompleteToast({ operationType: 'copy', ...input })
+    expect(said.split('\n')[1]).toBe('Skipped 1 item because it would have replaced another item you picked.')
+    expect(said).not.toContain('already')
+    const two = { ...input, filesSkipped: 2, skipReasons: skipReasons(2) }
+    expect(composeTransferCompleteToast({ operationType: 'move', ...two }).split('\n')[1]).toBe(
+      'Skipped 2 items because they would have replaced other items you picked.',
+    )
+  })
+
+  it('says a link to what it would have replaced stayed, never that it was already at the target (#2436)', () => {
+    const skipReasons = (count: number): SkipReasonCount[] => [{ reason: 'linkToDestination', count }]
+    const input = { filesProcessed: 3, filesSkipped: 1, fileCount: 0, folderCount: 1, skipReasons: skipReasons(1) }
+    const said = composeTransferCompleteToast({ operationType: 'move', ...input })
+    expect(said.split('\n')[1]).toBe('Skipped 1 item because of a symbolic link to what it would have replaced.')
+    expect(said).not.toContain('already')
+    const two = { ...input, filesSkipped: 2, skipReasons: skipReasons(2) }
+    expect(composeTransferCompleteToast({ operationType: 'copy', ...two }).split('\n')[1]).toBe(
+      'Skipped 2 items because of symbolic links to what they would have replaced.',
+    )
+  })
+
+  describe('broken links on their way to a place that can’t hold links (#2287)', () => {
+    const links = (count: number): SkipReasonCount[] => [{ reason: 'brokenLink', count }]
+    const ONE_LINK = 'Skipped 1 item because of a broken symbolic link.'
+    const TWO_LINKS = 'Skipped 2 items because of broken symbolic links.'
+
+    it('says a picked link was left out, never that it was already at the target', () => {
+      const picked = { filesProcessed: 3, filesSkipped: 1, fileCount: 3, folderCount: 0, skipReasons: links(1) }
+      const topLevelSkipped = { files: 1, folders: 0 }
+      expect(composeTransferCompleteToast({ operationType: 'copy', ...picked, topLevelSkipped })).toBe(
+        `Copied 2 files.\n${ONE_LINK}`,
+      )
+      expect(composeTransferCompleteToast({ operationType: 'move', ...picked, topLevelSkipped })).toBe(
+        `Moved 2 files.\n${ONE_LINK}`,
+      )
+    })
+
+    it('counts a folder that arrived around a link inside it, and the file beside it', () => {
+      expect(
+        composeTransferCompleteToast({
+          operationType: 'copy',
+          filesProcessed: 6,
+          filesSkipped: 2,
+          fileCount: 1,
+          folderCount: 1,
+          topLevelSkipped: { files: 0, folders: 0 },
+          skipReasons: links(2),
+        }),
+      ).toBe(`Copied 1 file and 1 folder.\n${TWO_LINKS}`)
+    })
+
+    it('keeps the files that were already there apart from the links', () => {
+      const mixed = { operationType: 'copy' as const, filesProcessed: 6, filesSkipped: 3, skipReasons: links(1) }
+      expect(
+        composeTransferCompleteToast({
+          ...mixed,
+          fileCount: 6,
+          folderCount: 0,
+          topLevelSkipped: { files: 3, folders: 0 },
+        }),
+      ).toBe(`Copied 3 files, skipped 2 files (already at the target).\n${ONE_LINK}`)
+      expect(composeTransferCompleteToast(mixed)).toBe(
+        `Copy complete: copied 3, skipped 2. All 5 of your selected files are now at the target.\n${ONE_LINK}`,
+      )
+    })
+
+    it('says nothing was copied when a link was all there was', () => {
+      const alone = { filesProcessed: 1, filesSkipped: 1, skipReasons: links(1) }
+      expect(
+        composeTransferCompleteToast({
+          operationType: 'copy',
+          ...alone,
+          fileCount: 1,
+          folderCount: 0,
+          topLevelSkipped: { files: 1, folders: 0 },
+        }),
+      ).toBe(`Nothing copied\n${ONE_LINK}`)
+      expect(composeTransferCompleteToast({ operationType: 'move', ...alone })).toBe(`Nothing moved\n${ONE_LINK}`)
+    })
+
+    it('speaks even when the person turned off toasts for clean completions, but not over a dialog that says it', () => {
+      const input = { operationType: 'copy' as const, filesProcessed: 3, filesSkipped: 1, skipReasons: links(1) }
+      expect(planCompletionToasts(input, { keptOpen: false, doneToasts: false }).message).toContain(ONE_LINK)
+      expect(planCompletionToasts(input, { keptOpen: true, doneToasts: true }).message).toBeNull()
+    })
+  })
+
   describe('copy with selection split (fileCount / folderCount available)', () => {
     it('files only, all copied', () => {
       expect(
@@ -372,19 +574,19 @@ describe('composeTransferCompleteToast', () => {
   })
 
   describe('trash and delete (no skip concept, no split)', () => {
-    it('trash uses historic short wording', () => {
+    it('trash says items without the counts', () => {
       expect(composeTransferCompleteToast({ operationType: 'trash', filesProcessed: 3, filesSkipped: 0 })).toBe(
-        'Moved 3 files to trash',
+        'Moved 3 items to trash',
       )
     })
 
     it('trash, single file', () => {
       expect(composeTransferCompleteToast({ operationType: 'trash', filesProcessed: 1, filesSkipped: 0 })).toBe(
-        'Moved 1 file to trash',
+        'Moved 1 item to trash',
       )
     })
 
-    it('trash ignores selection counts (stays file-level, honest)', () => {
+    it('trash ignores selection counts that don’t add up', () => {
       expect(
         composeTransferCompleteToast({
           operationType: 'trash',
@@ -393,7 +595,7 @@ describe('composeTransferCompleteToast', () => {
           fileCount: 1,
           folderCount: 1,
         }),
-      ).toBe('Moved 3 files to trash')
+      ).toBe('Moved 3 items to trash')
     })
 
     it('delete uses historic short wording', () => {
@@ -421,9 +623,18 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 1,
-          appearedDuringMove: { itemCount: 2, changedCount: 0, folderName: 'Work', folderCount: 1 },
+          appearedDuringMove: {
+            itemCount: 2,
+            changedCount: 0,
+            unprovenCount: 0,
+            notHeldCount: 0,
+            streamsKeptCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 1,
+          },
         }),
-      ).toBe('Moved 1 folder. 2 items appeared in Work during the move and stay there.')
+      ).toBe('Moved 1 folder. 2 items appeared in “Work” during the move and stay there.')
     })
 
     it('reads naturally for a single item', () => {
@@ -434,9 +645,18 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 1,
-          appearedDuringMove: { itemCount: 1, changedCount: 0, folderName: 'Work', folderCount: 1 },
+          appearedDuringMove: {
+            itemCount: 1,
+            changedCount: 0,
+            unprovenCount: 0,
+            notHeldCount: 0,
+            streamsKeptCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 1,
+          },
         }),
-      ).toBe('Moved 1 folder. 1 item appeared in Work during the move and stays there.')
+      ).toBe('Moved 1 folder. 1 item appeared in “Work” during the move and stays there.')
     })
 
     it('names only the first folder when several kept something', () => {
@@ -447,9 +667,18 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 3,
-          appearedDuringMove: { itemCount: 5, changedCount: 0, folderName: 'Work', folderCount: 2 },
+          appearedDuringMove: {
+            itemCount: 5,
+            changedCount: 0,
+            unprovenCount: 0,
+            notHeldCount: 0,
+            streamsKeptCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 2,
+          },
         }),
-      ).toBe('Moved 3 folders. 5 items appeared in Work and other source folders during the move and stay there.')
+      ).toBe('Moved 3 folders. 5 items appeared in “Work” and other source folders during the move and stay there.')
     })
 
     it('counts originals that changed after their copy, which stay where they were', () => {
@@ -462,9 +691,18 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 1,
-          appearedDuringMove: { itemCount: 0, changedCount: 2, folderName: 'Work', folderCount: 1 },
+          appearedDuringMove: {
+            itemCount: 0,
+            changedCount: 2,
+            unprovenCount: 0,
+            notHeldCount: 0,
+            streamsKeptCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 1,
+          },
         }),
-      ).toBe('Moved 1 folder. 2 items changed during the move and stay in Work.')
+      ).toBe('Moved 1 folder. 2 items changed during the move and stay where they are, in “Work”.')
     })
 
     it('says both when items appeared and others changed', () => {
@@ -475,11 +713,20 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 3,
-          appearedDuringMove: { itemCount: 1, changedCount: 1, folderName: 'Work', folderCount: 2 },
+          appearedDuringMove: {
+            itemCount: 1,
+            changedCount: 1,
+            unprovenCount: 0,
+            notHeldCount: 0,
+            streamsKeptCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 2,
+          },
         }),
       ).toBe(
-        'Moved 3 folders. 1 item appeared in Work and other source folders during the move and stays there. ' +
-          '1 item changed during the move and stays in Work and other source folders.',
+        'Moved 3 folders. 1 item appeared in “Work” and other source folders during the move and stays there. ' +
+          '1 item changed during the move and stays where it is, in “Work” and other source folders.',
       )
     })
 
@@ -520,7 +767,7 @@ describe('the note about metadata the destination couldn’t keep', () => {
   })
 
   it('names extended attributes in each OS’s words', () => {
-    // Windows has no metadata bodies yet, so it keeps the macOS name until they land.
+    // What a Windows copy loses under this name came from a Mac, so it's the Mac's word there too.
     const expected = { macos: 'Finder tags', windows: 'Finder tags', linux: 'Extended attributes' } as const
     for (const platform of ['macos', 'windows', 'linux'] as const) {
       const restore = withPlatform(platform)
@@ -546,8 +793,39 @@ describe('the note about metadata the destination couldn’t keep', () => {
     )
   })
 
+  it('says after a move that the moved items lost them, since no original is left to look at', () => {
+    onTestFinished(withPlatform('macos'))
+    const movedTo = (classes: LostMetadata[]) =>
+      composeTransferCompleteToast({
+        operationType: 'move',
+        filesProcessed: 214,
+        filesSkipped: 0,
+        fileCount: 214,
+        folderCount: 0,
+        metadataLeftBehind: { classes },
+      })
+    expect(movedTo([{ class: 'extendedAttributes', itemCount: 3 }])).toBe(
+      'Moved 214 files. This destination can’t store some details, so the moved items no longer have them: Finder tags.',
+    )
+    expect(
+      movedTo([
+        { class: 'creationDates', itemCount: 214 },
+        { class: 'extendedAttributes', itemCount: 3 },
+      ]),
+    ).toBe(
+      'Moved 214 files. This destination can’t store some details, so the moved items no longer have them: creation dates and Finder tags.',
+    )
+  })
+
   it('says nothing more when nothing stayed behind', () => {
     expect(copiedTo(null)).toBe('Copied 214 files.')
+  })
+
+  // #1841: a FAT or exFAT stick holds a file's own bytes alone.
+  it('names other apps’ data a stick couldn’t hold', () => {
+    expect(copiedTo([{ class: 'alternateStreams', itemCount: 2 }])).toBe(
+      'Copied 214 files. This destination can’t store some details, so they stayed behind: extra data from other apps (alternate data streams).',
+    )
   })
 
   it('follows what a move left in the source', () => {
@@ -558,11 +836,20 @@ describe('the note about metadata the destination couldn’t keep', () => {
         filesSkipped: 0,
         fileCount: 0,
         folderCount: 1,
-        appearedDuringMove: { itemCount: 1, changedCount: 0, folderName: 'Work', folderCount: 1 },
+        appearedDuringMove: {
+          itemCount: 1,
+          changedCount: 0,
+          unprovenCount: 0,
+          notHeldCount: 0,
+          streamsKeptCount: 0,
+          archiveUnconfirmed: false,
+          folderName: 'Work',
+          folderCount: 1,
+        },
         metadataLeftBehind: { classes: [{ class: 'folderDates', itemCount: 1 }] },
       }),
     ).toBe(
-      'Moved 1 folder. 1 item appeared in Work during the move and stays there. This destination can’t store some details, so they stayed behind: folder dates.',
+      'Moved 1 folder. 1 item appeared in “Work” during the move and stays there. This destination can’t store some details, so the moved items no longer have them: folder dates.',
     )
   })
 })
@@ -784,5 +1071,108 @@ describe('a Change attributes run', () => {
     const input = { operationType: 'attributes' as const, filesProcessed: 4, filesSkipped: 2, attributeSkips: skips }
     expect(planCompletionToasts(input, { keptOpen: false, doneToasts: false }).message).not.toBeNull()
     expect(planCompletionToasts(input, { keptOpen: true, doneToasts: true }).message).toBeNull()
+  })
+})
+
+describe('a compress that left items out', () => {
+  const compressed = (over: Partial<Parameters<typeof planCompletionToasts>[0]>) =>
+    planCompletionToasts(
+      { operationType: 'compress', filesProcessed: 4, filesSkipped: 0, fileCount: 0, folderCount: 1, ...over },
+      { keptOpen: false, doneToasts: true },
+    )
+
+  it('says the archive is missing them, names them, and warns', () => {
+    const plan = compressed({ filesSkipped: 1, leftOut: { itemCount: 1, names: ['latest'], reason: 'links' } })
+    expect(plan.message).toBe(
+      'Compressed 1 folder. 1 item isn’t in the archive: latest. Cmdr doesn’t put links into archives.',
+    )
+    expect(plan.level).toBe('warn')
+  })
+
+  it('names the first few and counts the rest', () => {
+    const plan = compressed({
+      filesSkipped: 1204,
+      leftOut: { itemCount: 1204, names: ['a', 'b', 'c'], reason: 'linksAndSpecialFiles' },
+    })
+    expect(plan.message).toBe(
+      'Compressed 1 folder. 1,204 items aren’t in the archive: a, b, c, and 1,201 more. Cmdr doesn’t put links or special files into archives.',
+    )
+  })
+
+  it('gives no reason when there isn’t one for all of them', () => {
+    const plan = compressed({ filesSkipped: 2, leftOut: { itemCount: 2, names: ['a', 'b'], reason: 'other' } })
+    expect(plan.message).toBe('Compressed 1 folder. 2 items aren’t in the archive: a and b.')
+  })
+
+  it('counts only the picked items that went in', () => {
+    const leftOut = { itemCount: 1, names: ['pipe'], reason: 'specialFiles' as const }
+    const topLevelSkipped = { files: 1, folders: 0 }
+    expect(compressed({ fileCount: 2, folderCount: 0, filesSkipped: 1, topLevelSkipped, leftOut }).message).toBe(
+      'Compressed 1 file. 1 item isn’t in the archive: pipe. Cmdr doesn’t put special files into archives.',
+    )
+    expect(compressed({ fileCount: 1, folderCount: 0, filesSkipped: 1, topLevelSkipped, leftOut }).message).toBe(
+      '1 item isn’t in the archive: pipe. Cmdr doesn’t put special files into archives.',
+    )
+  })
+
+  it('still speaks with the done notifications off, and leaves it to a done state kept open', () => {
+    const input = {
+      operationType: 'compress' as const,
+      filesProcessed: 4,
+      filesSkipped: 1,
+      leftOut: { itemCount: 1, names: ['latest'], reason: 'links' as const },
+    }
+    expect(planCompletionToasts(input, { keptOpen: false, doneToasts: false }).message).not.toBeNull()
+    expect(planCompletionToasts(input, { keptOpen: true, doneToasts: true }).message).toBeNull()
+  })
+})
+
+describe('a move to trash', () => {
+  const trashed = (filesProcessed: number, fileCount?: number, folderCount?: number) =>
+    composeTransferCompleteToast({ operationType: 'trash', filesProcessed, filesSkipped: 0, fileCount, folderCount })
+
+  it('says how many files and folders went', () => {
+    expect(trashed(1, 1, 0)).toBe('Moved 1 file to trash')
+    expect(trashed(1, 0, 1)).toBe('Moved 1 folder to trash')
+    expect(trashed(2, 1, 1)).toBe('Moved 1 file and 1 folder to trash')
+  })
+
+  it('says items when it can’t tell which', () => {
+    expect(trashed(2)).toBe('Moved 2 items to trash')
+    // The OS refused one of the three: a file or the folder.
+    expect(trashed(2, 2, 1)).toBe('Moved 2 items to trash')
+    // Refused or not, every one was a folder.
+    expect(trashed(2, 0, 3)).toBe('Moved 2 folders to trash')
+  })
+})
+
+describe('a compress that asked about its archive', () => {
+  const compressed = (askedAboutArchive: AskedAboutArchive, context = { keptOpen: false, doneToasts: true }) =>
+    planCompletionToasts(
+      {
+        operationType: 'compress',
+        filesProcessed: 4,
+        filesSkipped: 0,
+        fileCount: 0,
+        folderCount: 1,
+        askedAboutArchive,
+      },
+      context,
+    )
+
+  it('reminds the person that Cmdr can’t open it, calmly, since they said yes to that', () => {
+    const plan = compressed({ kind: 'madeAnyway' })
+    expect(plan.message).toBe('Compressed 1 folder. Cmdr can’t open this archive, but other apps may.')
+    expect(plan.level).toBe('info')
+  })
+
+  it('names the zip made in place of a 7z', () => {
+    const plan = compressed({ kind: 'madeZip', path: '/Backups/Photos (1).zip' })
+    expect(plan.message).toBe('Compressed 1 folder. The archive is a zip: Photos (1).zip.')
+  })
+
+  it('still speaks with the done notifications off, and leaves it to a done state kept open', () => {
+    expect(compressed({ kind: 'madeAnyway' }, { keptOpen: false, doneToasts: false }).message).not.toBeNull()
+    expect(compressed({ kind: 'madeAnyway' }, { keptOpen: true, doneToasts: true }).message).toBeNull()
   })
 })

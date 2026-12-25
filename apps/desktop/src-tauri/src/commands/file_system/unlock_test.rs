@@ -9,10 +9,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::IgnorePoison;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_system::volume::{
     InMemoryVolume, ListingProgress, PasswordForgotten, PasswordLocked, UnlockOutcome, Volume, VolumeError,
 };
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::entry::FileEntry;
 
 use super::{
@@ -154,7 +154,7 @@ impl Volume for LockedStub {
 /// Registers `volume` under a fresh id and hands the id back. Unregister when done.
 fn register(volume: Arc<dyn Volume>) -> String {
     let id = format!("unlock-test-{}", uuid::Uuid::new_v4());
-    get_volume_manager().register(&id, volume);
+    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&id), volume);
     id
 }
 

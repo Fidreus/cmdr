@@ -32,6 +32,7 @@ fn header(op_id: &str) -> OpenOperation {
     OpenOperation {
         op_id: OperationId::from_wire(op_id),
         kind: OpKind::Copy,
+        archive_subkind: None,
         initiator: Initiator::User,
         source_volume_id: Some("root".to_string()),
         dest_volume_id: Some("root".to_string()),
@@ -60,6 +61,7 @@ fn item(name: &str) -> Vec<JournalItem> {
         dest_identity: None,
         tags: None,
         attributes: None,
+        source_mtime: None,
     }]
 }
 
@@ -210,4 +212,21 @@ fn the_journal_hears_every_operation_opened_after_it_arrived() {
     next.finalize(done());
 
     assert_eq!(heard_about(&journal), (1, 1, 1));
+}
+
+/// The log the app opens comes with the flush timer: a row reaches the database while its
+/// operation stands still. The one cell on the timer's real clock (`capture/flush_tests.rs` steps
+/// it), so it only waits FOR the row and claims nothing about when.
+#[test]
+fn an_opened_log_writes_an_operations_rows_while_it_stands_still() {
+    let (_dir, path) = temp_db();
+    let log = opened(&path);
+    let journal = log.journal_open(header("still"));
+    journal.record_items(item("a.txt"));
+    let conn = open_read_connection(&path).expect("read conn");
+    cmdr_fs::testing::wait_until(
+        std::time::Duration::from_secs(6),
+        "the waiting row to reach the database",
+        || read_operation_items(&conn, "still", 10).is_ok_and(|items| items.len() == 1),
+    );
 }

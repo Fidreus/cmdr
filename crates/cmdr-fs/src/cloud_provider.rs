@@ -38,7 +38,10 @@
 //! is outside Google Drive. The Drive menu items deliberately don't rely on
 //! this: they key off a resolved item ID instead (`google_drive/`).
 
+use std::io;
 use std::path::{Path, PathBuf};
+
+use crate::volume::{VolumeId, cloud_account_volume_id, cloud_provider_volume_id};
 
 /// Subdirectory under `$HOME` holding iCloud Drive's documents.
 pub const ICLOUD_DRIVE_SUBPATH: &str = "Library/Mobile Documents/com~apple~CloudDocs";
@@ -90,17 +93,17 @@ impl CloudProvider {
     /// The provider's literal volume ID. Persisted in user state, so ❌ don't
     /// renumber these. A drive's ID is [`CloudDrive::volume_id`], which answers
     /// this one only for a drive that names no account (or personal OneDrive).
-    pub fn volume_id(&self) -> String {
-        match self {
-            Self::ICloudDrive => "cloud-icloud".to_string(),
-            Self::GoogleDrive => "cloud-google-drive".to_string(),
-            Self::Dropbox => "cloud-dropbox".to_string(),
-            Self::OneDrive => "cloud-onedrive".to_string(),
-            Self::OneDriveForBusiness => "cloud-onedrive-business".to_string(),
-            Self::Box => "cloud-box".to_string(),
-            Self::PCloud => "cloud-pcloud".to_string(),
-            Self::Other(name) => format!("cloud-{}", name.to_lowercase()),
-        }
+    pub fn volume_id(&self) -> VolumeId {
+        cloud_provider_volume_id(match self {
+            Self::ICloudDrive => "icloud",
+            Self::GoogleDrive => "google-drive",
+            Self::Dropbox => "dropbox",
+            Self::OneDrive => "onedrive",
+            Self::OneDriveForBusiness => "onedrive-business",
+            Self::Box => "box",
+            Self::PCloud => "pcloud",
+            Self::Other(name) => name,
+        })
     }
 
     /// Whether "Make available offline" / "Remove download" can work here.
@@ -246,12 +249,12 @@ impl CloudDrive {
 
     /// The stable volume ID the switcher matches its checkmark on: the provider's
     /// literal ID ([`CloudProvider::volume_id`]), or one per account
-    /// ([`cloud_account_volume_id`](crate::volume::cloud_account_volume_id)), so two
+    /// ([`cloud_account_volume_id`]), so two
     /// accounts never share a row. Persisted in user state.
-    pub fn volume_id(&self) -> String {
+    pub fn volume_id(&self) -> VolumeId {
         let provider_id = self.provider.volume_id();
         match (&self.folder, self.keeps_provider_id()) {
-            (Some(folder), false) => crate::volume::cloud_account_volume_id(&provider_id, folder),
+            (Some(folder), false) => cloud_account_volume_id(&provider_id, folder),
             _ => provider_id,
         }
     }
@@ -310,9 +313,94 @@ pub fn locate(home: &Path, path: &Path) -> Option<CloudLocation> {
     })
 }
 
+/// Every cloud drive in the home folder `home`: iCloud Drive, then each account's folder
+/// under [`CLOUD_STORAGE_SUBPATH`].
+///
+/// ❗ It comes back short, or empty, when a read fails, so a drive missing here is no proof
+/// that it left. [`cloud_storage_drives`] tells the two apart. Blocking.
+pub fn drives_in(home: &Path) -> Vec<CloudLocation> {
+    let icloud_root = home.join(ICLOUD_DRIVE_SUBPATH);
+    let icloud = icloud_root.exists().then(|| CloudLocation {
+        drive: CloudDrive::icloud(),
+        root: icloud_root,
+    });
+    let (storage, _failed) = read_storage(&home.join(CLOUD_STORAGE_SUBPATH));
+    icloud.into_iter().chain(storage).collect()
+}
+
+/// The drives in the `CloudStorage` folder at `storage`, one per account's folder. One that
+/// can't be read yet (its provider's extension is still switched off) isn't among them.
+/// Blocking.
+///
+/// # Errors
+///
+/// `storage` couldn't be listed to its end: `NotFound` before the first provider ever ran.
+pub fn cloud_storage_drives(storage: &Path) -> io::Result<Vec<CloudLocation>> {
+    match read_storage(storage) {
+        (drives, None) => Ok(drives),
+        (_short, Some(error)) => Err(error),
+    }
+}
+
+/// The drives read from `storage`, and what ended the reading early, if anything did.
+fn read_storage(storage: &Path) -> (Vec<CloudLocation>, Option<io::Error>) {
+    let mut drives = Vec::new();
+    let entries = match crate::dir_read::read_dir(storage) {
+        Ok(entries) => entries,
+        Err(error) => return (drives, Some(error)),
+    };
+    for entry in entries {
+        let root = match entry {
+            Ok(entry) => entry.path(),
+            Err(error) => return (drives, Some(error)),
+        };
+        if !root.is_dir() {
+            continue;
+        }
+        let name = root.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+        // One drive per account: two OneDrive or Google accounts are two.
+        if let Some(drive) = CloudDrive::from_cloud_storage_dir(name) {
+            drives.push(CloudLocation { drive, root });
+        }
+    }
+    (drives, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::TestDir;
+
+    #[test]
+    fn a_home_lists_icloud_and_each_accounts_folder() {
+        let home = TestDir::new("cloud-drives-in-home");
+        let ids = |drives: Vec<CloudLocation>| {
+            let mut ids: Vec<String> = drives.iter().map(|found| found.drive.volume_id().to_string()).collect();
+            ids.sort();
+            ids
+        };
+        assert!(drives_in(&home).is_empty(), "no provider ever ran here");
+
+        std::fs::create_dir_all(home.join(ICLOUD_DRIVE_SUBPATH)).expect("iCloud Drive");
+        let storage = home.join(CLOUD_STORAGE_SUBPATH);
+        std::fs::create_dir_all(storage.join("OneDrive-Personal")).expect("a provider's folder");
+        std::fs::write(storage.join("Dropbox"), "").expect("a plain file");
+        let found = drives_in(&home);
+        assert!(
+            found
+                .iter()
+                .any(|drive| drive.root == storage.join("OneDrive-Personal"))
+        );
+        assert_eq!(ids(found), ["cloud-icloud", "cloud-onedrive"], "a file is no drive");
+    }
+
+    /// "No provider ever ran" and "couldn't read" aren't "no drives".
+    #[test]
+    fn a_storage_folder_that_cannot_be_listed_says_so() {
+        let home = TestDir::new("cloud-storage-missing");
+        let missing = cloud_storage_drives(&home.join(CLOUD_STORAGE_SUBPATH));
+        assert_eq!(missing.expect_err("nothing to list").kind(), io::ErrorKind::NotFound);
+    }
 
     fn home() -> PathBuf {
         PathBuf::from("/Users/test")
@@ -395,7 +483,7 @@ mod tests {
         .expect("Dropbox match");
         assert_eq!(found.root, PathBuf::from("/Users/test/Library/CloudStorage/Dropbox"));
         assert_eq!(found.drive.name(), "Dropbox");
-        assert_eq!(found.drive.volume_id(), "cloud-dropbox");
+        assert_eq!(found.drive.volume_id().as_str(), "cloud-dropbox");
     }
 
     fn drive(folder: &str) -> CloudDrive {
@@ -422,10 +510,10 @@ mod tests {
     /// were told apart, so the drives that had them keep them.
     #[test]
     fn an_account_less_folder_and_personal_onedrive_keep_the_provider_id() {
-        assert_eq!(drive("Dropbox").volume_id(), "cloud-dropbox");
-        assert_eq!(drive("OneDrive-Personal").volume_id(), "cloud-onedrive");
+        assert_eq!(drive("Dropbox").volume_id().as_str(), "cloud-dropbox");
+        assert_eq!(drive("OneDrive-Personal").volume_id().as_str(), "cloud-onedrive");
         assert_eq!(drive("OneDrive-Personal").name(), "OneDrive");
-        assert_eq!(CloudDrive::icloud().volume_id(), "cloud-icloud");
+        assert_eq!(CloudDrive::icloud().volume_id().as_str(), "cloud-icloud");
     }
 
     #[test]
@@ -434,11 +522,11 @@ mod tests {
         assert_eq!(work.provider, CloudProvider::OneDriveForBusiness);
         assert_eq!(work.name(), "OneDrive (Test Org AB)");
         assert_eq!(
-            crate::volume::VolumeScheme::of(&work.volume_id()),
+            crate::volume::VolumeScheme::of(work.volume_id().as_str()),
             crate::volume::VolumeScheme::Cloud
         );
         assert!(
-            work.volume_id().starts_with("cloud-onedrive-test-org-ab-"),
+            work.volume_id().as_str().starts_with("cloud-onedrive-test-org-ab-"),
             "{}",
             work.volume_id()
         );

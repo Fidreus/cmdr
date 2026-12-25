@@ -152,6 +152,7 @@ impl crate::Operations {
         use cmdr_fs::validation::{validate_filename, validate_path_length, validate_path_length_text};
 
         let trimmed = new_name.trim();
+        let dir = self.serving_root(&volume_id).await.place(dir);
 
         // Validate the name against the folder's filesystem, ❌ never the host OS's.
         // A name it takes but won't keep portable is valid: the editor's
@@ -307,13 +308,13 @@ async fn rename_by_move(
 /// Checks if a file with `new_path` exists and whether it's the same inode as `old_path`
 /// (case-only rename on case-insensitive FS).
 fn check_sibling_conflict(old_path: &Path, new_path: &Path) -> (bool, bool, Option<ConflictFileInfo>) {
-    let new_meta = match std::fs::symlink_metadata(new_path) {
+    let new_meta = match cmdr_fs::disk::symlink_metadata(new_path) {
         Ok(m) => m,
         Err(_) => return (false, false, None), // No conflict
     };
 
     // Check if it's the same inode (case-only rename)
-    let is_same_inode = std::fs::symlink_metadata(old_path)
+    let is_same_inode = cmdr_fs::disk::symlink_metadata(old_path)
         .is_ok_and(|old_meta| same_local_file((old_path, &old_meta), (new_path, &new_meta)));
 
     let modified = new_meta

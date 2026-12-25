@@ -107,6 +107,10 @@
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
   },
+  "operationLog.tree.statusBothKept": "Оставлены оба",
+  "@operationLog.tree.statusBothKept": {
+    "sourceHash": "74d3f81"
+  },
   "operationLog.tree.statusUnfinished": "Не завершено",
   "@operationLog.tree.statusUnfinished": {
     "sourceHash": "59ea57b"
@@ -151,6 +155,10 @@
   "operationLog.tree.otherEndTo": "Куда: {path}",
   "@operationLog.tree.otherEndTo": {
     "sourceHash": "ea4bf38"
+  },
+  "operationLog.tree.mayBeDeletedForGood": "Система Windows не сообщила, куда попал этот объект. Возможно, он удален безвозвратно. Посмотрите в Корзине.",
+  "@operationLog.tree.mayBeDeletedForGood": {
+    "sourceHash": "fd27422"
   },
   "operationLog.tree.backfilling": "Чтение объектов операции…",
   "@operationLog.tree.backfilling": {
@@ -224,6 +232,30 @@
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },
+  "operationLog.skipReason.nameRefused": "Cmdr пропустил этот объект из-за имени, которое место назначения не может хранить.",
+  "@operationLog.skipReason.nameRefused": {
+    "sourceHash": "df3c0c5"
+  },
+  "operationLog.skipReason.noContent": "Cmdr пропустил этот объект из-за символической ссылки или специального файла, в которых нечего копировать.",
+  "@operationLog.skipReason.noContent": {
+    "sourceHash": "47499fd"
+  },
+  "operationLog.skipReason.alsoPicked": "Cmdr пропустил этот объект, потому что он заменил бы другой объект, который вы выбрали.",
+  "@operationLog.skipReason.alsoPicked": {
+    "sourceHash": "c9afd9a"
+  },
+  "operationLog.skipReason.linkToDestination": "Cmdr пропустил этот объект: это символическая ссылка на то, что он заменил бы.",
+  "@operationLog.skipReason.linkToDestination": {
+    "sourceHash": "5430ec4"
+  },
+  "operationLog.skipReason.brokenLink": "Cmdr пропустил этот объект из-за битой символической ссылки.",
+  "@operationLog.skipReason.brokenLink": {
+    "sourceHash": "38a162d"
+  },
+  "operationLog.skipReason.linkNotHeld": "Cmdr пропустил этот объект, потому что место назначения не может хранить ссылки.",
+  "@operationLog.skipReason.linkNotHeld": {
+    "sourceHash": "4c3466d"
+  },
   "operationLog.skipReason.alreadyGone": "Этот объект уже вернулся в прежнее состояние.",
   "@operationLog.skipReason.alreadyGone": {
     "sourceHash": "71176d1"
@@ -232,9 +264,17 @@
   "@operationLog.skipReason.vanished": {
     "sourceHash": "a715fb0"
   },
-  "operationLog.skipReason.originalGone": "Оригинала больше нет, поэтому Cmdr сохранил эту копию, чтобы не удалить единственную оставшуюся.",
+  "operationLog.skipReason.originalGone": "Оригинала больше нет, или он изменился после копирования. Возможно, осталась только эта копия, поэтому Cmdr ее сохранил.",
   "@operationLog.skipReason.originalGone": {
-    "sourceHash": "014fcaa"
+    "sourceHash": "998d671"
+  },
+  "operationLog.skipReason.archiveOriginalGone": "Этот объект исчез или изменился после упаковки: {path}. Возможно, единственная копия осталась в этом архиве, поэтому Cmdr его сохранил.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr не удалось подтвердить, что все упакованное в этот архив по-прежнему на месте и без изменений, поэтому Cmdr сохранил архив.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
   },
   "operationLog.skipReason.failed": "Cmdr не удалось откатить этот объект. Подробности в журнале.",
   "@operationLog.skipReason.failed": {
@@ -243,6 +283,22 @@
   "operationLog.skipReason.locked": "Этот объект защищен: удалить его может только администратор, поэтому Cmdr его оставил.",
   "@operationLog.skipReason.locked": {
     "sourceHash": "39e4c78"
+  },
+  "operationLog.skipReason.inUse": "Этот объект использовался, возможно, другим приложением, поэтому Cmdr его оставил.",
+  "@operationLog.skipReason.inUse": {
+    "sourceHash": "1840a6f"
+  },
+  "operationLog.skipReason.movedCopyInUse": "Этот объект снова на исходном месте, но перемещенная копия использовалась, поэтому она тоже осталась. Закройте приложение, которое ее использует, и откатите остальное.",
+  "@operationLog.skipReason.movedCopyInUse": {
+    "sourceHash": "70c1adf"
+  },
+  "operationLog.skipReason.movedCopyStays": "Этот объект снова на исходном месте, но Cmdr не удалось убрать перемещенную копию, поэтому она тоже осталась. Проверьте, что вам разрешено ее удалять, и откатите остальное.",
+  "@operationLog.skipReason.movedCopyStays": {
+    "sourceHash": "e61173a"
+  },
+  "operationLog.skipReason.bothKept": "Этот объект снова на исходном месте, и перемещенная копия тоже осталась. Что-то из них с тех пор изменилось, или Cmdr не смог это проверить, поэтому оставил оба файла. Удалите тот, который вам не нужен.",
+  "@operationLog.skipReason.bothKept": {
+    "sourceHash": "7afd3cf"
   },
   "operationLog.skipReason.unreadablePath": "Cmdr не удалось точно определить по журналу операций, где находится этот объект, поэтому он оставлен как есть.",
   "@operationLog.skipReason.unreadablePath": {
@@ -299,6 +355,14 @@
   "operationLog.summary.archiveEdit": "Изменен архив",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
+  },
+  "operationLog.summary.archiveEditCanceled": "Изменение архива отменено",
+  "@operationLog.summary.archiveEditCanceled": {
+    "sourceHash": "9dd1217"
+  },
+  "operationLog.summary.archiveEditStopped": "Не удалось завершить изменение архива",
+  "@operationLog.summary.archiveEditStopped": {
+    "sourceHash": "f21f13f"
   },
   "operationLog.summary.archiveExtract": "Распакован архив",
   "@operationLog.summary.archiveExtract": {
@@ -359,6 +423,14 @@
   "operationLog.rollback.partiallyRolledBack": "Откат выполнен частично",
   "@operationLog.rollback.partiallyRolledBack": {
     "sourceHash": "ea54c83"
+  },
+  "operationLog.rollback.nothingRolledBack": "Откат ничего не изменил",
+  "@operationLog.rollback.nothingRolledBack": {
+    "sourceHash": "91905e5"
+  },
+  "operationLog.rollback.nothingRolledBackNotice": "Cmdr пропустил все, в чем не был уверен, поэтому откат ничего не изменил. При повторном откате Cmdr пройдется по операции еще раз и снова пропустит то, в чем не уверен.",
+  "@operationLog.rollback.nothingRolledBackNotice": {
+    "sourceHash": "1b27f6e"
   },
   "operationLog.rollback.partiallyRolledBackNotice": "Cmdr откатил все, что смог, а остальное оставил как было. Чтобы откатить остальное, Cmdr пройдется по операции еще раз и снова пропустит то, в чем не уверен.",
   "@operationLog.rollback.partiallyRolledBackNotice": {
@@ -447,6 +519,10 @@
   "operationLog.rollback.refusalTrashLocationUnknown": "{platform, select, windows {Система Windows не сообщила, куда именно в Корзине попали эти объекты, поэтому Cmdr не может вернуть их на место. Но вы можете сами восстановить их из Корзины.} other {Система не сообщила, куда именно в Корзине попали эти объекты, поэтому Cmdr не может вернуть их на место. Но вы можете сами восстановить их из Корзины.}}",
   "@operationLog.rollback.refusalTrashLocationUnknown": {
     "sourceHash": "aaeec90"
+  },
+  "operationLog.rollback.refusalMayBeDeletedForGood": "Система Windows не сообщила, куда попали некоторые из этих объектов. Возможно, они удалены безвозвратно, и Cmdr не может вернуть их на место. Посмотрите в Корзине.",
+  "@operationLog.rollback.refusalMayBeDeletedForGood": {
+    "sourceHash": "b1c56b7"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Подключите диск, с которым работала эта операция, и попробуйте еще раз.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

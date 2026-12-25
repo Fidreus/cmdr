@@ -14,12 +14,12 @@ use super::pending_open::PendingOpen;
 
 /// Registers a real local "root" volume so the archive route finds a parent volume.
 fn ensure_root_volume() {
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_local::LocalVolume;
     let scratch = cmdr_fs::testing::scratch_root();
     let fs_root = scratch.ancestors().last().expect("an absolute path has a root");
     get_volume_manager().register_if_absent(
-        "root",
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(LocalVolume::local_folder(
             "Test root",
             fs_root,

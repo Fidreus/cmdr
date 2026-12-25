@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use crate::OperationLog;
 use crate::store::{OperationRow, open_read_connection, operation_log_db_path, read_operation};
 use crate::types::{
-    EntryType, ExecutionStatus, Initiator, ItemOutcome, NotRollbackableReason, OpKind, RollbackState, RowRole,
-    SearchCoverage, SearchCoverageReason,
+    ArchiveSubkind, EntryType, ExecutionStatus, Initiator, ItemOutcome, NotRollbackableReason, OpKind, RollbackState,
+    RowRole, SearchCoverage, SearchCoverageReason,
 };
 use crate::writer::{FinalizeOperation, JournalItem, OpenOperation, OperationLogWriter, PruneRequest};
 
@@ -40,6 +40,7 @@ impl Crashed {
             .open_operation(OpenOperation {
                 op_id: OperationId::from_wire(op_id),
                 kind,
+                archive_subkind: (kind == OpKind::ArchiveEdit).then_some(ArchiveSubkind::Compress),
                 initiator: Initiator::User,
                 source_volume_id: Some("v".to_string()),
                 dest_volume_id: Some("v".to_string()),
@@ -82,6 +83,7 @@ fn row(overwrote: bool) -> JournalItem {
         dest_identity: None,
         tags: None,
         attributes: None,
+        source_mtime: None,
     }
 }
 
@@ -139,6 +141,45 @@ fn every_kind_ends_failed_at_its_start_with_only_the_rollback_its_rows_allow() {
     assert_eq!(queued.rollback_state, RollbackState::Rollbackable);
 }
 
+/// A tag or attributes row is one item, so the history can say how many surely changed, where it
+/// said "0 items" about an edit that had changed thousands. One in doubt isn't counted, and an
+/// undo's own count stays with the reconcile.
+#[test]
+fn a_metadata_edit_a_crash_cut_off_counts_the_items_it_surely_changed() {
+    let crashed = Crashed::new();
+    for (op_id, kind, undo_of) in [
+        ("tag", OpKind::Tag, None),
+        ("attributes", OpKind::Attributes, None),
+        ("undo", OpKind::Tag, Some("tag")),
+    ] {
+        crashed.left(op_id, kind, ExecutionStatus::Running, undo_of, false);
+        let mut in_doubt = row(false);
+        in_doubt.outcome = ItemOutcome::Pending;
+        crashed
+            .writer
+            .record_items(&OperationId::from_wire(op_id), vec![row(false), in_doubt])
+            .expect("record");
+    }
+
+    let (_log, path, _dir) = crashed.relaunch();
+
+    assert_eq!(read(&path, "tag").items_done, 2);
+    assert_eq!(read(&path, "attributes").items_done, 2);
+    assert_eq!(read(&path, "undo").items_done, 0);
+}
+
+/// The history words an archive edit by its subkind, so a compress the crash cut off
+/// must still read as one (#2263).
+#[test]
+fn a_compress_cut_off_by_a_crash_is_still_a_compress() {
+    let crashed = Crashed::new();
+    crashed.left("compress", OpKind::ArchiveEdit, ExecutionStatus::Running, None, false);
+    let (_log, path, _dir) = crashed.relaunch();
+    let op = read(&path, "compress");
+    assert_eq!(op.execution_status, ExecutionStatus::Failed);
+    assert_eq!(op.archive_subkind, Some(ArchiveSubkind::Compress));
+}
+
 /// A crash between a staged move's rows and the retraction of one of its sources leaves a journal
 /// that never claims rollbackable: the move was never finalized, so it ends refused, whatever
 /// the retraction had or hadn't taken back yet.
@@ -148,9 +189,9 @@ fn a_move_that_crashed_around_a_staged_retraction_still_ends_not_rollbackable() 
     crashed.left("staged", OpKind::Move, ExecutionStatus::Running, None, false);
     let gone = crashed
         .writer
-        .retract_source(
+        .retract_sources(
             &OperationId::from_wire("staged"),
-            crate::writer::SourceItem::new("v", "/src", "a.txt"),
+            crate::writer::SourceItem::on_volume("v", vec![("/src".into(), "a.txt".into())]),
         )
         .expect("the retraction ran");
     assert_eq!(
@@ -225,6 +266,7 @@ fn an_op_this_launch_journals_is_never_taken_for_an_interrupted_one() {
     let journal = log.journal_open(OpenOperation {
         op_id: OperationId::from_wire("fresh"),
         kind: OpKind::Copy,
+        archive_subkind: None,
         initiator: Initiator::User,
         source_volume_id: Some("v".to_string()),
         dest_volume_id: Some("v".to_string()),

@@ -3,7 +3,7 @@
 //! Three claims in `DETAILS.md` used to come from reading RFCs rather than from
 //! watching a server, and each one shapes code: the `Range` answer decides
 //! whether `streams.rs` ever has to skip bytes locally, the chunked-PUT answer
-//! is why `writes.rs` always sends `Content-Length`, and the RFC 4331 answer
+//! is what lets a source of unknown length go up unmeasured, and the RFC 4331 answer
 //! decides whether the free-space indicator has anything to show. Apache
 //! `mod_dav` can settle none of them: it honours `Range` natively and omits the
 //! quota properties entirely.
@@ -232,6 +232,22 @@ async fn upload_still_there(id: &str) -> bool {
     status == StatusCode::MULTI_STATUS
 }
 
+/// The abandoned upload `id` leaves the server.
+///
+/// ❗ Waited for, ❌ not asserted at once: the server may still be reading the
+/// cut-off chunk and refuse the first DELETE, which the background retry then
+/// repeats (`chunked_upload.rs`'s `abandon`; 2 in 25 red here before it).
+async fn assert_upload_goes(id: &str) {
+    for _ in 0..100 {
+        if !upload_still_there(id).await {
+            return;
+        }
+        // allowed-test-sleep: the check is an HTTP request, which `wait_until_async`'s sync predicate can't make
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("the chunks outlived the upload that was given up on");
+}
+
 /// A file bigger than one chunk goes up through Nextcloud's chunked upload
 /// (issue #174: a proxy's per-request cap otherwise cuts it partway): it
 /// lands byte-exact with both dates, progress climbs to the whole size, and the
@@ -323,22 +339,179 @@ async fn a_big_file_goes_up_in_chunks_and_a_cancelled_one_leaves_nothing() {
         .await;
     assert!(matches!(cancelled, Err(VolumeError::Cancelled(_))), "{cancelled:?}");
     assert!(!volume.exists(&cancelled_path).await, "the target never saw a byte");
-    // ❗ Waited for, ❌ not asserted at once: the server may still be reading the
-    // cut-off chunk and refuse the first DELETE, which the background retry then
-    // repeats (`chunked_upload.rs`'s `abandon`; 2 in 25 red here before it).
-    let abandoned = the_upload_just_started();
-    let mut gone = false;
-    for _ in 0..100 {
-        if !upload_still_there(&abandoned).await {
-            gone = true;
-            break;
-        }
-        // allowed-test-sleep: the check is an HTTP request, which `wait_until_async`'s sync predicate can't make
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    assert!(gone, "the chunks went with the cancel");
+    assert_upload_goes(&the_upload_just_started()).await;
 
     clean(&volume, &dir).await;
+}
+
+/// A source of unknown length goes up through the chunked upload once it's past
+/// what is read ahead, chunks without a length and no total named, and lands
+/// byte-exact with its dates, ending exactly on a chunk's boundary and past one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the Nextcloud WebDAV fixture: apps/desktop/test/webdav-servers/start.sh nextcloud (webdav-fixture-nextcloud)"]
+async fn a_source_of_unknown_length_goes_up_in_chunks_to_its_end() {
+    if not_for_your_own_server("the fixture account's uploads home") {
+        return;
+    }
+    // v2's floor for a chunk, and past what's read before a request goes out.
+    const CHUNK: usize = 5 * 1024 * 1024;
+    let (volume, dir) = nextcloud_with_scratch().await;
+    volume.set_upload_chunk_size(CHUNK as u64);
+    let modified = UNIX_EPOCH + Duration::from_secs(1_611_909_015);
+    let created = UNIX_EPOCH + Duration::from_secs(1_425_168_000);
+
+    for len in [CHUNK, CHUNK + 7] {
+        let path = child(&dir, &format!("unknown-{len}.bin"));
+        let bytes = fixture_large_bytes(len);
+        let written = volume
+            .write_from_stream(
+                &path,
+                WriteMode::CreateOrReplace,
+                StreamLength::Unknown,
+                Box::new(DatedBuffer {
+                    inner: BufferSource {
+                        bytes: bytes.clone(),
+                        at: 0,
+                    },
+                    modified,
+                    created,
+                }),
+                &|_| ControlFlow::Continue(()),
+            )
+            .await
+            .expect(FIXTURE);
+        assert_eq!(written.bytes, len as u64);
+        assert_same_bytes(&read_whole(&volume, &path).await, &bytes, "a source of unknown length");
+        let listed = volume.get_metadata(&path).await.expect(FIXTURE);
+        assert_eq!(listed.modified_at, Some(1_611_909_015), "length {len}");
+        assert_eq!(listed.created_at, Some(1_425_168_000), "length {len}");
+        assert!(!upload_still_there(&the_upload_just_started()).await, "length {len}");
+    }
+    assert!(volume.supports_unknown_length_writes(), "the server took both");
+
+    clean(&volume, &dir).await;
+}
+
+/// The look at a first chunk (`chunked_upload.rs`'s `first_chunk_length`) reads the
+/// length the server stored, an empty one's included, which is what a hand-off
+/// that loses contents leaves behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the Nextcloud WebDAV fixture: apps/desktop/test/webdav-servers/start.sh nextcloud (webdav-fixture-nextcloud)"]
+async fn the_first_chunks_stored_length_can_be_asked_for() {
+    if not_for_your_own_server("the fixture account's uploads home") {
+        return;
+    }
+    let (volume, dir) = nextcloud_with_scratch().await;
+    let client = volume.clone_client().await.expect(FIXTURE);
+    let uploads = client.chunked_uploads().expect("the probe has to spot the Nextcloud");
+    let target = volume.to_remote_path(&child(&dir, "asked.bin")).expect("a path on it");
+
+    for len in [0, 5 * 1024 * 1024 + 3] {
+        let id = format!("cmdr-asked-{}", uuid::Uuid::new_v4().simple());
+        let begin = |method: &str, url| {
+            client
+                .request(Method::from_bytes(method.as_bytes()).unwrap(), url)
+                .header("Destination", uploads.destination(&target).as_str())
+        };
+        let made = client.send(begin("MKCOL", uploads.session(&id))).await.expect(FIXTURE);
+        assert!(made.status().is_success(), "{}", made.status());
+        assert_eq!(
+            super::chunked_upload::first_chunk_length(&client, uploads, &id).await,
+            None,
+            "nothing is up yet"
+        );
+        let body = Body::wrap_stream(futures_util::stream::iter([Ok::<_, std::io::Error>(
+            fixture_large_bytes(len),
+        )]));
+        let put = client
+            .send(begin("PUT", uploads.chunk(&id, 1)).body(body))
+            .await
+            .expect(FIXTURE);
+        assert!(put.status().is_success(), "{}", put.status());
+
+        let stored = super::chunked_upload::first_chunk_length(&client, uploads, &id).await;
+
+        let dropped = client.send(begin("DELETE", uploads.session(&id))).await.expect(FIXTURE);
+        assert!(dropped.status().is_success(), "{}", dropped.status());
+        assert_eq!(stored, Some(len as u64));
+    }
+
+    clean(&volume, &dir).await;
+}
+
+/// The two that don't end in a file put together from chunks: an empty source
+/// lands as an empty file, and one that fails in its second chunk leaves
+/// neither the target nor its first.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the Nextcloud WebDAV fixture: apps/desktop/test/webdav-servers/start.sh nextcloud (webdav-fixture-nextcloud)"]
+async fn a_source_of_unknown_length_that_is_empty_or_damaged_ends_honestly() {
+    if not_for_your_own_server("the fixture account's uploads home") {
+        return;
+    }
+    // v2's floor for a chunk, and past what's read before a request goes out.
+    const CHUNK: usize = 5 * 1024 * 1024;
+    let (volume, dir) = nextcloud_with_scratch().await;
+    volume.set_upload_chunk_size(CHUNK as u64);
+
+    let empty = child(&dir, "empty.bin");
+    let nothing = Box::new(BufferSource {
+        bytes: Vec::new(),
+        at: 0,
+    });
+    let written = volume
+        .write_from_stream(
+            &empty,
+            WriteMode::CreateOrReplace,
+            StreamLength::Unknown,
+            nothing,
+            &|_| ControlFlow::Continue(()),
+        )
+        .await
+        .expect(FIXTURE);
+    assert_eq!(written.bytes, 0);
+    assert_eq!(volume.get_metadata(&empty).await.expect(FIXTURE).size, Some(0));
+
+    let damaged = child(&dir, "damaged.bin");
+    let source = DamagedTail(BufferSource {
+        bytes: fixture_large_bytes(CHUNK + CHUNK / 2),
+        at: 0,
+    });
+    let failed = volume
+        .write_from_stream(
+            &damaged,
+            WriteMode::CreateOrReplace,
+            StreamLength::Unknown,
+            Box::new(source),
+            &|_| ControlFlow::Continue(()),
+        )
+        .await;
+    assert!(matches!(failed, Err(VolumeError::ArchiveDamaged(_))), "{failed:?}");
+    assert!(!volume.exists(&damaged).await, "the target never saw a byte");
+    assert_upload_goes(&the_upload_just_started()).await;
+    assert!(volume.supports_unknown_length_writes(), "the server did nothing wrong");
+
+    clean(&volume, &dir).await;
+}
+
+/// [`BufferSource`] whose end doesn't read.
+struct DamagedTail(BufferSource);
+
+impl VolumeReadStream for DamagedTail {
+    fn next_chunk(&mut self) -> Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
+        Box::pin(async move {
+            let next = self.0.next_chunk().await;
+            Some(next.unwrap_or_else(|| Err(VolumeError::ArchiveDamaged("the tail doesn't decode".into()))))
+        })
+    }
+    fn total_size(&self) -> StreamLength {
+        StreamLength::Unknown
+    }
+    fn bytes_read(&self) -> u64 {
+        self.0.bytes_read()
+    }
+    fn modified_at(&self) -> Option<SystemTime> {
+        None
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -372,15 +545,12 @@ async fn a_folder_delete_moves_it_aside_first_on_sabre_dav() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the Nextcloud WebDAV fixture: apps/desktop/test/webdav-servers/start.sh nextcloud (webdav-fixture-nextcloud)"]
 async fn a_put_with_no_content_length_is_accepted_rather_than_refused() {
-    // ❗ THE reason `writes.rs` sends `Content-Length` from `size`: sabre/dav
-    // (Nextcloud, ownCloud) was believed to answer 411 to a body of unknown
-    // length. This cell is what says whether that is true of the server we can
-    // actually put in front of it. `Body::wrap_stream` has no length, so hyper
-    // sends `Transfer-Encoding: chunked` and no `Content-Length` at all.
-    //
-    // A 411 here would NOT be a failure of this backend; it would confirm the
-    // claim. What the assertion pins is the answer, whichever it is, so a
-    // change in it is news rather than a silent drift under a comment.
+    // ❗ What an upload of unknown length rests on (`DETAILS.md` § "An upload of
+    // unknown length"): sabre/dav (Nextcloud, ownCloud) takes a body without a
+    // length, though it was long believed to answer 411. `Body::wrap_stream` has
+    // no length, so hyper sends `Transfer-Encoding: chunked` and no
+    // `Content-Length` at all. Asked raw, because the backend itself would cope
+    // with a 411 and hide the change.
     let (volume, dir) = nextcloud_with_scratch().await;
     let name = "unknown-length.bin";
     let bytes = fixture_large_bytes(256 * 1024);
@@ -402,8 +572,8 @@ async fn a_put_with_no_content_length_is_accepted_rather_than_refused() {
     assert_ne!(
         status,
         StatusCode::LENGTH_REQUIRED,
-        "the server refused a body of unknown length with 411, which is what `writes.rs` sends `Content-Length` to avoid; \
-         the claim in DETAILS.md is confirmed and its evidence anchor is out of date"
+        "the server refused a body of unknown length with 411, so every file of unknown length is decoded twice there; \
+         DETAILS.md's evidence anchor is out of date"
     );
     assert!(
         status.is_success(),

@@ -15,7 +15,7 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, LaneKey, MutationEvent, ScanConflict, SourceItemInfo, SpaceInfo, StreamLength,
-    StreamWriteProgress, StreamWritten, Volume, VolumeError, VolumeReadStream, WatchCoverage, WriteMode,
+    StreamWriteProgress, StreamWritten, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
 };
 use log::debug;
 use std::future::Future;
@@ -252,7 +252,7 @@ impl Volume for MtpVolume {
 
     fn notify_mutation<'a>(
         &'a self,
-        _volume_id: &'a str,
+        _volume_id: &'a VolumeId,
         parent_path: &'a AppPath,
         mutation: MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {

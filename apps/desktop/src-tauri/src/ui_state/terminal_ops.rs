@@ -23,7 +23,7 @@
 //! a failure undismissed. See `crates/cmdr-operations/DETAILS.md` § "Retained
 //! failures".
 //!
-//! Ring-buffered to 20 entries: enough for a slow agent to catch a recent
+//! Ring-buffered to 20 entries per agent, and 20 for everybody else: enough for a slow agent to catch a recent
 //! settle, small enough that a busy batch session pays a bounded memory cost. A
 //! settled op can be pushed off by newer settles before a slow agent awaits it;
 //! that's acceptable — the await then returns an honest "unknown operationId"
@@ -31,7 +31,7 @@
 //!
 //! **The change signal** ([`subscribe`]) bumps after each [`settle`] (`write-settled`, which carries the
 //! skip list) and each [`note_parked`] (the sink's conflict, sources-gone, and Locked-items emits,
-//! `operations_host/sinks.rs`). It carries no payload: a waiter re-reads the
+//! `host_wiring/operations/sinks.rs`). It carries no payload: a waiter re-reads the
 //! state it cares about, so one signal serves every id.
 
 use std::collections::VecDeque;
@@ -39,6 +39,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cmdr_agent_tools::{SettledOp, SkipList};
+use cmdr_grants::AgentId;
 use cmdr_operations::SkippedItems;
 use tokio::sync::watch;
 
@@ -49,13 +50,17 @@ pub struct TerminalOp {
     /// The kind, the ending (a typed enum mapped one-to-one from the terminal
     /// event, never a message substring), and the counts that event carried.
     pub outcome: SettledOp,
+    /// The outside agent that started it, if one did: each has its own room in the ring.
+    started_by: Option<AgentId>,
     /// Wall-clock millis since UNIX epoch; matches JS `Date.now()`.
     pub settled_at_unix_ms: u64,
 }
 
+/// Per agent, and for everybody else together. An agent under a grant would otherwise see its own ending go as
+/// others' operations end, which it isn't told of.
 const CAPACITY: usize = 20;
 
-static BUFFER: LazyLock<Mutex<VecDeque<TerminalOp>>> = LazyLock::new(|| Mutex::new(VecDeque::with_capacity(CAPACITY)));
+static BUFFER: LazyLock<Mutex<VecDeque<TerminalOp>>> = LazyLock::new(|| Mutex::new(VecDeque::new()));
 
 /// Bumped on every settle and every park; see the module doc.
 static CHANGES: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0).0);
@@ -64,7 +69,7 @@ static CHANGES: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0
 /// through [`record_quietly`] and [`settle`]).
 #[cfg(test)]
 pub fn record(operation_id: &str, outcome: SettledOp) {
-    record_quietly(operation_id, outcome);
+    record_quietly(operation_id, outcome, None);
     bump();
 }
 
@@ -73,7 +78,7 @@ pub fn record(operation_id: &str, outcome: SettledOp) {
 /// [`SkipList::Pending`], which `operation_status` reads as "not at rest yet", until `write-settled`
 /// follows (always: the engine's settled guard fires once per operation) and [`settle`] fills it in
 /// and wakes waiters, so no read answers "completed" before the skip list is in.
-pub fn record_quietly(operation_id: &str, outcome: SettledOp) {
+pub fn record_quietly(operation_id: &str, outcome: SettledOp, started_by: Option<AgentId>) {
     let settled_at_unix_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -81,6 +86,7 @@ pub fn record_quietly(operation_id: &str, outcome: SettledOp) {
     let entry = TerminalOp {
         operation_id: operation_id.to_string(),
         outcome,
+        started_by,
         settled_at_unix_ms,
     };
     {
@@ -88,8 +94,10 @@ pub fn record_quietly(operation_id: &str, outcome: SettledOp) {
             Ok(b) => b,
             Err(poisoned) => poisoned.into_inner(),
         };
-        if buf.len() == CAPACITY {
-            buf.pop_front();
+        let mut same = buf.iter().enumerate().filter(|(_, op)| op.started_by == started_by);
+        let (oldest, held) = (same.next().map(|(at, _)| at), 1 + same.count());
+        if let Some(oldest) = oldest.filter(|_| held >= CAPACITY) {
+            buf.remove(oldest);
         }
         buf.push_back(entry);
     }

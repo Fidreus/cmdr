@@ -33,6 +33,26 @@ fn to_smb_path_absolute_under_mount() {
     );
 }
 
+/// An in-app-only root (`smb-in-app://…`) translates exactly like an OS mount
+/// root: paths under it are share-relative below it, and the display path of a
+/// share path lands back under the same wire root a pane holds.
+#[test]
+fn an_in_app_only_root_translates_both_ways() {
+    let vol = make_in_app_only_test_volume();
+    let root = vol.root().wire().into_owned();
+
+    assert_eq!(vol.smb_path_of(&root).unwrap(), "", "the root itself is the share root");
+    assert_eq!(
+        vol.smb_path_of(&format!("{root}/Documents/report.pdf")).unwrap(),
+        "Documents/report.pdf"
+    );
+    assert_eq!(
+        vol.to_display_path("Documents/report.pdf"),
+        format!("{root}/Documents/report.pdf")
+    );
+    assert_eq!(vol.to_display_path(""), root);
+}
+
 #[test]
 fn to_smb_path_mount_root() {
     let vol = make_test_volume();
@@ -382,4 +402,20 @@ fn a_drive_mapped_share_spells_its_rows_under_the_drive_root() {
     assert_eq!(vol.to_display_path(""), "Z:/");
     assert_eq!(vol.to_display_path("sub"), "Z:/sub", "one separator after the root");
     assert_eq!(vol.to_display_path("sub/report.pdf"), "Z:/sub/report.pdf");
+}
+
+#[test]
+fn a_share_at_its_unc_root_never_reads_a_drive_path_as_a_share_path() {
+    // #1905: mapped again after a disconnect, the share still served at its UNC root and the
+    // pane's `Z:/` went to the server as the share path `Z:/` ("Path not found: Z://Z:/").
+    let vol = make_test_volume_anchored("", "//testnas.local/public/");
+    assert_eq!(vol.smb_path_of("//testnas.local/public/").unwrap(), "");
+    assert_eq!(vol.smb_path_of("//testnas.local/public/sub").unwrap(), "sub");
+    assert_eq!(vol.smb_path_of("sub").unwrap(), "sub", "a relative path stays relative");
+    for elsewhere in ["Z:/", "Z:", "Z:/sub", "Z:sub", "//testnas.local/other/sub"] {
+        assert!(
+            matches!(vol.smb_path_of(elsewhere), Err(VolumeError::NotFound(_))),
+            "{elsewhere} isn't at this root"
+        );
+    }
 }

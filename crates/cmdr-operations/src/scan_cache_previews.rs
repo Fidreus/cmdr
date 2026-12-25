@@ -19,7 +19,7 @@ use std::time::Duration;
 use tokio::sync::Notify;
 
 use super::super::types::{ScanPreviewPurpose, WriteOperationError};
-use super::{CachedScanResult, ScanCostFacts, ScanResult};
+use super::{CachedScanResult, ScanCostFacts, ScanResult, first_asked};
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::ScannedFile;
@@ -417,7 +417,7 @@ impl ScanPreviews {
         preview_id: &str,
         requested_sources: &[PathBuf],
     ) -> Option<ScanResult> {
-        self.take_native(preview_id, requested_sources, None, OsJunkFiles::Include)
+        self.take_native(preview_id, requested_sources, None, OsJunkFiles::Include, &|| false)
     }
 
     /// [`Self::take_cached_scan_result`] for a caller holding its sources typed (the
@@ -446,20 +446,22 @@ impl ScanPreviews {
             requested_sources,
             Some(ScanPreviewPurpose::Delete),
             OsJunkFiles::Include,
+            &|| false,
         )
     }
 
     /// [`Self::take_cached_scan_result`] for a copy, move, or compress that leaves
     /// out `os_junk` (#314): a preview that left out something else isn't a hit,
     /// so the dialog's last-second flip of the toggle costs a rescan, never a
-    /// transfer that writes what the person asked it not to.
+    /// transfer that writes what the person asked it not to. `None` too once `stopped`.
     pub(crate) fn take_cached_transfer_scan(
         &self,
         preview_id: &str,
         requested_sources: &[PathBuf],
         os_junk: OsJunkFiles,
+        stopped: &dyn Fn() -> bool,
     ) -> Option<ScanResult> {
-        self.take_native(preview_id, requested_sources, None, os_junk)
+        self.take_native(preview_id, requested_sources, None, os_junk, stopped)
     }
 
     /// [`Self::take_cached_transfer_scan`] for a caller holding its sources typed (the
@@ -482,26 +484,17 @@ impl ScanPreviews {
         requested_sources: &[PathBuf],
         walked_for: Option<ScanPreviewPurpose>,
         leaving_out: OsJunkFiles,
+        stopped: &dyn Fn() -> bool,
     ) -> Option<ScanResult> {
+        // Each step is a pass over every source, so a stop lands between them.
+        let go_on = || (!stopped()).then_some(());
         let keys = stored_keys(requested_sources)?;
+        go_on()?;
         let typed = self.take_settled(preview_id, &keys, walked_for, leaving_out)?;
-        let per_path = typed
-            .per_path
-            .into_iter()
-            .filter_map(|(key, scan)| {
-                let at = keys.iter().position(|asked| *asked == key)?;
-                Some((requested_sources[at].clone(), scan))
-            })
-            .collect();
-        Some(ScanResult {
-            files: typed.files,
-            dirs: typed.dirs,
-            file_count: typed.file_count,
-            total_bytes: typed.total_bytes,
-            dedup_bytes: typed.dedup_bytes,
-            per_path,
-            tree: typed.tree,
-        })
+        go_on()?;
+        let asked = first_asked(&keys, requested_sources);
+        go_on()?;
+        Some(typed.filed_as(&asked))
     }
 
     fn take_settled(
@@ -569,6 +562,8 @@ impl ScanPreviews {
             dedup_bytes: cached.dedup_bytes,
             per_path: cached.per_path,
             tree: cached.tree,
+            loops_left_out: cached.loops_left_out,
+            out_of_reach: cached.out_of_reach,
         })
     }
 }
@@ -590,9 +585,23 @@ pub(in crate::scan_cache) fn stored_keys(paths: &[PathBuf]) -> Option<Vec<AppPat
 
 /// Whether two path lists hold the same paths, ignoring order and duplicates.
 fn same_path_set(a: &[AppPathBuf], b: &[AppPathBuf]) -> bool {
+    // The usual case, and hashing 200,000 paths twice took 200 ms no cancel could stop.
+    if a == b {
+        return true;
+    }
     let left: HashSet<&AppPath> = a.iter().map(|path| &**path).collect();
     let right: HashSet<&AppPath> = b.iter().map(|path| &**path).collect();
     left == right
+}
+
+/// The result a settled preview still holds.
+fn settled_result<'a>(previews: &'a HashMap<String, PreviewEntry>, preview_id: &str) -> Option<&'a CachedScanResult> {
+    match &previews.get(preview_id)?.phase {
+        PreviewPhase::Settled {
+            result: Some(cached), ..
+        } => Some(cached),
+        _ => None,
+    }
 }
 
 impl ScanPreviews {
@@ -639,6 +648,29 @@ impl ScanPreviews {
         })
     }
 
+    /// Where a settled preview keeps which of its items holds an extra data stream
+    /// (`stream_losses.rs`), or `None` once it's gone.
+    pub(crate) fn found_stream(&self, preview_id: &str) -> Option<crate::stream_losses::FoundStream> {
+        Some(Arc::clone(&settled_result(&self.read(), preview_id)?.found_stream))
+    }
+
+    /// Up to `count` of the files and folders a settled LOCAL walk listed, from the `from`th on,
+    /// without consuming the entry; empty past the last, `None` once the preview is gone.
+    pub(crate) fn local_paths_from(&self, preview_id: &str, from: usize, count: usize) -> Option<Vec<PathBuf>> {
+        let previews = self.read();
+        let cached = settled_result(&previews, preview_id)?;
+        let files = cached.files.iter().map(|file| &file.path);
+        Some(files.chain(&cached.dirs).skip(from).take(count).cloned().collect())
+    }
+
+    /// Where a settled volume scan of this computer's own drive started, and what it left out; `None`
+    /// once the preview is gone.
+    pub(crate) fn native_tops(&self, preview_id: &str) -> Option<(Vec<PathBuf>, OsJunkFiles)> {
+        let previews = self.read();
+        let cached = settled_result(&previews, preview_id)?;
+        Some((cached.native_tops.clone(), cached.os_junk))
+    }
+
     /// Reads the cached totals for `preview_id` without consuming the entry. Keeps
     /// the lock and the map behind the module wall for `get_scan_preview_totals`.
     #[cfg(any(test, feature = "testing"))]
@@ -674,6 +706,7 @@ impl ScanPreviews {
         total_bytes: u64,
     ) {
         let result = CachedScanResult {
+            out_of_reach: Vec::new(),
             purpose: ScanPreviewPurpose::Transfer,
             sources: stored_keys(&sources).expect("a seed's sources are app paths"),
             files: Vec::new(),
@@ -685,6 +718,9 @@ impl ScanPreviews {
             scanned_files: None,
             tree: None,
             os_junk: OsJunkFiles::Include,
+            loops_left_out: Vec::new(),
+            native_tops: Vec::new(),
+            found_stream: crate::stream_losses::FoundStream::default(),
         };
         self.write().insert(
             preview_id,

@@ -5,8 +5,8 @@
 //! Shared by `copy_files_with_progress_inner` (via the sync driver) and
 //! `move_op::move_with_staging` (which calls `copy_single_item` directly).
 
+use cmdr_fs::disk as fs;
 use std::collections::{HashMap, HashSet};
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,7 +19,8 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::LandedMetadata;
 
 use super::super::copy_strategy::copy_file_with_strategy;
-use super::dest_chain::leaf_in_the_way;
+use super::super::links_left_out::LinksLeftOut;
+use super::dest_chain::{incoming_folder_for, leaf_in_the_way};
 use super::folder_metadata::{
     DirMapping, create_dir_like_its_source, create_dirs_like_their_sources, narrow_like_its_source,
 };
@@ -27,7 +28,9 @@ use super::settle::{
     JournalDestUnder, PerFileCtx, record_file_done, settle_landed_leaf, skip_folder_if_refused, skip_if_refused,
 };
 
-use crate::conflict::{ApplyToAll, IncomingItem, resolve_conflict};
+use super::unreached_landing::skip_if_left_out;
+
+use crate::conflict::{ApplyToAll, IncomingItem, Onto, resolve_conflict};
 use crate::error_classification::IoResultExt;
 use crate::event_sinks::OperationEventSink;
 use crate::ledger::CopyTransaction;
@@ -38,31 +41,8 @@ use crate::transfer_tree::TreeLeaf;
 use crate::types::{
     WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent,
 };
-use crate::validation::{file_sameness, path_exists_or_is_symlink, validate_path_length};
+use crate::validation::{file_sameness, is_a_link, path_exists_or_is_symlink, validate_path_length};
 use cmdr_fs::file_identity::Sameness;
-
-/// The source folder that lands at `blocking`, the file standing where a
-/// folder→file clash needs a directory.
-///
-/// `blocking` is an ancestor of `dest_path`, and everything below it mirrors the
-/// source tree (a `dir_remap` redirect only ever swaps a prefix ABOVE it, since
-/// the redirected root is a directory the walk stops at). So the folder is
-/// `source` with as many trailing components dropped as `dest_path` has below
-/// `blocking`. Counting components rather than comparing names keeps it right
-/// for a copy that lands under a different top-level name.
-fn incoming_folder_for(source: &Path, dest_path: &Path, blocking: &Path) -> PathBuf {
-    dest_path
-        .strip_prefix(blocking)
-        .ok()
-        .and_then(|below| source.ancestors().nth(below.components().count()))
-        .map_or_else(
-            // Can't happen (the walk that found `blocking` started under it).
-            // The blocking path still names the clash, and the prompt keeps
-            // calling the incoming side a folder: that comes from the caller.
-            || blocking.to_path_buf(),
-            Path::to_path_buf,
-        )
-}
 
 /// Refuses `dest_path` when a segment of it below `dest_root` is a name the
 /// destination refuses: the file's own name asks as a file
@@ -95,10 +75,7 @@ fn refuse_a_refused_segment(
             break;
         }
     }
-    let error = WriteOperationError::InvalidName {
-        path: crate::wire_paths::engine_text(&refused_at),
-        message: "The destination's filesystem doesn't take this name".into(),
-    };
+    let error = crate::refused_destination::refused_by_the_rules(crate::wire_paths::engine_text(&refused_at));
     let verdict = if refused_at == dest_path {
         skip_if_refused(error, source, dest_path, write_weight, ctx, files_done, bytes_done)?
     } else {
@@ -183,6 +160,8 @@ pub(in crate::transfer) fn copy_single_item(
     // final place. Only files that have one get an entry. `None` applies it on
     // landing.
     deferred_landed: Option<&mut HashMap<PathBuf, LandedMetadata>>,
+    // What the destination said about links, and the ones left out for it.
+    links: &mut LinksLeftOut,
     // The file's row in the transfer tree, opened by the caller. Settled here
     // with the per-file milestone; its byte counter moves per chunk. An `Err`
     // leaves it unsettled, and the caller's drop puts it back to waiting.
@@ -218,6 +197,7 @@ pub(in crate::transfer) fn copy_single_item(
 
     if skipped_subtrees.iter().any(|root| dest_path.starts_with(root)) {
         let _ = fs::symlink_metadata(source).with_path(source)?;
+        state.count_if_left_out(source);
         record_file_done(
             &progress_ctx,
             source,
@@ -237,6 +217,20 @@ pub(in crate::transfer) fn copy_single_item(
         source,
         &dest_path,
         dest_root,
+        write_weight,
+        &progress_ctx,
+        files_done,
+        bytes_done,
+        skipped_subtrees,
+    )? {
+        return Ok(verdict);
+    }
+
+    if let Some(verdict) = skip_if_left_out(
+        source,
+        &dest_path,
+        dest_root,
+        created_dirs,
         write_weight,
         &progress_ctx,
         files_done,
@@ -267,11 +261,9 @@ pub(in crate::transfer) fn copy_single_item(
             //
             // `apply_resolution` distinguishes the two non-skip outcomes by
             // path: Overwrite returns `path == blocking` (replace in place),
-            // Rename returns `path == find_unique_name(blocking)` (land the
+            // Rename returns `path == hold_unique_name(blocking)` (land the
             // incoming folder aside, keep the existing file). We branch on
-            // that difference rather than on `needs_safe_overwrite`, which is
-            // now `true` for both (Rename also reserves a placeholder it must
-            // consume).
+            // that difference.
             match resolve_conflict(
                 &incoming_folder_for(source, &dest_path, &blocking),
                 &blocking,
@@ -312,12 +304,14 @@ pub(in crate::transfer) fn copy_single_item(
                     // Folder→file RENAME: keep the existing file at `blocking`,
                     // land the incoming folder (and its whole subtree) at the
                     // reserved unique name. `resolved.path` is a 0-byte placeholder
-                    // file that `find_unique_name` reserved; consume it by removing
-                    // it and creating the directory in its place (the reservation
-                    // still holds the name against concurrent writers). Record the
-                    // redirect so every later child of this subtree follows it.
+                    // file that `hold_unique_name` reserved; consume it by clearing
+                    // it (`removal/placeholder.rs`: only while it's still that) and
+                    // creating the directory in its place, which refuses a taken
+                    // name. Record the redirect so every later child of this
+                    // subtree follows it.
                     let renamed_root = resolved.path;
-                    let _ = fs::remove_file(&renamed_root);
+                    state.scope().host().announce(&renamed_root);
+                    resolved.onto.make_way(&renamed_root);
                     let incoming = incoming_folder_for(source, &dest_path, &blocking);
                     create_dir_like_its_source(&renamed_root, &incoming).map_err(|e| WriteOperationError::IoError {
                         path: crate::wire_paths::engine_text(&renamed_root),
@@ -361,12 +355,12 @@ pub(in crate::transfer) fn copy_single_item(
         let effective_parent = dest_path.parent().map(Path::to_path_buf);
         let parent = effective_parent.as_deref().unwrap_or(parent);
 
-        if !parent.exists() {
+        if !fs::exists(parent) {
             // Collect directories that don't exist BEFORE creating them
             // (so we know exactly which ones we're creating for rollback)
             let mut dirs_to_create: Vec<PathBuf> = Vec::new();
             let mut dir = parent.to_path_buf();
-            while !dir.exists() && !created_dirs.contains(&dir) {
+            while !fs::exists(&dir) && !created_dirs.contains(&dir) {
                 dirs_to_create.push(dir.clone());
                 match dir.parent() {
                     Some(p) => dir = p.to_path_buf(),
@@ -412,40 +406,6 @@ pub(in crate::transfer) fn copy_single_item(
     let file_name = source.file_name().unwrap_or_default();
 
     if is_symlink {
-        // Handle symlink
-        let (actual_dest, needs_safe_overwrite) = if path_exists_or_is_symlink(&dest_path) {
-            match resolve_conflict(
-                source,
-                &dest_path,
-                // A symlink is a leaf whatever it points at.
-                IncomingItem::Leaf,
-                config,
-                events,
-                operation_id,
-                state,
-                apply_to_all_resolution,
-            )? {
-                Some(resolved) => (resolved.path, resolved.needs_safe_overwrite),
-                None => {
-                    // Skip this file but still count it toward progress
-                    record_file_done(
-                        &progress_ctx,
-                        source,
-                        write_weight,
-                        files_done,
-                        bytes_done,
-                        FileVerdict::Skipped,
-                    );
-                    return Ok(FileVerdict::Skipped);
-                }
-            }
-        } else {
-            (dest_path.clone(), false)
-        };
-
-        // Validate destination path length limits
-        validate_path_length(&actual_dest)?;
-
         // Materializer closure: create the symlink at the target path. A drive
         // that holds no links refuses HERE, typed (`LinksNotSupported`), before
         // anything standing at the destination was touched.
@@ -478,44 +438,26 @@ pub(in crate::transfer) fn copy_single_item(
             Ok(())
         };
 
-        if needs_safe_overwrite && actual_dest.is_dir() {
-            // File→folder overwrite for the symlink branch: route the existing
-            // dest folder through `safe_overwrite_dir`, which puts the folder
-            // back when the link is refused and keeps it findable across a crash.
-            safe_overwrite_dir(state, &actual_dest, create_symlink)?;
-        } else if needs_safe_overwrite {
-            // Over a file or a link: made beside it, then renamed over it, so a
-            // refused link leaves the person's file as it was.
-            stage_and_land_link(state, state.scope().host().announce(&actual_dest), create_symlink)?;
-        } else {
-            // Nothing there: a link is made in one step, so it can't be partial.
-            create_symlink(&actual_dest)?;
+        // A drive that can't hold links leaves this one out, and the rest carries
+        // on (`links_left_out.rs`), settled before the person is asked about the name.
+        if links.refused_at(state, &dest_path, create_symlink) {
+            links.leave_out(state, source, &dest_path)?;
+            record_file_done(
+                &progress_ctx,
+                source,
+                write_weight,
+                files_done,
+                bytes_done,
+                FileVerdict::Skipped,
+            );
+            return Ok(FileVerdict::Skipped);
         }
 
-        settle_landed_leaf(
-            &progress_ctx,
-            transaction,
-            journal_dest_under,
-            source,
-            actual_dest,
-            source_mtime,
-            needs_safe_overwrite,
-            write_weight,
-            files_done,
-            bytes_done,
-        );
-    } else {
-        // Handle regular file
-        // Pre-fix this branch used `dest_path.exists()`, which follows symlinks
-        // and returns false for dangling symlinks. The copy then opened the
-        // symlink target for writing — silent clobber or a confusing ENOENT.
-        // `path_exists_or_is_symlink` mirrors the symlink branch above.
-        let (actual_dest, needs_safe_overwrite) = if path_exists_or_is_symlink(&dest_path) {
+        let (actual_dest, onto) = if path_exists_or_is_symlink(&dest_path) {
             match resolve_conflict(
                 source,
                 &dest_path,
-                // `copy_single_item` is the per-FILE copier; a directory source
-                // never reaches here.
+                // A symlink is a leaf whatever it points at.
                 IncomingItem::Leaf,
                 config,
                 events,
@@ -523,7 +465,7 @@ pub(in crate::transfer) fn copy_single_item(
                 state,
                 apply_to_all_resolution,
             )? {
-                Some(resolved) => (resolved.path, resolved.needs_safe_overwrite),
+                Some(resolved) => (resolved.path, resolved.onto),
                 None => {
                     // Skip this file but still count it toward progress
                     record_file_done(
@@ -538,13 +480,96 @@ pub(in crate::transfer) fn copy_single_item(
                 }
             }
         } else {
-            (dest_path.clone(), false)
+            (dest_path.clone(), Onto::FreeName)
+        };
+
+        // Validate destination path length limits
+        validate_path_length(&actual_dest).inspect_err(|_| onto.make_way(&actual_dest))?;
+
+        let made = if onto == Onto::Replaced && fs::is_dir(&actual_dest) {
+            // File→folder overwrite for the symlink branch: route the existing
+            // dest folder through `safe_overwrite_dir`, which puts the folder
+            // back when the link is refused and keeps it findable across a crash.
+            safe_overwrite_dir(state, &actual_dest, create_symlink)
+        } else if onto != Onto::FreeName {
+            // Over a file or a link, or on a held name: made beside it, then renamed
+            // onto it, so a refused link leaves the person's file as it was.
+            stage_and_land_link(state, state.scope().host().announce(&actual_dest), onto, create_symlink)
+        } else {
+            // Nothing there: a link is made in one step, so it can't be partial.
+            create_symlink(&actual_dest)
+        };
+        links.note_answer(&made);
+        if let Err(refusal) = made {
+            if !matches!(refusal, WriteOperationError::LinksNotSupported { .. }) {
+                return Err(refusal);
+            }
+            links.leave_out(state, source, &dest_path)?;
+            record_file_done(
+                &progress_ctx,
+                source,
+                write_weight,
+                files_done,
+                bytes_done,
+                FileVerdict::Skipped,
+            );
+            return Ok(FileVerdict::Skipped);
+        }
+
+        settle_landed_leaf(
+            &progress_ctx,
+            transaction,
+            journal_dest_under,
+            source,
+            actual_dest,
+            source_mtime,
+            onto != Onto::FreeName,
+            write_weight,
+            files_done,
+            bytes_done,
+        );
+    } else {
+        // Handle regular file
+        // Pre-fix this branch used `dest_path.exists()`, which follows symlinks
+        // and returns false for dangling symlinks. The copy then opened the
+        // symlink target for writing — silent clobber or a confusing ENOENT.
+        // `path_exists_or_is_symlink` mirrors the symlink branch above.
+        let (actual_dest, onto) = if path_exists_or_is_symlink(&dest_path) {
+            match resolve_conflict(
+                source,
+                &dest_path,
+                // `copy_single_item` is the per-FILE copier; a directory source
+                // never reaches here.
+                IncomingItem::Leaf,
+                config,
+                events,
+                operation_id,
+                state,
+                apply_to_all_resolution,
+            )? {
+                Some(resolved) => (resolved.path, resolved.onto),
+                None => {
+                    // Skip this file but still count it toward progress
+                    record_file_done(
+                        &progress_ctx,
+                        source,
+                        write_weight,
+                        files_done,
+                        bytes_done,
+                        FileVerdict::Skipped,
+                    );
+                    return Ok(FileVerdict::Skipped);
+                }
+            }
+        } else {
+            (dest_path.clone(), Onto::FreeName)
         };
 
         // Validate destination path length limits. A name the destination
         // can't hold is one item the person decides about, ❌ never the end of
         // the batch.
         if let Err(e) = validate_path_length(&actual_dest) {
+            onto.make_way(&actual_dest);
             return skip_if_refused(
                 e,
                 source,
@@ -564,8 +589,9 @@ pub(in crate::transfer) fn copy_single_item(
         // module docs hold the rule. A Keep-both landing is the free name this
         // copy just reserved (its placeholder), never the source, so only the
         // name that was taken is asked: on a filesystem with no ids, asking the
-        // placeholder answered `Unknown` and refused every Keep both.
-        let sameness = (actual_dest == dest_path)
+        // placeholder answered `Unknown` and refused every Keep both. Nor is a
+        // link there the source, wherever it leads: the link goes, its target stays.
+        let sameness = (actual_dest == dest_path && !is_a_link(&actual_dest))
             .then(|| file_sameness(source, &actual_dest))
             .flatten();
         if sameness == Some(Sameness::Unknown) {
@@ -591,6 +617,7 @@ pub(in crate::transfer) fn copy_single_item(
 
         // Check cancellation before copy
         if state.intent().is_cancelled() {
+            onto.make_way(&actual_dest);
             return Err(WriteOperationError::Cancelled {
                 message: "Operation cancelled by user".into(),
             });
@@ -662,31 +689,25 @@ pub(in crate::transfer) fn copy_single_item(
         } else {
             PostLanding::Apply
         };
-        let outcome = match copy_file_with_strategy(
-            state,
-            source,
-            announced_dest,
-            needs_safe_overwrite,
-            post_landing,
-            Some(progress_cb),
-        ) {
-            Ok(outcome) => outcome,
-            // The landing refused the name (`ENAMETOOLONG` from a FAT stick or
-            // a mounted share). `stage_and_land_file` took its temp back, so
-            // nothing of the file is there. An overwrite never meets one: the
-            // name it replaces is one the destination already holds.
-            Err(e) => {
-                return skip_if_refused(
-                    e,
-                    source,
-                    &actual_dest,
-                    write_weight,
-                    &progress_ctx,
-                    files_done,
-                    bytes_done,
-                );
-            }
-        };
+        let outcome =
+            match copy_file_with_strategy(state, source, announced_dest, onto, post_landing, Some(progress_cb)) {
+                Ok(outcome) => outcome,
+                // The landing refused the name (`ENAMETOOLONG` from a FAT stick or
+                // a mounted share). `stage_and_land_file` took its temp back, so
+                // nothing of the file is there. An overwrite never meets one: the
+                // name it replaces is one the destination already holds.
+                Err(e) => {
+                    return skip_if_refused(
+                        e,
+                        source,
+                        &actual_dest,
+                        write_weight,
+                        &progress_ctx,
+                        files_done,
+                        bytes_done,
+                    );
+                }
+            };
         if let Some(deferred) = deferred_landed
             && !outcome.handed_back.is_empty()
         {
@@ -717,7 +738,7 @@ pub(in crate::transfer) fn copy_single_item(
             source,
             actual_dest,
             source_mtime,
-            needs_safe_overwrite,
+            onto != Onto::FreeName,
             write_weight,
             files_done,
             bytes_done,

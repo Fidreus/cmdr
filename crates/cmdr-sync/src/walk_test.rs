@@ -315,6 +315,44 @@ async fn hidden_and_junk_entries_mark_their_folder_as_holding_more() {
 }
 
 #[tokio::test]
+async fn the_second_row_of_one_name_on_a_mounted_share_is_marked_and_never_entered() {
+    let rows = ["/L/cafe\u{301}.txt", "/L/cafe\u{301}", "/L/plain"];
+    let volume = || async {
+        ScriptedVolume::new()
+            .folder("/L")
+            .await
+            .file(rows[0], b"x")
+            .await
+            .folder(rows[1])
+            .await
+            .file("/L/cafe\u{301}/inside", b"x")
+            .await
+            .file(rows[2], b"x")
+            .await
+            .mounted_listing_twice(&rows[..2])
+            .shared()
+    };
+
+    let (left, _) = walk((volume().await, "/L"), empty_side().await).await.trees.unwrap();
+
+    let children: Vec<NodeId> = left.children(left.root()).collect();
+    assert_eq!(children.len(), 5);
+    for name in ["cafe\u{301}.txt", "cafe\u{301}"] {
+        let marks: Vec<(bool, ChildState)> = (children.iter())
+            .filter(|&&id| left.node(id).name == name)
+            .map(|&id| (left.unreached(id), left.child_state(id)))
+            .collect();
+        assert_eq!(
+            marks.iter().map(|mark| mark.0).collect::<Vec<_>>(),
+            [false, true],
+            "{name}"
+        );
+        assert_eq!(marks[1].1, ChildState::NotRead);
+    }
+    assert!(!left.unreached(at(&left, "plain")));
+}
+
+#[tokio::test]
 async fn an_unreadable_subfolder_is_unknown_and_the_walk_goes_on() {
     let left = ScriptedVolume::new()
         .folder("/L")
@@ -535,4 +573,52 @@ async fn progress_reports_each_sides_final_totals() {
             unreadable: 0
         }
     );
+}
+
+/// #2224: a share the OS mounted calls `up -> ..` a folder, whether or not its folder ids can
+/// tell. Walked, a mirror would delete the files above the compared folder as extras, one lap
+/// after another; unknown, no run acts inside it.
+#[tokio::test]
+async fn a_hidden_link_back_up_on_a_mounted_share_is_unknown_and_never_entered() {
+    use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink};
+    if skip_without_symlinks() {
+        return;
+    }
+    for ids in [FolderIds::Kept, FolderIds::MadeUpPerPath] {
+        let dir = TestDir::new("sync-hidden-loop");
+        let album = dir.join("album");
+        std::fs::create_dir_all(album.join("sub")).expect("mkdir");
+        std::fs::write(dir.join("beside.txt"), b"beside").expect("write");
+        std::fs::write(album.join("sub").join("b.txt"), b"bb").expect("write");
+        symlink("..", album.join("up")).expect("symlink");
+        symlink("..", album.join("sub").join("back")).expect("symlink");
+        let _hidden = hide_links_under(&dir, ids);
+        let volume: Arc<dyn Volume> = Arc::new(cmdr_local::LocalVolume::local_folder(
+            "Share",
+            dir.to_path_buf(),
+            cmdr_fs::volume::host::VolumeHost::detached(),
+        ));
+        let root = AppPathBuf::from_native(&album).expect("a native test path");
+        let (empty, empty_root) = empty_side().await;
+
+        let (left, _) = walk_pair(
+            (volume, root),
+            (empty, path(empty_root)),
+            &CompareOptions::default(),
+            &runtime(),
+            &CancellationToken::new(),
+            &|_| {},
+        )
+        .await
+        .expect("the walk ends");
+
+        assert_eq!(names(&left, left.root()), ["sub", "up"], "{ids:?}");
+        assert_eq!(left.child_state(at(&left, "up")), ChildState::Unreadable, "{ids:?}");
+        assert_eq!(names(&left, at(&left, "sub")), ["b.txt", "back"], "{ids:?}");
+        assert_eq!(
+            left.child_state(at(&left, "sub/back")),
+            ChildState::Unreadable,
+            "{ids:?}"
+        );
+    }
 }

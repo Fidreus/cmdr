@@ -6,15 +6,19 @@
 //! frontend reads one shape everywhere. How each OS finds its mounts is `platform/`, a platform
 //! seam (`docs/guides/platform-seams.md`).
 
+pub(crate) mod cloud_drives;
+pub(crate) mod cloud_watch;
 mod model;
-mod mount_text;
+mod mount_class;
 mod platform;
 
+pub(crate) use mount_class::{mount_class_at, smb_volume_id_for_path};
+
+pub(crate) use cmdr_fs::app_path::mount_text::{mount_text_of, os_mount_path};
 pub use model::{DEFAULT_VOLUME_ID, LocationCategory, LocationInfo, SmbMountInfo, VolumeInfo};
 pub(crate) use model::{
     DEVICE_STORAGE_CASE_SENSITIVE, NetworkMount, SERVER_PLACE_CASE_SENSITIVE, SMB_SHARE_CASE_SENSITIVE,
 };
-pub(crate) use mount_text::{mount_text_of, os_mount_path};
 
 /// Free and total space for the filesystem holding app path `path`, read at the nearest folder at
 /// or above it that exists, `None` when none can be read. A destination the copy will create

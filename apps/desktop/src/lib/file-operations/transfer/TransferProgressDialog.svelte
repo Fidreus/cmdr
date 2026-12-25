@@ -25,7 +25,7 @@
     import DirectionIndicator from './DirectionIndicator.svelte'
     import { conflictDialogWidthStyle, conflictTitle, deriveTransferLabel } from './transfer-dialog-utils'
     import ScanPhaseBody from './ScanPhaseBody.svelte'
-    import { scanFileTotal } from '../scan-progress'
+    import { checkingFilesText, scanFileTotal } from '../scan-progress'
     import TransferConflictDialog from './TransferConflictDialog.svelte'
     import { createTransferProgressState } from './transfer-progress-state.svelte'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
@@ -50,11 +50,11 @@
     import { stallNoticeFor, waitLineFor } from './transfer-stall'
     import TransferStallNotice from './TransferStallNotice.svelte'
     import { archivePhaseLabel, isIndeterminateProgressPhase, progressCountKind } from '../progress-readout'
-    import { rollbackConfirmVariant, reversalTitleKey } from '../reversal-wording'
+    import { rollbackConfirmVariant, reversalTitleKey, windDownVariant } from '../reversal-wording'
     import TransferRollbackControls from './TransferRollbackControls.svelte'
     import { createTransferRollback } from './transfer-rollback.svelte'
     import { conflictPolicyCaption } from './conflict-policy-labels'
-    import { opKindForTransferType } from '../op-kind'
+    import { isRemovingOriginals, opKindForTransferType } from '../op-kind'
     import { getMainWindowOperationRows } from '#lib/file-operations/queue/main-window-operations.svelte.js'
     import { hasOtherQueuedWork } from '#lib/file-operations/queue/queue-backlog.js'
     import { loadProgressDialogHeight, saveProgressDialogHeight } from '#lib/app-status-store.js'
@@ -100,14 +100,22 @@
         preKnownConflicts?: string[]
         /** Copy, move, compress: the setup dialog's "skip system clutter files" answer. */
         osJunkFiles?: OsJunkFiles
+        /** Move only: the person was told what the move loses at the destination. */
+        warnedOfLostStreams?: boolean
         /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
         spaceShortfall?: SpaceShortfall
         /** Trash only: the person's "Ask Finder to delete" (`../delete/ask-finder.ts`). */
         askFinderToTrash?: boolean
+        /** The person chose to go on where nobody can tell a share's links from its folders. */
+        acceptHiddenLinks?: boolean
         /** Compress only: the zip's password, handed to the dispatch. ❌ Never logged or shown. */
         compressPassword?: string
         /** Compress only: the 7z's "Encrypt filenames" choice, handed to the dispatch with the password. */
         compressEncryptFilenames?: boolean
+        /** Compress only: "Move into the archive", which changes the inner-conflict policy the dispatch sends. */
+        compressMovesSources?: boolean
+        /** The compress whose originals this deletes, so the ones that changed since stay. */
+        packedBy?: string
         /** Per-item sizes for trash progress (from scan or drive index, optional) */
         itemSizes?: number[]
         /** Started only: the top-level files and folders among `sourcePaths`, so the
@@ -161,10 +169,14 @@
         conflictResolution,
         preKnownConflicts,
         osJunkFiles,
+        warnedOfLostStreams,
         spaceShortfall,
         askFinderToTrash,
+        acceptHiddenLinks,
         compressPassword,
         compressEncryptFilenames,
+        compressMovesSources,
+        packedBy,
         itemSizes,
         fileCount,
         folderCount,
@@ -214,7 +226,7 @@
 
     /** Title for the scanning phase: names the upcoming action so the user
      *  knows why we're walking the tree, not just "scanning for fun". */
-    const scanTitleMap: Record<Exclude<TransferOperationType, 'archive_edit'>, MessageKey> = {
+    const scanTitleMap: Record<TransferOperationType, MessageKey> = {
         copy: 'fileOperations.transferProgress.scanTitleCopy',
         move: 'fileOperations.transferProgress.scanTitleMove',
         delete: 'fileOperations.transferProgress.scanTitleDelete',
@@ -223,9 +235,10 @@
         sync: 'fileOperations.transferProgress.scanTitleSync',
         attributes: 'fileOperations.transferProgress.scanTitleAttributes',
         tag: 'fileOperations.transferProgress.scanTitleTag',
+        // The backend says "archive edit" for a copy into a zip and a move alike, so the title says neither.
+        archive_edit: 'fileOperations.transferProgress.scanTitleArchiveEdit',
     }
-    // Archive edits have no scan phase, so no scan title ever renders for them.
-    const scanTitle = $derived(operationType === 'archive_edit' ? '' : tString(scanTitleMap[operationType]))
+    const scanTitle = $derived(tString(scanTitleMap[operationType]))
     const volumes = $derived(getVolumes())
     const destUsesNativeSmb = $derived(
         volumes.find((v) => v.id === destVolumeId)?.connectionState === 'os_mount',
@@ -274,10 +287,14 @@
         conflictResolution,
         preKnownConflicts,
         osJunkFiles,
+        warnedOfLostStreams,
         spaceShortfall,
         askFinderToTrash,
+        acceptHiddenLinks,
         compressPassword,
         compressEncryptFilenames,
+        compressMovesSources,
+        packedBy,
         itemSizes,
         fileCount,
         folderCount,
@@ -668,20 +685,21 @@
     {#snippet title()}
         {#if done !== null}
             <!-- What it DID, past tense: the done state outranks every phase. -->
-            {doneTitle(operationType, done.event)}
+            {doneTitle(operationType, done.event, { fileCount, folderCount })}
         {:else if reversalVariant !== null}
             <!-- Named by what the reversal DOES, with the scope the journal
                  already counted, so the title agrees with the confirmation the
-                 user answered a moment ago. It outranks every phase below: a
-                 reversal is `rolling_back` from its first frame, and it has no
-                 scan. -->
-            {tString(reversalTitleKey(reversalVariant), {
+                 user answered a moment ago, or by the check of a compress's
+                 originals while that runs. It outranks every phase below: a
+                 reversal reports no other, and it has no scan. -->
+            {tString(reversalTitleKey(reversalVariant, phase), {
                 count: filesTotal,
                 countText: formatInteger(filesTotal),
             })}
         {:else if isRollingBack}
-            <!-- What the cleanup does to the files: removes a copy's, carries a move's back. -->
-            {tString(reversalTitleKey(rollback.variant))}
+            <!-- What the cleanup does to the files: removes a copy's, carries back a move's, or a
+                 folder's that a synchronize run didn't get to replace. -->
+            {tString(reversalTitleKey(windDownVariant(operationType), phase))}
         {:else if isCancelling || cancelEventReceived}
             {#if settleSlow}
                 {tString('fileOperations.transferProgress.titleCancellingSlow')}
@@ -710,8 +728,8 @@
             <!-- The start's one check of the selection (`crates/cmdr-operations/src/preflight.rs`),
                  with its own bar: n of the selected items. -->
             {tString('fileOperations.transferProgress.titlePreparing')}
-        {:else if isMove && phase === 'deleting'}
-            <!-- The closing stage of a move BETWEEN disks: the files are all at
+        {:else if isRemovingOriginals(opKind, phase)}
+            <!-- The closing stage of a move that copies first: the files are all at
                  the destination and the originals are going. It has its own bar
                  (over the top-level sources), so leaving the title on "Moving..."
                  would be the one phase whose name says nothing about what the
@@ -719,6 +737,9 @@
             {tString('fileOperations.transferProgress.titleRemovingOriginals')}
         {:else if operationType === 'tag'}
             {tString('fileOperations.transferProgress.titleActiveTagRename')}
+        {:else if operationType === 'archive_edit'}
+            <!-- The queue row's own words: `titleActive` knows no archive edit, and its fallback says "Moving to trash". -->
+            {tString('queue.row.label', { type: 'archive_edit' })}
         {:else}
             {tString('fileOperations.transferProgress.titleActive', { gerund: gerundKind })}
         {/if}
@@ -775,17 +796,25 @@
         {#if done !== null}
             <!-- Finished: both bars full whatever the last tick said (the
                  completion's own counts), no rate or time left, then what it
-                 did. A transfer whose sizes were an estimate ran its bar on
-                 compressed bytes, so it ends on the bytes it wrote alone. -->
+                 did. A folder skipped whole filled the bars with every file
+                 in it, and the completion counts it as one item with no size,
+                 so each bar takes the last tick where that's higher. Its
+                 end does too: a file that grew while it copied ran past what
+                 the scan counted, and "700 / 500" reads as broken. A transfer
+                 whose sizes were an estimate ran its bar on compressed bytes,
+                 so it ends on the bytes it wrote alone. -->
             <div class="progress-section">
                 <TransferProgressReadout
-                    bytesDone={done.event.bytesProcessed}
+                    bytesDone={progress.sizeEstimate
+                        ? done.event.bytesProcessed
+                        : Math.max(bytesDone, done.event.bytesProcessed)}
                     bytesTotal={progress.sizeEstimate
                         ? done.event.bytesProcessed
-                        : Math.max(bytesTotal, done.event.bytesProcessed)}
-                    filesDone={done.event.filesProcessed}
-                    filesTotal={Math.max(filesTotal, done.event.filesProcessed)}
+                        : Math.max(bytesTotal, bytesDone, done.event.bytesProcessed)}
+                    filesDone={Math.max(filesDone, done.event.filesProcessed)}
+                    filesTotal={Math.max(filesTotal, filesDone, done.event.filesProcessed)}
                     countKind={progressCountKind(opKind, phase)}
+                    finished
                 />
             </div>
             <TransferDoneSummary event={done.event} elapsedMs={done.elapsedMs} />
@@ -809,7 +838,13 @@
                 {#if !isPaused}
                     <Spinner size="sm" />
                 {/if}
-                <span>{tString('fileOperations.transferProgress.stageScanning')}</span>
+                <span
+                    >{checkingFilesText({
+                        countedBefore: scan.countedBefore,
+                        filesFound: scan.filesFound,
+                        total: scan.expectedFilesTotal,
+                    }) ?? tString('fileOperations.transferProgress.stageScanning')}</span
+                >
             </div>
 
             <div class="scan-wait-section">
@@ -848,6 +883,7 @@
                     {bytesPerSecond}
                     {filesPerSecond}
                     etaSeconds={etaSecondsDisplay}
+                    faded={progress.fadedNumbers}
                     {stall}
                     {waitLine}
                     outgrewTotals={progress.outgrewTotals}

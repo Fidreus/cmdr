@@ -11,6 +11,8 @@
 //! - **Same egress**: the rows carry the content kinds the indexed path already sends (OCR text
 //!   and tags) through the same row shaping, so there's no new disclosure and no
 //!   `CLOUD_AI_CONSENT_VERSION` bump.
+//! - **Downloads nothing**: an image that's only in the cloud answers `unreadable` with a note saying
+//!   why. The engine never opens one (`cmdr_index::media_index`'s one local read).
 //! - **Gated before decoding**: every path passes the sensitive-content gate
 //!   ([`path_gate_within`]) and the user's image-search exclusions before the engine opens it.
 
@@ -18,6 +20,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use cmdr_fs::cloud_files::{BytesPlace, DeviceFiles, SystemFiles};
 use cmdr_index::media_index::read::ImageFacts;
 use tokio_util::sync::CancellationToken;
 
@@ -25,6 +28,7 @@ use super::image_facts::{
     FactsState, FileFacts, ImageFactsResult, MAX_TEXT_CHARS, fill_slot, mark_protected, not_indexed_slots,
 };
 use crate::security_log::ContentTool;
+use crate::tools::read::inspect::Held;
 use crate::tools::sensitive::{GateStop, note_refusal, path_gate_within};
 
 /// The most images one call looks at. Sized for a "help me sort these" turn: a dozen photos
@@ -43,6 +47,9 @@ const GATE_BUDGET: Duration = Duration::from_secs(5);
 const EXCLUDED_NOTE: &str =
     "The user excluded this folder from image search, so Cmdr didn't look inside this image. Use its name instead.";
 
+/// Why a looked-at row carries nothing: the image's bytes aren't on this computer.
+const ONLINE_ONLY_NOTE: &str = "This image is only in the cloud, so Cmdr didn't look inside it: that would download it. Use its name instead, or ask the user to download it first.";
+
 /// What the model relays about a look: it happened now, nothing was kept, and how to get more.
 fn looked_note(truncated: bool) -> String {
     let base = "Image indexing is off, so Cmdr looked at these images just now and kept nothing.";
@@ -59,15 +66,51 @@ pub(super) type LookFn = Arc<dyn Fn(&Path) -> Option<ImageFacts> + Send + Sync>;
 
 /// Look at the first [`LOOK_MAX`] of `paths` and answer the paged `Ok` shape, every row in
 /// request order. Stops early on `cancel` or a look past [`LOOK_BUDGET`], answering the rows
-/// it has.
-pub(super) async fn look_now(look: LookFn, paths: Vec<String>, cancel: &CancellationToken) -> ImageFactsResult {
+/// it has. `held` is the ground of a caller with a grant.
+pub(super) async fn look_now(
+    look: LookFn,
+    held: Option<Held>,
+    paths: Vec<String>,
+    cancel: &CancellationToken,
+) -> ImageFactsResult {
+    let look = match held {
+        Some(held) => look_at_whats_held(held, look),
+        None => look,
+    };
+    look_now_in(look, Arc::new(SystemFiles), paths, cancel).await
+}
+
+/// `look` for a caller with a grant: at a temp copy of the file in the folder the grant holds, since the engine
+/// opens a path for itself, and a path can lead elsewhere by then (`read/inspect/held.rs`).
+fn look_at_whats_held(held: Held, look: LookFn) -> LookFn {
+    Arc::new(move |native: &Path| {
+        if !held.covers(native) {
+            return look(native);
+        }
+        if SystemFiles.place_of(native) == BytesPlace::OnlineOnly {
+            // Copying it would download it.
+            return None;
+        }
+        let copy = held.temp_copy(native).ok()?;
+        look(copy.path())
+    })
+}
+
+/// [`look_now`] over `files`, which say why a look came back empty: only a cloud provider can make an
+/// online-only file, so a test hands in its own.
+async fn look_now_in(
+    look: LookFn,
+    files: Arc<dyn DeviceFiles>,
+    paths: Vec<String>,
+    cancel: &CancellationToken,
+) -> ImageFactsResult {
     let total = paths.len();
     let mut rows = Vec::new();
     for mut slot in not_indexed_slots(&paths).into_iter().take(LOOK_MAX) {
         if cancel.is_cancelled() {
             break;
         }
-        let keep_going = look_one(&look, &mut slot, cancel).await;
+        let keep_going = look_one(&look, &files, &mut slot, cancel).await;
         rows.push(slot);
         if !keep_going {
             break;
@@ -90,7 +133,12 @@ pub(super) async fn look_now(look: LookFn, paths: Vec<String>, cancel: &Cancella
 }
 
 /// Answer one slot. `false` when the batch must stop: Stop, or an engine that didn't answer.
-async fn look_one(look: &LookFn, slot: &mut FileFacts, cancel: &CancellationToken) -> bool {
+async fn look_one(
+    look: &LookFn,
+    files: &Arc<dyn DeviceFiles>,
+    slot: &mut FileFacts,
+    cancel: &CancellationToken,
+) -> bool {
     let path = slot.path.clone();
     let gate = tokio::task::spawn_blocking(move || path_gate_within(&path, GATE_BUDGET)).await;
     match gate {
@@ -121,18 +169,22 @@ async fn look_one(look: &LookFn, slot: &mut FileFacts, cancel: &CancellationToke
     }
 
     let look = Arc::clone(look);
-    let task = tokio::task::spawn_blocking(move || look(&native));
+    let files = Arc::clone(files);
+    let task = tokio::task::spawn_blocking(move || {
+        look(&native).ok_or_else(|| files.place_of(&native) == BytesPlace::OnlineOnly)
+    });
     let answer = tokio::select! {
         () = cancel.cancelled() => return false,
         answer = tokio::time::timeout(LOOK_BUDGET, task) => answer,
     };
     match answer {
-        Ok(Ok(Some(found))) => {
+        Ok(Ok(Ok(found))) => {
             fill_slot(slot, found, FactsState::Analyzed, MAX_TEXT_CHARS);
             true
         }
-        Ok(Ok(None)) => {
+        Ok(Ok(Err(is_online_only))) => {
             slot.state = FactsState::Unreadable;
+            slot.note = is_online_only.then_some(ONLINE_ONLY_NOTE);
             true
         }
         Ok(Err(_panicked)) => {
@@ -209,7 +261,7 @@ mod tests {
         let paths: Vec<String> = (0..12).map(|i| local(&format!("sort-me/photo-{i}.jpg"))).collect();
         let calls = Arc::new(AtomicUsize::new(0));
         let (facts, total, returned, truncated, note) =
-            unpack(look_now(scripted(Arc::clone(&calls)), paths, &CancellationToken::new()).await);
+            unpack(look_now(scripted(Arc::clone(&calls)), None, paths, &CancellationToken::new()).await);
 
         assert_eq!((total, returned, truncated), (12, 12, false));
         assert!(facts.iter().all(|row| row.state == FactsState::Analyzed));
@@ -225,7 +277,7 @@ mod tests {
         let paths: Vec<String> = (0..LOOK_MAX + 5).map(|i| local(&format!("many/p-{i}.jpg"))).collect();
         let calls = Arc::new(AtomicUsize::new(0));
         let (facts, total, returned, truncated, note) =
-            unpack(look_now(scripted(Arc::clone(&calls)), paths, &CancellationToken::new()).await);
+            unpack(look_now(scripted(Arc::clone(&calls)), None, paths, &CancellationToken::new()).await);
 
         assert_eq!((total, returned, truncated), (LOOK_MAX + 5, LOOK_MAX, true));
         assert_eq!(
@@ -239,10 +291,42 @@ mod tests {
     #[tokio::test]
     async fn an_image_the_engine_cant_read_answers_unreadable() {
         let paths = vec![local("x/notes.txt"), local("x/a.jpg")];
-        let (facts, ..) = unpack(look_now(scripted(Arc::default()), paths, &CancellationToken::new()).await);
+        let (facts, ..) = unpack(look_now(scripted(Arc::default()), None, paths, &CancellationToken::new()).await);
         assert_eq!(facts[0].state, FactsState::Unreadable);
         assert_eq!(facts[0].text, None);
         assert_eq!(facts[1].state, FactsState::Analyzed);
+    }
+
+    /// The engine opens no image that's only in the cloud, and the row says why it's empty.
+    #[tokio::test]
+    async fn an_image_only_in_the_cloud_says_so() {
+        struct Cloud;
+        impl DeviceFiles for Cloud {
+            fn place_of(&self, path: &Path) -> BytesPlace {
+                if path.extension().is_some_and(|ext| ext == "heic") {
+                    BytesPlace::OnlineOnly
+                } else {
+                    BytesPlace::OnDevice
+                }
+            }
+            fn open(&self, path: &Path) -> std::io::Result<Box<dyn cmdr_fs::cloud_files::DeviceFile>> {
+                panic!("asking opened {}", path.display())
+            }
+        }
+        let paths = vec![local("x/cloud.heic"), local("x/broken.png"), local("x/a.jpg")];
+        let looked = look_now_in(
+            scripted(Arc::default()),
+            Arc::new(Cloud),
+            paths,
+            &CancellationToken::new(),
+        )
+        .await;
+        let (facts, ..) = unpack(looked);
+        assert_eq!(facts[0].state, FactsState::Unreadable);
+        assert_eq!(facts[0].note, Some(ONLINE_ONLY_NOTE));
+        assert_eq!(facts[1].state, FactsState::Unreadable);
+        assert_eq!(facts[1].note, None, "a broken file isn't in the cloud");
+        assert_eq!(facts[2].state, FactsState::Analyzed);
     }
 
     /// The sensitive-content gate runs BEFORE the engine opens anything.
@@ -250,17 +334,48 @@ mod tests {
     async fn a_protected_path_is_refused_without_a_look() {
         let calls = Arc::new(AtomicUsize::new(0));
         let paths = vec!["/Users/test_user_1/.ssh/key.jpg".to_string()];
-        let (facts, ..) = unpack(look_now(scripted(Arc::clone(&calls)), paths, &CancellationToken::new()).await);
+        let (facts, ..) = unpack(look_now(scripted(Arc::clone(&calls)), None, paths, &CancellationToken::new()).await);
         assert_eq!(facts[0].state, FactsState::Protected);
         assert_eq!(facts[0].text, None);
         assert_eq!(calls.load(Ordering::SeqCst), 0, "a protected file is never decoded");
+    }
+
+    /// ❗ The engine opens a path for itself, so under a grant it's handed one of Cmdr's own, and nothing at all once
+    /// the picture's folder leads out.
+    #[cfg(unix)] // swaps a folder for a link
+    #[tokio::test]
+    async fn a_look_under_a_grant_is_at_a_copy_and_never_at_whats_outside() {
+        use crate::tools::grant_rig::{Given, rig};
+
+        let rig = rig("look-held", Given::home(&[]).with_contents());
+        for (folder, text) in [("Work/photos", "mine"), ("Documents/photos", "secret")] {
+            std::fs::create_dir_all(rig.home(folder)).expect("a folder");
+            std::fs::write(rig.home(folder).join("a.jpg"), text).expect("a file");
+        }
+        let place = rig.home("Work/photos/a.jpg");
+        let own = place.clone();
+        let look: LookFn = Arc::new(move |path: &Path| {
+            assert_ne!(path, own, "the engine gets a path nobody else can swap");
+            Some(facts(path, Some(&std::fs::read_to_string(path).expect("a copy")), &[]))
+        });
+        let asked = async || {
+            let held = Some(Held::of(rig.scope()));
+            let paths = vec![rig.text("Work/photos/a.jpg")];
+            unpack(look_now(Arc::clone(&look), held, paths, &CancellationToken::new()).await).0
+        };
+        assert_eq!(asked().await[0].text.as_deref(), Some("mine"));
+
+        std::fs::rename(rig.home("Work/photos"), rig.home("Work/moved")).expect("moved away");
+        std::os::unix::fs::symlink(rig.home("Documents/photos"), rig.home("Work/photos")).expect("a link");
+        let led_out = asked().await;
+        assert_eq!((led_out[0].state, &led_out[0].text), (FactsState::Unreadable, &None));
     }
 
     #[tokio::test]
     async fn recognized_text_holding_a_private_key_refuses_the_row() {
         let look: LookFn = Arc::new(|path: &Path| Some(facts(path, Some("-----BEGIN OPENSSH PRIVATE KEY-----"), &[])));
         let paths = vec![local("shots/shot.png")];
-        let (facts, ..) = unpack(look_now(look, paths, &CancellationToken::new()).await);
+        let (facts, ..) = unpack(look_now(look, None, paths, &CancellationToken::new()).await);
         assert_eq!(facts[0].state, FactsState::Protected);
         assert_eq!(facts[0].text, None);
     }
@@ -278,7 +393,7 @@ mod tests {
             Some(facts(path, None, &[]))
         });
         let paths: Vec<String> = (0..5).map(|i| local(&format!("stop/p-{i}.jpg"))).collect();
-        let (_, total, returned, truncated, _) = unpack(look_now(look, paths, &cancel).await);
+        let (_, total, returned, truncated, _) = unpack(look_now(look, None, paths, &cancel).await);
 
         assert_eq!(calls.load(Ordering::SeqCst), 1, "nothing after Stop is looked at");
         assert_eq!(total, 5);

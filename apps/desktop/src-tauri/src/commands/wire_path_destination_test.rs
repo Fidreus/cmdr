@@ -15,9 +15,9 @@ use cmdr_operations::WriteOperationError;
 
 use super::{DestinationRefusal, destination_over, transfer_destination};
 use crate::commands::file_system::{destination_exists, destination_write_access, path_exists};
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::go_to_path::AppHost;
 use crate::test_support::{TestDir, WedgedVolume};
+use crate::volume_registry::get_volume_manager;
 
 /// `x/link -> ../real/inner`, with `real/dst/name` where the OS's `..` lands and an empty
 /// `x` where a lexical `..` would (`x/dst` isn't there).
@@ -38,7 +38,7 @@ fn wire(dir: &TestDir, rel: &str) -> String {
 /// The boot volume the probes and the resolver ask, as production registers it.
 fn ensure_root_volume() {
     get_volume_manager().register_if_absent(
-        "root",
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(LocalVolume::local_folder("Test root", "/", crate::volume_host::host())),
     );
 }

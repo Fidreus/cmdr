@@ -187,7 +187,8 @@
       "command-line tools",
       "the tool is installed",
       "disk tool",
-      "backup tool"
+      "backup tool",
+      "archive tools"
     ],
     "sense": "A function the AI can call (list a folder, search), and its status lines."
   },
@@ -268,7 +269,7 @@
     "match": ["cmdr closes", "cmdr closed", "closing cmdr", "then closes", "closes afterwards", "closing in"],
     "note": "Not a window or dialog closing: use the verb Windows uses when an app closes.",
     "sense": "Cmdr itself shutting down, narrated with Cmdr as the subject in the Windows branch (\"then closes\", \"Cmdr closed unexpectedly\").",
-    "notMatch": ["closed the connection"]
+    "notMatch": ["closed the connection", "closed its direct connection", "closed the one"]
   },
   "app-switcher": {
     "distinct": ["volume-switcher"],
@@ -356,7 +357,15 @@
       "ask finder",
       "asks finder",
       "ask the agent",
-      "ask the built-in agent"
+      "ask the built-in agent",
+      {
+        "key": "askCmdr.composer.placeholderAboutCard",
+        "why": "The person asks Cmdr a question in the chat, not the ask-me-every-time option."
+      },
+      {
+        "key": "askCmdr.error.aboutCardGone",
+        "why": "The person asks Cmdr a question in the chat, not the ask-me-every-time option."
+      }
     ],
     "sense": "A setting option meaning \"ask me every time\"."
   },
@@ -372,7 +381,7 @@
     "distinct": ["ask", "ask-cmdr"],
     "en": "ask about",
     "match": ["ask about", "you ask about", "when you ask"],
-    "notMatch": ["ask about some of them"],
+    "notMatch": ["ask about some of them", "when you ask it to"],
     "sense": "Putting a question to the AI about files, a folder, or the selection."
   },
   "aspect-ratio": {
@@ -815,7 +824,16 @@
     "distinct": ["dismiss", "cancel", "quit"],
     "en": "Close",
     "match": ["close", "closes", "closed", "closing"],
-    "notMatch": ["close its connection", "closed the connection", "stay closed", "its closing", "closed to cmdr"],
+    "notMatch": [
+      "close its connection",
+      "closed the connection",
+      "closed its direct connection",
+      "closed the one",
+      "closes the direct connections",
+      "stay closed",
+      "its closing",
+      "closed to cmdr"
+    ],
     "sense": "Closing a window, dialog, tab, or file."
   },
   "cloud-ai": {
@@ -2213,8 +2231,8 @@
     "sense": "An info link or button that explains a setting further.",
     "notMatch": [
       {
-        "key": "aboutThis.continueInAskCmdr.draft",
-        "why": "the user's own question to the assistant (Tell me more about this), not an info link"
+        "key": "askCmdr.composer.placeholderAboutCard",
+        "why": "An invitation to type another question, not a link that explains a setting."
       }
     ]
   },
@@ -2313,6 +2331,18 @@
       {
         "key": "fileOperations.attributes.onlyLinks",
         "why": "\"links\" here are symbolic links (the symlink concept), shortened in prose."
+      },
+      {
+        "key": "errors.write.linksNotSupported.message",
+        "why": "\"links\" here are symbolic links and junctions (the symlink concept), as in the title"
+      },
+      {
+        "key": "transfer.skipReason.linkNotHeld",
+        "why": "\"links\" here are symbolic links and junctions (the symlink concept)"
+      },
+      {
+        "key": "operationLog.skipReason.linkNotHeld",
+        "why": "\"links\" here are symbolic links and junctions (the symlink concept)"
       }
     ],
     "note": "The DFS sense (a folder in an SMB share that points to another server: `*.linkTargetUnreachable`, `*.linkNeedsConsent`, the SMB link sign-ins) shares the word: Windows and Samba call it a DFS link. A filesystem symlink is the `symlink` concept.",
@@ -2398,6 +2428,10 @@
       {
         "key": "fileOperations.transferDialog.compressPassword.info",
         "why": "“only the contents are locked” means encrypted by the archive password, not the Finder Locked flag"
+      },
+      {
+        "key": "servers.refusal.keyPassphraseNeeded",
+        "why": "the key file is encrypted with a passphrase, not carrying the Finder Locked flag"
       }
     ],
     "sense": "The macOS Locked flag on a file (the Get Info checkbox), and unlocking it, in Finder or by Cmdr just for a move."
@@ -2506,6 +2540,10 @@
       {
         "key": "fileExplorer.tagEditor.reading",
         "why": "The tag editor reads Finder color tags, not media tags"
+      },
+      {
+        "key": "fileExplorer.tagFilter.reading",
+        "why": "The tag filter reads Finder color tags, not media tags"
       }
     ],
     "sense": "The information stored inside a music, video, or photo file (ID3, MP4, FLAC, and Ogg tags like artist and title, loosely also EXIF), which Multi-rename reads for its media fields.",
@@ -2600,6 +2638,10 @@
         "key": "fileExplorer.columns.movedAnnouncement",
         "why": "Reordering a list column, not relocating files"
       },
+      {
+        "key": "errors.write.noOverwriteGuard.suggestion",
+        "why": "MOVE is the name of a WebDAV request, kept in English"
+      },
       "move down",
       "move to a new computer",
       "moving to a new mac",
@@ -2661,6 +2703,7 @@
       "what name this",
       "host name",
       "names more than one item",
+      "the list also names",
       {
         "key": "aboutThis.download.linkedFrom",
         "why": "the verb: the record names (mentions) a page"
@@ -2721,7 +2764,14 @@
     "distinct": ["new-folder", "create"],
     "en": "New file",
     "match": ["new file", "create file", "create new file"],
-    "notMatch": ["your new file", "complete new"],
+    "notMatch": [
+      "your new file",
+      "complete new",
+      {
+        "key": "errors.write.noOverwriteGuard.message",
+        "why": "any file that arrives by a copy, not the command"
+      }
+    ],
     "sense": "The command that creates an empty file."
   },
   "new-folder": {
@@ -2892,6 +2942,12 @@
     "distinct": ["replace", "skip", "merge"],
     "en": "overwrite",
     "match": ["overwrite", "overwrites", "overwriting", "overwritten"],
+    "notMatch": [
+      {
+        "key": "errors.write.noOverwriteGuard.suggestion",
+        "why": "Overwrite is the name of an HTTP header, kept in English"
+      }
+    ],
     "sense": "Replacing an existing file at the destination with the incoming one."
   },
   "owner": {
@@ -3351,6 +3407,7 @@
       "remove the original",
       "removing the rest of the originals",
       "removes each original",
+      "only removes them once",
       "removes these from the archive",
       "can't remove because",
       "try removing the folder",
@@ -4463,6 +4520,7 @@
     "en": "uninstall",
     "match": ["uninstall", "uninstalls", "uninstalled", "uninstalling"],
     "note": "Some macOS locales use one word for uninstalling and unmounting (zh-CN 卸载); pick a form that can't read as unmounting a drive.",
+    "notMatch": ["brew uninstall"],
     "sense": "Removing installed software from the Mac: Cmdr itself, or its “cmdr” terminal command. Never unmounting or ejecting a drive, and distinct from removing an item from a list."
   },
   "unix-group": {
@@ -4540,7 +4598,7 @@
     "distinct": ["refresh"],
     "en": "update",
     "match": ["update", "updates", "updating", "updated", "check for updates", "software update"],
-    "notMatch": ["occasional updates", "question or update", "updated credentials", "only update is"],
+    "notMatch": ["occasional updates", "question or update", "updated credentials"],
     "sense": "A new Cmdr version, checking for and installing it; also keeping an index current."
   },
   "upgrade": {
@@ -4999,5 +5057,23 @@
     "match": ["terms are", "terms had", "terms changes"],
     "sense": "The list of what Cmdr sends to the cloud AI service, which the person agrees to with the Allow cloud AI switch. Not the terms of service or a license.",
     "distinct": ["license-agreement"]
+  },
+  "difference": {
+    "en": "difference (between two files)",
+    "match": ["differences", "first difference"],
+    "sense": "What sets two compared files or folders apart, as the compare window, folder sync, and the File already exists prompt show it (Show differences, First difference). The noun, not the adjective different.",
+    "distinct": ["diff-change"]
+  },
+  "alternate-data-stream": {
+    "en": "alternate data stream",
+    "match": ["alternate data stream", "alternate data streams"],
+    "sense": "Data an app keeps beside a file's own bytes on a Windows (NTFS) drive, hidden from Explorer. FAT and exFAT drives can't hold any.",
+    "distinct": ["attribute", "metadata"]
+  },
+  "ssh-config": {
+    "en": "SSH config",
+    "match": ["ssh config"],
+    "sense": "The person's own SSH settings file (~/.ssh/config), which gives servers short names and says how to reach them.",
+    "distinct": ["host-key", "key-file"]
   }
 }

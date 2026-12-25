@@ -11,6 +11,7 @@ use cmdr_fs::metadata::AttributesChange;
 use cmdr_fs::volume::NodeIdentity;
 use rusqlite::Connection;
 
+use super::came_home::CameHome;
 use super::escape_mark::{StoredPathReading, StoredPathRefusal, stored_path_reading};
 use super::{OperationItemRow, OperationLogStoreError, awaits_reversal, join_leaf_text, resolve_dir};
 use crate::types::{EntryType, ItemOutcome, SkipReason};
@@ -41,6 +42,9 @@ pub struct RollbackUnit<P = AppPathBuf> {
     pub size: Option<i64>,
     /// The mtime snapshot the reversal verifies against.
     pub mtime: Option<i64>,
+    /// The original's own mtime as the copy read it, when that was recorded. Undoing a copy
+    /// checks the original against it before it deletes the copy.
+    pub source_mtime: Option<i64>,
     /// Whether landing it replaced an existing entry.
     pub overwrote: bool,
     /// What happened to the item.
@@ -57,6 +61,9 @@ pub struct RollbackUnit<P = AppPathBuf> {
     /// An attributes change's values before and after. The undo writes `before` back only
     /// while the item still reads `after`.
     pub attributes: Option<AttributesChange>,
+    /// What an earlier undo left when it brought the file home and couldn't remove the moved
+    /// copy. Only then may an undo take the file at home for its own.
+    pub came_home: Option<CameHome>,
 }
 
 impl<P> RollbackUnit<P> {
@@ -79,12 +86,14 @@ impl<P> RollbackUnit<P> {
             dest_path,
             size,
             mtime,
+            source_mtime,
             overwrote,
             outcome,
             rollback_skip_reason,
             dest_identity,
             tags,
             attributes,
+            came_home,
         } = self;
         RollbackUnit {
             seq,
@@ -95,12 +104,14 @@ impl<P> RollbackUnit<P> {
             dest_path: dest_path.map(f),
             size,
             mtime,
+            source_mtime,
             overwrote,
             outcome,
             rollback_skip_reason,
             dest_identity,
             tags,
             attributes,
+            came_home,
         }
     }
 
@@ -115,12 +126,14 @@ impl<P> RollbackUnit<P> {
             dest_path,
             size: self.size,
             mtime: self.mtime,
+            source_mtime: self.source_mtime,
             overwrote: self.overwrote,
             outcome: self.outcome,
             rollback_skip_reason: self.rollback_skip_reason,
             dest_identity: self.dest_identity,
             tags: self.tags,
             attributes: self.attributes,
+            came_home: self.came_home,
         }
     }
 }
@@ -196,12 +209,14 @@ impl<'a> UnitReader<'a> {
             dest_path: None,
             size: item.size,
             mtime: item.mtime,
+            source_mtime: item.source_mtime,
             overwrote: item.overwrote,
             outcome: item.outcome,
             rollback_skip_reason: item.rollback_skip_reason,
             dest_identity: item.dest_identity,
             tags: item.tags.clone(),
             attributes: item.attributes,
+            came_home: item.came_home,
         };
         let source = self.path_of(&stored.source_volume_id, &source_text);
         let dest = match (&stored.dest_volume_id, &dest_text) {
@@ -215,6 +230,19 @@ impl<'a> UnitReader<'a> {
                 reason,
             },
         })
+    }
+
+    /// The volume id and app path of `name` in the interned folder `dir_id`, or the skip its
+    /// refusal records: a place no item row holds (a compress's original, `originals.rs`).
+    pub(crate) fn place_of(
+        &self,
+        conn: &Connection,
+        dir_id: i64,
+        name: &str,
+    ) -> Result<Result<(String, AppPathBuf), SkipReason>, OperationLogStoreError> {
+        let (volume_id, dir) = resolve_dir(conn, dir_id)?;
+        let path = self.path_of(&volume_id, &join_leaf_text(&dir, name));
+        Ok(path.map(|path| (volume_id, path)))
     }
 
     /// One stored path as the app path it names, or the skip its refusal records: text that

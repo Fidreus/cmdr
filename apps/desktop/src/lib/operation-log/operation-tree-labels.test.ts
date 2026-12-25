@@ -48,6 +48,15 @@ describe('treeRowStatus', () => {
     expect(treeRowStatus(fileRow(1, { outcome: 'failed', role: 'settled' }), 'copy')?.word).toBe('Didn’t finish')
   })
 
+  it('says both were kept where the file is home and the moved copy stayed, never skipped', () => {
+    for (const skipReason of ['bothKept', 'movedCopyInUse', 'movedCopyStays'] as const) {
+      expect(treeRowStatus(fileRow(1, { outcome: 'skipped', skipReason }), 'move'), skipReason).toEqual({
+        word: 'Both kept',
+        tone: 'skipped',
+      })
+    }
+  })
+
   it('rolls a folder up from its counts, thousands separators and all', () => {
     const folder = folderRow(1, { tally: tally({ files: 20, rolledBack: 1_200, heldBack: 2 }) })
     expect(treeRowStatus(folder, 'copy')).toEqual({ word: '1,200 rolled back, 2 skipped', tone: 'rollup' })
@@ -83,11 +92,38 @@ describe('treeRowTips', () => {
     ])
   })
 
+  it('names the original that kept a compress’s archive', () => {
+    const kept = { outcome: 'skipped', skipReason: 'originalGone' } as const
+    expect(treeRowTips(fileRow(1, { ...kept, heldByOriginal: '/card/a.jpg' }), 'archiveEdit')).toEqual([
+      '/card/a.jpg is gone or has changed since Cmdr packed it. This archive may hold the only copy, so Cmdr kept it.',
+    ])
+    // A copy has one original, and the row already says where it was.
+    expect(treeRowTips(fileRow(1, kept), 'copy')[0]).toContain('The original is gone')
+  })
+
+  it('says a compress’s archive stays when its originals can’t be confirmed, one from before they were recorded too', () => {
+    const notice =
+      'Cmdr couldn’t confirm that everything it packed into this archive is still in place and unchanged, so it kept the archive.'
+    for (const skipReason of ['unverifiablePrecondition', 'originalGone'] as const) {
+      expect(treeRowTips(fileRow(1, { outcome: 'skipped', skipReason }), 'archiveEdit')).toEqual([notice])
+    }
+    expect(treeRowTips(fileRow(1, { outcome: 'skipped', skipReason: 'drift' }), 'archiveEdit')).toEqual([
+      'This changed since the operation, so Cmdr left it alone.',
+    ])
+  })
+
   it('names the other end by which side the tree shows', () => {
     // A copy shows where things landed, so the other end is where they came from.
     expect(treeRowTips(fileRow(1, { otherEnd: '/src/a.txt' }), 'copy')).toEqual(['From /src/a.txt'])
     // A rename shows the old name, so the other end is where it went.
     expect(treeRowTips(fileRow(1, { otherEnd: '/src/b.txt' }), 'rename')).toEqual(['To /src/b.txt'])
+  })
+
+  it('says which item of a trash Windows may have deleted for good, and only that one', () => {
+    const notice = 'Windows didn’t say where it put this, so it may be deleted for good. Look in the Recycle Bin.'
+    expect(treeRowTips(fileRow(1, { outcome: 'done', otherEnd: null }), 'trash', true)).toContain(notice)
+    expect(treeRowTips(fileRow(1, { outcome: 'done', otherEnd: '/bin/a.txt' }), 'trash', true)).not.toContain(notice)
+    expect(treeRowTips(fileRow(1, { outcome: 'done', otherEnd: null }), 'trash')).not.toContain(notice)
   })
 
   it('says why a folder won’t unfold, about the operation and never this folder', () => {
@@ -107,7 +143,18 @@ describe('the words never blame the person or reach for "error" and "failed"', (
     'originalGone',
     'failed',
     'locked',
+    'inUse',
+    'movedCopyInUse',
+    'movedCopyStays',
+    'bothKept',
     'unreadablePath',
+    'targetChanged',
+    'nameRefused',
+    'noContent',
+    'brokenLink',
+    'linkNotHeld',
+    'linkToDestination',
+    'alsoPicked',
   ]
   const unexpandable: UnexpandableReason[] = ['empty', 'notRecorded', 'capped']
 

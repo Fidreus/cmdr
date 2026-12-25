@@ -75,13 +75,13 @@
   "@fileOperations.trash.undoing": {
     "sourceHash": "3272a7a"
   },
-  "fileOperations.trash.undone": "Se {count, plural, one {ha devuelto} many {han devuelto} other {han devuelto}} {countText} {count, plural, one {archivo} many {archivos} other {archivos}} a su sitio.",
+  "fileOperations.trash.undone": "Se {count, plural, one {ha devuelto} many {han devuelto} other {han devuelto}} {countText} {count, plural, one {elemento} many {elementos} other {elementos}} a su sitio.",
   "@fileOperations.trash.undone": {
-    "sourceHash": "a76ffee"
+    "sourceHash": "6a4f80c"
   },
-  "fileOperations.trash.undonePartial": "{platform, select, windows {Se {restored, plural, one {ha devuelto} many {han devuelto} other {han devuelto}} {restoredText} {restored, plural, one {archivo} many {archivos} other {archivos}} a su sitio; {skippedText} {skipped, plural, one {elemento se ha quedado} many {elementos se han quedado} other {elementos se han quedado}} en la Papelera de reciclaje.} other {Se {restored, plural, one {ha devuelto} many {han devuelto} other {han devuelto}} {restoredText} {restored, plural, one {archivo} many {archivos} other {archivos}} a su sitio; {skippedText} {skipped, plural, one {elemento se ha quedado} many {elementos se han quedado} other {elementos se han quedado}} en la papelera.}}",
+  "fileOperations.trash.undonePartial": "{platform, select, windows {Se {restored, plural, one {ha devuelto} many {han devuelto} other {han devuelto}} {restoredText} {restored, plural, one {elemento} many {elementos} other {elementos}} a su sitio; {skippedText} {skipped, plural, one {elemento se ha quedado} many {elementos se han quedado} other {elementos se han quedado}} en la Papelera de reciclaje.} other {Se {restored, plural, one {ha devuelto} many {han devuelto} other {han devuelto}} {restoredText} {restored, plural, one {elemento} many {elementos} other {elementos}} a su sitio; {skippedText} {skipped, plural, one {elemento se ha quedado} many {elementos se han quedado} other {elementos se han quedado}} en la papelera.}}",
   "@fileOperations.trash.undonePartial": {
-    "sourceHash": "820579a"
+    "sourceHash": "e4555ee"
   },
   "fileOperations.trash.undoUnavailable": "No hay nada que devolver. Puede que estos elementos ya estén de vuelta, o que su unidad no esté conectada.",
   "@fileOperations.trash.undoUnavailable": {
@@ -94,6 +94,10 @@
   "fileOperations.trash.undoPartlyGone": "{platform, select, windows {{countText} {count, plural, one {elemento ya no estaba} many {elementos ya no estaban} other {elementos ya no estaban}} en la Papelera de reciclaje.} other {{countText} {count, plural, one {elemento ya no estaba} many {elementos ya no estaban} other {elementos ya no estaban}} en la papelera.}}",
   "@fileOperations.trash.undoPartlyGone": {
     "sourceHash": "acece5b"
+  },
+  "fileOperations.trash.mayBeGone": "{count, plural, one {Windows no indicó dónde puso {names}, así que puede que se haya eliminado permanentemente. Mira en la Papelera de reciclaje.} many {Windows no indicó dónde puso {names}, así que puede que se hayan eliminado permanentemente. Mira en la Papelera de reciclaje.} other {Windows no indicó dónde puso {names}, así que puede que se hayan eliminado permanentemente. Mira en la Papelera de reciclaje.}}",
+  "@fileOperations.trash.mayBeGone": {
+    "sourceHash": "a97eeb1"
   },
   "fileOperations.trash.noTrashHere": "{platform, select, windows {Esta unidad no tiene Papelera de reciclaje.} other {Esta unidad no tiene papelera.}}",
   "@fileOperations.trash.noTrashHere": {
@@ -151,9 +155,17 @@
   "@fileOperations.delete.selectedFilesPart": {
     "sourceHash": "c444d06"
   },
+  "fileOperations.delete.filesPart": "{countText} {count, plural, one {archivo} many {archivos} other {archivos}}",
+  "@fileOperations.delete.filesPart": {
+    "sourceHash": "76ef0a6"
+  },
   "fileOperations.delete.foldersPart": "{countText} {count, plural, one {carpeta} many {carpetas} other {carpetas}}",
   "@fileOperations.delete.foldersPart": {
     "sourceHash": "9bd56b2"
+  },
+  "fileOperations.delete.nowInArchive": "{count, plural, one {Ahora está} many {Ahora están} other {Ahora están}} en “{archiveName}”.",
+  "@fileOperations.delete.nowInArchive": {
+    "sourceHash": "0d99ef6"
   },
   "fileOperations.delete.symlinkNoticeSingle": "{platform, select, windows {Este elemento es un enlace. Solo se eliminará el enlace, no aquello a lo que apunta.} other {Este elemento es un enlace simbólico. Solo se eliminará el enlace, no su destino.}}",
   "@fileOperations.delete.symlinkNoticeSingle": {
@@ -344,6 +356,18 @@
   "@fileOperations.transferDialog.compressLevelCaption": {
     "sourceHash": "fe2e981"
   },
+  "fileOperations.transferDialog.compressMove.toggle": "Mover al archivo comprimido",
+  "@fileOperations.transferDialog.compressMove.toggle": {
+    "sourceHash": "464a63d"
+  },
+  "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {Cuando el archivo comprimido esté escrito y comprobado, los originales se moverán a la Papelera de reciclaje.} other {Cuando el archivo comprimido esté escrito y comprobado, los originales se moverán a la papelera.}}",
+  "@fileOperations.transferDialog.compressMove.captionTrash": {
+    "sourceHash": "29cfe11"
+  },
+  "fileOperations.transferDialog.compressMove.captionDelete": "Cuando el archivo comprimido esté escrito y comprobado, Cmdr te preguntará antes de eliminar los originales para siempre.",
+  "@fileOperations.transferDialog.compressMove.captionDelete": {
+    "sourceHash": "c250d98"
+  },
   "fileOperations.transferDialog.compressPassword.toggle": "Proteger con contraseña",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
@@ -432,9 +456,9 @@
   "@fileOperations.transferDialog.scanRetry": {
     "sourceHash": "d8b8392"
   },
-  "fileOperations.transferDialog.sourceNoLongerConnected": "El teléfono o servidor que contiene estos archivos ya no está conectado, así que Cmdr no puede copiar nada de ahí.",
+  "fileOperations.transferDialog.sourceNoLongerConnected": "{platform, select, windows {La unidad, el teléfono o el servidor que contiene estos archivos ya no está conectado, así que Cmdr no puede copiar nada de ahí.} other {La unidad, el teléfono o el servidor que contiene estos archivos ya no está conectado, así que Cmdr no puede copiar nada de ahí.}}",
   "@fileOperations.transferDialog.sourceNoLongerConnected": {
-    "sourceHash": "4741405"
+    "sourceHash": "367918d"
   },
   "fileOperations.transferDialog.conflictsUnknown": "No hemos podido comprobar qué hay ya en el destino. Te preguntaremos por cada coincidencia.",
   "@fileOperations.transferDialog.conflictsUnknown": {
@@ -584,6 +608,10 @@
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
   },
+  "fileOperations.scanPhase.checkingFiles": "Comprobando los archivos: {doneText} de {totalText}",
+  "@fileOperations.scanPhase.checkingFiles": {
+    "sourceHash": "d311e46"
+  },
   "fileOperations.transferProgress.scanTitleCopy": "Verificando antes de copiar…",
   "@fileOperations.transferProgress.scanTitleCopy": {
     "sourceHash": "f641ae3"
@@ -620,6 +648,10 @@
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
   },
+  "fileOperations.transferProgress.scanTitleArchiveEdit": "Verificando antes de editar el archivo comprimido…",
+  "@fileOperations.transferProgress.scanTitleArchiveEdit": {
+    "sourceHash": "2594022"
+  },
   "fileOperations.transferProgress.scanTitleDelete": "Contando elementos para eliminar…",
   "@fileOperations.transferProgress.scanTitleDelete": {
     "sourceHash": "d64adf2"
@@ -636,9 +668,9 @@
   "@fileOperations.transferProgress.rollbackUnavailableSameVolumeTooltip": {
     "sourceHash": "a182b8a"
   },
-  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "La reversión no tiene nada que deshacer aquí. Cmdr reescribe el archivo comprimido de una sola vez al final, así que Cancelar lo deja exactamente como estaba.",
+  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "La reversión no tiene nada que deshacer aquí. Cmdr reescribe el archivo comprimido de una sola vez al final. Hasta entonces, Cancelar lo deja exactamente como estaba.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": {
-    "sourceHash": "1705cab"
+    "sourceHash": "b2eaf88"
   },
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "La reversión no tiene nada que deshacer aquí. Cmdr quita estos elementos del archivo comprimido solo cuando ya se han extraído todos, así que Cancelar deja el archivo comprimido como estaba. Lo que ya se haya extraído se queda en el destino como copia.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
@@ -676,6 +708,10 @@
   "@fileOperations.transferProgress.titleReversalDeleting": {
     "sourceHash": "587f4a3"
   },
+  "fileOperations.transferProgress.titleReversalCheckingOriginals": "Comprobando que los originales siguen en su sitio…",
+  "@fileOperations.transferProgress.titleReversalCheckingOriginals": {
+    "sourceHash": "b59198e"
+  },
   "fileOperations.transferProgress.titleReversalRestoringTags": "{count, plural, =0 {Restaurando las etiquetas anteriores} one {Restaurando las etiquetas anteriores de {countText} archivo} many {Restaurando las etiquetas anteriores de {countText} archivos} other {Restaurando las etiquetas anteriores de {countText} archivos}}…",
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
@@ -696,9 +732,9 @@
   "@fileOperations.transferProgress.canceledAlertTitle": {
     "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Los archivos movidos hasta ahora se quedan donde han llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la Papelera de reciclaje. Los archivos movidos hasta ahora se quedan en la Papelera de reciclaje y el resto sigue donde estaba.} attributes {Has cancelado este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Has cancelado esta operación.}}} other {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Los archivos movidos hasta ahora se quedan donde han llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la papelera. Los archivos movidos hasta ahora se quedan en la papelera y el resto sigue donde estaba.} attributes {Has cancelado este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Has cancelado esta operación.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Lo que ya se haya movido se queda donde ha llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la Papelera de reciclaje. Los archivos movidos hasta ahora se quedan en la Papelera de reciclaje y el resto sigue donde estaba.} attributes {Has cancelado este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Has cancelado esta operación.}}} other {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Lo que ya se haya movido se queda donde ha llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la papelera. Los archivos movidos hasta ahora se quedan en la papelera y el resto sigue donde estaba.} attributes {Has cancelado este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Has cancelado esta operación.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "035cac8"
+    "sourceHash": "0ecb048"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Cancelando… (limpiando)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -719,6 +755,14 @@
   "fileOperations.transferProgress.waitingForVolume": "Esperando a que {volume} vuelva…",
   "@fileOperations.transferProgress.waitingForVolume": {
     "sourceHash": "41d20d0"
+  },
+  "fileOperations.transferProgress.waitingForItemInUse": "Esperando a {name}, que está en uso…",
+  "@fileOperations.transferProgress.waitingForItemInUse": {
+    "sourceHash": "02e71db"
+  },
+  "fileOperations.transferProgress.waitingForItemsInUse": "{count, plural, one {Esperando a {countText} elemento que está en uso…} many {Esperando a {countText} elementos que están en uso…} other {Esperando a {countText} elementos que están en uso…}}",
+  "@fileOperations.transferProgress.waitingForItemsInUse": {
+    "sourceHash": "a4fb2c6"
   },
   "fileOperations.transferProgress.outgrewCount": "Hay más de lo contado al principio",
   "@fileOperations.transferProgress.outgrewCount": {
@@ -936,6 +980,38 @@
   "@fileOperations.transferProgress.smallerDisabledTooltip": {
     "sourceHash": "ad5025c"
   },
+  "fileOperations.transferProgress.compareRunning": "Comparando contenidos…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "sourceHash": "3024406"
+  },
+  "fileOperations.transferProgress.compareSame": "Mismo contenido",
+  "@fileOperations.transferProgress.compareSame": {
+    "sourceHash": "1eef65f"
+  },
+  "fileOperations.transferProgress.compareSameExceptTags": "Mismo contenido, etiquetas diferentes",
+  "@fileOperations.transferProgress.compareSameExceptTags": {
+    "sourceHash": "793268e"
+  },
+  "fileOperations.transferProgress.compareSameExceptMetadata": "Mismo contenido, metadatos diferentes",
+  "@fileOperations.transferProgress.compareSameExceptMetadata": {
+    "sourceHash": "519221c"
+  },
+  "fileOperations.transferProgress.compareDiffers": "Contenido diferente",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "sourceHash": "cac993a"
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {No se ha podido leer el archivo entrante.} other {No se ha podido leer el archivo existente.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "17cc873"
+  },
+  "fileOperations.transferProgress.compareRetry": "Reintentar",
+  "@fileOperations.transferProgress.compareRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileOperations.transferProgress.showDifferences": "Mostrar diferencias…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "sourceHash": "371679d"
+  },
   "fileOperations.transferProgress.conflictSkip": "Omitir",
   "@fileOperations.transferProgress.conflictSkip": {
     "sourceHash": "28d0359"
@@ -1051,6 +1127,46 @@
   "fileOperations.lockedSources.heldToast": "{platform, select, windows {Un movimiento tiene una pregunta para ti sobre elementos de solo lectura. La verás en cuanto se cierre el diálogo que está abierto.} other {Un movimiento tiene una pregunta para ti sobre elementos bloqueados. La verás en cuanto se cierre el diálogo que está abierto.}}",
   "@fileOperations.lockedSources.heldToast": {
     "sourceHash": "4764e05"
+  },
+  "fileOperations.unopenableArchive.title": "¿Crear este archivo comprimido de todos modos?",
+  "@fileOperations.unopenableArchive.title": {
+    "sourceHash": "68d1fbf"
+  },
+  "fileOperations.unopenableArchive.message": "Cmdr no podría abrir después este archivo comprimido, aunque puede que otras apps sí.",
+  "@fileOperations.unopenableArchive.message": {
+    "sourceHash": "fae8aea"
+  },
+  "fileOperations.unopenableArchive.items": "Contendría {maxText} elementos o más, carpetas incluidas.",
+  "@fileOperations.unopenableArchive.items": {
+    "sourceHash": "4d03bf8"
+  },
+  "fileOperations.unopenableArchive.pathBytes": "Las rutas que contiene (carpetas y nombres) sumarían en total más de unos {maxText}.",
+  "@fileOperations.unopenableArchive.pathBytes": {
+    "sourceHash": "9302347"
+  },
+  "fileOperations.unopenableArchive.listMemory": "Listar el contenido de este archivo comprimido 7z requeriría más de aproximadamente {maxText} de memoria.",
+  "@fileOperations.unopenableArchive.listMemory": {
+    "sourceHash": "6bf6405"
+  },
+  "fileOperations.unopenableArchive.zipOpens": "Cmdr sí podría abrir un zip con los mismos elementos.",
+  "@fileOperations.unopenableArchive.zipOpens": {
+    "sourceHash": "551cd38"
+  },
+  "fileOperations.unopenableArchive.originalsStay": "Si lo creas de todos modos, los originales se quedan donde están. Cmdr solo los elimina después de volver a leer el archivo comprimido entero.",
+  "@fileOperations.unopenableArchive.originalsStay": {
+    "sourceHash": "63b102f"
+  },
+  "fileOperations.unopenableArchive.makeZip": "Crear un zip",
+  "@fileOperations.unopenableArchive.makeZip": {
+    "sourceHash": "fe7f06b"
+  },
+  "fileOperations.unopenableArchive.makeAnyway": "Crear de todos modos",
+  "@fileOperations.unopenableArchive.makeAnyway": {
+    "sourceHash": "6031cab"
+  },
+  "fileOperations.unopenableArchive.heldToast": "Una compresión tiene una pregunta para ti sobre su archivo comprimido. La verás en cuanto se cierre el diálogo que está abierto.",
+  "@fileOperations.unopenableArchive.heldToast": {
+    "sourceHash": "d995e22"
   },
   "fileOperations.transferProgress.progressBytes": "Bytes",
   "@fileOperations.transferProgress.progressBytes": {
@@ -1177,6 +1293,18 @@
   "fileOperations.transferProgress.backgroundedToast": "Sigue ejecutándose en segundo plano.",
   "@fileOperations.transferProgress.backgroundedToast": {
     "sourceHash": "b898845"
+  },
+  "fileOperations.compressMove.keptLeftOut": "Los originales se han quedado donde estaban: {count, plural, one {{countText} elemento no se ha podido guardar en el archivo comprimido.} many {{countText} elementos no se han podido guardar en el archivo comprimido.} other {{countText} elementos no se han podido guardar en el archivo comprimido.}}",
+  "@fileOperations.compressMove.keptLeftOut": {
+    "sourceHash": "15cc416"
+  },
+  "fileOperations.compressMove.keptNotConfirmed": "Los originales se han quedado donde estaban: Cmdr no ha podido confirmar que el archivo comprimido esté a salvo en la unidad.",
+  "@fileOperations.compressMove.keptNotConfirmed": {
+    "sourceHash": "f1358e4"
+  },
+  "fileOperations.compressMove.keptCannotOpen": "Los originales se han quedado donde estaban: Cmdr no puede abrir el archivo comprimido para comprobar que esté todo.",
+  "@fileOperations.compressMove.keptCannotOpen": {
+    "sourceHash": "924c3d0"
   },
   "fileOperations.backgroundStart.background": "En segundo plano",
   "@fileOperations.backgroundStart.background": {
@@ -1318,17 +1446,37 @@
   "@fileOperations.cancelRollback.stoppedMovingBack": {
     "sourceHash": "f536342"
   },
-  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr se ha detenido mientras eliminaba los originales, pero todo lo que ha movido ya está en el destino y ahí se queda. {count, plural, one {Queda un original donde estaba.} many {Quedan {countText} originales donde estaban.} other {Quedan {countText} originales donde estaban.}}",
+  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr se ha detenido antes de eliminar todos los originales. Todo lo que ha movido está en el destino y ahí se queda. {count, plural, one {Queda un original donde estaba, entero o en parte.} many {Quedan {countText} originales donde estaban, enteros o en parte.} other {Quedan {countText} originales donde estaban, enteros o en parte.}}",
   "@fileOperations.cancelRollback.moveAlreadyLanded": {
-    "sourceHash": "88dcf83"
+    "sourceHash": "fb35f64"
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr omite todo aquello de lo que no está seguro, así que estos elementos se han quedado donde están:",
   "@fileOperations.cancelRollback.leftBehind": {
     "sourceHash": "bab6eb4"
   },
+  "fileOperations.cancelRollback.stayed": "Estos elementos se han quedado donde están:",
+  "@fileOperations.cancelRollback.stayed": {
+    "sourceHash": "f59f5f5"
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "Para volver a intentarlo más tarde, revierte esta operación desde el registro de operaciones.",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "sourceHash": "19d5b7a"
+  },
   "fileOperations.cancelRollback.recoveredOriginal": "Cmdr ha conservado el original de “{path}” en “{keptAt}”.",
   "@fileOperations.cancelRollback.recoveredOriginal": {
     "sourceHash": "f0df327"
+  },
+  "fileOperations.cancelRollback.recoveredOriginalInUse": "El original de “{path}” estaba en uso, quizá por otra app, así que Cmdr lo conservó en “{keptAt}”. Cmdr lo devuelve a su lugar por sí solo, como muy tarde la próxima vez que se inicie.",
+  "@fileOperations.cancelRollback.recoveredOriginalInUse": {
+    "sourceHash": "dff7b99"
+  },
+  "fileOperations.replacement.unfinished": "{path} vuelve a estar en su sitio, porque su reemplazo no se ha completado. La parte de la carpeta que ya había llegado está ahora en {keptAt}.",
+  "@fileOperations.replacement.unfinished": {
+    "sourceHash": "ce40176"
+  },
+  "fileOperations.replacement.leftOver": "Se ha reemplazado {path}. Lo que quedaba del elemento anterior está ahora en {keptAt}.",
+  "@fileOperations.replacement.leftOver": {
+    "sourceHash": "bbc6909"
   },
   "fileOperations.cancelRollback.reason.drift.named": "{name} se ha quedado como está: ha cambiado después de que Cmdr terminara de escribir ahí.",
   "@fileOperations.cancelRollback.reason.drift.named": {
@@ -1378,6 +1526,14 @@
   "@fileOperations.cancelRollback.reason.locked.counted": {
     "sourceHash": "17d44dd"
   },
+  "fileOperations.cancelRollback.reason.inUse.named": "{name} se ha quedado donde está: está en uso, quizá por otra app.",
+  "@fileOperations.cancelRollback.reason.inUse.named": {
+    "sourceHash": "051d3be"
+  },
+  "fileOperations.cancelRollback.reason.inUse.counted": "{count, plural, one {{countText} elemento se ha quedado donde está: está en uso, quizá por otra app.} many {{countText} elementos se han quedado donde están: están en uso, quizá por otra app.} other {{countText} elementos se han quedado donde están: están en uso, quizá por otra app.}}",
+  "@fileOperations.cancelRollback.reason.inUse.counted": {
+    "sourceHash": "ab4b685"
+  },
   "fileOperations.cancelRollback.stagedLeftover.named": "Cmdr no ha podido eliminar {name}, una copia parcial que se ha quedado en el destino. Puedes borrarla sin problema, y Cmdr lo volverá a intentar la próxima vez que se conecte a ese sitio.",
   "@fileOperations.cancelRollback.stagedLeftover.named": {
     "sourceHash": "dbf80b7"
@@ -1414,6 +1570,22 @@
   "@fileOperations.leftovers.unfinishedLandingKept": {
     "sourceHash": "92ebd0a"
   },
+  "fileOperations.leftovers.replacementUndone": "Cmdr ha devuelto {name} a su sitio en {volumeName}, porque su reemplazo no se ha completado. La parte de la carpeta que ya había llegado se llama ahora {keptName}.",
+  "@fileOperations.leftovers.replacementUndone": {
+    "sourceHash": "f635ae0"
+  },
+  "fileOperations.leftovers.originalKept": "Otro elemento tiene ahora el nombre {name} en {volumeName}, así que Cmdr ha conservado el que había antes como {keptName}.",
+  "@fileOperations.leftovers.originalKept": {
+    "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} está de vuelta como {nameNow}, después de que un cambio de nombre que se detuvo a medias dejara oculto el elemento.",
+  "@fileOperations.leftovers.renamedItemHasNewName": {
+    "sourceHash": "ff92e50"
+  },
+  "fileOperations.leftovers.renamedItemIsBack": "{name} está de vuelta con su propio nombre, después de que un cambio de nombre que se detuvo a medias dejara oculto el elemento.",
+  "@fileOperations.leftovers.renamedItemIsBack": {
+    "sourceHash": "ab14c93"
+  },
   "fileOperations.leftovers.stagingFolderKept": "Cmdr ha encontrado archivos de un movimiento sin terminar en {volumeName} y los ha conservado donde estaban, en una carpeta oculta llamada {folderName}.",
   "@fileOperations.leftovers.stagingFolderKept": {
     "sourceHash": "fd848b8"
@@ -1441,6 +1613,18 @@
   "fileOperations.errorDialog.copyAnyway": "Copiar de todos modos",
   "@fileOperations.errorDialog.copyAnyway": {
     "sourceHash": "f794181"
+  },
+  "fileOperations.errorDialog.turnOnDirectConnection": "Activar la conexión directa",
+  "@fileOperations.errorDialog.turnOnDirectConnection": {
+    "sourceHash": "2cf6e6e"
+  },
+  "fileOperations.errorDialog.connectDirectly": "Conectar directamente",
+  "@fileOperations.errorDialog.connectDirectly": {
+    "sourceHash": "367540b"
+  },
+  "fileOperations.errorDialog.goOnAnyway": "Continuar de todos modos",
+  "@fileOperations.errorDialog.goOnAnyway": {
+    "sourceHash": "3e04b07"
   },
   "fileOperations.errorDialog.close": "Cerrar",
   "@fileOperations.errorDialog.close": {
@@ -1589,6 +1773,10 @@
   "fileOperations.transferDialog.namePortability": "{count, plural, one {{alsoLinux, select, yes {En el destino, {countText} nombre no funcionará en Windows ni en Linux: “{example}”} other {En el destino, {countText} nombre no funcionará en Windows: “{example}”}}} many {{alsoLinux, select, yes {En el destino, {countText} nombres no funcionarán en Windows ni en Linux, como “{example}”} other {En el destino, {countText} nombres no funcionarán en Windows, como “{example}”}}} other {{alsoLinux, select, yes {En el destino, {countText} nombres no funcionarán en Windows ni en Linux, como “{example}”} other {En el destino, {countText} nombres no funcionarán en Windows, como “{example}”}}}}",
   "@fileOperations.transferDialog.namePortability": {
     "sourceHash": "e8c7d0f"
+  },
+  "fileOperations.transferDialog.streamsLeftBehind": "{verb, select, move {Esta unidad no puede guardar los datos adicionales que algunas apps guardan junto a los archivos (flujos de datos alternativos), como en “{example}”. Al mover, se pierden.} other {Esta unidad no puede guardar los datos adicionales que algunas apps guardan junto a los archivos (flujos de datos alternativos), como en “{example}”. Las copias no los tendrán.}}",
+  "@fileOperations.transferDialog.streamsLeftBehind": {
+    "sourceHash": "74138f5"
   },
   "fileOperations.transferTree.treeLabel": "Archivos de esta operación",
   "@fileOperations.transferTree.treeLabel": {

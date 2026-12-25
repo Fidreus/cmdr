@@ -29,7 +29,7 @@ fn a_cover_walk_refuses_a_server_and_builds_no_index_for_it() {
     )];
     let volumes = FakeVolumeProvider::shared();
     volumes.register(
-        &volume_id,
+        &volume_id.clone(),
         Arc::new(
             InMemoryVolume::with_entries("NAS", entries)
                 .with_root(&root)

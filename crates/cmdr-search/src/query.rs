@@ -3,7 +3,8 @@
 
 use std::borrow::Cow;
 
-use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+use cmdr_fs::app_path::{AppPathBuf, PathFlavor, is_scheme_url};
+use cmdr_fs::volume::path_grammar::from_user_input;
 
 use super::local_days::LocalDays;
 use super::types::{PatternType, SearchQuery};
@@ -32,6 +33,11 @@ pub fn summarize_query(query: &SearchQuery, days: &impl LocalDays) -> String {
             ""
         };
         parts.push(format!("\"{pattern}\"{suffix}"));
+    }
+
+    // Finder tags
+    if !query.tags.is_empty() {
+        parts.push(format!("tagged {}", query.tags.join(" or ")));
     }
 
     // Size filters
@@ -131,6 +137,10 @@ pub fn summarize_query_for_diagnostics(query: &SearchQuery) -> String {
         Some(false) => "insensitive",
         None => "platform-default",
     };
+    let tags = match query.tags.len() {
+        0 => String::new(),
+        n => format!(", tags={n}"),
+    };
     let scope = match query.include_paths.as_deref() {
         None | Some([]) => "whole-volume".to_string(),
         Some(paths) => format!("roots({}) {}", paths.len(), keyed_list("path", paths)),
@@ -148,7 +158,7 @@ pub fn summarize_query_for_diagnostics(query: &SearchQuery) -> String {
     };
 
     format!(
-        "pattern={pattern}, size={size}, modified={modified}, type={entry_type}, case={case}, count-only={}, scope={scope}, exclusions={exclusions}, system-exclusions={system_exclusions}",
+        "pattern={pattern}, size={size}, modified={modified}, type={entry_type}, case={case}, count-only={}, scope={scope}, exclusions={exclusions}, system-exclusions={system_exclusions}{tags}",
         query.count_only
     )
 }
@@ -197,45 +207,6 @@ pub fn parse_size(text: &str) -> Option<u64> {
     (value.is_finite() && value >= 0.0).then_some((value * multiplier as f64) as u64)
 }
 
-// ── Glob to regex conversion ─────────────────────────────────────────
-
-/// Convert a glob pattern to a regex pattern.
-///
-/// Escapes regex metacharacters, converts `*` to `.*` and `?` to `.`,
-/// wraps in `^...$` for full-match semantics.
-///
-/// The output is prefixed with `(?s)` so `.` matches a newline: `*` means "any
-/// characters" and `?` means "one character", and a filename may legally contain a
-/// newline, so both have to reach one. It lives HERE rather than as a
-/// `RegexBuilder::dot_matches_new_line` at each call site because it's a property of
-/// this translation, not of any one caller — two call sites disagreeing about it is
-/// how filenames with newlines went unfindable in the first place. It composes with
-/// `RegexBuilder::case_insensitive`: an inline `(?s)` sets that one flag and leaves
-/// the builder's alone (pinned by
-/// `matcher::tests::a_case_insensitive_accented_glob_still_crosses_a_newline`).
-///
-/// ❌ This does NOT apply to a user-typed REGEX pattern, which never comes through
-/// here: a regex author expects `.` to stop at a newline and `(?s)` to be their own
-/// call to make.
-pub(crate) fn glob_to_regex(glob: &str) -> String {
-    // `+ 6`: the flag prefix and the two anchors.
-    let mut regex = String::with_capacity(glob.len() * 2 + 6);
-    regex.push_str("(?s)^");
-    for c in glob.chars() {
-        match c {
-            '*' => regex.push_str(".*"),
-            '?' => regex.push('.'),
-            '.' | '+' | '(' | ')' | '{' | '}' | '[' | ']' | '^' | '$' | '|' | '\\' => {
-                regex.push('\\');
-                regex.push(c);
-            }
-            _ => regex.push(c),
-        }
-    }
-    regex.push('$');
-    regex
-}
-
 // ── Scope parsing ────────────────────────────────────────────────────
 
 /// Parse a comma-separated scope string into include paths and exclude patterns.
@@ -243,11 +214,15 @@ pub(crate) fn glob_to_regex(glob: &str) -> String {
 /// Syntax: `~/projects, !node_modules, !.git`
 /// - `~` expands to the user's home directory
 /// - `!` prefix means exclude
-/// - Quoted segments (single or double quotes) and backslash-escaped commas are supported
+/// - Quoted segments (single or double quotes) work everywhere. A backslash escapes the next
+///   character on macOS and Linux, and is a separator on Windows ([`split_scope_segments`])
 ///
 /// `home` is the absolute home folder `~` expands to; with `None` a `~` stays literal.
-pub fn parse_scope(input: &str, home: Option<&str>) -> super::types::ParsedScope {
-    let segments = split_scope_segments(input);
+/// `flavor` is the platform whose scope this is (`PathFlavor::HOST` in the app). A Windows
+/// path comes back in the app spelling (`C:/Users/x`), the one the volume router and the
+/// index's rows read.
+pub fn parse_scope(input: &str, home: Option<&str>, flavor: PathFlavor) -> super::types::ParsedScope {
+    let segments = split_scope_segments(input, flavor);
 
     let mut include_paths = Vec::new();
     let mut exclude_patterns = Vec::new();
@@ -274,6 +249,7 @@ pub fn parse_scope(input: &str, home: Option<&str>) -> super::types::ParsedScope
         } else {
             value.to_string()
         };
+        let expanded = app_spelled(expanded, flavor);
 
         if is_exclude {
             exclude_patterns.push(expanded);
@@ -288,31 +264,58 @@ pub fn parse_scope(input: &str, home: Option<&str>) -> super::types::ParsedScope
     }
 }
 
-/// `value` spelled so [`split_scope_segments`] reads it back as one segment, unchanged: every
-/// `\`, `,`, `"`, and `'` backslash-escaped. For a host that rewrites a scope's parts (the MCP
-/// path door resolves each absolute one) and must hand back a scope this parser reads the same.
-pub fn escape_scope_value(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for c in value.chars() {
-        if matches!(c, '\\' | ',' | '"' | '\'') {
-            out.push('\\');
-        }
-        out.push(c);
+/// One scope part in the app spelling: a Windows path's `\` turned, its drive letter uppercased,
+/// its trailing separator gone. ❌ Never a `..` folded: past a link it names another folder, so
+/// it stays for whoever asks the disk.
+fn app_spelled(part: String, flavor: PathFlavor) -> String {
+    if flavor == PathFlavor::Posix {
+        return part;
     }
-    out
+    if part.split(['/', '\\']).any(|name| name == "..") && !is_scheme_url(&part) {
+        return part.replace('\\', "/");
+    }
+    from_user_input(&part, flavor)
 }
 
-/// Split a scope string on commas, respecting quoting and backslash escapes. Each segment comes
-/// back decoded (quotes and escapes gone) and untrimmed.
-pub fn split_scope_segments(input: &str) -> Vec<String> {
+/// `value` spelled so [`split_scope_segments`] reads it back as one segment, unchanged. For a
+/// host that rewrites a scope's parts (the MCP path door resolves each absolute one) and must
+/// hand back a scope this parser reads the same.
+///
+/// On macOS and Linux every `\`, `,`, `"`, and `'` is backslash-escaped. On Windows, where a `\`
+/// separates, a value holding a `,` or a quote mark is quoted: `"…"`, with each `"` in it as `'"'`.
+pub fn escape_scope_value(value: &str, flavor: PathFlavor) -> String {
+    match flavor {
+        PathFlavor::Posix => {
+            let mut out = String::with_capacity(value.len());
+            for c in value.chars() {
+                if matches!(c, '\\' | ',' | '"' | '\'') {
+                    out.push('\\');
+                }
+                out.push(c);
+            }
+            out
+        }
+        PathFlavor::Windows if value.contains([',', '"', '\'']) => format!("\"{}\"", value.replace('"', r#""'"'""#)),
+        PathFlavor::Windows => value.to_string(),
+    }
+}
+
+/// Split a scope string on commas, respecting quoting and escapes. Each segment comes back
+/// decoded (quotes and escapes gone) and untrimmed.
+///
+/// A `\` outside quotes is `flavor`'s to read: on macOS and Linux it escapes the next
+/// character, and on Windows it's a native separator, always (#1354). ❌ Never read `\,` as an
+/// escaped comma there: `C:\, D:\src` is two folders. Quotes are how a Windows scope spells a
+/// `,` (`"C:\a,b"`), a `'` (`"it's"`), or a `"` (`'"'`).
+pub fn split_scope_segments(input: &str, flavor: PathFlavor) -> Vec<String> {
     let mut segments = Vec::new();
     let mut current = String::new();
-    let mut chars = input.chars().peekable();
+    let mut chars = input.chars();
     let mut in_quote: Option<char> = None;
 
     while let Some(c) = chars.next() {
         match c {
-            '\\' if in_quote.is_none() => {
+            '\\' if in_quote.is_none() && flavor == PathFlavor::Posix => {
                 // Backslash-escaped character: consume next char literally
                 if let Some(next) = chars.next() {
                     current.push(next);
@@ -368,7 +371,7 @@ pub fn expand_tilde<'a>(path: &'a str, home: Option<&str>) -> Cow<'a, str> {
 /// The root's own shape picks the grammar both are read in ([`root_flavor`]), ❌ never
 /// the host's: a Windows host holds POSIX-rooted volumes too (the in-memory one, a
 /// test's fake mount), and the core reads no platform.
-pub(crate) fn to_index_relative(path: &str, index_root: Option<&str>) -> Option<String> {
+pub fn to_index_relative(path: &str, index_root: Option<&str>) -> Option<String> {
     let Some(root) = index_root else {
         return Some(path.to_string());
     };

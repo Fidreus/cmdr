@@ -39,11 +39,11 @@ The enum has EIGHT variants, not seven: `TrashLocationUnknown` was added after t
 (`crates/cmdr-operation-log/src/types.rs:132-158`).
 
 - **`Overwrote`**: predictable. It only happens when a policy in the Overwrite family resolves a clash (copy/move:
-  `copy_single_item`'s `needs_safe_overwrite`, same-FS `item_overwrote`, volume `overwrote_files`; the staged-landing
-  swap notes it at `crates/cmdr-operations/src/transfer/staged_write_landing.rs:213-220`; a cross-FS phase-3 Overwrite
-  at `transfer/move_op/cross_fs.rs:495-506`). With `Skip` or `Rename` it can't fire: cross-type clashes reduce Overwrite
-  to Skip anyway (`conflict.rs:305-315`), and a clash with this op's own landing always skips (`conflict.rs:331-348`).
-  The pre-flight conflict check can't see DEEP overwrites inside a merged folder (it's strictly top-level, by design:
+  `copy_single_item`'s `onto`, same-FS `item_overwrote`, volume `overwrote_files`; the staged-landing swap notes it at
+  `crates/cmdr-operations/src/transfer/staged_write_landing.rs:213-220`; a cross-FS phase-3 Overwrite at
+  `transfer/move_op/cross_fs.rs:495-506`). With `Skip` or `Rename` it can't fire: cross-type clashes reduce Overwrite to
+  Skip anyway (`conflict.rs:305-315`), and a clash with this op's own landing always skips (`conflict.rs:331-348`). The
+  pre-flight conflict check can't see DEEP overwrites inside a merged folder (it's strictly top-level, by design:
   `crates/cmdr-operations/DETAILS.md` § "The pre-flight conflict check"), so the honest preflight answer under an
   Overwrite policy is "not rollbackable if any top-level collision exists", and the rule for unattended runs is simpler:
   never an Overwrite policy.
@@ -69,7 +69,7 @@ The enum has EIGHT variants, not seven: `TrashLocationUnknown` was added after t
 - **`StagedConflictResolved`**: predictable, surprisingly. It only arises in a LOCAL cross-FS move's phase 3, and a
   top-level collision there voids rollback: Rename-aside notes it, because phase 2 already journaled the source's rows
   against the destination name. A Skip does too, unless the op requires a rollbackable result: then those rows are taken
-  back (`OpJournal::retract_source`) and it stays eligible. So for a cross-FS move the preflight rule is "any top-level
+  back (`OpJournal::retract_sources`) and it stays eligible. So for a cross-FS move the preflight rule is "any top-level
   collision under KeepBoth = not rollbackable". The top-level conflict check answers that; what it can't answer is a
   collision born after it (a race), which then lands mid-run.
 - **`JournalIncomplete`**: mid-run only, discovered at finalize. A `rollback_unit` row the writer dropped (DB error)
@@ -143,8 +143,8 @@ in a rare race and keeps the promise.
 ## What "skip and report" needs from the engine
 
 1. **A Skip that doesn't void a cross-FS move.** Built: a phase-3 Skip of an op that requires a rollbackable result
-   takes back the source's phase-2 rows (`OpJournal::retract_source`, `crates/cmdr-operation-log/DETAILS.md` § "A staged
-   write records where the file will LIVE").
+   takes back the source's phase-2 rows (`OpJournal::retract_sources`, `crates/cmdr-operation-log/DETAILS.md` § "A
+   staged write records where the file will LIVE").
 2. **A move policy for folder collisions.** Built: `StartAnswers::skips_folder_merges` skips a top-level folder that
    already exists, as the clash it is.
 3. **A per-item skip list with a reason.** `source_item_done` reports `Skipped` per TOP-LEVEL source, and its

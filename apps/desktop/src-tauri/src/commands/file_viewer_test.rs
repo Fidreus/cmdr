@@ -24,8 +24,8 @@ fn write_zip(path: &std::path::Path) {
 /// Registers an in-memory phone under `id` whose 64 KiB chunks arrive `delay`
 /// apart, holding `len` bytes at `big.log`, and returns that file's path.
 async fn a_phone_sending_slowly(id: &str, len: usize, delay: Duration) -> String {
-    use crate::file_system::volume::manager::get_volume_manager;
     use crate::file_system::volume::{InMemoryVolume, Volume as _};
+    use crate::volume_registry::get_volume_manager;
 
     let root = format!("mtp://{id}/1");
     let volume = InMemoryVolume::new("Phone")
@@ -39,7 +39,7 @@ async fn a_phone_sending_slowly(id: &str, len: usize, delay: Duration) -> String
         )
         .await
         .expect("seed the file");
-    get_volume_manager().register(id, Arc::new(volume));
+    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), Arc::new(volume));
     path
 }
 

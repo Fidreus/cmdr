@@ -1,18 +1,19 @@
 //! The `network` volume: a server's share list as folder rows, who may dial, and the
 //! answers a read-only, unwatched, unindexed volume owes.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 use cmdr_listing::ListingId;
-use cmdr_listing::testing::{read_to_end, request};
+use cmdr_listing::testing::{read_to_end, request, unique_listing_id};
 use cmdr_smb::{AuthMode, ShareInfo};
 
 use super::*;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::ignore_poison::IgnorePoison;
 use crate::network::HostSource;
+use crate::volume_registry::get_volume_manager;
 
 /// A server's shares, scripted: what a dial answers and what the cache holds, with every
 /// dial counted.
@@ -298,7 +299,7 @@ async fn a_read_that_is_no_pane_answers_from_the_cache() {
 /// `Testnas` saved with two shares, `archive` (mounted as `test_user_1`, pinned) and
 /// `media` (saved as `test_user_2`, not mounted), beside the discovered host.
 fn testnas_saved_with_shares() -> ServerSources {
-    use crate::saved_servers::{SavedPlace, SavedServer, ServerNameSource};
+    use crate::network::saved_listing::{SavedPlace, SavedServer, ServerNameSource};
     use crate::volumes::SmbMountInfo;
     use cmdr_fs::server_meta::ServerProtocol;
     let place = |name: &str, user: &str, pinned: bool| SavedPlace {
@@ -370,7 +371,7 @@ async fn a_saved_share_carries_its_place_on_the_share_list() {
         saved,
         vec![
             Some(SavedShareMeta {
-                volume_id: "smb-testnas-archive".to_string(),
+                volume_id: test_volume_id("smb-testnas-archive"),
                 status: ServerStatus::Connected,
                 account: Some(ShareListAccount::User {
                     username: "test_user_1".to_string()
@@ -378,7 +379,7 @@ async fn a_saved_share_carries_its_place_on_the_share_list() {
                 pinned: true,
             }),
             Some(SavedShareMeta {
-                volume_id: "smb-testnas-media".to_string(),
+                volume_id: test_volume_id("smb-testnas-media"),
                 status: ServerStatus::Saved,
                 account: Some(ShareListAccount::User {
                     username: "test_user_2".to_string()
@@ -421,7 +422,7 @@ fn a_share_list_relists_from_the_cache_with_fresh_saved_facts() {
 
 /// A saved SFTP server and a host mDNS found: the Servers list's two kinds of row.
 fn servers() -> ServerSources {
-    use crate::saved_servers::{SavedPlace, SavedServer, ServerNameSource};
+    use crate::network::saved_listing::{SavedPlace, SavedServer, ServerNameSource};
     use cmdr_fs::server_meta::ServerProtocol;
     let sftp_id = "sftp-testhost-22-test_user_1".to_string();
     let app_root = "sftp://test_user_1@testhost:22".to_string();
@@ -715,7 +716,7 @@ fn the_share_list_host_is_the_one_its_listing_resolves() {
 /// A server saved by its Bonjour name: its row's id is the store's, but its share list
 /// resolves to (and caches and notes its account under) the DISCOVERED host's id.
 fn saved_by_name() -> ServerSources {
-    use crate::saved_servers::{SavedServer, ServerNameSource};
+    use crate::network::saved_listing::{SavedServer, ServerNameSource};
     use cmdr_fs::server_meta::ServerProtocol;
     ServerSources {
         saved: vec![SavedServer {
@@ -777,7 +778,7 @@ async fn forgetting_a_server_drops_its_share_lists_account_and_cache_under_the_h
 
 /// A server saved by IP and shown under its Bonjour twin, the twin at `10.0.0.4`.
 fn saved_by_ip_with_twin() -> ServerSources {
-    use crate::saved_servers::{SavedServer, ServerNameSource};
+    use crate::network::saved_listing::{SavedServer, ServerNameSource};
     use cmdr_fs::server_meta::ServerProtocol;
     ServerSources {
         saved: vec![SavedServer {
@@ -975,16 +976,16 @@ fn listed_rows(listing: &ListingId) -> Vec<(String, bool)> {
 async fn the_engine_lists_a_share_list_as_folder_rows() {
     let (volume, shares) = volume(testnas());
     let volume_id = cmdr_fs::testing::unique_test_id("share-list-engine");
-    get_volume_manager().register(&volume_id, Arc::new(volume));
-    let listing_id = uuid::Uuid::new_v4().to_string();
+    get_volume_manager().register(&test_volume_id(&volume_id), Arc::new(volume));
+    let listing_id = unique_listing_id("share-list");
 
     let read = read_to_end(
         crate::listing_host::listings(),
         &request(&listing_id, &volume_id, "smb://testnas/"),
     )
     .await;
-    let rows = listed_rows(&ListingId::new(listing_id.clone()));
-    crate::listing_host::listings().end(&ListingId::new(listing_id));
+    let rows = listed_rows(&listing_id);
+    crate::listing_host::listings().end(&listing_id);
     get_volume_manager().unregister(&volume_id);
 
     read.expect("the pane's open completes");
@@ -1002,11 +1003,11 @@ async fn the_engine_lists_the_servers_list_and_a_host_found_relists_it() {
     let (volume, shares) = volume(with_servers(testnas(), servers()));
     let shares = Arc::clone(&shares);
     let volume_id = cmdr_fs::testing::unique_test_id("servers-engine");
-    get_volume_manager().register(&volume_id, Arc::new(volume));
+    get_volume_manager().register(&test_volume_id(&volume_id), Arc::new(volume));
     let list = AppServersList {
-        volume_id: volume_id.clone(),
+        volume_id: test_volume_id(&volume_id),
     };
-    let listing_id = uuid::Uuid::new_v4().to_string();
+    let listing_id = unique_listing_id("share-list");
     assert!(!list.is_shown(), "no pane shows it yet");
 
     let read = read_to_end(
@@ -1014,12 +1015,12 @@ async fn the_engine_lists_the_servers_list_and_a_host_found_relists_it() {
         &request(&listing_id, &volume_id, "smb:///"),
     )
     .await;
-    let opened = listed_rows(&ListingId::new(listing_id.clone()));
+    let opened = listed_rows(&listing_id);
     let shown = list.is_shown();
     shares.servers.lock_ignore_poison().hosts.push(host("Attic", 445));
     list.relist();
-    let relisted = listed_rows(&ListingId::new(listing_id.clone()));
-    crate::listing_host::listings().end(&ListingId::new(listing_id));
+    let relisted = listed_rows(&listing_id);
+    crate::listing_host::listings().end(&listing_id);
     let shown_after_close = list.is_shown();
     get_volume_manager().unregister(&volume_id);
 
@@ -1041,9 +1042,8 @@ async fn the_engine_shows_a_hidden_share_only_while_hidden_files_are_shown() {
     use cmdr_listing::{PaneMarks, RowSpan};
     let (volume, shares) = volume(testnas_with_a_hidden_share());
     let volume_id = cmdr_fs::testing::unique_test_id("share-list-hidden");
-    get_volume_manager().register(&volume_id, Arc::new(volume));
-    let listing_id = uuid::Uuid::new_v4().to_string();
-    let id = ListingId::new(listing_id.clone());
+    get_volume_manager().register(&test_volume_id(&volume_id), Arc::new(volume));
+    let listing_id = unique_listing_id("share-list");
     read_to_end(
         crate::listing_host::listings(),
         &request(&listing_id, &volume_id, "smb://testnas/"),
@@ -1054,7 +1054,7 @@ async fn the_engine_shows_a_hidden_share_only_while_hidden_files_are_shown() {
     let listings = crate::listing_host::listings();
     let names = |include_hidden: bool| -> Vec<String> {
         listings
-            .file_range(&id, RowSpan { start: 0, count: 10 }, include_hidden)
+            .file_range(&listing_id, RowSpan { start: 0, count: 10 }, include_hidden)
             .expect("the listing is open")
             .into_iter()
             .map(|entry| entry.name.wire().into_owned())
@@ -1063,10 +1063,10 @@ async fn the_engine_shows_a_hidden_share_only_while_hidden_files_are_shown() {
     let without = names(false);
     let with = names(true);
     let marks = PaneMarks::default();
-    let shown = listings.set_include_hidden(&id, true, None, marks).map(|_| ());
-    let hidden_again = listings.set_include_hidden(&id, false, None, marks).map(|_| ());
+    let shown = listings.set_include_hidden(&listing_id, true, None, marks).map(|_| ());
+    let hidden_again = listings.set_include_hidden(&listing_id, false, None, marks).map(|_| ());
     let dials = shares.dials().len();
-    listings.end(&id);
+    listings.end(&listing_id);
     get_volume_manager().unregister(&volume_id);
 
     assert_eq!(without, vec!["public".to_string()]);
@@ -1085,8 +1085,8 @@ async fn the_engine_shows_a_hidden_share_only_while_hidden_files_are_shown() {
 async fn only_a_forced_refresh_dials_an_open_share_list() {
     let (volume, shares) = volume(testnas());
     let volume_id = cmdr_fs::testing::unique_test_id("share-list-refresh");
-    get_volume_manager().register(&volume_id, Arc::new(volume));
-    let listing_id = uuid::Uuid::new_v4().to_string();
+    get_volume_manager().register(&test_volume_id(&volume_id), Arc::new(volume));
+    let listing_id = unique_listing_id("share-list");
     read_to_end(
         crate::listing_host::listings(),
         &request(&listing_id, &volume_id, "smb://testnas/"),
@@ -1094,11 +1094,11 @@ async fn only_a_forced_refresh_dials_an_open_share_list() {
     .await
     .expect("the pane's open completes");
 
-    let unforced = crate::commands::file_system::refresh_listing(listing_id.clone(), false).await;
+    let unforced = crate::commands::file_system::refresh_listing(listing_id.to_string(), false).await;
     let after_unforced = shares.dials();
-    let forced = crate::commands::file_system::refresh_listing(listing_id.clone(), true).await;
+    let forced = crate::commands::file_system::refresh_listing(listing_id.to_string(), true).await;
     let after_forced = shares.dials();
-    crate::listing_host::listings().end(&ListingId::new(listing_id));
+    crate::listing_host::listings().end(&listing_id);
     get_volume_manager().unregister(&volume_id);
 
     assert!(!unforced.timed_out && !forced.timed_out);
@@ -1128,17 +1128,17 @@ async fn a_restored_share_list_tab_keeps_its_server_after_two_were_listed() {
         .dialed
         .insert("id-attic".to_string(), Ok(listed(vec![share("music", None)])));
     let (volume, _) = volume(shares);
-    get_volume_manager().register(NETWORK_VOLUME_ID, Arc::new(volume));
+    get_volume_manager().register(&test_volume_id(NETWORK_VOLUME_ID), Arc::new(volume));
 
     for server in ["smb://testnas/", "smb://attic/"] {
-        let listing_id = uuid::Uuid::new_v4().to_string();
+        let listing_id = unique_listing_id("share-list");
         read_to_end(
             crate::listing_host::listings(),
             &request(&listing_id, NETWORK_VOLUME_ID, server),
         )
         .await
         .expect("the share list lists");
-        crate::listing_host::listings().end(&ListingId::new(listing_id));
+        crate::listing_host::listings().end(&listing_id);
         // What a volume-facts read records as each volume's live root.
         let _ = crate::location::facts::now().await;
     }
@@ -1207,18 +1207,18 @@ async fn smb_integration_a_share_list_of_the_fixture_lists_through_the_engine() 
         .unwrap_or(10480);
     let volume_id = cmdr_fs::testing::unique_test_id("share-list-fixture");
     get_volume_manager().register(
-        &volume_id,
+        &test_volume_id(&volume_id),
         Arc::new(SmbServerVolume::new(Arc::new(FixtureShares { port }))),
     );
-    let listing_id = uuid::Uuid::new_v4().to_string();
+    let listing_id = unique_listing_id("share-list");
 
     let read = read_to_end(
         crate::listing_host::listings(),
         &request(&listing_id, &volume_id, &format!("smb://127.0.0.1:{port}/")),
     )
     .await;
-    let rows = listed_rows(&ListingId::new(listing_id.clone()));
-    crate::listing_host::listings().end(&ListingId::new(listing_id));
+    let rows = listed_rows(&listing_id);
+    crate::listing_host::listings().end(&listing_id);
     get_volume_manager().unregister(&volume_id);
 
     read.expect("the fixture's share list lists");

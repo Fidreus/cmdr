@@ -30,9 +30,11 @@ use crate::network::saved_server_fields::{self, SavedServerOutcome};
 use crate::network::sftp_volume_wiring;
 use crate::network::webdav_volume_wiring;
 use crate::network::{
-    known_shares, manual_servers, nfs_known_places, s3_known_places, sftp_known_servers, webdav_known_servers,
+    known_shares, manual_servers, nfs_known_places, s3_known_places, server_places, sftp_known_servers,
+    webdav_known_servers,
 };
 use cmdr_sftp::SftpConnectionParams;
+use cmdr_sftp::auth::SignInWith;
 
 // Every core lives below `commands` (`saved_servers`), where Ask Cmdr reads and saves too.
 use crate::saved_servers::{
@@ -59,6 +61,15 @@ pub fn list_saved_servers(app: tauri::AppHandle) -> Vec<SavedServer> {
         known_shares::get_all_known_shares(),
         &crate::network::fresh_discovered_hosts(),
     )
+}
+
+/// Where opening the place `volume_id` lands right now, as an app path, or `None` for its
+/// root. For a landing decided the moment a place connected, ahead of the debounced
+/// `volumes-changed` whose row carries the same answer. Cached state only, ❌ never the wire.
+#[tauri::command]
+#[specta::specta]
+pub fn place_landing(volume_id: String) -> Option<String> {
+    server_places::landing_of(&volume_id)
 }
 
 /// The id of the saved server whose Servers row opens the share list at `path`, or `None`:
@@ -97,6 +108,10 @@ pub fn share_list_host(path: String) -> Option<crate::network::NetworkHost> {
 /// the account a field on it. SFTP and WebDAV ignore it, since their volume id IS
 /// the account.
 ///
+/// `ssh` is what the person picked on an SFTP place's sheet (a password, their agent's
+/// keys, a key file), and all that dial offers. `None` walks the saved server's whole
+/// ladder.
+///
 /// ❗ **One dial per place** (`saved_servers`): a second caller while a dial
 /// is out (a pane's Enter and Ask Cmdr's `connect_volume`) shares its outcome
 /// instead of dialing again, which would register a second volume.
@@ -107,8 +122,9 @@ pub async fn connect_saved_place(
     attempt_id: String,
     secret: Option<SecretOffer>,
     username: Option<String>,
+    ssh: Option<SignInWith>,
 ) -> Result<ServerConnectOutcome, SavedPlaceRefusal> {
-    crate::saved_servers::connect_saved_place(&volume_id, &attempt_id, secret, username).await
+    crate::saved_servers::sign_in_to_saved_place(&volume_id, &attempt_id, secret, username, ssh).await
 }
 
 /// The volume id of the saved NFS place an OS-mounted share comes from, or `None`
@@ -121,20 +137,26 @@ pub async fn connect_saved_place(
 pub async fn saved_nfs_place_for_mount(
     mounted_from: cmdr_fs::volume::friendly_error::NfsMountSource,
 ) -> Option<String> {
-    nfs_known_places::saved_place_for_mount(&mounted_from).map(|place| place.volume_id())
+    nfs_known_places::saved_place_for_mount(&mounted_from).map(|place| place.volume_id().into_unswept())
 }
 
 /// Dials a server the user just typed, in add mode.
 ///
 /// A successful dial registers the volume AND saves the server, so the second
 /// use of it costs one keystroke.
+///
+/// `ssh` is set once the add sheet's secret field holds a key file's passphrase rather
+/// than a password, so an SFTP dial never sends one as the other. Every other protocol
+/// ignores it.
 #[tauri::command]
 #[specta::specta]
 pub async fn connect_server(
     target: ServerTarget,
     attempt_id: String,
     secret: Option<SecretOffer>,
+    ssh: Option<SignInWith>,
 ) -> ServerConnectOutcome {
+    // Each dial is boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
     match target {
         ServerTarget::Sftp {
             display_name,
@@ -148,7 +170,8 @@ pub async fn connect_server(
             auto_reconnect,
         } => {
             // ❗ Before the dial, so a refusal registers nothing and saves nothing.
-            let Ok(start_folder) = saved_server_fields::start_folder_under_root(&remote_root, start_folder.as_deref())
+            let Ok(start_folder) =
+                saved_server_fields::sftp_start_folder_under_root(&remote_root, start_folder.as_deref())
             else {
                 return ServerConnectOutcome::StartFolderOutsideRoot;
             };
@@ -157,8 +180,15 @@ pub async fn connect_server(
             params.use_agent = use_agent;
             params.auto_reconnect = auto_reconnect;
             outcome_from_sftp(
-                sftp_volume_wiring::connect_and_register(&display_name, start_folder, params, &attempt_id, secret)
-                    .await,
+                Box::pin(sftp_volume_wiring::connect_and_register(
+                    &display_name,
+                    start_folder,
+                    params,
+                    &attempt_id,
+                    secret,
+                    ssh,
+                ))
+                .await,
             )
         }
         ServerTarget::Webdav {
@@ -178,8 +208,14 @@ pub async fn connect_server(
             };
             params.auto_reconnect = auto_reconnect;
             outcome_from_webdav(
-                webdav_volume_wiring::connect_and_register(&display_name, start_folder, params, &attempt_id, secret)
-                    .await,
+                Box::pin(webdav_volume_wiring::connect_and_register(
+                    &display_name,
+                    start_folder,
+                    params,
+                    &attempt_id,
+                    secret,
+                ))
+                .await,
             )
         }
         ServerTarget::S3 {
@@ -189,7 +225,7 @@ pub async fn connect_server(
             bucket,
             auto_reconnect,
         } => outcome_from_s3(
-            s3_volume_wiring::connect_and_register(
+            Box::pin(s3_volume_wiring::connect_and_register(
                 &display_name,
                 provider,
                 &access_key_id,
@@ -197,10 +233,10 @@ pub async fn connect_server(
                 auto_reconnect,
                 &attempt_id,
                 secret,
-            )
+            ))
             .await,
         ),
-        nfs @ ServerTarget::Nfs { .. } => nfs_places::connect(nfs, &attempt_id).await,
+        nfs @ ServerTarget::Nfs { .. } => Box::pin(nfs_places::connect(nfs, &attempt_id)).await,
     }
 }
 
@@ -229,25 +265,7 @@ pub fn cancel_server_connect(attempt_id: String) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub async fn disconnect_place(volume_id: String) -> bool {
-    disconnect_place_inner(&volume_id).await
-}
-
-/// The body of [`disconnect_place`], so the eject path can drop a place's
-/// session without going through IPC.
-///
-/// ❗ The ONE way a place's session is dropped. Calling either wiring's
-/// `disconnect` directly skips the `VolumeUnmounted` event above, which is what
-/// sends a pane standing on the place home.
-pub(crate) async fn disconnect_place_inner(volume_id: &str) -> bool {
-    let root = crate::server_volumes::place_root(volume_id);
-    let dropped = sftp_volume_wiring::disconnect(volume_id).await
-        || webdav_volume_wiring::disconnect(volume_id).await
-        || s3_volume_wiring::disconnect(volume_id).await
-        || nfs_volume_wiring::disconnect(volume_id).await;
-    if dropped {
-        crate::volume_broadcast::emit_volume_gone(volume_id, root.as_deref().unwrap_or_default());
-    }
-    dropped
+    server_places::disconnect_place_inner(&volume_id).await
 }
 
 // ============================================================================
@@ -338,7 +356,7 @@ pub async fn forget_server(id: String) -> bool {
     let Some(saved) = saved_by_id(&id) else {
         return false;
     };
-    let root = crate::server_volumes::place_root(&id);
+    let root = server_places::place_root(&id);
     let forgotten = match saved {
         SavedEntry::Sftp(entry) => sftp_known_servers::forget(&entry.host, entry.port, &entry.username),
         SavedEntry::Webdav(entry) => webdav_known_servers::forget(&entry.url, &entry.username),
@@ -507,7 +525,7 @@ pub async fn update_saved_server(server: ServerTarget, editing: Option<String>) 
 #[tauri::command]
 #[specta::specta]
 pub fn saved_server_id(server: ServerTarget) -> Option<String> {
-    target_ids::place_id(server)
+    target_ids::place_id(server).map(cmdr_fs::volume::VolumeId::into_unswept)
 }
 
 /// Names the saved S3 account the listing calls `id`, and moves it to `endpoint`
@@ -672,7 +690,7 @@ pub fn forget_saved_smb_host(id: String, app: tauri::AppHandle) -> bool {
                     .rows
                     .iter()
                     .filter(|row| row.is_share())
-                    .map(known_shares::place_id),
+                    .map(|row| known_shares::place_id(row).into_unswept()),
             )
             .collect();
         crate::favorites::store::forget_volume_letters(&gone);

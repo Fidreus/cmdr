@@ -3,16 +3,21 @@
 //!
 //! ❗ The Shell DELETES an item it can't recycle (a share, a removable or `subst`
 //! drive, a bin that's full or turned off, an item too big for it), silently under
-//! `FOF_NO_UI`. Three walls, each refusing as `NoTrashForVolume` (the item stays, and
-//! the UI offers the permanent delete it asks consent for):
+//! `FOF_NO_UI`. Three walls, each leaving the item where it is and saying why: no bin
+//! (`NoTrashForVolume`), too big for it (`PastBinLimit`), or a bin that didn't take it
+//! (`BinRefused`), where the UI offers no permanent delete:
 //!
 //! - `bin.rs`, before the Shell: a drive that keeps no bin (`cmdr_local::recycle_bin`, the
 //!   answer the volume's `has_trash` and the volume list read too), and a FILE past the
 //!   bin's size limit, which the Shell announces as a recycle and then deletes for good,
-//!   so the sink can't see it.
+//!   so its flags don't tell the sink. A bin whose folders are damaged stops here too, since the
+//!   Shell would raise its own dialog.
 //! - `shell.rs`'s sink: every delete announced without `TSF_DELETE_RECYCLE_IF_POSSIBLE`,
-//!   and any delete past the first (the Shell fell back to a folder's children, which
-//!   it does when the folder can't move whole).
+//!   any delete past the first (the Shell fell back to a folder's children, which it does
+//!   when the folder can't move whole), and a recycle `bin.rs` no longer agrees with.
+//!
+//! A veto of the item itself is asked again a few times ([`ask_until_settled`]): the Shell
+//! also answers that way for a moment while another delete is making the drive's bin (#2161).
 //!
 //! ❌ Never pass `FOF_WANTNUKEWARNING` instead: it shows the Shell's own dialog.
 //!
@@ -24,17 +29,21 @@
 mod bin;
 mod shell;
 
-use std::fs;
+use cmdr_fs::disk as fs;
+use std::fmt;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPathBuf, NativeRefusal, NotPlainSafe};
 use cmdr_fs::volume::path_grammar::host_app_path;
 
 use super::super::super::super::mutation_error::MutationError;
 use super::super::super::super::types::TrashRefusalKind;
 
+use super::folder_weight::FolderWeight;
+use crate::trash_landing::TrashLanding;
 use bin::Bin;
-use shell::Recycled;
+use shell::{Recycled, Refusal, Veto, VetoTrigger};
 
 /// The Shell's file operation reports where each item landed (`reversibility.rs`).
 pub(crate) const REPORTS_WHERE_IT_LANDS: bool = true;
@@ -44,55 +53,42 @@ pub(crate) fn move_to_trash_with(
     path: &Path,
     _finder: super::super::FinderFallback,
     _person: &dyn super::PersonWait,
-) -> Result<Option<PathBuf>, MutationError> {
-    move_to_trash_sync(path)
+) -> Result<TrashLanding, MutationError> {
+    recycle(path)
+}
+
+/// [`recycle`] for a caller with nobody to tell where the item is.
+pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+    recycle(path).map(|landing| landing.path().map(Path::to_path_buf))
 }
 
 /// Moves `path` to the Recycle Bin. On a worker thread: the call blocks for as long
 /// as the Shell takes (a rename on the same drive, so a folder costs one move).
-pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+fn recycle(path: &Path) -> Result<TrashLanding, MutationError> {
     if fs::symlink_metadata(path).is_err() {
         return Err(MutationError::NotFound {
             path: crate::wire_paths::engine_text(path),
         });
     }
-    // The Shell parses a plain path, ❌ never the verbatim `\\?\` form the file APIs take.
-    let Some(plain) = shell_spelling(path) else {
-        return Err(MutationError::TrashRefused {
-            reason: TrashRefusalKind::Other,
-            detail: "the Shell can't name this path (too long, or a name Windows can't store plainly)".into(),
-            codes: None,
-        });
-    };
-    // Asked before the Shell: a file too big for the bin is one the sink never sees
-    // (`bin.rs`), and a drive with no bin at all gets a second wall in front of the veto.
-    let file_size = fs::symlink_metadata(path)
-        .ok()
-        .filter(fs::Metadata::is_file)
-        .map(|m| m.len());
-    if bin::verdict(&plain, file_size) == Bin::WouldDeleteForGood {
-        return Err(MutationError::TrashRefused {
-            reason: TrashRefusalKind::NoTrashForVolume,
-            detail: "no Recycle Bin here can take it (not a fixed disk, the bin turned off, or the item past its size limit)".into(),
-            codes: None,
-        });
-    }
-    let landed = match shell::recycle(&plain) {
-        Ok(Recycled::InBin(landed)) => Some(host_app_path(landed)),
+    // The Shell parses a plain path, ❌ never the verbatim `\\?\` form the file APIs take. ❌ Nor
+    // the plain spelling of a name it would rewrite: asked to recycle `notes.`, it takes `notes`.
+    let plain = shell_spelling(path)?;
+    let landed = match ask_until_settled(|| weigh_and_recycle(&plain), std::thread::sleep) {
+        Ok(Recycled::InBin(landed)) => TrashLanding::At(host_app_path(landed)),
         // A success with no bin item is how the Shell reports a delete for good it chose
         // itself (an item past the bin's limit that `bin.rs` didn't catch). Nothing can
-        // bring it back, so it's said loudly, for a report to carry.
+        // bring it back, so the person is told, and it's said loudly for a report to carry.
         Ok(Recycled::Unnamed) => {
             log::error!(
                 target: "trash",
                 "the Shell reported {} recycled but named no Recycle Bin item: it may be deleted for good",
                 cmdr_fs::log_private::LogPrivate::path(path)
             );
-            None
+            TrashLanding::MayBeDeleted
         }
         Err(refusal) => {
             return Err(MutationError::TrashRefused {
-                reason: refusal.kind(),
+                reason: reason_for(refusal, || bin::weigh_folder(&plain)),
                 detail: refusal.to_string(),
                 codes: None,
             });
@@ -108,6 +104,134 @@ pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError>
         });
     }
     Ok(landed)
+}
+
+/// Why an item stayed: a wall in front of the Shell, or the Shell's own answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stopped {
+    /// `bin.rs`: the drive keeps no bin.
+    KeepsNone,
+    /// `bin.rs`: a file past the bin's size limit.
+    PastLimit,
+    /// `bin.rs`: the item couldn't be read, so it couldn't be weighed.
+    Unread,
+    /// `bin.rs`: the bin's folders are damaged, seen before the Shell or by the sink.
+    BinDamaged,
+    /// The Shell's own answer, or the sink's veto.
+    Shell(Refusal),
+}
+
+/// The reason the person reads. The Shell refuses a folder too big for the bin exactly as it
+/// refuses anything for a damaged one, so `weigh_folder` tells those two apart, and ❌ nothing
+/// blames the bin while that isn't known.
+fn reason_for(stopped: Stopped, weigh_folder: impl FnOnce() -> FolderWeight) -> TrashRefusalKind {
+    match stopped.kind() {
+        // Seen on the disk, so there's nothing to tell apart.
+        kind if stopped == Stopped::BinDamaged => kind,
+        TrashRefusalKind::BinRefused => match weigh_folder() {
+            FolderWeight::Fits => TrashRefusalKind::BinRefused,
+            FolderWeight::PastLimit => TrashRefusalKind::PastBinLimit,
+            FolderWeight::Unknown => TrashRefusalKind::Other,
+        },
+        kind => kind,
+    }
+}
+
+impl From<Refusal> for Stopped {
+    /// The sink's second look at the bin (`bin.rs`) finds the same damage the first one does, so
+    /// it's the same answer.
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::NoRecycleBin(Veto {
+                trigger: VetoTrigger::NoLongerFits(Bin::Damaged),
+                ..
+            }) => Self::BinDamaged,
+            refusal => Self::Shell(refusal),
+        }
+    }
+}
+
+impl Stopped {
+    fn kind(self) -> TrashRefusalKind {
+        match self {
+            Self::KeepsNone => Bin::KeepsNone.refusal(),
+            Self::PastLimit => Bin::PastLimit.refusal(),
+            Self::Unread => Bin::Unread.refusal(),
+            Self::BinDamaged => Bin::Damaged.refusal(),
+            Self::Shell(refusal) => refusal.kind(),
+        }
+    }
+
+    /// Whether the Shell offered no recycle for the item itself, on a drive `bin.rs` had just read
+    /// a bin for, or the bin's folders didn't open: what both answer for a moment while a drive's
+    /// bin is being made.
+    fn may_pass(self) -> bool {
+        matches!(
+            self,
+            Self::BinDamaged
+                | Self::Shell(Refusal::NoRecycleBin(Veto {
+                    trigger: VetoTrigger::NotRecycling,
+                    ..
+                }))
+        )
+    }
+}
+
+impl fmt::Display for Stopped {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::KeepsNone => {
+                f.write_str("this drive keeps no Recycle Bin (not a fixed disk, or its bin is turned off)")
+            }
+            Self::PastLimit => f.write_str("the item is past the Recycle Bin's size limit"),
+            Self::Unread => f.write_str("the item can't be read, so it can't be held against the Recycle Bin's limit"),
+            Self::BinDamaged => f.write_str("the drive's $Recycle.Bin can't be opened, so it's damaged"),
+            Self::Shell(refusal) => refusal.fmt(f),
+        }
+    }
+}
+
+/// One try behind all three walls: the item weighed as it is now, then the Shell asked.
+fn weigh_and_recycle(plain: &Path) -> Result<Recycled, Stopped> {
+    // Asked before the Shell: a file too big for the bin is one whose flags don't tell the
+    // sink (`bin.rs`), and a drive with no bin at all gets a second wall in front of the veto.
+    match bin::verdict(plain) {
+        Bin::Takes => shell::recycle(plain).map_err(Stopped::from),
+        Bin::KeepsNone => Err(Stopped::KeepsNone),
+        Bin::PastLimit => Err(Stopped::PastLimit),
+        Bin::Unread => Err(Stopped::Unread),
+        Bin::Damaged => Err(Stopped::BinDamaged),
+    }
+}
+
+/// How long to wait before each further try at a refusal that may pass. Short, since a bin that
+/// stays broken costs it for every item (the measurements: `DETAILS.md` § Windows).
+const WAITS: [Duration; 3] = [
+    Duration::from_millis(10),
+    Duration::from_millis(50),
+    Duration::from_millis(100),
+];
+
+/// Runs `attempt`, and again after each of [`WAITS`] while the Shell says it wouldn't recycle an
+/// item on a drive that keeps a bin (`DETAILS.md` § Windows, "The first delete on a drive"). ❗ Each
+/// try passes every wall afresh: this asks again, ❌ it never relaxes the veto, and the last answer
+/// stands.
+fn ask_until_settled<T>(
+    mut attempt: impl FnMut() -> Result<T, Stopped>,
+    mut wait: impl FnMut(Duration),
+) -> Result<T, Stopped> {
+    let mut answer = attempt();
+    for (retry, pause) in WAITS.into_iter().enumerate() {
+        match &answer {
+            Err(stopped) if stopped.may_pass() => {
+                log::warn!(target: "trash", "asking the Shell again (retry {}): {stopped}", retry + 1);
+            }
+            _ => break,
+        }
+        wait(pause);
+        answer = attempt();
+    }
+    answer
 }
 
 /// Never reached: [`trash_dir_for_path`] names no folder here.
@@ -142,10 +266,27 @@ pub(crate) fn forget_restored(in_trash: &Path) {
 }
 
 /// The plain Win32 spelling the Shell parses (`C:\Users\x`, `\\server\share\x`), from
-/// an app path or a native one, or `None` when the plain form would name a different
-/// file or can't be spelled at all.
-fn shell_spelling(path: &Path) -> Option<PathBuf> {
-    AppPathBuf::from_native(path).ok()?.to_native_plain().ok()
+/// an app path or a native one.
+///
+/// # Errors
+///
+/// `TrashRefused` when there's none that names this very item: `NameNotRecyclable` for a name
+/// Win32 rewrites, here or in a folder above, and `Other` for the rest (a path past `MAX_PATH`).
+fn shell_spelling(path: &Path) -> Result<PathBuf, MutationError> {
+    let refused = |reason, detail: &'static str| MutationError::TrashRefused {
+        reason,
+        detail: detail.into(),
+        codes: None,
+    };
+    let app = AppPathBuf::from_native(path)
+        .map_err(|_| refused(TrashRefusalKind::Other, "the Shell can't name this path"))?;
+    app.to_native_plain().map_err(|why| match why {
+        NativeRefusal::NotPlainSafe(NotPlainSafe::TrailingDotOrSpace | NotPlainSafe::ReservedName) => refused(
+            TrashRefusalKind::NameNotRecyclable,
+            "the Shell would read this name as another item's",
+        ),
+        _ => refused(TrashRefusalKind::Other, "the Shell can't name this path (too long)"),
+    })
 }
 
 /// The `$I…` record of the Recycle Bin item `$R…` at `item`, when `item` sits in a

@@ -1,0 +1,49 @@
+{
+  "mutants": [
+    {
+      "property": "fuzz:webdav_challenge",
+      "why": "a quote goes out unescaped, so a name or a server's realm adds parameters and schemes of its own to the answer",
+      "file": "crates/cmdr-webdav/src/digest.rs",
+      "find": "if matches!(byte, b'\"' | b'\\\\') {",
+      "replace": "if matches!(byte, b'\\\\') {",
+      "input": "fuzz/seeds/webdav_challenge/quote-breakout.txt",
+      "expect": "an answer read back as"
+    },
+    {
+      "property": "fuzz:webdav_challenge",
+      "why": "an escaped byte is lost, so a value with a quote in it signs as another one",
+      "file": "crates/cmdr-webdav/src/digest.rs",
+      "find": "value.push(escaped);",
+      "replace": "let _ = escaped;",
+      "input": "fuzz/seeds/webdav_challenge/apache.txt",
+      "expect": "an answer signs for another target"
+    },
+    {
+      "property": "fuzz:webdav_challenge",
+      "why": "a comma ends a quoted value, so what follows it in a realm reads as a scheme of its own",
+      "file": "crates/cmdr-webdav/src/digest.rs",
+      "find": "b'\"' => break,",
+      "replace": "b'\"' | b',' => break,",
+      "input": "fuzz/seeds/webdav_challenge/round-trip.bin",
+      "expect": "the challenges read back as others"
+    },
+    {
+      "property": "fuzz:webdav_challenge",
+      "why": "a token68's padding reads as a parameter, so `Negotiate YII…==` hides the challenge after it",
+      "file": "crates/cmdr-webdav/src/digest.rs",
+      "find": "self.take_while(|byte| byte == b'=');",
+      "replace": "self.take_while(|_| false);",
+      "input": "fuzz/seeds/webdav_challenge/round-trip.bin",
+      "expect": "the challenges read back as others"
+    },
+    {
+      "property": "fuzz:webdav_challenge",
+      "why": "a realm that mentions Basic counts as an offer of it, so the password goes to a server that never asked",
+      "file": "crates/cmdr-webdav/src/digest.rs",
+      "find": "let basic = challenges.iter().any(|challenge| challenge.scheme == \"basic\");",
+      "replace": "let basic = challenges.iter().any(|challenge| challenge.scheme == \"basic\" || !challenge.params.is_empty());",
+      "input": "fuzz/seeds/webdav_challenge/round-trip-plain.bin",
+      "expect": "Basic was missed or made up"
+    }
+  ]
+}

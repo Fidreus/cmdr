@@ -8,6 +8,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 
 ## Open
 
+- `errors.write.sourceChangedInCompress.suggestion` is a plain value that names a download, and Ukrainian says
+  "викачати" on macOS but "завантажити" on Windows, so it ships the macOS verb everywhere; make it per-OS. (uk)
 - Synchronize folders batch (#1721), English side: `sync.guard.emptySideWouldMirror` says "Check that the right drive is
   connected", where "right" reads as the right side (hu, cs); `commands.synchronizeFoldersSkip.label` "Skip or plan
   again" is unclear (hu, cs, nl); `sync.timeOffset` "Right clock offset" reads as "correct" too (cs). David reviews the
@@ -167,12 +169,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Nested-archive batch: the `extract` concept matches `unpack` but not `unpacks` / `unpacking` / `unpacked`, so
   `ui.loadingIcon.unpackingArchive` and its aria escape the termbase check; add the forms (sv's runtime exception).
   (all)
-- Open-in-new-tab batch: `fileExplorer.dragOut.downloading` says "Downloading", but its items come from a phone or a
-  network server, which is the `fetch` concept; fr, zh, zh-Hant used fetch (locale exceptions). Reword ("Getting") or
-  add a key-scoped `download` notMatch. (all)
-- `suggestedOps.rowGone`: the description says `{name}` is "the file's name", but it's `fileName(op.sourcePath)`, which
-  may name a folder an op moves or deletes; if so, say "the file's or folder's name". Translators named it the neutral
-  item noun meanwhile. (all)
 - Change attributes (#2055), per-OS splits under plain values: `fileOperations.attributes.readOnly` (plus
   `readOnlyNoFiles`, `readOnlyFilesOnly`, which quote it) is File Explorer's checkbox, whose word differs from macOS (hu
   `Írásvédett` vs `Csak olvasható`, cs `Jen pro čtení` vs `Jen ke čtení`); `.hidden` (de Windows `Versteckt`, macOS
@@ -268,6 +264,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   a list), so uk, vi, zh, and zh-Hant took that verb where "loses its signature" reads more naturally (uk `видалено`, vi
   `làm mất`, zh `使签名失效`). Add a key-scoped `notMatch`. The `signature` ruling defines SMB reply signing only; widen
   it to code signing. "Run" (an app or program) has no ruling, so each locale picked its own verb. (all)
+- `settings.network.smbInAppOnly.keywords`: the English list carries "finder" (a brand) and "only in cmdr", though the
+  keywords instruction says brands match in every language already; drop both from the English. (all 13 locales)
 
 - Columns and tags batch (13 translators), English side, still open: write the `one` arms of the tag strings as `=1`
   (`fileExplorer.tagEditor.addTo`, `removeFrom`, `pending`, `unreadable`, `applied`, `fileExplorer.tagRename.found`,
@@ -311,6 +309,22 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - "Undo and Rollback can’t restore them either" (`settings.fileOperations.useTrash.turnOffConfirm`) assumes two words:
   sv and vi use one for both, so they name the operation log as the second place. In fr and ru, Undo is also the word on
   the Cancel button beside it. Say in the description that a locale may do this. (sv, vi, fr, ru)
+- File-clash comparison (#1739): the six new keys (`fileOperations.transferProgress.compareRunning` through
+  `.showDifferences`) have no `screenshot`; couple them to `conflict-dialog.png` once it's reshot with two same-size
+  files. `compareRunning`'s description could add "a status, so keep it distinct from the Compare by content command":
+  in sv the two read the same (`Jämför innehåll…`), so the status took the definite `Jämför innehållet…`. (all, sv)
+- `errors.write.archiveTooBigToOpen.message.items` puts a raw `{max}` before a counted noun, so a language whose noun
+  form follows the number can only match it to today's 2,000,000. Safe until the limit moves. (cs, pt, ru, uk)
+- `fileExplorer.tagFilter.clear` "Clear tags" can read as taking the tags off the files, where it only unchecks picks,
+  so every locale wrote "uncheck" and carries an exception to `clear`. "Uncheck all" would say it without the warning in
+  its description. David approved the draft's wording, so it's his call. (cs, de, es, fr, hu, nl, pt, ru, sv, uk, vi,
+  zh)
+- No concept covers "matches a filter" as a verb, which `search-match` excludes: `fileExplorer.pane.tagFilterMatches`,
+  `fileExplorer.list.noFilterMatch`, `settings.sidebar.matchCount`. Add `filter-match`. (de, uk)
+- The tag filter's popover, badge hints, and empty pane have no screenshot. Needs a `pnpm i18n:shots` run. (ru)
+- `host-key` in `concepts.json` matches "ssh key(s)", but `servers.sheet.useSshAgent`, `servers.sheet.sshKeysOnly`, and
+  their siblings mean the person's own keys, the other end of the connection. Give those their own `ssh-key` concept and
+  drop "ssh key(s)" from `host-key`, then drop the wider accept forms in sv and zh-Hant. (sv, zh-Hant)
 
 ## For the next translator pass
 
@@ -600,3 +614,31 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - Trash-turned-off warning batch (`--lang all`): one throwaway script fanned a table out into 14 `values.json` files,
   since six per-OS keys in 13 languages repeat most text per branch; `i18n:apply` taking one file keyed by locale would
   replace it. (all)
+- `settings.network.smbInAppOnly.*` (`--lang all`, 13 locales): no scripts written. The reference pile is absent on this
+  machine (`pnpm i18n:pile` finds no `_ignored/i18n/` in the main clone), so "appear" (no concept) went unmined; every
+  other term had a ruling. `i18n:apply --lang es-419 --values` warns "Not covered by this batch" for keys an overlay
+  correctly doesn't fork; it could stay quiet when the `es` value has no Spain-only form. The overlay test also needs
+  `gestor` forked to `administrador` (es-419), which the brief's overlay note doesn't list; add it there.
+- File-clash comparison batch (#1739, one translator, `--lang all`): `i18n:brief` wrote the same 168 KB brief 13 times,
+  one per language directory; one shared copy would do. The new `difference` concept took 13 `terms-patch.json` files,
+  written with a small shell helper: again a case for `i18n:apply-terms --lang all --patch <file keyed by tag>`. (all)
+- Archive follow-ups batch (three translators, 13 locales): an English value that changed mid-run left the briefs stale
+  with no warning, so `i18n:apply` could refuse a value translated from older English. Also wanted: a dry run of the
+  termbase check on a `values.json`, and a "same as this key" value for keys that share a sentence. The reference pile
+  was absent, so the new terms came from rulings and shipped neighbors. (all)
+- Switched-off direct connections batch (#2336, four translators): a sentence added to a per-OS value needs every branch
+  retyped, so three of them scripted it; an "append to each branch" form in `values.json` would do. (all)
+- Open-all-selected-files batch (#2192, four parallel translators, no reference pile): "program" (an executable, apart
+  from "app") and "script" have no concept, so 13 locales chose them from shipped neighbors (`aboutThis.kind.*`,
+  `ui.toolAsk.*`). Parallel translators sharing one scratch folder overwrote each other's scripts; the brief should send
+  throwaway files to the run directory. (all)
+- Shipped Russian `fileExplorer.open.noPlainPath` and `fileExplorer.reveal.noPlainPath` write `нём` where the style
+  guide wants `е`, and `mechanics` doesn't catch it. (ru)
+- Tag filter batch (#2130), translated with no reference pile on the machine: wordings without a ruling rest on the
+  shipped catalog and are marked `tentative`; mine the pile for them once. (all)
+- Several translators measured text widths with one-off scripts: a width check for keys that share a row would replace
+  them. `pnpm i18n:check-locale` outlasts a two-minute limit when several run at once, and its citations line can't pass
+  in a main clone. (cs, de, es, hu, uk, ru, sv)
+- SSH sign-in batch (three translators, 13 locales): `i18n:brief` refuses `es-419`, so its nine forks had no brief or
+  run directory. An `accept` form typed with a plain space never matches a no-break space, and nothing says why. (cs,
+  es-419)

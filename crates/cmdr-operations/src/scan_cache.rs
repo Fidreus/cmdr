@@ -29,9 +29,10 @@
 //! from TTL eviction while its owner waits behind a busy lane, and what stops a
 //! dialog teardown from freeing a result an operation is about to read.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::transfer_tree::{NodeId, TreeModel, TreeOrder, built, from_local_scan};
 use super::types::ScanPreviewPurpose;
@@ -92,6 +93,17 @@ pub(super) struct CachedScanResult {
     /// leaves out something else isn't a hit: its totals and file list would
     /// name files it won't write, or miss ones it will.
     os_junk: cmdr_fs::os_junk_files::OsJunkFiles,
+    /// See [`ScanResult::loops_left_out`].
+    loops_left_out: Vec<PathBuf>,
+    /// See [`ScanResult::out_of_reach`].
+    out_of_reach: Vec<PathBuf>,
+    /// The top-level items' native paths, for a VOLUME scan of one of this computer's own drives
+    /// (a second disk, a stick). It counted its files without listing them, so what needs each one
+    /// (`stream_losses.rs`) walks again from here. Empty for any other volume and for a local walk,
+    /// whose `files` and `dirs` say it all.
+    native_tops: Vec<PathBuf>,
+    /// Which item holds an extra data stream, once a dialog asked (`stream_losses.rs`).
+    found_stream: super::stream_losses::FoundStream,
 }
 
 impl CachedScanResult {
@@ -100,9 +112,24 @@ impl CachedScanResult {
         Self { os_junk, ..self }
     }
 
+    /// Records what the walk couldn't reach.
+    pub(super) fn without_reaching(self, out_of_reach: Vec<PathBuf>) -> Self {
+        Self { out_of_reach, ..self }
+    }
+
     /// Carries a volume scan's kept files along, for `cached_cost_facts`.
     pub(super) fn keeping_files(self, scanned_files: Option<Vec<ScannedFile>>) -> Self {
         Self { scanned_files, ..self }
+    }
+
+    /// Records the links back up their own path the walk left out.
+    pub(super) fn noting_loops(self, loops_left_out: Vec<PathBuf>) -> Self {
+        Self { loops_left_out, ..self }
+    }
+
+    /// Carries where a volume scan of this computer's own drive started ([`Self::native_tops`]).
+    pub(super) fn on_this_computer_at(self, native_tops: Vec<PathBuf>) -> Self {
+        Self { native_tops, ..self }
     }
 
     /// Carries the transfer tree a transfer's preview built.
@@ -153,6 +180,10 @@ impl CachedScanResult {
             scanned_files: None,
             tree: None,
             os_junk: cmdr_fs::os_junk_files::OsJunkFiles::Include,
+            loops_left_out: Vec::new(),
+            native_tops: Vec::new(),
+            found_stream: super::stream_losses::FoundStream::default(),
+            out_of_reach: Vec::new(),
         }
     }
 
@@ -179,6 +210,10 @@ impl CachedScanResult {
             scanned_files: None,
             tree: None,
             os_junk: cmdr_fs::os_junk_files::OsJunkFiles::Include,
+            loops_left_out: Vec::new(),
+            native_tops: Vec::new(),
+            found_stream: super::stream_losses::FoundStream::default(),
+            out_of_reach: Vec::new(),
         }
     }
 }
@@ -301,9 +336,60 @@ pub(super) struct ScanResult<K = PathBuf> {
     /// The transfer tree a transfer's preview built, `None` when this result
     /// came from anywhere else.
     pub tree: Option<TreeModel>,
+    /// Links on an OS mount that lead back to a folder above them, which the
+    /// walk left out (`cmdr_fs::dir_read::hidden_loops`). A transfer counts each as
+    /// skipped; a delete refuses.
+    pub loops_left_out: Vec<PathBuf>,
+    /// What the walk left out because no path reaches it, a path per row
+    /// (`WalkContext::on_out_of_reach`). Whoever acts on this result owes
+    /// `out_of_reach::note_unreached_paths`, so the completion names it.
+    pub out_of_reach: Vec<PathBuf>,
+}
+
+impl ScanResult<AppPathBuf> {
+    /// The same result with each source's own filed under the value `asked` has for it
+    /// ([`first_asked`]); one nobody asked for goes.
+    pub(super) fn filed_as(self, asked: &HashMap<&AppPath, &PathBuf>) -> ScanResult {
+        let per_path = self
+            .per_path
+            .into_iter()
+            .filter_map(|(key, scan)| Some(((*asked.get(&*key)?).clone(), scan)))
+            .collect();
+        ScanResult {
+            files: self.files,
+            dirs: self.dirs,
+            file_count: self.file_count,
+            total_bytes: self.total_bytes,
+            dedup_bytes: self.dedup_bytes,
+            per_path,
+            tree: self.tree,
+            loops_left_out: self.loops_left_out,
+            out_of_reach: self.out_of_reach,
+        }
+    }
+}
+
+/// Which of `sources` each key stands for, `keys` naming them by position: the first, for one
+/// asked twice. Hashed, ❌ never a search per key: that's the square of a big selection (#2462).
+fn first_asked<'a>(keys: &'a [AppPathBuf], sources: &'a [PathBuf]) -> HashMap<&'a AppPath, &'a PathBuf> {
+    let mut asked = HashMap::with_capacity(keys.len());
+    for (key, source) in keys.iter().zip(sources) {
+        asked.entry(&**key).or_insert(source);
+    }
+    asked
 }
 
 impl ScanResult {
+    /// Names each link the walk left out in the operation's skip list, and says
+    /// how many there are: a transfer adds them to what it counts. ❌ Not the whole
+    /// operation state, which is built on this module.
+    pub(super) fn note_loops_left_out(&self, skips: &super::skip_list::SkipList) -> usize {
+        for link in &self.loops_left_out {
+            skips.record(crate::wire_paths::engine_text(link), super::types::SkipCause::Link);
+        }
+        self.loops_left_out.len()
+    }
+
     /// The transfer's live tree for what this local walk found, with `files`
     /// put in its order: the order the copy starts them in, so the rows below
     /// the active one really are next. The tree is the preview's, or built here

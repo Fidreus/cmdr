@@ -266,7 +266,7 @@
     {/if}
 
     {#if anyVisible(shouldShow, 'appearance.sizeColors', 'appearance.dateColors', 'listing.stripedRows')}
-        <SectionCard label={tString('settings.appearance.card.listColoring')}>
+        <SectionCard label={tString('settings.appearance.card.colorsAndStripes')}>
             {#if shouldShow('appearance.sizeColors')}
                 <SettingRow
                     id="appearance.sizeColors"
@@ -426,10 +426,6 @@
         border-color: var(--color-accent);
         background: var(--color-accent);
         box-shadow: inset 0 0 0 3px var(--color-bg-primary);
-    }
-
-    .app-color-option input[type='radio']:focus-visible {
-        box-shadow: var(--shadow-focus);
     }
 
     .color-swatch {

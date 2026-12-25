@@ -1,4 +1,4 @@
-import { createDirectory, createFile, getDeleteSelection, trashRoutingForPaths } from '#lib/tauri-commands/index.js'
+import { createDirectory, createFile, getDeleteSelection, type Initiator } from '#lib/tauri-commands/index.js'
 import { refuseIfPaneMoved } from './typed-refusal'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { addToast } from '#lib/ui/toast/index.js'
@@ -12,17 +12,16 @@ import { getInitialFileName } from '#lib/file-operations/mkfile/new-file-operati
 import {
   MAX_VISIBLE_ITEMS,
   summarizeDeleteItems,
-  type CloudOnlineOnlyExtent,
   type DeleteItems,
   type DeleteSourceItem,
 } from '#lib/file-operations/delete/delete-dialog-utils.js'
-import type { TrashRouting } from '#lib/ipc/bindings.js'
 import { getCommonParentPath, getDestinationVolumeInfo } from './transfer-operations'
 import { createTransferDialogOpener } from './transfer-dialog-opener'
 import { capabilitiesForPane } from '../volume/volume-capabilities'
 import { rowIsServedByGitPortal } from '../volume/row-capabilities'
 import { pathCrossesArchiveBoundary } from '../volume/archive-paths'
 import { paneOffersTrash } from './trash-availability'
+import { cloudOnlineOnlyRouting, NO_ONLINE_ONLY } from './cloud-trash-routing'
 import { readOnlyArchiveAlert } from './read-only-archive-alert'
 import { checkTransferDestinationGuard, checkTransferSourceGuard } from './transfer-entry'
 import { answeringDialogOpen, operationStartIsBlocked, refuseOpening } from './operation-start-gate'
@@ -31,7 +30,13 @@ import { duplicateInPlace } from './duplicate-command'
 import { openChangeAttributesDialog } from './change-attributes-opener'
 import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import { openRenameAsMove } from './rename-as-move'
-import type { PendingPressKeys } from './pending-press-keys'
+import {
+  isPersonAtKeyboard,
+  queuedConfirm,
+  queuedName,
+  type PendingPressKeys,
+  type WaitingPress,
+} from './pending-press-keys'
 import type { RenameAsMoveRequest } from '../../rename/rename-flow.svelte'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type {
@@ -43,56 +48,19 @@ import type {
   OpenTransferDialogArgs,
   StartRenameOptions,
 } from '../types'
-import type { FileEntry, TransferOperationType } from '../../types'
+import type { FileEntry } from '../../types'
+import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
 
 const log = getAppLogger('fileExplorer')
 
-/**
- * Whether these items hold online-only content in a cloud-storage folder, which
- * makes a trash the wrong thing to run: macOS would download every evicted file
- * just to put it in a folder the person is about to empty.
- *
- * The recognition itself is the backend's (`crates/cmdr-operations/src/delete/cloud_trash.rs`):
- * it's all-or-nothing across the selection, it resolves symlinks first, and it's
- * deliberately narrow. ❌ Don't re-derive any of it here.
- *
- * `folderMayHoldOnlineOnly` says the answer isn't final: a selected FOLDER can't
- * carry the flag itself, so only the confirmation dialog's own scan walk can find
- * one inside. The dialog waits on that walk before it confirms.
- *
- * A question that can't be answered (the IPC threw, the backend timed out on a
- * hung mount) keeps the OS trash and its typed refusal.
- */
-async function cloudOnlineOnlyRouting(sourcePaths: string[]): Promise<{
-  onlineOnly: CloudOnlineOnlyExtent | null
-  folderMayHoldOnlineOnly: boolean
-}> {
-  try {
-    const answer = await trashRoutingForPaths(sourcePaths)
-    return {
-      onlineOnly: ONLINE_ONLY_EXTENT_BY_ROUTING[answer.routing],
-      folderMayHoldOnlineOnly: answer.folderMayHoldOnlineOnly,
-    }
-  } catch (error) {
-    log.warn('trashRoutingForPaths threw, keeping the trash. error={error}', {
-      error,
-    })
-    return NO_ONLINE_ONLY
-  }
+/** The folder an F2 wants to rename, and who asked: a person's keys wait with it. */
+interface RenameGuardTarget {
+  path: string
+  volumeId: string
+  initiator: Initiator
 }
-
-/** Exhaustive by construction: a new routing variant is a compile error here
- *  rather than a banner that silently stops appearing. */
-const ONLINE_ONLY_EXTENT_BY_ROUTING: Record<TrashRouting, CloudOnlineOnlyExtent | null> = {
-  trash: null,
-  permanentDeleteAllOnlineOnly: 'all',
-  permanentDeleteMixedOnlineOnly: 'mixed',
-}
-
-/** What every "we couldn't ask" path answers: today's behavior, the OS trash. */
-const NO_ONLINE_ONLY = { onlineOnly: null, folderMayHoldOnlineOnly: false } as const
 
 type DialogState = ReturnType<typeof createDialogState>
 
@@ -109,7 +77,7 @@ export function createFileOperationCommands(
   /** Shared with the explorer's key dispatch, which feeds it (`pending-press-keys.ts`). */
   pendingPressKeys: PendingPressKeys,
 ) {
-  const { openUnifiedTransferDialog } = createTransferDialogOpener(access, dialogs, pendingPressKeys)
+  const { openUnifiedTransferDialog } = createTransferDialogOpener(access, dialogs)
 
   /**
    * The read-only refusal alert for a write action on the focused pane, or `null`
@@ -184,6 +152,8 @@ export function createFileOperationCommands(
    * path. The rename flow refuses it again for every other activation.
    */
   function startRename(options?: StartRenameOptions) {
+    // A person's F2 while another command waits: its editor would open under that one's dialog.
+    if (options === undefined && pendingPressKeys.holdOperation(null)) return
     const pane = options?.pane ?? access.getFocusedPane()
     const mcpRequestId = options?.mcpRequestId
     const paneRef = access.getPaneRef(pane)
@@ -250,15 +220,17 @@ export function createFileOperationCommands(
    * carries provenance.
    */
   async function openNewFolderDialog(args: OpenNamingDialogArgs) {
-    await answeringDialogOpen(args.mcpRequestId, () => showNewFolderDialog(args))
+    await answeringDialogOpen(args.mcpRequestId, () =>
+      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args), opens: 'name' }, (waiting) =>
+        showNewFolderDialog(args, waiting),
+      ),
+    )
   }
 
-  async function showNewFolderDialog({
-    pane = access.getFocusedPane(),
-    mcpRequestId,
-    initiator,
-    guard,
-  }: OpenNamingDialogArgs): Promise<boolean> {
+  async function showNewFolderDialog(
+    { pane = access.getFocusedPane(), mcpRequestId, initiator, guard }: OpenNamingDialogArgs,
+    waiting: WaitingPress,
+  ): Promise<boolean> {
     if (operationStartIsBlocked(mcpRequestId)) return false
 
     const paneRef = access.getPaneRef(pane)
@@ -283,6 +255,8 @@ export function createFileOperationCommands(
     }
 
     const initialName = await getInitialFolderName(paneRef)
+    const held = waiting.goOn()
+    if (!held) return false
 
     dialogs.showNewFolder({
       pane,
@@ -290,6 +264,7 @@ export function createFileOperationCommands(
       listingId: paneListingId,
       showHiddenFiles: access.getShowHiddenFiles(),
       initialName,
+      ...queuedName(held),
       volumeId: volumeIdForPane,
       initiator,
       guard,
@@ -303,15 +278,17 @@ export function createFileOperationCommands(
    * `initiator` carries provenance.
    */
   async function openNewFileDialog(args: OpenNamingDialogArgs) {
-    await answeringDialogOpen(args.mcpRequestId, () => showNewFileDialog(args))
+    await answeringDialogOpen(args.mcpRequestId, () =>
+      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args), opens: 'name' }, (waiting) =>
+        showNewFileDialog(args, waiting),
+      ),
+    )
   }
 
-  async function showNewFileDialog({
-    pane = access.getFocusedPane(),
-    mcpRequestId,
-    initiator,
-    guard,
-  }: OpenNamingDialogArgs): Promise<boolean> {
+  async function showNewFileDialog(
+    { pane = access.getFocusedPane(), mcpRequestId, initiator, guard }: OpenNamingDialogArgs,
+    waiting: WaitingPress,
+  ): Promise<boolean> {
     if (operationStartIsBlocked(mcpRequestId)) return false
 
     const paneRef = access.getPaneRef(pane)
@@ -333,6 +310,8 @@ export function createFileOperationCommands(
     }
 
     const initialName = await getInitialFileName(paneRef)
+    const held = waiting.goOn()
+    if (!held) return false
 
     dialogs.showNewFile({
       pane,
@@ -340,6 +319,7 @@ export function createFileOperationCommands(
       listingId: paneListingId,
       showHiddenFiles: access.getShowHiddenFiles(),
       initialName,
+      ...queuedName(held),
       volumeId: volumeIdForPane,
       initiator,
       guard,
@@ -403,13 +383,18 @@ export function createFileOperationCommands(
   }
 
   /** Opens the transfer dialog with the current selection info. */
-  async function openTransferDialog(operationType: TransferOperationType, args: OpenTransferDialogArgs) {
-    await answeringDialogOpen(args.mcpRequestId, () => showTransferDialog(operationType, args))
+  async function openTransferDialog(operationType: DialogOperation, args: OpenTransferDialogArgs) {
+    await answeringDialogOpen(args.mcpRequestId, () =>
+      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args), operation: operationType }, (waiting) =>
+        showTransferDialog(operationType, args, waiting),
+      ),
+    )
   }
 
   async function showTransferDialog(
-    operationType: TransferOperationType,
+    operationType: DialogOperation,
     args: OpenTransferDialogArgs,
+    waiting: WaitingPress,
   ): Promise<boolean> {
     // Nothing new starts behind a dialog: the confirmation would stack over what
     // the user is reading, and this command reaches us from the native menu, whose
@@ -448,7 +433,7 @@ export function createFileOperationCommands(
       return false
     }
 
-    return openUnifiedTransferDialog(operationType, sourcePaneRef, sourcePane, args)
+    return openUnifiedTransferDialog(operationType, sourcePaneRef, sourcePane, args, waiting)
   }
 
   /** Opens the copy dialog (convenience wrapper for MCP/key binding). */
@@ -517,6 +502,7 @@ export function createFileOperationCommands(
   async function openDeleteFromSearchResults(
     sourcePane: 'left' | 'right',
     { permanent, initiator, guard, mcpRequestId, cursorPath }: OpenDeleteDialogArgs,
+    waiting: WaitingPress,
   ): Promise<boolean> {
     const sourcePaneRef = access.getPaneRef(sourcePane)
     const snapshotId = snapshotIdFromPanePath(sourcePaneRef?.getCurrentPath() ?? '')
@@ -557,6 +543,8 @@ export function createFileOperationCommands(
     // there can be online-only just the same.
     const cloud = await cloudOnlineOnlyRouting(sourcePaths)
 
+    const held = waiting.goOn()
+    if (!held) return false
     dialogs.showDeleteConfirmation({
       sourcePaneSide: sourcePane,
       items: summarizeDeleteItems(sourceItems),
@@ -570,13 +558,18 @@ export function createFileOperationCommands(
       sourceVolumeId: sourceVolume.volumeId,
       initiator,
       guard,
+      ...queuedConfirm(held),
     })
     return true
   }
 
   /** Opens the delete confirmation dialog for the current selection or cursor item. */
   async function openDeleteDialog(args: OpenDeleteDialogArgs) {
-    await answeringDialogOpen(args.mcpRequestId, () => showDeleteDialog(args))
+    await answeringDialogOpen(args.mcpRequestId, () =>
+      pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args), opens: 'delete' }, (waiting) =>
+        showDeleteDialog(args, waiting),
+      ),
+    )
   }
 
   /**
@@ -593,6 +586,7 @@ export function createFileOperationCommands(
     sourcePaneRef: FilePaneAPI,
     listingId: string,
     { mcpRequestId, cursorPath }: Pick<OpenDeleteDialogArgs, 'mcpRequestId' | 'cursorPath'>,
+    { isCalledOff }: WaitingPress,
   ): Promise<{ items: DeleteItems; sourcePaths: string[]; itemSizes?: number[]; hasSelection: boolean } | null> {
     const read = ({ backendRows, expectedSequence }: PressedRows) =>
       getDeleteSelection(listingId, access.getShowHiddenFiles(), backendRows, expectedSequence, MAX_VISIBLE_ITEMS)
@@ -602,8 +596,8 @@ export function createFileOperationCommands(
       // selected, so a selection elsewhere in the pane is never what goes.
       pressed =
         cursorPath === undefined
-          ? await readPressedRows(sourcePaneRef, read, { cursorFallback: true, mcpRequestId })
-          : await readCursorRow(sourcePaneRef, read, { mcpRequestId })
+          ? await readPressedRows(sourcePaneRef, read, { cursorFallback: true, mcpRequestId, isCalledOff })
+          : await readCursorRow(sourcePaneRef, read, { mcpRequestId, isCalledOff })
     } catch (error) {
       log.warn('openDeleteDialog: getDeleteSelection threw, bailing. error={error}', {
         error,
@@ -638,7 +632,7 @@ export function createFileOperationCommands(
     }
   }
 
-  async function showDeleteDialog(args: OpenDeleteDialogArgs): Promise<boolean> {
+  async function showDeleteDialog(args: OpenDeleteDialogArgs, waiting: WaitingPress): Promise<boolean> {
     const { permanent, mcpRequestId, initiator, guard } = args
     if (operationStartIsBlocked(mcpRequestId)) return false
 
@@ -655,7 +649,7 @@ export function createFileOperationCommands(
     // not a `volumeId === 'search-results'` string compare; search-results
     // is the only source-capable `!hasBackendListing` kind to reach here.
     if (!capabilitiesForPane(sourceVolId, access.getPanePath(sourcePane)).hasBackendListing) {
-      return openDeleteFromSearchResults(sourcePane, args)
+      return openDeleteFromSearchResults(sourcePane, args, waiting)
     }
 
     const listingId = sourcePaneRef?.getListingId()
@@ -676,7 +670,7 @@ export function createFileOperationCommands(
     }
 
     if (!sourcePaneRef) return false
-    const rows = await readDeleteRows(sourcePaneRef, listingId, args)
+    const rows = await readDeleteRows(sourcePaneRef, listingId, args, waiting)
     if (!rows) return false
     const { items, sourcePaths, itemSizes, hasSelection } = rows
     log.debug('openDeleteDialog: opening delete confirmation. {count} {itemsNoun}, source {volumeId}', {
@@ -711,6 +705,8 @@ export function createFileOperationCommands(
     const supportsTrash =
       cloud.onlineOnly === null && paneOffersTrash(sourceVolId, sourceFolderPath, access.getVolumes())
 
+    const held = waiting.goOn()
+    if (!held) return false
     dialogs.showDeleteConfirmation({
       sourcePaneSide: sourcePane,
       items,
@@ -726,6 +722,7 @@ export function createFileOperationCommands(
       sourceVolumeId: sourceVolId,
       initiator,
       guard,
+      ...queuedConfirm(held),
     })
     return true
   }
@@ -744,10 +741,17 @@ export function createFileOperationCommands(
     openViewerForCursor,
     openTransferDialog,
     openCopyDialog,
-    duplicateInPlace: () => duplicateInPlace(access, dialogs),
+    duplicateInPlace: () => duplicateInPlace(access, dialogs, pendingPressKeys),
     /** The home-folder guard a folder's rename editor waits for (`home-folder-guard.ts`). */
-    passesRenameHomeFolderGuard: ({ path, volumeId }: { path: string; volumeId: string }) =>
-      passesHomeFolderGuard(dialogs, { sources: [path], volumeId, action: 'rename' }),
+    passesRenameHomeFolderGuard: ({ path, volumeId, initiator }: RenameGuardTarget) =>
+      pendingPressKeys.run(
+        { byPerson: initiator === 'user' },
+        // ❌ Not `goOn`, which stops at any open dialog: a chained rename asks this with its last
+        // editor still counted as one, and a Move that renames in place with its dialog on its way out.
+        async (waiting) =>
+          (await passesHomeFolderGuard(dialogs, { sources: [path], volumeId, action: 'rename' })) &&
+          !waiting.isCalledOff(),
+      ),
     confirmRenameAsMove: (pane: 'left' | 'right', request: RenameAsMoveRequest) => {
       openRenameAsMove(access, dialogs, pane, request)
     },
@@ -755,7 +759,7 @@ export function createFileOperationCommands(
     openCompressDialog,
     openDeleteDialog,
     openChangeAttributesDialog: (args: OpenChangeAttributesDialogArgs) =>
-      openChangeAttributesDialog(access, dialogs, args),
+      openChangeAttributesDialog(access, dialogs, pendingPressKeys, args),
   }
 }
 

@@ -53,6 +53,11 @@ export interface SearchLifecycleDeps {
    * names, and a `null` here kills the walk the instant the pane appears.
    */
   getHandedOffRunId: () => string | null
+  /**
+   * Whether a live run THIS dialog started is still going. ❌ Not the session's
+   * `isSearching`: that outlives a dialog whose walk went to a pane.
+   */
+  hasRunInFlight: () => boolean
 }
 
 export interface SearchLifecycle {
@@ -115,6 +120,22 @@ export function createSearchLifecycle(deps: SearchLifecycleDeps): SearchLifecycl
   let warmedVolumeId: string | null = null
 
   /**
+   * `volumeId`'s gate opened: run what the person already typed, when that's the volume
+   * they're searching (filename/regex only; AI mode always waits for an explicit Enter /
+   * ⌘Enter). Goes through the `runOnMount` flag; QueryDialog's effect dispatches it.
+   *
+   * A search already running stays as it is: it started before the gate shut, and the backend
+   * waits for the load inside it. ❌ Never restart it: a second run reads as the person
+   * changing the question, which cancels quick find's move into the pane.
+   */
+  function runGatedSearch(volumeId: string): void {
+    if (volumeId !== targetVolumeId || getMode() === 'ai' || deps.hasRunInFlight()) return
+    if (getQuery().trim() || getSizeFilter() !== 'any' || getDateFilter() !== 'any') {
+      searchQueryState.setRunOnMount(true)
+    }
+  }
+
+  /**
    * Ask the backend to load `volumeId`'s arena, and record what came back.
    *
    * `loading` is the backend's promise that a `search-index-ready` event is coming;
@@ -124,11 +145,17 @@ export function createSearchLifecycle(deps: SearchLifecycleDeps): SearchLifecycl
   async function warmVolume(volumeId: string): Promise<void> {
     if (warmedVolumeId === volumeId) return
     warmedVolumeId = volumeId
+    // Still on record as loading from an earlier dialog, which closed before the ready event
+    // it was listening for. So this dialog's gate was shut when it mounted, and the run
+    // asked for then was dropped.
+    const wasGated = getPendingIndexVolumeId() === volumeId
     try {
       const result = await prepareSearchIndex(volumeId)
       if (result.ready) {
         markVolumeIndexReady(volumeId, result.entryCount)
         setPendingIndexVolumeId(null)
+        // The load is over, so no ready event is coming to run it.
+        if (wasGated) runGatedSearch(volumeId)
       } else {
         setPendingIndexVolumeId(result.loading ? volumeId : null)
       }
@@ -157,19 +184,7 @@ export function createSearchLifecycle(deps: SearchLifecycleDeps): SearchLifecycl
     unlistenReady = await onSearchIndexReady((volumeId: string, entryCount: number) => {
       markVolumeIndexReady(volumeId, entryCount)
       if (getPendingIndexVolumeId() === volumeId) setPendingIndexVolumeId(null)
-      // Auto-run the pending search if the user already typed something AND this is
-      // the volume they're searching (filename/regex only; AI mode always waits for
-      // an explicit Enter / ⌘Enter).
-      const pendingMode = getMode()
-      if (
-        volumeId === targetVolumeId &&
-        pendingMode !== 'ai' &&
-        (getQuery().trim() || getSizeFilter() !== 'any' || getDateFilter() !== 'any')
-      ) {
-        // Trigger via the runOnMount flag; QueryDialog's effect dispatches to
-        // the non-AI runner since mode !== 'ai'.
-        searchQueryState.setRunOnMount(true)
-      }
+      runGatedSearch(volumeId)
     })
 
     // Warm whichever volume this dialog session will actually search, falling back to

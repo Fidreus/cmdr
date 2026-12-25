@@ -13,7 +13,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushSync } from 'svelte'
 import type { VolumeInfo } from '../../types'
 
-const { connectPlace, cancelPlaceConnect, resolveValidPath } = vi.hoisted(() => ({
+const { connectPlace, cancelPlaceConnect, resolveValidPath, allowDirectConnection } = vi.hoisted(() => ({
+  allowDirectConnection: vi.fn().mockResolvedValue(undefined),
   connectPlace: vi.fn(),
   cancelPlaceConnect: vi.fn().mockResolvedValue(undefined),
   resolveValidPath: vi.fn(),
@@ -21,7 +22,9 @@ const { connectPlace, cancelPlaceConnect, resolveValidPath } = vi.hoisted(() => 
 
 vi.mock('#lib/servers/connect-flow.js', () => ({ connectPlace, cancelPlaceConnect }))
 vi.mock('../../navigation/path-resolution', () => ({ resolveValidPath }))
+vi.mock('../../network/allow-direct-connection', () => ({ allowDirectConnection }))
 vi.mock('#lib/servers/connect-refusals.js', () => ({
+  wordDirectConnectionOff: ({ share, scope }: { share: string; scope: string }) => `${share} is off for ${scope}`,
   wordPaneRefusal: (kind: string, subject: { host: string; username: string; name: string }) =>
     `${kind} for ${subject.username} at ${subject.host}, named ${subject.name}`,
 }))
@@ -102,6 +105,150 @@ describe('createPlaceConnect on a server entered at a deep folder', () => {
   })
 })
 
+/** An SFTP server's home folder is known only once it connected (`navigate/opening-path.ts`). */
+describe('createPlaceConnect on an SFTP server entered at its root', () => {
+  let dispose: (() => void) | undefined
+  const home = `${savedPlace.path}/home/test_user_1`
+
+  function create(openingPath?: () => (() => Promise<string>) | null, volume = savedPlace) {
+    const enter = vi.fn()
+    dispose = $effect.root(() => {
+      createPlaceConnect({
+        getVolumeId: () => volume.id,
+        getCurrentVolumeInfo: () => volume,
+        getVolumePath: () => volume.path,
+        getCurrentPath: () => volume.path,
+        getEnteredPath: () => volume.path,
+        openingPath,
+        enter,
+      })
+    })
+    flushSync()
+    return enter
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    connectPlace.mockResolvedValue({ kind: 'connected', volumeId: savedPlace.id })
+  })
+
+  afterEach(() => {
+    dispose?.()
+    dispose = undefined
+  })
+
+  it('opens where a picked server opens, asked only once it is live', async () => {
+    let connected: (result: unknown) => void = () => {}
+    connectPlace.mockReturnValue(new Promise((resolve) => (connected = resolve)))
+    const find = vi.fn(() => Promise.resolve(home))
+    const enter = create(() => find)
+    await Promise.resolve()
+    expect(find).not.toHaveBeenCalled()
+    connected({ kind: 'connected', volumeId: savedPlace.id })
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledWith({ volumeId: savedPlace.id, volumePath: savedPlace.path, targetPath: home })
+    })
+  })
+
+  it('lists nothing until it knows where, though the server goes live first', async () => {
+    let connected: (result: unknown) => void = () => {}
+    connectPlace.mockReturnValue(new Promise((resolve) => (connected = resolve)))
+    let found: (path: string) => void = () => {}
+    let volume = $state(savedPlace)
+    let picked = $state(true)
+    const enter = vi.fn(() => (picked = false))
+    let sub!: PlaceConnect
+    dispose = $effect.root(() => {
+      sub = createPlaceConnect({
+        getVolumeId: () => volume.id,
+        getCurrentVolumeInfo: () => volume,
+        getVolumePath: () => volume.path,
+        getCurrentPath: () => volume.path,
+        getEnteredPath: () => volume.path,
+        openingPath: () => (picked ? () => new Promise((resolve) => (found = resolve)) : null),
+        enter,
+      })
+    })
+    expect(sub.holdsListing, 'before any effect ran').toBe(true)
+    flushSync()
+    volume = { ...savedPlace, connectionState: 'direct' }
+    flushSync()
+    expect(sub.holdsListing).toBe(true)
+    expect(sub.state?.kind, 'a held pane shows the wait').toBe('connecting')
+    connected({ kind: 'connected', volumeId: savedPlace.id })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(sub.holdsListing, 'still finding the folder').toBe(true)
+    found(home)
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ targetPath: home }))
+    })
+    expect(sub.holdsListing).toBe(false)
+    expect(sub.state).toBeNull()
+  })
+
+  it('opens the root when finding the folder breaks down', async () => {
+    const enter = create(() => () => Promise.reject(new Error('no bridge')))
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledWith(expect.objectContaining({ targetPath: savedPlace.path, exact: true }))
+    })
+  })
+
+  it('opens there too when something else connects it under a pane that couldn’t', async () => {
+    connectPlace.mockResolvedValue({ kind: 'cancelled' })
+    let volume = $state(savedPlace)
+    const enter = vi.fn()
+    let sub!: PlaceConnect
+    dispose = $effect.root(() => {
+      sub = createPlaceConnect({
+        getVolumeId: () => volume.id,
+        getCurrentVolumeInfo: () => volume,
+        getVolumePath: () => volume.path,
+        getCurrentPath: () => volume.path,
+        getEnteredPath: () => volume.path,
+        openingPath: () => () => Promise.resolve(home),
+        enter,
+      })
+    })
+    flushSync()
+    await vi.waitFor(() => {
+      expect(sub.state?.kind).toBe('not_connected')
+    })
+    volume = { ...savedPlace, connectionState: 'direct' }
+    flushSync()
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledExactlyOnceWith({
+        volumeId: savedPlace.id,
+        volumePath: savedPlace.path,
+        targetPath: home,
+      })
+    })
+  })
+
+  it('keeps a root somebody asked for, home folder or not', async () => {
+    const enter = create(() => null)
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledWith({
+        volumeId: savedPlace.id,
+        volumePath: savedPlace.path,
+        targetPath: savedPlace.path,
+        exact: true,
+      })
+    })
+  })
+
+  it('enters another protocol’s root as before', async () => {
+    const webdav = {
+      ...savedPlace,
+      id: 'webdav-nas-local-443-test_user_1',
+      path: 'webdav://test_user_1@testnas.local:443/',
+    }
+    const enter = create(() => null, webdav)
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledWith({ volumeId: webdav.id, volumePath: webdav.path, targetPath: webdav.path })
+    })
+  })
+})
+
 describe('createPlaceConnect', () => {
   let dispose: (() => void) | undefined
   /** The pane's live `VolumeInfo`, reactive so a reassignment re-runs the factory's effect. */
@@ -149,6 +296,7 @@ describe('createPlaceConnect', () => {
         volumeId: savedPlace.id,
         volumePath: savedPlace.path,
         targetPath: savedPlace.path,
+        exact: true,
       })
     })
     expect(sub.state).toBeNull()
@@ -213,6 +361,34 @@ describe('createPlaceConnect', () => {
       expect(sub.state).toBeNull()
     })
     expect(connectPlace).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers to switch direct connections on for a share they keep shut, then opens it', async () => {
+    const directOff = { server: '192.168.50.10', share: 'media', scope: 'every_share' }
+    info = {
+      ...savedPlace,
+      id: 'smb-media',
+      name: 'media',
+      fsType: 'smbfs',
+      path: 'smb-in-app://192.168.50.10:445/media',
+    }
+    connectPlace.mockResolvedValue({ kind: 'refused', refusal: 'direct_connection_off', directOff })
+    const { sub } = create()
+    await vi.waitFor(() => {
+      expect(sub.state?.kind).toBe('refused')
+    })
+    if (sub.state?.kind !== 'refused') throw new Error('not refused')
+    expect(sub.state.refusal).toBe('media is off for every_share')
+    // ❌ No Try again: only the switch changes the answer.
+    expect(sub.state.retry).toBeUndefined()
+
+    connectPlace.mockResolvedValue({ kind: 'connected', volumeId: 'smb-media' })
+    sub.state.switchOnDirect?.()
+    await vi.waitFor(() => {
+      expect(connectPlace).toHaveBeenCalledTimes(2)
+    })
+    expect(allowDirectConnection).toHaveBeenCalledWith(directOff)
+    expect(allowDirectConnection.mock.invocationCallOrder[0]).toBeLessThan(connectPlace.mock.invocationCallOrder[1])
   })
 
   it('words a refusal for an account that is an email address from its own host and account', async () => {
@@ -294,6 +470,17 @@ describe('createPlaceConnect', () => {
    * a place the pane left: it must neither replace the new dial's spinner with "Not
    * connected" nor, had it connected, send the pane back to the old address.
    */
+  /** "Use a different account…": the add sheet connected another place of the same server. */
+  it('goes to the place another account opened from the sheet', async () => {
+    const root = 'sftp://test_user_2@testnas.local:22/'
+    connectPlace.mockResolvedValueOnce({ kind: 'connected_elsewhere', place: { volumeId: 'sftp-other', root } })
+    const { sub, enter } = create()
+    await vi.waitFor(() => {
+      expect(enter).toHaveBeenCalledWith({ volumeId: 'sftp-other', volumePath: root, targetPath: root })
+    })
+    expect(sub.state).toBeNull()
+  })
+
   for (const late of [{ kind: 'cancelled' }, { kind: 'connected', volumeId: savedPlace.id }] as const) {
     it(`ignores the ${late.kind} answer of a dial to a place the pane already left`, async () => {
       let answerOldDial!: (result: typeof late) => void
@@ -491,6 +678,26 @@ describe('createPlaceConnect: a saved SMB share', () => {
       volumePath: '/Volumes/testshare',
       targetPath: '/Volumes/testshare',
     })
+  })
+
+  /**
+   * A pane opened at `\\server\share\docs` before the share had a drive letter holds that path as its
+   * root (no row named one yet). It keeps its folder once the letter's row arrives, where it used to
+   * land at the top of the share (#1905, seen on Windows 10).
+   */
+  it('keeps the folder of a pane on the share’s UNC root when a drive letter starts serving it', () => {
+    shareInfo = {
+      ...savedShare,
+      path: 'Z:/',
+      aliasRoots: ['//testnas.local/testshare/'],
+      category: 'network',
+      connectionState: 'direct',
+    }
+    volumePath = '//testnas.local/testshare/docs'
+    currentPath = volumePath
+    enteredPath = volumePath
+    const enter = create()
+    expect(enter).toHaveBeenCalledWith({ volumeId: savedShare.id, volumePath: 'Z:/', targetPath: 'Z:/docs' })
   })
 
   /**

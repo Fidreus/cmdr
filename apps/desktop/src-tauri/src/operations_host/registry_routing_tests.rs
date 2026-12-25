@@ -8,11 +8,12 @@
 //! beside the code it pins.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::file_system::volume::manager::get_volume_manager;
+use crate::volume_registry::get_volume_manager;
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{TestDir, wait_until_async};
@@ -76,7 +77,7 @@ fn create_test_dir(name: &str) -> TestDir {
 
 #[tokio::test]
 async fn resolve_source_treats_the_zip_file_itself_as_a_plain_file() {
-    use crate::file_system::volume::manager::test_support::TestVolumeRegistration;
+    use crate::volume_registry::test_support::TestVolumeRegistration;
     use cmdr_local::LocalVolume;
 
     let engine = super::test_engine();
@@ -131,7 +132,7 @@ async fn resolve_source_treats_the_zip_file_itself_as_a_plain_file() {
 #[tokio::test]
 async fn resolve_source_routes_a_snapshot_path_to_the_git_portal() {
     use crate::file_system::git;
-    use crate::file_system::volume::manager::test_support::TestVolumeRegistration;
+    use crate::volume_registry::test_support::TestVolumeRegistration;
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
     use cmdr_local::LocalVolume;
 
@@ -189,7 +190,7 @@ async fn resolve_source_routes_a_snapshot_path_to_the_git_portal() {
 /// open, so that advice would send the user looking for a row that isn't there.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_copy_onto_an_id_nothing_knows_still_reads_as_a_missing_volume() {
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_operation_log::types::Initiator;
     use cmdr_operations::{VolumeCopyConfig, WriteOperationError};
 
@@ -200,7 +201,7 @@ async fn a_copy_onto_an_id_nothing_knows_still_reads_as_a_missing_volume() {
         .create_file(app_path!("/a.txt"), b"a")
         .await
         .expect("the source file");
-    get_volume_manager().register(&source_id, Arc::new(source));
+    get_volume_manager().register(&test_volume_id(&source_id), Arc::new(source));
 
     let refused = engine
         .start_volume_copy(
@@ -229,13 +230,13 @@ async fn a_copy_onto_an_id_nothing_knows_still_reads_as_a_missing_volume() {
 /// "volume not found" naming an internal id.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_copy_from_an_id_nothing_knows_reads_as_a_source_no_longer_connected() {
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_operation_log::types::Initiator;
     use cmdr_operations::{VolumeCopyConfig, WriteOperationError};
 
     let engine = super::test_engine();
     let dest_id = format!("routing-dest-{}", uuid::Uuid::new_v4());
-    get_volume_manager().register(&dest_id, Arc::new(InMemoryVolume::new("Dest")));
+    get_volume_manager().register(&test_volume_id(&dest_id), Arc::new(InMemoryVolume::new("Dest")));
 
     let refused = engine
         .start_volume_copy(
@@ -268,7 +269,7 @@ async fn rename_managed_routes_an_in_archive_rename_to_the_edit_driver() {
     // so it needs a registered local `"root"` volume to confirm the boundary — as
     // production always has. (nextest isolates the global per test process.)
     get_volume_manager().register_if_absent(
-        "root",
+        &test_volume_id("root"),
         Arc::new(cmdr_local::LocalVolume::local_folder(
             "Test root",
             "/",
@@ -341,7 +342,7 @@ async fn archive_inner_exists_detects_a_duplicate_in_a_remote_archive() {
     let (parent_id, parent) = remote_zip(&archive_path, &[("existing.txt", b"x")]).await;
     // An engine over the app's own answers: the archive inside the parent routes
     // through the app's registry, which `FakeVolumes` doesn't route through.
-    get_volume_manager().register(&parent_id, parent);
+    get_volume_manager().register(&test_volume_id(&parent_id), parent);
     let engine = super::test_engine();
 
     assert!(
@@ -406,7 +407,7 @@ mod an_open_listing_inside_the_zip {
             let volume: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
             engine.volumes().register(&parent, Arc::clone(&volume));
             // The listing engine resolves the pane's archive path through the app's registry.
-            get_volume_manager().register(&parent, volume);
+            get_volume_manager().register(&test_volume_id(&parent), volume);
             assert!(
                 get_volume_manager()
                     .resolve(&parent, &crate::test_support::native_app_path(&path))
@@ -470,6 +471,8 @@ mod an_open_listing_inside_the_zip {
             summary: OperationSummaryText::default(),
             skipped_count: 0,
             preview_id: None,
+            packed_by: None,
+            initiator: Initiator::User,
         };
 
         cmdr_operations::testing::archive_edit_start(

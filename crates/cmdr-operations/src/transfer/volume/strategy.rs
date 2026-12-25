@@ -11,6 +11,7 @@ use cmdr_fs::app_path::AppPath;
 use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
+use super::super::super::types::SkipCause;
 // Re-exported so the sibling test modules (and any future caller reached through
 // this module's API) name the staging choice without a second import path.
 pub(super) use super::super::staged_write::{LandingName, Replaces, WriteStaging, resolve_staging, staging_for};
@@ -101,6 +102,16 @@ pub(super) async fn copy_single_path(
     if super::landing::destination_refuses(state, dest_path) {
         return Err(super::refused_item::name_refused_at(dest_path));
     }
+    // A selected link the destination can't hold stays where it is, one counted skip.
+    if merge
+        .and_then(|ctx| ctx.links)
+        .is_some_and(|links| links.leaves_out_selected(source_path))
+    {
+        state
+            .skips
+            .record(super::transfer_error::failed_path_text(source_path), SkipCause::Link);
+        return Err(super::link_carry::not_held(source_path));
+    }
     // A selected link this copy carries is a leaf, whatever the scan or a hint
     // says it points at. It joins the source's ledger like a walked leaf (a
     // file source records nothing here otherwise), because a link's identity is
@@ -145,7 +156,7 @@ pub(super) async fn copy_single_path(
                 created,
                 progress,
                 merge,
-                source_facts.folder_dates,
+                source_facts.listed_dates,
             ))
             .await;
         }
@@ -159,7 +170,7 @@ pub(super) async fn copy_single_path(
             progress,
             merge,
             None,
-            source_facts.folder_dates,
+            source_facts.listed_dates,
         ))
         .await
     } else {
@@ -177,7 +188,8 @@ pub(super) async fn copy_single_path(
         let leaf = progress.begin_leaf(progress.node());
         let on_chunk = |progress: FileProgress| leaf.on_chunk(progress);
         // A top-level file's landed time is read back with `get_metadata`, the
-        // undo's own recheck (`journal_landed::LandedReadBack`), so only its bytes go up.
+        // undo's own recheck (`journal_landed::LandedReadBack`), so only its bytes and
+        // its source's date go up.
         // One of several selected files of a sequential archive reads from the
         // copy's one pass (`sequential_batch.rs`).
         let source = PipedSource {
@@ -186,11 +198,18 @@ pub(super) async fn copy_single_path(
             facts: source_facts,
             batch: merge.and_then(|ctx| ctx.batch),
         };
-        let bytes = stream_pipe_source(source, dest_volume, dest_path, state, &on_chunk, staging)
-            .await?
-            .bytes;
-        leaf.complete(bytes);
-        Ok(bytes)
+        let piped = Box::pin(stream_pipe_source(
+            source,
+            dest_volume,
+            dest_path,
+            state,
+            &on_chunk,
+            staging,
+        ))
+        .await?;
+        created.note_source_modified(piped.source_modified);
+        leaf.complete(piped.bytes);
+        Ok(piped.bytes)
     }
 }
 
@@ -201,7 +220,12 @@ pub(super) async fn copy_single_path(
 /// otherwise silent (no progress events). This is the seam the archive copy-into
 /// flow uses to materialize a REMOTE source locally before ingesting it into a
 /// zip, so it reuses the exact streaming, recursion, and cancel of the copy
-/// engine without exposing the conflict machinery. Returns bytes transferred.
+/// engine without exposing the conflict machinery.
+///
+/// Answers how many items under it had no contents to pull (a link whose target is gone, a
+/// link or special file the source has no bytes for): each is missing from the scratch copy,
+/// so the caller counts them, ❌ never packs what's there as if it were the whole. A source
+/// that is one itself comes back as the typed `NoContent`.
 pub(crate) async fn pull_path_to_local(
     source_volume: &Arc<dyn Volume>,
     source_path: &AppPath,
@@ -209,7 +233,7 @@ pub(crate) async fn pull_path_to_local(
     dest_volume: &Arc<dyn Volume>,
     dest_path: &AppPath,
     state: &Arc<WriteOperationState>,
-) -> Result<u64, VolumeError> {
+) -> Result<usize, VolumeError> {
     // A throwaway rollback ledger: on any failure the caller discards the whole
     // scratch dir, so per-file rollback bookkeeping is moot.
     let created = CreatedPaths::default();
@@ -238,7 +262,8 @@ pub(crate) async fn pull_path_to_local(
     .await
     // The scratch dir is discarded wholesale on any failure and this seam
     // reports no per-item path, so the originating path has no reader here.
-    .map_err(|e| e.error)
+    .map_err(|e| e.error)?;
+    Ok(created.skipped_file_count())
 }
 
 #[cfg(test)]

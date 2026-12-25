@@ -15,7 +15,8 @@ const base = {
   initialPath: '/dir',
   currentPath: '/dir',
   isSearchResultsView: false,
-  deviceIsConnecting: false,
+  isHeld: false,
+  released: false,
 }
 
 describe('resolveInitialPathAction', () => {
@@ -47,10 +48,14 @@ describe('resolveInitialPathAction', () => {
     expect(
       resolveInitialPathAction({
         ...base,
-        deviceIsConnecting: true,
+        isHeld: true,
         initialPath: 'adb://R58M12345/sdcard',
       }),
     ).toEqual({ kind: 'sync-path', path: 'adb://R58M12345/sdcard' })
+  })
+
+  it('loads the folder it stands on once a server let go of the pane there', () => {
+    expect(resolveInitialPathAction({ ...base, released: true })).toEqual({ kind: 'load', path: '/dir' })
   })
 
   /** The Servers list is a listing like any folder: a pane sent there loads it. */

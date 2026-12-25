@@ -24,11 +24,11 @@ fn app(dir: &Path) -> app_path::AppPathBuf {
 }
 
 fn ensure_root_volume() {
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_local::LocalPosixVolume;
     use std::sync::Arc;
     get_volume_manager().register_if_absent(
-        "root",
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(LocalPosixVolume::local_folder(
             "Test root",
             "/",
@@ -214,14 +214,17 @@ async fn read_only_directory_fails_closed_without_writing() {
 /// A share that holds new files for `delay`, with an empty `/docs`, registered
 /// under `volume_id`.
 async fn register_slowly_creating_volume(volume_id: &str, delay: std::time::Duration) {
-    use crate::file_system::volume::manager::get_volume_manager;
     use crate::test_support::SlowVolume;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_fs::volume::{InMemoryVolume, Volume};
     use std::sync::Arc;
 
     let inner = InMemoryVolume::new("Slow NAS");
     inner.create_directory(app_path!("/docs")).await.unwrap();
-    get_volume_manager().register_if_absent(volume_id, Arc::new(SlowVolume::creating_slowly(inner, delay)));
+    get_volume_manager().register_if_absent(
+        &cmdr_fs::testing::test_volume_id(volume_id),
+        Arc::new(SlowVolume::creating_slowly(inner, delay)),
+    );
 }
 
 /// A paste onto a busy share sat under a bare timeout that DROPPED the write

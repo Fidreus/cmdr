@@ -400,7 +400,8 @@ outside the scroller for the identical reason. ❌ Don't move any of them inside
 
 ### The empty state
 
-Both views render ONE `EmptyFolderState` when the listing has no rows and no load is covering them: "Empty folder", or,
+Both views render ONE `EmptyFolderState` when the listing has no rows and no load is covering them: "Nothing here
+matches this filter" with the quick filter on (`isFiltered`; hidden items that match win over it), "Empty folder", or,
 when the folder looks empty only because hidden files are off, "There are N hidden items in this folder." plus how to
 reveal them (the live `view.showHidden` binding and the View menu path, or the menu path alone once unbound). The words
 come from `empty-folder-text.ts`, which the pane's status announcer reads aloud too, so screen and speech can't drift.
@@ -813,6 +814,11 @@ have tracks. **Why hidden ones keep a place**: a column toggled back on returns 
   spec `test/e2e-playwright/column-order.spec.ts`.
 
 ## Gotchas
+
+**Gotcha**: Rows are keyed by `createRowKeys` (path plus a count for a repeat), ❌ never by path alone. A share the OS
+mounted can list two files under one path (`crates/cmdr-operations/DETAILS.md` § "Two files under one listed name"), and
+Svelte throws on a repeated key in release builds too, so opening such a folder replaced the pane with its reload panel.
+Anchor: `same-path-rows.views.test.ts`.
 
 **Gotcha**: The gutter that keeps the cursor and selection fills off the pane edges lives at a DIFFERENT level in each
 view, and can't be hoisted to `FilePane`'s `.content` (that insets the column header's background and leaves bare strips

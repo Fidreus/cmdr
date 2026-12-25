@@ -22,6 +22,7 @@ import type { IconName } from '#lib/ui/icons/icon-map.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { TranslationParams } from '#lib/intl/messages.svelte.js'
 import { requestPendingCommitCounts } from '../git/commit-count-fill'
+import { onlineOnlyLine, someIndexedLine } from '#lib/media-index/online-only.js'
 import { rowStatusBadge, type RowStatusBadge } from '../network/server-row-words'
 
 export type { RowStatusBadge } from '../network/server-row-words'
@@ -104,6 +105,9 @@ export function getImageIndexBadge(state: FileIndexState | undefined): ImageInde
       return { icon: 'circle-check', tooltipKey: 'fileExplorer.imageIndex.file.indexed' }
     case 'pending':
       return { icon: 'circle-dashed', tooltipKey: 'fileExplorer.imageIndex.file.pending' }
+    // Not in the queue, and the row's own cloud badge says where the photo is: the same quiet glyph.
+    case 'onlineOnly':
+      return { icon: 'circle-dashed', tooltipKey: 'fileExplorer.imageIndex.file.onlineOnly' }
     case 'indexing':
       return { icon: 'hourglass', tooltipKey: 'fileExplorer.imageIndex.file.indexing' }
     case 'stale':
@@ -123,7 +127,8 @@ export function getImageIndexBadge(state: FileIndexState | undefined): ImageInde
  * all-indexed (`accounted >= eligible`) → `circle-check`; some-pending
  * (`accounted < eligible`) → `circle-dot` (a distinct hollow-with-center glyph, quieter
  * than the file `pending` dashes). `eligible === 0` (nothing here is on the to-be-indexed
- * list) and an absent coverage both render nothing.
+ * list) and an absent coverage both render nothing. Photos left out because they're only in the
+ * cloud are named in the tooltip, and a folder with any never reads as all-indexed.
  *
  * The tooltip carries the subtree fraction, so it can't be a static i18n key: `t` is
  * passed in (kept pure/testable), and counts ride as preformatted `*Text` params with the
@@ -135,6 +140,10 @@ export function getFolderCoverageBadge(
 ): ImageIndexBadge | null {
   if (!coverage || coverage.eligible === 0) return null
   const { accounted, eligible } = coverage
+  const onlineOnly = onlineOnlyLine(coverage.onlineOnly, t)
+  if (onlineOnly !== null) {
+    return { icon: 'circle-dot', tooltip: someIndexedLine(Math.min(accounted, eligible), eligible, onlineOnly, t) }
+  }
   if (accounted >= eligible) {
     return {
       icon: 'circle-check',
@@ -219,13 +228,19 @@ export function getEntryAt(
  * cursor is reconciled against every diff the moment it lands, so an index that
  * means one row to the cursor can mean another to the window; a path means the
  * same row to both.
+ *
+ * Two rows can share a path (`createRowKeys`); then `cursorIndex` picks its own row, so a
+ * chained rename steps on from the row it's on.
  */
 export function indexOfEntry(
   path: string,
   hasParent: boolean,
   cachedEntries: FileEntry[],
   cachedRange: { start: number; end: number },
+  cursorIndex: number,
 ): number | undefined {
+  const atCursor = cursorIndex - (hasParent ? 1 : 0) - cachedRange.start
+  if (atCursor >= 0 && cachedEntries[atCursor]?.path === path) return cursorIndex
   const found = cachedEntries.findIndex((entry) => entry.path === path)
   if (found === -1) return undefined
   return cachedRange.start + found + (hasParent ? 1 : 0)
@@ -490,4 +505,19 @@ export function applyFolderSizes(cachedEntries: FileEntry[], folders: FolderSize
     touched = true
   }
   return touched
+}
+
+/**
+ * Hands out a `{#each}` key per row of one window: the path, plus a count for a path that repeats.
+ * A mounted share can list two files under one path (`crates/cmdr-operations/DETAILS.md` § "Two files
+ * under one listed name"), and a repeated key throws in release builds too, taking the pane down.
+ */
+export function createRowKeys(): (path: string) => string {
+  const seen = new Map<string, number>()
+  return (path) => {
+    const earlier = seen.get(path) ?? 0
+    seen.set(path, earlier + 1)
+    // No path holds a NUL, so a counted key can't equal another row's path.
+    return earlier === 0 ? path : `${path}\0${String(earlier)}`
+  }
 }

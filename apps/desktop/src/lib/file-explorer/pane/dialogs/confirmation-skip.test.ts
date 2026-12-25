@@ -220,3 +220,10 @@ describe('skippedDeleteConfirmation', () => {
     expect(skippedDeleteConfirmation(withoutInitiator(deleteProps()))).toBeNull()
   })
 })
+
+describe('operation keys held while the press waited', () => {
+  it('drops them, so a skipped dialog never turns a copy into a move', () => {
+    const answer = skippedTransferConfirmation(transferProps({ queuedOperations: ['move'] }), VOLUMES)
+    expect(answer?.operationType).toBe('copy')
+  })
+})

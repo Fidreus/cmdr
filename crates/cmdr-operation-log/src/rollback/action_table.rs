@@ -9,12 +9,16 @@ use crate::types::{EntryType, OpKind};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum InverseAction {
     /// Remove the created file at its dest, only if it still matches the snapshot
-    /// (create_file, compress archive).
+    /// (create_file).
     RemoveFileIfUnchanged,
     /// Remove a copied file at its dest, only if it still matches the snapshot AND
     /// its original is still where it was copied from, unchanged in size: removing
     /// a copy is permanent, so it must never take the only copy left.
     RemoveCopyIfOriginalStays,
+    /// Remove the archive a compress made, only if it still matches the snapshot AND every
+    /// original it packed is still in place, unchanged: like a copy, it must never take
+    /// the only copy left.
+    RemoveArchiveIfOriginalsStay,
     /// Remove the created/copied directory at its dest, only if still empty (copy's
     /// created dirs, create_folder).
     RemoveDirIfEmpty,
@@ -54,19 +58,22 @@ pub(crate) fn has_inverse(kind: OpKind, entry_type: EntryType, created_in_place:
 /// was written after them, one that granted it before), so the reversal's `seq DESC` is
 /// access-safe as it stands, and holding a folder back would restore a revoked folder AFTER
 /// the items it locks away (`DETAILS.md` § "An attributes change restores the exact prior
-/// state"). Exhaustive, so a new kind decides.
+/// state").
+///
+/// ❗ So is a rename: each row is one hop of a whole item, in the order the hops ran, and only
+/// the exact reverse of that order finds each name free (`a → b, b → c` with `b` a file and `a`
+/// a folder; every hop of a swap). Exhaustive, so a new kind decides.
 pub(super) fn sweeps_folders_last(kind: OpKind) -> bool {
     match kind {
         OpKind::Copy
         | OpKind::Move
         | OpKind::Delete
         | OpKind::Trash
-        | OpKind::Rename
         | OpKind::CreateFolder
         | OpKind::CreateFile
         | OpKind::ArchiveEdit
         | OpKind::Tag => true,
-        OpKind::Attributes => false,
+        OpKind::Rename | OpKind::Attributes => false,
     }
 }
 
@@ -76,7 +83,9 @@ pub(super) fn inverse_action(kind: OpKind, entry_type: EntryType) -> Option<Inve
             EntryType::File => InverseAction::RemoveCopyIfOriginalStays,
             EntryType::Dir => InverseAction::RemoveDirIfEmpty,
         }),
-        OpKind::CreateFile | OpKind::ArchiveEdit => Some(InverseAction::RemoveFileIfUnchanged),
+        OpKind::CreateFile => Some(InverseAction::RemoveFileIfUnchanged),
+        // Only a compress is ever rollbackable, and only over a new archive.
+        OpKind::ArchiveEdit => Some(InverseAction::RemoveArchiveIfOriginalsStay),
         OpKind::CreateFolder => Some(InverseAction::RemoveDirIfEmpty),
         OpKind::Move | OpKind::Trash | OpKind::Rename => Some(InverseAction::RestoreMove),
         OpKind::Tag => Some(InverseAction::RestoreTags),

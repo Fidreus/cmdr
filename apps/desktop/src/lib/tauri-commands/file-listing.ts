@@ -7,6 +7,7 @@ import {
   type CompareDirectoriesResult,
   type Initiator,
   type NameFilterResult,
+  type PaneFilter,
   type PaneSelection,
   type RowBeside,
 } from '#lib/ipc/bindings.js'
@@ -97,6 +98,13 @@ export async function listDirectoryStart(
  * `listDirectoryStart` carried cover that window.
  */
 export const setListingWants = unwrapIpc(() => commands.setListingWants, throwListingLookupError)
+
+/**
+ * The Finder tags on the listing's rows, each with how many rows carry it, whatever the quick
+ * filter hides. Resolves once every row's tags are read (`listing-progress` says how far that is),
+ * so push the wants first. Rejects with a typed `superseded` once no pane wants the tags.
+ */
+export const getListingTags = unwrapIpc(() => commands.getListingTags, throwListingLookupError)
 
 /**
  * Cancels an in-progress streaming directory listing.
@@ -379,18 +387,18 @@ export async function getDeleteSelection(
 }
 
 /**
- * Sets the quick filter of the pane showing this listing (`null` or `''` clears
+ * Sets the quick filter of the pane showing this listing (an empty one clears
  * it), carrying the cursor's file and the selection into the filtered rows.
  * @param listingId - The listing ID from listDirectoryStart.
- * @param pattern - What the user typed; `*` and `?` are wildcards.
+ * @param filter - The name (`*` and `?` are wildcards) and the tags, as `tag-filter-grammar.ts` parsed them.
  * @param includeHidden - The pane's hidden-files setting.
  * @param cursorFilename - The file under the cursor, to find in the new rows.
  * @param selectedIndices - Backend indices of the selected files.
- * @param refuseEmpty - Refuse a pattern that matches nothing (`accepted: false`), keeping the old filter.
+ * @param refuseEmpty - Refuse a filter that matches nothing (`accepted: false`), keeping the old filter.
  */
 export async function setListingNameFilter(
   listingId: string,
-  pattern: string | null,
+  filter: PaneFilter,
   includeHidden: boolean,
   cursorFilename: string | undefined,
   selectedIndices: number[],
@@ -399,7 +407,7 @@ export async function setListingNameFilter(
 ): Promise<NameFilterResult> {
   const res = await commands.setListingNameFilter(
     listingId,
-    pattern,
+    filter,
     includeHidden,
     cursorFilename ?? null,
     selectedIndices,
@@ -488,6 +496,13 @@ export const getPathLimits = forwardIpc(() => commands.getPathLimits)
 export const getNameRules = forwardIpc(() => commands.getNameRules)
 
 /**
+ * The name of one item of a finished scan preview whose extra data (Windows' alternate data
+ * streams) the destination's drive can't store, or `null` when nothing would stay behind. Takes the
+ * scan's id, the destination's volume, and its folder.
+ */
+export const findStreamLeftBehind = forwardIpc(() => commands.findStreamLeftBehind)
+
+/**
  * Checks if a path exists.
  * @param path - Path to check.
  * @param volumeId - Optional volume ID. Defaults to "root" for local filesystem.
@@ -516,6 +531,14 @@ export async function pathExistsChecked(path: string, volumeId?: string): Promis
  */
 export async function destinationExists(path: string, volumeId?: string): Promise<TimedOut<boolean>> {
   return commands.destinationExists(volumeId ?? null, path)
+}
+
+/**
+ * The archive at `path`, or a numbered name beside it (`w (1).zip`) when that one is taken, as
+ * the Compress dialog suggests it. `null` when the volume couldn't say.
+ */
+export async function freeArchivePath(path: string, volumeId: string): Promise<string | null> {
+  return commands.freeArchivePath(volumeId, path)
 }
 
 /**
@@ -692,7 +715,7 @@ export const onListingComplete = listenEvent(() => events.listingComplete)
  */
 export const onListingRespelled = listenEvent(() => events.listingRespelled)
 
-/** Emitted when the listing fails (carries an optional `FriendlyError`). */
+/** Emitted when the listing fails (carries an optional typed `ListingError`). */
 export const onListingError = listenEvent(() => events.listingError)
 
 /** Emitted when the listing is cancelled (ESC, navigation away). */

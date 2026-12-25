@@ -12,18 +12,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createTransferPaneEffects } from './transfer-pane-effects'
 import { refreshListing } from '#lib/tauri-commands/index.js'
 import type { FilePaneAPI } from '../types'
+import { createOperationHold, type OperationHold } from './operation-hold.svelte'
 import type { TransferProgressPropsData } from '../dialogs/dialog-props'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({ refreshListing: vi.fn(() => Promise.resolve()) }))
 
 const BIRTH_FOLDER = '/Users/me/photos'
 
-function makePaneRef(currentPath: string, listingId: string, snapshot: string[] | 'all' | null = null) {
+function makePaneRef(currentPath: string, listingId: string, snapshot: OperationHold = null) {
   const spies = {
     clearSelection: vi.fn(),
     selectAll: vi.fn(),
     snapshotSelectionForOperation: vi.fn(() => Promise.resolve()),
-    clearOperationSnapshot: vi.fn(() => snapshot),
+    clearOperationSnapshot: vi.fn((): OperationHold => snapshot),
     getListingId: vi.fn(() => listingId),
     getCurrentPath: vi.fn(() => currentPath),
     refreshVolumeSpace: vi.fn(() => Promise.resolve()),
@@ -47,7 +48,7 @@ function moveProps(): TransferProgressPropsData {
   }
 }
 
-function makeEffects(sourcePaneAt: string, snapshot: string[] | 'all' | null = null) {
+function makeEffects(sourcePaneAt: string, snapshot: OperationHold = null) {
   const right = makePaneRef(sourcePaneAt, 'listing-right', snapshot)
   const left = makePaneRef('/Users/me/backup', 'listing-left')
   let props: TransferProgressPropsData | null = moveProps()
@@ -99,6 +100,56 @@ describe('the source pane still shows the folder the operation was born in', () 
   })
 })
 
+describe('a tool selected something else in the source pane meanwhile', () => {
+  // Clearing it left the pane's cursor as the next tool's target: a `delete` of a file nobody named.
+  it.each(['settles', 'is cancelled'])('leaves that selection alone when the transfer %s', (how) => {
+    const { effects, right } = makeEffects(BIRTH_FOLDER, 'released')
+
+    if (how === 'settles') effects.clearSourcePaneAfterTransfer()
+    else effects.adjustSelectionAfterCancel('move')
+
+    expect(right.spies.clearOperationSnapshot).toHaveBeenCalledOnce()
+    expect(right.spies.clearSelection).not.toHaveBeenCalled()
+    expect(right.spies.selectAll).not.toHaveBeenCalled()
+  })
+})
+
+describe('the source pane left the folder and came back while the operation ran', () => {
+  /** The pane's own hold behind the fake: begun with the operation, dropped as the pane left. */
+  function returned() {
+    const { effects, right } = makeEffects(BIRTH_FOLDER)
+    const hold = createOperationHold({ invalidateWork: vi.fn() })
+    right.spies.snapshotSelectionForOperation.mockImplementation(() => {
+      hold.begin()
+      hold.fill(['a.jpg'])
+      return Promise.resolve()
+    })
+    right.spies.clearOperationSnapshot.mockImplementation(() => hold.end())
+    effects.snapshotSourcePaneSelection()
+    hold.drop()
+    return { effects, right }
+  }
+
+  it.each(['settles', 'is cancelled'])('leaves what was selected since when the transfer %s', (how) => {
+    const { effects, right } = returned()
+
+    if (how === 'settles') effects.clearSourcePaneAfterTransfer()
+    else effects.adjustSelectionAfterCancel('move')
+
+    expect(right.spies.clearSelection).not.toHaveBeenCalled()
+    expect(right.spies.selectAll).not.toHaveBeenCalled()
+  })
+
+  // A background start never held the selection: it drops the one the press was on.
+  it('still drops the selection a background start was pressed on', () => {
+    const { effects, right } = returned()
+
+    effects.dropSelectionAtBackgroundStart()
+
+    expect(right.spies.clearSelection).toHaveBeenCalledOnce()
+  })
+})
+
 describe('the source pane has navigated since', () => {
   // The selection there is one the user made somewhere else, and this operation
   // has no business clearing or restoring it.
@@ -107,6 +158,7 @@ describe('the source pane has navigated since', () => {
 
     effects.clearSourcePaneAfterTransfer()
     effects.adjustSelectionAfterCancel('move')
+    effects.dropSelectionAtBackgroundStart()
 
     expect(right.spies.clearOperationSnapshot).not.toHaveBeenCalled()
     expect(right.spies.clearSelection).not.toHaveBeenCalled()

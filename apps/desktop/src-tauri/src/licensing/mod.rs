@@ -1,13 +1,17 @@
 //! License verification and status management.
 //!
 //! Uses Ed25519 signatures for offline license validation.
-//! The public key is embedded at compile time.
+//! The public keys are embedded at compile time.
 
 mod app_status;
 mod device_id;
 mod key_storage;
 mod license_key;
 mod offline_policy;
+// Only a debug build trusts the second dev key.
+#[cfg(all(test, debug_assertions))]
+mod rotation_rehearsal_test;
+mod status_listeners;
 mod validation_client;
 mod verification;
 
@@ -18,6 +22,7 @@ pub use app_status::{
 };
 pub use key_storage::move_license_key_into_secret_store;
 pub use license_key::{LicenseInfo, VerifyResult, get_license_info, verify_license_async};
+pub use status_listeners::on_status_changed;
 pub use verification::LicenseActivationError;
 
 use serde::{Deserialize, Serialize};

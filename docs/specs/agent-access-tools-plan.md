@@ -88,7 +88,7 @@ David), all as recommended.
 - **The sensitive gate** (`tools/sensitive.rs`): guards content reads only today.
 - **The human gate** (`tools/ask.rs`, `tools/ask_plans.rs`, frontend `apps/desktop/src/lib/tool-ask/`).
 - **Settled operations**: `ui_state/terminal_ops.rs`, a ring of FINISHED ops, fed from
-  `operations_host/terminal_effects.rs`; `await operation_complete` polls it (`tools/actions/async_tools.rs`).
+  `operations_host/terminal_effects.rs`; `await operation_complete` polls it (`tools/actions/await_condition.rs`).
 - **Tags** are written and journaled by app modules (`file_system/tags_io.rs`, `file_system/tags_journal.rs`), macOS
   only, adapted in `tools/actions/tags.rs`.
 - **Live listing runs on Tauri's runtime**: `tauri::async_runtime::spawn` / `spawn_blocking`, `tauri::Error`
@@ -812,10 +812,10 @@ folder holding `.env` and `.ssh` (the zip holds neither; `operation_status` `lef
   (the transfer closure, so a folder born after the resolver's look skips too), and `cross_fs.rs`' phase 3. The skip
   list names the source with a `conflict` / `folder` cause. The per-leaf cross-volume move still merges its folders'
   files: that is a copy's rows, rollbackable, and the plan's file list never touched it.
-- **Retraction** is `OpJournal::retract_source` (writer message `RetractSource`, journal buffer sweep, rows plus issued
-  counts plus tree summary in one transaction; a retracted DIR row marks the summary unbuilt instead, since a delta
-  can't unset a folder's `self_seq`). It's keyed by source (the item and everything under it), not by a row id, because
-  the journal assigns `seq`. Its API stays inside the op-log's public-item ceiling.
+- **Retraction** is `OpJournal::retract_sources` (writer message `RetractSources`, journal buffer sweep, rows plus
+  issued counts plus tree summary in one transaction; a retracted DIR row marks the summary unbuilt instead, since a
+  delta can't unset a folder's `self_seq`). It's keyed by source (the item and everything under it), not by a row id,
+  because the journal assigns `seq`. Its API stays inside the op-log's public-item ceiling.
 - **`requires_rollbackable`** acts at: phase 3 of a staged move (a Skip retracts and stays rollbackable; any other clash
   is skipped instead of renamed aside or overwritten), `staged_write_landing::land` (a swap refuses), and
   `archive_edit/remote.rs` (refuses before the pull). Left alone on purpose: `journal.rs`' `TrashLocationUnknown`

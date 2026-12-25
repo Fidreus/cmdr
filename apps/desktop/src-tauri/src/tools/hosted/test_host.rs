@@ -21,7 +21,7 @@ use cmdr_operation_log::types::Initiator;
 use tokio_util::sync::CancellationToken;
 
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
-use crate::file_system::volume::manager::VolumeManager;
+use crate::volume_registry::VolumeManager;
 
 /// Facts that never change.
 pub(crate) struct FixedFacts(pub VolumeFacts);
@@ -57,6 +57,8 @@ impl IndexReads for NoIndex {
         IndexVolumeFact {
             enabled: false,
             freshness: None,
+            signals_lost: false,
+            rescans_due: Vec::new(),
         }
     }
 
@@ -114,7 +116,7 @@ impl Volumes {
     /// One volume, registered under `volume_id`.
     pub(crate) fn of(volume_id: &str, volume: Arc<dyn Volume>, route: Route) -> Self {
         let manager = Arc::new(VolumeManager::new());
-        manager.register(volume_id, Arc::clone(&volume));
+        manager.register(&cmdr_fs::testing::test_volume_id(volume_id), Arc::clone(&volume));
         Self {
             by_id: HashMap::from([(volume_id.to_string(), volume)]),
             manager,
@@ -175,5 +177,7 @@ pub(crate) fn call() -> CallCtx {
         started: true,
         consent: cmdr_agent_tools::Consent::NobodyToAsk,
         agent: None,
+        scope: None,
+        walked: cmdr_agent_tools::WalkedPlaces::default(),
     }
 }

@@ -31,6 +31,7 @@
 use crate::config;
 use crate::ignore_poison::IgnorePoison;
 use crate::state_recovery;
+use crate::state_recovery::unsaved::SavedList;
 
 use super::letters;
 use super::model::{CURRENT_SCHEMA_VERSION, FavoritesStore};
@@ -58,6 +59,27 @@ fn cache() -> &'static Mutex<Option<FavoritesStore>> {
 
 fn disk_lock() -> &'static Mutex<()> {
     DISK_LOCK.get_or_init(|| Mutex::new(()))
+}
+
+/// For a test process on its way out: lets a load or save that's under way finish, waiting up to
+/// `patience`, then keeps every later one off the disk for good. A volume listing seeds the store
+/// on a thread nobody joins, and working out the defaults takes long enough for that thread to
+/// write after the exit cleanup removed the folder (`test_support::process_scratch_dir`).
+#[cfg(test)]
+pub(crate) fn stop_disk_access_for_exit(patience: std::time::Duration) {
+    use std::sync::TryLockError;
+
+    let started = std::time::Instant::now();
+    loop {
+        match disk_lock().try_lock() {
+            Ok(guard) => return std::mem::forget(guard),
+            // A failed test's panic poisoned it, and the process is ending anyway.
+            Err(TryLockError::Poisoned(poisoned)) => return std::mem::forget(poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) if started.elapsed() >= patience => return,
+            // allowed-test-sleep: std's mutex has no timed lock, and an exit can't wait forever
+            Err(TryLockError::WouldBlock) => std::thread::sleep(std::time::Duration::from_millis(1)),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -228,7 +250,7 @@ fn follow_server_move_in_store(
 }
 
 /// Points every favorite on the SMB share `old_id` at the share's new volume, once the first mount
-/// at its server's new address reported its id (`server_move::smb`): the volume is replaced, and the
+/// at its server's new address reported its id (`smb_move_landing`): the volume is replaced, and the
 /// path is rebased from the favorite's own root onto the new one. Returns whether anything changed.
 ///
 /// ❗ By volume id, ❌ never by path prefix: a share's paths are OS paths under its mount point, and
@@ -328,7 +350,7 @@ fn read_store_from_path(path: &Path) -> Option<FavoritesStore> {
 /// A write that doesn't land is logged and reaches the person through the unsaved-list notice,
 /// with "Try again" (`state_recovery::unsaved`).
 fn write_store_to_path(path: &Path, store: &FavoritesStore) -> Result<(), state_recovery::unsaved::UnsavedReason> {
-    state_recovery::unsaved::save_list(path, state_recovery::unsaved::SavedList::Favorites, store)
+    state_recovery::unsaved::save_list(path, SavedList::Favorites, store)
 }
 
 // ---------------------------------------------------------------------------
@@ -372,7 +394,7 @@ fn load_or_seed() -> Vec<Favorite> {
     // once, and only free letters on letterless rows land (`letters.rs`).
     let lettered = letters::apply_default_letters(&mut store, &default_letters());
     if seeded || lettered {
-        match write_store_to_path(&path, &store) {
+        match state_recovery::unsaved::save_seeded_list(&path, SavedList::Favorites, &store) {
             Err(e) => {
                 log::warn!(target: "favorites::store", "Couldn't write the seeded favorites or default letters: {e:?}")
             }

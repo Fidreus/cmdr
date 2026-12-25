@@ -34,6 +34,7 @@ use std::sync::Arc;
 fn publish_local_preview(engine: &TestOperations, preview_id: &str, sources: &[PathBuf]) {
     let sidecars = cmdr_fs::apple_double::SidecarRule::new();
     let ctx: WalkContext<'_, String> = WalkContext {
+        on_out_of_reach: &|_| {},
         listings: engine.host().listings(),
         protected: None,
         park_while_paused: &|| {},
@@ -42,6 +43,7 @@ fn publish_local_preview(engine: &TestOperations, preview_id: &str, sources: &[P
         on_io_error: &|_, e| e.to_string(),
         on_cancelled: &|| "Cancelled".to_string(),
         on_symlink_loop: &|path| format!("Symlink loop detected: {}", path.display()),
+        on_hidden_loop: &|_| {},
         on_mount_boundary: None,
         on_progress: &|_, _, _, _, _| {},
         on_file: None,

@@ -59,8 +59,8 @@ and read by `share-list-path.ts`, whose header says why the key is the Bonjour n
 IP. Its Rust reader is `apps/desktop/src-tauri/src/network/share_list_path.rs`; both read `share-list-path-cases.json`.
 Rust's grammar spells the root with a trailing `/` (`smb://testnas/`), which both readers fold.
 
-**Why a scheme and not a hint.** `commands/volumes.rs::resolve_path_to_volume` falls through to the mount table, which
-on both platforms walks up to `/` and answers the LOCAL root for any absolute path it doesn't recognize. So a
+**Why a scheme and not a hint.** `location/path_volume.rs::resolve_path_to_volume` falls through to the mount table,
+which on both platforms walks up to `/` and answers the LOCAL root for any absolute path it doesn't recognize. So a
 scheme-free `/srv/data/x` is wrong at every resolver site the app has (a restored tab, a favorite, a drag between panes,
 go-to-path, MCP, the trash), and the next site added would forget again. The scheme makes the path self-describing, and
 it is the convention `mtp://` and `adb://` already carry.
@@ -111,8 +111,8 @@ saved place is ONE flight per place in the backend (`src-tauri/src/network/dial_
 secret joins a dial already out, one carrying a secret dials its own after it, and each caller's Cancel (or Stop) lets
 only that caller go, so the pane's Cancel never ends the agent's dial or the other way round.
 
-❗ **`auth_method_unsupported` never reaches the sheet.** The server challenged with a scheme Cmdr doesn't speak, the
-secret never left, and no typing fixes it. A password box over that asks for something that cannot help.
+❗ **`auth_method_unsupported` never reaches the sheet.** The server challenged with a scheme Cmdr doesn't speak, so it
+never judged the secret, and no typing fixes it. A password box over that asks for something that cannot help.
 
 **The sheet opens knowing WHY.** `open-sign-in.ts` reads the refusal off `firstOutcome` through
 `server-outcomes.ts::readConnectOutcome` (one reader, so `needs_credentials` and `authentication_rejected` keep their
@@ -155,6 +155,13 @@ how many times to ask.
 "Use the password macOS saved", from `../file-explorer/network/share-list-sign-in.ts`). Its outcome lands like a typed
 round's, refusal and all, and the button goes once it ran, since what it tried had its answer (❌ no inert affordance).
 The opener passes one only when it can do something.
+
+**A refused SFTP round carries the next question** (`shape` on the outcome): the server says what it takes with every
+no, and a place that isn't connected has no volume to ask. `openSignInForPlace` opens on the first dial's shape for the
+same reason, ❌ not on `getVolumeSignInState`, whose answer for an absent place is only a fallback.
+
+**Closing the sheet calls its round off.** Each attempt gets an `AbortSignal`, and one that dials cancels its attempt id
+on abort: a dial left running would connect and save the server, or the key, somebody just cancelled.
 
 **An attempt promises an outcome, and the sheet holds it to that.** One that throws anyway (a broken IPC bridge) is
 logged and reads as `unreachable`, so the sheet never sticks on busy behind a spinner nothing will stop. A secret write
@@ -288,8 +295,10 @@ typed address left it as the sheet's only URL-shaped field, and a root got "wide
 most of the settings someone came to change live there (the name sits above, under the address). The start folder must
 be the root or under it, by whole components: `server-form.ts::isStartFolderUnderRoot` mirrors the backend's
 `start_folder_under_root` (`.` and `..` resolved, a relative path read from `/`), so the sentence arrives before a
-round-trip, once the field has lost focus and again on Save or Connect. The backend stays authoritative. A pasted
-address's path fills the root folder.
+round-trip, once the field has lost focus and again on Save or Connect. Empty opens the root, except on SFTP, where it
+opens the account's home folder, and the field's placeholder and help line say so; typing the root there opens the root
+(`apps/desktop/src-tauri/src/network/DETAILS.md` § "The start folder, and what a connect carries beside its params").
+The backend stays authoritative. A pasted address's path fills the root folder.
 
 **Saving answers a typed outcome** (`server-outcomes.ts::readSavedServerOutcome`). `saved` writes the Remember flip and
 the typed password, then closes. ❗ Every refusal writes NOTHING, the password included, keeps the sheet open, and puts
@@ -336,14 +345,19 @@ mode**. One implementer reading "read-only" as a mode rule breaks SMB; one readi
 SFTP.
 
 - `nothing`: the sheet never opens. There is no secret a person could type that would help, and
-  `reconnect_with_credentials` answers `NotSupported` for a key-only or agent-only server every time. ❗ The guard is at
-  the SEAM (`open-sign-in.ts` answers `{ signedIn: false }` without opening anything), so a new caller inherits it
-  rather than having to remember it; `smb-view-state.svelte.ts`'s own reading of the shape is a separate decision, about
-  whether the `signed_out` banner offers a BUTTON at all.
+  `reconnect_with_credentials` answers `NotSupported` every time (a session whose key still works, or a server that
+  takes nothing Cmdr speaks). ❗ The guard is at the SEAM (`open-sign-in.ts` answers `{ signedIn: false }` without
+  opening anything), so a new caller inherits it rather than having to remember it; `smb-view-state.svelte.ts`'s own
+  reading of the shape is a separate decision, about whether the `signed_out` banner offers a BUTTON at all.
 - `password`: the account as a read-only header, one password field. SFTP's and WebDAV's `reconnect_with_credentials`
   refuse a changed username, because the volume id IS the account.
-- `key_passphrase`: the same, with the field labelled for a key file's passphrase and `autocomplete="off"`, because a
-  passphrase is not the account's password and autofill must not offer one.
+- `ssh { ask, passwordAccepted }` (SFTP servers that take keys): one of three questions, moved by
+  `ssh-question.svelte.ts`. `keys` has no field and two footer buttons (`SshKeyButtons.svelte`): "Use my SSH keys" (the
+  ssh-agent) and "Choose a key file…". ❗ Pressing one is the consent to show those keys, so neither is the default
+  button. `password` is the password form, and `key_passphrase` the same field labelled for the passphrase, with
+  `autocomplete="off"`. Links switch between the ways the server leaves open, and ❌ no password box shows up without
+  `passwordAccepted`. Switching clears what was typed, since a password is no passphrase; each round says which it is
+  (`SignInWith`).
 - `access_keys` (S3): the access key ID as the read-only header (labelled "Access key ID"), one "Secret access key"
   field with `autocomplete="off"`. S3's `reconnect_with_credentials` refuses another key id: another key is another
   account. No session token: temporary credentials are out of scope (`crates/cmdr-s3/DETAILS.md` § "Product decisions").
@@ -356,7 +370,17 @@ SFTP.
 `oauth { provider }` (a "Continue in your browser" button and a waiting state; "remember" is implicit, since the refresh
 token is the only sane state, and a revoked token surfaces as `needs_sign_in` behind the same banner).
 
+**"Use a different account…"** sits under the account where it's read-only because it names the place (SFTP, WebDAV). It
+closes the sheet as `different_account`, and `open-sign-in.ts` opens the add sheet at the same address with no account
+(`addressForAnotherAccount`). The saved server stays as it is, and the pane goes to the new place if it connected
+(`connected_elsewhere`).
+
 ## The refusal table
+
+- `ssh_keys_only`, `ssh_keys_rejected`, `ssh_agent_empty`, `ssh_key_unreadable`, `key_passphrase_needed`,
+  `key_passphrase_rejected` (SFTP): read off `needs_ssh_sign_in`'s reason. `ssh_keys_only` and `key_passphrase_needed`
+  only say what the sign-in sheet's form already asks, so it never shows them in red (`refusalShownOnOpen`). In add mode
+  the four about keys go under the key file, with Advanced opened, and a passphrase answer relabels the secret field.
 
 - `authentication_rejected`: the credential was offered and refused. Names the account.
 - `needs_credentials`: nothing was ever offered. ❌ Not a rejection. ❗ A sheet that OPENS on it opens clean
@@ -366,8 +390,8 @@ token is the only sane state, and a revoked token surfaces as `needs_sign_in` be
   access denied). Names the account and asks for a different one. ❗ Goes under `form`, ❌ never `secret`: the password
   worked, and the `secret` slot marks its field invalid. Produced by SMB's mount (`permission_denied`) and by "Connect
   directly" (`accountNotPermitted`).
-- `auth_method_unsupported`: the server challenged with a scheme Cmdr doesn't speak, so the secret never left. ❌ Never
-  name the scheme; "Digest" means nothing to the reader.
+- `auth_method_unsupported`: the server challenged with a scheme Cmdr doesn't speak (NTLM, say), so it never judged the
+  secret. ❌ Never name the scheme; it means nothing to the reader.
 - `certificate_rejected`: a certificate nothing should trust (revoked, malformed, badly signed; WebDAV and S3). Its
   sentence says who can fix it, ❌ never to add or trust it (#1111). On WebDAV, one the OS merely doesn't trust (a
   self-signed NAS) comes back as `needs_certificate_approval` and the trust step instead.
@@ -384,6 +408,8 @@ token is the only sane state, and a revoked token surfaces as `needs_sign_in` be
   (`#server-address-hint`, `wordRefusalHint`) under the same sentence, only while the refusal it came with is on screen,
   and Add anyway stays: a server that's off looks the same to the probe. Backend rule:
   `src-tauri/src/network/DETAILS.md` § "This Mac refusing the route".
+- `direct_connection_off`: shares are kept inside Cmdr only, and direct connections are switched off, so nothing opens
+  this one. Carries the share (`directOff`), and the pane offers the switch (`../file-explorer/network/DETAILS.md`).
 - `host_key_untrusted` (from `needs_host_key_approval`): the sheet's key step is where the fingerprint is shown and
   approved.
 - `host_key_revoked`: deliberately final. No button can safely undo a revocation the user's own `known_hosts` records.
@@ -483,12 +509,15 @@ well-known port on an address with no scheme (22, 139, 445, 80, 443). ❌ An acc
 evidence: `user@host` fits all three protocols. The warning never blocks Connect.
 
 ❗ **A WebDAV address over plain `http` earns its own sentence** (`servers.sheet.webdavCleartext`, #540): Basic auth
-rides every request, so the password crosses the network readable. `webdavAddressIsCleartext` reads the base URL the
-form would dial, so an address with no scheme (which dials `https`) never warns. Shown under the address in add and edit
-mode (after a protocol mismatch, which outranks it), and under the address header when signing back in, so it's on
-screen before the first secret leaves. It never blocks either. The backend tries the address's `https` twin first on an
-add and dials the typed `http` one when that doesn't answer as WebDAV or its dial doesn't come up
-(`crates/cmdr-webdav/DETAILS.md` § "`https` first, for a typed `http` address"), so the warning describes the fallback.
+puts the password on every request, so it crosses the network readable. A server that takes Digest doesn't get it unless
+its Digest fails and it offers Basic too (`crates/cmdr-webdav/DETAILS.md` § "Both offered"), but the sheet can't know
+that before the connect, and the files are readable either way, so it warns there too. `webdavAddressIsCleartext` reads
+the base URL the form would dial, so an address with no scheme (which dials `https`) never warns. Shown under the
+address in add and edit mode (after a protocol mismatch, which outranks it), and under the address header when signing
+back in, so it's on screen before the first secret leaves. It never blocks either. The backend tries the address's
+`https` twin first on an add and dials the typed `http` one when that doesn't answer as WebDAV or its dial doesn't come
+up (`crates/cmdr-webdav/DETAILS.md` § "`https` first, for a typed `http` address"), so the warning describes the
+fallback.
 
 A port or path the address's scheme named for a DIFFERENT protocol is dropped (`sftp://nas:2222/srv` with WebDAV
 selected dials `https://nas`), while one typed with no scheme belongs to whichever protocol is selected. The account the
@@ -559,6 +588,30 @@ certificate no pin can answer (one a pin can comes back as the trust step instea
 
 There is no property-testing library on the frontend, so `address-parser.test.ts`'s example table IS the contract: a
 shape that reaches the field and isn't in it is a shape nobody decided.
+
+### Names from the SSH config
+
+While SFTP is selected in add mode, the address offers the names in the person's `~/.ssh/config` (#194). The backend
+reads and resolves them (`src-tauri/src/network/DETAILS.md` § "SSH config aliases"); `ssh-hosts.ts` says what each does
+here.
+
+- **The field is a `Combobox` only when there are names** (`SftpAddressField.svelte`), so nobody sees an arrow onto an
+  empty list. The names arrive after the sheet opens, so the swap hands the caret over to the new input. Both carry
+  `#server-address`.
+- **Read while the form is open and no longer**: once each time SFTP comes on screen, dropped when it goes.
+- **A pick fills the address with its port, the username, the key file, and the name**, all editable, and opens Advanced
+  when there's a key, since that's where it shows. The ssh-agent switch and the folders stay as they were.
+- ❗ **A name the person typed is never overwritten.** Only an empty name, or one an earlier pick filled, takes the
+  alias. A filled one remembers its address (`ServerForm.nameFilledAt`) and goes when the address changes, as an
+  address-filled username does; typing into the field makes it the person's. A name another server already has is fine,
+  as for a typed one: the form has no such check.
+- ❗ **A name typed out in full counts as a pick**, on Return or on leaving the field, ❌ never mid-word (`m1` may be
+  the start of `m1mbp`). Only text typed since the last fill counts: a name that is its own address would otherwise undo
+  an edited username every time the field lost focus.
+- **A name behind a `ProxyJump` or `ProxyCommand` is listed, unpickable, with the reason in its row** (David,
+  2026-12-22), and typing it shows the same reason under the field. Hidden, it'd leave the person wondering where it
+  went.
+- An alias whose address is an IPv6 literal fills in and then refuses as `invalid_url`, like one typed by hand.
 
 ### S3 in add mode
 
@@ -702,9 +755,6 @@ menu runs, so a menu item and a palette command can't drift on a confirmation or
 Each of these was decided against with a reason, and a reason nobody can find gets re-derived. The pointer is to
 whichever doc owns the item now; ❌ nothing here restates a mechanism.
 
-- **`~/.ssh/config` host aliases as address-field completions**: GitHub
-  [#194](https://github.com/getcmdr/cmdr/issues/194). It is a backend parser with its own edge cases, and the add form
-  is usable without it.
 - **One switcher row per phone** rather than one per protocol: GitHub
   [#192](https://github.com/getcmdr/cmdr/issues/192). The "(ADB)" name suffix is the stopgap.
 - **A property-testing library on the frontend.** `proptest` stays Rust-only, and `address-parser.test.ts`'s example

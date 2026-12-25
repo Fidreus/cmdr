@@ -88,8 +88,8 @@ export interface CommandDispatchDialogs {
    * `'remove'` opens "Deselect files…", `null` closes.
    */
   showSelectionDialog: (mode: 'add' | 'remove' | null) => void
-  /** Opens the Multi-Rename Tool on the focused pane's selection (or the file under the cursor). */
-  showMultiRename: () => void
+  /** Opens the Multi-Rename Tool on the focused pane's selection (or the file under the cursor), pressed by a person or asked for by a tool. */
+  showMultiRename: (press: { byPerson: boolean }) => void
   /** Opens Synchronize folders on two folders: the panes' own, or a tool's prefill. */
   showSynchronizeFolders: (request: SyncDialogRequest) => void
   /**

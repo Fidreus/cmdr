@@ -331,12 +331,54 @@ async fn scan_preview_uses_cached_subfolder_listing_when_other_pane_has_it() {
         "expected no list_directory call when the subfolder is open in another pane"
     );
     assert_eq!(result.aggregate.file_count, 2);
-    // `BatchScanResult::aggregate.dir_count` counts descendant directories only,
-    // not the top-level selected source itself. `/a/sub` has no subdirectories
-    // among its cached entries, so 0 is correct. (Same convention as
-    // `Volume::scan_for_copy_batch`'s default impl.)
-    assert_eq!(result.aggregate.dir_count, 0);
+    // The selected `/a/sub` itself, as a backend's own scan counts it
+    // (`CopyScanResult::dir_count`); it holds no folder.
+    assert_eq!(result.aggregate.dir_count, 1);
+    assert_eq!(result.per_path[0].1.dir_count, 1);
     assert_eq!(result.aggregate.total_bytes, 300);
+}
+
+/// An archive's sizes are its own claims: hard links to one hostile sparse file in a
+/// tar add up past 2^64. Wrapped round, the sum would pass every space check.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sizes_that_add_up_past_what_a_number_holds_never_wrap_round_to_a_small_one() {
+    const HALF: u64 = 1 << 63;
+    let panes = PaneListings::new();
+    let vid = unique("huge_claims");
+    let vol = Arc::new(CountingWatchedVolume::new("huge-claims", true));
+    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    let top = vec![
+        make_file_entry("one", "/a", HALF),
+        make_file_entry("two", "/a", HALF),
+        make_dir_entry("sub", "/a"),
+    ];
+    let _top = insert_listing(&panes, "listing", &vid, "/a", top);
+    let sub = vec![
+        make_file_entry("three", "/a/sub", HALF),
+        make_file_entry("four", "/a/sub", HALF),
+    ];
+    let _sub = insert_listing(&panes, "listing", &vid, "/a/sub", sub);
+    for sources in [vec!["/a/one", "/a/two"], vec!["/a/sub"], vec!["/a/sub", "/a/one"]] {
+        let sources: Vec<_> = sources
+            .into_iter()
+            .map(|path| AppPath::from_normalized(path).expect("an app path").to_owned())
+            .collect();
+        let result = run_oracle_aware_batch_scan(
+            panes.as_ref(),
+            vol.as_ref(),
+            &vid,
+            &sources,
+            &|| false,
+            None,
+            &|_| {},
+            None,
+            cmdr_fs::os_junk_files::OsJunkFiles::Include,
+        )
+        .await
+        .expect("scan should succeed");
+        assert_eq!(result.aggregate.total_bytes, u64::MAX, "{sources:?}");
+        assert_eq!(result.aggregate.dedup_bytes, u64::MAX, "{sources:?}");
+    }
 }
 
 /// A transfer's live tree hears every entry the oracle walk serves from cached

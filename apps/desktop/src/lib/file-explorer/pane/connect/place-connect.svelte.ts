@@ -11,19 +11,21 @@
  * `$effect`, the attempt id, and the words.
  */
 
-import { connectPlace, cancelPlaceConnect } from '#lib/servers/connect-flow.js'
+import { untrack } from 'svelte'
+import { connectPlace, cancelPlaceConnect, type ConnectFlowResult } from '#lib/servers/connect-flow.js'
 import { openSignInForPlace } from '#lib/servers/open-sign-in.js'
-import type { ConnectRefusalKind } from '#lib/servers/connect-refusals.js'
-import { wordPaneRefusal } from '#lib/servers/connect-refusals.js'
+import { wordDirectConnectionOff, wordPaneRefusal } from '#lib/servers/connect-refusals.js'
 import { isAtOrUnder, parseServerPath } from '#lib/servers/server-path-utils.js'
 import { volumeScheme } from '#lib/volume-scheme.js'
 import { resolveValidPath } from '../../navigation/path-resolution'
+import { allowDirectConnection } from '../../network/allow-direct-connection'
 import { getAppLogger } from '#lib/logging/logger.js'
 import type { RemoteConnectState } from './remote-connect-state'
 import type { VolumeInfo } from '../../types'
 import type { VolumeChangePayload } from '../types'
 import { isLiveSession } from '../../navigation/connection-state'
 import { placeMoveCount } from '../navigate/place-moves.svelte'
+import { listedOsVolumeHolding } from '../volume/volume-holding'
 
 const log = getAppLogger('servers')
 
@@ -55,6 +57,12 @@ export interface PlaceConnectDeps {
    * connect.
    */
   landingOf?: (volumeId: string) => Promise<string | null>
+  /**
+   * What finds the folder an SFTP server picked without naming one opens at, or `null` when
+   * somebody named the folder the pane stands in (`../navigate/opening-path.ts`). Called
+   * once the server is live: only then is its home folder known.
+   */
+  openingPath?: () => (() => Promise<string>) | null
   /** Back to where the pane was before the place, for the view a cancel leaves. */
   goBack?: () => void
   /** Whether there is a back to go to; without one the view offers none. */
@@ -70,6 +78,12 @@ export interface PlaceConnect {
    * pane's own volume, so nothing else moves, and it used to do nothing at all.
    */
   picked: (volumeId: string) => void
+  /**
+   * Whether the pane must list nothing yet: it stands on a picked SFTP server's root only
+   * until the connect says where the server opens. ❗ A `$derived` off the volume and the tab's
+   * mark, ❌ never off `state`: the pane's own load can run before this factory's effect.
+   */
+  readonly holdsListing: boolean
 }
 
 export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
@@ -83,6 +97,11 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
   let dialed: string | null = null
   /** The dial whose answer the pane is waiting for. A newer dial makes an older one's answer stale. */
   let currentDial: object | null = null
+  /** The server whose opening folder is being found, from the dial's start until the pane enters it. */
+  let finding = $state<string | null>(null)
+  const holdsListing = $derived(
+    awaitsOpeningPath() && (deps.getCurrentVolumeInfo()?.connectionState === 'saved' || finding === deps.getVolumeId()),
+  )
   /** The mount path last followed, so a volume-list refresh before the pane's root catches up doesn't enter twice. */
   let followed: string | null = null
 
@@ -90,35 +109,11 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     const info = deps.getCurrentVolumeInfo()
     const volumeId = deps.getVolumeId()
     const landing = `${volumeId}#${String(placeMoveCount(volumeId))}`
-    // ❗ A live share is followed to wherever its mount IS. Its next mount can land
-    // on another `/Volumes` path than the one the pane was entered at, and a pane
-    // whose root and volume disagree lists one server under another's path, where
-    // a write would reach the wrong one (QA round 4, R3-A). The live row's path is
-    // `statfs`'s, so it is the one to trust.
-    if (info && volumeScheme(volumeId) === 'smb' && isLiveSession(info.connectionState)) {
-      const root = deps.getVolumePath()
-      const entered = deps.getEnteredPath()
-      // ❗ Also when the root matches but the folder is outside the mount: a mount that
-      // finished after a Cancel left the pane at the stale saved path, listing "Not
-      // connected yet" over a share that was live elsewhere (final QA).
-      const outside = !isAtOrUnder(entered, info.path)
-      if ((info.path !== root || outside) && followed !== `${volumeId}:${info.path}:${entered}`) {
-        followed = `${volumeId}:${info.path}:${entered}`
-        log.info('The share {volumeId} is mounted at {path}, not {root} (pane sent to {entered}); following it', {
-          volumeId,
-          path: info.path,
-          root,
-          entered,
-        })
-        deps.enter({
-          volumeId,
-          volumePath: info.path,
-          targetPath: rebaseOnRoot(entered, root, info.path),
-        })
-      }
-    }
+    if (info) followMount(info, volumeId)
     if (info?.connectionState !== 'saved') {
+      if (isLiveSession(info?.connectionState) && opensAsPicked(volumeId)) return
       // Live, gone, or a local volume: the pane shows its own listing again.
+      finding = null
       state = null
       attemptId = null
       dialed = null
@@ -129,9 +124,116 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     void dial(volumeId, info)
   })
 
+  /**
+   * ❗ A live share is followed to wherever its mount IS. Its next mount can land
+   * on another `/Volumes` path than the one the pane was entered at, and a pane
+   * whose root and volume disagree lists one server under another's path, where
+   * a write would reach the wrong one (QA round 4, R3-A). The live row's path is
+   * `statfs`'s, so it is the one to trust.
+   */
+  function followMount(info: VolumeInfo, volumeId: string) {
+    if (volumeScheme(volumeId) !== 'smb' || !isLiveSession(info.connectionState)) return
+    const root = deps.getVolumePath()
+    const entered = deps.getEnteredPath()
+    // ❗ Also when the root matches but the folder is outside the mount: a mount that
+    // finished after a Cancel left the pane at the stale saved path, listing "Not
+    // connected yet" over a share that was live elsewhere (final QA).
+    const outside = !isAtOrUnder(entered, info.path)
+    if ((info.path !== root || outside) && followed !== `${volumeId}:${info.path}:${entered}`) {
+      followed = `${volumeId}:${info.path}:${entered}`
+      log.info('The share {volumeId} is mounted at {path}, not {root} (pane sent to {entered}); following it', {
+        volumeId,
+        path: info.path,
+        root,
+        entered,
+      })
+      deps.enter({
+        volumeId,
+        volumePath: info.path,
+        // A folder below another root of this same share (a Windows share's UNC root, a second macOS
+        // mount) is the same folder on the row's root, whatever root the pane held.
+        targetPath: listedOsVolumeHolding(entered, [info])?.path ?? rebaseOnRoot(entered, root, info.path),
+      })
+    }
+  }
+
+  /** Whether the pane stands on a picked server whose opening folder is still to be found. */
+  function awaitsOpeningPath(): boolean {
+    return (deps.openingPath?.() ?? null) !== null
+  }
+
+  /** Whether a server whose row just went live is entered as a pick, and so not where the pane stands. */
+  function opensAsPicked(volumeId: string): boolean {
+    // The row went live before the dial's own answer, which says where the pane goes.
+    if (untrack(() => finding) === volumeId) return true
+    // Something else connected it (Ask Cmdr, the other pane) under this pane's "not connected".
+    const stopped = untrack(() => state?.kind)
+    if (stopped !== 'refused' && stopped !== 'not_connected') return false
+    if (!untrack(awaitsOpeningPath)) return false
+    void openPicked(volumeId)
+    return true
+  }
+
+  /** Enters a server that is live by another route than this pane's dial, where a pick of it opens. */
+  async function openPicked(volumeId: string) {
+    const thisOpening = {}
+    currentDial = thisOpening
+    finding = volumeId
+    state = { kind: 'connecting', cancel: () => deps.goBack?.() }
+    await enterLive(volumeId, thisOpening)
+  }
+
+  /** Enters the place that just went live: the folder it was picked or entered for, or what's left of it. */
+  async function enterLive(volumeId: string, thisDial: object) {
+    // The row flips to `direct` on the next `volumes-changed`; reloading now
+    // is what makes the pane feel like it opened rather than waited.
+    const landing = await landingOf(volumeId)
+    const root = deps.getVolumePath()
+    const volumePath = landing ?? root
+    const asked = rebaseOnRoot(deps.getCurrentPath(), root, volumePath)
+    const openingPath = asked === volumePath ? (deps.openingPath?.() ?? null) : null
+    const targetPath = openingPath
+      ? await openingPath().catch((e: unknown) => {
+          log.warn('Finding the opening folder of {volumeId} broke down: {error}', { volumeId, error: e })
+          return volumePath
+        })
+      : await folderThatExists(volumeId, asked, volumePath)
+    // Finding the folder asks the server, and the pane may have left meanwhile.
+    if (currentDial !== thisDial || deps.getVolumeId() !== volumeId) return
+    // ❗ Decided here, so a root somebody asked for isn't corrected to the home folder.
+    const exact = targetPath === volumePath && volumeScheme(volumeId) === 'sftp'
+    deps.enter({ volumeId, volumePath, targetPath, ...(exact ? { exact } : {}) })
+    // After the enter, which ends the pick: the pane lists where it was sent, never the root first.
+    finding = null
+    state = null
+  }
+
+  /** What a cancelled dial leaves: the place when it came up anyway, else a way to connect again. */
+  async function settleCancelled(volumeId: string, thisDial: object, info: VolumeInfo) {
+    // ❗ A kernel mount can finish after the Cancel: then the place is live, the
+    // `$effect` has already followed it, and there's nothing "not connected" to say.
+    // A picked server still has its folder to find.
+    if (isLiveSession(deps.getCurrentVolumeInfo()?.connectionState)) {
+      if (finding === volumeId) await enterLive(volumeId, thisDial)
+      else state = null
+      return
+    }
+    // ❗ Says nothing about WHY (the user pressed the button), but stays on the
+    // place: its name, a way to connect again, and the way back.
+    finding = null
+    state = {
+      kind: 'not_connected',
+      connect: () => {
+        void dial(volumeId, deps.getCurrentVolumeInfo() ?? info)
+      },
+      goBack: deps.goBack && deps.canGoBack?.() !== false ? deps.goBack : null,
+    }
+  }
+
   async function dial(volumeId: string, info: VolumeInfo) {
     const thisDial = {}
     currentDial = thisDial
+    finding = untrack(awaitsOpeningPath) ? volumeId : null
     state = {
       kind: 'connecting',
       cancel: () => {
@@ -156,19 +258,13 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
     attemptId = null
     switch (result.kind) {
       case 'connected':
-      case 'already_live': {
-        // The row flips to `direct` on the next `volumes-changed`; reloading now
-        // is what makes the pane feel like it opened rather than waited.
-        const landing = await landingOf(volumeId)
-        const root = deps.getVolumePath()
-        const volumePath = landing ?? root
-        const targetPath = await folderThatExists(
-          volumeId,
-          rebaseOnRoot(deps.getCurrentPath(), root, volumePath),
-          volumePath,
-        )
+      case 'already_live':
+        await enterLive(volumeId, thisDial)
+        return
+      case 'connected_elsewhere': {
+        const { volumeId: other, root } = result.place
         state = null
-        deps.enter({ volumeId, volumePath, targetPath })
+        deps.enter({ volumeId: other, volumePath: root, targetPath: root })
         return
       }
       case 'reconnecting':
@@ -176,24 +272,11 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
         // to `disconnected`. Keep the spinner until it does.
         return
       case 'cancelled':
-        // ❗ A kernel mount can finish after the Cancel: then the place is live, the
-        // `$effect` has already followed it, and there's nothing "not connected" to say.
-        if (isLiveSession(deps.getCurrentVolumeInfo()?.connectionState)) {
-          state = null
-          return
-        }
-        // ❗ Says nothing about WHY (the user pressed the button), but stays on the
-        // place: its name, a way to connect again, and the way back.
-        state = {
-          kind: 'not_connected',
-          connect: () => {
-            void dial(volumeId, deps.getCurrentVolumeInfo() ?? info)
-          },
-          goBack: deps.goBack && deps.canGoBack?.() !== false ? deps.goBack : null,
-        }
+        await settleCancelled(volumeId, thisDial, info)
         return
       case 'refused':
-        state = refusedState(volumeId, info, result.refusal, result.region)
+        finding = null
+        state = refusedState(volumeId, info, result)
         return
     }
   }
@@ -227,13 +310,24 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
   function refusedState(
     volumeId: string,
     info: VolumeInfo,
-    refusal: ConnectRefusalKind,
-    region: string | undefined,
+    { refusal, region, directOff }: Extract<ConnectFlowResult, { kind: 'refused' }>,
   ): RemoteConnectState {
     const parsed = parseServerPath(info.path)
     // An SMB share's path is its mount point, which names no server by design.
     if (!parsed && volumeScheme(volumeId) !== 'smb') {
       log.warn('A place refused a dial but its path names no server: {path}', { path: info.path })
+    }
+    // ❗ A fresh reading of the volume's STANDING, ❌ never the one captured when the refusal
+    // landed. `connectPlace` picks its arm by that standing, and getting it wrong is silent: if a
+    // concurrent connect from the Servers list or the switcher registered the volume in between, a
+    // stale `saved` would send this down the dial arm and register a SECOND volume under a second id.
+    const dialAgain = () => void dial(volumeId, deps.getCurrentVolumeInfo() ?? info)
+    if (directOff) {
+      return {
+        kind: 'refused',
+        refusal: wordDirectConnectionOff(directOff),
+        switchOnDirect: () => void allowDirectConnection(directOff).then(dialAgain),
+      }
     }
     return {
       kind: 'refused',
@@ -245,17 +339,7 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
         protocol: parsed?.protocol,
         region,
       }),
-      retry: () => {
-        // A fresh attempt, with a fresh id: the old one is spent.
-        //
-        // ❗ And a fresh reading of the volume's STANDING, ❌ never the one
-        // captured when the refusal landed. `connectPlace` picks its arm by that
-        // standing, and getting it wrong is silent: if a concurrent connect from
-        // the Servers list or the switcher registered the volume in between, a stale
-        // `saved` would send this down the dial arm and register a SECOND volume
-        // under a second id.
-        void dial(volumeId, deps.getCurrentVolumeInfo() ?? info)
-      },
+      retry: dialAgain,
     }
   }
 
@@ -271,6 +355,9 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
       return state
     },
     picked,
+    get holdsListing() {
+      return holdsListing
+    },
   }
 }
 

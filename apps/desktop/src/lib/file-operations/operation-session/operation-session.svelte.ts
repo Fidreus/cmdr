@@ -26,7 +26,12 @@
  * own `$derived`, in their own scope, where the ownership is correct.
  */
 
-import { listOperations, type OperationSnapshot, type WriteProgressEvent } from '#lib/tauri-commands/index.js'
+import {
+  listOperations,
+  type OperationSnapshot,
+  type TransferActivity,
+  type WriteProgressEvent,
+} from '#lib/tauri-commands/index.js'
 import type {
   WriteCancelledEvent,
   WriteCompleteEvent,
@@ -39,8 +44,10 @@ import { createEtaSmoother, transferReadout, type TransferReadout } from '../pro
 import { ScanThroughput } from '../scan-throughput'
 import type { BytesPerSecond, Seconds } from '#lib/units/index.js'
 import type { ConflictResolution } from '#lib/file-explorer/types.js'
+import { createSpeedFreshness } from './speed-freshness'
 import type { OperationDelivery, OperationEventFanout } from './operation-event-fanout'
 import { createOperationSessionCommands, type OperationSessionCommands } from './operation-session-commands.svelte'
+import { createConflictCompareState, type ConflictCompareStatus } from './operation-session-compare.svelte'
 import type { ConflictId, ConflictResolutionOutcome } from '#lib/tauri-commands/index.js'
 
 const log = getAppLogger('operationSession')
@@ -64,6 +71,12 @@ export type OperationOutcome =
  *  `SETTLED_WITHOUT_ENDING_GRACE_MS`. */
 const SEED_MISS_GRACE_MS = 1_000
 
+/** How long the line about files in use stays up after a tick stops saying it. An
+ *  undo meeting one busy file after another waits for each, with a try in between,
+ *  and the line would blink at every one. Longer than a try on a slow server, and
+ *  too short to read as news once the last file is free. */
+const IN_USE_GAP_MS = 400
+
 /** What the scanning phase says about itself. Zeroes outside a scan. */
 export interface ScanReadout {
   filesFound: number
@@ -77,6 +90,16 @@ export interface ScanReadout {
    *  index doesn't cover every source. A denominator for `scanFileTotal`, ❌
    *  never a `filesTotal`: those mean what the scan concluded. */
   expectedFilesTotal: number | null
+  /** The dialog counted these files before, and `expectedFilesTotal` is what it found. */
+  countedBefore: boolean
+}
+
+/** The speed and time left that were on screen as they went away, for a view to
+ *  fade out in place. `null` for one that wasn't showing. */
+export interface FadedNumbers {
+  bytesPerSecond: BytesPerSecond | null
+  filesPerSecond: number | null
+  etaSeconds: Seconds | null
 }
 
 export interface OperationSession extends OperationSessionCommands {
@@ -89,15 +112,19 @@ export interface OperationSession extends OperationSessionCommands {
   readonly status: OperationSnapshot['status'] | null
   /** The latest `write-progress` tick, or `null` before the first one. */
   readonly progress: WriteProgressEvent | null
+  /** What the operation waits on, to DISPLAY: the latest tick's, except that the
+   *  word on a file in use stays up through a gap of {@link IN_USE_GAP_MS}. */
+  readonly activityDisplay: TransferActivity | null
   /** What the operation is doing: `scanning` while it counts, then the write
    *  phases. `null` before the first tick. */
   readonly phase: WriteOperationPhase | null
   /** The latest tick's numbers, branded. `null` before the first tick. */
   readonly readout: TransferReadout | null
   /** The speed to DISPLAY: the backend's byte rate, or `null` while a person is
-   *  deciding something (a pause, an unanswered clash), where the last measured
-   *  rate describes a transfer that has stopped. Every view renders this, never
-   *  `progress.bytesPerSecond`. */
+   *  deciding something (a pause, an unanswered clash), a dropped server is on
+   *  its way back, or nothing has moved for a while ({@link fadedNumbers}), where
+   *  the last measured rate describes a transfer that has stopped. Every view
+   *  renders this, never `progress.bytesPerSecond`. */
   readonly bytesPerSecondDisplay: BytesPerSecond | null
   /** The file rate to DISPLAY, on the same terms as
    *  {@link bytesPerSecondDisplay}. */
@@ -106,8 +133,14 @@ export interface OperationSession extends OperationSessionCommands {
    *  view of this operation renders this, never `progress.etaSeconds`. Unlike
    *  the two rates it SURVIVES a pause and a clash — how much longer this will
    *  take is exactly what someone deciding wants to know, and the backend keeps
-   *  it honest by leaving their thinking time out of the rate window. */
+   *  it honest by leaving their thinking time out of the rate window. Once the
+   *  wait is over it goes until it's fresh, with the rates. */
   readonly etaSecondsDisplay: Seconds | null
+  /** Set while the three numbers above are away because the operation stands
+   *  still, or hasn't moved long enough since to be measured afresh
+   *  (`speed-freshness.ts`): what a view fades out in place. ❌ Never read as the
+   *  operation's speed. */
+  readonly fadedNumbers: FadedNumbers | null
   readonly scan: ScanReadout
   /** The operation has stopped on a clash nobody has answered yet — a thing to
    *  DO, unlike the pause the lifecycle status already names. For a surface
@@ -118,6 +151,11 @@ export interface OperationSession extends OperationSessionCommands {
    *  has ruled on it, whichever surface asked, and once the operation has ended:
    *  a cancel takes a parked clash away with no retraction of its own. */
   readonly conflict: WriteConflictEvent | null
+  /** Where the engine's comparison of a clash's two files stands. It NAMES its
+   *  clash, which may be one already answered: show it only for the clash on screen. */
+  readonly conflictCompare: ConflictCompareStatus | null
+  /** Compares the clash's files again after an unreadable verdict. `true` when it started. */
+  retryConflictCompare: (conflictId: ConflictId) => Promise<boolean>
   /** How it ended, or `null` while it's live. Write-once. */
   readonly outcome: OperationOutcome | null
   /** Whether the operation is over. Comes from the terminal EVENTS (or the
@@ -147,9 +185,12 @@ export interface OperationSession extends OperationSessionCommands {
 export function createOperationSession(operationId: string, fanout: OperationEventFanout): OperationSession {
   let snapshot = $state.raw<OperationSnapshot | null>(null)
   let scanExpectedFilesTotal = $state.raw<number | null>(null)
+  let scanCountedBefore = $state.raw(false)
   let progress = $state.raw<WriteProgressEvent | null>(null)
+  let activityDisplay = $state.raw<TransferActivity | null>(null)
   let readout = $state.raw<TransferReadout | null>(null)
   let etaSecondsDisplay = $state.raw<Seconds | null>(null)
+  let fadedNumbers = $state.raw<FadedNumbers | null>(null)
   let conflict = $state.raw<WriteConflictEvent | null>(null)
   let outcome = $state.raw<OperationOutcome | null>(null)
   let settleEventReceived = $state(false)
@@ -167,17 +208,67 @@ export function createOperationSession(operationId: string, fanout: OperationEve
   const etaSmoother = createEtaSmoother()
   const scanThroughput = new ScanThroughput()
 
-  /** Anything the fan-out has handed us: a snapshot row, a buffered event, a
-   *  live event. Gates the seed, which is older by the time it resolves. */
-  let receivedDelivery = false
+  /** The numbers on screen after the last thing heard, which is what a standstill fades out. */
+  let onScreen: FadedNumbers = { bytesPerSecond: null, filesPerSecond: null, etaSeconds: null }
+  const freshness = createSpeedFreshness((fresh) => {
+    fadedNumbers = fresh ? null : onScreen
+    // What the smoother holds was measured across the wait.
+    etaSmoother.reset()
+    etaSecondsDisplay = null
+  })
+
+  /** Whether the operation itself said anything since the seed last looked: a sign of life. */
+  let spoke = false
+  /** Whether a registry snapshot came without the operation since the seed was asked for. */
+  let absent = false
+  /** Both read through a call: straight-line type narrowing can't see a callback set them across an `await`. */
+  function spokeSince(): boolean {
+    return spoke
+  }
+  function absentSince(): boolean {
+    return absent
+  }
   let disposed = false
   /** Pending `gone` after a seed miss. See {@link SEED_MISS_GRACE_MS}. */
   let seedMissTimer: ReturnType<typeof setTimeout> | null = null
 
-  /** Read through a call rather than the flag, because the attach below sets it
-   *  from inside a callback and straight-line type narrowing can't see that. */
-  function heardAnything(): boolean {
-    return receivedDelivery
+  /** Pending end of the line about files in use. See {@link IN_USE_GAP_MS}. */
+  let inUseGapTimer: ReturnType<typeof setTimeout> | null = null
+
+  function showActivity(activity: TransferActivity | null): void {
+    const waitedOnFile = activityDisplay?.waitingOn === 'inUse'
+    // Any other wait is news of its own (a pause, a dropped volume), so it shows at once.
+    const nothingToSay = activity === null || activity.waitingOn === 'moving'
+    if (waitedOnFile && nothingToSay) {
+      inUseGapTimer ??= setTimeout(() => {
+        endInUseGap()
+        activityDisplay = progress?.activity ?? null
+      }, IN_USE_GAP_MS)
+      return
+    }
+    endInUseGap()
+    activityDisplay = activity
+  }
+
+  function endInUseGap(): void {
+    if (inUseGapTimer !== null) clearTimeout(inUseGapTimer)
+    inUseGapTimer = null
+  }
+
+  /** Takes the line about files in use down at once: the operation was paused, or it's
+   *  over. The registry's word, since neither has to bring a tick of its own. */
+  function dropInUseLine(): void {
+    endInUseGap()
+    if (activityDisplay?.waitingOn === 'inUse') activityDisplay = null
+  }
+
+  /** Whether the attach said where the operation stands: its registry row, or how
+   *  it ended. ❗ A buffered tick says neither. A rollback emits no terminal event,
+   *  so for one that was over before anybody claimed it, the tick is all there is.
+   *  A call rather than inline, because the attach below sets these from inside a
+   *  callback and straight-line type narrowing can't see that. */
+  function knowsWhereItStands(): boolean {
+    return snapshot !== null || outcome !== null || settleEventReceived
   }
 
   function applyProgress(event: WriteProgressEvent): void {
@@ -186,6 +277,7 @@ export function createOperationSession(operationId: string, fanout: OperationEve
     if (progress !== null && event.phase !== progress.phase) {
       etaSmoother.reset()
       etaSecondsDisplay = null
+      freshness.restart()
       if (progress.phase === 'scanning') {
         scanThroughput.reset()
         scanFilesPerSecond = null
@@ -194,9 +286,18 @@ export function createOperationSession(operationId: string, fanout: OperationEve
     }
 
     progress = event
+    showActivity(event.activity ?? null)
     const branded = transferReadout(event)
     readout = branded
-    etaSecondsDisplay = etaSmoother.push(branded.etaSeconds)
+    freshness.setHeld(standingStill())
+    if (event.phase !== 'scanning') {
+      freshness.tick({
+        bytesDone: event.bytesDone,
+        filesDone: event.filesDone,
+        stillForSeconds: event.activity?.stillForSeconds ?? 0,
+      })
+    }
+    if (freshness.fresh) etaSecondsDisplay = etaSmoother.push(branded.etaSeconds)
 
     if (event.phase === 'scanning') {
       scanFilesFound = event.filesDone
@@ -204,6 +305,14 @@ export function createOperationSession(operationId: string, fanout: OperationEve
       scanBytesFound = event.bytesDone
       scanCurrentDir = event.currentDir ?? null
       scanExpectedFilesTotal = event.expectedFilesTotal ?? null
+      scanCountedBefore = event.countedBefore ?? false
+      if (awaitingServer()) {
+        // The time a dropped server is away is no scanning time: the rates start over once it's back.
+        scanThroughput.reset()
+        scanFilesPerSecond = null
+        scanBytesPerSecond = null
+        return
+      }
       const rates = scanThroughput.push({
         timestampMs: Date.now(),
         files: event.filesDone,
@@ -235,8 +344,34 @@ export function createOperationSession(operationId: string, fanout: OperationEve
     return snapshot?.status === 'paused' || awaitingAnswer()
   }
 
+  /** Whether a server that dropped is on its way back. A SLOW device isn't this: its waits are
+   *  part of the transfer. */
+  function awaitingServer(): boolean {
+    return progress?.activity?.waitingOn === 'reconnecting'
+  }
+
+  /** Whether nothing can move right now: a person is deciding, or a dropped server is awaited.
+   *  Canceling such a wait sends no further tick, so an ended operation still has no speed. */
+  function standingStill(): boolean {
+    return awaitingHuman() || awaitingServer()
+  }
+
+  /** Whether there's an honest speed to show at all. */
+  function showsRates(): boolean {
+    return fadedNumbers === null && !standingStill()
+  }
+
+  function bytesPerSecondDisplay(): BytesPerSecond | null {
+    return showsRates() ? (readout?.bytesPerSecond ?? null) : null
+  }
+
+  function filesPerSecondDisplay(): number | null {
+    return showsRates() ? (progress?.filesPerSecond ?? null) : null
+  }
+
   /** The narrower half of `awaitingHuman`: the operation is parked on a clash
-   *  nobody has answered yet, which is a thing to DO rather than a thing that
+   *  (or another question: Locked items, an archive Cmdr couldn't open) nobody
+   *  has answered yet, which is a thing to DO rather than a thing that
    *  was done. A pause is the other half, and the lifecycle status already
    *  names that one, so a view wanting to say "this one needs you" wants this. */
   function awaitingAnswer(): boolean {
@@ -246,7 +381,12 @@ export function createOperationSession(operationId: string, fanout: OperationEve
   /** First outcome wins: a cancel that races a completion must not flip the
    *  answer under a view that already rendered it. */
   function settle(next: OperationOutcome): void {
-    if (outcome === null) outcome = next
+    if (outcome !== null) return
+    outcome = next
+    // An ended operation waits for nothing.
+    endInUseGap()
+    activityDisplay = null
+    freshness.stop()
   }
 
   /**
@@ -260,17 +400,30 @@ export function createOperationSession(operationId: string, fanout: OperationEve
   function applySnapshot(row: OperationSnapshot): void {
     snapshot = row
     leftRegistry = false
+    if (row.status === 'paused') dropInUseLine()
     if (row.status === 'failed' && row.error) {
       settle({
         kind: 'error',
         event: { operationId, operationType: row.operationType, error: row.error, progressAtStop: null },
       })
     }
+    freshness.setHeld(standingStill())
+  }
+
+  /**
+   * Somebody answered a clash: this window, another window, or an agent over
+   * MCP. Only the clash it NAMES goes — the operation raises its next one the
+   * moment it takes an answer, and dropping "whatever we're holding" would throw
+   * away a live question and park the transfer with nothing on screen.
+   */
+  function dropAnswered(conflictId: ConflictId): void {
+    if (conflict?.conflictId === conflictId) conflict = null
   }
 
   function apply(delivery: OperationDelivery): void {
     if (disposed) return
-    receivedDelivery = true
+    if (delivery.kind === 'absent') absent = true
+    else spoke = true
     switch (delivery.kind) {
       case 'snapshot':
         applySnapshot(delivery.snapshot)
@@ -279,7 +432,10 @@ export function createOperationSession(operationId: string, fanout: OperationEve
         // Only a session that has HELD a row can read an absence as "it left".
         // Before that, absence is the ordinary state of an operation this window
         // has not been told about yet.
-        if (snapshot !== null) leftRegistry = true
+        if (snapshot !== null) {
+          leftRegistry = true
+          dropInUseLine()
+        }
         break
       case 'progress':
         applyProgress(delivery.event)
@@ -300,13 +456,19 @@ export function createOperationSession(operationId: string, fanout: OperationEve
         conflict = delivery.event
         break
       case 'conflictResolved':
-        // Somebody answered it: this window, another window, or an agent over
-        // MCP. Only the clash it NAMES goes — the operation raises its next one
-        // the moment it takes an answer, and dropping "whatever we're holding"
-        // would throw away a live question and park the transfer with nothing
-        // on screen.
-        if (conflict?.conflictId === delivery.event.conflictId) conflict = null
+        dropAnswered(delivery.event.conflictId)
         break
+      case 'compareProgress':
+        compare.applyProgress(delivery.event)
+        break
+      case 'compared':
+        compare.applyCompared(delivery.event)
+        break
+    }
+    onScreen = {
+      bytesPerSecond: bytesPerSecondDisplay(),
+      filesPerSecond: filesPerSecondDisplay(),
+      etaSeconds: etaSecondsDisplay,
     }
   }
 
@@ -314,6 +476,7 @@ export function createOperationSession(operationId: string, fanout: OperationEve
   // a round trip: the answer is on screen, and one asked for would arrive
   // describing a state the user may have changed while it was in flight.
   const commands = createOperationSessionCommands(operationId, () => snapshot?.status === 'paused')
+  const compare = createConflictCompareState(operationId)
 
   // Claim, flush, and go live are ONE synchronous block. Nothing may `await`
   // between the attach and the return: an event that arrived while a promise
@@ -325,18 +488,28 @@ export function createOperationSession(operationId: string, fanout: OperationEve
    * mid-transfer, or a view adopts an operation started elsewhere.
    *
    * Deliberately fire-and-forget, and deliberately guarded. `list_operations()`
-   * is an `await` away, so anything the fan-out delivers in the meantime is
-   * FRESHER than the seed, and applying the seed on top would overwrite a
+   * is an `await` away, so a row or an ending the fan-out delivers in the meantime
+   * is FRESHER than the seed, and applying the seed on top would overwrite a
    * terminal event with a stale "still running". Same shape (and same guard) as
    * `createOperationsStore.init`.
+   *
+   * ❗ Anything else heard meanwhile settles nothing, and may be the last word this
+   * session ever gets (a rollback has no terminal event), so it asks AGAIN rather
+   * than stop asking: `DETAILS.md` § "Seeding, and its miss case".
    */
   async function seed(): Promise<void> {
+    absent = false
     try {
       const operations = await listOperations()
-      if (disposed || receivedDelivery) return
+      if (disposed || knowsWhereItStands()) return
       const row = operations.find((op) => op.operationId === operationId)
       if (row) {
-        snapshot = row
+        // The registry let it go after this answer was written, or hadn't heard of it yet before.
+        if (absentSince()) {
+          await seed()
+          return
+        }
+        applySnapshot(row)
         return
       }
       // Nothing knows this operation: it ended before this window looked, or it
@@ -347,10 +520,14 @@ export function createOperationSession(operationId: string, fanout: OperationEve
       log.debug('Seeding found no record for op={operationId}; resolving it as already over unless it speaks up', {
         operationId,
       })
+      spoke = false
       seedMissTimer = setTimeout(() => {
         seedMissTimer = null
-        if (disposed || receivedDelivery) return
-        settle({ kind: 'gone' })
+        if (disposed || knowsWhereItStands()) return
+        // A sign of life: either a tick that was still on its way, or an operation that runs.
+        // Only the registry can say which, so an operation that keeps ticking is never called over.
+        if (spokeSince()) void seed()
+        else settle({ kind: 'gone' })
       }, SEED_MISS_GRACE_MS)
     } catch (error) {
       // A failed seed leaves the session live and event-driven, which is the
@@ -359,11 +536,11 @@ export function createOperationSession(operationId: string, fanout: OperationEve
     }
   }
 
-  // Only for an operation the attach told us nothing about. A live window's
+  // Only for an operation whose standing the attach couldn't tell. A live window's
   // fan-out already holds the latest snapshot, so every row that appears while
   // it is up is claimed with its row in hand, and asking the backend again would
   // be one IPC round trip per view for an answer we have.
-  if (!heardAnything()) void seed()
+  if (!knowsWhereItStands()) void seed()
 
   return {
     operationId,
@@ -376,6 +553,9 @@ export function createOperationSession(operationId: string, fanout: OperationEve
     get progress(): WriteProgressEvent | null {
       return progress
     },
+    get activityDisplay(): TransferActivity | null {
+      return activityDisplay
+    },
     get phase(): WriteOperationPhase | null {
       return progress?.phase ?? null
     },
@@ -383,13 +563,16 @@ export function createOperationSession(operationId: string, fanout: OperationEve
       return readout
     },
     get bytesPerSecondDisplay(): BytesPerSecond | null {
-      return awaitingHuman() ? null : (readout?.bytesPerSecond ?? null)
+      return bytesPerSecondDisplay()
     },
     get filesPerSecondDisplay(): number | null {
-      return awaitingHuman() ? null : (progress?.filesPerSecond ?? null)
+      return filesPerSecondDisplay()
     },
     get etaSecondsDisplay(): Seconds | null {
       return etaSecondsDisplay
+    },
+    get fadedNumbers(): FadedNumbers | null {
+      return fadedNumbers
     },
     /** The scan's tallies, with its RATES dropped while the person is being
      *  waited on, for the reason `bytesPerSecondDisplay` drops the write's: a
@@ -406,6 +589,7 @@ export function createOperationSession(operationId: string, fanout: OperationEve
         filesPerSecond: waiting ? null : scanFilesPerSecond,
         bytesPerSecond: waiting ? null : scanBytesPerSecond,
         expectedFilesTotal: scanExpectedFilesTotal,
+        countedBefore: scanCountedBefore,
       }
     },
     get awaitingAnswer(): boolean {
@@ -416,6 +600,10 @@ export function createOperationSession(operationId: string, fanout: OperationEve
       // answering it, so no `conflictResolved` names it; the ending is the word.
       return outcome === null ? conflict : null
     },
+    get conflictCompare(): ConflictCompareStatus | null {
+      return compare.status
+    },
+    retryConflictCompare: compare.retry,
     get outcome(): OperationOutcome | null {
       return outcome
     },
@@ -468,7 +656,9 @@ export function createOperationSession(operationId: string, fanout: OperationEve
 
     dispose(): void {
       disposed = true
+      freshness.stop()
       if (seedMissTimer !== null) clearTimeout(seedMissTimer)
+      endInUseGap()
       attachment.detach()
     },
   }

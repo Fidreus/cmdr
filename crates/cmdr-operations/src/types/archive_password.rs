@@ -12,8 +12,11 @@
 //! producer again from the plan, and every run needs it.
 
 use std::fmt;
+use std::fs::File;
+use std::path::Path;
 use std::sync::Arc;
 
+use cmdr_archive::ArchiveIndex;
 use serde::{Deserialize, Deserializer};
 use zeroize::Zeroizing;
 
@@ -83,6 +86,55 @@ pub(crate) struct CompressSettings {
     pub(crate) level: Option<i64>,
     /// `None` writes an unencrypted archive.
     pub(crate) encryption: Option<CompressEncryption>,
+    /// The id of the volume the sources are on, when the compress remembers what
+    /// it packed (`packed_originals.rs`); `None` keeps no record.
+    pub(crate) remember_originals_on: Option<String>,
+    /// What the finished archive may hold.
+    pub(crate) read_limits: ReadLimits,
+    /// How a zip finds what a Mac keeps beside a file's bytes.
+    pub(crate) sidecars: SidecarReaders,
+}
+
+/// How a zip's producer reads the AppleDouble sidecar (tags, comments, resource forks) of an
+/// item on this computer: off the disk, or a test's own, since only a Mac's disk has any.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SidecarReaders {
+    /// Of a file being packed.
+    pub(crate) of_file: fn(&File) -> Option<Vec<u8>>,
+    /// Of the file or folder at a path.
+    pub(crate) at: fn(&Path) -> Option<Vec<u8>>,
+}
+
+impl Default for SidecarReaders {
+    fn default() -> Self {
+        Self {
+            of_file: cmdr_archive::mutator::local_file_sidecar,
+            at: cmdr_archive::mutator::local_folder_sidecar,
+        }
+    }
+}
+
+/// What an archive may hold for Cmdr to open it afterwards: the reader's own limits, or a
+/// test's smaller ones.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ReadLimits {
+    /// Items, folders and the archive's root included.
+    pub(crate) items: usize,
+    /// The bytes the items' and folders' paths add up to.
+    pub(crate) path_bytes: usize,
+    /// The memory a 7z's header takes to parse.
+    pub(crate) sevenz_header_bytes: usize,
+}
+
+// The reader's own constants, so the two can't drift apart.
+impl Default for ReadLimits {
+    fn default() -> Self {
+        Self {
+            items: ArchiveIndex::MAX_ITEMS,
+            path_bytes: ArchiveIndex::MAX_PATH_BYTES,
+            sevenz_header_bytes: ArchiveIndex::MAX_7Z_HEADER_BYTES,
+        }
+    }
 }
 
 impl CompressSettings {
@@ -120,6 +172,8 @@ mod tests {
                 password: ArchivePassword::new("test-secret-12345678".into()).expect("non-empty"),
                 encrypt_filenames: false,
             }),
+            remember_originals_on: None,
+            ..CompressSettings::default()
         };
         let printed = format!("{settings:?}");
         assert!(!printed.contains("test-secret-12345678"), "{printed}");

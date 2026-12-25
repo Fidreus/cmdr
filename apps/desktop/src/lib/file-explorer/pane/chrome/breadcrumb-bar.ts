@@ -136,6 +136,8 @@ export interface BreadcrumbHandlerDeps {
   setCurrentPath: (path: string) => void
   onVolumeChange: (change: VolumeChangePayload) => void
   onRequestFocus: () => void
+  /** Whether the pane, once switched, must list nothing yet (`PlaceConnect.holdsListing`). */
+  holdsListing?: () => boolean
   loadDirectory: (path: string) => void
 }
 
@@ -164,6 +166,7 @@ export function createBreadcrumbHandlers(deps: BreadcrumbHandlerDeps): Breadcrum
       boundShortcuts(),
       ejectable ? v.id : undefined,
       ejectable ? v.name : undefined,
+      ejectable ? v.path : undefined,
       ejectable === true && v.sharesDiskWithOthers === true,
     )
   }
@@ -184,7 +187,8 @@ export function createBreadcrumbHandlers(deps: BreadcrumbHandlerDeps): Breadcrum
     // volume ID, with ":") loads. The disk space follows the pane's volume on its own
     // (`volume-space.svelte.ts`).
     const isDeviceOnlyMtp = volumeScheme(newVolumeId) === 'mtp' && !newVolumeId.includes(':')
-    if (!isDeviceOnlyMtp) {
+    // A picked SFTP server lists nothing until its connect says where it opens (`place-connect.svelte.ts`).
+    if (!isDeviceOnlyMtp && !deps.holdsListing?.()) {
       deps.loadDirectory(targetPath)
     }
   }

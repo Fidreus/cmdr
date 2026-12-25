@@ -49,6 +49,7 @@ use super::super::host::AnnouncedOnVolume;
 use super::super::in_flight_temps::{self, VolumeHome};
 use super::super::state::WriteOperationState;
 use super::leftover_cleanup::{LeftBehind, finish_in_background};
+use super::original_look::OriginalLook;
 #[cfg(test)]
 use super::recovered_name::FinalizeFailure;
 use super::staged_paths::Temp;
@@ -85,18 +86,16 @@ pub(super) enum WriteStaging {
     /// original's survival is the stronger guarantee, and a single-shot write
     /// replaces it before the bytes are known to be whole.
     StageOverOriginal,
-    /// No staging at all, because this destination can't land a staged write
-    /// (it can't rename): the bytes go straight to the final name, with
-    /// [`WriteMode::CreateOrReplace`], and a failed attempt's partial there is
-    /// ours. Only `stream_pipe_file` picks it, as its fallback for a
-    /// `NotSupported` landing of a write that replaces nothing. ❌ Never for a
-    /// swap: it would write over the original in place.
-    Unstaged,
     /// The DESTINATION lands this write in one indivisible shot (`Volume::
     /// write_is_single_shot`), or publishes every write whole by protocol
     /// (`Volume::publishes_writes_whole`, an object store), so the final name
     /// can never hold a partial and staging would buy nothing but a rename.
     /// Write straight to the final name.
+    ///
+    /// Also `stream_pipe_file`'s fallback for a destination that can't rename, and
+    /// so can't land a staged write (`SingleShot(ExpectedFree)`, `NotSupported`):
+    /// ❗ [`WriteMode::CreateNew`] has the backend refuse a name taken meanwhile and
+    /// clean up its own partial, where a write that may replace would do neither.
     ///
     /// Carries the [`LandingName`] of the staged write it replaced, because
     /// with no landing rename to refuse a taken name, the write itself has to:
@@ -159,8 +158,7 @@ impl LandingName {
 /// One file write's staging: where the bytes go, and how they get their final
 /// name.
 pub(crate) struct StagedWrite {
-    /// `Some(temp)` for every staged write, `None` under
-    /// [`WriteStaging::Unstaged`] and [`WriteStaging::SingleShot`].
+    /// `Some(temp)` for every staged write, `None` under [`WriteStaging::SingleShot`].
     ///
     /// The guard also keeps the temp out of the pane while it's being written
     /// (`cmdr_fs::staging`). Dropping it un-hides the file, which is why
@@ -176,17 +174,19 @@ pub(crate) struct StagedWrite {
     /// tell a clash nobody answered from a name the caller itself claimed, and
     /// an original to replace from both.
     landing: LandingName,
+    /// The write saves an EDIT of the original ([`begin_over_original`](Self::begin_over_original)),
+    /// so where the name is a link, the file it leads to is the one to replace, as the local edit
+    /// does it (`cmdr-archive`'s `link_target`). Any other write replaces the link itself.
+    is_an_edit: bool,
     /// See [`write_mode`](Self::write_mode).
     write_mode: WriteMode,
-    /// [`WriteStaging::Unstaged`]: the bytes go to the final name, so what a
-    /// failed attempt leaves there is ours to clear before the next one
-    /// ([`abandon_attempt`](Self::abandon_attempt)).
-    unstaged: bool,
     /// The volume whose path space the temp is recorded in: the operation's
     /// destination (`in_flight_temps::dest_home`), or the one a caller
     /// writing to more than one volume names
     /// ([`begin_over_original`](Self::begin_over_original)).
     home_volume: Option<String>,
+    /// See [`only_over`](Self::only_over).
+    only_over: Option<Box<OriginalLook>>,
     state: Arc<WriteOperationState>,
 }
 
@@ -240,12 +240,13 @@ impl StagedWrite {
         final_path: AnnouncedOnVolume<'_>,
         dest_volume_id: &str,
     ) -> Self {
-        let staged = Self::begin_recorded_in(
+        let mut staged = Self::begin_recorded_in(
             state,
             final_path.path(),
             WriteStaging::StageOverOriginal,
             Some(dest_volume_id.to_owned()),
         );
+        staged.is_an_edit = true;
         state.scope().host().announce_app_on(dest_volume, staged.target_app());
         staged
     }
@@ -274,22 +275,21 @@ impl StagedWrite {
             }
             // Straight to the final name: no intermediate state to track, and
             // nothing to hide.
-            WriteStaging::Unstaged | WriteStaging::SingleShot(_) => None,
+            WriteStaging::SingleShot(_) => None,
         };
         Self {
             temp,
             final_path: final_path.to_owned(),
-            // An unstaged write never lands and answers `ClaimedByTheCaller`
-            // for the same reason it may write over the name: what's there is
-            // its own attempt's. A single-shot write keeps the answer of the
-            // staged write it replaced, which is what `write_mode` reads.
+            // A single-shot write keeps the answer of the staged write it
+            // replaced, which is what `write_mode` reads.
             landing: match staging {
                 WriteStaging::Stage => LandingName::ExpectedFree,
                 WriteStaging::StageInFreshFolder => LandingName::FreeInFreshFolder,
-                WriteStaging::StageOntoClaimedName | WriteStaging::Unstaged => LandingName::ClaimedByTheCaller,
+                WriteStaging::StageOntoClaimedName => LandingName::ClaimedByTheCaller,
                 WriteStaging::StageOverOriginal => LandingName::ReplacesOriginal,
                 WriteStaging::SingleShot(landing) => landing,
             },
+            is_an_edit: false,
             write_mode: match staging {
                 WriteStaging::SingleShot(LandingName::ExpectedFree) => WriteMode::CreateNew,
                 WriteStaging::SingleShot(LandingName::FreeInFreshFolder) => WriteMode::CreateNewInFreshFolder,
@@ -297,13 +297,21 @@ impl StagedWrite {
                 | WriteStaging::Stage
                 | WriteStaging::StageInFreshFolder
                 | WriteStaging::StageOntoClaimedName
-                | WriteStaging::StageOverOriginal
-                | WriteStaging::Unstaged => WriteMode::CreateOrReplace,
+                | WriteStaging::StageOverOriginal => WriteMode::CreateOrReplace,
             },
-            unstaged: matches!(staging, WriteStaging::Unstaged),
             home_volume,
+            only_over: None,
             state: Arc::clone(state),
         }
+    }
+
+    /// Lets the write replace the original only while that's still the file
+    /// `look` describes: the landing asks right before it touches the name, on
+    /// every try, and otherwise leaves the file there alone, takes the temp away,
+    /// and fails with [`LandingAftermath::OriginalChanged`](super::recovered_name::LandingAftermath).
+    pub(crate) fn only_over(mut self, look: OriginalLook) -> Self {
+        self.only_over = Some(Box::new(look));
+        self
     }
 
     /// Whether the bytes go to a `.cmdr-tmp-*` of this attempt's own, which is
@@ -328,12 +336,12 @@ impl StagedWrite {
     /// destination's own create has to, atomically (SMB's `FileCreate`). A
     /// replacing write there reported success with the other writer's file
     /// gone. Pinned on a live share by
-    /// `operations_host/backend_suites/smb_transfer_safety_test.rs::smb_integration_a_single_shot_upload_never_replaces_a_name_taken_mid_upload`.
+    /// `crates/cmdr-operations/tests/backend_suites/smb_transfer_safety_test.rs::smb_integration_a_single_shot_upload_never_replaces_a_name_taken_mid_upload`.
     ///
     /// Everything else may replace: our own freshly minted `.cmdr-tmp-*` (a
     /// retried attempt writes over its predecessor), a final name the caller
     /// claimed, whose `O_EXCL` placeholder sits at the name and must be written
-    /// over, or an unstaged write's own earlier attempt.
+    /// over.
     pub(crate) fn write_mode(&self) -> WriteMode {
         self.write_mode
     }
@@ -370,12 +378,11 @@ impl StagedWrite {
     ///
     /// `Failed` with `VolumeError::NotSupported` means this destination can't
     /// rename (or delete), so it can't stage at all; the caller may fall back to
-    /// writing at the final name, and `land` has already taken the temp away. No
-    /// production backend takes that branch.
+    /// writing at the final name, and `land` has already taken the temp away. A
+    /// WebDAV server without `MOVE` takes that branch.
     pub(crate) async fn commit(mut self, dest_volume: &Arc<dyn Volume>, size: u64) -> Result<(), LandingError> {
         let Some(temp) = self.temp.take() else {
-            // Nothing to land: an unstaged or single-shot write already sits at
-            // its final name.
+            // Nothing to land: a single-shot write already sits at its final name.
             return Ok(());
         };
         // Landing is a device round trip of its own; a dump has to be able to
@@ -390,7 +397,9 @@ impl StagedWrite {
                 self.landing,
                 size,
                 self.home_volume.clone(),
-            ),
+            )
+            .saving_an_edit(self.is_an_edit)
+            .only_over(self.only_over),
         )
         .await
     }
@@ -457,34 +466,13 @@ impl StagedWrite {
     /// (`retry.rs`): clear whatever the failed attempt left at the write target,
     /// so the next attempt writes onto a clean path.
     ///
-    /// Wider than [`abandon`](Self::abandon) by exactly one case, and the reason
-    /// is that the next writer is US. Under [`WriteStaging::Unstaged`] the
-    /// target is the final name, which `abandon` leaves alone (the terminal
-    /// failure's cleanup is `stream_pipe_file`'s, which knows it wrote there),
-    /// but between two attempts it holds nothing but the partial we just gave
-    /// up on. Leaving it would make the next attempt's behavior depend on how
-    /// each backend treats a write onto an existing path: `LocalPosixVolume`
-    /// truncates, `InMemoryVolume` refuses with `AlreadyExists`, and MTP can
-    /// happily make a second object with the same name.
-    ///
-    /// A `SingleShot` write is still left entirely to its backend: only the
+    /// A `SingleShot` write is left entirely to its backend: only the
     /// backend can tell "the server created the file and then refused the bytes"
     /// from "the file was already there and we never touched it", and that target
     /// is the user's real filename.
     pub(super) async fn abandon_attempt(self, dest_volume: &Arc<dyn Volume>) {
         if self.temp.is_some() {
             self.abandon(dest_volume).await;
-            return;
-        }
-        if self.unstaged {
-            let target = &self.final_path;
-            if let Err(e) = dest_volume.delete(target).await {
-                log::debug!(
-                    target: "copy",
-                    "staged write: couldn't clear {} before the next attempt: {e}",
-                    LogPrivate::file_path(target), e = LogError(&e)
-                );
-            }
         }
     }
 
@@ -595,7 +583,7 @@ pub(super) fn staging_for(replaces: &Replaces, landing: LandingName) -> WriteSta
 ///
 /// `StageOverOriginal` is never touched: its staging keeps the ORIGINAL file in
 /// place until the new bytes are complete, which is a stronger guarantee than
-/// single-shot-ness. Nor is `Unstaged`, which has no stage to drop.
+/// single-shot-ness.
 ///
 /// The single-shot answer keeps whose name it is: a `Stage` (name expected
 /// free) becomes `SingleShot(ExpectedFree)`, which writes with

@@ -8,7 +8,7 @@ use std::io::Write;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::file_system::volume::manager::get_volume_manager;
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_local::LocalVolume;
@@ -39,7 +39,7 @@ impl ScanPreviewEventSink for EndedSink {
 
 fn register_boot_disk() {
     get_volume_manager().register(
-        "root",
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(LocalVolume::local_folder("Root", "/", crate::volume_host::host())),
     );
 }

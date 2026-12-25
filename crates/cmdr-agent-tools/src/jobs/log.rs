@@ -18,13 +18,15 @@ use std::sync::Arc;
 
 use cmdr_fs::byte_size::format_size;
 use cmdr_operation_log::query::{self, NameFilter, NameMatch, OperationItemView, OperationSearchFilters};
-use cmdr_operation_log::store::{OperationLogStoreError, OperationRow};
+use cmdr_operation_log::store::OperationRow;
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, RollbackState};
 use cmdr_search::translate::LocalDays;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use super::journal::read_journal;
+use super::own::may_hear_of;
 use crate::budget::fit_to_result_budget;
 use crate::ctx::{CallCtx, ToolAnswer};
 use crate::host::Host;
@@ -152,9 +154,9 @@ impl RollbackStateFilter {
 #[derive(Deserialize, JsonSchema, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct OperationsListRequest {
-    /// Start time at or after this (Unix ms).
+    /// Start time at or after this (Unix seconds, as startedAt is).
     pub(crate) since: Option<i64>,
-    /// Start time at or before this (Unix ms).
+    /// Start time at or before this (Unix seconds, as startedAt is).
     pub(crate) until: Option<i64>,
     /// Item name to match (case- and Unicode-folded), exact or prefix per nameMatch; not a
     /// substring search.
@@ -283,9 +285,9 @@ fn shown_text(text: &str) -> String {
     cmdr_fs::app_path::shown_name(text).into()
 }
 
-/// Unix milliseconds as `2026-12-20 14:03` on the person's calendar.
-fn minute(days: &(dyn LocalDays + Send + Sync), at_ms: i64) -> String {
-    let at = days.local_at(u64::try_from(at_ms / 1000).unwrap_or(0));
+/// Unix seconds, the journal's clock, as `2026-12-20 14:03` on the person's calendar.
+fn minute(days: &(dyn LocalDays + Send + Sync), at_secs: i64) -> String {
+    let at = days.local_at(u64::try_from(at_secs).unwrap_or(0));
     format!("{} {:02}:{:02}", at.date(), at.hour(), at.minute())
 }
 
@@ -303,10 +305,17 @@ impl Tool for OperationsListTool {
 
     async fn run(
         host: &Host,
-        _call: &CallCtx,
+        call: &CallCtx,
         request: OperationsListRequest,
     ) -> Result<Vec<ListedOperation>, Failure<NoRefusal>> {
-        let (filters, limit, offset) = list_filters(&request);
+        let (mut filters, limit, offset) = list_filters(&request);
+        if call.scope.is_some() {
+            // An agent under a grant hears of its own operations. One with no identity has none.
+            let Some(agent) = &call.agent else {
+                return Ok(Vec::new());
+            };
+            filters.agent_id = Some(agent.id.to_string());
+        }
         let use_recent = filters_are_empty(&filters);
         let days = host.days_arc();
         read_journal(host, Vec::new(), move |conn| {
@@ -358,7 +367,7 @@ impl Tool for OperationsGetTool {
 
     async fn run(
         host: &Host,
-        _call: &CallCtx,
+        call: &CallCtx,
         request: OperationsGetRequest,
     ) -> Result<query::OperationDetail, Failure<LogRefusal>> {
         if request.operation_id.is_empty() {
@@ -369,14 +378,16 @@ impl Tool for OperationsGetTool {
         }
         let limit = page_limit(request.limit, DEFAULT_ITEM_LIMIT);
         let offset = page_offset(request.offset);
+        let unknown = |operation_id| Failure::Tool(LogRefusal::UnknownOperation { operation_id });
+        if !may_hear_of(host, call, &request.operation_id).await {
+            return Err(unknown(request.operation_id));
+        }
         let op_id = request.operation_id.clone();
         let detail = read_journal(host, None, move |conn| {
             query::get_operation(conn, &op_id, limit, offset)
         })
         .await?;
-        detail.ok_or(Failure::Tool(LogRefusal::UnknownOperation {
-            operation_id: request.operation_id,
-        }))
+        detail.ok_or_else(|| unknown(request.operation_id))
     }
 
     fn shape(mut detail: query::OperationDetail, budget: usize) -> Value {
@@ -422,10 +433,18 @@ pub(crate) async fn journaled_operation<R: Send + 'static>(
 /// `operations_rollback` take, since models handed `opId` guessed wrong. The journal's own row
 /// keeps `opId`, which the operation log dialog reads over IPC.
 ///
+/// `agent` is said only of an operation credited to one: its `name` is the OS's, `verified` how
+/// far to trust it, and `clientName` only what the agent calls itself.
+///
 /// ❗ Under `preserve_order` (the app's build) `Map::remove` swap-removes, so the row's last
 /// field (`devSummary`) takes `opId`'s slot. The goldens pin that order.
 fn operation_as_a_tool_says_it(row: &OperationRow) -> Value {
     let mut value = wire(row);
+    if row.agent.is_none()
+        && let Some(fields) = value.as_object_mut()
+    {
+        fields.remove("agent");
+    }
     if let Some(fields) = value.as_object_mut()
         && let Some(id) = fields.remove("opId")
     {
@@ -445,6 +464,8 @@ fn list_filters(request: &OperationsListRequest) -> (OperationSearchFilters, u32
         initiator: request.initiator.map(InitiatorFilter::engine),
         execution_status: request.execution_status.map(ExecutionStatusFilter::engine),
         rollback_state: request.rollback_state.map(RollbackStateFilter::engine),
+        // A caller working under a grant gets its own (`run` adds it).
+        agent_id: None,
     };
     (
         filters,
@@ -462,6 +483,7 @@ fn filters_are_empty(f: &OperationSearchFilters) -> bool {
         && f.initiator.is_none()
         && f.execution_status.is_none()
         && f.rollback_state.is_none()
+        && f.agent_id.is_none()
 }
 
 /// A `name` filter, defaulting to prefix match. The name is an exact or prefix match on the
@@ -488,26 +510,6 @@ fn page_limit(limit: Option<u64>, default: u32) -> u32 {
 /// A paging offset; absent means 0.
 fn page_offset(offset: Option<u64>) -> u32 {
     offset.map_or(0, |n| n.min(u32::MAX as u64) as u32)
-}
-
-/// Run `read` on a fresh read-only journal connection, on the host runtime's blocking pool. No
-/// journal yet yields `empty`, so a tool degrades to "no history" rather than refusing.
-pub(crate) async fn read_journal<R, T, F>(host: &Host, empty: T, read: F) -> Result<T, Failure<R>>
-where
-    R: Send + 'static,
-    T: Send + 'static,
-    F: FnOnce(&rusqlite::Connection) -> Result<T, OperationLogStoreError> + Send + 'static,
-{
-    let journal = Arc::clone(host.log_reads().ok_or(Failure::Unavailable("operationLog"))?);
-    host.runtime()
-        .spawn_blocking(move || {
-            let Some(conn) = journal.open_read().map_err(Failure::internal)? else {
-                return Ok(empty);
-            };
-            read(&conn).map_err(|e| Failure::internal(e.to_string()))
-        })
-        .await
-        .map_err(|e| Failure::internal(e.to_string()))?
 }
 
 #[cfg(test)]

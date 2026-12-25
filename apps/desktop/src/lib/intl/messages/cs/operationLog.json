@@ -107,6 +107,10 @@
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
   },
+  "operationLog.tree.statusBothKept": "Ponecháno obojí",
+  "@operationLog.tree.statusBothKept": {
+    "sourceHash": "74d3f81"
+  },
   "operationLog.tree.statusUnfinished": "Nedokončeno",
   "@operationLog.tree.statusUnfinished": {
     "sourceHash": "59ea57b"
@@ -151,6 +155,10 @@
   "operationLog.tree.otherEndTo": "Kam: {path}",
   "@operationLog.tree.otherEndTo": {
     "sourceHash": "ea4bf38"
+  },
+  "operationLog.tree.mayBeDeletedForGood": "Systém Windows nesdělil, kam se tato položka dostala. Možná je trvale smazaná. Podívejte se do koše.",
+  "@operationLog.tree.mayBeDeletedForGood": {
+    "sourceHash": "fd27422"
   },
   "operationLog.tree.backfilling": "Načítají se položky této operace…",
   "@operationLog.tree.backfilling": {
@@ -224,6 +232,30 @@
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },
+  "operationLog.skipReason.nameRefused": "Cmdr položku přeskočil kvůli názvu, který cíl nedokáže uložit.",
+  "@operationLog.skipReason.nameRefused": {
+    "sourceHash": "df3c0c5"
+  },
+  "operationLog.skipReason.noContent": "Cmdr položku přeskočil kvůli symbolickému odkazu nebo speciálnímu souboru bez obsahu ke zkopírování.",
+  "@operationLog.skipReason.noContent": {
+    "sourceHash": "47499fd"
+  },
+  "operationLog.skipReason.alsoPicked": "Cmdr položku přeskočil, protože by nahradila jinou položku, kterou jste vybrali.",
+  "@operationLog.skipReason.alsoPicked": {
+    "sourceHash": "c9afd9a"
+  },
+  "operationLog.skipReason.linkToDestination": "Cmdr položku přeskočil, protože je to symbolický odkaz na to, co by nahradila.",
+  "@operationLog.skipReason.linkToDestination": {
+    "sourceHash": "5430ec4"
+  },
+  "operationLog.skipReason.brokenLink": "Cmdr položku přeskočil kvůli nefunkčnímu symbolickému odkazu.",
+  "@operationLog.skipReason.brokenLink": {
+    "sourceHash": "38a162d"
+  },
+  "operationLog.skipReason.linkNotHeld": "Cmdr položku přeskočil, protože cíl neumí uložit odkazy.",
+  "@operationLog.skipReason.linkNotHeld": {
+    "sourceHash": "4c3466d"
+  },
   "operationLog.skipReason.alreadyGone": "Tato položka už byla zpátky tak, jak byla.",
   "@operationLog.skipReason.alreadyGone": {
     "sourceHash": "71176d1"
@@ -232,9 +264,17 @@
   "@operationLog.skipReason.vanished": {
     "sourceHash": "a715fb0"
   },
-  "operationLog.skipReason.originalGone": "Původní soubor už neexistuje, takže Cmdr tuto kopii ponechal, aby nesmazal jedinou, která zbyla.",
+  "operationLog.skipReason.originalGone": "Původní soubor už neexistuje nebo se od zkopírování změnil. Tato kopie může být poslední, která zbyla, takže ji Cmdr ponechal.",
   "@operationLog.skipReason.originalGone": {
-    "sourceHash": "014fcaa"
+    "sourceHash": "998d671"
+  },
+  "operationLog.skipReason.archiveOriginalGone": "Tato položka zmizela nebo se změnila od chvíle, kdy ji Cmdr zabalil: {path}. V tomto archivu může být její jediná kopie, takže ho Cmdr ponechal.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr nemohl potvrdit, že je všechno, co zabalil do tohoto archivu, pořád na místě a beze změny, takže archiv ponechal.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
   },
   "operationLog.skipReason.failed": "Změny u této položky se Cmdr nepodařilo vrátit. Podrobnosti najdete v protokolu.",
   "@operationLog.skipReason.failed": {
@@ -243,6 +283,22 @@
   "operationLog.skipReason.locked": "Položka je zamčená a odstranit ji může jen správce, proto ji Cmdr nechal na místě.",
   "@operationLog.skipReason.locked": {
     "sourceHash": "39e4c78"
+  },
+  "operationLog.skipReason.inUse": "Položku něco používalo, možná jiná aplikace, proto ji Cmdr nechal na místě.",
+  "@operationLog.skipReason.inUse": {
+    "sourceHash": "1840a6f"
+  },
+  "operationLog.skipReason.movedCopyInUse": "Tato položka je zpátky na původním místě, ale přesunutou kopii něco používalo, takže tam zůstala také. Zavřete aplikaci, která ji používá, a pak použijte Vrátit zbývající změny.",
+  "@operationLog.skipReason.movedCopyInUse": {
+    "sourceHash": "70c1adf"
+  },
+  "operationLog.skipReason.movedCopyStays": "Tato položka je zpátky na původním místě, ale přesunutou kopii se Cmdr nepodařilo odebrat, takže tam zůstala také. Zkontrolujte, jestli ji smíte smazat, a pak použijte Vrátit zbývající změny.",
+  "@operationLog.skipReason.movedCopyStays": {
+    "sourceHash": "e61173a"
+  },
+  "operationLog.skipReason.bothKept": "Tato položka je zpátky na původním místě a přesunutá kopie tam zůstala také. Jedna z nich se od té doby změnila, nebo to Cmdr nemohl zkontrolovat, takže nechal obě. Smažte tu, kterou nepotřebujete.",
+  "@operationLog.skipReason.bothKept": {
+    "sourceHash": "7afd3cf"
   },
   "operationLog.skipReason.unreadablePath": "Cmdr z historie operací nepoznal, kde přesně tato položka je, takže ji nechal beze změny.",
   "@operationLog.skipReason.unreadablePath": {
@@ -299,6 +355,14 @@
   "operationLog.summary.archiveEdit": "Upraven archiv",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
+  },
+  "operationLog.summary.archiveEditCanceled": "Úprava archivu zrušena",
+  "@operationLog.summary.archiveEditCanceled": {
+    "sourceHash": "9dd1217"
+  },
+  "operationLog.summary.archiveEditStopped": "Úpravu archivu se nepodařilo dokončit",
+  "@operationLog.summary.archiveEditStopped": {
+    "sourceHash": "f21f13f"
   },
   "operationLog.summary.archiveExtract": "Extrahován archiv",
   "@operationLog.summary.archiveExtract": {
@@ -360,6 +424,14 @@
   "operationLog.rollback.partiallyRolledBack": "Změny částečně vráceny",
   "@operationLog.rollback.partiallyRolledBack": {
     "sourceHash": "ea54c83"
+  },
+  "operationLog.rollback.nothingRolledBack": "Nic nebylo vráceno",
+  "@operationLog.rollback.nothingRolledBack": {
+    "sourceHash": "91905e5"
+  },
+  "operationLog.rollback.nothingRolledBackNotice": "Cmdr přeskočil vše, čím si nebyl jistý, takže žádné změny nebyly vráceny. Další pokus o vrácení změn projde operaci ještě jednou a přeskočí vše, čím si Cmdr pořád není jistý.",
+  "@operationLog.rollback.nothingRolledBackNotice": {
+    "sourceHash": "1b27f6e"
   },
   "operationLog.rollback.partiallyRolledBackNotice": "Cmdr vrátil, co šlo, a zbytek nechal tak, jak byl. Vrácení zbývajících změn projde operaci ještě jednou a přeskočí vše, čím si Cmdr pořád není jistý.",
   "@operationLog.rollback.partiallyRolledBackNotice": {
@@ -448,6 +520,10 @@
   "operationLog.rollback.refusalTrashLocationUnknown": "{platform, select, windows {Systém Windows nesdělil, kde v koši tyto položky skončily, takže je Cmdr nemůže vrátit zpět. Z koše je ale můžete obnovit sami.} other {Systém nesdělil, kde v koši tyto položky skončily, takže je Cmdr nemůže vrátit zpět. Z koše je ale můžete obnovit sami.}}",
   "@operationLog.rollback.refusalTrashLocationUnknown": {
     "sourceHash": "aaeec90"
+  },
+  "operationLog.rollback.refusalMayBeDeletedForGood": "Systém Windows nesdělil, kam se některé z těchto položek dostaly. Možná jsou trvale smazané a Cmdr je nemůže vrátit zpět. Podívejte se do koše.",
+  "@operationLog.rollback.refusalMayBeDeletedForGood": {
+    "sourceHash": "b1c56b7"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Připojte disk, který tato operace používala, a zkuste to znovu.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

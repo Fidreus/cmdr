@@ -6,7 +6,7 @@ guardrails are in `CLAUDE.md`.
 The scheduler decides WHICH `MustScanSubDirs` anchor walks, WHEN, HOW OFTEN, and what the user sees while it does. The
 diff engine it calls to do the walking (`reconcile_subtree`, `diff_dir_against_db`) and the event processing that feeds
 it anchors are `../../DETAILS.md`. `mod.rs` orchestrates: one walk at a time on a pooled `Utility`-QoS thread, anchors
-queued in `pending_rescans`, drained on completion. The five leaves below own one decision each.
+queued in `pending_rescans`, drained on completion. The leaves below own one decision each.
 
 ## Per-subtree rescan throttle (`throttle.rs`, `mod.rs`)
 
@@ -94,11 +94,10 @@ recorded.
 `reconcile_subtree` on a vanished root that was never indexed resolves neither root nor parent, stats the root, fails,
 and returns an empty summary with `escalation: None` at debug level: no rows, no re-queue, no hold left behind (the
 completion path releases as usual), and the single-flight drain moves straight to the next anchor. If the root IS in the
-DB, `read_fs_children` returns `None` and the walk lists nothing — the rescan drain never deletes rows for a vanished
-subtree by design; that is the FSEvents delete path's business (`handle_creation_or_modification`'s stat-failure branch
-sends `DeleteSubtreeById`, and the storm drop rule deliberately keeps a scope's OWN removal event on that cheap path).
-Worst case an escalation hop re-queues the highest missing dir once; that hop's parent IS in the DB, so it terminates on
-the stat-failure branch rather than escalating again.
+DB, `read_fs_children` returns `None` and the walk lists nothing. The folder's own removal event normally deletes the
+rows (the storm drop rule keeps it on that cheap path), and § "A rescan whose folder is gone" covers the event that
+never came. Worst case an escalation hop re-queues the highest missing dir once; that hop's parent IS in the DB, so it
+terminates on the stat-failure branch rather than escalating again.
 
 **A directory row an event creates is an anchor too** (`handle_creation_or_modification`, through the same `escalation`
 out-param). The row lands at `listed_epoch = 0`, since an event says a folder is there and not what's in it (a folder
@@ -252,6 +251,58 @@ of those 11 is a window this area's fixes target: 1,621 reconciles over 1,595 on
 directory (the cost-proportional throttle). If it keeps firing on a normal day AFTER those fixes, they didn't finish the
 job, and that is exactly what the line is for.
 
+## Which ground still owes a rescan (`due.rs`)
+
+`rescans_due(volume_id)` answers every anchor whose ground nothing has caught up on, for a reader outside the live loop
+(`VolumeIndexStatus.rescans_due`, Rust-only). An anchor resting out its throttle or settle window counts, unlike the
+hourglass hold: no write is imminent, but the rows are still the old ones. The queue belongs to the reconciler its live
+loop owns, so `EventReconciler::within` (the loop's own setup call) shares it here, by volume id. ❌ Not a set kept
+beside the queue: five sites move an anchor, and one that forgot the copy would leave a folder doubted for good.
+
+What's in neither the queue nor the active slot sits in `StillOwed`:
+
+- **A finished walk, until its writes have landed.** A walk only queues them, and a busy writer is seconds behind. The
+  walk ends with a `Flush` nobody waits for (`IndexWriter::when_landed`), and a reader polls its answer.
+- **A walk that failed**, since nothing re-read the ground. A later walk at or above it clears it.
+- **The signal that asked for a sweep.** It isn't counted, and the scan starts a moment later, or never does.
+
+An anchor is put in its next slot before it leaves the last one, and a reader takes the locks in that order, so it never
+finds an anchor in none. A stopped loop goes on owing what it left, because a scan start stops the loop before it reads
+anything. The next loop replaces the view, and it starts only once a scan or a journal replay has caught up.
+
+## A rescan whose folder is gone (`vanished.rs`)
+
+**Why (#2020).** A big delete makes macOS drop events, and it says so at `/`, where the answer is at most one sweep a
+day. The dropped ones can include the deleted tree's own `rmdir`, and then nothing says the tree is gone: measured on
+2026-12-25 (dev build, macOS 27.2, `rm -rf` of 67,216 files), 0.9 GiB of a deleted tree stayed listed while the rescans
+its burst had queued came and went, each finding no folder and changing nothing.
+
+So after each walk the drain asks whether the anchor still exists. If it's gone, it climbs to the topmost missing folder
+and deletes that row's subtree, which also catches a tree deleted during its own walk. ❗ Only on certainty: "not found"
+for every folder on the way, an existing parent, a WHOLE listing of that parent without the name, and then the gate
+every event delete goes through (drive still mounted, volume root still there: `../../DETAILS.md` § "The delete gates").
+A locked folder, an I/O error, an unplugged drive, and a renamed volume all keep their rows. The climb never reaches the
+volume root.
+
+The drain runs beside the live loop, so three more checks keep a rename from reading as a deletion:
+
+- **The row is looked up again at the writer's turn** (`ResolveThenWrite`): the live loop may have moved it since, and a
+  delete by id would follow it to the folder's new name.
+- **The parent is the folder the index knows, by inode**: after `mv projects old && mkdir projects`, the new folder
+  lacks everything, and all of it is still in `old`. A macOS firmlink (`/Applications`, `/Users`) has two inodes, one in
+  its parent's listing and one in its own `lstat`, and either counts (verified on macOS 27.0, `readdir` against `lstat`,
+  2026-12-25). An index without inodes (FAT) can't tell, so it trusts the name.
+- **Names compare the way the index matches them**: on a case-sensitive drive, the old capitals of a renamed folder are
+  "not found" while the folder is there.
+
+**Cost**: one `lstat` for a folder that's there. For a deleted tree, one listing of its parent, on the drain's own
+thread: 0.3 s for a parent holding 50,000 files (debug build, M1, 2026-12-25).
+
+- **After the walk, ❌ never during**: the walk's queued rows would land under a deleted parent.
+- **In the drain, ❌ not in `reconcile_subtree`**: a search's repair walk shares that function, and covering only adds.
+- **What it can't catch**: a lost removal with no rescan anchored inside the deleted folder, which takes a delete too
+  small to be a removal storm (200 in a second) inside a burst big enough to drop events. The daily sweep has those.
+
 ## Depth-split `MustScanSubDirs` routing (`route.rs`)
 
 The per-subtree throttle is the right tool for a DEEP/narrow anchor (a single `target/`), but NOT for a shallow/root-
@@ -277,7 +328,30 @@ and starts holding the hourglass for the better part of a full scan.
 
 `admit_must_scan` sits in front of the split and is where every watcher's lost-events signal lands, whichever OS raised
 it (`../../../watch/DETAILS.md` § "When the OS drops events"): a branch-watched volume queues the anchor on the drain
-whatever its depth, and any other volume routes by depth.
+whatever its depth, and any other volume routes by depth. A main disk whose branch set covers its root is one of the
+others, Windows' `C:/` included.
+
+### A volume's root never belongs on the drain (#2020)
+
+While `/` is queued, every path on the disk is under it, so the live loop drops every removal, and each dropped one
+queues `/` again. One stray anchor thus becomes a cycle that lasts until the app quits: walk the disk, rest 30 minutes
+with nothing deleted, walk again. In the field (2026-12-25, v0.65.0, 1M folders) that was a 313–487 s walk every 35
+minutes, and a worktree deleted at 03:42 waited for the walk that ended at 04:15. Three feeders could put it there, each
+closed at its source (which one that run hit isn't known: no line named it):
+
+- a lost-events signal at `/` on a boot disk the folder-by-folder first index built, whose set covers `/` but read as
+  branch-confined (`EventReconciler::is_branch_confined`); reproduced in a dev build on 2026-12-25;
+- an event on `/` itself, read as a new folder called `""` (`handle_creation_or_modification` returns before that);
+- an escalation stopped by a file row right under `/` (`resolve_escalation_anchor` answers `None`).
+
+**And the door itself turns a root away**: `queue_must_scan_sub_dirs` hands a volume's own root to the visible sweep,
+whoever queued it and however deep the drive is mounted. That covers a branch at `/` whose buffer overflowed during its
+own walk (`Promoted::relist`), a Linux drive at `/run/media/me/X` (depth 4, so `route.rs` reads it as narrow), and a
+file row right under an external drive's root. A walk's own escalation to the root is left owed (`due.rs`), since the
+drain thread can't ask for a sweep.
+
+**The exception is a branch-confined external drive** whose set covers its root: it has no sweep to take, so its root
+still walks on the drain, and loose files deleted meanwhile wait for the next walk.
 
 ### An anchor that arrives during a scan
 
@@ -384,6 +458,9 @@ word changing.
 - **The badge deliberately stays GREEN.** Once-a-day sweeping is the DESIGNED operating state, not a fault, so it must
   not raise a fault signal; at the measured rate a Stale badge would sit yellow essentially all day. Yellow stays
   reserved for a sweep that fails to happen when it was due. `StaleDriveDialog.svelte` also excludes `root`.
+- **An agent's read is told instead.** A person sees the folder they open re-read; an agent acts on index rows alone, so
+  the count and the queue below both reach it, and its reads stop vouching (`crates/cmdr-agent-tools/DETAILS.md` § "When
+  a fresh index missed changes").
 - **The window is WALL-CLOCK (unix seconds), not `Instant`.** macOS `Instant` is `mach_absolute_time`, which doesn't
   tick while the machine sleeps (an `Instant`-based "day" on a laptop that sleeps 8 hours a night is really 32 hours of
   wall time), and `Instant` can't be restored from disk.

@@ -45,6 +45,7 @@ fn tick(id: &str, phase: WriteOperationPhase, bytes: (u64, u64), files: (usize, 
         expected_bytes_total: None,
         activity: None,
         step: None,
+        counted_before: false,
         outgrew_totals: false,
         size_estimate: None,
     }
@@ -62,6 +63,7 @@ fn waiting_on(mut event: WriteProgressEvent, reason: TransferWaitReason) -> Writ
         opening_source: false,
         source_inbound_bytes_per_second: None,
         reconnecting_volume: None,
+        items_in_use: None,
     });
     event
 }
@@ -301,6 +303,8 @@ fn rolling_back_holds_the_bar_still() {
     let mut aggregate = Aggregate::default();
     aggregate.note_operations(&[row("op-1", LifecycleStatus::Running)]);
     aggregate.note_progress(&copying("op-1", 600, 1_000));
+    aggregate.note_progress(&tick("op-1", WriteOperationPhase::CheckingOriginals, (0, 0), (9, 10)));
+    assert_eq!(aggregate.summary(), shown(Some(60), Tone::Normal));
     aggregate.note_progress(&tick("op-1", WriteOperationPhase::RollingBack, (0, 0), (1, 10)));
     assert_eq!(aggregate.summary(), shown(Some(60), Tone::Normal));
 }

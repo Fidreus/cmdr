@@ -22,6 +22,7 @@ fn journal_bulk_op(writer: &OperationLogWriter, op_index: i64, item_count: i64) 
         .open_operation(OpenOperation {
             op_id: OperationId::from_wire(op_id.clone()),
             kind: OpKind::Delete,
+            archive_subkind: None,
             initiator: Initiator::User,
             source_volume_id: Some("vol-1".to_string()),
             dest_volume_id: None,
@@ -50,6 +51,7 @@ fn journal_bulk_op(writer: &OperationLogWriter, op_index: i64, item_count: i64) 
             dest_identity: None,
             tags: None,
             attributes: None,
+            source_mtime: None,
         })
         .collect();
     writer
@@ -92,6 +94,7 @@ fn prune_removes_old_operation_and_gcs_its_dirs() {
             .open_operation(OpenOperation {
                 op_id: OperationId::from_wire(op_id),
                 kind: OpKind::Delete,
+                archive_subkind: None,
                 initiator: Initiator::User,
                 source_volume_id: Some("vol-1".to_string()),
                 dest_volume_id: None,
@@ -121,6 +124,7 @@ fn prune_removes_old_operation_and_gcs_its_dirs() {
                     dest_identity: None,
                     tags: None,
                     attributes: None,
+                    source_mtime: None,
                 }],
             )
             .expect("record");
@@ -188,6 +192,77 @@ fn prune_removes_old_operation_and_gcs_its_dirs() {
     writer.shutdown();
 }
 
+/// What a compress packed lives as long as the operation: its folders survive the GC while
+/// it's kept (nothing else may name them, and its undo has to find them), and both go when
+/// it's pruned, by age or by size.
+#[test]
+fn a_compress_keeps_its_originals_until_its_pruned() {
+    for by_size in [false, true] {
+        let (store, writer, _dir) = fresh();
+        journal_bulk_op(&writer, 5_000, 1);
+        let op_id = OperationId::from_wire("op-5000");
+        let originals: Vec<JournalItem> = (0..2)
+            .map(|seq| JournalItem {
+                seq,
+                entry_type: EntryType::File,
+                row_role: RowRole::SearchOnly,
+                source_volume_id: "vol-1".to_string(),
+                source_dir: "/card/dcim".to_string(),
+                source_name: format!("{seq}.jpg"),
+                dest_volume_id: None,
+                dest_dir: None,
+                dest_name: None,
+                size: Some(5),
+                mtime: Some(1_700_000_000),
+                outcome: ItemOutcome::Done,
+                overwrote: false,
+                dest_identity: None,
+                tags: None,
+                attributes: None,
+                source_mtime: None,
+            })
+            .collect();
+        writer.record_originals(&op_id, 2, originals).expect("record");
+        let prune = |max_age_secs, max_size_bytes| {
+            writer
+                .prune(PruneRequest {
+                    max_age_secs,
+                    max_size_bytes,
+                    now_secs: 10_000,
+                    vacuum: false,
+                })
+                .expect("prune");
+            writer.flush_blocking().expect("flush");
+        };
+        let folders = || -> i64 {
+            store
+                .conn()
+                .query_row("SELECT COUNT(*) FROM dirs WHERE name = 'dcim'", [], |row| row.get(0))
+                .expect("count")
+        };
+
+        prune(Some(6_000), None);
+        let kept = crate::store::originals::read_originals_page(store.conn(), "op-5000", -1, 10).expect("read");
+        assert_eq!(kept.len(), 2, "still inside the window");
+        assert_eq!(folders(), 1, "the GC keeps a folder only an original names");
+
+        if by_size {
+            prune(None, Some(1));
+        } else {
+            prune(Some(1_000), None);
+        }
+        assert!(read_operation(store.conn(), "op-5000").expect("read").is_none());
+        let left: i64 = store
+            .conn()
+            .query_row("SELECT COUNT(*) FROM operation_originals", [], |row| row.get(0))
+            .expect("count");
+        assert_eq!(left, 0, "by size: {by_size}");
+        assert_eq!(folders(), 0, "by size: {by_size}");
+
+        writer.shutdown();
+    }
+}
+
 /// An age prune takes an aged-out original's inverse with it, even though the
 /// inverse ended later and is still inside the window. Regression: retention
 /// used to null the survivor's `rolls_back_op_id`, which turned the inverse into
@@ -201,6 +276,7 @@ fn age_prune_takes_an_originals_inverse_with_it() {
     let open = |op_id: &str, ended: i64, rolls_back: Option<String>| OpenOperation {
         op_id: OperationId::from_wire(op_id),
         kind: OpKind::Copy,
+        archive_subkind: None,
         initiator: Initiator::User,
         source_volume_id: Some("vol-1".to_string()),
         dest_volume_id: Some("vol-1".to_string()),
@@ -380,6 +456,7 @@ fn size_prune_removes_a_rolled_back_pair_together() {
     let open = |op_id: &str, started: i64, rolls_back: Option<String>| OpenOperation {
         op_id: OperationId::from_wire(op_id),
         kind: OpKind::Copy,
+        archive_subkind: None,
         initiator: Initiator::User,
         source_volume_id: Some("vol-1".to_string()),
         dest_volume_id: Some("vol-1".to_string()),
@@ -423,6 +500,7 @@ fn size_prune_removes_a_rolled_back_pair_together() {
             dest_identity: None,
             tags: None,
             attributes: None,
+            source_mtime: None,
         })
         .collect();
     writer

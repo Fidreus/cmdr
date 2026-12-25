@@ -47,6 +47,7 @@ vi.mock('#lib/file-operations/attributes/overview-read.js', () => ({
 }))
 
 import { openChangeAttributesDialog } from './change-attributes-opener'
+import { createPendingPressKeys } from './pending-press-keys'
 import type { PaneAccess } from '../pane-access'
 
 function rig() {
@@ -80,7 +81,7 @@ describe('openChangeAttributesDialog', () => {
   it('opens on the press’s paths and counts, with a read over the same press', async () => {
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never, BY_A_PERSON)
+    await openChangeAttributesDialog(access, dialogs as never, createPendingPressKeys(), BY_A_PERSON)
 
     expect(dialogs.showChangeAttributes).toHaveBeenCalledExactlyOnceWith({
       sourcePaneSide: 'left',
@@ -98,7 +99,7 @@ describe('openChangeAttributesDialog', () => {
     mocks.hasBackendListing = false
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never, BY_A_PERSON)
+    await openChangeAttributesDialog(access, dialogs as never, createPendingPressKeys(), BY_A_PERSON)
 
     expect(dialogs.showAlert).toHaveBeenCalledOnce()
     expect(dialogs.showChangeAttributes).not.toHaveBeenCalled()
@@ -108,7 +109,7 @@ describe('openChangeAttributesDialog', () => {
     mocks.blocked = true
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never, BY_A_PERSON)
+    await openChangeAttributesDialog(access, dialogs as never, createPendingPressKeys(), BY_A_PERSON)
 
     expect(dialogs.showChangeAttributes).not.toHaveBeenCalled()
   })
@@ -126,7 +127,7 @@ describe('openChangeAttributesDialog', () => {
       inside: null,
     }
 
-    await openChangeAttributesDialog(access, dialogs as never, {
+    await openChangeAttributesDialog(access, dialogs as never, createPendingPressKeys(), {
       pane: 'right',
       prefill,
       mcpRequestId: 'req-1',
@@ -144,7 +145,10 @@ describe('openChangeAttributesDialog', () => {
     mocks.hasBackendListing = false
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never, { mcpRequestId: 'req-2', initiator: 'agent' })
+    await openChangeAttributesDialog(access, dialogs as never, createPendingPressKeys(), {
+      mcpRequestId: 'req-2',
+      initiator: 'agent',
+    })
 
     expect(dialogs.showAlert).not.toHaveBeenCalled()
     expect(mocks.refusals).toEqual(['source'])
@@ -154,7 +158,10 @@ describe('openChangeAttributesDialog', () => {
   it('opens on the cursor row alone, whatever is selected, for a press about one item', async () => {
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never, { ...BY_A_PERSON, cursorPath: '/d/a.txt' })
+    await openChangeAttributesDialog(access, dialogs as never, createPendingPressKeys(), {
+      ...BY_A_PERSON,
+      cursorPath: '/d/a.txt',
+    })
 
     expect(dialogs.showChangeAttributes).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ sourcePaths: ['/d/a.txt'], fileCount: 1, folderCount: 0 }),
@@ -166,7 +173,10 @@ describe('openChangeAttributesDialog', () => {
     mocks.cursorRow = { kind: 'read', value: { paths: ['/d/b.txt'], fileCount: 1, folderCount: 0 }, onSelection: false }
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never, { ...BY_A_PERSON, cursorPath: '/d/a.txt' })
+    await openChangeAttributesDialog(access, dialogs as never, createPendingPressKeys(), {
+      ...BY_A_PERSON,
+      cursorPath: '/d/a.txt',
+    })
 
     expect(dialogs.showChangeAttributes).not.toHaveBeenCalled()
   })

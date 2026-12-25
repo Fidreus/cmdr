@@ -1,66 +1,55 @@
-//! How each OS finds its volumes: the locations it lists, the mount a path sits on, its SMB
-//! mounts, and the watcher that notices a mount come and go. A platform seam
-//! (`docs/guides/platform-seams.md`).
-// Windows: overrides the crate-wide `expect(dead_code)` (`lib.rs`) here, so a seam function no
-// caller reaches warns on every OS. #1481 was a drive watcher nothing started.
-#![warn(dead_code)]
+//! How each OS finds its volumes: the locations it lists, the mount a path sits on, and its SMB
+//! mounts. A platform seam (`docs/guides/platform-seams.md`).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_fs::volume::{MountClass, SpaceInfo, Volume};
-use tauri::AppHandle;
+use cmdr_fs::volume::{MountClass, SpaceInfo, Volume, VolumeId};
 
+use crate::volumes::cloud_drives::CloudDriveFolder;
 use crate::volumes::{LocationInfo, NetworkMount, SmbMountInfo, VolumeInfo};
 
 #[cfg(unix)]
 mod unix;
-
-/// What a mount, an unmount, and a rename mean to Cmdr: the handlers both the macOS and the
-/// Windows watcher feed. Linux's watcher keeps its own (`linux/watcher.rs`).
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-mod lifecycle;
 
 #[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
 #[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
 #[cfg_attr(target_os = "windows", path = "windows/mod.rs")]
 mod imp;
 
-/// `(mount point, fs type, mount source)`.
-type MountPointFacts = Option<(String, String, String)>;
-/// `(mount point, mount source, fs type)` per row.
-type MountRows = Option<Vec<(String, String, String)>>;
-/// `(mount point, what its source says)` per SMB mount.
-type SmbMounts = Option<Vec<(String, SmbMountInfo)>>;
+/// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
+fn _signatures() {
+    // `(mount point, fs type, mount source)`.
+    type MountPointFacts = Option<(String, String, String)>;
+    // `(mount point, mount source, fs type)` per row.
+    type MountRows = Option<Vec<(String, String, String)>>;
+    // `(mount point, what its source says)` per SMB mount.
+    type SmbMounts = Option<Vec<(String, SmbMountInfo)>>;
 
-const _: fn() -> Vec<LocationInfo> = list_locations;
-const _: fn(&str) -> Option<VolumeInfo> = resolve_path_volume_fast;
-const _: fn(&Path) -> Option<NetworkMount> = network_mount_under;
-const _: fn(&mut [LocationInfo]) = enrich_from_volume_registry;
-const _: fn(&str) -> Option<SmbMountInfo> = get_smb_mount_info;
-const _: fn(&str) -> Option<SmbMountInfo> = smb_mount_info_at;
-const _: fn() -> SmbMounts = smb_mounts;
-const _: fn() -> MountRows = mount_rows;
-const _: fn() -> Option<Vec<String>> = registrable_mount_roots;
-const _: fn(&str) -> MountPointFacts = get_mount_point;
-const _: fn(&str) -> String = volume_id_for_mount;
-const _: fn(&str) -> String = local_volume_id_for_path;
-const _: fn(&str) -> Option<u64> = mount_identity_at;
-const _: fn(u64) -> Option<bool> = has_mount_identity;
-const _: fn(&Path) -> Option<(String, String)> = mount_type_and_source_for;
-const _: fn(&str) -> Option<SpaceInfo> = live_volume_space;
-/// The watcher's start and stop, pinned like the rest but in an `_`-named fn: rustc counts a
-/// `const _: fn(..) = f;` as a use of `f`, which would keep a watcher nobody starts from ever
-/// warning; an `_`-named fn pins the signature without being one (verified with rustc 1.100,
-/// 2026-11-25).
-fn _startup_signatures() {
-    let _: fn(&AppHandle) = start_volume_watcher;
-    let _: fn() = stop_volume_watcher;
+    let _: fn() -> Vec<LocationInfo> = list_locations;
+    let _: fn() -> Vec<CloudDriveFolder> = cloud_drive_folders;
+    let _: fn() -> Option<PathBuf> = cloud_storage_folder;
+    let _: fn(&str) -> Option<VolumeInfo> = resolve_path_volume_fast;
+    let _: fn(&Path) -> Option<NetworkMount> = network_mount_under;
+    let _: fn(&mut [LocationInfo]) = enrich_from_volume_registry;
+    let _: fn(&str) -> Option<SmbMountInfo> = get_smb_mount_info;
+    let _: fn(&str) = let_go_if_unmounted;
+    let _: fn(fn()) = once_late_shares_are_known;
+    let _: fn(&str) -> Option<SmbMountInfo> = smb_mount_info_at;
+    let _: fn() -> SmbMounts = smb_mounts;
+    let _: fn() -> MountRows = mount_rows;
+    let _: fn() -> Option<Vec<String>> = registrable_mount_roots;
+    let _: fn(&str) -> MountPointFacts = get_mount_point;
+    let _: fn(&str) -> VolumeId = volume_id_for_mount;
+    let _: fn(&str) -> VolumeId = local_volume_id_for_path;
+    let _: fn(&str) -> Option<u64> = mount_identity_at;
+    let _: fn(u64) -> Option<bool> = has_mount_identity;
+    let _: fn(&Path) -> Option<(String, String)> = mount_type_and_source_for;
+    let _: fn(&str) -> Option<SpaceInfo> = live_volume_space;
+    let _: fn() -> Arc<dyn Volume> = root_volume;
+    let _: &str = NETWORK_FS_TYPE;
+    let _: bool = LOCAL_DISK_CASE_SENSITIVE;
 }
-
-const _: fn() -> Arc<dyn Volume> = root_volume;
-const _: &str = NETWORK_FS_TYPE;
-const _: bool = LOCAL_DISK_CASE_SENSITIVE;
 
 /// The host's local volume the registry serves as `DEFAULT_VOLUME_ID` ("root"), the default
 /// pane's volume: the whole filesystem at `/` on macOS and Linux, the system drive on Windows,
@@ -110,6 +99,15 @@ pub(crate) fn is_local_volume(volume: &dyn Volume) -> bool {
 /// (`volume_listing::discover_local`).
 pub(crate) use imp::list_locations;
 
+/// The folder of every cloud drive [`list_locations`] would publish, found without an icon or any
+/// other read on the drive itself. ❗ Ask `volumes::cloud_drives`, which minds the Full Disk Access
+/// question first. Blocking.
+pub(crate) use imp::cloud_drive_folders;
+
+/// The one folder this OS keeps sync clients' folders in, whether or not it's there yet, for
+/// `volumes::cloud_watch` to watch. `None` where they sit in the home folder among everything else.
+pub(crate) use imp::cloud_storage_folder;
+
 /// The volume containing `path`, from the mount table and per-path reads only, without listing
 /// every location. `None` when no mount answers for it.
 pub(crate) use imp::resolve_path_volume_fast;
@@ -132,6 +130,16 @@ pub(crate) use imp::smb_mount_info_at;
 
 /// Every SMB mount in the table, `None` when the table can't be read (❌ never read as "none").
 pub(crate) use imp::smb_mounts;
+
+/// Runs what startup does with every mounted share once more, when the shares the mount table
+/// doesn't list are known (Linux: GVFS's, whose first read startup can't wait for). Never runs it
+/// where the table lists them all.
+pub(crate) use imp::once_late_shares_are_known;
+
+/// Lets go of the share at `mount_path` if it unmounted while a direct connection to it was being
+/// made, where the unmount's own event can't be relied on to come after the connection (Linux:
+/// GVFS). Returns at once.
+pub(crate) use imp::let_go_if_unmounted;
 
 /// The whole mount table, another account's mounts included, `None` when it can't be read.
 pub(crate) use imp::mount_rows;
@@ -164,13 +172,6 @@ pub(crate) use imp::mount_type_and_source_for;
 /// The free-space figure a polling readout shows for the filesystem at `path`.
 pub(crate) use imp::live_volume_space;
 
-/// Starts watching for mounts and unmounts, registering and announcing each. Call once, from
-/// the setup hook.
-pub(crate) use imp::watcher::start_volume_watcher;
-
-/// Stops what [`start_volume_watcher`] started, where something outlives the window. Idempotent.
-pub(crate) use imp::watcher::stop_volume_watcher;
-
 /// The `fs_type` the synthetic `network` volume reports: whatever this OS calls an SMB mount, so
 /// a consumer classifying by fs type sees a share and not an unknown filesystem.
 pub(crate) use imp::NETWORK_FS_TYPE;
@@ -180,30 +181,26 @@ pub(crate) use imp::NETWORK_FS_TYPE;
 /// one, so each arm states what its local filesystems do by default.
 pub(crate) use imp::LOCAL_DISK_CASE_SENSITIVE;
 
-// What only macOS has: disk images, whole-disk units, the DiskArbitration unmount approver, and
-// the readers the eject and SMB paths use beyond the seam.
+// What only macOS has: disk images, whole-disk units, and the readers the eject, the mount
+// handlers, and the SMB paths use beyond the seam.
 #[cfg(target_os = "macos")]
 pub(crate) use imp::{
-    disk_units, get_attached_volumes, get_cloud_drives, mount_points_with_rows, unmount_approver, watcher,
+    disk_target, disk_units, get_attached_volumes, get_cloud_drives, is_private_to_another_user,
+    mount_points_with_rows, shared_disks,
 };
 
 // What only Windows has: what Cmdr's eject does to a drive, the volume-device reads it uses, and
-// the drive watcher's let-go and take-back around it (`file_system/volume/eject/platform/drive_flight.rs`).
+// the drive table the drive watcher diffs.
 #[cfg(target_os = "windows")]
 pub(crate) use imp::{
-    device_tree::UnitKey,
-    eject_target, storage,
-    watcher::{let_go_for_eject, take_back_after_eject},
+    check_share_letter, device_tree::UnitKey, eject_target, forget_drive_table, listed_drive_table, share_eject_root,
+    storage,
 };
 
-/// Lets go of a share Cmdr reaches at its UNC root with no drive letter (its own session
-/// alone): the root leaves as an unmounted one does, so the volume's last root going drops the
-/// session and sends every pane on it home. What ⏏ does to such a share, which has no OS mount
-/// to take away (`file_system/volume/eject/platform/windows.rs`).
-#[cfg(target_os = "windows")]
-pub(crate) fn let_go_of_share_root(root: &str) {
-    lifecycle::handle_volume_unmounted(root);
-}
+// What only Linux has: GVFS's shares, which never reach the mount table, and the mount watcher
+// (macOS's and Windows' are in `volume_lifecycle`).
+#[cfg(target_os = "linux")]
+pub(crate) use imp::{gvfs_shares, gvfs_tracker, is_gvfs_share, watcher};
 
 /// Whether a row's `fs_type` names an SMB share, and whether it names a network filesystem that
 /// can hang. macOS reads `statfs` type names, Linux `/proc/mounts` ones; Windows tags every

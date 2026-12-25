@@ -108,10 +108,17 @@ const ONE_FILE: TransferCompletePayload = {
   topLevelSkipped: null,
   refused: null,
   metadataLeftBehind: null,
+  mayBeDeleted: null,
   lockedKept: null,
   durabilityUnconfirmed: null,
   alreadyGone: null,
   attributeSkips: null,
+  leftOut: null,
+  skipReasons: [],
+  outOfReach: null,
+  askedAboutArchive: null,
+  keptAside: [],
+  unlistedInArchive: 0,
 }
 
 /** One file went, one the OS turned down and left in the pane. */
@@ -138,7 +145,7 @@ describe('a completed trash', () => {
     const { content, options } = raisedToast()
     expect(content).toBe(TrashCompleteToastContent)
     expect(options.props).toMatchObject({
-      message: 'Moved 1 file to trash',
+      message: 'Moved 1 item to trash',
       operationId: 'op-1',
       sourceFolderPath: FOLDER,
       explorer,
@@ -173,7 +180,35 @@ describe('a completed trash', () => {
     expect(rememberTrashForUndo).toHaveBeenCalledWith('op-1', {
       sourcePaths: [`${FOLDER}/photo.jpg`],
       itemCount: 1,
+      canBePutBack: true,
     })
+  })
+
+  // The trash behind "Move into the archive" leaves a folder with what changed in it, and takes the rest.
+  it('never names the folder for Edit > Undo trash when only a part of it went', () => {
+    const dialogs = makeState()
+    dialogs.startTransferProgress(props('trash'))
+    setForegroundOperationId('op-1')
+
+    dialogs.handleTransferComplete({ ...ONE_FILE, topLevelSkipped: { files: 0, folders: 1 } })
+
+    expect(rememberTrashForUndo).toHaveBeenCalledWith('op-1', { sourcePaths: [], itemCount: 1, canBePutBack: true })
+  })
+
+  // #2301: Windows said "done" and named no Recycle Bin item, so there may be nothing to put back.
+  it('names an item that may be deleted for good, and offers no undo', () => {
+    const dialogs = makeState()
+    dialogs.startTransferProgress(props('trash'))
+    setForegroundOperationId('op-1')
+
+    dialogs.handleTransferComplete({ ...ONE_FILE, mayBeDeleted: { itemCount: 1, paths: [`${FOLDER}/photo.jpg`] } })
+
+    expect(raisedToast().options.props).toMatchObject({ operationId: 'op-1', undoable: false })
+    expect(rememberTrashForUndo).not.toHaveBeenCalled()
+    expect(addToast).toHaveBeenCalledWith(
+      expect.stringContaining('photo.jpg'),
+      expect.objectContaining({ level: 'warn', dismissal: 'persistent' }),
+    )
   })
 
   it('gives the user longer to reach the buttons than a plain toast gets', () => {
@@ -204,13 +239,13 @@ describe('a completed trash', () => {
 
     dialogs.handleTransferComplete(ONE_FILE)
 
-    expect(addToast).toHaveBeenCalledWith('Moved 1 file to trash', expect.objectContaining({ level: 'success' }))
+    expect(addToast).toHaveBeenCalledWith('Moved 1 item to trash', expect.objectContaining({ level: 'success' }))
   })
 })
 
 describe('a trash the OS refused part of', () => {
   // The bug this covers: two items in, one trashed, and the completion said
-  // "Moved 1 file to trash" in success green with nothing at all about the one
+  // "Moved 1 item to trash" in success green with nothing at all about the one
   // still sitting in the pane (David's 2026-09-17 log).
   it('says how many items stayed behind, and why', () => {
     onTestFinished(withPlatform('macos'))
@@ -247,7 +282,7 @@ describe('a trash the OS refused part of', () => {
 
     const { content, options } = raisedToast()
     expect(content).toBe(TrashCompleteToastContent)
-    expect(options.props).toMatchObject({ message: 'Moved 1 file to trash', operationId: 'op-1' })
+    expect(options.props).toMatchObject({ message: 'Moved 1 item to trash', operationId: 'op-1' })
   })
 
   it('says nothing extra when the OS took every item', () => {

@@ -239,6 +239,10 @@ async fn a_reversal_stopped_after_it_removed_something_lands_partly_rolled_back(
         RollbackState::PartiallyRolledBack,
         "the row a reopened history dialog reads says so too"
     );
+    assert!(
+        !rig.read_op("op").nothing_rolled_back,
+        "something came back before the stop"
+    );
 
     // What it didn't reach is still on disk, so finishing has something to do.
     assert!(removed(&dst, count).await < count);
@@ -330,9 +334,11 @@ impl RollbackRunner for StopAfterOneDir {
                     Ok(volume.delete(path).await?)
                 }
                 InverseAct::RemoveFile { volume, path } => Ok(volume.delete(path).await?),
-                InverseAct::Restore { .. } | InverseAct::WriteXattr { .. } | InverseAct::WriteAttributes { .. } => {
-                    Err(VolumeError::NotSupported.into())
-                }
+                InverseAct::Restore { .. }
+                | InverseAct::RemoveMovedCopy { .. }
+                | InverseAct::RemoveWaitingCopy { .. }
+                | InverseAct::WriteXattr { .. }
+                | InverseAct::WriteAttributes { .. } => Err(VolumeError::NotSupported.into()),
             }
         })
     }

@@ -163,7 +163,9 @@ keys and the rights. `integration_test.rs` pins both servers' answers.
   restates the source's date). The operation log records it for each copied file, and an undo rechecks with a HEAD, so
   the two agree with no request at all. ❗ The listing's `LastModified` would not: every file of a folder copy then read
   as edited since, and its undo reversed nothing (#651). A write that sent no date reports `Unknown` (the HEAD falls
-  back to `Last-Modified`, which only the server knows), and the log lists that folder instead. Pinned by
+  back to `Last-Modified`, which only the server knows), and the log lists that folder instead. A server-side copy also
+  reports its SOURCE's date as a HEAD answers it (`StreamWritten::copied_from`), which the undo checks the original
+  against; a streamed copy reads the same date off its GET. Pinned by
   `query_test.rs::a_write_reports_the_date_its_head_will_answer`, `copy_landed_test.rs`, and the shared
   `conformance::assert_landed_time_agrees_with_get_metadata` on both fixtures.
 - **Errors** (`src/volume/errors.rs`): not found (`NoSuchKey`, `NoSuchBucket`, a bodyless 404) is `NotFound(path)`; a
@@ -235,39 +237,40 @@ lane through `package(cmdr-s3)`): every `integration_test.rs`, `read_test.rs`, a
 BOTH fixtures, because they disagree on a wrong secret and on preconditions; `conformance_test.rs` runs every shared
 `cmdr_fs::volume::conformance` assertion that applies (all but the unknown-length refusal, which is for backends that
 can't take one, and the link one: S3 has no links), on the check-then-write path on both servers; `write_test.rs` also
-proves the header path against VersityGW (`S3Volume::trust_conditional_writes`, testing only); the app's
-`operations_host/backend_suites/s3_transfer_integration_test.rs` copies onto, off, and between buckets through the
-transfer engine, byte for byte, plus the shared network scenarios (cancel, an answered Overwrite in place, awkward
-names); `connection_drop_test.rs` cuts a `TcpProxy` in front of VersityGW, ❌ never the container. Seeding goes through
-`volume::testing::seed`, this crate's own builders, so a cell about the write path never seeds through the code it
-tests. `copy_test.rs` covers server-side copy (whole and in parts, the date kept, across buckets and refused where the
-profile forbids it, cancel, pause between parts, no-overwrite) and `batch_test.rs` the batch delete past 1,000 keys, the
-capped tally, and `rename_work`, both on both fixtures; the app's `backend_suites/s3_rename_integration_test.rs` drives
-renames that run as moves end to end. Multipart cells cut 5 MiB parts (`S3Volume::set_part_floor`, testing only) except
-one per fixture at the production 64 MiB. **Live cells** (`live_protocol_test.rs`, `live_flow_test.rs`,
-`live_connect_test.rs`, over `live_support.rs`) run the same questions against real accounts on all seven named presets,
-only through `apps/desktop/test/s3-servers/live.sh` (`CMDR_S3_LIVE=1` plus each account's variables; without them every
-cell skips silently, so the lanes never reach an account). Each protocol cell also asserts the profile against what it
-saw, so an allowlist trusting a header a provider ignores fails the run; § "Verified providers" holds the findings. The
-1,005-key paging prefix (`cmdr-seed-paging-1005/`) and the 65 MiB object (`cmdr-seed-large-65mib/blob.bin`, `seed_once`)
-are seeded once per fixture and kept; every other cell works under a `scratch_prefix` of its own, since the stack's
-objects persist across runs. The fixtures expire everything under `cmdr-test-` on their own (VersityGW after two hours,
-Garage after a day; `apps/desktop/test/s3-servers/README.md`), so ❗ a key meant to outlive a run goes under
-`cmdr-seed-`, ❌ never `cmdr-test-`.
+proves the header path against VersityGW (`S3Volume::trust_conditional_writes`, testing only); the write engine's
+`crates/cmdr-operations/tests/backend_suites/s3_transfer_integration_test.rs` copies onto, off, and between buckets
+through the transfer engine, byte for byte, plus the shared network scenarios (cancel, an answered Overwrite in place,
+awkward names); `connection_drop_test.rs` cuts a `TcpProxy` in front of VersityGW, ❌ never the container. Seeding goes
+through `volume::testing::seed`, this crate's own builders, so a cell about the write path never seeds through the code
+it tests. `copy_test.rs` covers server-side copy (whole and in parts, the date kept, across buckets and refused where
+the profile forbids it, cancel, pause between parts, no-overwrite) and `batch_test.rs` the batch delete past 1,000 keys,
+the capped tally, and `rename_work`, both on both fixtures; the write engine's
+`backend_suites/s3_rename_integration_test.rs` drives renames that run as moves end to end. Multipart cells cut 5 MiB
+parts (`S3Volume::set_part_floor`, testing only) except one per fixture at the production 64 MiB. **Live cells**
+(`live_protocol_test.rs`, `live_flow_test.rs`, `live_connect_test.rs`, over `live_support.rs`) run the same questions
+against real accounts on all seven named presets, only through `apps/desktop/test/s3-servers/live.sh` (`CMDR_S3_LIVE=1`
+plus each account's variables; without them every cell skips silently, so the lanes never reach an account). Each
+protocol cell also asserts the profile against what it saw, so an allowlist trusting a header a provider ignores fails
+the run; § "Verified providers" holds the findings. The 1,005-key paging prefix (`cmdr-seed-paging-1005/`) and the 65
+MiB object (`cmdr-seed-large-65mib/blob.bin`, `seed_once`) are seeded once per fixture and kept; every other cell works
+under a `scratch_prefix` of its own, since the stack's objects persist across runs. The fixtures expire everything under
+`cmdr-test-` on their own (VersityGW after two hours, Garage after a day; `apps/desktop/test/s3-servers/README.md`), so
+❗ a key meant to outlive a run goes under `cmdr-seed-`, ❌ never `cmdr-test-`.
 
 **One scenario, either server: `testing::S3Target`.** A fixture or a live account (`testing::live`, the one list of
 accounts both runners read), with the same seeding, probing, unfinished-upload listing, and prefix cleanup on both; the
-fixture free functions delegate to it. The app's S3 engine suites take an `S3Target`, so their Docker cells and
-`backend_suites/s3_live_engine_test.rs` (run by `apps/desktop/test/s3-servers/live-engine.sh`) share every body: the
-byte path, renames, the shared semantics and safety scenarios, a cancel between parts, a cut-off overwrite, rollback, a
-1,005-object delete, copies between providers, archived objects on AWS, and the request counts below. A live flow
-removes everything its run wrote (`S3Target::clean_run`). Findings: `docs/notes/s3/live-engine-2026-10.md`.
+fixture free functions delegate to it. The write engine's S3 suites (`crates/cmdr-operations/tests/backend_suites/`)
+take an `S3Target`, so their Docker cells and `backend_suites/s3_live_engine_test.rs` (run by
+`apps/desktop/test/s3-servers/live-engine.sh`) share every body: the byte path, renames, the shared semantics and safety
+scenarios, a cancel between parts, a cut-off overwrite, rollback, a 1,005-object delete, copies between providers,
+archived objects on AWS, and the request counts below. A live flow removes everything its run wrote
+(`S3Target::clean_run`). Findings: `docs/notes/s3/live-engine-2026-10.md`.
 
 **Counting requests.** Under the `testing` feature `S3Client` tallies every signed request by S3 operation
 (`testing::take_sent_requests`), and `Workload::counted_requests` gives the estimate's counts by the same names, so a
-cell compares what the engine sent with what `s3_costs` estimates (`s3_engine_integration_test.rs`). The requests that
-move bytes match on both fixtures and every live provider; the engine's HEADs and LISTs around them, and the volume
-delete's per-object requests, don't (the note has the numbers).
+cell compares what the engine sent with what `s3_costs` estimates (the app's `s3_cost_integration_test.rs`). The
+requests that move bytes match on both fixtures and every live provider; the engine's HEADs and LISTs around them, and
+the volume delete's per-object requests, don't (the note has the numbers).
 
 ## The public surface is capped
 
@@ -455,6 +458,8 @@ in two runs. Full per-cell findings: `docs/notes/s3/live-verification-2026-10.md
   everywhere but R2 (`AccessDenied`); a bucket through another region's endpoint is `WrongRegion { region }` on AWS and
   Wasabi, `NoSuchBucket` on Hetzner and Spaces, `KeysRejected` on B2; a B2 key scoped to one bucket opens it, gets
   `AccessDenied` on another, and `BucketListRefused` on the account root.
+- **NFC and NFD keys** below are what `ProviderProfile::unicode_forms` claims, so a preset added without a live run must
+  stay out of its `TwoNames` arm.
 - **Two gotchas the fixtures hid**: GCS answers `411` to a bodyless POST (`CreateMultipartUpload`), and R2, Hetzner, and
   GCS to a zero-byte PUT (a folder marker), when it carries no `Content-Length`; hyper sends none for an empty body, so
   `S3Client::send` adds `content-length: 0` (`transport_test.rs`).

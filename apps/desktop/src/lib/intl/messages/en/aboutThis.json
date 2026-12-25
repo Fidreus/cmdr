@@ -33,7 +33,8 @@
   "aboutThis.action.showInFileManager": "{platform, select, macos {Show in Finder} windows {Show in File Explorer} linuxGnome {Show in Files} linuxKde {Show in Dolphin} other {Show in file manager}}",
   "@aboutThis.action.showInFileManager": {
     "description": "Button in the footer of the \"Tell me about this\" card. Closes the card and shows the item in the system's file manager. Each branch names its own: \"Finder\" is the macOS app name and stays verbatim; the Windows branch names File Explorer, in the name Microsoft gives it in your language; the Linux branch says file manager, generically. Use the same words as commands.fileShowInFileManager.label. Short control label. The `linuxGnome` branch names GNOME’s file manager, Files, and the `linuxKde` branch KDE’s, Dolphin: use the names those desktops give them in your language (GNOME translates “Files”, KDE keeps “Dolphin”).",
-    "screenshot": "tell-me-about-this-downloaded.png"
+    "screenshot": "tell-me-about-this-downloaded.png",
+    "screenshotLinux": "linux/tell-me-about-this-downloaded.png"
   },
   "aboutThis.action.downloadPage": "Download page",
   "@aboutThis.action.downloadPage": {
@@ -226,7 +227,8 @@
   },
   "aboutThis.label.permissions": "Permissions",
   "@aboutThis.label.permissions": {
-    "description": "Row label on the \"Tell me about this\" card, left of the item's permission bits as the Unix `ls -l` command spells them (for example \"rw-r--r-- 644\"): who may read, change, and run it. Where Cmdr can change them, the answer is a button that opens the Change attributes dialog. Short label."
+    "description": "Row label on the \"Tell me about this\" card, left of the item's permission bits as the Unix `ls -l` command spells them (for example \"rw-r--r-- 644\"): who may read, change, and run it. Where Cmdr can change them, the answer is a button that opens the Change attributes dialog. Short label.",
+    "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.label.pointsTo": "Points to",
   "@aboutThis.label.pointsTo": {
@@ -338,7 +340,8 @@
   "aboutThis.unknown.permissionDenied": "{platform, select, macos {macOS didn’t let Cmdr read this.} windows {Windows didn’t let Cmdr read this.} other {The system didn’t let Cmdr read this.}}",
   "@aboutThis.unknown.permissionDenied": {
     "description": "Answer on a \"Tell me about this\" card row when the operating system refused Cmdr access to that fact. The branches name the user's operating system.",
-    "screenshot": "tell-me-about-this-notable-a.png"
+    "screenshot": "tell-me-about-this-notable-a.png",
+    "screenshotLinux": "linux/tell-me-about-this-notable-a.png"
   },
   "aboutThis.unknown.protected": "This is a private place, so Cmdr doesn’t look inside.",
   "@aboutThis.unknown.protected": {
@@ -402,7 +405,8 @@
         "description": "\"yes\" when the record has a date."
       }
     },
-    "screenshot": "tell-me-about-this-downloaded.png"
+    "screenshot": "tell-me-about-this-downloaded.png",
+    "screenshotLinux": "linux/tell-me-about-this-downloaded.png"
   },
   "aboutThis.download.fromAddress": "{platform, select, macos {macOS recorded this as downloaded from the address {address}.} other {Your browser recorded this as downloaded from the address {address}.}}",
   "@aboutThis.download.fromAddress": {
@@ -497,7 +501,8 @@
         "description": "\"yes\" when the record has a date."
       }
     },
-    "screenshot": "tell-me-about-this-app.png"
+    "screenshot": "tell-me-about-this-app.png",
+    "screenshotLinux": "linux/tell-me-about-this-app.png"
   },
   "aboutThis.cmdrOperation.noRecord": "No copy or move by Cmdr on record",
   "@aboutThis.cmdrOperation.noRecord": {
@@ -560,7 +565,8 @@
   "aboutThis.identity.changeAttributes": "Change attributes…",
   "@aboutThis.identity.changeAttributes": {
     "description": "Hover hint of the Permissions row's answer on the \"Tell me about this\" card, which is a button: it closes the card and opens the Change attributes dialog on this item. The ellipsis says a dialog follows. Use the same words as commands.fileChangeAttributes.label.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.identity.changeAttributesNamed": "{mode}, change attributes…",
   "@aboutThis.identity.changeAttributesNamed": {
@@ -570,7 +576,8 @@
         "description": "The permission bits as the Unix `ls -l` command spells them, for example \"rw-r--r--\". Never translated."
       }
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.identity.copyLinkTarget": "Copy where it points",
   "@aboutThis.identity.copyLinkTarget": {
@@ -1868,7 +1875,8 @@
         "description": "The website's name, for example \"github.com\"."
       }
     },
-    "screenshot": "tell-me-about-this-downloaded.png"
+    "screenshot": "tell-me-about-this-downloaded.png",
+    "screenshotLinux": "linux/tell-me-about-this-downloaded.png"
   },
   "aboutThis.removal.gitCanRestore": "Git can restore it from the last commit.",
   "@aboutThis.removal.gitCanRestore": {
@@ -2001,7 +2009,8 @@
         "description": "The OS Cmdr runs on: macos or other."
       }
     },
-    "screenshot": "tell-me-about-this-archive-entry.png"
+    "screenshot": "tell-me-about-this-archive-entry.png",
+    "screenshotLinux": "linux/tell-me-about-this-archive-entry.png"
   },
   "aboutThis.gitSnapshot.from": "{kind, select, branch {As the branch {name} has it in <repo></repo>} tag {As the tag {name} has it in <repo></repo>} commit {As commit {name} has it in <repo></repo>} other {As stash entry {name} has it in <repo></repo>}}",
   "@aboutThis.gitSnapshot.from": {
@@ -2239,18 +2248,14 @@
   },
   "aboutThis.action.continueInAskCmdr": "Continue in Ask Cmdr",
   "@aboutThis.action.continueInAskCmdr": {
-    "description": "Button (or a row behind \"More\") in the footer of the \"Tell me about this\" card, shown while Ask Cmdr is on. Closes the card and opens Ask Cmdr, the app's AI chat panel, on a new chat with this item attached and a short question typed in but not sent. \"Ask Cmdr\" is the feature's name and stays verbatim. Short control label.",
+    "description": "Button (or a row behind \"More\") in the footer of the \"Tell me about this\" card, shown while Ask Cmdr is on. Closes the card and opens Ask Cmdr, the app's AI chat panel, on a new chat that already shows this card's AI take and facts, with an empty message box. \"Ask Cmdr\" is the feature's name and stays verbatim. Short control label.",
     "screenshot": "tell-me-about-this-verdict-long.png"
   },
-  "aboutThis.action.continueInAskCmdrTooltip": "Opens a new Ask Cmdr chat about this item. Nothing is sent until you send it.",
+  "aboutThis.action.continueInAskCmdrTooltip": "Opens a new Ask Cmdr chat that starts from this card. Nothing is sent until you ask something.",
   "@aboutThis.action.continueInAskCmdrTooltip": {
-    "description": "Tooltip on the \"Continue in Ask Cmdr\" button of the \"Tell me about this\" card. \"Ask Cmdr\" is the feature's name and stays verbatim.",
+    "description": "Tooltip on the \"Continue in Ask Cmdr\" button of the \"Tell me about this\" card. The new chat opens with the card's AI take and facts already in it; they go to the AI together with the person's first question, and not before. \"Ask Cmdr\" is the feature's name and stays verbatim.",
     "screenshot": "tell-me-about-this-verdict-waiting.png",
     "visibility": "tooltip"
-  },
-  "aboutThis.continueInAskCmdr.draft": "Tell me more about this.",
-  "@aboutThis.continueInAskCmdr.draft": {
-    "description": "The question \"Continue in Ask Cmdr\" on the \"Tell me about this\" card types into Ask Cmdr's message box, unsent, with the item attached. The person can edit it before sending. Written as the person speaking to the assistant, in their own voice. Always this same sentence: it never quotes anything from the card. The person is speaking to Cmdr here, so use the same formality (T/V) your language uses when Cmdr addresses the person."
   },
   "aboutThis.label.name": "Name",
   "@aboutThis.label.name": {

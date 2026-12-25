@@ -1,0 +1,211 @@
+//! What a terminal event does besides reaching the frontend, and in what order.
+//!
+//! `TauriEventSink`'s four terminal emits (`write-complete`, `write-cancelled`,
+//! `write-error`, `write-settled`) each carry app side effects: the completion
+//! analytics, the MCP terminal ring, the failure `warn!`, the retained failure,
+//! the drop-folder release, the clipboard cut's settle (`clipboard/cut_paste.rs`),
+//! and the free-space hint. The order is part of the contract (the ring and the
+//! retained failure must land BEFORE the frontend hears, see each function), so
+//! it lives here, once, as plain functions over a [`TerminalEffects`] port. The
+//! sink passes [`AppTerminalEffects`] and its real `emit`; a test passes a
+//! recorder and reads back the sequence (`terminal_effects_tests.rs`).
+//!
+//! ❌ Not on `OperationEventSink` or `CollectorEventSink`: test sinks stay
+//! side-effect-free.
+
+use super::analytics::emit_completion_analytics;
+use crate::grants::agent_ops::agent_ops;
+use crate::ui_state::terminal_ops;
+use cmdr_agent_tools::{SettledEnding, SettledOp, SkipList};
+use cmdr_operation_log::types::OperationId;
+use cmdr_operations::{
+    Operations, SkippedItems, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteSettledEvent,
+};
+
+/// The app side effects a terminal event can carry, one method each.
+pub(crate) trait TerminalEffects {
+    /// PII-free completion analytics for a progressed op.
+    fn completion_analytics(&self, event: &WriteCompleteEvent);
+    /// MCP's terminal ring, which `await operation_complete` and `operation_status` read. It
+    /// signals no waiter yet: the skip list arrives with `write-settled` ([`Self::note_settled`]),
+    /// and a waiter woken before it would read "completed" with nothing left out.
+    fn record_terminal(&self, operation_id: &str, outcome: SettledOp);
+    /// `write-settled`: the skip list joins the ring entry, then waiters wake.
+    fn note_settled(&self, operation_id: &str, skipped: Option<SkippedItems>);
+    /// The one log line that keeps a failure's technical reason.
+    fn warn_failure(&self, event: &WriteErrorEvent);
+    /// The manager's out-of-band failure list.
+    fn retain_failure(&self, event: &WriteErrorEvent);
+    /// The pane's free-space readout re-reads purgeable space on its next poll.
+    fn expect_space_change(&self);
+    /// A promised drop's folder the operation read from goes (`drop_in/folders.rs`).
+    fn release_drop_folder(&self, operation_id: &str);
+    /// A paste of a clipboard-marked cut (Explorer's Ctrl+X) settles: told to the source when the
+    /// move took everything (`moved_all`), forgotten otherwise (`clipboard/cut_paste.rs`).
+    fn settle_clipboard_cut(&self, operation_id: &str, moved_all: bool);
+}
+
+/// The production effects, retaining failures on `operations` (`None` only
+/// before `install`, which no sink can reach).
+pub(crate) struct AppTerminalEffects<'a> {
+    pub(crate) operations: Option<&'a Operations>,
+}
+
+impl TerminalEffects for AppTerminalEffects<'_> {
+    fn completion_analytics(&self, event: &WriteCompleteEvent) {
+        emit_completion_analytics(event);
+    }
+
+    fn record_terminal(&self, operation_id: &str, outcome: SettledOp) {
+        // Asked while the queue still holds it, so the entry is there.
+        let agent = agent_ops().agent_of(&OperationId::from_wire(operation_id));
+        terminal_ops::record_quietly(operation_id, outcome, agent);
+    }
+
+    fn note_settled(&self, operation_id: &str, skipped: Option<SkippedItems>) {
+        terminal_ops::settle(operation_id, skipped);
+    }
+
+    fn warn_failure(&self, event: &WriteErrorEvent) {
+        // The one place a failing write operation writes its technical reason
+        // down. Everything else about the failure travels as the typed variant:
+        // the frontend logs its typed fields WITHOUT `message`
+        // (`write-error-for-log.ts`), since only this side can mark the names in
+        // the OS's words (ERR-RB2XQ), and the detail string reaches only the
+        // error dialog's collapsed "Technical details". Without this
+        // line an error-report bundle records `Trash error: io_error` and the
+        // OS's actual words are gone (ERR-BPAPM, 2026-09-08).
+        //
+        // WARN, not `log_error!`, deliberately: the frontend already raises this
+        // same failure at error level, and a second error-level line would push
+        // one user-visible failure over the auto-dispatcher's "2 errors within
+        // 60s" threshold on its own. The file target is always Debug, so a warn
+        // still lands in every bundle.
+        //
+        // The typed variant's JSON over a hand-written sentence: it carries the
+        // path and the message in named fields and can't drift from them, and
+        // `log_detail` marks each value, so a report hashes a name exactly
+        // instead of guessing where it ends (a derived `{:?}` shipped most of a
+        // filename holding ", ", cmdr-reports#103).
+        log::warn!(
+            target: "write_operations",
+            "op {} ({:?}) failed: detail={:?}",
+            event.operation_id,
+            event.operation_type,
+            event.error.log_detail()
+        );
+    }
+
+    fn retain_failure(&self, event: &WriteErrorEvent) {
+        // The engine's `retain_failure` itself decides what counts as a failure
+        // and emits nothing while the op's record is live.
+        if let Some(operations) = self.operations {
+            operations.retain_failure(
+                &OperationId::from_wire(event.operation_id.as_str()),
+                event.operation_type,
+                &event.error,
+            );
+        }
+    }
+
+    fn expect_space_change(&self) {
+        // A delete under a local snapshot frees space `statfs` never sees
+        // (`volumes/live_space.rs`).
+        #[cfg(target_os = "macos")]
+        cmdr_local::live_space::expect_space_change();
+    }
+
+    fn release_drop_folder(&self, operation_id: &str) {
+        crate::drop_in::folders::release_for_operation(operation_id);
+    }
+
+    fn settle_clipboard_cut(&self, operation_id: &str, moved_all: bool) {
+        crate::clipboard::cut_paste::settle_for_operation(operation_id, moved_all);
+    }
+}
+
+/// Whether a completed operation took every item it was given: nothing skipped on a conflict, no
+/// Locked item kept in place, and nothing that appeared mid-move left in the source.
+fn took_everything(event: &WriteCompleteEvent) -> bool {
+    event.files_skipped == 0 && event.locked_kept.is_none() && event.appeared_during_move.is_none()
+}
+
+/// `write-complete`: analytics, then the ring, the drop-folder release, the clipboard cut's
+/// settle, then the emit.
+pub(crate) fn complete(fx: &impl TerminalEffects, event: WriteCompleteEvent, emit: impl FnOnce(WriteCompleteEvent)) {
+    // Categorical only (op, a count bucket, a bool); never names or paths. Fires
+    // before the emit so it can read the event the emit moves.
+    fx.completion_analytics(&event);
+    // Recorded for MCP before the frontend event fires (the emit-site pattern
+    // `listing_errors` uses), since the manager removes the op before
+    // `operations-changed` could carry a terminal status.
+    fx.record_terminal(
+        &event.operation_id,
+        SettledOp {
+            operation_type: event.operation_type,
+            ending: SettledEnding::Completed,
+            files_done: Some(event.files_processed as u64),
+            files_skipped: Some(event.files_skipped as u64),
+            bytes_done: Some(event.bytes_processed),
+            error: None,
+            skipped: SkipList::Pending,
+        },
+    );
+    // The copy out of a promised drop's folder is done with it.
+    fx.release_drop_folder(&event.operation_id);
+    // A paste of an Explorer cut tells Explorer, off this thread.
+    fx.settle_clipboard_cut(&event.operation_id, took_everything(&event));
+    emit(event);
+}
+
+/// `write-cancelled`: the ring, the drop-folder release, the clipboard cut forgotten, then the emit.
+pub(crate) fn cancelled(fx: &impl TerminalEffects, event: WriteCancelledEvent, emit: impl FnOnce(WriteCancelledEvent)) {
+    fx.record_terminal(
+        &event.operation_id,
+        SettledOp {
+            operation_type: event.operation_type,
+            ending: SettledEnding::Cancelled,
+            files_done: Some(event.files_processed as u64),
+            files_skipped: None,
+            bytes_done: None,
+            error: None,
+            skipped: SkipList::Pending,
+        },
+    );
+    fx.release_drop_folder(&event.operation_id);
+    fx.settle_clipboard_cut(&event.operation_id, false);
+    emit(event);
+}
+
+/// `write-error`: the ring, the `warn!`, the retained failure, the clipboard cut forgotten, then
+/// the emit. A failed copy KEEPS its drop folder, so the error dialog's Retry still finds the files.
+pub(crate) fn error(fx: &impl TerminalEffects, event: WriteErrorEvent, emit: impl FnOnce(WriteErrorEvent)) {
+    // How far it got, when it measured anything before it stopped.
+    let stop = event.progress_at_stop.as_ref();
+    fx.record_terminal(
+        &event.operation_id,
+        SettledOp {
+            operation_type: event.operation_type,
+            ending: SettledEnding::Failed,
+            files_done: stop.map(|at| u64::from(at.files_done)),
+            files_skipped: None,
+            bytes_done: stop.map(|at| at.bytes_done),
+            error: Some(event.error.clone()),
+            skipped: SkipList::Pending,
+        },
+    );
+    fx.settle_clipboard_cut(&event.operation_id, false);
+    fx.warn_failure(&event);
+    // Retained so the failure outlives the record the manager is about to
+    // remove: a backgrounded operation that fails while the queue window is
+    // closed must still be able to say why.
+    fx.retain_failure(&event);
+    emit(event);
+}
+
+/// `write-settled`: the skip list into the ring and the waiters woken, the free-space hint, then the emit.
+pub(crate) fn settled(fx: &impl TerminalEffects, event: WriteSettledEvent, emit: impl FnOnce(WriteSettledEvent)) {
+    fx.note_settled(&event.operation_id, event.skipped.clone());
+    fx.expect_space_change();
+    emit(event);
+}

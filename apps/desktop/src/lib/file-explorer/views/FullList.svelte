@@ -29,7 +29,7 @@
     import { tagsCellParts, tagsCellVisibleText } from './tags-cell'
     import InlineRenameEditor from '../rename/InlineRenameEditor.svelte'
     import RenameOverlay from '../rename/RenameOverlay.svelte'
-    import { shouldMountRenameEditor } from '../rename/rename-mount'
+    import { renameEditorRow } from '../rename/rename-mount'
     import { glyphFor, labelFor } from '../git/status-column'
     import { getImageIndexBadge, getFolderCoverageBadge, rowBadgeFor } from './file-list-utils'
     import { fileRowAttributes, fileRowName, renderedCursorRow, rowSizeText } from './file-row-a11y'
@@ -130,6 +130,8 @@
         totalCount: number
         /** Hidden items the pane hides while it shows no rows: the empty state's hint (`EmptyFolderState`). */
         hiddenCount?: number
+        /** The quick filter is on, so an empty list says nothing matches it (`EmptyFolderState`). */
+        isFiltered?: boolean
         /** The pane kind's own words for the `..` row, the empty state, and (Full) the Ext header. */
         listWords?: ListWords
         includeHidden: boolean
@@ -269,6 +271,7 @@
         volumeId,
         totalCount,
         hiddenCount = 0,
+        isFiltered = false,
         listWords,
         includeHidden,
         cacheGeneration = 0,
@@ -577,14 +580,9 @@
      */
     const cellOrder = $derived(Object.fromEntries(columns.shownOrder.map((column, i) => [column, i + 1])))
 
-    /** The row whose name the rename field is editing. */
-    function isRenamingRow(path: string): boolean {
-        return renameState?.active === true && shouldMountRenameEditor(renameState.target, { path })
-    }
-
     /** A Git or Ext cell the rename field spans over on its row (`columns.renameCovers`). */
-    function givesWayToRename(column: 'git' | 'ext', path: string): boolean {
-        return columns.renameCovers.includes(column) && isRenamingRow(path)
+    function givesWayToRename(column: 'git' | 'ext', globalIndex: number): boolean {
+        return columns.renameCovers.includes(column) && globalIndex === renamingRow
     }
     /** Each column's drag floor: its header label plus the caret's room. */
     const minWidths = $derived.by(() => {
@@ -692,6 +690,7 @@
         const measured = computeFullListColumnWidths({
             entries: visible,
             parentDirStats: parentStats,
+            showsParentRow: isParentRowVisible,
             formattedDate,
             sizeDisplayMode,
             isSizeUpdating,
@@ -755,7 +754,7 @@
 
     /** The UI index of a loaded row, or `undefined` when it isn't in the window. */
     export function indexOfEntry(path: string): number | undefined {
-        return cache.indexOfEntry(path)
+        return cache.indexOfEntry(path, cursorIndex)
     }
 
     /** Updates index size fields on cached directory entries AND on the ".." row. */
@@ -791,6 +790,10 @@
     )
     // The listbox, not the scroller around it: focus and `aria-activedescendant` share one element.
     let listboxElement: HTMLDivElement | undefined = $state()
+    /** The row whose name the rename field is editing. */
+    const renamingRow = $derived(
+        renameState?.active === true ? renameEditorRow(renameState.target, visibleFiles, cursorIndex) : undefined,
+    )
     /** The renamed row's empty name slot, which `RenameOverlay` lays the field over. */
     let renameSlot = $state<HTMLElement | null>(null)
 
@@ -1096,7 +1099,7 @@
         <div class="virtual-spacer" style="height: {virtualWindow.totalSize}px;">
             <!-- Visible window positioned with translateY -->
             <div class="virtual-window" style="transform: translateY({virtualWindow.offset}px);">
-                {#each visibleFiles as { file, globalIndex } (file.path)}
+                {#each visibleFiles as { key, file, globalIndex } (key)}
                     {@const imageIndexBadge = file.isDirectory
                         ? getFolderCoverageBadge(folderCoverageMap[file.path], tString)
                         : getImageIndexBadge(indexStatusMap[file.path])}
@@ -1206,7 +1209,7 @@
                             {imageIndexBadge}
                             dimmed={rowIsHiddenDimmed}
                         />
-                        {#if isRenamingRow(file.path)}
+                        {#if globalIndex === renamingRow}
                             <!-- The field itself is laid over this slot from beside the listbox. It spans
                                  Name plus the Git and Ext tracks right after it (`renameCovers`), whose
                                  cells give way; moved elsewhere, they keep drawing theirs. -->
@@ -1237,7 +1240,7 @@
                                     tooltip={ARCHIVED_FILE_TOOLTIP}
                                 />{/if}{#if nameShowsTags}<TagDots tags={file.tags} />{/if}</span>
                         {/if}
-                        {#if present.has('git') && !givesWayToRename('git', file.path)}
+                        {#if present.has('git') && !givesWayToRename('git', globalIndex)}
                                 <!-- The glyph draws from `data-glyph` (CSS `content`), not a text node: it's
                                      an icon whose word is in the row's name, and a letter sitting between the
                                      name and Ext cells would break the name's label-in-name match (WCAG 2.5.3). -->
@@ -1250,7 +1253,7 @@
                                     use:tooltip={gitStatus ? labelFor(gitStatus) : ''}
                                 ></span>
                         {/if}
-                        {#if !extInName && !givesWayToRename('ext', file.path)}
+                        {#if !extInName && !givesWayToRename('ext', globalIndex)}
                                 <span
                                     class="col-ext"
                                     style:order={cellOrder.ext}
@@ -1432,7 +1435,7 @@
     {:else if (hasParent ? totalCount - 1 : totalCount) === 0}
         <!-- Laid over the row area, beside the listbox, never in it (an EMPTY listbox is
              fine): see `EmptyFolderState`. Inside the block scroller it sat right under `..`. -->
-        <EmptyFolderState {hiddenCount} emptyText={listWords?.emptyText} />
+        <EmptyFolderState {hiddenCount} emptyText={listWords?.emptyText} {isFiltered} />
     {/if}
     </div>
 </div>

@@ -41,12 +41,32 @@ vi.mock('#lib/logging/logger.js', () => ({
 }))
 
 import { createPaneCommands } from './pane-commands'
+import { createPaneRowState } from './listing/pane-row-state'
+
+/** The row state of a folder nothing changes in: `pane-commands.busy-folder.test.ts` has the other kind. */
+function stillRows(getListingId: () => string, includeHidden = true) {
+  const rowState = createPaneRowState({
+    getListingId,
+    getLoading: () => false,
+    getOperationActive: () => false,
+    getIncludeHidden: () => includeHidden,
+  })
+  rowState.initialize()
+  return rowState
+}
 
 /**
  * Builds a `FilePaneAPI` stub. Every method is a spy so the action-routing and
  * select-mode tests can assert exactly which pane method fired. Reads override
  * the defaults via the config bag.
  */
+/** A range as an agent just read it off the pane. */
+const rowsNow = (ref: ReturnType<typeof buildPaneRef>, start: number, count: number) => ({
+  start,
+  count,
+  rowRevision: ref.getRowState().getRevision(),
+})
+
 /** A real per-pane Backspace-hold claim, so a test can see a held key's repeats routed. */
 function backspaceHoldLatch() {
   let claimed = false
@@ -81,6 +101,7 @@ function buildPaneRef(
     effectiveTotalCount: number
   }> = {},
 ) {
+  const rowState = stillRows(() => overrides.listingId ?? 'listing-1')
   const stub = {
     getListingId: () => overrides.listingId ?? 'listing-1',
     hasParentEntry: () => overrides.hasParent ?? false,
@@ -99,24 +120,26 @@ function buildPaneRef(
     getSelectedIndices: () => overrides.selectedIndices ?? [],
     isAllSelected: () => overrides.allSelected ?? false,
     getCursorIndex: () => overrides.cursorIndex ?? 0,
-    getEffectiveTotalCount: () => overrides.effectiveTotalCount ?? 0,
+    getEffectiveTotalCount: () => overrides.effectiveTotalCount ?? 10,
     isRowStateReady: () => overrides.rowStateReady ?? true,
     getLastSequence: () => overrides.lastSequence ?? 0,
+    getRowState: () => rowState,
     getEntriesSnapshot: () => Promise.resolve(overrides.entriesSnapshot ?? []),
     getEntriesCursorIndex: () => overrides.entriesCursorIndex ?? 0,
     // Action / select spies
     clearSelection: vi.fn(),
-    selectAll: vi.fn(),
-    invertSelection: vi.fn(),
+    selectAll: vi.fn(() => Promise.resolve(true)),
+    invertSelection: vi.fn(() => Promise.resolve(true)),
     toggleSelectionAtCursor: vi.fn(),
     toggleSelectionAndMoveDownAtCursor: vi.fn(),
     selectRange: vi.fn(),
     setSelectedIndices: vi.fn(),
+    releaseSelectionFromOperation: vi.fn(() => null),
     applyIndices: vi.fn(),
     setCursorIndex: vi.fn(() => Promise.resolve()),
     trailingRowIndexNamed: vi.fn((): number | null => null),
     whenLoadSettles: vi.fn(() => Promise.resolve()),
-    syncStateToMcpNow: vi.fn(() => Promise.resolve()),
+    syncStateToMcpNow: vi.fn(() => Promise.resolve(true)),
     // Key-route spies
     handleKeyDown: vi.fn(),
     handleJumpKeystroke: vi.fn(),
@@ -129,6 +152,7 @@ function buildPaneRef(
     backspaceQuickFilter: vi.fn(),
     clearQuickFilter: vi.fn(),
     isFilterTypingLive: vi.fn(() => false),
+    isFilterQuoteOpen: vi.fn(() => false),
     endFilterTyping: vi.fn(),
     ...backspaceHoldLatch(),
     noteFilterKeyRanCommand: vi.fn(),
@@ -260,11 +284,46 @@ describe('handleSelectionAction routing', () => {
   })
 })
 
+/** A diff re-selects a running operation's files from its snapshot, whatever a tool selected since. */
+describe('a tool selecting in a pane whose operation still runs', () => {
+  type Pane = ReturnType<typeof buildPaneRef>
+  it.each([
+    ['by name', (cmds: ReturnType<typeof create>) => cmds.handleMcpSelectNames('left', ['a.txt'], 'replace')],
+    [
+      'by index',
+      (cmds: ReturnType<typeof create>, ref: Pane) => cmds.handleMcpSelect('left', rowsNow(ref, 1, 1), 'add'),
+    ],
+    ['everything', (cmds: ReturnType<typeof create>) => cmds.handleMcpSelect('left', 'all', 'replace')],
+    ['nothing', (cmds: ReturnType<typeof create>) => cmds.handleMcpSelect('left', 'none', 'replace')],
+  ])('takes the selection over from it (%s)', async (_what, select) => {
+    findFileIndicesSpy.mockResolvedValue({ 'a.txt': 2 })
+    const ref = buildPaneRef()
+    await select(create(buildAccess({ paneRefs: { left: ref } })), ref)
+    expect(ref.releaseSelectionFromOperation).toHaveBeenCalledOnce()
+  })
+
+  it('leaves the operation its selection when the tool selects nothing after all', async () => {
+    findFileIndicesSpy.mockResolvedValue({})
+    const ref = buildPaneRef()
+    const cmds = create(buildAccess({ paneRefs: { left: ref } }))
+    await expect(cmds.handleMcpSelectNames('left', ['gone.txt'], 'replace')).rejects.toThrow()
+    expect(ref.releaseSelectionFromOperation).not.toHaveBeenCalled()
+  })
+})
+
 describe('handleMcpSelect modes', () => {
+  it('answers a select-all that never landed with an error, and pushes nothing', async () => {
+    const ref = buildPaneRef()
+    ref.selectAll.mockResolvedValue(false)
+    const cmds = create(buildAccess({ paneRefs: { left: ref } }))
+    await expect(cmds.handleMcpSelect('left', 'all', 'replace')).rejects.toThrow()
+    expect(ref.syncStateToMcpNow).not.toHaveBeenCalled()
+  })
+
   it('count 0 clears the selection', async () => {
     const ref = buildPaneRef({ selectedIndices: [1, 2] })
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
-    await cmds.handleMcpSelect('left', 0, 0, 'replace')
+    await cmds.handleMcpSelect('left', 'none', 'replace')
     expect(ref.setSelectedIndices).toHaveBeenCalledWith([])
     expect(ref.selectAll).not.toHaveBeenCalled()
   })
@@ -272,7 +331,7 @@ describe('handleMcpSelect modes', () => {
   it("'all' selects all", async () => {
     const ref = buildPaneRef()
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
-    await cmds.handleMcpSelect('left', 0, 'all', 'replace')
+    await cmds.handleMcpSelect('left', 'all', 'replace')
     expect(ref.selectAll).toHaveBeenCalledOnce()
     expect(ref.setSelectedIndices).not.toHaveBeenCalled()
   })
@@ -280,7 +339,7 @@ describe('handleMcpSelect modes', () => {
   it('replace mode sets the contiguous range from start', async () => {
     const ref = buildPaneRef({ selectedIndices: [9] })
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
-    await cmds.handleMcpSelect('left', 2, 3, 'replace')
+    await cmds.handleMcpSelect('left', rowsNow(ref, 2, 3), 'replace')
     expect(ref.setSelectedIndices).toHaveBeenCalledWith([2, 3, 4])
   })
 
@@ -292,29 +351,52 @@ describe('handleMcpSelect modes', () => {
     // here guards both paths from a future "drop the flush" regression.
     const ref = buildPaneRef({ selectedIndices: [9] })
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
-    await cmds.handleMcpSelect('left', 2, 3, 'replace')
+    await cmds.handleMcpSelect('left', rowsNow(ref, 2, 3), 'replace')
     expect(ref.syncStateToMcpNow).toHaveBeenCalled()
   })
 
   it('add mode unions the range with the current selection', async () => {
     const ref = buildPaneRef({ selectedIndices: [0, 1] })
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
-    await cmds.handleMcpSelect('left', 2, 2, 'add')
+    await cmds.handleMcpSelect('left', rowsNow(ref, 2, 2), 'add')
     expect(ref.setSelectedIndices).toHaveBeenCalledWith([0, 1, 2, 3])
   })
 
   it('subtract mode removes the range from the current selection', async () => {
     const ref = buildPaneRef({ selectedIndices: [0, 1, 2, 3] })
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
-    await cmds.handleMcpSelect('left', 1, 2, 'subtract')
+    await cmds.handleMcpSelect('left', rowsNow(ref, 1, 2), 'subtract')
     expect(ref.setSelectedIndices).toHaveBeenCalledWith([0, 3])
+  })
+
+  it.each([
+    ['the `..` row, which is no file of the folder', 0, 2, [1]],
+    ['rows past the end', 8, 5, [8, 9]],
+    ['a count no folder has', 9, Number.MAX_SAFE_INTEGER, [9]],
+  ])('leaves out %s', async (_what, start, count, rows) => {
+    const ref = buildPaneRef({ hasParent: true })
+    const cmds = create(buildAccess({ paneRefs: { left: ref } }))
+    await cmds.handleMcpSelect('left', rowsNow(ref, start, count), 'replace')
+    expect(ref.setSelectedIndices).toHaveBeenCalledExactlyOnceWith(rows)
+  })
+
+  it.each([
+    ['only `..`', 0, 1],
+    ['only rows past the end', 10, 3],
+  ])('refuses a range of %s, with the selection untouched', async (_what, start, count) => {
+    const ref = buildPaneRef({ hasParent: true, selectedIndices: [2] })
+    const cmds = create(buildAccess({ paneRefs: { left: ref } }))
+    await expect(cmds.handleMcpSelect('left', rowsNow(ref, start, count), 'replace')).rejects.toThrow(
+      'No files at rows',
+    )
+    expect(ref.setSelectedIndices).not.toHaveBeenCalled()
   })
 
   it('targets the requested pane, not the focused one', async () => {
     const left = buildPaneRef()
     const right = buildPaneRef()
     const cmds = create(buildAccess({ focusedPane: 'left', paneRefs: { left, right } }))
-    await cmds.handleMcpSelect('right', 0, 1, 'replace')
+    await cmds.handleMcpSelect('right', rowsNow(right, 0, 1), 'replace')
     expect(right.setSelectedIndices).toHaveBeenCalledWith([0])
     expect(left.setSelectedIndices).not.toHaveBeenCalled()
   })
@@ -610,10 +692,10 @@ describe('moveCursorByNameInFileListing parent offset', () => {
     expect(found).toBe(false)
   })
 
-  it('passes showHiddenFiles through to findFileIndex', async () => {
+  it('looks the name up among the rows the pane shows, hidden files or not', async () => {
     findFileIndexSpy.mockResolvedValue(0)
-    const ref = buildPaneRef({ hasParent: false })
-    const cmds = create(buildAccess({ paneRefs: { left: ref }, showHiddenFiles: false }))
+    const ref = { ...buildPaneRef({ hasParent: false }), getRowState: () => stillRows(() => 'listing-1', false) }
+    const cmds = create(buildAccess({ paneRefs: { left: ref } }))
     await cmds.moveCursorByNameInFileListing(refOf(ref), 'target')
     expect(findFileIndexSpy).toHaveBeenCalledWith('listing-1', 'target', false)
   })
@@ -621,7 +703,11 @@ describe('moveCursorByNameInFileListing parent offset', () => {
   /** A pane whose listing moves on the moment the lookup is sent, the way a fast `..` does. */
   function paneThatMovesOnWhileAsked() {
     let listingId = 'listing-1'
-    const ref = { ...buildPaneRef({ hasParent: false }), getListingId: () => listingId }
+    const ref = {
+      ...buildPaneRef({ hasParent: false }),
+      getListingId: () => listingId,
+      getRowState: () => stillRows(() => listingId),
+    }
     const moveOn = () => {
       listingId = 'listing-2'
     }
@@ -740,13 +826,6 @@ describe('delegating commands', () => {
     expect(ref.applyIndices).toHaveBeenCalledWith([1, 3], 'remove')
   })
 
-  it('scrollTo sets the cursor index on the requested pane', () => {
-    const right = buildPaneRef()
-    const cmds = create(buildAccess({ paneRefs: { right } }))
-    cmds.scrollTo('right', 42)
-    expect(right.setCursorIndex).toHaveBeenCalledWith(42)
-  })
-
   it('refreshPane forces a backend re-read, then re-renders', async () => {
     // Pre-fix this only bumped the render counter — a stale cache stayed stale.
     // The `true` is the honesty half: on a volume whose watcher claims to see
@@ -791,9 +870,9 @@ describe('delegating commands', () => {
   it('injectError injects into the named pane', () => {
     const right = buildPaneRef()
     const cmds = create(buildAccess({ paneRefs: { right } }))
-    const friendly = { title: 'oops' } as Parameters<ReturnType<typeof create>['injectError']>[1]
-    cmds.injectError('right', friendly)
-    expect(right.injectError).toHaveBeenCalledWith(friendly)
+    const error = { rawDetail: 'EIO (5)' } as Parameters<ReturnType<typeof create>['injectError']>[1]
+    cmds.injectError('right', error)
+    expect(right.injectError).toHaveBeenCalledWith(error)
   })
 
   it("resetError re-navigates both panes for 'both', one pane otherwise", () => {

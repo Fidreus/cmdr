@@ -18,7 +18,7 @@ event loop that turns its stream into index writes.
 - **A loop needing a rescan SAYS so** (`LiveLoopEnd`, `fallback_tx`); its lifecycle spawner runs it. ❌ No
   `lifecycle::manager` / `state` import here: it welds `watch` into the lifecycle's cycle.
 - **A watch the OS ENDED is `WatchLost`, not a stop** (`ended_flag`, up before the channel closes). ❌ Never forward a
-  watched ROOT's removal. `DETAILS.md` § "When the OS ends the watch".
+  watched ROOT's removal there, nor inotify's UNMOUNT (`RemoveKind::Other`): an unplugged drive keeps its rows.
 - **The watcher→loop channel is UNBOUNDED.** ❌ Don't re-bound it (backpressure forced full scans); the LOOP bounds
   memory (`INGESTION_HARD_CAP`).
 - **A replay commits in CHUNKS, ❌ never one transaction** (that filled a nearly full disk with WAL). The position moves
@@ -33,7 +33,7 @@ event loop that turns its stream into index writes.
   drops its subtree until a full scan heals it. (Inode is null on FAT/exFAT — `../paths/DETAILS.md`.)
 - **A removal storm coalesces to subtree rescans** (`storm.rs`), anchored at each storm CLUSTER's deepest common
   ancestor, ❌ never the capped grouping prefix, and never widened by a few stray deletes (that walked whole worktrees).
-  Only STRICT descendants drop, and each dropped event re-queues the anchor.
+  Only STRICT descendants drop, re-queueing the anchor; topmost deleted folders pass.
 - **Both observers hook BOTH live loops, by construction** (`process_live_batch` takes `BatchObservers` by `&mut`).
 - **The activity tap reads the CORRECTED stream** (renames, storm removals, dir creations gone), so each is wired in
   explicitly. `DETAILS.md` § "The activity tap".
@@ -47,7 +47,7 @@ event loop that turns its stream into index writes.
   vetoed watcher still leaves ground covered. Collapse only via `collapse_to` — ❌ `branches::clear` + begin/finish
   mints a set the loop isn't reading, and fails silently.
 - **inotify watches the BRANCHES (on ONE draining task), FSEvents and Windows the volume root.** ❌ Don't unify them.
-  `DETAILS.md` § "Platform split".
+  `/` skips what scans skip (`ground.rs`). `DETAILS.md` § "Platform split".
 - **Background verification is post-replay and boot-disk only.** Cost-bounding (`verify_guard.rs`) is canonical in
   `../reconcile/DETAILS.md`.
 

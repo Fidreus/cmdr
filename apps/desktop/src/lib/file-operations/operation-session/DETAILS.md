@@ -4,13 +4,17 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 
 ## File map
 
-- `operation-event-fanout.ts`: the demultiplexer. Subscribes the eight broadcast streams once per window, seeds the
+- `operation-event-fanout.ts`: the demultiplexer. Subscribes the ten broadcast streams once per window, seeds the
   registry snapshot, and routes each event to the session that claimed its `operationId`, buffering for ids nobody has
   claimed yet.
 - `operation-session.svelte.ts`: `createOperationSession(id, fanout)` — the derived read state, plus the
   `list_operations` seed.
 - `operation-session-commands.svelte.ts`: the five commands, their in-flight guards, and their IPC. Composed into every
   session; ❌ never built on its own.
+- `operation-session-compare.svelte.ts`: where the engine's comparison of a clash's two files stands, and the retry.
+  Composed into every session too.
+- `speed-freshness.ts`: the one rule for when the speed and the time left stop describing the operation, and when they
+  do again. Every session keeps one.
 - `operation-session-registry.ts`: `createOperationSessionRegistry()` — refcounted `acquire` / `release`.
 - `bind-operation-session.svelte.ts`: `bindOperationSession(() => id)` — how a view binds, and how it lets go without
   having to remember to. What the queue rows, the corner chip, and the progress dialog use.
@@ -86,7 +90,7 @@ so folding the queue into the main window as a popup would simply make its sessi
 
 ## Why sessions read a fan-out, not their own listeners
 
-Eight streams carry everything about one operation. Ten sessions must not mean eighty subscriptions, but listener count
+Ten streams carry everything about one operation. Ten sessions must not mean a hundred subscriptions, but listener count
 is the least of it: the fan-out is a **correctness boundary**. One place buffers events arriving for an id no session
 has claimed yet, and one place defines arrival order.
 
@@ -94,8 +98,8 @@ That buffer is load-bearing rather than defensive. The progress dialog dispatche
 session on the next effect flush; everything the backend emits in between belongs to an id nobody has claimed. The
 buffer is what makes that gap harmless, and it is why the dialog needs no event buffer of its own.
 
-It is a new module rather than an extension of `createOperationsStore()`, which subscribes to two of the eight streams,
-is a reducer over all operations at once, and has no per-id attach API to extend. The demultiplexer sits underneath
+It is a new module rather than an extension of `createOperationsStore()`, which subscribes to two of the ten streams, is
+a reducer over all operations at once, and has no per-id attach API to extend. The demultiplexer sits underneath
 instead, and both can be its consumers.
 
 ### Two fates for one event
@@ -181,8 +185,8 @@ here are async.
 - **(a) The fan-out subscribes at window init, before any session can exist.** `listen()` is async, so subscribing
   lazily on the first session would leave events arriving before that promise resolves unbuffered and unheard. That is
   exactly the dispatch → dialog → session sequence on a cold main window. The window's one `list_operations()` seed is
-  taken there too, immediately after those subscriptions resolve (§ Seeding). The eight `listen()` calls are SETTLED,
-  not raced with `Promise.all`: one refused subscription must not strand the seven that landed where `dispose()` can't
+  taken there too, immediately after those subscriptions resolve (§ Seeding). The ten `listen()` calls are SETTLED, not
+  raced with `Promise.all`: one refused subscription must not strand the ones that landed where `dispose()` can't
   release them. The ones that landed stay live and route, and the refusal logs a warn.
 - **(b) Claim, flush, and go live are one synchronous block, with no `await` between them.** Seeding is async, so a
   session that claims its id and then awaits `list_operations()` would overwrite live events with an older seed. The
@@ -213,12 +217,14 @@ Three things keep that seed honest:
   one call per cold open structural rather than merely likely. The cost is one round trip added to a window open, in
   exchange for one per row removed.
 
-**A session seeds itself only when the attach told it nothing**, which is what recovers an operation that outlived the
-window watching it: operations survive a reload, and a reloaded main window that couldn't recover them would show
-nothing for a transfer that is very much still running. The test for "heard nothing" is whether the attach delivered
-anything, and it gates the CALL, not just the result. It stays the fallback for the three things the window's snapshot
-can't cover: a view that acquired while `init()` was still in flight (the registry is published before it resolves, so
-the main window's dispatch → dialog → session sequence can beat it), a fan-out seed that failed, and the miss case.
+**A session seeds itself only when the attach couldn't tell where the operation stands**, which is what recovers an
+operation that outlived the window watching it: operations survive a reload, and a reloaded main window that couldn't
+recover them would show nothing for a transfer that is very much still running. The test is whether the attach delivered
+the registry row or an ending, and it gates the CALL, not just the result. ❗ A buffered tick is neither: a rollback
+emits no terminal event, so one that was over before a view claimed it left a session with a tick and no end, and the
+operation log read "Rolling back" for good. It stays the fallback for the three things the window's snapshot can't
+cover: a view that acquired while `init()` was still in flight (the registry is published before it resolves, so the
+main window's dispatch → dialog → session sequence can beat it), a fan-out seed that failed, and the miss case.
 
 The **miss case** is a real path, not a defensive branch: a terminal operation leaves the snapshot entirely (retained
 failures are the one exception), so an operation that finished between the click and the mount seeds nothing. That
@@ -227,6 +233,12 @@ nothing delivered: `list_operations()` answers on the command channel and the te
 channel, so a miss can overtake the `write-cancelled` the backend sent before it dropped the record, and an outcome is
 write-once. A Cancel pressed the moment an operation started is exactly that race. Settle detection otherwise comes from
 the terminal events only, for the same reason absence carries no information.
+
+❗ **What a session hears while it asks can put the answer off, never take the question back.** A tick that trails the
+miss, or a snapshot without the operation, may be the last word a rollback ever gets, and a session that stopped asking
+there read "Rolling back" for good. So only the registry row or an ending stops the seed: a row that crossed with an
+absence is asked for again (it was written before the operation left, or the absence before it arrived), and a tick
+within the second after a miss asks again too. A rollback that is still running has its row, so it's never called over.
 
 A seed that throws leaves the session live and event-driven, which is the safe direction: a running operation still
 reports itself.
@@ -271,10 +283,10 @@ alone cannot tell you.
   has written nothing, so Rollback makes no sense for it).
 - `bytesPerSecondDisplay` / `filesPerSecondDisplay` / `etaSecondsDisplay`: the numbers a view is allowed to print. The
   backend's rates, and its ETA through this session's smoother. The two RATES answer `null` while a person is deciding
-  something, because a parked operation emits no further ticks and its last measured speed sits there describing a
-  transfer that has stopped: "1905 files/s" over a frozen copy is a number nobody can stand behind (`AGENTS.md`
-  principle 2: honest progress and ETA). The ETA is a different claim and STAYS: "58s left" is what remains once the
-  person is done, which is exactly what they want while they decide, and the backend keeps it true by excluding
+  something, or a dropped server is on its way back (`waitingOn: 'reconnecting'`), because the last measured speed sits
+  there describing a transfer that has stopped: "1905 files/s" over a frozen copy is a number nobody can stand behind
+  (`AGENTS.md` principle 2: honest progress and ETA). The ETA is a different claim and STAYS: "58s left" is what remains
+  once the person is done, which is exactly what they want while they decide, and the backend keeps it true by excluding
   human-wait time from the rate window (`crates/cmdr-operations/src/human_wait.rs`). Deciding all this here rather than
   per-surface is what keeps the dialog, the queue row, and the corner chip saying the same thing: they showed different
   answers to the same paused copy once. Every view renders these three, never `progress.bytesPerSecond` /
@@ -282,13 +294,40 @@ alone cannot tell you.
   new phase. Compression makes that boundary observable: `Compressing` counts source bytes, `Transferring` counts
   compressed output bytes, and both finishing phases carry zero totals. Reusing samples would produce an estimate for
   the wrong workload.
-- `scan`: the counting readout, including the frontend-computed rates the backend does not emit during a scan.
+- `fadedNumbers`: set while those three answer `null` because nothing moves, holding what was on screen as they went, so
+  the readout can fade it out in place. `speed-freshness.ts` decides, for every view at once:
+  - **Five seconds without a byte or an item, and they go.** The session runs its own clock for it, since an operation
+    with no in-flight table (a local copy, a delete) sends nothing while it stands still. Until this window has seen a
+    movement itself, the backend's `stillForSeconds` counts too, so a view opened mid-wait agrees. ❌ Not after that: a
+    tick right behind a movement can still carry the stillness from before it.
+  - **They come back after three seconds of progress.** The backend starts its rates over after a standstill
+    (`crates/cmdr-operations/DETAILS.md` § "ETA + throughput") and has them after one; the rest is for them to settle.
+    The smoother starts over with them, or it would drag the wait along.
+  - **A slow link's rhythm isn't a standstill.** Two rests of 5–15 seconds within half a minute (one big chunk at a
+    time) make that the operation's pace: the numbers come back at once, and only a rest of 15 seconds takes them away,
+    until half a minute has gone by without such a rest. So the first long rest fades them once, and they stay from the
+    second.
+  - **A pause, an open question, and a dropped server stop the clock** and keep their own rule above. Once one ends, all
+    three numbers wait for the same three seconds of progress.
+  - A new phase starts fresh, since the backend measures it from scratch. Scan rates aren't covered: a scan has no speed
+    cell in the readout.
+  - **Trade-offs**: a link whose chunks land more than 15 seconds apart shows no speed, and one that freezes keeps its
+    speed for 15 seconds instead of five. A window opened within three seconds after a wait doesn't know about it and
+    shows the numbers sooner than the others; they're already the ones measured afresh.
+- `activityDisplay`: what the operation waits on, for the stall notice and the wait line. The tick's own `activity`,
+  except that the word on a file in use stays up through a 400 ms gap (`IN_USE_GAP_MS`). An undo meeting one busy file
+  after another tries the next one between two waits, and each view would blink at every file. Any other wait, a pause,
+  and the operation's end take it down at once.
+- `scan`: the counting readout, including the frontend-computed rates the backend does not emit during a scan. They go
+  `null` on the same waits, and after a dropped server they're measured afresh, so its absence isn't in them.
 - `awaitingAnswer`: the narrower half of `awaitingHuman` — parked on a clash nobody has answered yet, which is a thing
   to DO rather than a thing that was done. It exists so a surface saying "this one needs you" and the surfaces deciding
   what numbers to print read the same rule; the queue row's status column is the first caller (`../queue/DETAILS.md` §
   "A row parked on a clash"). The pause is the other half, and the lifecycle status names that one already.
 - `conflict`: the conflict the operation is parked on, set from the event and cleared once the backend has ruled on the
   clash that was ANSWERED, whichever surface asked. A newer clash that arrived mid-answer stays (see below).
+- `conflictCompare`: whether a clash's two files hold the same bytes (and tags and other metadata), as far as the engine
+  has said (§ "A clash's comparison").
 - `outcome` / `settled` / `settleEventReceived`: how it ended, whether it ended, and whether the backend task has torn
   down. The last is separate because `write-settled` says the task is gone, not how it finished. `outcome` is
   write-once, so a cancel racing a completion cannot flip an answer a view already rendered. A `cancelled` outcome
@@ -296,6 +335,21 @@ alone cannot tell you.
   many items came back, and what it left behind by reason) rides along with it. The session doesn't word any of that;
   `#lib/file-operations/transfer/cancel-rollback-toast.ts` does, off this one event, which is why both the started and
   the adopted progress views get the summary without either owning it.
+
+### A clash's comparison
+
+While two same-size local files clash, the engine reads both (which clashes, and how it stops:
+`crates/cmdr-operations/DETAILS.md`) and says so in `write-conflict-compare-progress` and one `write-conflict-compared`.
+`conflictCompare` holds the latest word: bytes compared, then a verdict.
+
+- **It names its clash and outlives the answer.** The next clash's first word replaces it, and a late word about an
+  older clash is dropped. So a view matches `conflictId`, and `session.operationId` too: ids start over in each
+  operation, and a binding holds the last operation's session until its effect has run.
+- **`retryConflictCompare(conflictId)`** works only on an `unreadable` verdict. It shows as comparing at once and puts
+  the verdict back if the backend didn't start, unless an event said something newer meanwhile.
+- **Both deliveries fall inside a pause**, like the clash and its answer, so they leave the fan-out's last tick alone.
+- **A session acquired after the verdict was delivered to another one has none**: the fan-out buffers for unclaimed ids
+  only, and nothing on the backend can be asked. The prompt then stays at "Comparing contents…", with every answer live.
 
 **"A person is deciding" is `awaitingHuman()`**, and it takes TWO signals because the two waits report differently: a
 user pause shows up as `snapshot.status === 'paused'`, while an operation parked on a clash is still `running` and says

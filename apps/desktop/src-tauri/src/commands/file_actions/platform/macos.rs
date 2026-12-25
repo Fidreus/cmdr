@@ -103,7 +103,12 @@ pub(crate) async fn open_in_editor(
 /// "View in app" on a file only a route serves (inside an archive): the View app gets a read-only
 /// copy, as from "Open with", and the main window hears how that went from the same events. The E2E
 /// build records the file instead, like every other open.
-pub(crate) fn launch_view_copy(app: &tauri::AppHandle, path: &str, app_path: PathBuf, listing_id: &str) -> bool {
+pub(crate) fn launch_view_copy(
+    app: &tauri::AppHandle,
+    path: &str,
+    app_path: PathBuf,
+    listing_id: Option<&cmdr_listing::ListingId>,
+) -> bool {
     #[cfg(feature = "playwright-e2e")]
     {
         let _ = (app, app_path, listing_id);

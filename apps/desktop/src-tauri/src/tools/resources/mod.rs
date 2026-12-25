@@ -9,6 +9,7 @@
 //! [`logs`] (`cmdr://logs`) and [`indexing`] (`cmdr://indexing`).
 
 pub(crate) mod favorites;
+pub(crate) mod granted;
 pub(crate) mod importance;
 pub(crate) mod indexing;
 pub(crate) mod logs;
@@ -25,6 +26,9 @@ use tauri::{Emitter, Listener, Manager, Runtime, WebviewWindow};
 
 use logs::{parse_log_options, read_log_tail};
 
+use super::policy::{CallFacts, Refusal, Verdict, admit};
+use super::registry::{Access, Reach};
+use super::{Caller, ToolCtx, ToolError};
 use crate::ignore_poison::IgnorePoison;
 use crate::ui_state::dialog_state::SoftDialogTracker;
 use crate::ui_state::pane_state::PaneStateStore;
@@ -86,7 +90,7 @@ pub fn get_all_resources() -> Vec<Resource> {
             uri: "cmdr://importance".to_string(),
             name: "Folder importance".to_string(),
             description: "Folder-importance scores (which folders matter), offline-capable so it answers about \
-                          unmounted drives. `?path=<abs-path>` gives one folder's score with its signal breakdown, \
+                          unmounted drives. `?path=<abs-path>` gives one folder's score and why, \
                           or why it floors; `?top=<n>&volume=<id>` the top-N folders (volume optional); \
                           `?threshold=<f>` folders scoring at or above `f`. No query returns usage plus a \
                           per-volume overview. `~` expands to home."
@@ -105,7 +109,8 @@ pub fn get_all_resources() -> Vec<Resource> {
             description:
                 "Tail of the live cmdr.log file. Query: `?since=<unix-ms-or-iso>&filter=<substring>&limit=<n>`. \
                           `limit` defaults to 100, cap 1000. `filter` is a case-sensitive substring match against \
-                          the redacted lines, so a raw path or name matches nothing. \
+                          the redacted lines, so a raw path or name matches nothing. A path that ends at a \
+                          folder reads `<dir>`, one that ends at a file keeps its shape. \
                           `since` drops lines whose timestamp is <= the given moment. Lines come back oldest-first, \
                           one per line, in the same format the on-disk log uses."
                     .to_string(),
@@ -266,7 +271,7 @@ async fn resource_round_trip<R: Runtime>(
     mut payload: Value,
 ) -> Result<String, String> {
     // With no window there's no frontend to build the answer.
-    if crate::background::is_windowless() {
+    if crate::main_window_visibility::is_windowless() {
         return Err("Cmdr has no window open".to_string());
     }
     let request_id = uuid::Uuid::new_v4().to_string();
@@ -308,13 +313,12 @@ async fn resource_round_trip<R: Runtime>(
     }
 }
 
-/// Read a resource by URI: the one path both callers read through, `resources/read` for an outside
-/// client and the `read_resource` tool for either ([`read_tool`]).
+/// Read a resource by URI, whole: what every caller without a grant gets ([`read_resource_as`] is the way in).
 ///
 /// Supports query parameters on `cmdr://state` (`?include=...&compact=...`) and
 /// `cmdr://logs` (`?since=...&filter=...&limit=...`). See the resource entries
 /// in [`get_all_resources`] for full syntax.
-pub async fn read_resource<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str) -> Result<ResourceContent, ResourceError> {
+async fn read_resource<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str) -> Result<ResourceContent, ResourceError> {
     let (base, query) = split_uri(uri);
     let (content, mime_type) = match base {
         "cmdr://state" => {
@@ -332,7 +336,7 @@ pub async fn read_resource<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str) -> 
             let text = match q.get("volume") {
                 Some(vid) => match indexing::snapshot_volume_indexing(vid) {
                     Some(snap) => indexing::build_volume_debug_text(&snap, now),
-                    None => format!("No index found for volume '{vid}'."),
+                    None => indexing::no_index_text(vid),
                 },
                 None => indexing::build_indexing_text(&indexing::snapshot_indexing(), now),
             };
@@ -343,8 +347,12 @@ pub async fn read_resource<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str) -> 
             let q = importance::typed_query(query, &crate::go_to_path::AppHost::registry())
                 .await
                 .map_err(ResourceError::Path)?;
+            let facts = crate::location::facts::now().await;
             let now = indexing::now_unix_seconds();
-            (importance::build_importance_resource(&data_dir, &q, now), "text/plain")
+            (
+                importance::build_importance_resource(&data_dir, &facts, &q, now),
+                "text/plain",
+            )
         }
         "cmdr://settings" => {
             // The webview builds this one, and a wake can catch it asleep or gone.
@@ -365,6 +373,45 @@ pub async fn read_resource<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str) -> 
         mime_type: mime_type.to_string(),
         text: content,
     })
+}
+
+/// A view for the caller behind `ctx`: the way in for every caller, `resources/read` and the `read_resource`
+/// tool alike, so neither goes around [`admit`]. Under a grant the view is `granted.rs`'s.
+///
+/// # Errors
+///
+/// `admit`'s refusal, or [`ResourceError`]'s.
+pub async fn read_resource_as<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+    ctx: &ToolCtx,
+    uri: &str,
+) -> Result<ResourceContent, ToolError> {
+    // What the `read_resource` tool declares.
+    let facts = CallFacts {
+        access: Access::Read,
+        reach: Reach::Filters,
+        pane_inside: None,
+        write: None,
+    };
+    match admit(ctx.caller(), &facts) {
+        Verdict::Allow => {}
+        Verdict::Refuse(refusal) => return Err(refusal.into_error("read_resource")),
+        // No read asks a person or waits for one.
+        Verdict::Ask | Verdict::PlanFirst | Verdict::Queue(_) => {
+            return Err(Refusal::NeedsPerson.into_error("read_resource"));
+        }
+    }
+    match (ctx.scope(), ctx.caller()) {
+        (Some(scope), _) => granted::read(app, ctx, scope, uri).await,
+        // `ToolCtx` can't pair these, and nothing could be judged inside if it did.
+        (
+            None,
+            Caller::Socket {
+                standing: cmdr_grants::Standing::Granted { .. },
+            },
+        ) => Err(Refusal::NeedsGrant.into_error("read_resource")),
+        (None, _) => read_resource(app, uri).await.map_err(ResourceError::into_tool_error),
+    }
 }
 
 /// Whether a window is open and whether Cmdr keeps running without one, so an agent knows up
@@ -429,7 +476,7 @@ async fn build_state_yaml<R: Runtime>(app: &tauri::AppHandle<R>, opts: &StateOpt
         for (label, window) in &windows {
             if label.starts_with("viewer-") {
                 if let Some(path) = extract_viewer_path(window) {
-                    dialog_entries.push(format!("  - type: file-viewer\n    path: \"{}\"", path));
+                    dialog_entries.push(file_viewer_entry(&path));
                 } else {
                     dialog_entries.push("  - type: file-viewer".to_string());
                 }
@@ -451,30 +498,11 @@ async fn build_state_yaml<R: Runtime>(app: &tauri::AppHandle<R>, opts: &StateOpt
                 }
             }
         }
-        if dialog_entries.is_empty() {
-            yaml.push_str("dialogs: []\n");
-        } else {
-            yaml.push_str("dialogs:\n");
-            for entry in &dialog_entries {
-                yaml.push_str(entry);
-                yaml.push('\n');
-            }
-        }
+        yaml.push_str(&dialogs_section(&dialog_entries));
     }
 
     if opts.includes("listings") {
-        let listings = crate::listing_host::listings().summaries();
-        if listings.is_empty() {
-            yaml.push_str("listings: []\n");
-        } else {
-            yaml.push_str("listings:\n");
-            for l in &listings {
-                yaml.push_str(&format!(
-                    "  - id: {}\n    volumeId: {}\n    path: {:?}\n    entries: {}\n    ageMs: {}\n",
-                    l.listing_id, l.volume_id, l.path, l.entry_count, l.age_ms
-                ));
-            }
-        }
+        yaml.push_str(&build_listings_yaml(&crate::listing_host::listings().summaries()));
     }
 
     if let Some((rows, timed_out)) = listing.as_ref().filter(|_| opts.includes("favorites")) {
@@ -485,11 +513,7 @@ async fn build_state_yaml<R: Runtime>(app: &tauri::AppHandle<R>, opts: &StateOpt
 
     if opts.includes("operations") {
         let ops = operations::snapshot_operations();
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0);
-        yaml.push_str(&operations::build_operations_yaml(&ops, now_ms));
+        yaml.push_str(&operations::build_operations_yaml(&ops, now_unix_ms()));
     }
 
     if opts.includes("recentErrors") {
@@ -500,8 +524,50 @@ async fn build_state_yaml<R: Runtime>(app: &tauri::AppHandle<R>, opts: &StateOpt
     Ok(yaml)
 }
 
+/// The `dialogs:` section over its entries.
+fn dialogs_section(entries: &[String]) -> String {
+    if entries.is_empty() {
+        return "dialogs: []\n".to_string();
+    }
+    format!("dialogs:\n{}\n", entries.join("\n"))
+}
+
+fn file_viewer_entry(path: &str) -> String {
+    format!("  - type: file-viewer\n    path: \"{path}\"")
+}
+
+fn now_unix_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Pure YAML builder for the `listings:` section: the folders open right now, by path. ❌ Never since
+/// when, which is how recently someone opened them (`docs/security.md` § Folder-importance visit signal):
+/// no age, no order by it, and no listing id, since the log dates every id it names.
+pub(crate) fn build_listings_yaml(listings: &[cmdr_listing::ListingSummary]) -> String {
+    if listings.is_empty() {
+        return "listings: []\n".to_string();
+    }
+    let mut rows: Vec<String> = listings
+        .iter()
+        .map(|open| {
+            format!(
+                "  - volumeId: {}\n    path: {:?}\n    entries: {}\n",
+                open.volume_id,
+                open.path.wire(),
+                open.entry_count
+            )
+        })
+        .collect();
+    rows.sort();
+    format!("listings:\n{}", rows.concat())
+}
+
 /// Pure YAML builder for the `recentErrors:` section. The identifiers remain functional
-/// MCP values; only the path and diagnostic prose pass through the redactor.
+/// MCP values; only the path and diagnostic prose pass through the redactor, and as in the log view a
+/// folder in them reads `<dir>`: a listing that failed is a folder someone opened, at that time.
 pub(crate) fn build_recent_errors_yaml(errors: &[crate::ui_state::listing_errors::RecentListingError]) -> String {
     if errors.is_empty() {
         return "recentErrors: []\n".to_string();
@@ -512,7 +578,9 @@ pub(crate) fn build_recent_errors_yaml(errors: &[crate::ui_state::listing_errors
         // `path` / `message` come from failed directory listings and can carry SMB URIs or
         // home paths the user never saw rendered. Unsalted: bare tokens, no report-local key.
         let path = crate::redact::redact_line(&error.path);
+        let path = logs::without_folders(&path);
         let message = crate::redact::redact_line(&error.message);
+        let message = logs::without_folders(&message);
         yaml.push_str(&format!(
             "  - atUnixMs: {}\n    listingId: {}\n    volumeId: {}\n    path: {:?}\n    message: {:?}\n",
             error.at_unix_ms, error.listing_id, error.volume_id, path, message

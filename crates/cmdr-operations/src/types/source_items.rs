@@ -65,14 +65,15 @@ pub struct WriteSourceItemDoneEvent {
     pub outcome: SourceItemOutcome,
     /// Why a `Skipped` item was left alone, when the engine knows a typed reason:
     /// a reviewed batch's re-check right before acting (a source that drifted, a
-    /// destination that changed). `None` for every other outcome, and for a skip
-    /// whose reason isn't recorded (a conflict policy's Skip).
+    /// destination that changed), a name the destination can't store, or an item with
+    /// no contents to copy. `None` for every other outcome, and for a skip whose
+    /// reason isn't recorded (a conflict policy's Skip).
     pub skip_reason: Option<SkipReason>,
 }
 
 /// The [`WriteSourceItemDoneEvent`]s one operation emitted in a short window,
 /// in order: what reaches the frontend (`write-source-items-done`). The app's
-/// sink gathers them (`operations_host/source_item_batch.rs`), so a 200,000-item
+/// sink gathers them (`host_wiring/operations/source_item_batch.rs`), so a 200,000-item
 /// move sends a few thousand events instead of 200,000 (#1968). A consumer handles
 /// every item of a batch, the way it handled one event per item.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]

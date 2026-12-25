@@ -112,7 +112,7 @@ async fn a_phone(
     names: &[&str],
     gate: Option<(Arc<tokio::sync::Semaphore>, Arc<AtomicUsize>)>,
 ) -> Vec<String> {
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
 
     let root = format!("mtp://{id}/1");
     let inner = InMemoryVolume::new("Phone").with_root(&root);
@@ -132,7 +132,7 @@ async fn a_phone(
         Some((gate, waiting)) => Arc::new(StuckPhone { inner, gate, waiting }),
         None => Arc::new(inner),
     };
-    get_volume_manager().register(id, volume);
+    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), volume);
     paths
 }
 

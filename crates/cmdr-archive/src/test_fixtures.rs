@@ -12,8 +12,10 @@ use zip::{CompressionMethod, System, ZipWriter};
 
 mod cab;
 mod lha;
+mod links;
 pub use cab::*;
 pub use lha::*;
+pub use links::*;
 
 /// A file to write into a fixture zip.
 pub struct FixtureFile {
@@ -180,6 +182,15 @@ pub fn compressed_fixture(name: &str) -> &'static [u8] {
     }
 }
 
+/// `content` as a single-member `.gz`, for a cell that needs more in one than the
+/// checked-in fixtures hold.
+pub fn gzipped(content: &[u8]) -> Vec<u8> {
+    use std::io::Write as _;
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    gz.write_all(content).expect("writing to memory");
+    gz.finish().expect("writing to memory")
+}
+
 /// `top.txt` inside every compressed tar fixture below (`test-fixtures/compressed-tar/`).
 /// Each wraps one ustar tar of `docs/`, `docs/readme.txt` ([`COMPRESSED_TAR_README`]),
 /// and this file, made on macOS 27.0 (2026-11-28) with `COPYFILE_DISABLE=1 bsdtar
@@ -241,7 +252,8 @@ pub fn build_stored_rar(files: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 /// Builds a zip archive from the given entries and returns the raw bytes. A
-/// `name` ending in `/` is written as a directory entry.
+/// `name` ending in `/`, or in `\` as some Windows tools end one, is written as a
+/// directory entry.
 pub fn build_zip(entries: &[FixtureFile]) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for entry in entries {
@@ -253,7 +265,7 @@ pub fn build_zip(entries: &[FixtureFile]) -> Vec<u8> {
             // reads back as the DOS stand-in.
             opts = opts.unix_permissions(mode).system(System::Unix);
         }
-        if entry.name.ends_with('/') {
+        if entry.name.ends_with(['/', '\\']) {
             writer
                 .add_directory(entry.name.trim_end_matches('/'), opts)
                 .expect("write a fixture directory entry");
@@ -521,6 +533,55 @@ fn zipcrypto_zip(entries: &[CryptoFixtureFile], password: &str, streamed: bool) 
     body.extend_from_slice(&cd_offset.to_le_bytes());
     body.extend_from_slice(&0u16.to_le_bytes()); // comment len
     body
+}
+
+/// A `.tar.gz` of `files`, whose contents list costs a read of the whole file.
+pub fn build_tar_gz(files: &[(&str, &[u8])]) -> Vec<u8> {
+    use flate2::write::GzEncoder;
+    let mut builder = tar::Builder::new(GzEncoder::new(Vec::new(), flate2::Compression::fast()));
+    for (name, data) in files {
+        let mut header = tar::Header::new_ustar();
+        header.set_size(data.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder.append_data(&mut header, name, *data).expect("append a member");
+    }
+    builder
+        .into_inner()
+        .expect("finish the tar")
+        .finish()
+        .expect("finish the gzip")
+}
+
+/// A plain `.tar` of `files` whose names (100 bytes at most) are written as given, `../` ones
+/// included, which the `tar` crate's own builder refuses.
+pub fn build_raw_tar(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for (name, data) in files {
+        let mut header = tar::Header::new_ustar();
+        header.as_old_mut().name[..name.len()].copy_from_slice(name.as_bytes());
+        header.set_size(data.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        bytes.extend_from_slice(header.as_bytes());
+        bytes.extend_from_slice(data);
+        bytes.resize(bytes.len().next_multiple_of(512), 0);
+    }
+    bytes.resize(bytes.len() + 1024, 0);
+    bytes
+}
+
+/// `len` bytes no codec shrinks (a xorshift stream), so an archive of them stays that big.
+pub fn incompressible(len: usize) -> Vec<u8> {
+    let mut state = 0x2545_f491_4f6c_dd1d_u64;
+    (0..len)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 24) as u8
+        })
+        .collect()
 }
 
 /// A SOLID 7z of `files`: every file in one LZMA2 block, so reaching a member decodes

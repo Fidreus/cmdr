@@ -194,6 +194,7 @@ const toc = [
   <ul>
     {allowlistHosts.map((entry) => <li><code>{entry.host}</code>: {entry.purpose}</li>)}
   </ul>
+
   <p>
     Cmdr's web connections (everything above except file servers and phones) follow macOS's proxy settings: an HTTP,
     HTTPS, or SOCKS proxy set by hand, the list of hosts that bypass it, and automatic configuration with a PAC file,
@@ -202,9 +203,11 @@ const toc = [
     request already goes through the proxy. The
     <code>HTTPS_PROXY</code>, <code>HTTP_PROXY</code>, <code>ALL_PROXY</code>, and <code>NO_PROXY</code>
     environment variables work too and take precedence, including a SOCKS address like
-    <code>socks5h://proxy.example:1080</code>. Addresses on the Mac itself and link-local addresses
-    (<code>169.254.x.x</code>, <code>fe80::</code>) always go direct, so on-device AI keeps working behind a proxy. SMB,
-    SFTP, and NFS servers are reached directly, never through a proxy.
+    <code>socks5h://proxy.example:1080</code>. If one of them, macOS's settings, or the PAC file names a proxy address
+    Cmdr can't use, Cmdr refuses the connections meant for that proxy instead of connecting directly, and says so.
+    Addresses on the Mac itself and link-local addresses (<code>169.254.x.x</code>, <code>fe80::</code>) always go
+    direct, so on-device AI keeps working behind a proxy. SMB, SFTP, and NFS servers are reached directly, never through
+    a proxy.
   </p>
   <p>
     Through a SOCKS proxy from macOS's settings, the proxy looks up host names, as macOS itself does, so the names Cmdr
@@ -245,9 +248,9 @@ const toc = [
 
   <h2 id="mdm">Central management (MDM)</h2>
   <p>
-    IT can turn off usage stats, reports, updates, and AI, keep the security event log on, and require SMB encryption,
-    for every user with a configuration profile from any MDM (Jamf, Kandji, Intune, and others). Cmdr reads managed
-    preferences from the
+    IT can turn off usage stats, reports, updates, AI, and agent access (the MCP server), keep the security event log
+    on, and require SMB encryption, for every user with a configuration profile from any MDM (Jamf, Kandji, Intune, and
+    others). Cmdr reads managed preferences from the
     <code>com.veszelovszki.cmdr</code> preference domain, the app's bundle id. A user can't change a managed setting:
     Settings shows it locked, with a note that the organization manages it, and the MCP server can't change it either.
     Cmdr picks up a new or changed profile while it runs, and reads the profile again before each send (at most once a
@@ -288,7 +291,8 @@ const toc = [
   <ul>
     <li>
       <strong>Which key wins</strong>: <code>DisableAI</code> beats <code>DisableCloudAI</code>, which beats
-      <code>AllowedCloudAIHosts</code>. <code>DisableUpdates</code> beats both other update keys, while
+      <code>AllowedCloudAIHosts</code>. <code>DisableAI</code> doesn't turn off agent access: set
+      <code>DisableAgentAccess</code> for that. <code>DisableUpdates</code> beats both other update keys, while
       <code>MaxUpdateVersion</code> and <code>DisableAutomaticUpdateChecks</code> work together.
     </li>
     <li>
@@ -325,7 +329,8 @@ const toc = [
   <ul>
     <li>
       <strong>License checks</strong>: a paid license has to stay checkable. The check sends the license's transaction
-      id and a hashed device id, nothing about files, and only on Macs with a commercial license.
+      id, a hashed device id, and the ids of the signing keys the app trusts. It says nothing about files, and it runs
+      only on Macs with a commercial license.
     </li>
     <li>
       <strong>The S3 price table</strong>: public prices for estimating what an S3 operation costs, at most once a day
@@ -506,34 +511,42 @@ const toc = [
   <ul>
     <li>
       An index of <strong>every file and folder name and path</strong> on each indexed drive, including network shares,
-      and a score per folder for how much it seems to matter. Both live in
-      <code>~/Library/Caches/com.veszelovszki.cmdr/drive-index/</code>, so Time Machine doesn't back them up, and Cmdr
-      rebuilds them if they're deleted.
+      with the Finder tags of files on local drives, and a score per folder for how much it seems to matter. All of it
+      lives in <code>~/Library/Caches/com.veszelovszki.cmdr/drive-index/</code>, so Time Machine doesn't back it up, and
+      Cmdr rebuilds it if it's deleted.
     </li>
     <li>
       When image search is on (off by default): each image's path, text read from it (OCR), tags, and fingerprints for
       finding similar images. It lives in <code>Application Support</code>, so Time Machine backs it up.
     </li>
     <li>
-      A log of every copy, move, rename, delete, and permission or attribute change, with paths (up to 3 GB by default).
-      Turning it off in Settings stops logging new operations, and they can't be undone then.
+      A log of file operations, like every copy, move, rename, delete, tag change, and permission or attribute change,
+      with paths and, when an outside AI tool started one, that tool's name (up to 3 GB by default). Turning it off in
+      Settings stops logging new operations, and they can't be undone then.
     </li>
     <li>
       A security event log, <code>security-events.jsonl</code>: security-relevant changes and refusals (consent given,
       an update installed or refused, a rejected access attempt), with no filenames or secrets. Up to about 2 MB, never
       part of an error report. On by default; users can turn it off unless the organization sets
-      <code>DisableSecurityLogOptOut</code>. When Cmdr turns something away in the moment (a web page trying to reach
-      its MCP server, a network share's reply without the server's signature, or an update that isn't a genuine Cmdr
-      release), it also says so on screen, whether or not the log is on.
+      <code>DisableSecurityLogOptOut</code>. When Cmdr turns something away in the moment (a network share's reply
+      without the server's signature, or an update that isn't a genuine Cmdr release), it also says so on screen,
+      whether or not the log is on.
     </li>
     <li>
-      Search and selection history, which folders the user opens and how often, the days Cmdr was opened, AI chats, and
+      Search and selection history, which folders the user opens and how often, the days Cmdr was opened, AI chats (with
+      any "Tell me about this" card the user continued from, including the full address a file was downloaded from), and
       the AI assistant's notes.
     </li>
     <li>
+      A record of what Ask Cmdr did, for the AI activity window: which files it read (the path, never the contents),
+      when it changed its notes, and why it had nothing to suggest. Entries go after 90 days, or sooner past 20,000.
+      Deleting a chat doesn't delete them.
+    </li>
+    <li>
       If the user turns on AI request logging in Settings › Advanced (off by default), a copy of every AI request and
-      answer, in <code>llm-logs/</code>. The one exception is the AI take in "Tell me about this", which is never
-      logged.
+      answer, in <code>llm-logs/</code>. The one exception is the request behind the AI take in "Tell me about this",
+      which is never logged. If the user continues from the card in Ask Cmdr, the take is part of that chat's requests,
+      which are.
     </li>
     <li>
       Temporary copies of files the user opens from inside an archive or on a phone or server, so the viewer, the
@@ -545,7 +558,8 @@ const toc = [
     <li>
       Server addresses and usernames for saved network connections, Synchronize folders presets (each a pair of folder
       paths), which app opens each file type, up to five apps the user picked in "Open with" (Settings › Behavior ›
-      Opening files lists them), and settings, including custom themes.
+      Opening files lists them), the names of Finder tags Cmdr has seen (up to 2,000), and settings, including custom
+      themes.
     </li>
     <li>
       Logs with full paths, up to 200 MB by default. Paths are cleaned only when a report is sent, not in the local
@@ -604,10 +618,13 @@ const toc = [
       <code>source=Notarized Developer ID</code>.
     </li>
     <li>
-      <strong>Hardened runtime</strong> is on, and the app in the released version {verifiedAgainst.version}
-      has no entitlements at all. The one exception is the optional Finder extension inside it, which carries only the
-      App Sandbox entitlement that macOS requires of an extension. It's signed with the same Developer ID and hardened
-      runtime.
+      <strong>Hardened runtime</strong> is on, with no exceptions to it. The app carries three entitlements, which only
+      say who it is and give it a Keychain area that other programs can't open:
+      <code>com.apple.application-identifier</code>, <code>com.apple.developer.team-identifier</code>, and
+      <code>keychain-access-groups</code>. The Keychain area is groundwork for limiting which folders an AI agent can
+      reach, which isn't available yet. The <code>cmdr</code> command inside the app has no entitlements, and the
+      optional Finder extension has only the App Sandbox entitlement that macOS requires of an extension. Both are
+      signed with the same Developer ID and hardened runtime.
     </li>
     <li>
       <strong>Code requirement</strong> for a PPPC profile (to grant Full Disk Access through MDM):
@@ -653,15 +670,22 @@ const toc = [
     <li>
       <strong>Signing keys</strong>: the Apple signing keys are GitHub secrets in a protected environment that only
       signed release tags reach, and each release waits there until the maintainer approves it, before anything is
-      signed. The GitHub account that controls them signs in with two-factor authentication, using hardware security
-      keys. The update signing key isn't on GitHub at all: the maintainer signs each update on his own Mac, and the
-      release workflow checks those signatures before it publishes. Every signing key also has an encrypted backup
-      outside GitHub.
+      signed. If signing has to move to the maintainer's separate Mac, a second environment with the same rules holds
+      the Apple keys for that one release, and they're deleted from it afterwards. The GitHub account that controls them
+      signs in with two-factor authentication, using hardware security keys. The update signing key isn't on GitHub at
+      all: the maintainer signs each update on his own Mac, and the release workflow checks those signatures before it
+      publishes. Every signing key also has an encrypted backup outside GitHub.
+    </li>
+    <li>
+      <strong>License keys</strong>: the app checks a license offline against two public keys built into it: the one in
+      use, and a backup whose private half is kept offline. If the first one leaks or gets lost, new licenses can move
+      to the backup.
     </li>
   </ul>
   <DevTodo>
-    The entitlements (none on the app, App Sandbox only on the Finder extension), the code requirement, and notarization
-    above were read from the shipped 0.60.0 update archive (Apple Silicon) on 2026-11-06 with
+    The app's three entitlements are from the 0.66.0 release config (<code>Entitlements.release.plist</code>), which the
+    release pipeline checks on the signed app. The Finder extension's entitlement, the code requirement, and
+    notarization above were read from the shipped 0.60.0 update archive (Apple Silicon) on 2026-11-06 with
     <code>codesign -d --entitlements -</code> on the app and its <code>.appex</code>, <code>codesign -d -r-</code>,
     <code>codesign --verify --deep --strict</code>, and <code>spctl -a -vv</code> (<code>stapler validate</code> last
     checked on the installed 0.57.0, 2026-10-29). Both MDM profiles were applied on a Mac enrolled in Fleet on
@@ -712,11 +736,18 @@ const toc = [
       Cmdr's certificate) as a separate process, listening on <code>127.0.0.1</code> only.
     </li>
     <li>
-      The optional MCP server, which lets outside AI tools control Cmdr, is off by default. Anything sensitive they
-      start waits for the user to confirm in Cmdr, and they can't read inside files. When on, it listens on
-      <code>127.0.0.1</code> only, and every request needs an access token. Cmdr creates a new random token each time it
-      starts (unless the user sets a fixed one in the <code>CMDR_MCP_TOKEN</code> environment variable) and keeps it in
-      a file only the user's account can read.
+      The optional MCP server, which lets outside AI tools control Cmdr, is off by default (Settings › AI › MCP server ›
+      "Let agents use Cmdr"). Anything sensitive they start waits for the user to confirm in Cmdr, and they can't read
+      inside files. It opens no network port: AI tools run <code>cmdr mcp</code>, a command inside the app, which talks
+      to Cmdr through a local socket that only the user's own account can open. Any program running under that account
+      can connect. If Cmdr isn't running, <code>cmdr mcp</code> starts it without a window. IT can turn agent access off
+      with <code>DisableAgentAccess</code>.
+    </li>
+    <li>
+      Cmdr can keep running in the menu bar after its window closes. That's off by default, and it's on when the user
+      turns on "Keep Cmdr running when you close the window" in Settings › Behavior › Background, or lets agents use
+      Cmdr. If the user also turns on "Open Cmdr at login", Cmdr registers itself as a macOS login item, listed in
+      System Settings › General › Login Items.
     </li>
     <li>
       For Android phones over ADB, Cmdr can start the ADB server from the user's own Android tools, which listens on
@@ -725,6 +756,10 @@ const toc = [
     <li>
       Cmdr adds "Open in Cmdr" to the macOS Services menu for files and folders, and any app can call it. It only opens
       the folder in a Cmdr tab with the cursor on the item; it never opens or runs a file.
+    </li>
+    <li>
+      Cmdr registers <code>cmdr://settings/…</code> links with macOS, so a support reply or a web page can point at a
+      setting. A link only opens Settings at that row; it can't change a setting, open a file, or run anything.
     </li>
     <li>
       On the first launch after an update, Cmdr registers its app with macOS's Launch Services again and updates the
@@ -748,10 +783,10 @@ const toc = [
       macOS memory cache to keep Cmdr's memory use down.
     </li>
     <li>
-      Cmdr opens no port that other machines can connect to: everything it listens on is <code>127.0.0.1</code>. The one
-      exception is Bonjour (mDNS, UDP port 5353, over IPv4 and IPv6), which finds SMB servers on the local network.
-      Firewall tools like Little Snitch may list the answers from other devices on the network as incoming connections
-      to Cmdr.
+      Cmdr opens no port that other machines can connect to: every network port it listens on is on
+      <code>127.0.0.1</code>. The one exception is Bonjour (mDNS, UDP port 5353, over IPv4 and IPv6), which finds SMB
+      servers on the local network. Firewall tools like Little Snitch may list the answers from other devices on the
+      network as incoming connections to Cmdr.
     </li>
   </ul>
 
@@ -779,27 +814,29 @@ const toc = [
     feature sends. When that list grows, Cmdr turns cloud AI off until the user agrees to the new one. The app's backend
     enforces this for every AI feature. Cmdr's own on-device model needs no switch, because nothing leaves the Mac.
   </p>
-  {/* The "after 0.65.0" wording keeps this true before and after the release that reads spreadsheets. Once that
-      release is the current one, drop the qualifiers. */}
+
   <p>With cloud AI, this is what reaches the provider:</p>
   <ul>
     <li>
       <strong>Ask Cmdr</strong> (the assistant, off by default): file and folder names, paths, sizes, and dates, the
-      names of drives, network shares, and favorites, and the assistant's own notes. When the user's question needs it,
-      also parts of text files, text from PDF pages, archive listings, photo metadata (which can include GPS location),
-      text read from images, and, in versions after 0.65.0, the sheet names and some rows of spreadsheets. It can look
-      up what a file or folder is, which sends the same facts as "Tell me about this" (below), without the look inside
-      the file. To tell whether a file already exists elsewhere, it can compare it byte for byte with same-size files on
-      the user's indexed drives; Cmdr reads both on the Mac and sends only which ones match, never their bytes. It can
-      also read Cmdr's own state, its settings with anything that looks like a secret masked, and its recent logs with
-      identifying details replaced. When Ask Cmdr is on, it also looks at folders that changed recently on its own and
-      suggests what to do, sending the same kinds of data; turn that off in Settings › AI. In a chat the user started,
-      the assistant can work the app, connect a place the user saved, and create folders, create files, and tag files
-      right away. Copies, moves, deletes, renames, and anything else sensitive wait for the user to confirm, and plans
-      it prepares wait for approval. A password the user types into the chat to unlock an archive or a backup goes to
-      the provider with the message. Some contents never reach the provider, whatever anyone asks: SSH keys, cloud and
-      tool credentials, keychains, password manager data (Bitwarden and 1Password), browser data, Mail, Thunderbird,
-      Outlook, Messages, chat apps (Signal, WhatsApp, Telegram, Slack, Discord, Element, and Microsoft Teams), Contacts,
+      names of drives, network shares, and favorites, the assistant's own notes, and the user's own instructions in
+      <code>~/.cmdr/CMDR.md</code>, if they wrote any (up to 64 KB, sent with every message, also when Cmdr starts the
+      conversation). When the user's question needs it, also parts of text files, text from PDF pages, archive listings,
+      photo metadata (which can include GPS location), text read from images, the sheet names and some rows of Excel
+      spreadsheets (<code>.xlsx</code> and similar), and the server names in the user's SSH config (never the addresses,
+      usernames, or keys behind them). It can look up what a file or folder is, which sends the same facts as "Tell me
+      about this" (below), without the look inside the file and without how often the user opens a folder in Cmdr. To
+      tell whether a file already exists elsewhere, it can compare it byte for byte with same-size files on the user's
+      indexed drives; Cmdr reads both on the Mac and sends only which ones match, never their bytes. It can also read
+      Cmdr's own state, its settings with anything that looks like a secret masked, and its recent logs with identifying
+      details replaced. When Ask Cmdr is on, it also looks at folders that changed recently on its own and suggests what
+      to do, sending the same kinds of data; turn that off in Settings › AI. In a chat the user started, the assistant
+      can work the app, connect a place the user saved, and create folders, create files, and tag files right away.
+      Copies, moves, deletes, renames, and anything else sensitive wait for the user to confirm, and plans it prepares
+      wait for approval. A password the user types into the chat to unlock an archive or a backup goes to the provider
+      with the message. Some contents never reach the provider, whatever anyone asks: SSH keys, cloud and tool
+      credentials, keychains, password manager data (Bitwarden and 1Password), browser data, Mail, Thunderbird, Outlook,
+      Messages, chat apps (Signal, WhatsApp, Telegram, Slack, Discord, Element, and Microsoft Teams), Contacts,
       Calendar, Reminders, Notes, Cmdr's own data, and any file holding a private key. Their names still can.
     </li>
     <li>
@@ -808,16 +845,20 @@ const toc = [
       this'" in Settings › AI. It sends what the card shows, as the "Allow cloud AI" list names it: the item's name,
       path, size, and dates, its kind, the website it was recorded as downloaded from (the main address only, and only
       that it came from Mail or AirDrop, never who sent it), its app and signer, where Cmdr copied it from, its git
-      status, the app it belongs to, for a picture the labels and text Cmdr's image index found in it, and, for a
-      folder, the names and sizes of its biggest items. For a file on a local disk, it adds a short look inside: up to
-      40 lines or 2,000 characters of text, a PDF's title and first page, 20 names from an archive, or a photo's camera
-      details without its location. Versions after 0.65.0 also look inside spreadsheets: up to 20 sheet names, and up to
-      40 rows or 2,000 characters from one sheet. An item whose contents stay home (the list above) sends only its name,
-      path, size, dates, and the app it belongs to. The take's text isn't saved to disk.
+      status, the app it belongs to, when it was last opened and how many times, for a picture the labels and text
+      Cmdr's image index found in it, and, for a folder, the names and sizes of its biggest items, how much it matters
+      by Cmdr's ranking, and how often the user opens it in Cmdr. For a file on a local disk, it adds a short look
+      inside: up to 40 lines or 2,000 characters of text, a PDF's title and first page, 20 names from an archive, or a
+      photo's camera details without its location. For an Excel spreadsheet, it's up to 20 sheet names, and up to 40
+      rows or 2,000 characters from one sheet. An item whose contents stay home (the list above) sends only its name,
+      path, size, dates, and the app it belongs to. The take's text isn't saved to disk, unless the user picks "Continue
+      in Ask Cmdr" and sends a message. Then the chat keeps the card and the take on the Mac, and they go to the
+      provider with that chat.
     </li>
     <li>
-      <strong>Office documents</strong>, like Word files and presentations: in versions after 0.65.0, the "Allow cloud
-      AI" list covers some of their text for both features above, but Cmdr doesn't read it yet.
+      <strong>Office documents</strong>, like Word files and presentations: the "Allow cloud AI" list covers some of
+      their text for both features above. Cmdr has no reader for them yet and treats them as archives, so Ask Cmdr can
+      list the parts inside one and read the raw text of a part.
     </li>
     <li>
       <strong>Folder name suggestions, select-by-description, and natural-language search</strong>: up to 240 file and
@@ -831,9 +872,10 @@ const toc = [
     from that. All of it runs on the Mac, and no image leaves it; with cloud AI, the text and tags Ask Cmdr asks about
     go to the provider, as listed above. IT can turn AI off, allow only on-device AI, or limit which hosts cloud AI may
     reach (<a href="#mdm">central management</a>). The optional MCP server, off by default, lets AI tools the user
-    installs work Cmdr much as Ask Cmdr does, with two limits: they can't read inside files, and they can't write the
-    assistant's notes. Copies, moves, deletes, and anything else sensitive that they start wait for the user to confirm
-    in Cmdr, and no setting in a release build turns that off (<a href="#permissions">details</a>).
+    installs work Cmdr much as Ask Cmdr does, with three limits: they can't read inside files, they can't read or write
+    the assistant's notes, and they can't get the server names in the user's SSH config. Copies, moves, deletes, and
+    anything else sensitive that they start wait for the user to confirm in Cmdr, and no setting in a release build
+    turns that off (<a href="#permissions">details</a>).
   </p>
 
   {showWindows && <>
@@ -897,9 +939,10 @@ const toc = [
     and EN 301 549, is in the
     <a href="/trust/accessibility">accessibility conformance report</a> (based on VPAT® 2.5Rev INT). In short:
     everything core works from the keyboard and text contrast is checked automatically, but Cmdr doesn't conform to WCAG
-    2.2 Level AA yet. The biggest gap is screen-reader use of the file list, and each gap links to its public GitHub
-    issue. The <a href="/trust/accessibility-guide">accessibility guide</a> lists Cmdr's accessibility features and how
-    to turn them on.
+    2.2 Level AA yet. VoiceOver reads the file list, but the Full view isn't exposed as a table, and hidden files differ
+    from other files only by a dimmer color. The report lists every known gap, with a link to its public GitHub issue
+    where there is one. The <a href="/trust/accessibility-guide">accessibility guide</a> lists Cmdr's accessibility
+    features and how to turn them on.
   </p>
 
   <h2 id="company">Company, license, and continuity</h2>
@@ -909,7 +952,7 @@ const toc = [
       SE559471040101. Swedish law applies.
     </li>
     <li>
-      <strong>Team</strong>: one person, David Veszelovszki, designs, builds, and ships Cmdr (over 98% of all commits
+      <strong>Team</strong>: one person, David Veszelovszki, designs, builds, and ships Cmdr (about 98% of all commits
       are under his name). He holds every signing key.
     </li>
     <li>
@@ -1051,8 +1094,9 @@ const toc = [
           only create an empty folder or file and change Finder tags, and a tag change can be undone.
         </li>
         <li>
-          <strong>Turning on the MCP server</strong>: AI tools on the same Mac that have its access token can then work
-          Cmdr and see what it shows. They can't confirm a sensitive action; that still waits for the user.
+          <strong>Letting agents use Cmdr</strong> (the MCP server): any program that runs under the user's account can
+          then connect, work Cmdr, and see what it shows. It can't read inside files or confirm a sensitive action; that
+          still waits for the user.
         </li>
         <li>
           <strong>Turning off updates</strong>, or holding Cmdr at a version: flaws that later releases fix stay open on

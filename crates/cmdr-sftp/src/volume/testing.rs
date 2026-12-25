@@ -19,8 +19,9 @@ use cmdr_fs::volume::host::host_keys::InMemoryHostKeys;
 use cmdr_fs::volume::remote_paths::RemoteRoot;
 use tokio_util::sync::CancellationToken;
 
-use super::state::ConnectionState;
+use super::state::{ConnectionState, SignInStanding};
 use super::{AuthRungUsed, SftpConnectOutcome, SftpVolume, SftpVolumeInner, connect_sftp_volume};
+use crate::auth::AcceptedMethods;
 use crate::params::SftpConnectionParams;
 use crate::transport::HostKeyPromptKind;
 
@@ -59,6 +60,17 @@ pub fn count_panics() -> PanicCount {
 /// wire answers `DeviceDisconnected`. Its id and app root come from `params`, the
 /// way a dial's would.
 pub fn offline_volume(name: &str, params: SftpConnectionParams, rung: AuthRungUsed, host: VolumeHost) -> SftpVolume {
+    offline_volume_with_home(name, params, rung, host, None)
+}
+
+/// [`offline_volume`], as if its connect had learned that the account's home is `home`.
+pub fn offline_volume_with_home(
+    name: &str,
+    params: SftpConnectionParams,
+    rung: AuthRungUsed,
+    host: VolumeHost,
+    home: Option<&str>,
+) -> SftpVolume {
     let volume_id = cmdr_fs::volume::sftp_volume_id(&params.host, params.port, &params.username);
     SftpVolume {
         name: name.to_string(),
@@ -69,7 +81,12 @@ pub fn offline_volume(name: &str, params: SftpConnectionParams, rung: AuthRungUs
         inner: Arc::new_cyclic(|me| SftpVolumeInner {
             volume_id: volume_id.clone(),
             params: std::sync::RwLock::new(params),
-            rung: std::sync::Mutex::new(rung),
+            standing: std::sync::Mutex::new(SignInStanding {
+                rung,
+                // What a server that never said takes: the rung alone decides.
+                accepts: AcceptedMethods::default(),
+                refused: None,
+            }),
             session: tokio::sync::RwLock::new(None),
             // A volume with no session behind it is one whose session went away,
             // which is what the reconnect cells are about.
@@ -81,6 +98,7 @@ pub fn offline_volume(name: &str, params: SftpConnectionParams, rung: AuthRungUs
             // moves it the way the app does, through `set_auto_reconnect`.
             auto_reconnect: AtomicBool::new(true),
             auth_attempt_spent: AtomicBool::new(false),
+            home: home.map(str::to_string),
             host,
         }),
     }

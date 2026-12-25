@@ -72,6 +72,13 @@ export const updateServiceResolveTimeout = forwardIpc(() => commands.updateServi
 export const setDirectSmbConnection = forwardIpc(() => commands.setDirectSmbConnection)
 
 /**
+ * Keeps SMB shares Cmdr connects to inside Cmdr only (no system mount made).
+ * Pushed live from the settings UI whenever `network.smbInAppOnly` changes.
+ * @param enabled - True to connect SMB shares in-app-only
+ */
+export const setSmbInAppOnly = forwardIpc(() => commands.setSmbInAppOnly)
+
+/**
  * Shows or hides other apps' macOS safe-save scratch (`*.sb-*`) on every drive.
  * Pushed live from the settings UI whenever `advanced.showSafeSaveFiles` changes.
  * @param show - True to show safe-save files

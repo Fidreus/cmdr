@@ -249,9 +249,9 @@
   "@settings.appearance.sizeColors.label": {
     "sourceHash": "7598e9a"
   },
-  "settings.appearance.sizeColors.description": "Окрашивать размеры в списке файлов по величине. «Радуга» использует зеленый, желтый, оранжевый, красный и фиолетовый. «Приложение» использует оттенки цвета приложения.",
+  "settings.appearance.sizeColors.description": "Окрашивать размеры файлов по величине везде в Cmdr. «Радуга» использует зеленый, желтый, оранжевый, красный и фиолетовый. «Приложение» использует оттенки цвета приложения.",
   "@settings.appearance.sizeColors.description": {
-    "sourceHash": "e790d53"
+    "sourceHash": "c06601f"
   },
   "settings.appearance.sizeColors.opt.none": "Нет",
   "@settings.appearance.sizeColors.opt.none": {
@@ -273,9 +273,9 @@
   "@settings.appearance.dateColors.label": {
     "sourceHash": "25e5672"
   },
-  "settings.appearance.dateColors.description": "Окрашивать даты изменения в списке файлов по давности. «Приложение» плавно приближает старые даты к цвету текста по умолчанию. «Увядание» окрашивает новые файлы в зеленый, стареющие в желтый, а старые в коричневый.",
+  "settings.appearance.dateColors.description": "Окрашивать даты по давности везде в Cmdr. «Приложение» плавно приближает старые даты к цвету текста по умолчанию. «Увядание» окрашивает новые файлы в зеленый, стареющие в желтый, а старые в коричневый.",
   "@settings.appearance.dateColors.description": {
-    "sourceHash": "382ce25"
+    "sourceHash": "8fac4fa"
   },
   "settings.appearance.dateColors.opt.none": "Нет",
   "@settings.appearance.dateColors.opt.none": {
@@ -808,6 +808,18 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
+  "settings.behavior.enterOpensSelection.label": "Открывать все выделенные файлы",
+  "@settings.behavior.enterOpensSelection.label": {
+    "sourceHash": "2131a82"
+  },
+  "settings.behavior.enterOpensSelection.description": "Если выделено несколько файлов, клавиша Enter открывает их все, и каждое приложение получает свои файлы за один раз. Если параметр выключен или выделена еще и папка, Enter действует на объект под курсором.",
+  "@settings.behavior.enterOpensSelection.description": {
+    "sourceHash": "390b23d"
+  },
+  "settings.behavior.enterOpensSelection.keywords": "несколько, много, сразу, вместе, разом, одновременно, группа, отмеченные, запуск, запустить, плейлист, список воспроизведения, ввод, return",
+  "@settings.behavior.enterOpensSelection.keywords": {
+    "sourceHash": "d948f30"
+  },
   "settings.archives.zip.label": "Архивы",
   "@settings.archives.zip.label": {
     "sourceHash": "e404aa8"
@@ -964,9 +976,9 @@
   "@settings.indexing.enabled.keywords": {
     "sourceHash": "186f2f6"
   },
-  "settings.mediaIndex.privacyNote": "Все работает на вашем Mac с помощью встроенной технологии Apple Vision. Изображения не покидают компьютер, поставщик ИИ и API-ключ не нужны.",
+  "settings.mediaIndex.privacyNote": "{platform, select, macos {Все работает на вашем Mac с помощью встроенной технологии Apple Vision. Изображения не покидают компьютер, поставщик ИИ и API-ключ не нужны.} windows {Все работает на вашем компьютере. Изображения его не покидают, поставщик ИИ и API-ключ не нужны.} other {Все работает на вашем компьютере. Изображения его не покидают, поставщик ИИ и API-ключ не нужны.}}",
   "@settings.mediaIndex.privacyNote": {
-    "sourceHash": "9e5a87f"
+    "sourceHash": "3c0531f"
   },
   "settings.mediaIndex.clip.title": "Семантический поиск",
   "@settings.mediaIndex.clip.title": {
@@ -1651,13 +1663,25 @@
   "@settings.network.directSmbConnection.label": {
     "sourceHash": "407c4f1"
   },
-  "settings.network.directSmbConnection.description": "{platform, select, macos {Если включено, Cmdr подключается к общим папкам SMB напрямую, чтобы файловые операции выполнялись быстрее. Системное подключение остается для Finder и других приложений.} windows {Если включено, Cmdr подключается к общим папкам SMB напрямую, чтобы файловые операции выполнялись быстрее. Системное подключение остается для Проводника и других приложений.} other {Если включено, Cmdr подключается к общим папкам SMB напрямую, чтобы файловые операции выполнялись быстрее. Системное подключение остается для файлового менеджера и других приложений.}}",
+  "settings.network.directSmbConnection.description": "{platform, select, macos {Если включено, Cmdr подключается к общим папкам SMB напрямую, чтобы файловые операции выполнялись быстрее. Системное подключение остается для Finder и других приложений. Если выключить этот параметр, прямые подключения сразу закроются, даже во время передачи.} windows {Если включено, Cmdr подключается к общим папкам SMB напрямую, чтобы файловые операции выполнялись быстрее. Системное подключение остается для Проводника и других приложений. Если выключить этот параметр, прямые подключения сразу закроются, даже во время передачи.} other {Если включено, Cmdr подключается к общим папкам SMB напрямую, чтобы файловые операции выполнялись быстрее. Системное подключение остается для файлового менеджера и других приложений. Если выключить этот параметр, прямые подключения сразу закроются, даже во время передачи.}}",
   "@settings.network.directSmbConnection.description": {
-    "sourceHash": "06e2844"
+    "sourceHash": "6e64162"
   },
   "settings.network.directSmbConnection.keywords": "напрямую, прямое подключение, быстро, быстрее, подключение, соединение, сеть, производительность, общая папка",
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
+  },
+  "settings.network.smbInAppOnly.label": "Использовать общие папки SMB только в Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Если включено, общие папки, к которым подключается Cmdr, никогда не появляются на вашем Mac: в Finder нет подключенного тома, а файлы в них открываются только в Cmdr. Общие папки, которые ваш Mac сам подключил как тома, остаются как есть.} windows {Если включено, общие папки, к которым подключается Cmdr, никогда не появляются на вашем компьютере: в Проводнике нет подключения, а файлы в них открываются только в Cmdr. Общие папки, к которым ваш компьютер подключился сам, остаются как есть.} other {Если включено, общие папки, к которым подключается Cmdr, никогда не появляются на вашем компьютере: в файловом менеджере нет подключенного тома, а файлы в них открываются только в Cmdr. Общие папки, которые ваш компьютер сам подключил как тома, остаются как есть.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "в приложении, внутренний, личный, скрытый, том, подключение, без подключения, системное подключение, монтирование",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
   },
   "settings.network.requireSmbEncryption.label": "Всегда требовать шифрование SMB",
   "@settings.network.requireSmbEncryption.label": {
@@ -2755,6 +2779,10 @@
   "@settings.revealHandler.uninstallWarning": {
     "sourceHash": "9464597"
   },
+  "settings.revealHandler.uninstallWarningHomebrew": "<lead>Вы установили Cmdr через Homebrew, поэтому выключите этот параметр, прежде чем выполнять «brew uninstall».</lead> macOS продолжает направлять сюда команду «Показать в Finder», а без Cmdr нажатия ничего не делают.",
+  "@settings.revealHandler.uninstallWarningHomebrew": {
+    "sourceHash": "c5c07e2"
+  },
   "settings.revealHandler.notInApplications": "Переместите Cmdr в папку «Программы», чтобы включить этот параметр. Пока Cmdr запущен из текущего места, после его перемещения или удаления каждое нажатие «Показать в Finder» будет вести в никуда.",
   "@settings.revealHandler.notInApplications": {
     "sourceHash": "1a380cf"
@@ -2914,6 +2942,18 @@
   "settings.behavior.shareParentRowHintSeen.keywords": "сетевая папка, родительская папка, вверх, уровень выше, совет, уведомление, две точки",
   "@settings.behavior.shareParentRowHintSeen.keywords": {
     "sourceHash": "6b1ec34"
+  },
+  "settings.behavior.enterOpensSelectionHintSeen.label": "Скрывать подсказку о параметре «Открывать все выделенные файлы»",
+  "@settings.behavior.enterOpensSelectionHintSeen.label": {
+    "sourceHash": "4412f9d"
+  },
+  "settings.behavior.enterOpensSelectionHintSeen.description": "Когда вы впервые нажимаете Enter, выделив несколько файлов, Cmdr подсказывает, какая настройка позволяет открывать их все. Выключите параметр, чтобы увидеть подсказку еще раз.",
+  "@settings.behavior.enterOpensSelectionHintSeen.description": {
+    "sourceHash": "074594b"
+  },
+  "settings.behavior.enterOpensSelectionHintSeen.keywords": "совет, уведомление, сообщение, несколько, много, сразу, отмеченные, ввод",
+  "@settings.behavior.enterOpensSelectionHintSeen.keywords": {
+    "sourceHash": "4ec121f"
   },
   "settings.behavior.serversPinHintSeen.keywords": "серверы, закрепить, открепить, сеть, список дисков, уведомление, совет",
   "@settings.behavior.serversPinHintSeen.keywords": {
@@ -3427,6 +3467,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "bc5b45a"
   },
+  "settings.control.copyLink": "Скопировать ссылку на эту настройку",
+  "@settings.control.copyLink": {
+    "sourceHash": "aca225f"
+  },
+  "settings.control.linkCopied": "Ссылка на эту настройку скопирована.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "dc000ef"
+  },
+  "settings.control.linkCopyRefused": "Буфер обмена не принял ссылку. Попробовать еще раз?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "a6dc26e"
+  },
   "settings.control.restartRequired": "Требуется перезапуск",
   "@settings.control.restartRequired": {
     "sourceHash": "b468711"
@@ -3652,9 +3704,9 @@
   "@settings.ai.tooltipCloud": {
     "sourceHash": "9cfff88"
   },
-  "settings.ai.tooltipLocal": "Небольшая языковая модель работает полностью на вашем устройстве. Максимальная конфиденциальность: ничего не покидает компьютер. Работает без интернета. Занимает ~2 ГБ на диске и ~400 МБ памяти (зависит от размера контекста). Нужен Mac с чипом Apple (M1+) и macOS 14 или новее.",
+  "settings.ai.tooltipLocal": "Небольшая языковая модель работает полностью на вашем устройстве. Максимальная конфиденциальность: ничего не покидает компьютер. Работает без интернета. Занимает ~2 ГБ на диске и ~7 ГБ памяти (зависит от размера контекста). Нужен Mac с чипом Apple (M1+) и macOS 14 или новее.",
   "@settings.ai.tooltipLocal": {
-    "sourceHash": "826d931"
+    "sourceHash": "9080b94"
   },
   "settings.ai.tooltipLocalDisabled": "Для локального ИИ нужен Mac с чипом Apple (M1 или новее). Используйте облачный ИИ.",
   "@settings.ai.tooltipLocalDisabled": {
@@ -3704,9 +3756,9 @@
   "@settings.appearance.card.theme": {
     "sourceHash": "efb52e7"
   },
-  "settings.appearance.card.listColoring": "Цвета списка",
-  "@settings.appearance.card.listColoring": {
-    "sourceHash": "6e50578"
+  "settings.appearance.card.colorsAndStripes": "Цвета и чередование строк",
+  "@settings.appearance.card.colorsAndStripes": {
+    "sourceHash": "9ff5d4a"
   },
   "settings.appearance.card.dateAndTime": "Дата и время",
   "@settings.appearance.card.dateAndTime": {
@@ -4370,9 +4422,9 @@
   "@settings.behavior.keepRunningInBackground.label": {
     "sourceHash": "19e5dce"
   },
-  "settings.behavior.keepRunningInBackground.description": "{platform, select, macos {Передачи файлов и индексация продолжаются, а Cmdr остается в строке меню. Чтобы остановить Cmdr, выберите там «Завершить Cmdr» или нажмите ⌘Q.} windows {Передачи файлов и индексация продолжаются, а Cmdr остается в области уведомлений. Чтобы остановить Cmdr, выберите там «Выйти из Cmdr» или нажмите Ctrl+Q.} other {Передачи файлов и индексация продолжаются, а Cmdr остается в системном лотке. Чтобы остановить Cmdr, выберите там «Завершить Cmdr» или нажмите Ctrl+Q.}}",
+  "settings.behavior.keepRunningInBackground.description": "{platform, select, macos {Передачи файлов и индексация продолжаются, а Cmdr остается в строке меню. Чтобы остановить Cmdr, выберите там «Завершить Cmdr» или нажмите ⌘Q.} windows {Передачи файлов и индексация продолжаются, а Cmdr остается в области уведомлений. Чтобы остановить Cmdr, выберите там «Выйти из Cmdr».} other {Передачи файлов и индексация продолжаются, а Cmdr остается в системном лотке. Чтобы остановить Cmdr, выберите там «Завершить Cmdr».}}",
   "@settings.behavior.keepRunningInBackground.description": {
-    "sourceHash": "125ce42"
+    "sourceHash": "73af373"
   },
   "settings.behavior.keepRunningInBackground.keywords": "фон, фоновый режим, в фоне, трей, лоток, значок, не закрывать, закрыть окно, работать без окна, выход, завершить",
   "@settings.behavior.keepRunningInBackground.keywords": {

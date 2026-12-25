@@ -15,15 +15,15 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cmdr_fs::volume::{BackendKind, Volume};
+use cmdr_fs::volume::{BackendKind, Volume, VolumeId};
 use cmdr_nfs::{NfsConnectError, NfsConnectionParams, NfsIdentity, NfsServer};
 use tokio_util::sync::CancellationToken;
 
 use super::{ATTEMPTS, Dialed, NfsBackend, NfsConnection, failed};
-use crate::file_system::volume::InMemoryVolume;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::network::nfs_known_places::{self, KnownNfsPlace};
 use crate::network::saved_server_fields::SavedServerOutcome;
+use crate::volume_registry::get_volume_manager;
+use cmdr_fs::volume::InMemoryVolume;
 
 /// What one fake dial answers.
 enum Answer {
@@ -144,7 +144,7 @@ fn place(host: &str, export: &str) -> KnownNfsPlace {
     }
 }
 
-fn id_of(host: &str, export: &str) -> String {
+fn id_of(host: &str, export: &str) -> VolumeId {
     place(host, export).volume_id()
 }
 
@@ -202,9 +202,12 @@ async fn a_connect_registers_and_saves_under_the_resolved_export() {
     assert!(manager.get(&resolved_id).is_some(), "registered under the export's id");
     let typed_id = id_of("resolve.test", "/share/Public/photos");
     assert!(manager.get(&typed_id).is_none(), "❌ never under the typed path's id");
-    assert!(nfs_known_places::find(&typed_id).is_none(), "❌ nor saved under it");
+    assert!(
+        nfs_known_places::find(typed_id.as_str()).is_none(),
+        "❌ nor saved under it"
+    );
 
-    let saved = nfs_known_places::find(&resolved_id).expect("a connect remembers the place");
+    let saved = nfs_known_places::find(resolved_id.as_str()).expect("a connect remembers the place");
     assert_eq!(saved.export, "/share/Public");
     assert_eq!(
         saved.start_folder.as_deref(),
@@ -224,13 +227,13 @@ async fn a_connect_registers_and_saves_under_the_resolved_export() {
         "the volume reads as its resolved export"
     );
 
-    assert!(super::disconnect_with(&backend, &resolved_id).await);
+    assert!(super::disconnect_with(&backend, resolved_id.as_str()).await);
     assert!(manager.get(&resolved_id).is_none(), "a disconnect unregisters");
     assert!(
-        nfs_known_places::find(&resolved_id).is_some(),
+        nfs_known_places::find(resolved_id.as_str()).is_some(),
         "and keeps the place saved"
     );
-    nfs_known_places::forget(&resolved_id);
+    nfs_known_places::forget(resolved_id.as_str());
 }
 
 #[tokio::test]
@@ -240,7 +243,7 @@ async fn a_refused_connect_registers_and_saves_nothing() {
     assert_eq!(outcome, NfsConnection::ReservedPortRequired);
     let id = id_of("refused.test", "/secure");
     assert!(get_volume_manager().get(&id).is_none(), "nothing registered");
-    assert!(nfs_known_places::find(&id).is_none(), "nothing saved");
+    assert!(nfs_known_places::find(id.as_str()).is_none(), "nothing saved");
     assert_eq!(
         nfs_known_places::server_name(&place("refused.test", "/")),
         "",
@@ -263,7 +266,7 @@ async fn a_cancelled_connect_registers_and_saves_nothing() {
     assert_eq!(dialing.await.expect("the connect ends"), NfsConnection::Cancelled);
     let id = id_of("cancel.test", "/Public");
     assert!(get_volume_manager().get(&id).is_none(), "nothing registered");
-    assert!(nfs_known_places::find(&id).is_none(), "nothing saved");
+    assert!(nfs_known_places::find(id.as_str()).is_none(), "nothing saved");
     assert!(!ATTEMPTS.is_filed("nfs-cancel"), "the attempt is gone");
 }
 
@@ -281,9 +284,9 @@ async fn a_reconnect_keeps_the_pin_the_user_moved() {
     ]);
     let id = id_of("repin.test", "/Public");
     let _ = connect(&backend, "", place("repin.test", "/Public"), "nfs-repin-1").await;
-    assert!(nfs_known_places::set_pinned(&id, false));
-    assert!(super::disconnect_with(&backend, &id).await);
-    let saved = nfs_known_places::find(&id).expect("saved");
+    assert!(nfs_known_places::set_pinned(id.as_str(), false));
+    assert!(super::disconnect_with(&backend, id.as_str()).await);
+    let saved = nfs_known_places::find(id.as_str()).expect("saved");
     let outcome = super::connect_and_register_with(
         &backend,
         crate::network::connect_wiring::DialTicket::now(),
@@ -294,11 +297,11 @@ async fn a_reconnect_keeps_the_pin_the_user_moved() {
     .await;
     assert_eq!(outcome, NfsConnection::Connected { volume_id: id.clone() });
     assert!(
-        !nfs_known_places::find(&id).expect("saved").pinned,
+        !nfs_known_places::find(id.as_str()).expect("saved").pinned,
         "❌ a connect never re-pins"
     );
-    assert!(super::disconnect_with(&backend, &id).await);
-    nfs_known_places::forget(&id);
+    assert!(super::disconnect_with(&backend, id.as_str()).await);
+    nfs_known_places::forget(id.as_str());
 }
 
 #[tokio::test]
@@ -323,13 +326,13 @@ async fn an_edit_to_a_place_nobody_has_open_saves_without_dialing() {
         SavedServerOutcome::Saved
     );
     assert_eq!(backend.dial_count(), 0, "nothing open, nothing dialed");
-    let saved = nfs_known_places::find(&id).expect("saved");
+    let saved = nfs_known_places::find(id.as_str()).expect("saved");
     assert_eq!((saved.uid, saved.gid), (1026, 1026));
     assert_eq!(saved.start_folder.as_deref(), Some("/photos"), "normalized");
     assert!(!saved.auto_reconnect);
     assert!(saved.pinned, "❌ an edit never moves the pin");
     assert_eq!(nfs_known_places::server_name(&saved), "Attic");
-    nfs_known_places::forget(&id);
+    nfs_known_places::forget(id.as_str());
 }
 
 #[tokio::test]
@@ -370,11 +373,11 @@ async fn a_changed_uid_on_an_open_place_redials_over_a_new_connection() {
     );
     let after = get_volume_manager().get(&id).expect("still connected, same id");
     assert!(!Arc::ptr_eq(&before, &after), "the new connection serves the place");
-    let saved = nfs_known_places::find(&id).expect("saved");
+    let saved = nfs_known_places::find(id.as_str()).expect("saved");
     assert_eq!((saved.uid, saved.gid), (1026, 1026));
 
-    assert!(super::disconnect_with(&backend, &id).await);
-    nfs_known_places::forget(&id);
+    assert!(super::disconnect_with(&backend, id.as_str()).await);
+    nfs_known_places::forget(id.as_str());
 }
 
 #[tokio::test]
@@ -402,13 +405,13 @@ async fn a_uid_the_server_refuses_saves_nothing_and_keeps_the_live_place() {
     let after = get_volume_manager().get(&id).expect("still connected");
     assert!(Arc::ptr_eq(&before, &after), "the live connection is untouched");
     assert_eq!(
-        nfs_known_places::find(&id).expect("saved").uid,
+        nfs_known_places::find(id.as_str()).expect("saved").uid,
         1000,
         "❗ nothing saved"
     );
 
-    assert!(super::disconnect_with(&backend, &id).await);
-    nfs_known_places::forget(&id);
+    assert!(super::disconnect_with(&backend, id.as_str()).await);
+    nfs_known_places::forget(id.as_str());
 }
 
 #[tokio::test]
@@ -436,10 +439,10 @@ async fn a_changed_name_on_an_open_place_shares_its_connection() {
         "the root export reads as its newly named server"
     );
     assert_eq!(*backend.switched.lock().expect("test lock"), vec![false]);
-    assert!(!nfs_known_places::find(&id).expect("saved").auto_reconnect);
+    assert!(!nfs_known_places::find(id.as_str()).expect("saved").auto_reconnect);
 
-    assert!(super::disconnect_with(&backend, &id).await);
-    nfs_known_places::forget(&id);
+    assert!(super::disconnect_with(&backend, id.as_str()).await);
+    nfs_known_places::forget(id.as_str());
 }
 
 /// A start-folder edit to a connected place rides its connection, and the live
@@ -481,14 +484,14 @@ async fn a_changed_start_folder_on_an_open_place_moves_the_live_volume_params() 
         "the live volume answers the folder the place now lands in"
     );
     assert_eq!(
-        nfs_known_places::find(&id)
+        nfs_known_places::find(id.as_str())
             .and_then(|saved| saved.start_folder)
             .as_deref(),
         Some("/photos")
     );
 
-    assert!(super::disconnect_with(&backend, &id).await);
-    nfs_known_places::forget(&id);
+    assert!(super::disconnect_with(&backend, id.as_str()).await);
+    nfs_known_places::forget(id.as_str());
 }
 
 #[test]
@@ -577,11 +580,11 @@ async fn nfs_integration_a_typed_folder_connects_registers_the_export_and_saves_
         entries.iter().any(|entry| entry.name == "hello.txt"),
         "the live volume, ❌ a stand-in"
     );
-    let saved = nfs_known_places::find(&volume_id).expect("a connect remembers the place");
+    let saved = nfs_known_places::find(volume_id.as_str()).expect("a connect remembers the place");
     assert_eq!(saved.export, "/insecure");
     assert_eq!(saved.start_folder.as_deref(), Some("/photos/2024 summer"));
 
-    assert!(super::disconnect_with(&FixtureNfs, &volume_id).await);
+    assert!(super::disconnect_with(&FixtureNfs, volume_id.as_str()).await);
     assert!(manager.get(&volume_id).is_none(), "a disconnect unregisters");
-    nfs_known_places::forget(&volume_id);
+    nfs_known_places::forget(volume_id.as_str());
 }

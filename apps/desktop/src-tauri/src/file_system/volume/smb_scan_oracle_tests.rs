@@ -22,8 +22,8 @@ use cmdr_fs::app_path::AppPath;
 use std::sync::Arc;
 
 use crate::file_system::volume::Volume;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_system::volume::smb_volume_id;
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::entry::FileEntry;
 use cmdr_listing::testing::{TestListing, TestListingGuard};
 use cmdr_smb::volume::MountAnchor;
@@ -74,7 +74,7 @@ async fn smb_integration_scan_uses_oracle_on_hit_skips_stat_pipeline() {
     let vol = Arc::new(make_docker_volume().await);
     let vid = vol.volume_id().to_string();
 
-    get_volume_manager().register(&vid, vol.clone() as Arc<dyn Volume>);
+    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Cache a listing for a synthetic parent path. The actual share doesn't
     // need to host these files: the oracle short-circuit reads from cache,

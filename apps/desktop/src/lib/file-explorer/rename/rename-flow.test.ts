@@ -895,7 +895,7 @@ describe('the home-folder guard before a folder’s editor opens', () => {
 
     flow.startRename()
     // Asked, not answered yet: no editor.
-    expect(guard).toHaveBeenCalledWith('/Users/me')
+    expect(guard).toHaveBeenCalledWith({ path: '/Users/me', initiator: 'user' })
     expect(rename.active).toBe(false)
 
     answer.resolve(false)

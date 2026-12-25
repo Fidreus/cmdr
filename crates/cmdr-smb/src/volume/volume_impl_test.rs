@@ -7,6 +7,7 @@
 use super::*;
 use crate::volume::test_support::*;
 use cmdr_fs::app_path;
+use cmdr_fs::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
 use cmdr_fs::volume::SignInShape;
 use cmdr_fs::volume::host::VolumeHost;
 use std::sync::Arc;
@@ -176,6 +177,41 @@ fn a_share_whose_mount_is_gone_stops_claiming_its_paths_are_os_visible() {
     assert!(
         !vol.supports_local_fs_access(),
         "still the separate question it always was: Cmdr's own reads go over smb2"
+    );
+}
+
+/// An in-app-only share has no OS mount at any point in its life, so its paths
+/// are never openable elsewhere: a drag-out must not publish a `file://` URL
+/// under a scheme only Cmdr speaks. Browsing still rides smb2 as usual.
+#[test]
+fn an_in_app_only_share_is_never_os_visible() {
+    let vol = make_in_app_only_test_volume();
+
+    assert!(
+        !vol.paths_are_os_visible(),
+        "no system mount stands behind an smb-in-app:// root"
+    );
+    assert!(
+        vol.root().wire().starts_with("smb-in-app:"),
+        "root={}",
+        vol.root().wire()
+    );
+}
+
+/// …and a promotion onto a real OS mount (the person mounted the same share in
+/// Finder) makes the SAME session os-visible again, root by root.
+#[test]
+fn an_in_app_only_share_promoted_onto_a_mount_is_os_visible() {
+    let vol = make_in_app_only_test_volume();
+
+    let promoted = vol
+        .rerooted(app_path!("/Volumes/TestShare"))
+        .expect("a direct SMB share re-roots onto an OS mount");
+
+    assert!(promoted.paths_are_os_visible(), "the OS mount is there to open");
+    assert!(
+        !vol.paths_are_os_visible(),
+        "the synthetic instance keeps its own answer"
     );
 }
 
@@ -395,6 +431,32 @@ fn an_unanchored_share_still_promotes_to_an_unrecorded_root() {
             .share_root,
         ""
     );
+}
+
+/// A share at two roots, a pane on each (Windows' letter and UNC root): the second pane's paths
+/// are read and listed at the root they're spelled at, and the share's watcher stays put.
+#[test]
+fn a_path_at_another_root_is_read_there_and_the_watcher_stays_put() {
+    let vol = make_test_volume();
+    vol.inner.state.set_for_test(ConnectionState::Direct);
+    *vol.inner.watcher_cancel.lock_ignore_poison() = Some(tokio::sync::oneshot::channel().0);
+    let other = app_path!("/Volumes/TestShare-1");
+
+    let aside = vol.addressed_at(other).expect("the share answers at its other root");
+    let at_other = aside.as_any().downcast_ref::<SmbVolume>().expect("still an SmbVolume");
+    assert_eq!(aside.root(), other);
+    assert_eq!(at_other.smb_path_of("/Volumes/TestShare-1/sub").unwrap(), "sub");
+    assert_eq!(at_other.to_display_path("sub"), "/Volumes/TestShare-1/sub");
+
+    let active = vol.inner.active_mount_path.read_ignore_poison().clone();
+    assert_eq!(
+        active,
+        std::path::Path::new("/Volumes/TestShare"),
+        "one path's lookup moves nothing"
+    );
+    // ❗ A delete skips re-reading a listing that claims every writer's changes reach it.
+    assert_eq!(vol.listing_watch_coverage(vol.root()), WatchCoverage::EveryWriter);
+    assert_eq!(aside.listing_watch_coverage(other), WatchCoverage::None);
 }
 
 /// A reconnect builds a new instance over a new session while the registry keeps

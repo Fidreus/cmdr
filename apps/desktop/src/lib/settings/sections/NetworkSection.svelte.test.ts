@@ -20,6 +20,7 @@ vi.mock('#lib/settings/settings-store.js', () => ({
   getSetting: vi.fn((key: string) => {
     if (key === 'network.enabled') return true
     if (key === 'network.directSmbConnection') return true
+    if (key === 'network.smbInAppOnly') return false
     if (key === 'network.shareCacheDuration') return 30000
     if (key === 'network.timeout') return 15000
     return undefined
@@ -72,6 +73,13 @@ describe('NetworkSection card groups', () => {
     expect(row?.querySelector('[role="radiogroup"]')).toBeNull()
     const input = row?.querySelector<HTMLInputElement>('input[role="spinbutton"]')
     expect(input?.value).toBe('15')
+    target.remove()
+  })
+
+  it('renders the in-app-only switch in the Connection card', async () => {
+    const target = await mountSection()
+    const labelFors = Array.from(target.querySelectorAll('label.setting-label')).map((el) => el.getAttribute('for'))
+    expect(labelFors).toContain('network.smbInAppOnly')
     target.remove()
   })
 

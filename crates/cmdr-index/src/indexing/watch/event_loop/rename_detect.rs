@@ -8,7 +8,8 @@
 
 use std::collections::HashSet;
 
-use cmdr_fs::file_identity::NodeStat;
+use cmdr_fs::dir_read::lstat_listed;
+use cmdr_fs::finder_tags;
 use cmdr_fs::log_private::LogPrivate;
 use rusqlite::Connection;
 
@@ -63,7 +64,7 @@ pub(super) fn detect_renames_by_inode(
         let Some(native) = crate::indexing::paths::app_text::local_path(path) else {
             return true;
         };
-        let stat = match NodeStat::lstat(&native) {
+        let stat = match lstat_listed(&native) {
             Ok(m) => m,
             // Path doesn't exist (or is unreadable). Could be the OLD-path
             // event of a successful rename, or a true removal. Phase 2
@@ -138,6 +139,10 @@ pub(super) fn detect_renames_by_inode(
         }) {
             log::warn!(target: "indexing::event_loop", "rename pre-pass: MoveEntryV2 send failed: {e}");
             return true;
+        }
+        // FSEvents folds a rename and a tag change into one event, and this one ends here.
+        if let Ok(tags) = finder_tags::try_read_tags(&native) {
+            let _ = writer.send(WriteMessage::SetEntryTags { entry_id: existing_id, tags });
         }
 
         log::debug!(

@@ -27,7 +27,7 @@
 //! the prior steps produced, so it must be written against that shape, not the
 //! latest structs.
 
-use rusqlite::{Connection, Transaction};
+use rusqlite::{Connection, Transaction, TransactionBehavior};
 
 use super::OperationLogStoreError;
 
@@ -83,6 +83,31 @@ pub const MIGRATIONS: &[Migration] = &[
         description: "operation_items.attrs_before + attrs_after: an attributes change's prior and resulting values",
         up: migrate_v7_attributes_change,
     },
+    Migration {
+        version: 8,
+        description: "operation_originals + operations.originals_total/original_held_by: what a compress packed, for its undo to check",
+        up: migrate_v8_packed_originals,
+    },
+    Migration {
+        version: 9,
+        description: "operation_items.source_mtime: the original's own date, for a copy's undo to check",
+        up: migrate_v9_source_mtime,
+    },
+    Migration {
+        version: 10,
+        description: "operation_items.came_home: a move back whose file is home while its moved copy stayed",
+        up: migrate_v10_came_home,
+    },
+    Migration {
+        version: 11,
+        description: "operation_agents: which outside agent an operation is credited to",
+        up: migrate_v11_operation_agents,
+    },
+    Migration {
+        version: 12,
+        description: "operation_items.outcome may read pending: a metadata write recorded before it happens",
+        up: migrate_v12_pending_outcome,
+    },
 ];
 
 /// The meta key holding the integer schema version (as text). Absent ⇒ 0 (a
@@ -118,7 +143,12 @@ pub fn run_migrations(conn: &Connection, migrations: &[Migration]) -> Result<(),
         // The ladder runs while the app launches, so a slow step is a slow launch:
         // every step logs what it cost.
         let started = cmdr_fs::rt::now();
-        let tx = conn.unchecked_transaction()?;
+        // The write lock first, then the version again: another process may have run this step
+        // since we read it, and running it twice would fail and leave us without a history.
+        let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+        if read_schema_version(&tx)? >= migration.version {
+            continue;
+        }
         (migration.up)(&tx)?;
         stamp_schema_version(&tx, migration.version)?;
         tx.commit()?;
@@ -367,4 +397,95 @@ fn migrate_v7_attributes_change(tx: &Transaction<'_>) -> rusqlite::Result<()> {
         "ALTER TABLE operation_items ADD COLUMN attrs_before TEXT;
          ALTER TABLE operation_items ADD COLUMN attrs_after TEXT;",
     )
+}
+
+/// Version 8: record what a compress packed, so its undo can prove the originals are still
+/// there before it deletes the archive (#2185).
+///
+/// - `operation_originals`: one row per packed entry, its folder interned like an item's,
+///   with the size and date it was packed at.
+/// - `operations.originals_total`: how many there are, given by the driver. The undo needs
+///   exactly that many rows, so a dropped one keeps the archive.
+/// - `operations.original_held_by`: the `seq` of the original that kept the archive when the
+///   compress was last undone, for the history to name.
+///
+/// Nullable, no default, and **no backfill**: nothing says what an older compress packed,
+/// so its total reads NULL and its undo keeps the archive. No index on the names: only the
+/// undo reads them, by operation. `dir_id` carries no foreign key, because deleting a `dirs`
+/// row would then scan this table for it; `gc_orphan_dirs` keeps the folders it names.
+/// Constant-time on any journal.
+fn migrate_v8_packed_originals(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE operations ADD COLUMN originals_total INTEGER;
+         ALTER TABLE operations ADD COLUMN original_held_by INTEGER;
+
+         CREATE TABLE operation_originals (
+             op_id      TEXT    NOT NULL REFERENCES operations(op_id),
+             seq        INTEGER NOT NULL,
+             entry_type TEXT    NOT NULL,
+             dir_id     INTEGER NOT NULL,
+             name       TEXT    NOT NULL,
+             size       INTEGER,
+             mtime      INTEGER,
+             PRIMARY KEY (op_id, seq)
+         ) WITHOUT ROWID;",
+    )
+}
+
+/// Version 9: record a copied file's ORIGINAL's own date, beside `mtime`, which on most rows is
+/// the landed copy's (#2222).
+///
+/// Undoing a copy deletes it for good, so it needs to know the original wasn't saved again since,
+/// also at the same size. Nullable, no default, and **no backfill**: a row from before says
+/// nothing of its original's date, except where both ends were on a local path, whose `mtime` is
+/// that date (`rollback/originals.rs` reads it there). No index: read per item alongside the
+/// row, never filtered on. Constant-time on any journal.
+fn migrate_v9_source_mtime(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch("ALTER TABLE operation_items ADD COLUMN source_mtime INTEGER;")
+}
+
+/// Version 10: remember a move back that got halfway, its file home and its moved copy still
+/// there, as JSON text (`store/came_home.rs`, the one place that spells it) (#2299).
+///
+/// The next undo deletes the moved copy only when this proves both files are the two it left.
+/// Only the rollback engine writes it, on the original op's rows. Nullable, no default, and
+/// **no backfill**: an older half-done row can't say what came home, so its undo finds the
+/// place taken and keeps both files, as it always did. No index: read per item alongside the
+/// row, never filtered on. Constant-time on any journal.
+fn migrate_v10_came_home(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch("ALTER TABLE operation_items ADD COLUMN came_home TEXT;")
+}
+
+/// Version 11: record WHICH outside agent an operation is credited to (#1994), beside its
+/// `initiator`, which says only that one did (`aiClient`).
+///
+/// A side table, so the write engine stays blind to agents: the host credits an operation
+/// through the writer, and only a credited one has a row. `agent_id` is a hash of what the OS
+/// proves; `agent_label` the name it proves, `verified` how far to trust that name; and
+/// `client_name` only what the agent calls itself.
+///
+/// The row goes with its operation (`ON DELETE CASCADE`: every connection enforces foreign
+/// keys). **No backfill**: an older operation never recorded its agent, so it reads as having
+/// none. Constant-time on any journal.
+fn migrate_v11_operation_agents(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "CREATE TABLE operation_agents (
+             op_id       TEXT    PRIMARY KEY REFERENCES operations(op_id) ON DELETE CASCADE,
+             agent_id    TEXT    NOT NULL,
+             agent_label TEXT    NOT NULL,
+             verified    INTEGER NOT NULL,
+             client_name TEXT
+         ) WITHOUT ROWID;
+         CREATE INDEX operation_agents_agent ON operation_agents (agent_id);",
+    )
+}
+
+/// Version 12: a row's `outcome` may read `pending`: a tag write or an attributes change is
+/// recorded before it happens (#2139).
+///
+/// Nothing to transform: `outcome` is free text, and no older row is pending. The step is here for
+/// its number alone. An older build can't read the token, and would show or drop such a row, so it
+/// has to refuse the file.
+fn migrate_v12_pending_outcome(_tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    Ok(())
 }

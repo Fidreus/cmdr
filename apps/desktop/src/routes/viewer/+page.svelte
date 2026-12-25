@@ -374,8 +374,8 @@
         },
         getEstimatedRows: () => estimatedRows,
         getBackendType: () => backendType,
-        onTimeoutError: () => {
-            error = tString('viewer.error.timeout')
+        onReadStopped: (reason) => {
+            error = tString(reason === 'timedOut' ? 'viewer.error.timeout' : 'viewer.error.directConnectionOff')
             errorCanRetry = true
         },
         getAllRowTexts: () => {
@@ -1150,17 +1150,16 @@
             if (closeRequested) closeWindow()
         }, 0)
 
-        await initAccentColor()
-
-        await initGlassMaterial()
-        await initDisplayAccessibility()
-
         // Seeds the store AND the reactive layer that `<Size>` and friends read.
         // `window-settings.ts` knows the viewer has no store capability (see
         // `src-tauri/capabilities/CLAUDE.md` § viewer), so it takes the restricted
         // path: the backend snapshot plus cross-window change events. Non-throwing;
         // falls back to registry defaults.
+        // First, since the accent reads `appearance.appColor` once and no change event follows.
         await initWindowSettings()
+        await initAccentColor()
+        await initGlassMaterial()
+        await initDisplayAccessibility()
         // This webview has its own i18n runtime, so it needs its own language and
         // formatting sync: without it the viewer sits on the webview's tag and
         // formats sizes and dates differently from the main pane.
@@ -1627,7 +1626,7 @@
     /* The view focuses itself after a mode switch or a link follow, quietly (`quiet-focus.ts`). */
     .file-content:focus-visible:not([data-quiet-focus]) {
         /* allowed-focus-ring: inset ring; the scroll container fills the window, so the shared outside offset would be clipped, and quiet focus must suppress it */
-        outline: 2px solid var(--color-accent);
+        outline: 2px solid var(--color-accent-ring);
         outline-offset: -2px;
     }
 

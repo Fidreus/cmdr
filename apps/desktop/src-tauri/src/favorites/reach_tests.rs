@@ -1,6 +1,5 @@
 use super::*;
-use crate::favorites::target::{DeviceBackend, FavoriteTarget, OnDisk, UnpluggedKind};
-use cmdr_fs::volume::{DeviceReadiness, DeviceUnavailableReason, VolumeCapabilities};
+use cmdr_fs::volume::{DeviceReadiness, DeviceUnavailableReason, FavoriteTarget, VolumeCapabilities};
 
 const ALL_ON: ReachFacts = ReachFacts {
     mtp_enabled: true,
@@ -9,7 +8,7 @@ const ALL_ON: ReachFacts = ReachFacts {
 
 fn volume_row(id: &str, path: &str, category: LocationCategory) -> LocationInfo {
     LocationInfo {
-        id: id.to_string(),
+        id: cmdr_fs::testing::test_volume_id(id),
         name: format!("{id} name"),
         path: path.to_string(),
         category,

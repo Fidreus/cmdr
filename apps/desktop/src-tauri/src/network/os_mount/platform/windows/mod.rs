@@ -19,7 +19,7 @@ use crate::network::server_identity::SmbServer;
 ///
 /// **Decision/Why: a letter, ❌ not a letterless (deviceless) connection.** A share Cmdr mounts
 /// should be what a mount is on macOS: a volume every app sees, a row in the switcher, and an
-/// arrival the drive watcher hears (`volumes/DETAILS.md` § "Windows: drive arrival and
+/// arrival the drive watcher hears (`volume_lifecycle/DETAILS.md` § "Windows: drive arrival and
 /// removal"). A deviceless `\\server\share` connection is none of those: the drive table and the
 /// watcher never see it. The letter goes from `Z:` down, as Explorer and `net use *` pick, and
 /// isn't remembered for the next sign-in, the lifetime of a macOS mount.
@@ -57,6 +57,7 @@ pub(crate) fn mount_share_sync(
         let code = wnet::add_connection(&device, &remote, username, password);
         match wnet_rules::read_connect_code(code, &attempt) {
             ConnectAnswer::Connected => {
+                crate::volumes::forget_drive_table();
                 log::info!(
                     "Mapped share={:?} on server={:?} to device={device}", // allowed-log-private: a drive letter, not the person's data
                     LogPrivate::volume(share),
@@ -87,6 +88,7 @@ pub(crate) fn unmount_smb_shares_from_host(targets: &[SmbServer]) -> Vec<String>
         let device = mapped.device();
         match wnet::cancel_connection(&device, false) {
             0 => {
+                crate::volumes::forget_drive_table();
                 log::info!("Disconnected a mapped drive: device={device}"); // allowed-log-private: a drive letter
                 unmounted.push(mapped.root);
             }
@@ -117,6 +119,7 @@ pub(crate) fn unmap_drive(root: &str, force: bool) -> Option<u32> {
     let device = wnet_rules::drive_device(root)?;
     let code = wnet::cancel_connection(&device, force);
     if code == 0 {
+        crate::volumes::forget_drive_table();
         log::info!("Disconnected a mapped drive: device={device}"); // allowed-log-private: a drive letter
     }
     Some(code)

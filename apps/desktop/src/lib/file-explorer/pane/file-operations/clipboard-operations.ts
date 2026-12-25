@@ -25,6 +25,7 @@ import { capabilitiesFor, capabilitiesForPane } from '../volume/volume-capabilit
 import { pasteClipboardContentAsFile } from './paste-clipboard-as-file'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
+import type { PendingPressKeys, WaitingPress } from './pending-press-keys'
 
 const log = getAppLogger('fileExplorer')
 
@@ -68,6 +69,21 @@ function schemePathClipboardFamily(volumeId: string): ClipboardRefusalFamily | n
   if (kind === 'mtp' || kind === 'adb') return 'device'
   if (kind === 'sftp' || kind === 'webdav' || kind === 's3' || kind === 'nfs') return 'server'
   return null
+}
+
+/**
+ * The family a copy or cut OUT of this pane is refused as, or `null` when its paths can
+ * go on the system clipboard.
+ *
+ * `schemePathClipboardFamily` plus the one share its kind can't tell apart: an SMB share
+ * kept inside Cmdr (`network.smbInAppOnly`) is an ordinary `smb` volume with no macOS
+ * mount, so only its `smb-in-app://` path says so. ❌ Don't ask this on the PASTE side:
+ * pasting INTO such a share works, since Cmdr writes over its own session.
+ */
+function copyOutRefusalFamily(volumeId: string, path: string): ClipboardRefusalFamily | null {
+  const family = schemePathClipboardFamily(volumeId)
+  if (family !== null) return family
+  return capabilitiesFor(volumeId).kind === 'smb' && !isPlainFilesystemPath(path) ? 'server' : null
 }
 
 /**
@@ -228,7 +244,12 @@ export function splitClipboardKinds(
  * branches are headless-testable. Reads pane state through `PaneAccess`; opens the paste
  * transfer through the explorer's dialog state.
  */
-export function createClipboardOperations(access: PaneAccess, dialogs: DialogState) {
+export function createClipboardOperations(
+  access: PaneAccess,
+  dialogs: DialogState,
+  /** Shared with the file commands: a paste waits on the clipboard, and holds what's pressed meanwhile. */
+  pendingPressKeys: PendingPressKeys,
+) {
   /** Gathers pane state needed for clipboard copy/cut. Returns null if unavailable. */
   function getClipboardPaneState() {
     const sourcePaneRef = access.getPaneRef(access.getFocusedPane())
@@ -392,7 +413,7 @@ export function createClipboardOperations(access: PaneAccess, dialogs: DialogSta
       return
     }
 
-    const copyFamily = schemePathClipboardFamily(state.volumeId)
+    const copyFamily = copyOutRefusalFamily(state.volumeId, state.path)
     if (copyFamily) {
       addToast(copyOutRefusalToast(copyFamily), { level: 'info' })
       return
@@ -438,7 +459,7 @@ export function createClipboardOperations(access: PaneAccess, dialogs: DialogSta
       return
     }
 
-    const cutFamily = schemePathClipboardFamily(state.volumeId)
+    const cutFamily = copyOutRefusalFamily(state.volumeId, state.path)
     if (cutFamily) {
       addToast(moveOutRefusalToast(cutFamily), { level: 'info' })
       return
@@ -457,12 +478,11 @@ export function createClipboardOperations(access: PaneAccess, dialogs: DialogSta
   }
 
   /**
-   * The no-file-URLs branch of paste: gathers the focused pane's destination
+   * The no-file-URLs branch of paste: gathers the pressed pane's destination
    * state and runs `pasteClipboardContentAsFile` (create a file from text/image/
    * PDF content, or replicate today's warn toast when nothing is created).
    */
-  async function runContentPasteFallback() {
-    const focused = access.getFocusedPane()
+  async function runContentPasteFallback(focused: 'left' | 'right') {
     const paneRef = access.getPaneRef(focused)
     await pasteClipboardContentAsFile({
       volumeId: access.getPaneVolumeId(focused),
@@ -478,108 +498,123 @@ export function createClipboardOperations(access: PaneAccess, dialogs: DialogSta
   }
 
   /** Pastes files from the system clipboard into the current directory. */
-  async function pasteFromClipboard(forceMove: boolean) {
+  async function pasteFromClipboard(forceMove: boolean): Promise<void> {
     try {
-      // Nothing new starts behind a dialog. Paste reaches us from Edit > Paste as
-      // well as ⌘V, and a menu item stays clickable whatever is on screen.
-      // `operation-start-gate.ts`.
-      if (operationStartIsBlocked()) return
-
-      // Check the scheme-path kinds before reading the clipboard; a paste onto
-      // one is always rejected, so there's no point reading the system clipboard
-      // just to reject it. The capability decides the refusal, not a
-      // `startsWith('mtp-')` string. Its copy stays separate from the shared
-      // guard because it points the user at the copy flow this paste lacks.
-      const focused = access.getFocusedPane()
-      const volumeId = access.getPaneVolumeId(focused)
-      const destFamily = schemePathClipboardFamily(volumeId)
-      if (destFamily) {
-        addToastForPane(focused, copyInRefusalToast(destFamily), { level: 'info' })
-        return
-      }
-
-      // Shared destination guard (search-results refusal + archive/read-only
-      // alert) — the same chain F5/F6 and drag-and-drop run, so pasting into a
-      // read-only or archive destination gets the same alert instead of silently
-      // queueing a transfer the backend would reject. The dest path drives the
-      // archive kind-from-path check.
-      const destPath = access.getPanePath(focused)
-      const guard = checkTransferDestinationGuard(volumeId, access.getVolumes(), destPath)
-      if (!guard.ok) {
-        if (guard.toast) addToastForPane(focused, guard.toast.message, { level: guard.toast.level })
-        else dialogs.showAlert(guard.alert.title, guard.alert.message)
-        return
-      }
-
-      const result = await readClipboardFiles()
-
-      if (result.paths.length === 0) {
-        // No file URLs on the clipboard. Fall back to the "paste content as a
-        // file" flow (gated by `fileOperations.pasteClipboardAsFile`).
-        await runContentPasteFallback()
-        return
-      }
-
-      const operationType: TransferOperationType = result.isCut || forceMove ? 'move' : 'copy'
-
-      // The volume the sources really sit on, resolved through the same seam the
-      // drop path runs. Everything keyed on the source volume depends on it: the
-      // busy set that keeps Eject disabled while the paste reads off a stick, a
-      // DMG, or a mounted share; the operation's lane; the operation log; and the
-      // progress dialog's source label. `resolveSourceVolumeId` answers root when
-      // the sources span volumes or can't be placed, the honest unknown.
-      const sourceVolumeId = await resolveSourceVolumeId(result.paths, access.getVolumes(), resolvePathVolume)
-      // Files copied in Finder carry the macOS kernel mount's spelling, which a
-      // direct SMB connection may store another way. Asked once, here, so every
-      // step after this (the move-nothing check included) sees the stored one.
-      const sourcePaths = await storedSpellings(sourceVolumeId, result.paths)
-
-      // A move of items that are ALL already here does nothing at all: no
-      // dialog, no transfer, no "Moved 0 files". The clipboard survives, so a
-      // paste somewhere that matters still works. A copy takes the opposite
-      // route and duplicates them.
-      if (pasteWouldMoveNothing(operationType, sourcePaths, destPath)) return
-
-      const destVolId = access.getPaneVolumeId(access.getFocusedPane())
-      const sourceFolderPath = getCommonParentPath(sourcePaths)
-
-      // Per-type top-level split for the completion toast ("Copied 1 file and 2
-      // folders"). `readClipboardFiles` returns each path's kind. We surface the
-      // split only when EVERY flag is known; any `null` (stat failed) drops both
-      // counts so the composer falls back to the flattened file-count wording.
-      const split = splitClipboardKinds(result.isDirectory, result.paths.length)
-
-      dialogs.startTransferProgress({
-        operationType,
-        sourcePaths,
-        sourceFolderPath,
-        // Clipboard files don't belong to a specific pane; pick the opposite as
-        // best guess. A wrong guess costs nothing: the settled-transfer tail
-        // only clears a selection while the named pane still shows the folder
-        // the paste came from (`dialog-state` § "Birth context"), so a pane
-        // showing something else is left alone.
-        sourcePaneSide: access.getFocusedPane() === 'left' ? 'right' : 'left',
-        destinationPath: destPath,
-        direction: access.getFocusedPane() === 'left' ? 'left' : 'right',
-        previewId: null,
-        sourceVolumeId,
-        destVolumeId: destVolId,
-        fileCount: split?.fileCount,
-        folderCount: split?.folderCount,
-        // Paste is one of the two gestures that end a single-item duplicate in
-        // the rename editor: the user just directed this copy here, so naming the
-        // copy is one keystroke sequence away and Esc keeps the generated name.
-        duplicateFollowUp: 'openRenameEditor',
-        // Paste is arg-less and only ever bound to a person's gesture.
-        initiator: 'user',
-      })
-
-      if (result.isCut) {
-        void clearClipboardCutState()
-      }
+      await pendingPressKeys.run({ byPerson: true }, (waiting) => startPaste(forceMove, waiting))
     } catch (error) {
       reportClipboardFailure('Clipboard paste', error)
     }
+  }
+
+  /** Whether the pane can't take a paste, after saying why. */
+  function refusesPaste(focused: 'left' | 'right', destPath: string): boolean {
+    // Check the scheme-path kinds before reading the clipboard; a paste onto
+    // one is always rejected, so there's no point reading the system clipboard
+    // just to reject it. The capability decides the refusal, not a
+    // `startsWith('mtp-')` string. Its copy stays separate from the shared
+    // guard because it points the user at the copy flow this paste lacks.
+    const volumeId = access.getPaneVolumeId(focused)
+    const destFamily = schemePathClipboardFamily(volumeId)
+    if (destFamily) {
+      addToastForPane(focused, copyInRefusalToast(destFamily), { level: 'info' })
+      return true
+    }
+
+    // Shared destination guard (search-results refusal + archive/read-only
+    // alert) — the same chain F5/F6 and drag-and-drop run, so pasting into a
+    // read-only or archive destination gets the same alert instead of silently
+    // queueing a transfer the backend would reject. The dest path drives the
+    // archive kind-from-path check.
+    const guard = checkTransferDestinationGuard(volumeId, access.getVolumes(), destPath)
+    if (!guard.ok) {
+      if (guard.toast) addToastForPane(focused, guard.toast.message, { level: guard.toast.level })
+      else dialogs.showAlert(guard.alert.title, guard.alert.message)
+      return true
+    }
+    return false
+  }
+
+  /** Answers whether a paste started (or made its file). */
+  async function startPaste(forceMove: boolean, waiting: WaitingPress): Promise<boolean> {
+    // Nothing new starts behind a dialog. Paste reaches us from Edit > Paste as
+    // well as ⌘V, and a menu item stays clickable whatever is on screen.
+    // `operation-start-gate.ts`.
+    if (operationStartIsBlocked()) return false
+
+    // The pane as pressed: focus can move, and the pane can navigate, while the clipboard is read.
+    const focused = access.getFocusedPane()
+    const destPath = access.getPanePath(focused)
+    const destVolId = access.getPaneVolumeId(focused)
+    if (refusesPaste(focused, destPath)) return false
+
+    const result = await readClipboardFiles()
+
+    if (result.paths.length === 0) {
+      // No file URLs on the clipboard. Fall back to the "paste content as a
+      // file" flow (gated by `fileOperations.pasteClipboardAsFile`).
+      if (!waiting.goOn()) return false
+      await runContentPasteFallback(focused)
+      return true
+    }
+
+    const operationType: TransferOperationType = result.isCut || forceMove ? 'move' : 'copy'
+
+    // The volume the sources really sit on, resolved through the same seam the
+    // drop path runs. Everything keyed on the source volume depends on it: the
+    // busy set that keeps Eject disabled while the paste reads off a stick, a
+    // DMG, or a mounted share; the operation's lane; the operation log; and the
+    // progress dialog's source label. `resolveSourceVolumeId` answers root when
+    // the sources span volumes or can't be placed, the honest unknown.
+    const sourceVolumeId = await resolveSourceVolumeId(result.paths, access.getVolumes(), resolvePathVolume)
+    // Files copied in Finder carry the macOS kernel mount's spelling, which a
+    // direct SMB connection may store another way. Asked once, here, so every
+    // step after this (the move-nothing check included) sees the stored one.
+    const sourcePaths = await storedSpellings(sourceVolumeId, result.paths)
+
+    // A move of items that are ALL already here does nothing at all: no
+    // dialog, no transfer, no "Moved 0 files". The clipboard survives, so a
+    // paste somewhere that matters still works. A copy takes the opposite
+    // route and duplicates them.
+    if (pasteWouldMoveNothing(operationType, sourcePaths, destPath)) return false
+
+    const sourceFolderPath = getCommonParentPath(sourcePaths)
+
+    // Per-type top-level split for the completion toast ("Copied 1 file and 2
+    // folders"). `readClipboardFiles` returns each path's kind. We surface the
+    // split only when EVERY flag is known; any `null` (stat failed) drops both
+    // counts so the composer falls back to the flattened file-count wording.
+    const split = splitClipboardKinds(result.isDirectory, result.paths.length)
+
+    if (!waiting.goOn()) return false
+    dialogs.startTransferProgress({
+      operationType,
+      sourcePaths,
+      sourceFolderPath,
+      // Clipboard files don't belong to a specific pane; pick the opposite as
+      // best guess. A wrong guess costs nothing: the settled-transfer tail
+      // only clears a selection while the named pane still shows the folder
+      // the paste came from (`dialog-state` § "Birth context"), so a pane
+      // showing something else is left alone.
+      sourcePaneSide: focused === 'left' ? 'right' : 'left',
+      destinationPath: destPath,
+      direction: focused === 'left' ? 'left' : 'right',
+      previewId: null,
+      sourceVolumeId,
+      destVolumeId: destVolId,
+      fileCount: split?.fileCount,
+      folderCount: split?.folderCount,
+      // Paste is one of the two gestures that end a single-item duplicate in
+      // the rename editor: the user just directed this copy here, so naming the
+      // copy is one keystroke sequence away and Esc keeps the generated name.
+      duplicateFollowUp: 'openRenameEditor',
+      // Paste is arg-less and only ever bound to a person's gesture.
+      initiator: 'user',
+    })
+
+    if (result.isCut) {
+      void clearClipboardCutState()
+    }
+    return true
   }
 
   return { copyToClipboard, cutToClipboard, pasteFromClipboard, getSnapshotClipboardPaths }

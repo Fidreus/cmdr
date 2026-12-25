@@ -205,22 +205,23 @@ above is separate: it ships per-character widths to Rust for backend column sizi
 
 All under `apps/desktop/src-tauri/src/`.
 
-- `file_system/volume/`: `VolumeManager` plus the `backends/` umbrella, re-exporting the `Volume` trait and its types
-  from `crates/cmdr-fs/`. Checklist + capability matrix for new backends. `drive_release/` is the one gate for every
-  index stop of a removable drive and every non-root index start (`file_system/volume/DETAILS.md` § "One release, one
-  start")
-- `file_system/volume/eject/`: Cmdr's own eject, per PHYSICAL disk: disk resolution (`disk_target.rs`), the per-disk
-  flight that gates, stops, and resumes every sibling (`disk_flight.rs`), the guarded unmount tool, and `holders/`, the
-  bounded scan and classification behind "which app is still using this drive" (`file_system/volume/DETAILS.md` §
-  "Eject")
+- `file_system/volume/`: mount registration plus the `backends/` umbrella, re-exporting the `Volume` trait and its types
+  from `crates/cmdr-fs/`. Checklist + capability matrix for new backends
+- `volume_lifecycle/`: volumes coming and going, above `volumes/`, `file_system/`, and `network/`. `platform/` hears the
+  OS (macOS's mount observer and `unmount_approver/`, the DiskArbitration approval session that holds every DA-mediated
+  unmount while the drive's index lets go; Windows' drive watcher). `drive_release/` is the one gate for every index
+  stop of a removable drive and every non-root index start. See `apps/desktop/src-tauri/src/volume_lifecycle/CLAUDE.md`
+- `volume_lifecycle/eject/`: Cmdr's own eject, per PHYSICAL disk: the per-disk flight that gates, stops, and resumes
+  every sibling (`disk_flight.rs`), the guarded unmount tool, and `holders/`, the bounded scan and classification behind
+  "which app is still using this drive" (`volume_lifecycle/DETAILS.md` § "Eject")
 - `file_system/volume/backends/`: what a caller reaching a backend from the app still has to know. Every backend is a
   crate (`cmdr-local`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`,
   `cmdr-mtp`, `cmdr-git`), imported by crate name at its call sites, and each one's app-side tests sit beside the app
   code they assert on. What stays app-side is what needs the app: archive routing and the archive LRU, SMB's mount and
   upgrade passes, and edit / transfer driving
 - `file_system/git/`: the app's two git seams, the `.git/` listing overlay and the wiring (the parked portal, the
-  toggle, `volume_holds_real_repos`, and the `git-state-changed` event). The route itself sits with the registry in
-  `file_system/volume/manager/git_routing.rs`; everything a repository answers, typed git-error classification
+  toggle, and the `git-state-changed` event). The route itself sits with the registry in
+  `volume_registry/git_routing.rs`; everything a repository answers, typed git-error classification
   (`FriendlyGitErrorKind`) included, is `crates/cmdr-git`
 - `file_system/terminal/`: "Open terminal here" on macOS and Windows: which terminal apps Cmdr knows per OS, how each
   one takes a folder, and whether a pane's folder has a path a shell can reach. Rationale: the module's own docs; the
@@ -228,21 +229,23 @@ All under `apps/desktop/src-tauri/src/`.
 - `file_system/text_editor/`: which app F4 opens a file in: the text editors LaunchServices lists, the stored choice
   (the system default, a bundle id, or a picked `.app`), and the fallback when that app is gone. Rationale: the module's
   own docs
+- `file_system/open_selection/`: Enter on several selected files, each app started once with its own.
 - `file_system/open_rules/`: Cmdr's own per-extension rules for which app opens, views, and edits a file (macOS): the
   list rules, the `open-with-rules.json` store, where a rule's app is now, and the Enter path that follows them.
   Rationale: `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Open rules"
 - `about/`: the host behind "Tell me about this": routes a card by volume, runs one budgeted job per planned row on its
-  own pool, streams the plan, each fact, and the AI take over one channel, and serves the agent's `about_item` through
-  the one model projection. `verdict/` is the AI take (gate, peek, fence, limits). See
-  `apps/desktop/src-tauri/src/about/CLAUDE.md`
+  own pool, streams the plan, each fact, and the AI take over one channel, serves the agent's `about_item` through the
+  one model projection, and hands an open card to Ask Cmdr (`handoff.rs`). `verdict/` is the AI take (gate, peek, fence,
+  limits). See `apps/desktop/src-tauri/src/about/CLAUDE.md`
 - `file_viewer/`: the app's host for the file viewer (its seams, `cmdr-media://`, "Open with", the pull-to-temp); the
   core (three backends, search, Markdown, media tokens, the two-file compare) is `crates/cmdr-viewer`
-- `network/`: SMB's app-side half: the Servers list's rows (`servers_listing.rs`, live through `servers_relist.rs`),
-  mDNS discovery, share listing (smb2 + smbutil/smbclient fallback), mounting, Keychain, the auto-upgrade passes, and
-  the frontend's connection events. The backend under it is `crates/cmdr-smb/`
-- `saved_servers/`: the servers and shares the user saved: the saved half of the Servers list, an add without a dial, an
-  edit (in place or a move, `server_move.rs`), and dialing one (one flight per place), plus the wire vocabulary. Below
-  `commands/servers.rs` and Ask Cmdr, which both go through it. See `apps/desktop/src-tauri/src/saved_servers/CLAUDE.md`
+- `network/`: SMB's app-side half: the Servers list's rows (`servers_listing.rs`, live through `servers_relist.rs`; the
+  saved half is `saved_listing/`), mDNS discovery, share listing (smb2 + smbutil/smbclient fallback), mounting,
+  Keychain, the auto-upgrade passes, and the frontend's connection events. The backend under it is `crates/cmdr-smb/`
+- `saved_servers/`: the servers and shares the user saved: an add without a dial, an edit (in place or a move,
+  `server_move.rs`), and dialing one (one flight per place). It re-exports the listing and the wire vocabulary, which
+  live in `network/`. Below `commands/servers.rs` and Ask Cmdr, which both go through it. See
+  `apps/desktop/src-tauri/src/saved_servers/CLAUDE.md`
 - `clipboard/`: File clipboard (Cmd+C/X/V) with NSPasteboard (macOS) and `CF_HDROP` (Windows) interop; tracks cut state
   and validates at paste
 - `drop_in/`: drops from other apps with no file URLs (a browser image, a Mail attachment): what a drag carries, file
@@ -265,10 +268,18 @@ All under `apps/desktop/src-tauri/src/`.
 - `unregistered_volumes.rs`: why a volume id has no registered volume, asked by every listing, transfer, delete,
   preview, and new-folder site that finds nothing: a listed device or saved server nobody connected, or a volume that's
   gone. Each caller words the answer in its own error vocabulary. Contract in the module doc
-- `listing_host/`: this app as the listing engine's host: builds the one engine (`listings()`), answers its seams
-  (events, volumes, index, leases, locale, mount table), registers the git overlay and the observers, and owns the
-  composer every directory change enters through (index, badges, panes). See
-  `apps/desktop/src-tauri/src/listing_host/CLAUDE.md`
+- `listing_host/`: the app's one listing engine (`listings()`), and the composer every directory change enters through
+  (index, badges, panes). See `apps/desktop/src-tauri/src/listing_host/CLAUDE.md`
+- `index_host.rs`: the one `Index` handle (`index()`). Contract in the module doc
+- `volume_registry/`: the volumes this run holds, by id, and which one serves a path (`get_volume_manager()`,
+  `VolumeManager::resolve`): mount roots, arrivals, and the git, restic, and archive routes. It names no other part of
+  the app. See `apps/desktop/src-tauri/src/volume_registry/CLAUDE.md`
+- `volume_host.rs`: the one `VolumeHost` a storage backend is built on (`host()`). Contract in the module doc
+- `host_wiring/`: what plugs this app into its hosts at launch: whoever answers each question a host's crate asks, built
+  into the host and handed to its handle (`listing_host`, `operations_host`, `index_host`, `volume_host`). The listing
+  engine's part holds its events' wire payloads, its adapters, the git overlay, and the observers; the write engine's
+  holds its adapters, what becomes of each engine-wide fact, and the per-op Tauri sink with its terminal side effects.
+  Only `lib.rs` uses it, and `ipc.rs` for the listing events. See `apps/desktop/src-tauri/src/host_wiring/CLAUDE.md`
 - `listing_index_sizes/`: delivers the drive index's folder-size updates only to the open listings they touch
   (`listing-index-sizes-changed`), through a `ListingObserver` of its own. See
   `apps/desktop/src-tauri/src/listing_index_sizes/CLAUDE.md`
@@ -287,9 +298,16 @@ All under `apps/desktop/src-tauri/src/`.
   line stamp) and the one RFC 3339 parser, on jiff. Contract in the module doc
 - `send_schedule.rs`: the persisted throttle the heartbeat and the update check share (one success per interval, a retry
   floor after a failure)
+- `platform_startup/`: each OS's order-free setup-hook installers (observers, the volume watcher, native hooks), one
+  `install(app)` per OS
 - `server_request.rs`: the one way a request reaches Cmdr's own api server (heartbeat, crash and error reports, the
   update check and download, the S3 price list). Each caller names its `Egress`, which is also the managed-policy gate,
   and gets a typed `ServerRequestError` back. Contract in the module doc
+- `settled.rs`: broadcasts the end of a mutation that answered `StillRunning` (`mutation-settled`, or a command's own
+  event), as the callback the write engine hands it to
+- `wire_path.rs`: text the frontend sent, read as the path it names, with its typed refusals. The readings that ask a
+  volume (the transfer box's destination) are `commands/wire_path.rs`, over it. See
+  `apps/desktop/src-tauri/src/commands/DETAILS.md` § Sent paths
 - `update_schedule.rs`: when the frontend's background update check is due, persisted across relaunches. See
   `apps/desktop/src/lib/updates/DETAILS.md` § The schedule
 - `after_update.rs`: whether this run is the first of a newly installed version (a version stamp in the data dir), for
@@ -301,13 +319,12 @@ All under `apps/desktop/src-tauri/src/`.
   `usage.json`. On-device only, never telemetry, never a setting. The gate for usage-gated hints. See
   `apps/desktop/src-tauri/src/usage/CLAUDE.md`
 - `prod_instance.rs`: The one definition of "this process is not a real user's production install" (the env vars every
-  dev, E2E, and capture launcher sets). Read by the analytics gate and the updater's update-check gate
+  dev, E2E, and capture launcher sets). Read by the analytics gate and the updater's update-check gate.
+  `prod_instance/platform/` adds macOS's own bundle identifier, for the reveal handler and the `cmdr` command
 - `platform/`: Which OS and version this is (`os_name()`, `os_version()`, `macos_at_least()`, Linux's `LinuxDistro`),
   used by crash + error reports and the heartbeat. The first platform seam: every OS split takes the shape in
-  `docs/guides/platform-seams.md`. `platform/startup/` holds each OS's order-free setup-hook installers (observers, the
-  volume watcher, native hooks), one `install(app)` per OS. `platform/conventions.rs` holds `PlatformConventions`, how
-  each desktop's own apps behave (dialog button order, access keys, menu model), which the frontend reads through
-  `#lib/platform`
+  `docs/guides/platform-seams.md`. `platform/conventions.rs` holds `PlatformConventions`, how each desktop's own apps
+  behave (dialog button order, access keys, menu model), which the frontend reads through `#lib/platform`
 - `licensing/`: Ed25519 license verification, server validation
 - `settings/`: Settings persistence (tauri-plugin-store)
 - `priority/`: Who gets the volume, and which of its folders come first. The per-volume signals background work yields
@@ -319,23 +336,25 @@ All under `apps/desktop/src-tauri/src/`.
 - `operation_log_host/`: this app as the operation log's host (the log itself is `crates/cmdr-operation-log/`): builds
   the one `OperationLog` (`operation_log()`), opens it once the data dir is known, and answers its needs (settings,
   runtime). See `apps/desktop/src-tauri/src/operation_log_host/CLAUDE.md`
-- `operations_host/`: this app as the write engine's host (the engine itself is `crates/cmdr-operations/`): builds the
-  one `Operations` (`operations()`), gives it its runtime (the volume host's), answers every seam (engine-wide facts as
-  Tauri events, the indexing transfer gauge, and instant-op analytics; the volume registry; own writes; the index;
-  pacing; name order), and owns the per-op Tauri sinks with their terminal side effects. See
+- `operations_host/`: the app's one write engine (`operations()`; the engine itself is `crates/cmdr-operations/`), what
+  one operation reports to (`event_sink()`), its payloads as Tauri events, and the app-side transfer cells. See
   `apps/desktop/src-tauri/src/operations_host/CLAUDE.md`
 - `shell_progress/`: the write queue as one progress bar the OS shell draws (the Dock tile, the Windows taskbar button,
-  the Linux launcher entry), fed by `operations_host`, throttled, mapped per OS behind a `platform/` seam. See
+  the Linux launcher entry), fed by `host_wiring/operations/`, throttled, mapped per OS behind a `platform/` seam. See
   `apps/desktop/src-tauri/src/shell_progress/CLAUDE.md`
-- `shell_open/`: Windows-only. "Open in Cmdr" in Explorer (the NSIS installer's verbs), the taskbar button's jump list,
-  and a second launch handing its request to the running Cmdr over a per-data-dir named pipe; paths land through
-  `reveal/`'s delivery. See `apps/desktop/src-tauri/src/shell_open/CLAUDE.md`
+- `shell_open/`: Windows and Linux. A second launch, a `cmdr://` link's included, hands its request to the running Cmdr
+  over a per-data-dir named pipe or Unix socket. On Windows also "Open in Cmdr" in Explorer (the NSIS installer's verbs,
+  and the Store build's handler in `crates/cmdr-explorer-command/`) and the taskbar button's jump list; paths land
+  through `reveal/`'s delivery. See `apps/desktop/src-tauri/src/shell_open/CLAUDE.md`
 - `security_log/`: The local security event log (`security-events.jsonl`): typed `SecurityEvent`s from consent, MCP,
   managed-policy, and updater hooks, one emitter that also feeds subscribers, a background writer, and the opt-out. See
   its `apps/desktop/src-tauri/src/security_log/CLAUDE.md`
 - `security_notices/`: the in-app notice for a refused access attempt: a `security_log` subscriber that picks which
   events reach the person and rate-limits them per source (`NoticeGate`), raising the typed `security-notice-raised`
   event. See its `apps/desktop/src-tauri/src/security_notices/CLAUDE.md`
+- `proxy.rs`: the launch's PAC warm-up, and the once-per-launch notice that a proxy setting Cmdr can't use is why it
+  isn't connecting; what counts as one is `crates/cmdr-http/DETAILS.md` § "Telling the person why", the words are
+  `apps/desktop/src/lib/refused-proxy/refused-proxy-notice.ts`
 - `state_recovery/`: a state file Cmdr can't read (a plugin store, a recents list, a saved-server list, a database) is
   set aside as a timestamped copy, recorded in the security log, and queued as a one-time notice, and is never saved
   over; the plugin stores are checked in `setup()` before anything loads them. See its
@@ -391,20 +410,24 @@ All under `apps/desktop/src-tauri/src/`.
   `get_os_locales`. See its `CLAUDE.md`
 - `favorites/`: User-editable favorites. Ordered `favorites.json` store (`{ id, path, name }`) backing the favorites
   menu. Seed-once-on-absence, dedup-by-path, pure testable core. Read by `get_favorites()` in each `volumes/` arm;
-  mutated via `commands/favorites.rs`, which re-emits `volumes-changed` and owns the add gate (`favorites/DETAILS.md` §
-  The add gate)
-- `volumes/`: location/volume discovery and the mount/unmount watcher, one model behind a platform seam. The macOS arm
-  adds `unmount_approver/`, the DiskArbitration approval session that holds every DA-mediated unmount while the drive's
-  index lets go; the Linux arm reads `/proc/mounts` and GVFS. Distinct from `file_system/volume/`. `get_favorites()`
-  reads the `favorites/` store
+  mutated via `commands/favorites.rs`, which re-emits `volumes-changed`
+- `favorite_gate.rs`: whether a path is somewhere a favorite can point, and on which volume. The command, the agent
+  tool, and the context menus all add through it (`favorites/DETAILS.md` § The add gate); the command and the tool
+  rename, remove, and reorder here too
+- `drive_indexing.rs`: turning one drive's index on or off, rescanning it, and forgetting it, for the drive's badge menu
+  and the agent tools' `indexing`. See `crates/cmdr-index/src/indexing/lifecycle/DETAILS.md`
+- `media_index_state.rs`: how much of a volume's images are indexed, the one answer the search UI and the agent tools
+  voice. See `crates/cmdr-index/src/media_index/DETAILS.md` § Coverage honesty
+- `volumes/`: location/volume discovery, one model behind a platform seam. The Linux arm reads `/proc/mounts` and GVFS,
+  and watches both. Distinct from `file_system/volume/`. `get_favorites()` reads the `favorites/` store
 - `volume_listing.rs`: the one volume-list pipeline. Runs the platform's discovery, bounds it with a timeout, appends
   every device provider's storages (`device_volumes.rs`), and enriches from the registry; `commands/volumes.rs` and
   `volume_broadcast.rs` both publish what it returns. See `apps/desktop/src-tauri/src/volumes/CLAUDE.md`
 - `location/`: the app side of the tools' location resolver: the in-memory volume facts and earlier-roots record it
-  reads (`facts.rs`), each volume's saved last root, and the app-path ↔ importance-store-path seam (`store_path.rs`).
-  The `Location` pair, the pure resolver (a `path` + optional `volumeId` placed on one volume, or a typed miss with
-  `nearby` candidates), the one volume-root function, and the same-share proof live in `cmdr-agent-tools`' `place/`,
-  re-exported here. Contract: `tools/DETAILS.md` § The location contract
+  reads (`facts.rs`), each volume's saved last root, the volume a sent path is on (`path_volume.rs`), and the app-path ↔
+  importance-store-path seam (`store_path.rs`). The `Location` pair, the pure resolver (a `path` + optional `volumeId`
+  placed on one volume, or a typed miss with `nearby` candidates), the one volume-root function, and the same-share
+  proof live in `cmdr-agent-tools`' `place/`, re-exported here. Contract: `tools/DETAILS.md` § The location contract
 - `space_poller/`: Live disk-space polling (per-volume-type intervals, emitting only what the readout would draw
   differently, paused while the main window is hidden) plus the low-disk-space hysteresis warning
 - `main_window_visibility.rs`: whether the main window can be seen, as its webview reports it; the idle redraw work
@@ -423,12 +446,15 @@ All under `apps/desktop/src-tauri/src/`.
 - `app_lifecycle.rs`: The two Tauri builder handlers `lib.rs` names: `on_window_event` (main-window focus, close, and
   destroy; every child window's close routed to `child_window_lifecycle/`; viewer-window teardown) and `on_run_event`
   (ready, an OS reveal arriving, exit requested, exit), plus the shared stop-background-services path all three shutdown
-  routes take
+  routes take, and the `quit_app` command
 - `reveal/`: "Reveal in Cmdr": another app's "Show in Finder" lands in a pane instead, via the undocumented
   `NSFileViewer` global default. Owns the registration state machine (macOS-only), the arriving-reveal dispatch, the
   cold-start buffer, and the `RevealDelivered` announcement. The `cmdr` terminal command and "Open in Cmdr" (a macOS
   service, plus an optional Finder extension in `apps/desktop/finder-extension/CLAUDE.md`) arrive through the same door,
   as do Windows' Explorer verb and jump list (`shell_open/`). See `apps/desktop/src-tauri/src/reveal/CLAUDE.md`
+- `settings_link/`: `cmdr://settings/…/<settingId>` links from outside Cmdr (support replies, docs) open Settings at one
+  setting. The strict parser, the one OS-neutral entry point, and the park for a link that arrives before the main
+  window listens. See `apps/desktop/src-tauri/src/settings_link/CLAUDE.md`
 - `cli/`: macOS-only. The `cmdr <path>` terminal command: the bundled script's `cmdr-cli://open` URL (parsed here,
   delivered by `reveal/`), and the app menu's install link at `/usr/local/bin/cmdr` (to the `cmdr` binary,
   `crates/cmdr-cli/`, which hands `cmdr <path>` to the script). The script is
@@ -450,7 +476,7 @@ All under `apps/desktop/src-tauri/src/`.
   a raw `NSMenu` from an `applicationDockMenu:` we add to tao's app delegate. Runs inside an AppKit callback, so it may
   neither panic nor block. See `apps/desktop/src-tauri/src/dock/menu/CLAUDE.md`
 - `install_location.rs`: macOS-only. Whether the running copy of Cmdr sits in an Applications folder, the one question
-  the Dock pin and the reveal handler must not answer differently. Distinct from
+  the Dock pin and the reveal handler must not answer differently, and which `.app` bundle that copy is. Distinct from
   `updater/platform/macos/bundle_location.rs` (can an update be written into the bundle)
 - `quick_look/`: macOS-only `QLPreviewPanel` integration (Shift+Space)
 - `drag_image_detection.rs`: macOS method swizzle for drag image size detection
@@ -471,18 +497,25 @@ All under `apps/desktop/src-tauri/src/`.
   a vetted staged bundle (or, off macOS, the release's signed copy) by `updater/` for the restart toast's security
   variant and from this build's embedded copy by the What's new popup. See
   `apps/desktop/src-tauri/src/security_advisories/CLAUDE.md`
+- `report_state.rs`: The state an error report describes (panes, volumes, listing failures, running operations), handed
+  to `error_reporter` as a provider that `lib.rs` connects. See `apps/desktop/src-tauri/src/error_reporter/DETAILS.md` §
+  State snapshot at error time
 - `managed_policy/`: What an organization's MDM profile or Group Policy restricts (telemetry, updates, AI), read from
   the forced layer of the app's preferences domain (macOS) or `SOFTWARE\Policies\Rymd\Cmdr` (Windows), cached, refreshed
   at egress, and shown as one `ManagedPolicyView`. Holds the canonical key catalog. See
   `apps/desktop/src-tauri/src/managed_policy/CLAUDE.md`; the frontend half (the settings overlay and the locked rows) is
   `apps/desktop/src/lib/managed-policy/CLAUDE.md`
+- `policy_effects.rs`: What a policy sets off at launch and on a change, in one ordered list: the security log, the
+  stops (SMB encryption, the agent socket, AI), the windows' event, and themes. `lib.rs` hands it to
+  `managed_policy::init`. See `apps/desktop/src-tauri/src/managed_policy/DETAILS.md` § What a change does
 - `themes/`: Custom themes' host (`cmdr-theme`'s): the selected theme (`theme.active`, read through the policy), the
   themes folder and its safe reads, the last good theme (persisted), the theme list and starter file, the commands, the
   `cmdr-theme-changed` event, the native window fills, and the watcher that follows a theme file's saves. See
   `apps/desktop/src-tauri/src/themes/CLAUDE.md`
 - `cf_plist.rs`: macOS-only. Core Foundation property lists as `plist::Value`, shared by every CFPreferences reader
 - `redact/`: Shared PII redactor (path-shape preserving). Used by both crash and error reporters
-- `logging/`: Log directory resolver, `KeepSome(N)` post-rotation pruner, `list_recent_log_files`
+- `logging/`: Log directory resolver, `KeepSome(N)` post-rotation pruner, `list_recent_log_files`, `log_error!` and its
+  one listener
 - `commands/`: Tauri command definitions (IPC entry points)
 - `capabilities/`: Per-window Tauri API permissions; update when using new Tauri APIs from a window
 - `icons/`: App icons for all platforms + macOS Tahoe Liquid Glass (Assets.car), all generated from
@@ -493,21 +526,24 @@ All under `apps/desktop/src-tauri/src/`.
 All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`,
 `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`, `cmdr-listing`,
 `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`,
-`cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-viewer`,
+`cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-scope`, `cmdr-viewer`,
 `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`, `cmdr-grants`,
-`cmdr-cli`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and
-neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph,
-and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`,
-`cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`,
-`cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`,
-`cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`,
-`cmdr-grants`, `cmdr-cli`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an
-ordinary member.
+`cmdr-cli`, `cmdr-explorer-command`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no
+reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the
+`cargo metadata` graph, and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`,
+`cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`,
+`cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`,
+`cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-scope`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`,
+`cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`, `cmdr-grants`, `cmdr-cli`, `cmdr-explorer-command`, and
+`cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
 
 - `crates/cmdr-cli/`: the `cmdr` command (shipped as `Cmdr.app/Contents/Helpers/cmdr`): `cmdr mcp` forwards an agent's
   stdio to the agent socket, starting Cmdr with no window when nothing listens; everything else goes to the bundled
   script. Its library half (the socket address, the no-window launch argument) is what the app links. See
   `crates/cmdr-cli/CLAUDE.md`
+- `crates/cmdr-explorer-command/`: "Open in Cmdr" in Explorer's right-click menu for the Store build, a COM
+  `IExplorerCommand` handler in a DLL of its own that starts `Cmdr.exe --open`. See
+  `crates/cmdr-explorer-command/CLAUDE.md`
 - `crates/cmdr-fs/`: the filesystem vocabulary and host primitives every layer speaks in — the `Volume` trait and its
   data types, `FileEntry`, typed error classification (`ListingError` / `ListingErrorReason` / `ErrorCategory`, errno →
   reason mapping, provider detection over 18 providers), `InMemoryVolume`, File Provider domain detection (the index
@@ -523,7 +559,7 @@ ordinary member.
     `crates/cmdr-fs/DETAILS.md` § "App paths"
   - `src/volume/host/`: the seams a storage backend reaches its host through — pane listings, the runtime handle, typed
     connection events, credentials, index notification, settings, user activity, analytics. What a backend crate is
-    written against; the app answers them from `apps/desktop/src-tauri/src/volume_host.rs`. See
+    written against; the app answers them from `apps/desktop/src-tauri/src/host_wiring/volumes.rs`. See
     `crates/cmdr-fs/src/volume/host/CLAUDE.md`
   - `src/metadata/`: the one host helper for what a copy puts on an item beyond its bytes (the order, rename-blockers
     after the landing, clearing them for a reversal), plus `MetadataCaps`, each backend's claim of what it keeps and
@@ -537,7 +573,7 @@ ordinary member.
 - `crates/cmdr-listing/`: the directory listing engine behind every pane: streaming reads with progress and stall
   reporting, the listing cache, sorting, pane row numbers, the quick filter, the diffs that keep a pane current, and the
   backend sweep that reads Finder tags only for a pane that wants them (and holds a Tags-sorted pane until it's read).
-  One handle (`Listings`) that a host builds with explicit seams; Cmdr's host is `listing_host/`. See
+  One handle (`Listings`) that a host builds with explicit seams; Cmdr's host is `host_wiring/listing/`. See
   `crates/cmdr-listing/CLAUDE.md`
 - `crates/cmdr-demo/`: the engines' second host, built for the browser (`wasm32-unknown-unknown`, `wasm-bindgen`) over
   an `InMemoryVolume`, answering the listing, write, viewer, search, and menu commands for the website's `/demo`. No app
@@ -560,6 +596,9 @@ ordinary member.
   seam (`SearchRows`, `DirSizeSource`) asked per query, never per row. Hosted by the app (`src-tauri/src/search/`,
   answering from the drive index) and the browser demo (`cmdr-demo`'s `search.rs`, through `MemorySource`, which answers
   from rows in memory, proven identical). See `crates/cmdr-search/CLAUDE.md`
+- `crates/cmdr-scope/`: scopes, the text that says "these folders and files, but not those": its grammar, and the
+  matcher that answers in or out with the deciding line. A leaf; search's excludes run on it. See
+  `crates/cmdr-scope/CLAUDE.md`
 - `crates/cmdr-multi-rename/`: the Multi-Rename Tool's engine (⌃M): Total Commander's masks, search & replace, the case
   and character steps, presets and history as pure list ops, sessions with their media cache, and apply through the
   write engine, behind one `MultiRenameHost` seam. Hosted by the app (`src-tauri/src/multi_rename/`) and the browser
@@ -606,14 +645,16 @@ ordinary member.
   case folding with no collation (stays `sqlite3`-inspectable), and the rollback PLANNER, which acts through an injected
   runner. One `OperationLog` handle; Cmdr's host is `operation_log_host/`. See `crates/cmdr-operation-log/CLAUDE.md`
 - `crates/cmdr-operations/`: the write engine (copy, move, delete, trash, rename, create, zip edits as managed
-  operations), behind one `Operations` handle; Cmdr's host is `operations_host/`. Safety patterns (temp+rename, staging,
-  rollback), the shared state machine, the operation manager (queue + lane admission), `OperationEventSink` and the
-  per-source outcome it carries, the settle contract, the source-identity binding a reviewed batch may supply
+  operations), behind one `Operations` handle; Cmdr's host is `host_wiring/operations/`. Safety patterns (temp+rename,
+  staging, rollback), the shared state machine, the operation manager (queue + lane admission), `OperationEventSink` and
+  the per-source outcome it carries, the settle contract, the source-identity binding a reviewed batch may supply
   (`source_binding.rs`), the cross-volume entry routing every transfer goes through (`routing.rs`), and the scan preview
   a confirmed transfer waits on (`scan_preview.rs` / `scan_cache.rs` / `scan_bridge.rs`). See
   `crates/cmdr-operations/CLAUDE.md`
   - `src/host/`: the seams the host answers (volumes, engine-wide facts, own writes, the drive index, pacing, name
     order) and the runtime every op spawns on. See `crates/cmdr-operations/src/host/CLAUDE.md`
+  - `tests/backend_suites/`: every SMB, NFS, SFTP, WebDAV, and S3 transfer cell, against the Docker fixtures and with no
+    app. See `crates/cmdr-operations/DETAILS.md` § "The backend suites"
   - `src/transfer/`: copy + move pipelines: conflict resolution, the transfer driver, platform copies (`copyfile(3)` /
     `copy_file_range(2)` / chunked); `src/transfer/volume/` is the cross-volume engine (across every volume backend)
     behind a facade module; `volume_outage.rs` waits out a server that dropped (§ "Waiting out a volume that went away"
@@ -656,15 +697,15 @@ ordinary member.
   `docs/notes/sftp-crate-evaluation-2026-08-22.md`. Its Docker servers: `apps/desktop/test/sftp-servers/README.md`.
 - `crates/cmdr-webdav/`: everything Cmdr says to a WebDAV server (Nextcloud, ownCloud, Synology, Fastmail, a generic
   NAS). `WebdavVolume` over `reqwest` + `quick-xml`: PROPFIND listings, ranged GET reads, one plain PUT per write onto
-  the transfer engine's staging temp (the engine's landing MOVE gives it the user's filename), Basic auth out of the
-  `CredentialStore` seam, TLS trust from the system roots (no host keys), and a three-valued connection state with one
-  unattended re-probe before it asks a person. No Digest auth, no watcher, no locks. The app-side halves are the
-  saved-server list and the connect wiring (`apps/desktop/src-tauri/src/network/webdav_*.rs`) plus the IPC surface
+  the transfer engine's staging temp (the engine's landing MOVE gives it the user's filename), Basic or Digest sign-in
+  out of the `CredentialStore` seam, TLS trust from the system roots (no host keys), and a three-valued connection state
+  with one unattended re-probe before it asks a person. No watcher, no locks. The app-side halves are the saved-server
+  list and the connect wiring (`apps/desktop/src-tauri/src/network/webdav_*.rs`) plus the IPC surface
   (`apps/desktop/src-tauri/src/commands/webdav.rs`); reconnect and sign-in ride the backend-neutral commands. What the
   frontend calls and what each answer means: `crates/cmdr-webdav/DETAILS.md` § "Connecting from the frontend". Its
   guardrails and which side a test lives on: `crates/cmdr-webdav/CLAUDE.md`. Its Docker servers:
   `apps/desktop/test/webdav-servers/README.md`. What it still owes: GitHub issues
-  [#173](https://github.com/getcmdr/cmdr/issues/173)–[#178](https://github.com/getcmdr/cmdr/issues/178).
+  [#173](https://github.com/getcmdr/cmdr/issues/173)–[#177](https://github.com/getcmdr/cmdr/issues/177).
 - `crates/cmdr-s3/`: everything Cmdr says to an S3-compatible object store (AWS, Cloudflare R2, Backblaze B2, Wasabi,
   Hetzner, Google Cloud Storage, DigitalOcean Spaces, any other). Our own SigV4 signer, one request builder per S3 call,
   `quick-xml` parsers and typed `S3Error`s, the provider profiles, a `reqwest` transport, and an `S3Volume` per place (a
@@ -789,11 +830,12 @@ ordinary member.
 Whole-drive file search powered by the index DB. The search index lazy-loads all entries into memory (~600 MB for 5M
 files), scans them with rayon in parallel, returns results by recency, and drops after an idle timeout. Backend: the
 Tauri-free core in `crates/cmdr-search/` (engine, matcher, ranking, arena, the seam, and a live run's reporting), hosted
-by `src-tauri/src/search/` (routing, the SQL-backed `IndexSource`, arena loading and lifecycle, the live walk, history),
-with AI query translation in `cmdr_search::translate` (hosted by `apps/desktop/src-tauri/src/search/ai.rs`). The browser
-demo runs the same core over its in-memory tree (`crates/cmdr-demo/DETAILS.md` § Search). The dialog is the first
-`query-ui` consumer; "Open in pane" hands off to a frontend-only virtual `search-results` volume (snapshot store,
-refcounted). Full detail: `src-tauri/src/search/CLAUDE.md` and `apps/desktop/src/lib/search/CLAUDE.md`.
+by `src-tauri/src/search/` (routing, the SQL-backed `IndexSource`, arena loading and lifecycle, the live walk and what
+it keeps in memory, history), with AI query translation in `cmdr_search::translate` (hosted by
+`apps/desktop/src-tauri/src/search/ai.rs`). The browser demo runs the same core over its in-memory tree
+(`crates/cmdr-demo/DETAILS.md` § Search). The dialog is the first `query-ui` consumer; "Open in pane" hands off to a
+frontend-only virtual `search-results` volume (snapshot store, refcounted). Full detail:
+`src-tauri/src/search/CLAUDE.md` and `apps/desktop/src/lib/search/CLAUDE.md`.
 
 ## Cross-cutting patterns
 

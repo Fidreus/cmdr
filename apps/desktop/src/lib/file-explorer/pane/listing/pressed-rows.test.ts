@@ -66,6 +66,14 @@ describe('readPressedRows', () => {
     expect(announceSpy).not.toHaveBeenCalled()
   })
 
+  it('refuses without a word when the person called the press off meanwhile', async () => {
+    const read = vi.fn(() => Promise.reject(new ListingLookupFailure({ type: 'gone', listingId: 'listing-1' })))
+    const options = { cursorFallback: false, isCalledOff: () => true }
+
+    expect(await readPressedRows(paneOf({ selected: [1] }), read, options)).toEqual({ kind: 'refused' })
+    expect(announceSpy).not.toHaveBeenCalled()
+  })
+
   it('hands an error that is not a listing refusal to the caller', async () => {
     const read = () => Promise.reject(new Error('ipc down'))
 

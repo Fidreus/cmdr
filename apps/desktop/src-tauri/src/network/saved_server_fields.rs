@@ -131,6 +131,36 @@ pub fn start_folder_for_root(remote_root: &str, start_folder: Option<String>) ->
     })
 }
 
+/// [`start_folder_under_root`] for SFTP, whose empty start folder means the account's
+/// HOME: the root folder, typed out, is a landing of its own and stays.
+pub fn sftp_start_folder_under_root(
+    remote_root: &str,
+    start_folder: Option<&str>,
+) -> Result<Option<String>, StartFolderOutsideRoot> {
+    let typed = start_folder.is_some_and(|folder| !folder.trim().is_empty());
+    let under = start_folder_under_root(remote_root, start_folder)?;
+    Ok(under.or_else(|| typed.then(|| normalize_remote_text(remote_root))))
+}
+
+/// [`start_folder_for_root`] for SFTP: one the root no longer holds is dropped, so the
+/// place lands as if it had none.
+pub fn sftp_start_folder_for_root(remote_root: &str, start_folder: Option<String>) -> Option<String> {
+    sftp_start_folder_under_root(remote_root, start_folder.as_deref()).unwrap_or_else(|StartFolderOutsideRoot| {
+        log::info!(target: "volume", "a saved start folder sits outside the root this connect dials; the place lands without it");
+        None
+    })
+}
+
+/// The server folder a place opens in when nobody named one, or `None` for its root.
+///
+/// ❗ The one rule for it: the start folder, else the account's `home` (SFTP alone has
+/// one, and only while connected), else the root. Either one counts only at or under
+/// the root, which nothing navigates above.
+pub fn landing_folder(remote_root: &str, start_folder: Option<&str>, home: Option<&str>) -> Option<String> {
+    let chosen = start_folder.filter(|folder| !folder.trim().is_empty()).or(home);
+    start_folder_under_root(remote_root, chosen).ok().flatten()
+}
+
 /// Whether a person named the server: a stored name that isn't blank.
 pub fn is_named(name: &str) -> bool {
     !name.trim().is_empty()

@@ -186,7 +186,7 @@ export function lastName(path: string, flavor: PathFlavor = hostPathFlavor()): s
  *
  * Why cut, not fold: the OS reads `b/..` as the parent of `b`'s link TARGET, so a lexical fold can
  * name another folder; only a volume answers a `..`, and the backend refuses one in a pane's path
- * (`commands/wire_path.rs`). The folder the `..` climbed out of is a real place every spelling agrees on.
+ * (`src-tauri/src/wire_path.rs`). The folder the `..` climbed out of is a real place every spelling agrees on.
  */
 export function beforeFirstDotDot(path: string, flavor: PathFlavor = hostPathFlavor()): string {
   const names = path.split('/')
@@ -196,6 +196,16 @@ export function beforeFirstDotDot(path: string, flavor: PathFlavor = hostPathFla
   const scheme = SCHEME.exec(path)
   const floor = scheme ? schemeRoot(path, scheme[0].length) : rootOf(path, flavor)
   return floor !== null && kept.length < floor.length ? floor : kept
+}
+
+/**
+ * A scheme URL's authority with its `/` (`sftp://h:22/srv` → `sftp://h:22/`), or `null` for any other
+ * path. The highest place such a path can name, for a caller whose volume isn't at hand: the
+ * volume's own root may sit deeper (`VolumeInfo.path`), so ask that first.
+ */
+export function schemeUrlRoot(path: string): string | null {
+  const scheme = SCHEME.exec(path)
+  return scheme === null ? null : schemeRoot(path, scheme[0].length)
 }
 
 /** A scheme URL's authority with its `/` (`sftp://h:22/`), `start` being where the authority begins. */

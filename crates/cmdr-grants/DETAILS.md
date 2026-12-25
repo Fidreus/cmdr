@@ -7,10 +7,12 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 - **identity.rs**: `IdentityLevel` (the one the app's socket peer uses, since G3), `KeyBy` (`CodeIdentity` or
   `Executable`), `AgentKey`, `IdentityClass` (strong is `CodeIdentity` at `App`; everything else, `Unknown` included, is
   weak), `AgentId` (BLAKE3 over a length-prefixed canonical encoding, 16 bytes as hex), `AgentLabel` (display only),
-  `ClientName` (cleaned: control characters dropped, 100 characters, never empty), `AgentRef`.
-- **places.rs**: `VolumeId` (the stable id, never a mount path), `LentFolder`, `LentClass`/`LentPlace`, `HomeRow` (`Off`
-  or `On { lent }`), `BroadPlaces`, `PickedFolder`, `GrantPlaces`, `Allowance` (places + contents, with `is_within`, the
-  relation "narrows" means), `RowToken` (policy's words).
+  `ClientName` (cleaned: control characters dropped, 100 characters, never empty), `AgentRef` (what a record of the
+  agent keeps: id, name, whether that's `verified`, and its own claim).
+- **places.rs**: `LentFolder`, `LentClass`/`LentPlace`, `HomeRow` (`Off` or `On { lent }`), `BroadPlaces`,
+  `PickedFolder`, `GrantPlaces`, `Allowance` (places + contents, with `is_within`, the relation "narrows" means),
+  `RowToken` (policy's words). A volume is `cmdr_fs::volume::VolumeId` (the stable id, never a mount path), stored as
+  its plain text through `stored_volume_id`.
 - **grant.rs**: `Until`, `Grant` (id derived from the key), `AgentRecord` (`Allowed`, `NotAllowed`, `Removed`),
   `GrantSet` and `Standing` (one lookup, one answer).
 - **limits.rs / defaults.rs**: four policy facts (`grants_disabled`, `contents_disabled`, `allowed_rows`,
@@ -29,17 +31,18 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
   so an empty root can't mean "the whole volume" and `~/Documents/../Library` can't hide behind a name that matches. A
   **local path is the realpath spelling** (on-disk case and form, links followed): APFS opens `Documentſ` as `Documents`
   (verified on APFS, `mkdir` + `test -e`, 2026-12-20), so the caller resolves first and the folding is a safety net. A
-  scheme volume's path is the server's, canonicalized by the caller; a case-sensitive Samba share holding `/a/Public`
-  and `/a/PUBLIC` is over-matched by a `Folded` include, which G4a decides (probe the share, or use `Exact` for scheme
-  includes when unsure).
+  scheme volume's path is the server's, canonicalized by the caller. A case-sensitive Samba share can hold `/a/Public`
+  and `/a/PUBLIC`, which a `Folded` include would both match, so the app hands every volume but the boot one in as
+  `Exact` (`apps/desktop/src-tauri/src/grants/DETAILS.md` § "The host's places").
 - **One folding for protected names**: `cmdr_fs::name_fold::fold_name` (NFC, lowercase, `ſ`/`ß`/`ς` folds, the code
   points HFS+ ignores dropped) is what the sensitive gate, `tcc_paths`, and these scopes all compare through.
 - `HostPlaces::new` refuses the host slips that would widen a scope: Home a bare root, a repeated volume id (the boot id
   included), an anchor or carve-out not strictly inside Home.
 - The predicate gets the **normalized** place (no `/System/Volumes/Data`), the same spelling the rules see.
   `leads_inside` is false for a never-grantable place.
-- `ResolvedScope::for_agent(set, key, now, limits, …)` is the public way in: the standing and the scope come from one
-  lookup, so a grant's scope can't be built for an agent that doesn't stand on one.
+- `ResolvedScope::for_agent(set, key, now, limits, …)` is the public way in, and answers `None` for every standing but
+  `Granted`: the standing and the scope come from one lookup, so a scope can't be built for an agent that doesn't stand
+  on a live grant. There's no scope for "everyone else" (David, 2026-12-20: no grant means nothing).
 
 - `HostPlaces` is what the host says is true now: the boot volume (id, folding), Home, each lent folder's physical
   anchors, the carve-outs (macOS `~/Library`, `~/.Trash`), and every other mounted volume (id, class, folding, root).
@@ -51,6 +54,14 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 - `contains` checks `NeverGrantable` first, then the rules. `Inside` carries the place's `LentClass`, which is a fact
   about the place (`HostPlaces::lent_class`), not about the root that matched.
 - `leads_inside` says a place is a folder above an include root, for the walk that must touch it to get there.
+- `include_roots(volume)` are the outermost include roots that are inside, where a read of the whole volume starts.
+  `leaves_out_below(place)` says an exclude root sits below a place, so a sum over it would count what's out. It knows
+  the rules' roots only, ❌ not a never-grantable place below: only looking finds those.
+  `holding_ground_outside(volume)` names those folders, and the ones above the outermost include roots, for a reader
+  that can only look a folder up.
+- `covers_unmounted(volume, class, path)` answers for a volume that isn't mounted, a saved server to connect: its row is
+  ticked, or a folder on it was picked. ❗ `contains` stays the judge of a place: until the volume is there, none on it
+  is inside.
 - `lands_within_lent(sources, destination)`: the destination has every source's lent class, or every source is
   `NotLent`.
 
@@ -77,7 +88,7 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 
 ## Public surface
 
-66 root promises, no public module, no handle: it's vocabulary, which the app's grant book, `admit`, the dialog, and the
+65 root promises, no public module, no handle: it's vocabulary, which the app's grant book, `admit`, the dialog, and the
 stores all name. A new item here is argued in this file first.
 
 ## Not here (later milestones)

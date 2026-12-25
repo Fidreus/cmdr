@@ -65,6 +65,11 @@ pub(crate) async fn open_in_editor(
 }
 
 /// Never asked: with no open rules here (Linux has none), no file has a View app.
-pub(crate) fn launch_view_copy(_app: &tauri::AppHandle, _path: &str, _app_path: PathBuf, _listing_id: &str) -> bool {
+pub(crate) fn launch_view_copy(
+    _app: &tauri::AppHandle,
+    _path: &str,
+    _app_path: PathBuf,
+    _listing_id: Option<&cmdr_listing::ListingId>,
+) -> bool {
     false
 }

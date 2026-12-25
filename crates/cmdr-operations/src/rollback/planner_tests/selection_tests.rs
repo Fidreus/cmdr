@@ -416,6 +416,7 @@ async fn contents_rows_and_foreign_folders_are_normalized_away() {
                 dest_identity: None,
                 tags: None,
                 attributes: None,
+                source_mtime: None,
             }],
         )
         .expect("record");
@@ -780,9 +781,10 @@ impl RollbackRunner for ParkCounting {
                 InverseAct::RemoveDir { volume, path } | InverseAct::RemoveFile { volume, path } => {
                     Ok(volume.delete(path).await?)
                 }
-                InverseAct::WriteXattr { .. } | InverseAct::WriteAttributes { .. } => {
-                    Err(VolumeError::NotSupported.into())
-                }
+                InverseAct::RemoveMovedCopy { .. }
+                | InverseAct::RemoveWaitingCopy { .. }
+                | InverseAct::WriteXattr { .. }
+                | InverseAct::WriteAttributes { .. } => Err(VolumeError::NotSupported.into()),
             }
         })
     }

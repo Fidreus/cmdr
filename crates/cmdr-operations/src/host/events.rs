@@ -5,12 +5,15 @@
 //! landed in a zip and worked"; the host decides that the first becomes an
 //! `operations-changed` event and the second a PostHog capture under
 //! `rename_used`. Cmdr's answer is `TauriEngineEvents`, in the app's
-//! `operations_host::events`.
+//! `host_wiring::operations::events`.
 
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::Initiator;
 
-use super::super::types::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
+use super::super::types::{
+    LeftoversKeptEvent, OperationsChanged, RenamedItemBack, WriteConflictCompareProgressEvent,
+    WriteConflictComparedEvent, WriteProgressEvent,
+};
 use super::error_report::OperationErrorReport;
 
 /// Everything the engine reports that belongs to no single operation.
@@ -42,6 +45,10 @@ pub trait EngineEvents: Send + Sync {
     /// folder, or an unfinished landing it couldn't prove whole.
     fn leftovers_kept(&self, notice: LeftoversKeptEvent);
 
+    /// The leftover sweep gave an item back its name that a batch rename left hidden. At
+    /// launch no window listens yet, so the host keeps it until one asks.
+    fn renamed_item_back(&self, notice: RenamedItemBack);
+
     /// An instant metadata op (rename, new folder, new file) finished, however
     /// it ended. Exactly one per op, from the wrapper around its whole driver.
     fn instant_mutation_settled(&self, fact: InstantMutationFact);
@@ -60,6 +67,14 @@ pub trait EngineEvents: Send + Sync {
     /// confirming dialog's walk. One operation's event, yet here: the walk
     /// belongs to the preview, which holds no operation's sink.
     fn scan_wait_progress(&self, event: WriteProgressEvent);
+
+    /// Comparing a clash's two files got further. One operation's event, yet here:
+    /// the comparison outlives the resolver's borrow of the operation's sink.
+    fn conflict_compare_progress(&self, event: WriteConflictCompareProgressEvent);
+
+    /// Comparing a clash's two files ended with an answer. Exactly one per
+    /// comparison, and none for one the clash's end stopped.
+    fn conflict_compared(&self, event: WriteConflictComparedEvent);
 }
 
 /// The answer for a host that wants none of it: a bench, a tool, an engine
@@ -74,10 +89,13 @@ impl EngineEvents for NoEngineEvents {
     fn transfer_started(&self, _volume_ids: &[String]) {}
     fn transfer_finished(&self, _volume_ids: &[String]) {}
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
+    fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
     fn error_report(&self, _report: OperationErrorReport) {}
     fn scan_wait_progress(&self, _event: WriteProgressEvent) {}
+    fn conflict_compare_progress(&self, _event: WriteConflictCompareProgressEvent) {}
+    fn conflict_compared(&self, _event: WriteConflictComparedEvent) {}
 }
 
 /// How one instant metadata op ended, as categories only: no name, no path, no

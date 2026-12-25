@@ -4,7 +4,7 @@
 //! A remote backend has no mount, so it needs an app-facing spelling of its
 //! files that is self-describing. `sftp://test_user_1@testnas.local:22/srv/data/photos` is
 //! one; `/srv/data/photos` is not, and that matters because
-//! `commands/volumes.rs::resolve_path_to_volume` falls through to the mount
+//! `location/path_volume.rs::resolve_path_to_volume` falls through to the mount
 //! table, which on both platforms walks up to `/` and answers the LOCAL root for
 //! any absolute path it doesn't recognize. Every un-hinted resolver call (a
 //! restored tab, a favorite, a drag between panes, go-to-path, MCP, the trash)
@@ -33,6 +33,7 @@
 //! root (`cmdr-webdav`'s `query.rs` does, from `is_root` and
 //! `get_space_info_impl`).
 
+use crate::volume::VolumeId;
 use std::borrow::Cow;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -399,7 +400,7 @@ fn carries_a_scheme(path: &[u8]) -> bool {
 /// answers the LOCAL root for any absolute path it doesn't recognize, on both
 /// platforms, so a scheme-free `/srv/data/x` resolves to the boot disk at every
 /// resolver site. [`RemoteRoot`] is the translation, and
-/// `commands/volumes.rs::resolve_path_to_volume` is the arm that reads it.
+/// `location/path_volume.rs::resolve_path_to_volume` is the arm that reads it.
 ///
 /// # Case folding
 ///
@@ -572,7 +573,7 @@ pub struct ServerPath {
     /// The id that account mints ([`sftp_volume_id`], [`webdav_volume_id`],
     /// [`s3_volume_id`](super::s3_volume_id) for the bucket the path is in, or
     /// [`nfs_volume_id`] for the export).
-    pub volume_id: String,
+    pub volume_id: VolumeId,
 }
 
 /// The server account an `sftp://`, `webdav://`, or

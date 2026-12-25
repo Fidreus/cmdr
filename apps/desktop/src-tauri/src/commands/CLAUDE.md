@@ -31,14 +31,16 @@ themselves; the index subsystems are the reverse, since they can't carry `tauri:
 - **A command the FRONTEND can re-issue faster than it completes needs a `BlockingBudget` (`util.rs`)**, one `static`
   per family, SHARED across the commands contending for one resource. One unbounded command once took all 512 pool
   threads and froze the app.
+- **A command's future crosses the main thread by value: 8 KB at most** (`ipc_dispatch_stack_tests.rs`). `Box::pin` a
+  big one's work.
 - **`expand_tilde` is conditional**: gated on `volume_id == "root"` for listing, always applied for writes. ❌ Never
   tilde-expand an MTP or network path.
 - **A path from the transfer dialog is VOLUME-RELATIVE and must be anchored where its volume is still known**
   (`cmdr_operations::resolve_dest_path`, `path_exists`): handing `/photos` to a share unanchored breaks the write
   before any I/O. `../file_system/volume/CLAUDE.md`.
-- **A sent path is read at `wire_path.rs`** (`from_wire`): a trailing `/` goes (`x/link/` names the link), and a `..`
+- **A sent path is read at `../wire_path.rs`** (`from_wire`): a trailing `/` goes (`x/link/` names the link), and a `..`
   from a pane or row is refused typed and logged as a bug. The transfer box's text is person-typed: it anchors, and a
-  `..` in it resolves on its volume (`destination`) for every probe and start alike, never refused as a bug.
+  `..` in it resolves on its volume (`wire_path.rs::destination`) for every probe and start alike, never refused as a bug.
   `DETAILS.md` § "Sent paths".
 - **The create core errors on an unregistered volume; ❌ NO `std::fs` fallback** (it would carry no timeout). An
   unregistered id means an unmount race. Unit tests use `ensure_root_volume()`, ❌ never `init_volume_manager`.

@@ -155,7 +155,7 @@ async fn test_volume_create_and_list_sequence() {
 
 #[tokio::test]
 async fn test_volume_manager_with_inmemory() {
-    use super::manager::VolumeManager;
+    use crate::volume_registry::VolumeManager;
     use std::sync::Arc;
 
     let manager = VolumeManager::new();
@@ -169,8 +169,8 @@ async fn test_volume_manager_with_inmemory() {
     let dropbox = Arc::new(InMemoryVolume::with_entries("Dropbox", dropbox_entries));
 
     // Register volumes
-    manager.register("home", home.clone());
-    manager.register("dropbox", dropbox.clone());
+    manager.register(&cmdr_fs::testing::test_volume_id("home"), home.clone());
+    manager.register(&cmdr_fs::testing::test_volume_id("dropbox"), dropbox.clone());
     manager.set_default("home");
 
     // Verify we can retrieve them

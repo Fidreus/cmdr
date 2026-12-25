@@ -8,6 +8,7 @@ use std::sync::Arc;
 use super::super::named_destination::Landings;
 use super::dest_chain::leaf_in_the_way;
 use super::folder_metadata::{DirMapping, create_dirs_like_their_sources};
+use super::unreached_landing::left_out_at;
 use crate::ledger::CopyTransaction;
 use crate::state::WriteOperationState;
 use crate::types::WriteOperationError;
@@ -67,6 +68,9 @@ pub(in crate::transfer) fn create_scanned_dirs_at_destination(
             );
             continue;
         }
+        if left_out_at(state, dir, destination, &dest, created_dirs)?.is_some() {
+            continue;
+        }
         // Standing already: made by the file loop, or a real directory the
         // walk above just proved (a merge, nothing to create).
         if created_dirs.contains(&dest) {
@@ -76,7 +80,7 @@ pub(in crate::transfer) fn create_scanned_dirs_at_destination(
         // this pass created (same pattern as the file loop's parent creation).
         let mut dirs_to_create: Vec<PathBuf> = Vec::new();
         let mut walk = dest.clone();
-        while !walk.exists() && !created_dirs.contains(&walk) {
+        while !cmdr_fs::disk::exists(&walk) && !created_dirs.contains(&walk) {
             dirs_to_create.push(walk.clone());
             match walk.parent() {
                 Some(p) => walk = p.to_path_buf(),

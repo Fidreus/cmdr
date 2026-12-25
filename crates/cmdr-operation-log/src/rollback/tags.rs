@@ -5,7 +5,7 @@ use cmdr_fs::entry::FINDER_TAGS_XATTR;
 use cmdr_fs::volume::{VolumeError, XattrReadMode};
 
 use super::super::store::RollbackUnit;
-use super::super::types::SkipReason;
+use super::super::types::{ItemOutcome, SkipReason};
 use super::{ActRefusal, InverseAct, ItemResult, RollbackRunner, VolumeLookup, vanished_item};
 use cmdr_fs::app_path::AppPath;
 
@@ -39,11 +39,17 @@ pub(super) async fn restore_tags(
     let live = match answer {
         Some(Ok(value)) => value,
         Some(Err(VolumeError::NotFound(_))) => return vanished_item(&[(&*volume, app)]),
-        Some(Err(_)) | None => return ItemResult::Skipped(SkipReason::Failed),
+        Some(Err(e)) => return ItemResult::Skipped(SkipReason::of_refusal(&e)),
+        None => return ItemResult::Skipped(SkipReason::Failed),
     };
     match live.as_deref() {
         Some(value) if value == tags.after.as_slice() => {}
         Some(value) if value == tags.before.as_slice() => return ItemResult::Skipped(SkipReason::AlreadyGone),
+        // A file with no attribute was recorded with the empty value as its `before`, so one that's
+        // still without it was never written.
+        None if unit.outcome == ItemOutcome::Pending && holds_no_tags(&tags.before) => {
+            return ItemResult::Skipped(SkipReason::AlreadyGone);
+        }
         // Exact bytes only: an absent attribute, or the same tags encoded differently by
         // another writer, is something this write didn't leave, so it's drift.
         _ => return ItemResult::Skipped(SkipReason::Drift),
@@ -60,6 +66,24 @@ pub(super) async fn restore_tags(
     {
         Ok(()) => ItemResult::Reversed,
         Err(ActRefusal::Volume(VolumeError::NotFound(_))) => vanished_item(&[(&*volume, app)]),
-        Err(_) => ItemResult::Skipped(SkipReason::Failed),
+        Err(ActRefusal::Volume(e)) => ItemResult::Skipped(SkipReason::of_refusal(&e)),
+        Err(
+            ActRefusal::Locked
+            | ActRefusal::NotTheCheckedItem
+            | ActRefusal::MovedCopyStays(_)
+            | ActRefusal::MovedCopyWaits(_),
+        ) => ItemResult::Skipped(SkipReason::Failed),
     }
+}
+
+/// Whether `value` is the empty set of tags.
+#[cfg(not(target_family = "wasm"))]
+fn holds_no_tags(value: &[u8]) -> bool {
+    cmdr_fs::finder_tags::decode_strict(value).is_ok_and(|tags| tags.is_empty())
+}
+
+/// The browser build writes no tags, so its history has no such row.
+#[cfg(target_family = "wasm")]
+fn holds_no_tags(_value: &[u8]) -> bool {
+    false
 }

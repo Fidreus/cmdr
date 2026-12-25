@@ -56,6 +56,7 @@ function op(opId: string, kind: OperationRow['kind']): OperationRow {
     notRollbackableReason: null,
     rollsBackOpId: null,
     inverseOpId: null,
+    nothingRolledBack: false,
     sourceVolumeId: 'root',
     destVolumeId: 'root',
     startedAt: 1_700_000_000_000,
@@ -65,6 +66,7 @@ function op(opId: string, kind: OperationRow['kind']): OperationRow {
     bytesTotal: 4096,
     searchCoverage: 'full',
     searchCoverageReason: null,
+    agent: null,
     devSummary: null,
   }
 }

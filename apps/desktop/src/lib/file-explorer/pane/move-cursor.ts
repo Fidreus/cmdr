@@ -5,32 +5,36 @@
  * `$derived`.
  */
 import { pluralize } from '#lib/utils/pluralize.js'
+import type { McpRowNumber } from '#lib/commands/index.js'
 import type { PaneMoveBy } from './active-pane-focus'
+import { flushPaneForTool, rowsChanged, settleForTool } from './mcp/pane-flush'
 import type { FilePaneAPI } from './types'
 
 export interface MoveCursorDeps {
   getPaneRef: (pane: 'left' | 'right') => FilePaneAPI | undefined
   setFocusedPane: (pane: 'left' | 'right') => void
-  moveCursorByName: (paneRef: FilePaneAPI, name: string) => Promise<boolean>
+  /** `deadline`: when the lookup stops trying; omitted, it takes the usual budget. */
+  moveCursorByName: (paneRef: FilePaneAPI, name: string, deadline?: number) => Promise<boolean>
   settleFocus: (by: PaneMoveBy) => void
 }
 
 /**
- * Move cursor to a specific index or filename: the `move_cursor` tool, and a person's reveals
+ * Move cursor to a specific row or filename: the `move_cursor` tool, and a person's reveals
  * (Go to path, the downloads jump, Go to trash).
  *
  * Throws when the target doesn't exist (filename not in the listing, index out
- * of range, pane unavailable). The `cursor.moveTo` dispatch awaits this, so the
+ * of range, pane unavailable), or when a row number comes from rows the pane no longer shows,
+ * which moves nothing, the pane focus included. The `cursor.moveTo` dispatch awaits this, so the
  * exception reaches the MCP adapter's try/catch and the tool reports the real
  * failure instead of a false-positive "OK: Moved cursor".
  */
 export async function moveCursorToTarget(
   pane: 'left' | 'right',
-  to: number | string,
+  to: McpRowNumber | string,
   by: PaneMoveBy,
   deps: MoveCursorDeps,
 ) {
-  deps.setFocusedPane(pane)
+  if (typeof to === 'string') deps.setFocusedPane(pane)
   const paneRef = deps.getPaneRef(pane)
   if (!paneRef) throw new Error(`The ${pane} pane is unavailable`)
 
@@ -39,20 +43,35 @@ export async function moveCursorToTarget(
   // mid-navigation reads the FE's freshly-assigned `listingId` while the
   // backend's listing-cache insert is still in flight, surfacing as
   // gone-listing refusal (`ListingLookupError::Gone`) from `find_file_index`.
-  await paneRef.whenLoadSettles()
+  // A tool also waits out a re-sort, whose landing would put the cursor back after the OK.
+  let deadline: number | undefined
+  // A rename or new folder still to appear would take the cursor away from a tool again.
+  const dropPendingCursor = () => {
+    if (by === 'tool') paneRef.setPendingCursorName(null)
+  }
+  if (by === 'tool') {
+    deadline = await settleForTool(paneRef, pane)
+  } else {
+    await paneRef.whenLoadSettles()
+  }
 
-  if (typeof to === 'number') {
+  if (typeof to !== 'string') {
+    // ❗ In the same turn as the write below: the rows can change across any `await`.
+    if (paneRef.getRowState().getRevision() !== to.rowRevision) throw await rowsChanged(paneRef, pane)
     // `setCursorIndex` stores the value unclamped, so range-check first: an
     // out-of-range index would otherwise report a move the tool hadn't made.
     const total = paneRef.getCursorRowCount()
-    if (to < 0 || to >= total) {
+    if (to.index < 0 || to.index >= total) {
       throw new Error(
-        `Index ${String(to)} is out of range in the ${pane} pane (${String(total)} ${pluralize(total, 'item')})`,
+        `Index ${String(to.index)} is out of range in the ${pane} pane (${String(total)} ${pluralize(total, 'item')})`,
       )
     }
-    await paneRef.setCursorIndex(to)
+    deps.setFocusedPane(pane)
+    dropPendingCursor()
+    await paneRef.setCursorIndex(to.index)
   } else {
-    const found = await deps.moveCursorByName(paneRef, to)
+    dropPendingCursor()
+    const found = await deps.moveCursorByName(paneRef, to, deadline)
     if (!found) {
       throw new Error(`"${to}" not found in the ${pane} pane listing`)
     }
@@ -72,5 +91,7 @@ export async function moveCursorToTarget(
   // flushes for the same reason (see pane-commands.ts handleMcpSelect*). Not a
   // per-keystroke path — keyboard cursor moves use `setCursorIndex` directly via
   // handleKeyDown, never this exported MCP/search entry.
-  await paneRef.syncStateToMcpNow()
+  // A person's reveal has nobody to tell: their cursor is where they asked.
+  if (by === 'tool') await flushPaneForTool(paneRef, pane)
+  else await paneRef.syncStateToMcpNow()
 }

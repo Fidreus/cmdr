@@ -1,18 +1,21 @@
 //! Entry points for the fuzz targets in `fuzz/` (repo root).
 //!
-//! A WebDAV server writes every byte of a PROPFIND answer, and a listing hands
-//! it to [`parse_multistatus`] (the transport decodes it lossily first, as here).
-//! The fuzzer is looking for panics, runaway allocations, and hangs, plus the
-//! round trip below: an answer written the way a server writes one reads back as
-//! exactly what it says. Every assertion has a failing mutant on record in
-//! `fuzz/fuzz_targets/webdav_propfind.mutants.json`.
+//! A WebDAV server writes every byte of a PROPFIND answer ([`propfind`]) and of
+//! the `WWW-Authenticate` on its 401 ([`challenge`]), and a listing hands the
+//! first to [`parse_multistatus`] (the transport decodes it lossily first, as
+//! here). The fuzzer is looking for panics, runaway allocations, and hangs, plus
+//! the round trips below: an answer written the way a server writes one reads
+//! back as exactly what it says. Every assertion has a failing mutant on record
+//! in `fuzz/fuzz_targets/webdav_propfind.mutants.json` and
+//! `fuzz/fuzz_targets/webdav_challenge.mutants.json`.
 
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use quick_xml::escape::escape;
 use url::Url;
 
+use crate::digest::{Account, Challenge, DigestSession, Judged, SignInOffer, parse_challenges};
 use crate::propfind::{every_propstat_succeeded, parse_multistatus};
 use crate::urls::join_remote;
 
@@ -191,4 +194,130 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + i64::from(month <= 2);
     (year, month, day)
+}
+
+/// Reads `data` as a 401's `WWW-Authenticate` headers, one per line, and signs a
+/// request for whatever Digest they offer, then reads back a header written from
+/// the same bytes.
+///
+/// Bytes a header can't carry are dropped first, as the HTTP layer never hands
+/// them over.
+pub fn challenge(data: &[u8]) {
+    let headers: Vec<Vec<u8>> = data.split(|byte| *byte == b'\n').map(header_bytes).collect();
+    sign_what_is_offered(&headers);
+    challenge_round_trip(data);
+}
+
+fn header_bytes(bytes: &[u8]) -> Vec<u8> {
+    bytes
+        .iter()
+        .copied()
+        .filter(|byte| *byte == b'\t' || !byte.is_ascii_control())
+        .collect()
+}
+
+/// ❗ Whatever a server puts in its challenge, the answer to it says who signs
+/// and for what: a realm or a nonce that broke out of its quotes could add a
+/// parameter of its own.
+fn sign_what_is_offered(headers: &[Vec<u8>]) {
+    const USERNAME: &str = "a \"quoted\\\" name";
+    const TARGET: &str = "/dav/a%20b?c=\"d\"";
+    let (SignInOffer::Digest(offered) | SignInOffer::BasicOrDigest(offered)) =
+        SignInOffer::read(headers.iter().map(Vec::as_slice))
+    else {
+        return;
+    };
+    let now = Instant::now();
+    let account = Account {
+        username: USERNAME,
+        password: "secret",
+    };
+    let signed = DigestSession::new(offered, Judged::Everything, now).sign(account, "PROPFIND", TARGET, now);
+    let answer = parse_challenges([signed.header.as_slice()]);
+    assert_eq!(answer.len(), 1, "an answer read back as {} of them", answer.len());
+    let targets: Vec<&[u8]> = answer[0]
+        .params
+        .iter()
+        .filter(|(name, _)| name == "uri")
+        .map(|(_, value)| value.as_slice())
+        .collect();
+    assert_eq!(targets, [TARGET.as_bytes()], "an answer signs for another target");
+}
+
+/// Reads `data` as `[shape: 1][realm: 24][nonce…]`, writes the challenges a
+/// server would offer with them, and checks they read back as written.
+///
+/// The `shape` bits pick what comes with the Digest challenge (a `Negotiate`
+/// holding a token68, a `Basic`), how the names are cased, and whether it's one
+/// header or one each.
+fn challenge_round_trip(data: &[u8]) {
+    let Some((&shape, rest)) = data.split_first() else {
+        return;
+    };
+    let (realm, nonce) = rest.split_at(rest.len().min(24));
+    let (realm, nonce) = (header_bytes(realm), header_bytes(nonce));
+    let quoted = |value: &[u8]| {
+        let mut out = vec![b'"'];
+        for &byte in value {
+            if matches!(byte, b'"' | b'\\') {
+                out.push(b'\\');
+            }
+            out.push(byte);
+        }
+        out.push(b'"');
+        out
+    };
+    let named = |scheme: &str, params: Vec<(&str, &[u8])>| Challenge {
+        scheme: scheme.to_string(),
+        params: params
+            .into_iter()
+            .map(|(name, value)| (name.to_string(), value.to_vec()))
+            .collect(),
+    };
+
+    let (negotiates, basic) = (shape & 1 != 0, shape & 2 != 0);
+    let mut written: Vec<Vec<u8>> = Vec::new();
+    let mut expected = Vec::new();
+    if negotiates {
+        written.push(b"Negotiate YIIabc+/w==".to_vec());
+        expected.push(named("negotiate", vec![]));
+    }
+    let digest = if shape & 4 != 0 {
+        [
+            b"DIGEST Realm=".as_slice(),
+            &quoted(&realm),
+            b" , NONCE = ",
+            &quoted(&nonce),
+            b",stale=false",
+        ]
+    } else {
+        [
+            b"Digest realm=".as_slice(),
+            &quoted(&realm),
+            b", nonce=",
+            &quoted(&nonce),
+            b", stale=false",
+        ]
+    };
+    written.push(digest.concat());
+    expected.push(named(
+        "digest",
+        vec![("realm", &realm), ("nonce", &nonce), ("stale", b"false")],
+    ));
+    if basic {
+        written.push([b"Basic realm=".as_slice(), &quoted(&realm)].concat());
+        expected.push(named("basic", vec![("realm", &realm)]));
+    }
+    if shape & 8 != 0 {
+        written = vec![written.join(b", ".as_slice())];
+    }
+
+    let headers = || written.iter().map(Vec::as_slice);
+    assert_eq!(
+        parse_challenges(headers()),
+        expected,
+        "the challenges read back as others"
+    );
+    let offered = SignInOffer::read(headers()).names_basic();
+    assert_eq!(offered, basic, "Basic was missed or made up");
 }

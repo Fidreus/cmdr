@@ -7,9 +7,9 @@ use super::state::{ConnectionState, RanOn, SessionGeneration};
 use super::transfer_session::{Member, TransferHold};
 use super::{SmbConnectionParams, SmbVolume, SmbVolumeInner};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::VolumeError;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::credentials::StoredCredentials;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use log::{debug, warn};
 use smb2::SmbClient;
 use smb2::client::tree::Tree;
@@ -78,8 +78,12 @@ pub(super) enum LeaseOn {
 
 impl SmbVolumeInner {
     /// Checks that the connection is in `Direct` state. Returns
-    /// `DeviceDisconnected` for `Disconnected`.
+    /// `DeviceDisconnected` for `Disconnected`, and `DirectConnectionOff` once a
+    /// person switched it off.
     fn check_connection(&self) -> Result<(), VolumeError> {
+        if self.is_switched_off() {
+            return Err(self.switched_off_error());
+        }
         match self.connection_state() {
             ConnectionState::Direct => Ok(()),
             ConnectionState::Disconnected => {
@@ -304,6 +308,8 @@ impl SmbVolume {
         };
         let kind = e.kind();
         let ran_on = ran_on.into();
+        // Before the loss is marked, which drops a transfer session's connection.
+        let evidence = self.inner.why_unresponsive(ran_on, &e);
         if self.inner.note_error(ran_on, &e) {
             let lost = match ran_on {
                 RanOn::Main(_) => "the session is lost",
@@ -313,12 +319,13 @@ impl SmbVolume {
             // state nothing can vouch for, so whatever runs next (the pane's
             // reconnect, the notice's Reconnect) builds a fresh, freshly signed one.
             warn!(
-                "SmbVolume::{}(share={:?}): source=backend, backend=smb2, error_kind={:?}, nt_status={:?}, detail={:?}; {}",
+                "SmbVolume::{}(share={:?}): source=backend, backend=smb2, error_kind={:?}, nt_status={:?}, detail={:?}{}; {}",
                 op_name, // allowed-log-private: the volume method's name, not a user value
                 LogPrivate::volume(&self.inner.share_name),
                 kind,
                 e.status(),
                 cmdr_fs::log_detail::LogDetail(&e.to_string()).marking(&[LogPrivate::path(smb_path)]),
+                evidence.map(|seen| format!(" ({seen})")).unwrap_or_default(),
                 lost
             );
         } else if matches!(
@@ -443,7 +450,7 @@ pub(super) async fn refresh_remembered_credentials(
 /// refused for its signature, or a negotiation the server didn't confirm (#931). The error funnel
 /// (`SmbVolumeInner::note_smb_error`) and a failed reconnect call it for every smb2 error; the
 /// host coalesces repeats. Read by kind, ❌ never the message.
-pub(super) fn report_security_refusal(host: &VolumeHost, volume_id: &str, err: &smb2::Error) {
+pub(super) fn report_security_refusal(host: &VolumeHost, volume_id: &VolumeId, err: &smb2::Error) {
     use cmdr_fs::volume::host::events::SecurityRefusal;
     let refusal = match err.kind() {
         smb2::ErrorKind::SignatureInvalid => SecurityRefusal::ReplySignatureInvalid,

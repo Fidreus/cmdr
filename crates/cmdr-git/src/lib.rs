@@ -78,6 +78,7 @@ mod portal;
 mod read_blob;
 mod releasing;
 mod repo;
+mod repo_handle;
 mod row_path;
 mod snapshot_dates;
 mod stash;
@@ -85,6 +86,7 @@ mod state_sink;
 mod status;
 mod submodules;
 mod tree;
+mod untracked;
 mod virtual_listing;
 mod volume;
 mod watcher;
@@ -102,6 +104,8 @@ mod bench;
 mod category_tests;
 #[cfg(test)]
 mod column_meta_tests;
+#[cfg(all(test, target_os = "windows"))]
+mod fault_guard_pulled_drive;
 #[cfg(all(test, target_os = "macos"))]
 mod fault_guard_real_image;
 #[cfg(test)]
@@ -114,6 +118,8 @@ mod snapshot_dates_tests;
 mod status_tests;
 #[cfg(test)]
 mod tree_tests;
+#[cfg(test)]
+mod untracked_tests;
 #[cfg(test)]
 mod volume_tests;
 #[cfg(test)]

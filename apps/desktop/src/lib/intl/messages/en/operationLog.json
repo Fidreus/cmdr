@@ -171,6 +171,12 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
   },
+  "operationLog.tree.statusBothKept": "Both kept",
+  "@operationLog.tree.statusBothKept": {
+    "description": "Status of one file in the Operation log’s item tree after rolling back a move: the file is back in its old place, and the moved copy is still at the other place too, because Cmdr wasn’t sure it could remove it. So there are two files, and Cmdr kept both. A narrow column: two or three words. The row’s explanation (operationLog.skipReason.bothKept) says why.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
+  },
   "operationLog.tree.statusUnfinished": "Didn’t finish",
   "@operationLog.tree.statusUnfinished": {
     "description": "Status of one item in the Operation log’s item tree that the operation never finished, so there’s nothing to roll back. Avoid the words error and failed. The apostrophe is a curly typographic apostrophe (U+2019).",
@@ -229,7 +235,7 @@
   },
   "operationLog.tree.unexpandableNotRecorded": "Cmdr didn’t record what’s inside this folder.",
   "@operationLog.tree.unexpandableNotRecorded": {
-    "description": "Explanation of a folder row in the Operation log’s item tree that can’t be opened: the folder was moved or trashed as one piece and Cmdr kept no list of its contents. Rolling back still brings the whole folder back. The apostrophe is a curly typographic apostrophe (U+2019).",
+    "description": "Explanation of a folder row in the Operation log’s item tree that can’t be opened: the folder was moved, renamed, or trashed as one piece and Cmdr kept no list of its contents. Rolling back still brings the whole folder back. The apostrophe is a curly typographic apostrophe (U+2019).",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
   },
@@ -254,6 +260,12 @@
     "placeholders": {
       "path": {}
     },
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.tree.mayBeDeletedForGood": "Windows didn’t say where it put this, so it may be deleted for good. Look in the Recycle Bin.",
+  "@operationLog.tree.mayBeDeletedForGood": {
+    "description": "Under the item tree of a move to the Recycle Bin, for the row under the cursor, and read by screen readers: this is one of the items Windows reported as done without saying where in the bin it is. Only Windows shows it.",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
   },
@@ -387,6 +399,42 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
+  "operationLog.skipReason.nameRefused": "Cmdr left this out because of a name the destination can’t store.",
+  "@operationLog.skipReason.nameRefused": {
+    "description": "Why a copy or a Synchronize folders run left one item out: the destination can't store a name (too long for it, reserved, or with a character it doesn't allow), so the item was skipped. For a file it's the file's own name; for a folder it's the names of the files inside it, so say 'a name', not 'its name'. Nothing went wrong with the item, which is still where it was. Shown under the item tree for the row under the cursor, and read by screen readers. 'Cmdr' is the app name and stays as it is. The apostrophe is a curly typographic apostrophe (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.noContent": "Cmdr left this out because of a symbolic link or special file with no contents to copy.",
+  "@operationLog.skipReason.noContent": {
+    "description": "Why a copy or a Synchronize folders run left one item out: it is a symbolic link the destination can't hold, or a special system file such as a device or a named pipe (for example inside a restic backup), so there are no contents of its own to copy. For a folder, everything inside it is such an item, so say 'because of a symbolic link or special file', not 'this is one'. Nothing went wrong with the item, which is still where it was. Uses the same two terms as errors.volume.noContent. Shown under the item tree for the row under the cursor, and read by screen readers. 'Cmdr' is the app name and stays as it is.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.alsoPicked": "Cmdr left this out because it would have replaced another item you picked.",
+  "@operationLog.skipReason.alsoPicked": {
+    "description": "Why a copy or a move left one item out: it would have landed on another item the user had selected for the same copy or move, and replaced it. Nothing went wrong with either, and both are still where they were. Same meaning as transfer.skipReason.alsoPicked. Shown under the item tree for the row under the cursor, and read by screen readers. 'Cmdr' is the app name and stays as it is.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.linkToDestination": "Cmdr left this out because it’s a symbolic link to what it would have replaced.",
+  "@operationLog.skipReason.linkToDestination": {
+    "description": "Why a copy or a move left one item out: it is a symbolic link that leads to the very file or folder it would have replaced (or to something in it, or around it), so overwriting would have destroyed the only copy. Nothing went wrong with the item, which is still where it was. Same meaning as transfer.skipReason.linkToDestination. Shown under the item tree for the row under the cursor, and read by screen readers. 'Cmdr' is the app name and stays as it is. The apostrophe is a curly typographic apostrophe (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.brokenLink": "Cmdr left this out because of a broken symbolic link.",
+  "@operationLog.skipReason.brokenLink": {
+    "description": "Why a copy or a Synchronize folders run left one item out: it is a symbolic link whose target is gone, so there is nothing to copy. For a folder, everything inside it is such a link, or one would have taken its place, so say 'because of a broken symbolic link', not 'this is one'. Nothing went wrong with the item, which is still where it was. Call the link what fileExplorer.entry.brokenSymlink calls it. Shown under the item tree for the row under the cursor, and read by screen readers. 'Cmdr' is the app name and stays as it is.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.linkNotHeld": "Cmdr left this out because the destination can’t hold links.",
+  "@operationLog.skipReason.linkNotHeld": {
+    "description": "Why a copy or a Synchronize folders run left one item out: it is a link, and the destination's file system can't store links (a USB stick formatted as FAT or exFAT). \"Links\" are symbolic links, and on Windows also junctions, so say 'links', never 'symbolic links'. For a folder, everything inside it is a link, or one would have taken its place, so don't say 'this is a link'. Nothing went wrong with the item, which is still where it was. Say \"can’t hold links\" as errors.write.linksNotSupported.title does. Shown under the item tree for the row under the cursor, and read by screen readers. 'Cmdr' is the app name and stays as it is.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
   "operationLog.skipReason.alreadyGone": "This was already back the way it was.",
   "@operationLog.skipReason.alreadyGone": {
     "description": "Why a rollback had nothing to do for one item: someone already undid it by hand, so it counts as rolled back. Shown under the item tree for the row under the cursor, and read by screen readers.",
@@ -399,9 +447,24 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
-  "operationLog.skipReason.originalGone": "The original is gone, so Cmdr kept this copy rather than delete the only one left.",
+  "operationLog.skipReason.originalGone": "The original is gone or has changed since the copy. This copy may be the only one left, so Cmdr kept it.",
   "@operationLog.skipReason.originalGone": {
-    "description": "Why undoing a copy skipped one file: the file it was copied from is gone or changed, so this copy is the only one left, and removing it would lose it for good. Shown under the item tree for the row under the cursor, and read by screen readers.",
+    "description": "Why undoing a copy skipped one file: the file it was copied from isn’t there anymore, or someone saved it again since, so this copy may hold the only bytes left from back then, and removing it would lose them for good. \"The copy\" is the operation that made it, \"this copy\" the file. Shown under the item tree for the row under the cursor, and read by screen readers.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.archiveOriginalGone": "{path} is gone or has changed since Cmdr packed it. This archive may hold the only copy, so Cmdr kept it.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "description": "Why undoing a compress kept the archive (a .zip or .7z) it had made: undoing would delete the archive, and at least one of the files or folders packed into it is no longer where it was, or was edited or replaced since. path is that first one's full path, never translated; there may be more. Shown under the item tree for the archive's row, and read by screen readers.",
+    "placeholders": {
+      "path": {}
+    },
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr couldn’t confirm that everything it packed into this archive is still in place and unchanged, so it kept the archive.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "description": "Why undoing a compress kept the archive (a .zip or .7z) it had made: undoing would delete the archive, and Cmdr couldn't tell whether the files and folders packed into it are all still there. Either the compress ran before Cmdr recorded what it packs, or a drive or server didn't answer. Shown under the item tree for the archive's row, and read by screen readers. Avoid the words error and failed. The apostrophe is a curly typographic apostrophe (U+2019).",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
@@ -414,6 +477,30 @@
   "operationLog.skipReason.locked": "This is locked so that only an administrator can remove it, so Cmdr left it.",
   "@operationLog.skipReason.locked": {
     "description": "Why undoing a copy skipped one item: it carries a system lock that only an administrator can clear. Shown under the item tree for the row under the cursor, and read by screen readers.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.inUse": "This was in use, maybe by another app, so Cmdr left it.",
+  "@operationLog.skipReason.inUse": {
+    "description": "Why a rollback skipped one item: something else was using it (another app had it open, or the server or system was still busy with it), and still was after Cmdr tried several times. Cmdr can’t tell who, hence “maybe”. Rolling back the rest later tries it again. Shown under the item tree for the row under the cursor, and read by screen readers.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.movedCopyInUse": "This is back in its original place, but the moved copy was in use, so it’s still there too. Close the app that’s using it, then roll back the rest.",
+  "@operationLog.skipReason.movedCopyInUse": {
+    "description": "Why a rollback of a move held one item back: Cmdr copied the file back to where it was moved from, but couldn't delete the copy at the place it had been moved to, because something was using it. So the file is in both places. “Roll back the rest” is the button that finishes it (operationLog.dialog.rollBackRest). Shown under the item tree for the row under the cursor, and read by screen readers; the row also shows where the other copy is.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.movedCopyStays": "This is back in its original place, but Cmdr couldn’t remove the moved copy, so it’s still there too. Check that you’re allowed to delete it, then roll back the rest.",
+  "@operationLog.skipReason.movedCopyStays": {
+    "description": "Like operationLog.skipReason.movedCopyInUse, when the copy couldn't be deleted for another reason, mostly missing permission on the drive or server. Shown under the item tree for the row under the cursor, and read by screen readers; the row also shows where the other copy is.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.bothKept": "This is back in its original place, and the moved copy is still there too. One of them has changed since, or Cmdr couldn’t check, so it kept both. Delete the one you don’t need.",
+  "@operationLog.skipReason.bothKept": {
+    "description": "Why a later rollback of a move still left an item in both places: an earlier rollback brought the file back and couldn't delete the moved copy. Before deleting it now, Cmdr checks that both files are still the same as then. One was edited or replaced, or it couldn't be checked, so Cmdr deleted neither. Shown under the item tree for the row under the cursor, and read by screen readers; the row also shows where the other copy is.",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
@@ -540,6 +627,18 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
+  "operationLog.summary.archiveEditCanceled": "Canceled editing an archive",
+  "@operationLog.summary.archiveEditCanceled": {
+    "description": "One-line summary, in the operation log's list, of a change inside an existing archive (deleting, renaming, or adding files inside a zip) that the person canceled. The archive is usually unchanged then, so don't say that it was edited. Past tense, like the other summaries.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the summary line of an entry like these, for an edit of a zip that ended early."
+  },
+  "operationLog.summary.archiveEditStopped": "Couldn’t finish editing an archive",
+  "@operationLog.summary.archiveEditStopped": {
+    "description": "One-line summary, in the operation log's list, of a change inside an existing archive (deleting, renaming, or adding files inside a zip) that stopped because of a problem. The archive is usually unchanged then, so don't say that it was edited. Avoid the word for \"failed\".",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the summary line of an entry like these, for an edit of a zip that ended early."
+  },
   "operationLog.summary.archiveExtract": "Extracted an archive",
   "@operationLog.summary.archiveExtract": {
     "description": "One-line summary of extracting an archive's contents.",
@@ -620,6 +719,17 @@
   "@operationLog.rollback.partiallyRolledBack": {
     "description": "Rollback status: some but not all of this operation was reversed.",
     "screenshot": "operation-log-more-pages.png"
+  },
+  "operationLog.rollback.nothingRolledBack": "Nothing rolled back",
+  "@operationLog.rollback.nothingRolledBack": {
+    "description": "Rollback status, beside “Partly rolled back” and “Rolled back” in the same place: someone asked to roll this operation back, and Cmdr skipped every item, so nothing changed. They can try again. Different from “Can’t roll back”, which is for good, so the two mustn’t read alike. Short: it’s a badge.",
+    "screenshot": "operation-log-more-pages.png"
+  },
+  "operationLog.rollback.nothingRolledBackNotice": "Cmdr skipped everything it wasn’t sure about, so nothing was rolled back. Rolling back again takes another pass and skips anything Cmdr still isn’t sure about.",
+  "@operationLog.rollback.nothingRolledBackNotice": {
+    "description": "Shown under the Operation log’s detail header for an operation whose “Nothing rolled back” badge says a rollback skipped every item, when Cmdr can’t count its items yet. Tells the person nothing changed, and what trying again does. Deliberately doesn’t promise it works next time: Cmdr skips an item that changed since, or whose old place is taken, and those may be skipped again. \"Takes another pass\" means it goes over the operation once more. Reassuring and matter-of-fact; avoid the words error and failed. The apostrophe is a curly typographic apostrophe (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
   "operationLog.rollback.partiallyRolledBackNotice": "Cmdr rolled back what it could and left the rest as it was. Rolling back the rest takes another pass and skips anything Cmdr still isn’t sure about.",
   "@operationLog.rollback.partiallyRolledBackNotice": {
@@ -761,6 +871,12 @@
   "operationLog.rollback.refusalTrashLocationUnknown": "{platform, select, windows {Windows didn’t say where in the Recycle Bin these items went, so Cmdr can’t put them back. You can still restore them from the Recycle Bin yourself.} other {The system didn’t say where in the trash these items went, so Cmdr can’t put them back. You can still restore them from the trash yourself.}}",
   "@operationLog.rollback.refusalTrashLocationUnknown": {
     "description": "Shown on a row of the Operation log for a move-to-trash operation whose items Cmdr can’t restore: the operating system (mostly Linux) didn’t report where in the trash each item landed, so Cmdr has no location to move them back from. The items are still in the system trash, and the person can restore them there with their desktop’s own trash window. Apostrophes are curly typographic apostrophes (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
+  "operationLog.rollback.refusalMayBeDeletedForGood": "Windows didn’t say where it put some of these items, so they may be deleted for good and Cmdr can’t put them back. Look in the Recycle Bin.",
+  "@operationLog.rollback.refusalMayBeDeletedForGood": {
+    "description": "Shown on a row of the Operation log for a move to the Recycle Bin that Cmdr can't undo: Windows reported some items as done without saying where in the bin they are, so they may be in the bin or deleted for good. Only Windows shows it.",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::*;
-use crate::fixtures::{grant, strong};
+use crate::fixtures::{grant, strong, volume_id};
 use crate::grant::Until;
 use crate::identity::AgentKey;
 use crate::limits::GrantLimits;
@@ -32,14 +32,14 @@ fn native(path: &str) -> PhysicalPath {
 
 fn boot(path: &str) -> PlaceFacts {
     PlaceFacts {
-        volume: VolumeId("boot-vol".into()),
+        volume: volume_id("boot-vol"),
         path: native(path),
     }
 }
 
 fn on(volume: &str, path: &str) -> PlaceFacts {
     PlaceFacts {
-        volume: VolumeId(volume.into()),
+        volume: volume_id(volume),
         path: native(path),
     }
 }
@@ -58,7 +58,7 @@ fn host_at(
     };
     HostPlaces::new(
         BootVolume {
-            id: VolumeId("boot-vol".into()),
+            id: volume_id("boot-vol"),
             folding,
         },
         native(home),
@@ -85,7 +85,7 @@ fn world(volumes: Vec<MountedVolume>) -> Arc<HostPlaces> {
 
 fn mounted(id: &str, class: MountedClass, root: &str) -> MountedVolume {
     MountedVolume {
-        id: VolumeId(id.into()),
+        id: volume_id(id),
         class,
         folding: Folding::Folded,
         root: native(root),
@@ -140,7 +140,7 @@ fn picked(volume: &str, path: &str) -> Allowance {
     Allowance {
         places: GrantPlaces::Picked {
             folders: vec![PickedFolder {
-                volume: VolumeId(volume.into()),
+                volume: volume_id(volume),
                 path: native(path),
             }],
         },
@@ -241,7 +241,7 @@ fn a_mount_under_home_on_another_volume_is_not_inside_the_home_row() {
     assert_eq!(
         with_shares.contains(&on("share-1", &format!("{HOME}/mnt/nas/a"))),
         Containment::Inside(LentClass::Lent(LentPlace::Volume {
-            id: VolumeId("share-1".into())
+            id: volume_id("share-1")
         }))
     );
 }
@@ -399,7 +399,7 @@ fn a_picked_folder_holds_its_children_on_its_own_volume() {
     assert_eq!(
         s.contains(&on("drive-a", "/Volumes/A/Photos/2024/x.jpg")),
         Containment::Inside(LentClass::Lent(LentPlace::Volume {
-            id: VolumeId("drive-a".into())
+            id: volume_id("drive-a")
         }))
     );
     assert_eq!(s.contains(&on("drive-a", "/Volumes/A/Photos2")), Containment::Outside);
@@ -470,9 +470,11 @@ fn a_picked_folder_inside_library_is_inside_and_counts_as_lent_library() {
 }
 
 #[test]
-fn the_baseline_is_home_minus_every_lent_folder_and_carve_out_with_no_contents() {
-    let s = ResolvedScope::baseline(world(two_drives_a_share_a_server_and_a_phone()), Arc::new(FakeNever));
-    assert!(!s.contents());
+fn the_home_row_alone_holds_no_lent_folder_no_carve_out_and_no_other_volume() {
+    let s = scope(
+        broad(HomeRow::On { lent: BTreeSet::new() }, |_| {}),
+        world(two_drives_a_share_a_server_and_a_phone()),
+    );
     assert_eq!(
         s.contains(&boot(&format!("{HOME}/Projects/a"))),
         Containment::Inside(LentClass::NotLent)
@@ -570,6 +572,90 @@ fn a_scope_leads_inside_through_the_folders_above_an_include_root() {
     assert!(!s.leads_inside(&on("drive-a", "/Volumes")), "another volume");
 }
 
+/// Where a read of a whole volume starts: the roots no other one holds, and none that a rule or a protected name
+/// takes back.
+#[test]
+fn the_roots_on_a_volume_are_the_outermost_ones_inside() {
+    let paths = |s: &ResolvedScope, volume: &str| s.include_roots(&volume_id(volume));
+    let none = Vec::<PathBuf>::new();
+    let lent = home_scope(&[LentFolder::Documents, LentFolder::Cloud]);
+    let cloud = CLOUD.map(|name| format!("{HOME}/{name}"));
+    assert_eq!(
+        paths(&lent, "boot-vol"),
+        [HOME, &cloud[1], &cloud[0]].map(|at| boot(at).path.as_path().to_path_buf()),
+        "Documents is in home already"
+    );
+    assert_eq!(paths(&lent, "drive-a"), none);
+    assert_eq!(paths(&lent, "nobody"), none);
+    let drives = scope(
+        broad(HomeRow::Off, |rows| rows.external_drives = true),
+        world(two_drives_a_share_a_server_and_a_phone()),
+    );
+    assert_eq!(paths(&drives, "drive-b"), [PathBuf::from("/Volumes/B")]);
+    assert_eq!(paths(&drives, "boot-vol"), none);
+    let protected = scope(picked("boot-vol", &format!("{HOME}/.ssh")), world(vec![]));
+    assert_eq!(paths(&protected, "boot-vol"), none);
+}
+
+/// A sum over a folder speaks of everything below it.
+#[test]
+fn a_folder_above_one_left_out_is_told_from_one_that_holds_none() {
+    let s = home_scope(&[LentFolder::Documents]);
+    assert!(s.leaves_out_below(&boot(HOME)));
+    assert!(
+        s.leaves_out_below(&boot("/users")),
+        "names fold as the volume folds them"
+    );
+    assert!(!s.leaves_out_below(&boot(&format!("{HOME}/Documents"))));
+    assert!(
+        !s.leaves_out_below(&boot(&format!("{HOME}/Desktop"))),
+        "left out itself"
+    );
+    assert!(!s.leaves_out_below(&on("drive-a", "/")), "another volume");
+}
+
+/// Where a score made from what's below would speak of ground outside.
+#[test]
+fn the_folders_holding_ground_outside_are_the_ones_above_an_edge() {
+    let paths = |s: &ResolvedScope, volume: &str| s.holding_ground_outside(&volume_id(volume));
+    let at = |place: &str| boot(place).path.as_path().to_path_buf();
+    let home = home_scope(&[LentFolder::Documents]);
+    let holding = paths(&home, "boot-vol");
+    assert!(holding.contains(&at(HOME)), "Desktop is left out of it: {holding:?}");
+    assert!(holding.contains(&at("/Users")), "and it isn't inside itself");
+    for whole in ["Documents", "Work", "Desktop"] {
+        assert!(
+            !holding.contains(&at(&format!("{HOME}/{whole}"))),
+            "{whole} in {holding:?}"
+        );
+    }
+    let one = scope(picked("boot-vol", &format!("{HOME}/Work/reports")), world(vec![]));
+    let holding = paths(&one, "boot-vol");
+    assert!(holding.contains(&at(&format!("{HOME}/Work"))), "{holding:?}");
+    assert!(!holding.contains(&at(&format!("{HOME}/Work/reports"))), "{holding:?}");
+    assert_eq!(paths(&one, "drive-a"), Vec::<PathBuf>::new());
+}
+
+/// A saved server is there to be connected before anything is mounted.
+#[test]
+fn a_volume_thats_away_is_covered_by_its_row_or_a_folder_picked_on_it() {
+    let servers = scope(broad(HomeRow::Off, |rows| rows.saved_servers = true), world(vec![]));
+    let away = |s: &ResolvedScope, volume: &str, class| s.covers_unmounted(&volume_id(volume), class, None);
+    assert!(away(&servers, "server", MountedClass::SavedServer));
+    for other in [MountedClass::External, MountedClass::Network, MountedClass::Device] {
+        assert!(!away(&servers, "server", other), "{other:?}");
+    }
+    let one = scope(picked("server", "/srv"), world(vec![]));
+    assert!(away(&one, "server", MountedClass::SavedServer));
+    assert!(!away(&one, "another", MountedClass::SavedServer));
+    let at = |place: &str| one.covers_unmounted(&volume_id("server"), MountedClass::SavedServer, Some(&native(place)));
+    assert!(at("/srv") && at("/srv/x") && !at("/") && !at("/srv2") && !at("/srv/.ssh"));
+    assert!(
+        !inside(&one, &on("server", "/srv/x")),
+        "no place is inside until it's there"
+    );
+}
+
 #[test]
 fn lent_class_per_place() {
     let host = world(two_drives_a_share_a_server_and_a_phone());
@@ -600,13 +686,13 @@ fn lent_class_per_place() {
     assert_eq!(
         class(on("drive-a", "/Volumes/A/x")),
         LentClass::Lent(LentPlace::Volume {
-            id: VolumeId("drive-a".into())
+            id: volume_id("drive-a")
         })
     );
     assert_eq!(
         class(on("unknown-vol", "/x")),
         LentClass::Lent(LentPlace::Volume {
-            id: VolumeId("unknown-vol".into())
+            id: volume_id("unknown-vol")
         }),
         "a volume the host doesn't know is lent as itself"
     );
@@ -701,10 +787,10 @@ fn the_hosts_facts_are_refused_when_a_slip_would_widen_a_scope() {
             .collect::<Vec<_>>()
     };
     let boot_volume = || BootVolume {
-        id: VolumeId("boot-vol".into()),
+        id: volume_id("boot-vol"),
         folding: Folding::Folded,
     };
-    // Home a bare root: the baseline would be the whole volume.
+    // Home a bare root: the Home row would be the whole volume.
     assert_eq!(
         HostPlaces::new(boot_volume(), native("/"), vec![], vec![], vec![]).unwrap_err(),
         HostFactsRefused::HomeIsRoot
@@ -780,7 +866,8 @@ fn the_predicate_sees_the_normalized_spelling() {
                 .then_some(NeverKind::AppContainer)
         }
     }
-    let s = ResolvedScope::baseline(world(vec![]), Arc::new(WantsHomePrefix));
+    let mut s = home_scope(&[]);
+    s.never = Arc::new(WantsHomePrefix);
     assert_eq!(
         s.contains(&boot("/System/Volumes/Data/Users/test_user_1/Secret/x")),
         Containment::Never(NeverKind::AppContainer)
@@ -816,7 +903,7 @@ mod for_agent {
 
     const NOW: UnixMillis = UnixMillis(1_000);
 
-    fn scope_of(set: &GrantSet, key: &AgentKey, limits: &GrantLimits) -> ResolvedScope {
+    fn scope_of(set: &GrantSet, key: &AgentKey, limits: &GrantLimits) -> Option<ResolvedScope> {
         ResolvedScope::for_agent(
             set,
             key,
@@ -834,24 +921,24 @@ mod for_agent {
     }
 
     #[test]
-    fn a_granted_agent_gets_its_grants_places_and_everyone_else_the_baseline() {
+    fn a_granted_agent_gets_its_grants_places_and_nobody_else_has_a_scope() {
         let key = strong("a");
         let mut set = GrantSet::new();
         set.insert(drives_grant(&key, Until::Forever)).unwrap();
         set.insert(not_allowed(&strong("denied"))).unwrap();
         set.insert(removed(&strong("gone"))).unwrap();
-        let drive = on("drive-a", "/Volumes/A/x");
-        assert!(inside(&scope_of(&set, &key, &GrantLimits::default()), &drive));
-        for stranger in [strong("nobody"), strong("denied"), strong("gone")] {
-            let s = scope_of(&set, &stranger, &GrantLimits::default());
-            assert_eq!(s.contains(&drive), Containment::Outside);
-            assert!(inside(&s, &boot(&format!("{HOME}/Projects"))), "the baseline");
-            assert!(!s.contents());
+        let granted = scope_of(&set, &key, &GrantLimits::default()).expect("a live grant has a scope");
+        assert!(inside(&granted, &on("drive-a", "/Volumes/A/x")));
+        for stranger in ["nobody", "denied", "gone"] {
+            assert!(
+                scope_of(&set, &strong(stranger), &GrantLimits::default()).is_none(),
+                "{stranger}"
+            );
         }
     }
 
     #[test]
-    fn an_expired_grant_and_a_grants_off_policy_fall_back_to_the_baseline() {
+    fn an_expired_grant_and_a_grants_off_policy_have_no_scope() {
         let key = strong("a");
         let mut set = GrantSet::new();
         set.insert(drives_grant(
@@ -861,11 +948,7 @@ mod for_agent {
             },
         ))
         .unwrap();
-        let drive = on("drive-a", "/Volumes/A/x");
-        assert_eq!(
-            scope_of(&set, &key, &GrantLimits::default()).contains(&drive),
-            Containment::Outside
-        );
+        assert!(scope_of(&set, &key, &GrantLimits::default()).is_none());
         let mut live = GrantSet::new();
         live.insert(allowed(&strong("c"))).unwrap();
         live.insert(drives_grant(&strong("b"), Until::Forever)).unwrap();
@@ -873,9 +956,6 @@ mod for_agent {
             grants_disabled: true,
             ..GrantLimits::default()
         };
-        assert_eq!(
-            scope_of(&live, &strong("b"), &off).contains(&drive),
-            Containment::Outside
-        );
+        assert!(scope_of(&live, &strong("b"), &off).is_none());
     }
 }

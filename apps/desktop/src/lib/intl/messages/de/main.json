@@ -147,6 +147,14 @@
   "@main.revealNotShown.notInFolder": {
     "sourceHash": "295785f"
   },
+  "main.refusedProxy.variable": "Cmdr hat keine Verbindung hergestellt, weil es die Proxy-Adresse in der Umgebungsvariable {variable} nicht verwenden kann. Cloud-KI, Updates und WebDAV- oder S3-Server funktionieren möglicherweise erst wieder, wenn du die Variable korrigierst oder entfernst und Cmdr neu startest.",
+  "@main.refusedProxy.variable": {
+    "sourceHash": "a45697f"
+  },
+  "main.refusedProxy.systemSettings": "{platform, select, macos {Cmdr hat keine Verbindung hergestellt, weil es den Proxy aus „{systemSettings} > Netzwerk“ nicht verwenden kann. Cloud-KI, Updates und WebDAV- oder S3-Server funktionieren möglicherweise erst wieder, wenn du den Proxy korrigierst oder entfernst.} windows {Cmdr hat keine Verbindung hergestellt, weil es den Proxy aus „Einstellungen > Netzwerk und Internet“ nicht verwenden kann. Cloud-KI, Updates und WebDAV- oder S3-Server funktionieren möglicherweise erst wieder, wenn du den Proxy korrigierst oder entfernst.} other {Cmdr hat keine Verbindung hergestellt, weil es den Proxy aus den Netzwerkeinstellungen deines Systems nicht verwenden kann. Cloud-KI, Updates und WebDAV- oder S3-Server funktionieren möglicherweise erst wieder, wenn du den Proxy korrigierst oder entfernst.}}",
+  "@main.refusedProxy.systemSettings": {
+    "sourceHash": "70fd7f0"
+  },
   "main.revealTabsDropped": "{opened, plural, one {# Ordner} other {# Ordner}} geöffnet. Für {dropped} Ordner mehr war kein Platz, weil ein Bereich höchstens {limit} Tabs fasst.",
   "@main.revealTabsDropped": {
     "sourceHash": "ef684aa"
@@ -287,13 +295,13 @@
   "@main.backgroundClose.title": {
     "sourceHash": "392c177"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke in der Menüleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke ⌘Q.} windows {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke im Infobereich auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.} other {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke im Systemabschnitt der Kontrollleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.}}",
+  "main.backgroundClose.body": "{platform, select, macos {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke in der Menüleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke ⌘Q.} windows {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke im Infobereich auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“.} other {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke im Systemabschnitt der Kontrollleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“.}}",
   "@main.backgroundClose.body": {
-    "sourceHash": "7883cc6"
+    "sourceHash": "77e1ed1"
   },
-  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke in der Menüleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke ⌘Q.} windows {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke im Infobereich auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.} other {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke im Systemabschnitt der Kontrollleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.}}",
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke in der Menüleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke ⌘Q.} windows {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke im Infobereich auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“.} other {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke im Systemabschnitt der Kontrollleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“.}}",
   "@main.backgroundClose.bodyAgents": {
-    "sourceHash": "17d4812"
+    "sourceHash": "5b78706"
   },
   "main.backgroundClose.gotIt": "Alles klar",
   "@main.backgroundClose.gotIt": {

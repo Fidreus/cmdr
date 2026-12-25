@@ -15,6 +15,10 @@
 //! the wizard opens the gate itself via `start_indexing_after_fda_decision`, so a gate that stays
 //! shut can never leave launch-time work deferred with nothing on screen to explain it.
 //!
+//! **Launch never waits for the OS's answer** (`permissions::LaunchCheck`): macOS's permission
+//! service can hang for good, and setup runs on the main thread. With no answer yet the gate starts
+//! closed, as for a missing grant, and the frontend opens it as above.
+//!
 //! The gate has two pieces:
 //!
 //! 1. `is_fda_pending(fda_choice, os_fda_granted)`: pure decision used at startup and by tests.

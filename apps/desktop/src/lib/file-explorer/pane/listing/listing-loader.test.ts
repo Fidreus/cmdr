@@ -74,7 +74,6 @@ vi.mock('./listing-liveness', () => ({
 }))
 vi.mock('../../navigation/path-resolution', () => ({ resolveValidPath: h.resolveValidPath }))
 vi.mock('../../network/share-parent-row.svelte', () => ({ noteShareParent: h.noteShareParent }))
-vi.mock('#lib/error-messages/listing-error.js', () => ({ renderListingError: (e: unknown) => ({ rendered: e }) }))
 vi.mock('#lib/icon-cache.js', () => ({ evictPerPathIconsForDir: vi.fn() }))
 vi.mock('../../rename/rename-activation', () => ({ cancelClickToRename: vi.fn() }))
 vi.mock('#lib/ui/toast/index.js', () => ({ dismissTransientToastsForPane: vi.fn() }))
@@ -169,6 +168,19 @@ describe('createListingLoader — generation / drop-foreign token model', () => 
 
     await loader.loadDirectory({ path: '/b' })
     expect(state.hiddenCount).toBe(0)
+  })
+
+  it('takes the count of files the archive can’t show, and a new load clears it', async () => {
+    const { loader, state } = makeHarness()
+    await loader.loadDirectory({ path: '/a.zip' })
+
+    completeCb(0)({ listingId: state.listingId, totalCount: 1, hiddenCount: 0, unlistedCount: 2, volumeRoot: '/a.zip' })
+    await vi.waitFor(() => {
+      expect(state.unlistedCount).toBe(2)
+    })
+
+    await loader.loadDirectory({ path: '/b' })
+    expect(state.unlistedCount).toBe(0)
   })
 
   it('lands the pane on the stored spelling a complete event reports', async () => {
@@ -283,6 +295,7 @@ describe('createListingLoader — generation / drop-foreign token model', () => 
       listingId: 'swapped',
       totalCount: 0,
       hiddenCount: 0,
+      unlistedCount: 0,
       effectiveSortBy: null,
       cursorIndex: 0,
       selectedIndices: [],

@@ -1,7 +1,11 @@
 {
-  "transfer.trash": "{platform, select, windows {已将 {countText} {count, plural, other {个文件}}移到回收站} other {已将 {countText} {count, plural, other {个文件}}移到废纸篓}}",
+  "transfer.trash": "{platform, select, windows {已将 {countText} {count, plural, other {个项目}}移到回收站} other {已将 {countText} {count, plural, other {个项目}}移到废纸篓}}",
   "@transfer.trash": {
-    "sourceHash": "a8e88f3"
+    "sourceHash": "af7bd37"
+  },
+  "transfer.trashSplit": "{platform, select, windows {已将 {phrase}移到回收站} other {已将 {phrase}移到废纸篓}}",
+  "@transfer.trashSplit": {
+    "sourceHash": "fa012c3"
   },
   "transfer.delete": "删除完成：{countText} {count, plural, other {个文件}}",
   "@transfer.delete": {
@@ -14,6 +18,26 @@
   "transfer.compress.fileOnly": "已压缩 {countText} {count, plural, other {个文件}}。",
   "@transfer.compress.fileOnly": {
     "sourceHash": "af9d928"
+  },
+  "transfer.compress.leftOut": "有 {countText} {count, plural, other {个项目}}不在压缩文件中：{names}。",
+  "@transfer.compress.leftOut": {
+    "sourceHash": "6195df3"
+  },
+  "transfer.compress.leftOutMore": "{count, plural, other {另外 {countText} 个}}",
+  "@transfer.compress.leftOutMore": {
+    "sourceHash": "6276706"
+  },
+  "transfer.compress.leftOutWhy": "{reason, select, link {Cmdr 不会把链接放进压缩文件。} special {Cmdr 不会把特殊文件放进压缩文件。} other {Cmdr 不会把链接和特殊文件放进压缩文件。}}",
+  "@transfer.compress.leftOutWhy": {
+    "sourceHash": "7c660aa"
+  },
+  "transfer.compress.madeAnyway": "Cmdr 无法打开这个压缩文件，不过其他 App 也许可以。",
+  "@transfer.compress.madeAnyway": {
+    "sourceHash": "7dcf90e"
+  },
+  "transfer.compress.madeZip": "这个压缩文件是 zip：{name}。",
+  "@transfer.compress.madeZip": {
+    "sourceHash": "840d8f5"
   },
   "transfer.movedPhrase": "{kind, select, both {{filesText} {files, plural, other {个文件}}和 {foldersText} {folders, plural, other {个文件夹}}} foldersOnly {{foldersText} {folders, plural, other {个文件夹}}} other {{filesText} {files, plural, other {个文件}}}}",
   "@transfer.movedPhrase": {
@@ -47,13 +71,25 @@
   "@transfer.fileOnly.mixedMove": {
     "sourceHash": "1457a4f"
   },
-  "transfer.appearedDuringMove": "移动过程中有 {countText} {count, plural, other {个项目}}出现在 {scope, select, manyFolders {{folderName} 等源文件夹} other {{folderName}}} 中，仍留在原处。",
+  "transfer.appearedDuringMove": "移动过程中有 {countText} {count, plural, other {个项目}}出现在{scope, select, manyFolders {“{folderName}”等源文件夹} other {“{folderName}”}}中，仍留在原处。",
   "@transfer.appearedDuringMove": {
-    "sourceHash": "b884882"
+    "sourceHash": "092a45f"
   },
-  "transfer.changedDuringMove": "移动过程中有 {countText} {count, plural, other {个项目}}发生了改动，仍留在 {scope, select, manyFolders {{folderName} 等源文件夹} other {{folderName}}} 中。",
+  "transfer.changedDuringMove": "移动过程中有 {countText} {count, plural, other {个项目}}发生了改动，仍留在原处，位于{scope, select, manyFolders {“{folderName}”等源文件夹} other {“{folderName}”}}中。",
   "@transfer.changedDuringMove": {
-    "sourceHash": "b446f54"
+    "sourceHash": "ac397e5"
+  },
+  "transfer.unprovenDuringMove": "有 {countText} {count, plural, other {个项目}}仍留在原处，位于{scope, select, manyFolders {“{folderName}”等源文件夹} other {“{folderName}”}}中：Cmdr 无法判断移动过程中有没有发生改动。",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "8ba6127"
+  },
+  "transfer.notHeldByArchive": "{platform, select, windows {有 {countText} {count, plural, other {个项目}}仍留在原处，位于{scope, select, manyFolders {“{folderName}”等源文件夹} other {“{folderName}”}}中：压缩文件里没有保存这些项目上其他 App 的额外数据（备用数据流）或其他属性。} other {有 {countText} {count, plural, other {个项目}}仍留在原处，位于{scope, select, manyFolders {“{folderName}”等源文件夹} other {“{folderName}”}}中：压缩文件里没有保存这些项目的标签或其他属性。}}",
+  "@transfer.notHeldByArchive": {
+    "sourceHash": "cb6a7dd"
+  },
+  "transfer.notHeldByDrive": "有 {countText} {count, plural, other {个项目}}仍留在原处，位于{scope, select, manyFolders {“{folderName}”等源文件夹} other {“{folderName}”}}中：目标驱动器无法存储这些项目上其他 App 的额外数据（备用数据流）。",
+  "@transfer.notHeldByDrive": {
+    "sourceHash": "ac369ea"
   },
   "transfer.durabilityUnconfirmed": "Cmdr 无法确认拷贝的文件是否已完整写入 {volumeName}。如果驱动器被拔下过或者正在出故障，请先检查这些文件，再放心使用。",
   "@transfer.durabilityUnconfirmed": {
@@ -67,13 +103,81 @@
   "@transfer.metadataLeftBehind": {
     "sourceHash": "765024b"
   },
+  "transfer.metadataLeftBehindAfterMove": "目标位置无法存储部分信息，所以移动后的项目不再带有这些信息：{classes}。",
+  "@transfer.metadataLeftBehindAfterMove": {
+    "sourceHash": "a381a24"
+  },
   "transfer.lockedSkipped": "{count, plural, other {有 {countText} 个已锁定的项目留在了原处。}}",
   "@transfer.lockedSkipped": {
     "sourceHash": "5b9d086"
   },
+  "transfer.unlistedInArchive": "{count, plural, other {有 {countText} 个文件还在压缩文件中，因为文件名用起来不安全。请保留这个压缩文件，以免丢失里面的文件。}}",
+  "@transfer.unlistedInArchive": {
+    "sourceHash": "b31c272"
+  },
   "transfer.systemLockedKept": "{count, plural, other {有 {countText} 个项目被 macOS 锁定，所以留在了原处。}}",
   "@transfer.systemLockedKept": {
     "sourceHash": "5aa9499"
+  },
+  "transfer.skipReason.changed": "{count, plural, other {{countText} 个项目在复查之后有改动。}}",
+  "@transfer.skipReason.changed": {
+    "sourceHash": "098dbdb"
+  },
+  "transfer.skipReason.unverifiable": "{count, plural, other {Cmdr 无法检查 {countText} 个项目。}}",
+  "@transfer.skipReason.unverifiable": {
+    "sourceHash": "945c26c"
+  },
+  "transfer.skipReason.folderNotEmpty": "{count, plural, other {{countText} 个文件夹里还有项目。}}",
+  "@transfer.skipReason.folderNotEmpty": {
+    "sourceHash": "a1e0792"
+  },
+  "transfer.skipReason.nameRefused": "{count, plural, other {已跳过 {countText} 个项目：有名称是目标位置存不下的。}}",
+  "@transfer.skipReason.nameRefused": {
+    "sourceHash": "54da75a"
+  },
+  "transfer.skipReason.noContent": "{count, plural, other {已跳过 {countText} 个项目：有符号链接或特殊文件没有可供拷贝的内容。}}",
+  "@transfer.skipReason.noContent": {
+    "sourceHash": "3fddd94"
+  },
+  "transfer.skipReason.alsoPicked": "{count, plural, other {已跳过 {countText} 个项目：否则会替换你选择的其他项目。}}",
+  "@transfer.skipReason.alsoPicked": {
+    "sourceHash": "50af998"
+  },
+  "transfer.skipReason.linkToDestination": "{count, plural, other {已跳过 {countText} 个项目：有符号链接指向它本来要替换的内容。}}",
+  "@transfer.skipReason.linkToDestination": {
+    "sourceHash": "802fc59"
+  },
+  "transfer.skipReason.brokenLink": "{count, plural, other {已跳过 {countText} 个项目：有符号链接已失效。}}",
+  "@transfer.skipReason.brokenLink": {
+    "sourceHash": "f74b18c"
+  },
+  "transfer.skipReason.linkNotHeld": "{count, plural, other {已跳过 {countText} 个项目：目标位置无法存放链接。}}",
+  "@transfer.skipReason.linkNotHeld": {
+    "sourceHash": "938905d"
+  },
+  "transfer.outOfReach.item": "“{folderName}”中的“{name}”",
+  "@transfer.outOfReach.item": {
+    "sourceHash": "e316d4f"
+  },
+  "transfer.outOfReach.more": "另外 {countText} 个",
+  "@transfer.outOfReach.more": {
+    "sourceHash": "9e83486"
+  },
+  "transfer.outOfReach.stayed": "{count, plural, other {有 {countText} 个项目和所在的文件夹一起留在了原处：{items}。这台电脑无法按名称打开这样的项目：通常是因为那里还有另一个名称看起来一样的项目。}}",
+  "@transfer.outOfReach.stayed": {
+    "sourceHash": "0ea6422"
+  },
+  "transfer.outOfReach.leftOut": "{count, plural, other {有 {countText} 个项目没有包含在内：{items}。这台电脑无法按名称打开这样的项目：通常是因为那里还有另一个名称看起来一样的项目。}}",
+  "@transfer.outOfReach.leftOut": {
+    "sourceHash": "08fc66c"
+  },
+  "transfer.outOfReach.taken": "{count, plural, other {目标位置已经有 {countText} 个名称看起来一样的项目：{items}。所以 Cmdr 把新项目留在了原处。这台电脑打不开已有的项目，所以 Cmdr 也无法替换。}}",
+  "@transfer.outOfReach.taken": {
+    "sourceHash": "f402beb"
+  },
+  "transfer.outOfReach.tip": "要访问网络共享上的所有项目，请在 Cmdr 中直接连接到它，或者在服务器上给这个项目改名。",
+  "@transfer.outOfReach.tip": {
+    "sourceHash": "a03895d"
   },
   "transfer.metadataClass.creationDates": "创建日期",
   "@transfer.metadataClass.creationDates": {
@@ -94,5 +198,9 @@
   "transfer.metadataClass.folderDates": "文件夹日期",
   "@transfer.metadataClass.folderDates": {
     "sourceHash": "a5ea852"
+  },
+  "transfer.metadataClass.alternateStreams": "其他 App 的额外数据（备用数据流）",
+  "@transfer.metadataClass.alternateStreams": {
+    "sourceHash": "5d5947b"
   }
 }

@@ -24,7 +24,8 @@ pub(super) struct Basis {
     /// Passes over them already behind this one.
     passes_before: u64,
     /// Passes in all: one when the destination takes the unknown length, two
-    /// when a measuring pass comes first.
+    /// when a measuring pass comes first, three when a refused one came before
+    /// both.
     passes: u64,
     /// The length the measuring pass counted, once it has.
     measured: Option<u64>,
@@ -58,6 +59,18 @@ impl Basis {
         }
     }
 
+    /// This pass, with the one the destination refused behind it as well
+    /// (`FileRun::measures_first`). ❗ That one may have read the source to its
+    /// end, and the bar never steps back: left out, it would stand where the
+    /// refused pass got to until the measure caught up.
+    fn behind_a_refused_pass(self) -> Self {
+        Self {
+            passes_before: self.passes_before + 1,
+            passes: self.passes + 1,
+            ..self
+        }
+    }
+
     /// The file's progress, `written` bytes in, with its decode `read` stored
     /// bytes into this pass.
     ///
@@ -85,14 +98,24 @@ impl Basis {
 }
 
 impl FileRun<'_> {
+    /// `basis`, the measuring pass's or the copy's after it, as it stands in this
+    /// file's run.
+    pub(super) fn in_this_run(&self, basis: Basis) -> Basis {
+        if self.measures_first {
+            basis.behind_a_refused_pass()
+        } else {
+            basis
+        }
+    }
+
     /// Reads `stream`, a source of unknown length, to its end, keeping nothing,
     /// and answers how many bytes it held: the length a destination that needs
     /// one before it starts (MTP's object info) is then told, and the copying
     /// pass is held to (`source_reads.rs`), so a file that changes between the
     /// two passes fails as a changed source, ❌ never lands short or long.
     ///
-    /// The bar moves through it (the first of two passes over the stored
-    /// bytes), a pause parks it between chunks through the same checkpoint a
+    /// The bar moves through it (the pass over the stored bytes before the
+    /// copy's), a pause parks it between chunks through the same checkpoint a
     /// write reads through, and a Cancel ends it within a chunk. A read that
     /// fails is the open's failure: the next pass opens and measures again.
     pub(super) async fn measure(&self, stream: Box<dyn VolumeReadStream>) -> Result<u64, Stop> {
@@ -103,7 +126,9 @@ impl FileRun<'_> {
             "stream_pipe_file: measuring {} first: its length shows only at its end, and the destination needs it up front",
             LogPrivate::file_path(source_path),
         );
-        let basis = stream.stored_progress().map(|stored| Basis::measuring(stored.total));
+        let basis = stream
+            .stored_progress()
+            .map(|stored| self.in_this_run(Basis::measuring(stored.total)));
         let started_on = StartedOn::now(&[self.source_volume, self.dest_volume]);
         let (foreground_debounce, min_progress_floor, dest_yield_hard_cap) = auto_yield_tuning();
         let mut stream = CheckpointStream::new(
@@ -172,6 +197,18 @@ mod tests {
         assert_eq!((measuring.done, measuring.total, measuring.size), (500, 2_000, None));
         let copying = estimate(Basis::after_measure(1_000, 9_876).progress(100, 10));
         assert_eq!((copying.done, copying.total, copying.size), (1_010, 2_000, Some(9_876)));
+    }
+
+    #[test]
+    fn a_refused_pass_stays_behind_the_measure_and_the_copy() {
+        let measuring = estimate(Basis::measuring(1_000).behind_a_refused_pass().progress(0, 500));
+        assert_eq!((measuring.done, measuring.total), (1_500, 3_000));
+        let copying = estimate(
+            Basis::after_measure(1_000, 9_876)
+                .behind_a_refused_pass()
+                .progress(100, 10),
+        );
+        assert_eq!((copying.done, copying.total, copying.size), (2_010, 3_000, Some(9_876)));
     }
 
     #[test]

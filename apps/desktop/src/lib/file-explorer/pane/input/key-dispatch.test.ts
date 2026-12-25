@@ -8,6 +8,7 @@ function makePaneRef(overrides: Record<string, unknown> = {}) {
   return {
     isLoading: vi.fn(() => false),
     getSortHold: vi.fn(() => ({ active: false })),
+    isFilterHeld: vi.fn(() => false),
     handleCancelLoading: vi.fn(),
     isHeaderMenuOpen: vi.fn(() => false),
     isRenaming: vi.fn(() => false),
@@ -21,6 +22,7 @@ function makePaneRef(overrides: Record<string, unknown> = {}) {
     backspaceQuickFilter: vi.fn(),
     clearQuickFilter: vi.fn(),
     isFilterTypingLive: vi.fn(() => false),
+    isFilterQuoteOpen: vi.fn(() => false),
     endFilterTyping: vi.fn(),
     noteFilterKeyRanCommand: vi.fn(),
     isBackspaceHoldClaimed: vi.fn(() => false),
@@ -74,8 +76,11 @@ describe('createKeyDispatch', () => {
     expect(left.handleKeyDown).not.toHaveBeenCalled()
   })
 
-  it('Escape while a re-sort waits for tags ("Reading tags…") cancels it, though the listing is settled', () => {
-    const left = makePaneRef({ getSortHold: vi.fn(() => ({ active: true })) })
+  it.each([
+    ['a re-sort', { getSortHold: vi.fn(() => ({ active: true })) }],
+    ['a tag filter', { isFilterHeld: vi.fn(() => true) }],
+  ])('Escape while %s waits for tags ("Reading tags…") cancels it, though the listing is settled', (_what, held) => {
+    const left = makePaneRef(held)
     const kd = setup({ left })
     const e = keyEvent('Escape')
 
@@ -90,7 +95,7 @@ describe('createKeyDispatch', () => {
   it('claims Enter and Escape for a waiting F5/F6, so neither reaches the pane or the global shortcuts', () => {
     const left = makePaneRef({ isLoading: vi.fn(() => true) })
     const keys = createPendingPressKeys()
-    const finish = keys.begin()
+    const finish = keys.begin({ opens: 'transfer' })
     const kd = setup({ left }, undefined, keys)
 
     const enter = keyEvent('Enter')
@@ -104,18 +109,35 @@ describe('createKeyDispatch', () => {
     expect(left.handleKeyDown).not.toHaveBeenCalled()
     // Escape went to the waiting press, not to cancelling the pane's load.
     expect(left.handleCancelLoading).not.toHaveBeenCalled()
-    expect(finish()).toBe('Escape')
+    expect(finish().key).toBe('Escape')
   })
 
   it('leaves other keys to the pane while an F5/F6 waits', () => {
     const left = makePaneRef()
     const keys = createPendingPressKeys()
-    keys.begin()
+    keys.begin({ opens: 'transfer' })
     const kd = setup({ left }, undefined, keys)
 
     kd.handleKeyDown(keyEvent('ArrowDown'))
 
     expect(left.handleKeyDown).toHaveBeenCalled()
+  })
+
+  it('claims a name typed while New folder waits: no type-to-jump, and Space toggles no selection', () => {
+    const left = makePaneRef()
+    const keys = createPendingPressKeys()
+    const finish = keys.begin({ opens: 'name' })
+    const kd = setup({ left }, undefined, keys)
+
+    for (const char of ['a', ' ', 'b']) {
+      const e = keyEvent(char)
+      kd.handleKeyDown(e)
+      expect(e.stopPropagationSpy).toHaveBeenCalled()
+    }
+
+    expect(left.handleJumpKeystroke).not.toHaveBeenCalled()
+    expect(left.handleKeyDown).not.toHaveBeenCalled()
+    expect(finish().typedName).toBe('a b')
   })
 
   // The switcher's own keys never reach here (its `Menu` catches them on a document capture

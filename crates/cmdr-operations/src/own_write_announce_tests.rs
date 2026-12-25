@@ -196,7 +196,9 @@ async fn a_copy_kept_as_a_numbered_name_announces_its_placeholder_before_creatin
     assert_eq!(fs::read(rig.join("dst/a (1).txt")).expect("kept copy"), b"new");
     // `find_unique_name` reserves the numbered name with a 0-byte placeholder,
     // so that name is announced before the placeholder exists; the landing then
-    // announces it again (now taken by the placeholder) like any overwrite.
+    // announces it again (now taken by the placeholder). No aside follows: the
+    // placeholder makes way itself (`removal/placeholder.rs`), so that nobody
+    // else's file ever does.
     assert_eq!(
         rig.shape(),
         announced(&[
@@ -204,7 +206,6 @@ async fn a_copy_kept_as_a_numbered_name_announces_its_placeholder_before_creatin
             ("dst/a (1).txt", true),
             ("dst/a (1).txt.cmdr-tmp-*", false),
             ("dst/a (1).txt", true),
-            ("dst/a (1).txt.cmdr-temp-*", false),
         ])
     );
 }
@@ -451,6 +452,8 @@ async fn an_archive_edit_announces_its_temp_then_the_archive_it_replaces() {
         summary: OperationSummaryText::default(),
         skipped_count: 0,
         preview_id: None,
+        packed_by: None,
+        initiator: Initiator::User,
     };
     rig.engine
         .archive_edit_start(Arc::clone(&events) as Arc<dyn OperationEventSink>, request, 0)

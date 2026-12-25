@@ -18,8 +18,8 @@ use cmdr_index::testing::host::test_lock;
 use super::live_drive::{pattern_query_for, settled};
 use super::*;
 use crate::file_system::index_provider::AppVolumeProvider;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::search::live::{self, WalkEnding};
+use crate::volume_registry::get_volume_manager;
 
 /// How long the live cell waits for its answer: a run that walks nothing
 /// settles at once, so anything near this is the bug.
@@ -56,14 +56,20 @@ fn a_connected_sftp_server(username: &str) -> Server {
                 .with_backend_kind(BackendKind::Sftp),
         ),
     );
-    Server { volume_id, root }
+    Server {
+        volume_id: volume_id.into_unswept(),
+        root,
+    }
 }
 
 #[test]
 fn a_server_scope_routes_to_the_server_never_the_boot_disk() {
     let root = format!("{}/srv/data", sftp_app_root("testnas.local", 22, "test_user_1"));
     let target = resolve_target(&pattern_query_for(&root, "report")).expect("one volume");
-    assert_eq!(target.volume_id, sftp_volume_id("testnas.local", 22, "test_user_1"));
+    assert_eq!(
+        target.volume_id,
+        sftp_volume_id("testnas.local", 22, "test_user_1").into_unswept()
+    );
     assert!(target.from_scope);
 }
 

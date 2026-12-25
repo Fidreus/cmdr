@@ -45,10 +45,48 @@
     {
       "level": "warn",
       "error": {
+        "type": "archive_too_big_to_open",
+        "limit": "items",
+        "max": 2000000
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "archive_too_large",
+        "path": "/Users/test_user_11/Downloads/test-backup.7z/notes.txt",
+        "message": "archive exceeds the 2000000-item limit"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "nested_archive_too_large",
+        "path": "/Users/test_user_11/Downloads/outer.zip/inner.zip"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "archive_entry_under_file",
         "path": "/Users/test_user_11/Downloads/project.zip",
         "entry": "notes/a.txt",
         "file": "notes"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "archive_entry_not_found",
+        "path": "/Users/test_user_11/Downloads/project.zip",
+        "name": "notes/a.txt"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "archive_changed_meanwhile",
+        "path": "/Users/test_user_11/Downloads/project.zip"
       }
     },
     {
@@ -233,6 +271,41 @@
     {
       "level": "warn",
       "error": {
+        "type": "folders_may_be_links",
+        "path": "/Volumes/share/album",
+        "volumeId": "smb://testnas.local/share",
+        "share": "share",
+        "why": "serverTooOld"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "link_on_mount",
+        "path": "/Volumes/share/album/cover.jpg",
+        "volumeId": "smb://testnas.local/share",
+        "share": "share",
+        "why": "switchedOffForShare"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "link_acts_on_target",
+        "path": "/Volumes/share/album/cover.jpg"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "link_leads_back",
+        "path": "/Volumes/share/album/2024/loop",
+        "leadsTo": "/Volumes/share/album"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "home_folder",
         "path": "/Users/test_user_11",
         "relation": "isHome",
@@ -290,6 +363,53 @@
       "error": {
         "type": "lands_protected",
         "path": "/Users/test_user_1/code/app/.git/hooks"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "shares_its_name",
+        "path": "/Volumes/archive/café.txt"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "item_out_of_reach",
+        "path": "/Volumes/archive/café.txt"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "folder_stayed",
+        "path": "/Volumes/archive/letters",
+        "holdsItems": true,
+        "cause": {
+          "type": "io_error",
+          "path": "/Volumes/archive/letters",
+          "message": "Directory not empty (os error 66)"
+        }
+      }
+    },
+    {
+      "level": "error",
+      "error": {
+        "type": "folder_stayed",
+        "path": "/Volumes/archive/letters",
+        "holdsItems": false,
+        "cause": {
+          "type": "io_error",
+          "path": "/Volumes/archive/letters",
+          "message": "Input/output error (os error 5)"
+        }
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "name_out_of_reach",
+        "path": "/Volumes/archive/café.txt"
       }
     },
     {
@@ -441,6 +561,14 @@
     {
       "level": "warn",
       "error": {
+        "type": "direct_connection_off",
+        "path": "/Volumes/public/photos/2026/DSC09241.arw",
+        "volumeName": "public"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "smb_encryption_required",
         "path": "/Volumes/public/photos/2026/DSC09241.arw"
       }
@@ -472,6 +600,13 @@
       "error": {
         "type": "folder_holds_unlisted_items",
         "path": "s3://AKIAIOSFODNN7EXAMPLE@s3.eu-west-1.amazonaws.com:443/family-photos/2019/exports"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "no_overwrite_guard",
+        "path": "webdav://test_user_1@testnas.local:443/docs/notes.txt"
       }
     },
     {

@@ -27,6 +27,8 @@ use sevenz_rust2::encoder_options::{AesEncoderOptions, Lzma2Options};
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderConfiguration, NtTime, Password, SourceReader};
 
 use super::super::types::ArchivePassword;
+use super::fresh_growth::Growth;
+use super::fresh_plan::PlannedEntry;
 use super::fresh_zip::{
     FreshZipCancellation, FreshZipEntry, FreshZipError, FreshZipProgress, FreshZipProgressObserver, FreshZipSource,
     RemoteZipSource,
@@ -63,7 +65,7 @@ pub(super) fn produce_7z(
     cancellation: &FreshZipCancellation,
     progress: Option<FreshZipProgressObserver>,
 ) -> Result<u64, FreshZipError> {
-    let file = File::create_new(out).map_err(|error| FreshZipError::Zip(error.to_string()))?;
+    let file = cmdr_fs::disk::create_new(out).map_err(|error| FreshZipError::Zip(error.to_string()))?;
     let mut writer = ArchiveWriter::new(BufWriter::new(file)).map_err(map_7z)?;
     let lzma2 = lzma2_options(options.level);
     let methods = match options.password {
@@ -95,8 +97,7 @@ pub(super) fn produce_7z(
             .map_err(map_7z)
     } else {
         // Nothing to compress: a solid block of no bytes isn't a block. Each
-        // empty entry still reads its source to the end, so a file that grew
-        // since the plan is caught.
+        // empty entry still opens its source, so one that grew since the plan is noted.
         push_each_empty(&mut writer, archive_entries, readers)
     };
     // A reader's own stop is the cause; the writer only words it as I/O.
@@ -161,8 +162,91 @@ fn clamped_level(level: Option<i64>) -> u32 {
     level.map_or(6, |value| value.clamp(1, 9)) as u32
 }
 
+/// How this writer spells a planned entry's name: a 7z marks a folder with a flag,
+/// ❌ not with the trailing slash the plan carries for a zip.
+pub(super) fn entry_name(planned: &str) -> &str {
+    planned.trim_end_matches('/')
+}
+
+/// What reading back the header of `entries`' 7z charges against
+/// `ArchiveIndex::MAX_7Z_HEADER_BYTES`: the header this writer writes, plus what
+/// `sevenz-rust2` allocates to parse it (0.28 `reader.rs`, every `HeaderLimits` charge
+/// that grows with the entries, for one solid block).
+///
+/// The item and path limits don't cover it: a path counts about four times over here
+/// (UTF-16 in the header, then decoded), so 2,000,000 files with 134-byte paths, which
+/// both limits take, need some 1.1 GB.
+///
+/// ❗ It leaves out the few hundred bytes that don't grow with the entries, so it's never
+/// over what the reader charges and never refuses a 7z Cmdr could open. A charge that
+/// changes in a crate update fails
+/// `the_header_estimate_is_what_the_reader_charges_and_never_more`.
+pub(super) fn header_bytes(entries: &[PlannedEntry]) -> usize {
+    let bit_set = |bits: usize| bits.div_ceil(usize::BITS as usize) * size_of::<usize>();
+    let count = entries.len();
+    let (mut names, mut streams, mut with_attributes, mut empty_files) = (0, 0, 0, 0);
+    // A stream's size, one to nine bytes; the block's last one isn't written.
+    let (mut sizes, mut last_size) = (0, 0);
+    for entry in entries {
+        let name = entry_name(&entry.name);
+        // The header's UTF-16 with its terminator, then the decoded name.
+        names += 2 * (name.encode_utf16().count() + 1) + name.len();
+        if entry.is_directory || entry.unix_mode.is_some() {
+            with_attributes += 1;
+        }
+        if entry.is_directory {
+            continue;
+        }
+        if entry.size == 0 {
+            empty_files += 1;
+            continue;
+        }
+        streams += 1;
+        last_size = variable_length(entry.size);
+        sizes += last_size;
+    }
+    let empty = count - streams;
+
+    // The rest of the header: a CRC a stream, a time an entry, and the attributes.
+    let mut header = sizes - last_size + 4 * streams + 8 * count + 4 * with_attributes;
+    // What parsing allocates: the entries, the block each is in, and which have a time.
+    let mut parsed = count * (size_of::<ArchiveEntry>() + size_of::<Option<usize>>()) + bit_set(count);
+    if with_attributes > 0 {
+        parsed += bit_set(count);
+        header += if with_attributes < count { count.div_ceil(8) } else { 0 };
+    }
+    // A stream's size and CRC, and which have one.
+    parsed += streams * 2 * size_of::<u64>() + bit_set(streams);
+    if streams > 1 {
+        // The CRCs as read, before they're matched to their streams.
+        parsed += streams * size_of::<u64>() + bit_set(streams);
+    }
+    if empty > 0 {
+        header += count.div_ceil(8);
+        parsed += bit_set(count);
+    }
+    if empty_files > 0 {
+        header += empty.div_ceil(8);
+        parsed += bit_set(empty);
+    }
+    names + header + parsed
+}
+
+/// What reading back the header of `entries`' 7z may take, for an archive past the limit
+/// [`header_bytes`] is held to. The estimate is a few hundred bytes short, and the header's own
+/// decoder takes some as well.
+pub(super) fn memory_to_read_back_kib(entries: &[PlannedEntry]) -> usize {
+    const DECODER_KIB: usize = 64 * 1024;
+    header_bytes(entries) / 1024 + DECODER_KIB
+}
+
+/// How many bytes a 7z spends on `value`: seven bits a byte, up to nine bytes.
+fn variable_length(value: u64) -> usize {
+    (1..9).find(|bytes| value < 1 << (7 * bytes)).unwrap_or(9)
+}
+
 fn archive_entry(entry: &FreshZipEntry) -> ArchiveEntry {
-    let name = entry.name.trim_end_matches('/');
+    let name = entry_name(&entry.name);
     let mut archive_entry = if entry.is_directory {
         ArchiveEntry::new_directory(name)
     } else {
@@ -222,6 +306,7 @@ struct EntryReader {
     expected: u64,
     actual: u64,
     source: Source,
+    growth: Growth,
     finished: bool,
     tally: Rc<RefCell<Tally>>,
     cancellation: FreshZipCancellation,
@@ -253,6 +338,7 @@ impl EntryReader {
             expected: entry.size,
             actual: 0,
             source,
+            growth: entry.growth,
             finished: false,
             tally,
             cancellation,
@@ -276,13 +362,19 @@ impl EntryReader {
             message: error.to_string(),
         };
         if let Source::Pending(path) = &self.source {
-            let file = File::open(path).map_err(|error| source_error(&self.name, error))?;
-            // One byte past the plan is enough to know the source grew.
-            self.source = Source::Local(file.take(self.expected.saturating_add(1)));
+            let file = cmdr_fs::disk::open(path).map_err(|error| source_error(&self.name, error))?;
+            // The planned bytes and no more: a live log may never come to an end.
+            self.source = Source::Local(file.take(self.expected));
         }
         match &mut self.source {
             Source::Pending(_) | Source::Nothing => Ok(0),
-            Source::Local(file) => file.read(buf).map_err(|error| source_error(&self.name, error)),
+            Source::Local(file) => {
+                let count = file.read(buf).map_err(|error| source_error(&self.name, error))?;
+                if count == 0 && self.actual == self.expected {
+                    self.growth.check_local(&self.name, file.get_mut())?;
+                }
+                Ok(count)
+            }
             Source::Bytes(bytes) => bytes.read(buf).map_err(|error| source_error(&self.name, error)),
             Source::Remote { source, chunk } => {
                 // An empty chunk is no bytes, ❌ never the end: only `Complete` is.

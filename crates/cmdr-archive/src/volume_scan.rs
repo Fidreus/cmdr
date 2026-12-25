@@ -34,7 +34,8 @@ impl ArchiveVolume {
                 file_count: 1,
                 dir_count: 0,
                 total_bytes: size,
-                // No hardlinks in a zip: the two footprints are equal.
+                // A copy writes every name as a file of its own, a tar's hard
+                // links included: the two footprints are equal.
                 dedup_bytes: size,
                 top_level_is_directory: false,
                 top_level_modified_at,
@@ -42,10 +43,10 @@ impl ArchiveVolume {
             });
         }
 
-        // A directory: walk the subtree via the index's per-dir child lists. The
-        // top-level dir isn't counted (matches `LocalPosixVolume`).
+        // A directory: walk the subtree via the index's per-dir child lists,
+        // starting the count at the directory itself.
         let mut file_count = 0;
-        let mut dir_count = 0;
+        let mut dir_count = 1;
         let mut total_bytes = 0u64;
         let mut pending = vec![inner];
         while let Some(dir) = pending.pop() {
@@ -59,7 +60,9 @@ impl ArchiveVolume {
                     pending.push(child.path);
                 } else {
                     file_count += 1;
-                    total_bytes += index.copy_size(child.size).unwrap_or(0);
+                    // Hard links in a tar count one file's size many times, so
+                    // no sum may wrap round to something small.
+                    total_bytes = total_bytes.saturating_add(index.copy_size(child.size).unwrap_or(0));
                 }
             }
         }

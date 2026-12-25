@@ -33,7 +33,8 @@ SMB stayed misclassified.
 
 When Finder accepts a promise drop, it calls the delegate per item:
 
-- `filePromiseProvider:fileNameForType:` (MAIN thread): returns the leaf name we already know, zero I/O.
+- `filePromiseProvider:fileNameForType:` (MAIN thread): returns the leaf name we already know, zero I/O:
+  the name's own text (`type_plan.rs::promised_leaf`), ❌ never its app spelling, whose escapes Finder would write out.
 - `filePromiseProvider:writePromiseToURL:completionHandler:` (operation-queue thread): `block_on`s the async
   `fulfillment::fulfill` and calls the completion block with `null` (success) or a mapped `NSError` (failure).
 - `operationQueueForFilePromiseProvider:`: returns ONE shared serial queue per drag session.
@@ -60,6 +61,23 @@ might be real, because nothing tells it from a loop. Pinned by
 `a_folder_four_hundred_levels_deep_lands_whole_on_the_promise_queues_stack`,
 `a_hidden_link_back_up_the_dragged_folder_is_left_out`,
 `a_share_with_no_node_ids_stops_the_drag_past_the_depth_backstop`, and `a_ninth_link_down_one_path_stops_the_drag`.
+
+**An archive's links are made last** (`make_links`): the walk sets each aside, and once every file and folder is in,
+makes it at its own name, exactly as stored. The OS refuses an occupied name, so a link never takes a file's or a
+folder's place, and nothing is written afterwards, so nothing goes through one (the rules:
+`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "An archive's links land last"). One that can't be made stays
+out and is named by the session's toast beside what failed (`FulfillOutcome::links_left_out`). A link dragged by itself
+is made beside Finder's placeholder and renamed over it, and only over that (an empty file), ❌ never another item's file.
+
+**The session's toast also says what the archive still holds** that no pane shows
+(`FulfillOutcome::unlisted_in_archive`, #2240), once per session: every item comes from the one archive.
+
+**"Last" holds for one dragged item, and a drag may hold several**, each fulfilled by itself: a link among them lands
+before the next item starts, and on a disk that takes `X` and `x` for one name the next may be headed for the same place
+(whether Finder ever hands out two such names isn't known). So every file written and every folder made asks first
+whether a link has the name (`refuse_a_link`, `create_local_dir`), and then fails that item instead of going through it.
+An item that fails takes away only what it made: a folder that already held something stays (`holds_nothing`). Pinned by
+`fulfillment_links_test.rs`.
 
 **Listed names are untrusted**: the folder walk joins each listed child name under the destination only as a
 `ChildName`, so a hostile server or device listing `../x` fails the fulfillment (the cleanup contract below removes what

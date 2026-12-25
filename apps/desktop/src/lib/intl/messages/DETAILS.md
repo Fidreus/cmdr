@@ -122,7 +122,8 @@ The shape:
     where Trash or Quit is in play (`docs/style-guide.md` § "Platform vocabulary"). Which branch each OS reads, and
     where each OS's words live in the reference pile, is the brief's job (`docs/i18n/translator-instructions.md`, Per-OS
     values), not each description's. A key only macOS shows (a gated surface) may keep Finder steering. A per-OS key
-    with a `screenshot` ends with "The screenshot shows the macOS wording.", since the capture runs on a Mac.
+    with a `screenshot` ends with "The screenshot shows the macOS wording.", since that field's capture runs on a Mac;
+    its Linux picture, where one exists, is `screenshotLinux`.
 - `placeholders`: an ARB-style map giving each placeholder a PLAIN-LANGUAGE meaning plus an example value, in the
   translator's terms ("number of files", "the folder name"), never the ICU mechanics ("raw integer for plural
   selection"). Include it whenever a message has placeholders; omit it for static strings. This is what lets a
@@ -130,6 +131,9 @@ The shape:
 - `screenshot`: a filename in `screenshots/` showing the string in context. One screenshot may serve many keys; many
   keys can name the same file. A screenshot REPLACES the need to describe layout in prose. It's populated by the capture
   harness, not by hand (see Screenshots below); it's an optional aid, so a key without one is fine.
+- `screenshotLinux`: the picture of the LINUX text, as a path under `screenshots/` (`linux/quit-confirmation.png`), on a
+  key that reads differently there than on macOS. Written by the same coupler, never by hand, and only where OCR found
+  the Linux text in the picture (§ Another system's pictures).
 - `visibility` (optional): how a string that never shows in a screenshot reaches the person: `"tooltip"` (on hover or
   behind an ⓘ), `"screenReader"` (an accessible name, a screen-reader-only line, an announcement), or `"never"` (an
   internal label nothing displays). Absent means drawn on screen, which the coupler's OCR check then verifies (§
@@ -228,6 +232,7 @@ command: it captures fresh screenshots, then rewrites every `@key.screenshot`. (
 
 What's where, and what's tracked:
 
+- `screenshots/linux/`: the Linux set, with the same split (§ Another system's pictures).
 - `screenshots/*.png`: the captured images. **Gitignored and regenerable** (`screenshots/.gitignore`): they're large and
   re-render byte-for-byte on every run. A checkout without them degrades gracefully (the `@key` descriptions are the
   primary translator aid). Don't commit PNGs.
@@ -388,6 +393,57 @@ lookup, 567 of 1,743 keys (32.5 %) pointed at an image without their English (OC
 - **Paged surfaces lean on it**: every page of a paged surface (§ How a surface is framed) carries all the surface's
   keys, and the OCR is what puts each key on the page that shows it.
 
+### Private text stays out of the tracked files
+
+The macOS capture photographs a real Mac, and the volume chooser, Ask Cmdr's drive list, and the stale-drive dialog show
+its own mounted shares and cloud drives. The PNGs stay local, but `ocr-text.json` is public, so
+`apps/desktop/scripts/screenshot-privacy.ts` guards it twice:
+
+- **On the way in**: `refreshOcrText` replaces, in every line it just read, email addresses, private and link-local IPs
+  (with the share name in front), the account's temp folder id, and the names this machine would show: its SMB mounts
+  ("share on <any server>", since the dialogs name a server by address or by its discovered name), its
+  `~/Library/CloudStorage` accounts, and its home folder.
+- **In the repo**: `message-screenshots-fresh` fails on an email address, private IP, or temp folder id in any tracked
+  file here that isn't one of our samples (`example.com`, `testnas.local`, `192.168.50.x`). It names the file and line,
+  ❌ never the value, since CI logs are public too.
+
+**Gotcha: a name has no shape, so the check can't see one.** A share name OCR misread, a share unmounted between the
+capture and the coupling, and a local external disk's name all get through both. Read the diff of `ocr-text.json` before
+committing a capture.
+
+**Why the app still lists the real drives**: `list_locations` (`src-tauri/src/volumes/platform/macos/mod.rs`) doesn't
+gate mounts or cloud folders on an automated run. Gating them on `AutomatedRun::Capture` would close the gap above, but
+the chooser would lose its cloud group, whose texts couple to that picture, unless sample rows take their place.
+
+### Another system's pictures
+
+macOS photographs the whole app. A key whose text differs on Linux (a `{platform, select, …}` block) would show a
+translator the macOS words in macOS chrome, so Linux has a small set of its own: **`pnpm i18n:shots:linux`**, on any
+machine with Docker. It runs the same orchestrator, the same spec, and the same surface list inside the Linux E2E
+container (`e2e-linux.sh --i18n-shots`, `apps/desktop/test/e2e-linux/DETAILS.md` § "The translator screenshots").
+
+- **It only adds what macOS can't show.** A finished run keeps a picture only when it shows a text of its own there and
+  some key takes it (`trimToOwnText`, `keepPlaced`), so the folder holds only pictures a translator needs: about 40 of
+  the 390 it takes.
+- **A folder and a field of its own**: `screenshots/linux/` (`capture-report.json`, `ocr-text.json`, and
+  `coverage-report.md` tracked, the rest gitignored) and `@key.screenshotLinux`. Neither run can move the other's
+  couplings; one `pnpm i18n:couple` writes both from their tracked inputs, on any OS.
+- **Coupled only when proven.** OCR (Tesseract, in the container) has to find the Linux text in the picture. No
+  stand-in, no `NOT_SHOWN_NOTE`: the macOS `screenshot` already gives the surroundings, and a Linux picture that shows
+  other words is the thing this set exists to end. ❗ Give a text only the OS draws, like a window title, its
+  `visibility`: its words can stand inside another row's (“Preferences” in “Open preferences”).
+- **Only what a Linux person can meet.** A step whose surfaces the shipped Linux app doesn't have says so in `absentOn`
+  (`i18n-capture-main-pass.ts`), even where the E2E build could stage them, like image indexing's states.
+- **It shows GNOME.** Linux splits by desktop (`linuxGnome`, `linuxKde`, `other`), one run photographs one desktop, and
+  GNOME is the default of the largest distributions. `reader` in the platform's row says so.
+- **Another system plugs in as a row** in `SUPPLEMENT_PLATFORMS` (`apps/desktop/scripts/capture-platforms.ts`: folder,
+  twin field, whose words) plus its launch in `apps/desktop/scripts/capture-host.ts`. The report, OCR text, coupler,
+  coverage, and store read the row.
+
+**Decision/Why a field beside `screenshot`, not one `screenshots: { macos, linux }` map**: about 4,600 twins carry
+`screenshot`, and most of them never need a second system. A map would rewrite them all, and every reader of the field,
+to say nothing new.
+
 ### Direct vs representative couplings
 
 The coupler writes screenshots in two passes:
@@ -422,8 +478,9 @@ longer existed. The report, the catalogs, and the rules are all tracked, so the 
 
 - a representative rule that is the first match for no catalog key (its family was renamed away, or earlier rules claim
   every key it matches),
-- a rule whose stand-in image the report doesn't have (it would couple nothing), and
-- an `@key.screenshot` naming an image the report doesn't have.
+- a rule whose stand-in image the report doesn't have (it would couple nothing),
+- an `@key.screenshot` naming an image the report doesn't have, and
+- a private address in a tracked file (§ Private text stays out of the tracked files).
 
 It warns on a rule every key of which has its own capture (it stands in for nothing), and on stale couplings. Findings
 are pure (`findStructuralProblems`); the exit codes are `CHECK_EXIT_WARN` / `CHECK_EXIT_ERROR`, both clear of Node's

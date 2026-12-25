@@ -114,9 +114,14 @@ export function createCoverageCta(deps: CoverageCtaDeps): CoverageCtaView {
   $effect(() => {
     if ((note?.live?.permissionDenied.length ?? 0) === 0) return
     if (!hasCapability('fullDiskAccess')) return
-    void checkFullDiskAccessQuiet().then((granted) => {
-      hasFullDiskAccess = granted
-    })
+    void checkFullDiskAccessQuiet().then(
+      (granted) => {
+        hasFullDiskAccess = granted
+      },
+      () => {
+        // No answer (macOS's permission service can hang): offer nothing, as while waiting for one.
+      },
+    )
   })
 
   /**

@@ -19,7 +19,7 @@ use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_nfs::{NfsConnectError, NfsConnectionParams, NfsVolume};
 use tokio_util::sync::CancellationToken;
 
@@ -37,7 +37,7 @@ pub enum NfsConnection {
     /// A live volume, registered under `volume_id`: the RESOLVED export's id.
     Connected {
         /// The id every listing and tab is filed under.
-        volume_id: String,
+        volume_id: VolumeId,
     },
     /// The server has no export by that path.
     ExportNotFound,
@@ -136,7 +136,7 @@ pub fn cancel_connect(attempt_id: &str) -> bool {
 
 /// Calls off every connect dialing `place`, for a move that took it to a new
 /// address (`server_move.rs`). Answers how many were running.
-pub fn cancel_dials_to(place: &str) -> usize {
+pub fn cancel_dials_to(place: &VolumeId) -> usize {
     ATTEMPTS.cancel_dials_to(place)
 }
 
@@ -279,7 +279,7 @@ pub(crate) async fn save_without_connecting_with(
         ..place
     };
     let volume_id = place.volume_id();
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     // Typed rather than a guess at the id's shape: only this backend's volume
     // has an identity to compare.
     let connected = manager
@@ -292,12 +292,13 @@ pub(crate) async fn save_without_connecting_with(
         return SavedServerOutcome::Saved;
     };
     let label = nfs_known_places::place_label_named(&server_name_for(display_name, &place), &place);
-    let saved_start_folder = nfs_known_places::find(&volume_id).and_then(|saved| saved.start_folder);
+    let saved_start_folder = nfs_known_places::find(volume_id.as_str()).and_then(|saved| saved.start_folder);
     let connected_place = |live: Arc<dyn Volume>| ConnectedPlace {
         volume_id: volume_id.clone(),
         live,
         app_prefix: place.params().app_root(),
         saved_start_folder: saved_start_folder.clone(),
+        home: None,
     };
     let edit = PlaceEdit {
         label: &label,
@@ -380,7 +381,7 @@ pub fn apply_auto_reconnect(volume_id: &str, on: bool) -> bool {
     if !nfs_known_places::set_auto_reconnect(volume_id, on) {
         return false;
     }
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     if let Some(live) = manager.get(volume_id) {
         CrateNfs.set_auto_reconnect(&*live, on);
     }
@@ -394,7 +395,7 @@ pub async fn disconnect(volume_id: &str) -> bool {
 }
 
 pub(crate) async fn disconnect_with(backend: &dyn NfsBackend, volume_id: &str) -> bool {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let Some(volume) = manager.get(volume_id) else {
         return false;
     };

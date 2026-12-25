@@ -18,7 +18,14 @@
 import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
 import { recreateFixtures } from '../e2e-shared/fixtures.js'
-import { CTRL_OR_META, dispatchMenuCommand, ensureAppReady, getFixtureRoot, pollUntil } from './helpers.js'
+import {
+  CTRL_OR_META,
+  dismissAllToasts,
+  dispatchMenuCommand,
+  ensureAppReady,
+  getFixtureRoot,
+  pollUntil,
+} from './helpers.js'
 import { ensureMcpClient, mcpCall } from '../e2e-shared/mcp-client.js'
 import type { TauriPage, BrowserPageAdapter } from '@srsholmes/tauri-playwright'
 
@@ -32,6 +39,34 @@ const INDICATOR = '.type-to-jump-indicator'
 test.beforeEach(() => {
   recreateFixtures(getFixtureRoot())
 })
+
+/**
+ * What the quick find tests search for: the `left/bulk` folder, which `recreateFixtures` leaves alone.
+ *
+ * ❌ Not the files it deletes and writes again. Search answers from a copy of the index that's kept for up to 30 s, and a
+ * copy made while those files were gone lacks them for that long, a retry included.
+ */
+const QUICK_FIND_TEXT = 'bulk'
+const QUICK_FIND_ROW = '.file-pane.is-focused .file-entry[data-filename$="/left/bulk"]'
+
+/**
+ * Waits out a quick find that carries on after its first results landed, then closes the toast saying how it went.
+ *
+ * The `beforeEach` has just made folders the index hasn't listed yet. The search reads those from the disk, and its toast
+ * stays up meanwhile: rightly, but the leak guard fails a test over it.
+ */
+async function settleQuickFind(tauriPage: PageLike): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        tauriPage.evaluate<string>(`[...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' ')`),
+      {
+        timeout: waitBudget(10000),
+      },
+    )
+    .not.toContain('Still searching')
+  await dismissAllToasts(tauriPage)
+}
 
 /**
  * Types a sequence of characters into the focused pane. Dispatches DOM
@@ -167,7 +202,7 @@ test.describe('Type-to-jump', () => {
   test('quick find turns what was typed into a search-results pane', async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)
     await useJumpMode(tauriPage)
-    await typeChars(tauriPage, 'file')
+    await typeChars(tauriPage, QUICK_FIND_TEXT)
     await tauriPage.waitForSelector(INDICATOR, 3000)
 
     // The registry path, not the keyboard one: `dispatchMenuCommand` is unaffected by
@@ -182,11 +217,12 @@ test.describe('Type-to-jump', () => {
       tauriPage,
       async () =>
         (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename=".."]')) === 0 &&
-        (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename*="/file"]')) > 0,
+        (await tauriPage.count(QUICK_FIND_ROW)) > 0,
       waitBudget(15000),
     )
     expect(landed).toBe(true)
     expect(await tauriPage.isVisible(INDICATOR)).toBe(false)
+    await settleQuickFind(tauriPage)
   })
 
   test('quick find carries the quick filter pattern too, since Filter is the default typing mode', async ({
@@ -195,7 +231,7 @@ test.describe('Type-to-jump', () => {
     await ensureAppReady(tauriPage)
     await ensureMcpClient(tauriPage)
     await mcpCall('set_setting', { id: 'fileExplorer.typeToJump.mode', value: 'filter' })
-    await typeChars(tauriPage, 'file')
+    await typeChars(tauriPage, QUICK_FIND_TEXT)
     await tauriPage.waitForSelector(INDICATOR, 3000)
 
     await dispatchMenuCommand(tauriPage, 'search.quickFind')
@@ -204,12 +240,14 @@ test.describe('Type-to-jump', () => {
       tauriPage,
       async () =>
         (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename=".."]')) === 0 &&
-        (await tauriPage.count('.file-pane.is-focused .file-entry[data-filename*="/file"]')) > 0,
+        (await tauriPage.count(QUICK_FIND_ROW)) > 0,
       waitBudget(15000),
     )
     expect(landed).toBe(true)
     // The results pane isn't the folder the pattern filtered, so its badge must not follow.
     expect(await tauriPage.isVisible(INDICATOR)).toBe(false)
+    // The first typed filter of a profile also shows a one-time hint that stays until closed.
+    await settleQuickFind(tauriPage)
   })
 
   test('switching pane clears the previous pane indicator', async ({ tauriPage }) => {

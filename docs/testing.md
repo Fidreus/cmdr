@@ -123,14 +123,16 @@ vitest's 5 s timeout under load (`shortcuts-store.test.ts`).
   resolution): a Kani proof over every input up to a bound, when the decision is allocation-free over enums, integers,
   or short byte strings. See `tooling/testing.md` § "Kani proofs". Unicode, I/O, and big parsers stay with proptest and
   fuzzing
-- **A property that must be able to fail** (a fuzz target's assertion, a Kani proof, a Shuttle interleaving test): a
-  failing mutant on record beside it (`*.mutants.json`), enforced by `mutant-records` and `property-mutants`. See
-  `scripts/check/checks/DETAILS.md` § "Property mutants". Example tests stay with `cargo mutants` triage
+- **A property that must be able to fail** (a fuzz target's assertion, a Kani proof, a Shuttle interleaving test, a
+  replayed seed list's judge): a failing mutant on record beside it (`*.mutants.json`), enforced by `mutant-records` and
+  `property-mutants`. See `scripts/check/checks/DETAILS.md` § "Property mutants". Example tests stay with
+  `cargo mutants` triage
 - **An ordering of write operations nobody wrote** (a fault, cancel, or dropped session at one exact call, across a
   backend pair, zips included): the generated-sequences fuzz target, `write_sequences`. It covers the volume engine on
-  `InMemoryVolume` doubles, ❌ not real backend bytes (Docker suites, hardware) or the local-disk engine (the grids). A
-  finding comes back as a shrunk program that becomes a seed plus a plain test beside the code:
-  `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end"
+  `InMemoryVolume` doubles, ❌ not real backend bytes (Docker suites, hardware). Copies, moves, and their undo on the
+  local disk have generated programs of their own, whose seeds replay on every land and whose hunt runs by hand
+  (`crates/cmdr-operations/src/fuzzing/local/DETAILS.md`). A finding comes back as a shrunk program that becomes a seed
+  plus a plain test beside the code: `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A finding, start to end"
 - **A race between threads** (cancel versus finish, a flush versus its writer): a Shuttle test (`shuttle_*`), see
   `docs/tooling/testing.md` § "Shuttle". Ordinary tests only see the interleavings the machine happens to produce
 - **State machine transition**: Rust unit test, **drive via the public interface**, not by setting the atomic directly
@@ -201,10 +203,11 @@ with its neighbors.
 
 Every store that resolves its data dir without an `AppHandle` (favorites, the icon disk cache, install ids, settings
 early-loads, the pane-state read) goes through `config::standalone_app_data_dir()`. Under `cfg(test)`, with
-`CMDR_DATA_DIR` unset, that's a per-process scratch dir under `$TMPDIR/cmdr-unit-test-data/`, so no test can read or
-write the developer's real one. ❌ Never resolve `dirs::data_dir()` plus the bundle id at a call site: `volumes::tests`
-once seeded the real `favorites.json` through `list_locations()` that way. A test that asserts on a store's contents
-still isolates it with its own `TestDir`; the scratch dir is a floor, not a fixture.
+`CMDR_DATA_DIR` unset, that's a folder in the test process's own scratch root (`config::temp_root()`, removed when the
+process exits), so no test can read or write the developer's real one. ❌ Never resolve `dirs::data_dir()` plus the
+bundle id at a call site: `volumes::tests` once seeded the real `favorites.json` through `list_locations()` that way. A
+test that asserts on a store's contents still isolates it with its own `TestDir`; the scratch dir is a floor, not a
+fixture.
 
 ## Secret-store isolation (Rust)
 
@@ -251,6 +254,15 @@ let volume = LocalPosixVolume::new("Test", &dir);
   immediately and takes the directory with it. A helper that builds a file inside one has to hand the `TestDir` back
   alongside the path (`error_reporter/tail_walker.rs::write_tmp` returns `(TestDir, PathBuf)`), or a struct fixture has
   to hold it in a `_dir` field (`archive/volume_test.rs::TestArchive`).
+- **A handle that never drops never cleans up.** A `Box::leak`, a `mem::forget`, or a `static` holding one leaves its
+  directory on every run: put the owner in the fixture struct instead. Two quieter ways to the same leak: a detached
+  thread that recreates the folder after the drop, and a drop that can't remove it (an open-file limit still cut, a
+  folder left unwritable), which says nothing.
+- **App code that writes to `config::temp_root()`** (a fallback folder no test pointed elsewhere) lands in the test
+  process's own scratch root, which goes when the process exits. ❌ Don't reach for `std::env::temp_dir()` there.
+- **CI warns about every `cmdr-*` and `cmdr_*` a passing run left** in the temp folder
+  (`scripts/check/checks/temp-leftovers.go`), in `rust-tests` and `svelte-tests`, on GitHub's own machines. A test that
+  returns early as root hides its leak from Linux as root, so look at a Mac's or a normal user's temp folder too.
 - **`label` is cosmetic**: it names the directory readably in `/tmp` while it lives. Don't add a PID, a UUID, or a
   thread id to it; the random suffix already covers uniqueness, and a hand-rolled one only makes the name longer.
 - It derefs to `Path` **and** implements `AsRef<Path>`, so `dir.join(…)`, `dir.to_string_lossy()`, and a generic
@@ -759,11 +771,12 @@ subsystem's startup path DISCOVERS things rather than being handed them, gate th
 the run only ever sees what it created itself.
 
 **Why:** whatever the machine happens to have becomes a hidden input, and the failure lands on a random innocent spec.
-The startup SMB adopter (`file_system::upgrade_existing_smb_mounts`) found David's real NAS share mounted under
-`/Volumes` in every shard, tried a direct connection over the real LAN, and raised a genuine "this share is on the slow
-path" toast — which the global `afterEach` UI-artifact guard then charged to whichever spec was running. Five runs, five
-different red specs, none of them related. It also means a test run was reaching for a Keychain entry and opening a
-session to a machine on someone's home network. The gate now lives in `test_mode::may_adopt_preexisting_network_mounts`.
+The startup SMB adopter (`network::smb_launch_upgrade::upgrade_existing_smb_mounts`) found David's real NAS share
+mounted under `/Volumes` in every shard, tried a direct connection over the real LAN, and raised a genuine "this share
+is on the slow path" toast — which the global `afterEach` UI-artifact guard then charged to whichever spec was running.
+Five runs, five different red specs, none of them related. It also means a test run was reaching for a Keychain entry
+and opening a session to a machine on someone's home network. The gate now lives in
+`test_mode::may_adopt_preexisting_network_mounts`.
 
 **How to spot the next one:** grep a startup path for enumeration of the world — `/Volumes`, USB, mDNS, Bluetooth,
 Keychain — and ask what it finds on a developer's laptop.
@@ -887,7 +900,9 @@ entry needs a real "we can't make this faster" justification, not convenience.
 These modules have invested test infrastructure. New code here must keep that bar:
 
 - **`crates/cmdr-operations/src/`**: `state_tests.rs` has 30+ tests pinning every state-machine transition. Pattern:
-  `cancel_write_operation` through the public interface, never via direct atomic mutation.
+  `cancel_write_operation` through the public interface, never via direct atomic mutation. A transfer cell against a
+  live server goes in its own target, `crates/cmdr-operations/tests/backend_suites/`, unless it needs the app
+  (`crates/cmdr-operations/DETAILS.md` § "The backend suites").
 - **`crates/cmdr-index/src/indexing/`**: `IndexPhase` lifecycle tests in indexing/mod.rs require a real `IndexStore`
   (use `tempdir`-backed) and a dedicated test mutex (INDEXING is global).
 - **`apps/desktop/src-tauri/src/file_viewer/`**: `SearchStatus` transitions through `search_cancel` are subtle (the

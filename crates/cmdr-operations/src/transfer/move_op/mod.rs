@@ -12,8 +12,9 @@
 //! the STAGED tree and collects skipped children; `same_fs` walks the originals
 //! and needs no skip set), so its contract is written in terms of both.
 
+use cmdr_fs::disk as fs;
+use std::borrow::Cow;
 use std::collections::HashSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -23,16 +24,20 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::host::Announced;
 use super::super::ledger::{WrittenFile, WrittenIdentity};
 use super::super::locked_sources::{LockedPlan, Unlocked};
+use super::super::out_of_reach::note_unreached_paths;
 use super::super::overwrite::{rename_no_replace, safe_overwrite_dir};
-use super::super::reversal::{Recheck, ReversalTally, recheck_local};
-use super::super::state::WriteOperationState;
+use super::super::reversal::{LocalRetries, Recheck, ReversalTally, recheck_local, refusal_reason};
+use super::super::share_links::FolderRemoval;
+use super::super::state::{WindDown, WriteOperationState};
 use super::super::types::{WriteOperationConfig, WriteOperationError};
 // The suites below `use super::*` for these.
 #[cfg(test)]
 use super::super::types::{SourceItemOutcome, WriteOperationType, WriteSourceItemDoneEvent};
 use super::super::validation::{is_real_directory, path_exists_or_is_symlink, refuse_if_cant_tell};
+use crate::conflict::Onto;
+use cmdr_fs::listed_once::{ListedOnce, is_out_of_reach, still_repeated};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_operation_log::rollback::ItemResult;
+use cmdr_operation_log::rollback::{ItemResult, ItemsInUse, WaitPhase};
 use cmdr_operation_log::types::SkipReason;
 
 mod cross_fs;
@@ -111,6 +116,12 @@ impl MoveTransaction {
         self.steps.pop()
     }
 
+    /// How many items were renamed into place since the ledger held `steps` steps.
+    fn renamed_since(&self, steps: usize) -> usize {
+        let since = self.steps.iter().skip(steps);
+        since.filter(|step| matches!(step, MoveStep::Renamed(_))).count()
+    }
+
     /// Every item this move renamed into place, oldest first.
     fn renamed_items(&self) -> impl Iterator<Item = &MovedItem> {
         self.steps.iter().filter_map(|step| match step {
@@ -159,14 +170,53 @@ impl MoveTransaction {
     /// whole operation risks unexpectedly filling the user's drive on a large
     /// Overwrite. Revisit if users complain. See transfer/volume/DETAILS.md
     /// § "Overwrite isn't reversible".
-    fn rollback(&mut self) -> ReversalTally {
+    ///
+    /// An item something else holds is tried again on the spot, then once more after the
+    /// others, each time with both guards ([`restore_moved_item`]). A stop ends the waiting;
+    /// the renames left are instant, so they still run.
+    ///
+    /// `tell` hears what it waits for meanwhile ([`LocalRetries::telling`]).
+    fn rollback(
+        &mut self,
+        wind_down: &WindDown,
+        tell: impl Fn(Option<ItemsInUse>) + Send + Sync,
+    ) -> ReversalTally<PathBuf> {
+        self.rollback_through(wind_down, tell, &rename_back)
+    }
+
+    /// [`Self::rollback`] with its rename as a seam: no portable test can make the OS call a
+    /// file busy.
+    fn rollback_through(
+        &mut self,
+        wind_down: &WindDown,
+        tell: impl Fn(Option<ItemsInUse>) + Send + Sync,
+        rename: &RenameBack<'_>,
+    ) -> ReversalTally<PathBuf> {
         let mut tally = ReversalTally::default();
+        let mut retries = LocalRetries::telling(wind_down, tell);
+        let mut held = Vec::new();
         while let Some(step) = self.pop() {
             match step {
-                MoveStep::Renamed(item) => tally.record(restore_moved_item(&item), &item.landed.path),
+                MoveStep::Renamed(item) => {
+                    let result = retries.run(WaitPhase::Files, &item.landed.path, || {
+                        restore_moved_item(&item, rename)
+                    });
+                    if matches!(result, ItemResult::Skipped(SkipReason::InUse)) {
+                        held.push(item);
+                        retries.set_aside();
+                    } else {
+                        tally.record(result, item.landed.path);
+                    }
+                }
                 MoveStep::RemovedSourceDir(dir) => recreate_removed_source_dir(&dir),
             }
         }
+        retries.last_tries(
+            held,
+            |item| &item.landed.path,
+            |item| restore_moved_item(item, rename),
+            |result, item| tally.record(result, item.landed.path.clone()),
+        );
         tally
     }
 }
@@ -198,6 +248,25 @@ fn recreate_removed_source_dir(dir: &Path) {
     }
 }
 
+/// The rename a move back makes: from, to, and whether it may land on what's there.
+type RenameBack<'a> = dyn Fn(RenameBackCall<'_>) -> std::io::Result<()> + 'a;
+
+/// One [`RenameBack`].
+struct RenameBackCall<'a> {
+    landed: &'a Path,
+    original_source: &'a Path,
+    force: bool,
+}
+
+/// The real [`RenameBack`]: it refuses an occupied `original_source` unless forced.
+fn rename_back(call: RenameBackCall<'_>) -> std::io::Result<()> {
+    if call.force {
+        fs::rename(call.landed, call.original_source)
+    } else {
+        rename_no_replace(call.landed, call.original_source)
+    }
+}
+
 /// Put one moved item back where it came from — if what sits at the landed path
 /// is still the item this move put there, AND nothing new has taken its original
 /// place.
@@ -208,7 +277,7 @@ fn recreate_removed_source_dir(dir: &Path) {
 /// user has since created at the original source — `rename(2)` replaces its target
 /// without a word, and there is no backup to put back afterwards. Either refusal
 /// leaves the item where it landed, which is recoverable; the alternative isn't.
-fn restore_moved_item(item: &MovedItem) -> ItemResult {
+fn restore_moved_item(item: &MovedItem, rename: &RenameBack<'_>) -> ItemResult {
     match recheck_local(&item.landed) {
         // Something took the moved item away. The end state a restore wanted
         // (nothing of ours at the destination) holds, so this is idempotent.
@@ -233,7 +302,7 @@ fn restore_moved_item(item: &MovedItem) -> ItemResult {
             return ItemResult::Skipped(SkipReason::RestoreTargetOccupied);
         }
     }
-    restore_rename(&item.landed.path, &item.original_source, force)
+    restore_rename(&item.landed.path, &item.original_source, force, rename)
 }
 
 /// The restore's own rename, which refuses to replace whatever is at
@@ -247,12 +316,12 @@ fn restore_moved_item(item: &MovedItem) -> ItemResult {
 ///
 /// `force` is the case-only self-collision, where the entry the target reports IS
 /// the item being restored, so the rename has to be allowed to land on it.
-fn restore_rename(landed: &Path, original_source: &Path, force: bool) -> ItemResult {
-    let renamed = if force {
-        fs::rename(landed, original_source)
-    } else {
-        rename_no_replace(landed, original_source)
-    };
+fn restore_rename(landed: &Path, original_source: &Path, force: bool, rename: &RenameBack<'_>) -> ItemResult {
+    let renamed = rename(RenameBackCall {
+        landed,
+        original_source,
+        force,
+    });
     match renamed {
         Ok(()) => ItemResult::Reversed,
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -270,7 +339,7 @@ fn restore_rename(landed: &Path, original_source: &Path, force: bool) -> ItemRes
                 LogPrivate::path(original_source),
                 e
             );
-            ItemResult::Skipped(SkipReason::Failed)
+            ItemResult::Skipped(refusal_reason(&e))
         }
     }
 }
@@ -314,49 +383,43 @@ fn rename_onto_free_name(source: &Path, dest: Announced<'_>) -> std::io::Result<
 /// Lands a move source at the path a `resolve_conflict` result chose, honoring
 /// cmdr's Rename / Overwrite semantics including the type-mismatch directions.
 ///
-/// `resolve_conflict` distinguishes its two non-skip outcomes by path:
-/// - **Overwrite** returns `resolved.path == dest_path` (replace in place). A
+/// `resolve_conflict` tells its two non-skip outcomes apart by `Onto`:
+/// - **Overwrite** returns the taken name itself (replace in place). A
 ///   plain `rename(2)` from a file source onto a directory dest (or vice versa)
 ///   fails, so type-mismatch Overwrite routes through `safe_overwrite_dir`: the
 ///   dest is set aside, the source is renamed into place inside the closure, and
 ///   the aside is removed on success / rolled back on failure. Same-type
 ///   Overwrite renames directly (atomic replace).
-/// - **Rename** returns `resolved.path == find_unique_name(dest_path)` — a fresh
-///   `name (N)` that `find_unique_name` reserved with a 0-byte placeholder file.
+/// - **Rename** returns `hold_unique_name`'s pick, a fresh `name (N)` it reserved
+///   with a 0-byte placeholder file.
 ///   The existing dest is kept untouched; the source lands at the reserved name.
-///   A file source `rename`s atomically over the placeholder; a directory source
-///   can't rename over a file, so we remove the placeholder first (the
-///   reservation still holds the name against concurrent writers).
+///   The placeholder is cleared first (`removal/placeholder.rs`: only while it's
+///   still Cmdr's empty file), and the rename refuses a name that's taken.
 fn move_resolved_into_place(
     state: &Arc<WriteOperationState>,
     source: &Path,
-    dest_path: &Path,
-    // Where `resolve_conflict` chose to land it: `dest_path` to overwrite, a
-    // reserved fresh name to keep both.
-    landing: Announced<'_>,
+    // Where `resolve_conflict` chose to land it: the taken name to overwrite, a
+    // reserved fresh one to keep both, and what holds that.
+    announced: Announced<'_>,
+    onto: Onto,
     // The source's own metadata, stat'd before the rename. The rename carries the
     // node id across, so this IS the landed item's identity; `None` (the stat
     // failed) leaves the ledger entry unverifiable.
     source_stat: Option<&fs::Metadata>,
     move_tx: &mut MoveTransaction,
 ) -> Result<(), WriteOperationError> {
-    let landing = landing.path();
+    let landing = announced.path();
     // A symlink counts as a leaf on both sides, whatever it points at: it lands
     // by one rename, and a link facing a real directory is the type mismatch the
     // `safe_overwrite_dir` branch below is for.
     let source_is_dir = is_real_directory(source);
-    let is_rename = landing != dest_path;
 
-    if is_rename {
+    if let Onto::HeldName { .. } = onto {
         // Rename: keep the existing dest, land the source at the reserved name.
-        if source_is_dir {
-            // A directory can't `rename` over the reserved placeholder file;
-            // remove it first. The name stays reserved logically.
-            let _ = fs::remove_file(landing);
-        }
-        fs::rename(source, landing).with_path(source)?;
+        onto.make_way(landing);
+        rename_onto_free_name(source, announced).with_path(source)?;
     } else if source_is_dir != is_real_directory(landing) {
-        // Type-mismatch overwrite (`landing == dest_path`): set the dest aside,
+        // Type-mismatch overwrite: set the dest aside,
         // move the source in.
         let source_path = source.to_path_buf();
         safe_overwrite_dir(state, landing, |target| {
@@ -396,6 +459,9 @@ fn move_resolved_into_place(
 /// `None`: it operates on the original tree directly and a skipped child simply
 /// leaves the source dir non-empty, so the `remove_dir` below won't fire.
 ///
+/// `staged_from` is the original folder a STAGED `source_dir` copies, so what stays behind is named
+/// where the person has it; `None` when `source_dir` is the original.
+///
 /// `locked` is the same-FS move's answer about Locked items: a skipped child
 /// stays like a conflict Skip, and one the person agreed to unlock is unlocked
 /// right before its rename and locked again where it lands. A Locked
@@ -419,8 +485,16 @@ fn merge_move_directory(
     move_tx: &mut MoveTransaction,
     files_skipped: &mut usize,
     skipped_paths: &mut Option<&mut HashSet<PathBuf>>,
+    staged_from: Option<&Path>,
     locked: &LockedPlan,
 ) -> Result<(), WriteOperationError> {
+    // Settled before the first rename. The start asked already; a folder that appeared at the
+    // destination since makes a merge out of a plain rename. A staged tree is this move's own,
+    // so nothing is taken from where a link leads.
+    let shows_folders = match skipped_paths {
+        Some(_) => FolderRemoval::OnDisk,
+        None => FolderRemoval::for_a_merge(state, source_dir, dest_dir)?,
+    };
     let mut merge = LocalMerge {
         config,
         events,
@@ -430,7 +504,9 @@ fn merge_move_directory(
         move_tx,
         files_skipped,
         skipped_paths,
+        staged: staged_from.map(|original| (source_dir, original)),
         locked,
+        shows_folders,
     };
     // The levels the merge is inside, outermost first: ❌ never a call per level,
     // which overflowed the 2 MiB blocking-pool thread a move runs on in a debug
@@ -468,7 +544,11 @@ struct LocalMerge<'m, 's> {
     move_tx: &'m mut MoveTransaction,
     files_skipped: &'m mut usize,
     skipped_paths: &'m mut Option<&'s mut HashSet<PathBuf>>,
+    /// The staged root and the original it copies, for a staged tree.
+    staged: Option<(&'m Path, &'m Path)>,
     locked: &'m LockedPlan,
+    /// Who says whether a folder the disk shows is one (`crate::share_links`).
+    shows_folders: FolderRemoval,
 }
 
 /// One source folder the merge is inside, and what is left of its listing.
@@ -486,12 +566,55 @@ struct MergingDir {
 }
 
 impl LocalMerge<'_, '_> {
+    /// Where the person has `child`, an item of the tree this merge moves. A staged link leads
+    /// somewhere else than the original does, so a clash is always about the original.
+    fn original<'c>(&self, child: &'c Path) -> Cow<'c, Path> {
+        let under = |(staged, original): (&Path, &Path)| {
+            // allowed-std-join: the local move engine's native paths
+            child.strip_prefix(staged).ok().map(|under| original.join(under))
+        };
+        self.staged.and_then(under).map_or(Cow::Borrowed(child), Cow::Owned)
+    }
+
+    fn original_text(&self, child: &Path) -> String {
+        crate::wire_paths::engine_text(&self.original(child))
+    }
+
+    /// Leaves `child` where it is, as a conflict Skip does: a cross-FS Phase 4 won't delete an
+    /// original that never landed. What a staged move leaves is the ORIGINAL, so the copy it made
+    /// goes, before its folder is asked whether it emptied. ❌ Never `child` itself otherwise:
+    /// that's the person's own.
+    fn leave(&mut self, child: PathBuf) {
+        if self.staged.is_some() {
+            cross_fs::remove_staged_copy(&child);
+        }
+        if let Some(set) = self.skipped_paths.as_deref_mut() {
+            set.insert(child);
+        }
+        *self.files_skipped += 1;
+    }
+
     fn open(&self, source_dir: &Path, dest_dir: &Path) -> Result<MergingDir, WriteOperationError> {
         let unlocked_dir = self.locked.unlock(source_dir);
-        let entries: Vec<std::io::Result<PathBuf>> = cmdr_fs::dir_read::read_dir(source_dir)
-            .with_path(source_dir)?
-            .map(|entry| entry.map(|entry| entry.path()))
+        // A row whose path is an earlier row's is an item no path reaches: it stays, and its
+        // folder with it (`out_of_reach.rs`). ❌ Never in a staged tree, which holds only copies
+        // this move made: leaving one there would let Phase 4 remove an original that never landed.
+        let mut rows = ListedOnce::default();
+        let mut repeated = Vec::new();
+        let mut entries: Vec<std::io::Result<PathBuf>> = Vec::new();
+        for entry in cmdr_fs::dir_read::read_dir(source_dir).with_path(source_dir)? {
+            match entry {
+                Ok(entry) if self.staged.is_none() && rows.repeats(entry.file_name_ref()) => {
+                    repeated.push(entry.file_name());
+                }
+                entry => entries.push(entry.map(|entry| entry.path())),
+            }
+        }
+        let unreached: Vec<PathBuf> = (still_repeated(source_dir, repeated).iter())
+            // allowed-std-join: the local move engine's native paths
+            .map(|name| source_dir.join(name))
             .collect();
+        note_unreached_paths(self.state, &unreached);
         Ok(MergingDir {
             source_dir: source_dir.to_path_buf(),
             dest_dir: dest_dir.to_path_buf(),
@@ -526,10 +649,7 @@ impl LocalMerge<'_, '_> {
 
             // Locked and staying: like a conflict Skip, it keeps its folder too.
             if locked.skips(&source_child) {
-                if let Some(set) = self.skipped_paths.as_deref_mut() {
-                    set.insert(source_child.clone());
-                }
-                *self.files_skipped += 1;
+                self.leave(source_child);
                 continue;
             }
 
@@ -537,19 +657,32 @@ impl LocalMerge<'_, '_> {
             // preserves the node id, so this describes what lands at `dest_child` —
             // and it's the ONLY identity a cancelled merge has to reverse from, since
             // the journal marks a directory merge unreversible.
-            let child_stat = fs::symlink_metadata(&source_child).ok();
+            let child_stat = match fs::symlink_metadata(&source_child) {
+                Ok(stat) => Some(stat),
+                // Listed, and no lookup finds it: it stays, ❌ never the end of the merge. A staged
+                // copy that can't be found is one that can't land, and ends it (`open`).
+                Err(error) if self.staged.is_none() && is_out_of_reach(&source_child, &error) => {
+                    state.note_unreached(self.original_text(&source_child), 1);
+                    continue;
+                }
+                Err(_) => None,
+            };
 
-            if is_real_directory(&source_child) && is_real_directory(&dest_child) {
+            if is_real_directory(&source_child)
+                && is_real_directory(&dest_child)
+                && self.shows_folders.is_folder(&source_child).with_path(&source_child)?
+                && self.shows_folders.is_folder(&dest_child).with_path(&dest_child)?
+            {
                 // Both are real directories: merge into it next. A symlink on
                 // either side is a leaf, so it falls through to the conflict
                 // branch below as a type mismatch — walking through one would
                 // rename entries out of (or into) a folder that isn't part of
-                // this move.
+                // this move. A share's own word counts where the disk hides links.
                 return Ok(Some((source_child, dest_child)));
             } else if path_exists_or_is_symlink(&dest_child) {
                 // File conflict (or type mismatch)
                 match resolve_conflict(
-                    &source_child,
+                    &self.original(&source_child),
                     &dest_child,
                     IncomingItem::of_local_source(&source_child),
                     self.config,
@@ -567,23 +700,28 @@ impl LocalMerge<'_, '_> {
                         move_resolved_into_place(
                             state,
                             &source_child,
-                            &dest_child,
                             landing,
+                            resolved.onto,
                             child_stat.as_ref(),
                             self.move_tx,
                         )?;
                         unlocked.landed_at(&resolved.path);
                     }
                     None => {
-                        // Skip: source file stays in place. Record it so a cross-FS
-                        // Phase 4 won't delete the original that never landed.
-                        if let Some(set) = self.skipped_paths.as_deref_mut() {
-                            set.insert(source_child.clone());
-                        }
-                        *self.files_skipped += 1;
+                        self.leave(source_child);
                         continue;
                     }
                 }
+            } else if (state.out_of_reach.holds_name(&dir.dest_dir, &file_name)).with_path(&dir.dest_dir)? {
+                // The lookup calls the name free, and the folder lists it for an item no path reaches.
+                let into = crate::wire_paths::engine_text(&dir.dest_dir);
+                state.note_name_taken_out_of_reach(self.original_text(&source_child), &into);
+                // A staged tree's skips are counted by the file once it's all in place (`cross_fs.rs`).
+                if self.staged.is_none() {
+                    state.note_out_of_reach_skips(1);
+                }
+                self.leave(source_child);
+                continue;
             } else {
                 // No conflict, just rename
                 state.scope().host().announce(&source_child);
@@ -680,6 +818,11 @@ mod safety_matrix_tests;
 #[path = "move_symlink_tests.rs"]
 mod move_symlink_tests;
 
+/// A mounted share's link is never removed through as the folder it's listed as.
+#[cfg(test)]
+#[path = "move_hidden_link_tests.rs"]
+mod move_hidden_link_tests;
+
 /// What a landing does with a destination that appeared after the check.
 #[cfg(test)]
 #[path = "move_race_tests.rs"]
@@ -691,6 +834,15 @@ mod move_race_tests;
 #[path = "move_durability_tests.rs"]
 mod move_durability_tests;
 
+/// Which engine a move with a link in it takes.
+#[cfg(test)]
+#[cfg(unix)] // Inodes, and a second filesystem without a drive.
+mod move_link_engine_tests;
+
+/// The staging folder of a staged move goes, however the move ends.
+#[cfg(test)]
+mod move_staging_folder_tests;
+
 // What Phase 4 does when a drive leaves mid-move: the destination-listed gate,
 // and the sweep refusing to read a vanished mount as "already carried".
 #[cfg(test)]
@@ -700,6 +852,8 @@ mod move_vanished_tests;
 #[cfg(test)]
 #[path = "move_journal_tests.rs"]
 mod journal_tests;
+#[cfg(test)]
+mod move_empty_folder_tests;
 
 /// An agent's local move: a rename refuses to carry protected entries, a staged move leaves them out (#1993 M8b1).
 #[cfg(test)]

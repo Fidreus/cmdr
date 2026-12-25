@@ -4,7 +4,6 @@
     import { getHomeFolder, getVolumeSpace, DEFAULT_VOLUME_ID, type SpaceInfo } from '#lib/tauri-commands/index.js'
     import type { ConflictResolution, TransferOperationType } from '#lib/file-explorer/types.js'
     import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
-    import type { QueuedPressKey } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
     import { isStillConnecting } from '#lib/adb/device-readiness.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
@@ -18,6 +17,7 @@
     import { createTransferDestNameRules } from './transfer-dest-name-rules.svelte'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { namePortabilitySummary } from './transfer-name-portability'
+    import { createNoticedLine, createTransferLeftBehindStreams } from './transfer-left-behind-streams.svelte'
     import { conflictPolicyFromMcpName } from './conflict-policy'
     import {
         dispatchedConflictPolicy,
@@ -28,6 +28,7 @@
         type ConflictPolicySource,
     } from './remembered-conflict-policy'
     import CompressSection from './CompressSection.svelte'
+    import CompressMoveToggle from './CompressMoveToggle.svelte'
     import { CompressOptions } from './compress-options.svelte'
     import { COMPRESS_FORMATS, compressFormatFromPath, withArchiveExtension } from './compress-format'
     import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
@@ -81,9 +82,16 @@
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import Trans from '#lib/intl/Trans.svelte'
     import { t, tString } from '#lib/intl/messages.svelte.js'
-    import { isRenameInPlace, resolveTransferTarget, spaceFolderOf } from './transfer-target'
-    import { joinPath } from '#lib/path/grammar.js'
+    import { isRenameInPlace, resolveTransferFolder, resolveTransferTarget, spaceFolderOf } from './transfer-target'
+    import { joinPath, typedSeparators } from '#lib/path/grammar.js'
+    import { paneOffersTrash } from '#lib/file-explorer/pane/file-operations/trash-availability.js'
+    import { paneLetsItemsGo } from '#lib/file-explorer/pane/file-operations/items-can-leave.js'
     import { DestinationBox } from './destination-box.svelte'
+    import { SuggestedArchiveName } from './suggested-archive-name.svelte'
+    import { createOperationKeys, OPERATION_COMMANDS } from './operation-keys'
+    import type { DialogOperation, QueuedConfirmKey } from '../write-operation-types'
+    import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
+    import { toAriaKeyShortcut } from '#lib/shortcuts/key-capture.js'
 
     const log = getAppLogger('transferDialog')
 
@@ -112,10 +120,12 @@
          */
         newName?: string
         /**
-         * The Enter or Escape typed while the F5/F6 that opened this waited for its rows
+         * The Enter or F2 typed while the F5/F6 that opened this waited for its rows
          * (`pending-press-keys.ts`). Acted on once, as soon as the dialog can take it.
          */
-        queuedKey?: QueuedPressKey
+        queuedKey?: QueuedConfirmKey
+        /** The copy, move, and compress keys pressed during that same wait, before any Enter or F2, in order. */
+        queuedOperations?: readonly DialogOperation[]
         onConfirm: (payload: TransferConfirmPayload) => void
         /** Takes this dialog's own confirm for as long as it's mounted, so an MCP
          *  `dialog_confirm` presses the same button a person does. Returns the
@@ -142,6 +152,7 @@
         startedBy,
         newName,
         queuedKey,
+        queuedOperations = [],
         onConfirm,
         registerConfirmer,
         onCancel,
@@ -167,10 +178,17 @@
     // so "toggle button, Compress, pressed" is the honest announcement — `tabs` would
     // promise a "tab 1 of 3" structure that doesn't exist.
     const operationOptions = $derived<ToggleGroupOption[]>([
-        { value: 'copy', label: tString('fileOperations.transferDialog.toggleCopy') },
-        { value: 'move', label: tString('fileOperations.transferDialog.toggleMove') },
-        { value: 'compress', label: tString('fileOperations.transferDialog.toggleCompress') },
+        operationOption('copy', tString('fileOperations.transferDialog.toggleCopy')),
+        operationOption('move', tString('fileOperations.transferDialog.toggleMove')),
+        operationOption('compress', tString('fileOperations.transferDialog.toggleCompress')),
     ])
+
+    /** One toggle cell, with the key that picks it (`operation-keys.ts`) in its tooltip and for screen readers. */
+    function operationOption(value: DialogOperation, label: string): ToggleGroupOption {
+        const shortcut = shortcutAsText(OPERATION_COMMANDS[value], 'tooltip')
+        if (shortcut === undefined) return { value, label }
+        return { value, label, tooltip: { text: label, shortcut }, keyShortcuts: toAriaKeyShortcut(shortcut) }
+    }
 
     // The format and password choices, held ONLY here (`compress-options.svelte.ts`). Made before
     // the initial path, which names the archive with the remembered format's suffix.
@@ -194,8 +212,11 @@
         sourcePaths,
     )
     const editedPath = $derived(box.path)
+    // Compress suggests a name nothing has yet; a typed one stays (`suggested-archive-name.svelte.ts`).
+    const suggestedName = new SuggestedArchiveName(box, () => pathInputRef)
+    if (initialOperationType === 'compress') suggestedName.suggest(initialFolderOrTarget, currentVolumeId)
     /** Rename mode's path box, split back into the folder it lands in and the new name. */
-    const renameTarget = $derived(splitPathLeaf(editedPath))
+    const renameTarget = $derived(splitPathLeaf(typedSeparators(editedPath)))
     log.debug(
         'Initial path resolution: destinationPath={destinationPath}, current {volumeId}, initialVolumePath={initialVolumePath}, editedPath={editedPath}',
         {
@@ -227,6 +248,9 @@
     let destroyed = false
     /** Read through a call: an await may have flipped either flag, which TS's narrowing can't see. */
     const backedOut = (): boolean => cancelled || destroyed
+    // Confirms on their way, a queued key's from the start: an operation picked now would change
+    // what the person confirmed.
+    let confirmsUnderWay = queuedKey ? 1 : 0
     // Whether a confirm is mid-flight, still awaiting something before it can
     // dispatch. Reactive (unlike `confirmed`) because the confirm button reads it
     // to disable itself and show a spinner: a button that looks live while the
@@ -267,12 +291,16 @@
     const namedTarget = $derived(singleTransfer ? resolveTransferTarget({
         enteredPath: editedPath, sourceFolderPath, sourcePath: sourcePaths[0], sourceVolumeId, selectedVolumeId, volumes, homePath: userHomePath,
     }) : null)
-    const targetVolumeId = $derived(namedTarget?.volumeId ?? selectedVolumeId)
+    // Several items' folder, or a compress's archive.
+    const folderTarget = $derived(
+        singleTransfer || isRenameMode ? null : resolveTransferFolder({ enteredPath: editedPath, selectedVolumeId, volumes }),
+    )
+    const targetVolumeId = $derived((namedTarget ?? folderTarget)?.volumeId ?? selectedVolumeId)
     const selectedVolume = $derived(actualVolumes.find((v) => v.id === targetVolumeId))
     const volumeItems = $derived<SelectItem[]>(
         volumePickerItems(actualVolumes, volumes, { volumeId: targetVolumeId, path: namedTarget?.fullPath ?? editedPath }),
     )
-    const targetPath = $derived(isRenameMode ? renameTarget.folder : (namedTarget?.path ?? editedPath))
+    const targetPath = $derived(isRenameMode ? renameTarget.folder : ((namedTarget ?? folderTarget)?.path ?? editedPath))
     // Which names the destination takes and warns about, for the leaf checks and the
     // upfront "won't work on Windows" line. A compress's target is the zip, so its folder
     // answers (a folder still to be created answers for the disk it'll be created on).
@@ -315,21 +343,52 @@
                 : !capabilitiesFor(sourceVolumeId).renamesCanCopy),
     )
 
+    /** Fills the box with a path of Cmdr's own for the current operation: a compress's names a free archive. */
+    function fillBox(path: string, volumeId: string) {
+        if (activeOperationType === 'compress') {
+            suggestedName.suggest(path, volumeId)
+            return
+        }
+        suggestedName.forget()
+        box.set(path)
+    }
+
     function changeOperation(next: string) {
         const nextOperationType = next as TransferOperationType
+        // Copy and Move read the box alike, so what's typed in it (and selected) stays.
+        if (activeOperationType !== 'compress' && nextOperationType !== 'compress') {
+            activeOperationType = nextOperationType
+            return
+        }
         const volumeId = targetVolumeId
         const nextPath = editedPathAfterOperationChange({
-            operationType: activeOperationType, nextOperationType, editedPath, targetParent: namedTarget?.parent,
+            operationType: activeOperationType, nextOperationType, editedPath: folderTarget?.path ?? editedPath, targetParent: namedTarget?.parent,
             volumePath: volumes.find((v) => v.id === volumeId)?.path ?? '/', sourcePaths, sourceFolderPath,
             compressFormat: compress.format,
         })
         selectedVolumeId = volumeId
         activeOperationType = nextOperationType
-        box.set(nextPath)
-        // Leaving Compress drops the password section with its secret: it never lingers
-        // behind a Copy or Move it doesn't apply to.
-        if (nextOperationType !== 'compress') compress.resetPassword()
+        fillBox(nextPath, volumeId)
+        // Leaving Compress drops the move choice and the password section with its secret:
+        // neither lingers behind a Copy or Move it doesn't apply to.
+        if (nextOperationType !== 'compress') compress.leaveCompress()
     }
+
+    const operationIsLocked = (): boolean => confirmed || confirmsUnderWay > 0
+    const operationKeys = createOperationKeys({
+        queued: queuedOperations,
+        moveOnly: isRenameMode,
+        getActive: () => activeOperationType,
+        changeOperation,
+        getInput: () => pathInputRef,
+        getLastNameIs: () => {
+            if (activeOperationType === 'compress') return 'file'
+            if (sourcePaths.length > 1) return 'targetFolder'
+            return folderCount > 0 ? 'directory' : 'file'
+        },
+        isLocked: operationIsLocked,
+    })
+    onMount(() => operationKeys.claimMenus())
 
     const compressPasswordBlocksConfirm = $derived(activeOperationType === 'compress' && compress.blocksConfirm)
     function changeCompressFormat(next: string) {
@@ -337,7 +396,9 @@
         // A confirm on its way already owns the destination: its suffix can't change under it.
         if (!format || format === compress.format || confirmPending) return
         compress.rememberFormat(format)
-        box.set(withArchiveExtension(editedPath, format))
+        // Cmdr's own name starts over without its number: `w.7z` may be free where `w.zip` isn't.
+        if (suggestedName.plain !== null) fillBox(withArchiveExtension(suggestedName.plain, format), targetVolumeId)
+        else box.set(withArchiveExtension(editedPath, format))
     }
     // A typed `.7z` / `.zip` ending flips the toggle, so the box and the control never disagree.
     $effect(() => {
@@ -550,6 +611,16 @@
                 (activeOperationType === 'move' && isInsideSignedPackage(sourceFolderPath))),
     )
 
+    // What the destination's drive can't store of the scanned items, said before anything is
+    // copied or moved. Never blocks Confirm.
+    const leftBehindStreams = createTransferLeftBehindStreams({
+        getFinishedPreviewId: () =>
+            scan.scanComplete && !isRenameMode && activeOperationType !== 'compress' ? scan.previewId : null,
+        getVolumeId: () => targetVolumeId,
+        getPath: () => targetPath,
+        getDestroyed: () => destroyed,
+    })
+
     const namePortability = $derived(
         isRenameMode ? null : namePortabilitySummary(scan.namePortability, destNameRules.current),
     )
@@ -580,6 +651,11 @@
     } as const
     const targetRefusal = $derived(pathError || !destExists.refusal ? null : tString(REFUSAL_KEY[destExists.refusal]))
 
+    /** The line about extra data the destination can't store, as it's on screen. */
+    const streamsLine = $derived(pathError || targetRefusal ? null : leftBehindStreams.warning)
+    /** What the person was told a move loses. A copy's line says nothing about losing anything. */
+    const toldOfLoss = createNoticedLine(() => (activeOperationType === 'move' ? streamsLine : null))
+
     // Inline path warning beneath the box (red path error always wins). Copy/move:
     // "folder will be created" (backend auto-creates via `create_directory_all`),
     // unless the folder takes no writes, where that would be a promise the transfer
@@ -605,7 +681,9 @@
     const rootEcho = $derived(pathError || targetRefusal ? null : destExists.rootEcho)
 
     function useStrippedPath() {
-        if (rootEcho) box.set(namedTarget ? joinPathLeaf(rootEcho.stripped, namedTarget.name) : rootEcho.stripped)
+        if (rootEcho && suggestedName.plain !== null)
+            fillBox(joinPathLeaf(splitPathLeaf(rootEcho.stripped).folder, splitPathLeaf(suggestedName.plain).leaf), targetVolumeId)
+        else if (rootEcho) box.set(namedTarget ? joinPathLeaf(rootEcho.stripped, namedTarget.name) : rootEcho.stripped)
         pathInputRef?.focus()
     }
 
@@ -689,13 +767,8 @@
         // own reads would throw. `../DETAILS.md` § "A dialog's async start can
         // outlive it".
         if (destroyed) return
-        // An Escape typed while the press waited closes this before any scan starts.
-        if (queuedKey === 'Escape') {
-            handleCancel()
-            return
-        }
-        pathInputRef?.focus()
-        pathInputRef?.select()
+        // The keys pressed meanwhile run here too, so the scan and the checks below are the final operation's.
+        operationKeys.settle()
 
         // Volume space is loaded by the $effect watching targetVolumeId
 
@@ -719,13 +792,14 @@
             conflictCheckPromise ??= conflicts.check()
         }
 
-        // An Enter typed while the press waited is the person's confirm: the same road as the
-        // Enter key, once the destination check has answered, so a folder that takes no writes
-        // stops it at the red notice like it would stop a person's Enter.
-        if (queuedKey === 'Enter') {
+        // An Enter or F2 typed while the press waited is the person's confirm: the same road as the
+        // key in the dialog, once the destination check has answered, so a folder that takes no writes
+        // stops it at the red notice like it would stop that key.
+        if (queuedKey) {
             await destExists.whenAnswered()
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `onDestroy` sets it during the await; TS keeps the narrowing from the check above
-            if (!destroyed) confirmFromUser()
+            if (!destroyed) confirmFromUser({ startInBackground: queuedKey === 'F2' })
+            confirmsUnderWay--
         }
     })
 
@@ -764,17 +838,36 @@
     }
 
     /** Resolves `true` once the press reached `onConfirm`, `false` when a guard
-     *  stopped it (an MCP `dialog_confirm` answers the agent from that). */
-    async function handleConfirm({
-        startInBackground = false,
-        mcpRequestId: confirmRequestId,
-    }: ConfirmOptions = {}): Promise<boolean> {
+     *  stopped it (an MCP `dialog_confirm` answers the agent from that).
+     *  `warnedBy`: the `streamsLine` of a move the PERSON confirmed under it. Without one, the
+     *  move keeps every original that would lose something. */
+    async function handleConfirm(options: ConfirmOptions = {}, warnedBy: typeof streamsLine = null): Promise<boolean> {
+        operationKeys.settle()
+        confirmsUnderWay++
+        try {
+            return await confirmNow(options, warnedBy)
+        } finally {
+            confirmsUnderWay--
+        }
+    }
+
+    async function confirmNow(
+        { startInBackground = false, mcpRequestId: confirmRequestId }: ConfirmOptions,
+        warnedBy: typeof streamsLine,
+    ): Promise<boolean> {
         // A refused source can't be read, so there's nothing to confirm. A confirm that
         // beats the refusal (MCP `dialog_confirm`) reaches the backend, which refuses it typed.
         // The password gate is here, not only on the buttons, so an MCP `dialog_confirm` can't
         // start a compress the person asked to protect with nothing (or a typo) as the password.
         // The box's text read back to its address by the backend first (`destination-box.svelte.ts`):
         // an Enter right after a keystroke must send what the person meant, ❌ never the shown text.
+        // Cmdr's own archive name comes first: a free one may still be on its way.
+        // On a slow server that takes seconds, so the button says it's on it.
+        if (suggestedName.asking) {
+            confirmPending = true
+            await suggestedName.whenSettled()
+            if (!confirmed) confirmPending = false
+        }
         if (!(await box.whenSettled())) return false
         // Asked afresh for the destination being confirmed: a debounced answer may still
         // be for the path before the last edit. A no-op (no round trip) off the local disk.
@@ -792,7 +885,7 @@
         if (isSameVolumeMove) {
             scan.cancelPreview()
             dispatched = true
-            confirmTransfer({ previewId: null, startInBackground, confirmRequestId, compressFields })
+            confirmTransfer({ previewId: null, startInBackground, confirmRequestId, compressFields, warnedBy: null })
             return true
         }
         // Wait for `startScanPreview` so `previewId` is non-null on a fast
@@ -816,7 +909,7 @@
         // ❌ Never dispatch past this line after a cancel: the preview is freed and the person said no.
         if (backedOut()) return false
         dispatched = true
-        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, compressFields })
+        confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, compressFields, warnedBy })
         return true
     }
 
@@ -825,12 +918,15 @@
         startInBackground,
         confirmRequestId,
         compressFields,
+        warnedBy,
     }: {
         previewId: string | null
         startInBackground: boolean
         confirmRequestId: string | undefined
         /** The password (and 7z filename choice) as the gate saw them; empty for an unprotected compress or any other op. */
         compressFields: ReturnType<CompressOptions['forConfirm']>
+        /** `handleConfirm`'s. */
+        warnedBy: typeof streamsLine
     }) {
         onConfirm({
             destination: targetPath,
@@ -843,6 +939,10 @@
             // Rename mode shows no toggle: a rename leaves nothing out, whatever the default.
             osJunkFiles: isRenameMode ? 'include' : osJunkFilesFor(skipOsJunkFiles),
             ...compressFields,
+            // Only while it's still the same warning: the box may have settled on another drive.
+            ...(activeOperationType === 'move' && warnedBy !== null && warnedBy === streamsLine
+                ? { warnedOfLostStreams: true }
+                : {}),
             ...(isRenameMode ? { newName: renameTarget.leaf } : {}),
             ...(activeOperationType === 'move' &&
             isRenameInPlace({ target: namedTarget, sourcePath: sourcePaths[0], sourceVolumeId })
@@ -892,7 +992,8 @@
      */
     function confirmFromUser(options: ConfirmOptions = {}) {
         if (targetRefusal) return
-        void handleConfirm(options)
+        // Taken at the press: a line that shows up while the confirm waits warned nobody.
+        void handleConfirm(options, toldOfLoss.current)
     }
 
     function handleKeydown(event: KeyboardEvent) {
@@ -910,7 +1011,9 @@
             event.preventDefault()
             swallowHeldKeyRepeat(event.key)
             confirmFromUser({ startInBackground: true })
+            return
         }
+        operationKeys.handleKey(event)
     }
 
     function handleInputKeydown(event: KeyboardEvent) {
@@ -945,7 +1048,9 @@
                 semantics="toggles"
                 value={activeOperationType}
                 options={operationOptions}
-                onChange={changeOperation}
+                onChange={(next: string) => {
+                    if (!operationIsLocked()) changeOperation(next)
+                }}
                 ariaLabel={tString('fileOperations.transferDialog.operationAria')}
                 fullWidth
             />
@@ -974,7 +1079,7 @@
                             onChange={(id: string) => {
                                 selectedVolumeId = id
                                 const root = volumes.find((v) => v.id === id)?.path ?? '/'
-                                box.set(initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format))
+                                fillBox(initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format), id)
                             }}
                         />
                     </div>
@@ -1049,25 +1154,45 @@
                             })}
                         </p>
                     {/if}
+                    {#if streamsLine}
+                        <p class="path-warning type-small" role="status" data-left-behind-streams>
+                            {tString('fileOperations.transferDialog.streamsLeftBehind', {
+                                verb: activeOperationType,
+                                example: streamsLine.example,
+                            })}
+                        </p>
+                    {/if}
                 </div>
 
                 <!-- What this one transfer leaves out (#314). The link opens the setting
                      the toggle started from; flipping the toggle never changes it. A
-                     rename leaves nothing out, so rename mode has no toggle. -->
+                     rename leaves nothing out, so rename mode has no toggle. Compress adds
+                     "Move into the archive" under it, in the same tight rhythm. -->
                 {#if !isRenameMode}
-                    <div class="os-junk-row type-small">
-                        <Checkbox
-                            checked={skipOsJunkFiles}
-                            onCheckedChange={(checked: boolean) => {
-                                skipOsJunkFiles = checked
-                                osJunkToggleTouched = true
-                            }}
-                        >
-                            {tString('fileOperations.transferDialog.osJunkFiles.toggle')}
-                        </Checkbox>
-                        <LinkButton onclick={() => void openOsJunkFilesSetting()}>
-                            {tString(osJunkLinkKey(osJunkPolicy))}
-                        </LinkButton>
+                    <div class="what-happens">
+                        <div class="os-junk-row type-small">
+                            <Checkbox
+                                checked={skipOsJunkFiles}
+                                onCheckedChange={(checked: boolean) => {
+                                    skipOsJunkFiles = checked
+                                    osJunkToggleTouched = true
+                                }}
+                            >
+                                {tString('fileOperations.transferDialog.osJunkFiles.toggle')}
+                            </Checkbox>
+                            <LinkButton onclick={() => void openOsJunkFilesSetting()}>
+                                {tString(osJunkLinkKey(osJunkPolicy))}
+                            </LinkButton>
+                        </div>
+                        {#if activeOperationType === 'compress' && paneLetsItemsGo(sourceVolumeId, sourceFolderPath, volumes)}
+                            <div transition:slide={{ duration: isOpen ? revealMs : 0 }}>
+                                <CompressMoveToggle
+                                    {compress}
+                                    locked={confirmPending}
+                                    originalsGoToTrash={getSetting('fileOperations.useTrash') && paneOffersTrash(sourceVolumeId, sourceFolderPath, volumes)}
+                                />
+                            </div>
+                        {/if}
                     </div>
                 {/if}
             </div>
@@ -1317,6 +1442,13 @@
 
     .root-echo p {
         margin: 0;
+    }
+
+    /* The junk-files row, then (Compress) "Move into the archive": one tight group. */
+    .what-happens {
+        display: flex;
+        flex-direction: column;
+        row-gap: var(--spacing-sm);
     }
 
     /* The toggle, then its link on the same line, wrapping under it when the dialog is narrow. */

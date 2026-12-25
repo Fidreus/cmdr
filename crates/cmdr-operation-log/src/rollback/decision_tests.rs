@@ -180,6 +180,14 @@ fn pure_mapping_helpers() {
         inverse_action(OpKind::Move, EntryType::File),
         Some(InverseAction::RestoreMove)
     );
+    assert_eq!(
+        inverse_action(OpKind::CreateFile, EntryType::File),
+        Some(InverseAction::RemoveFileIfUnchanged)
+    );
+    assert_eq!(
+        inverse_action(OpKind::ArchiveEdit, EntryType::File),
+        Some(InverseAction::RemoveArchiveIfOriginalsStay)
+    );
     assert_eq!(inverse_action(OpKind::Delete, EntryType::File), None);
 
     let fresh = RollbackState::Rollbackable;
@@ -210,6 +218,7 @@ fn ran(reversed: u64, skipped: u64) -> RunTally {
         reversed,
         skipped,
         left_out: 0,
+        never_happened: 0,
     }
 }
 
@@ -222,6 +231,7 @@ fn a_run_that_left_rows_out_stays_partial() {
         reversed,
         skipped,
         left_out: 2,
+        never_happened: 0,
     };
     for before in [RollbackState::Rollbackable, RollbackState::PartiallyRolledBack] {
         assert_eq!(
@@ -258,6 +268,15 @@ fn a_run_over_a_partial_op_resolves_without_forgetting_the_earlier_run() {
     assert_eq!(
         resolve_final_state(ran(0, 0), false, partial),
         RollbackState::PartiallyRolledBack
+    );
+    // A pass whose only rows were writes that never happened found all there was ⇒ done.
+    let met_only_writes_that_never_happened = RunTally {
+        never_happened: 2,
+        ..ran(0, 0)
+    };
+    assert_eq!(
+        resolve_final_state(met_only_writes_that_never_happened, false, partial),
+        RollbackState::RolledBack
     );
     // Stopped before reversing anything ⇒ still partial, never a clean `Rollbackable`.
     assert_eq!(

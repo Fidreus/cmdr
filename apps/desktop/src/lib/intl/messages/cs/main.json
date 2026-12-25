@@ -147,6 +147,14 @@
   "@main.revealNotShown.notInFolder": {
     "sourceHash": "295785f"
   },
+  "main.refusedProxy.variable": "Cmdr se nepřipojil, protože nemůže použít adresu proxy serveru v proměnné prostředí {variable}. Dokud proměnnou neopravíte nebo neodstraníte a Cmdr nerestartujete, nemusí fungovat cloudová AI, aktualizace ani servery WebDAV a S3.",
+  "@main.refusedProxy.variable": {
+    "sourceHash": "a45697f"
+  },
+  "main.refusedProxy.systemSettings": "{platform, select, macos {Cmdr se nepřipojil, protože nemůže použít proxy server nastavený v {systemSettings} > Síť. Dokud ho neopravíte nebo neodstraníte, nemusí fungovat cloudová AI, aktualizace ani servery WebDAV a S3.} windows {Cmdr se nepřipojil, protože nemůže použít proxy server nastavený v Nastavení > Síť a internet. Dokud ho neopravíte nebo neodstraníte, nemusí fungovat cloudová AI, aktualizace ani servery WebDAV a S3.} other {Cmdr se nepřipojil, protože nemůže použít proxy server nastavený v nastavení sítě ve vašem systému. Dokud ho neopravíte nebo neodstraníte, nemusí fungovat cloudová AI, aktualizace ani servery WebDAV a S3.}}",
+  "@main.refusedProxy.systemSettings": {
+    "sourceHash": "70fd7f0"
+  },
   "main.revealTabsDropped": "Otevřeno: {opened, plural, one {# složka} few {# složky} many {# složky} other {# složek}}. Nevešlo se: {dropped}, protože jeden panel pojme nejvýš {limit} záložek.",
   "@main.revealTabsDropped": {
     "sourceHash": "ef684aa"
@@ -287,13 +295,13 @@
   "@main.backgroundClose.title": {
     "sourceHash": "392c177"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v řádku nabídek. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím ⌘Q.} windows {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v oznamovací oblasti. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím Ctrl+Q.} other {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v systémové liště. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím Ctrl+Q.}}",
+  "main.backgroundClose.body": "{platform, select, macos {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v řádku nabídek. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím ⌘Q.} windows {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v oznamovací oblasti. Ukončíte ho tamtéž volbou „Ukončit Cmdr“.} other {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v systémové liště. Ukončíte ho tamtéž volbou „Ukončit Cmdr“.}}",
   "@main.backgroundClose.body": {
-    "sourceHash": "7883cc6"
+    "sourceHash": "77e1ed1"
   },
-  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr dál běží, aby se k němu agent mohl připojit, a přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v řádku nabídek. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím ⌘Q.} windows {Cmdr dál běží, aby se k němu agent mohl připojit, a přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v oznamovací oblasti. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím Ctrl+Q.} other {Cmdr dál běží, aby se k němu agent mohl připojit, a přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v systémové liště. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím Ctrl+Q.}}",
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr dál běží, aby se k němu agent mohl připojit, a přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v řádku nabídek. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím ⌘Q.} windows {Cmdr dál běží, aby se k němu agent mohl připojit, a přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v oznamovací oblasti. Ukončíte ho tamtéž volbou „Ukončit Cmdr“.} other {Cmdr dál běží, aby se k němu agent mohl připojit, a přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v systémové liště. Ukončíte ho tamtéž volbou „Ukončit Cmdr“.}}",
   "@main.backgroundClose.bodyAgents": {
-    "sourceHash": "17d4812"
+    "sourceHash": "5b78706"
   },
   "main.backgroundClose.gotIt": "Rozumím",
   "@main.backgroundClose.gotIt": {

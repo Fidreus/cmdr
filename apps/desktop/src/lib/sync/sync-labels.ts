@@ -8,6 +8,10 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
+import { hiddenLinksMessage } from '#lib/file-operations/transfer/transfer-error-messages.js'
+import { withoutEscapes } from '#lib/path/escape.js'
+import { lastName } from '#lib/path/grammar.js'
+import { plainText } from '#lib/utils/plain-text.js'
 import type { IconName } from '#lib/ui/icons/icon-map.js'
 import type {
   ActionRefusal,
@@ -132,6 +136,7 @@ const UNDECIDED_KEYS: Readonly<Record<UndecidedReason, MessageKey>> = {
   insideKindsDiffer: 'sync.undecided.insideKindsDiffer',
   folderNotRead: 'sync.undecided.folderNotRead',
   contentUnreadable: 'sync.undecided.contentUnreadable',
+  nameOutOfReach: 'sync.undecided.nameOutOfReach',
 }
 
 /** Why a row shows `?` (or couldn't be compared), from the backend's typed reason. */
@@ -185,6 +190,17 @@ export function problemText(error: SyncError): string {
   if (error.type === 'actionRefused') return refusalText(error.refusal)
   if (error.type === 'guardRefused') {
     return error.refusals.length > 0 ? guardText(error.refusals[0]) : tString('sync.problem.couldntStart')
+  }
+  // Two look-alike files never start, however often it's tried: say what the transfers say.
+  if (error.type === 'couldntStart' && error.error.type === 'shares_its_name') {
+    return joinSentences([
+      tString('errors.write.sharesItsName.message', { name: withoutEscapes(lastName(error.error.path)) }),
+      tString('errors.write.sharesItsName.suggestion'),
+    ])
+  }
+  if (error.type === 'couldntStart' && error.error.type === 'folders_may_be_links') {
+    const { message, suggestion } = hiddenLinksMessage(error.error)
+    return joinSentences([plainText(message), suggestion])
   }
   return tString(PLAIN_PROBLEM_KEYS[error.type])
 }

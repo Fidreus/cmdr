@@ -1,8 +1,9 @@
 //! A tag rename's two phases. **Finding** (Scanning): list the reach and read every item's
 //! tags, a folder's worth per call (`Volume::read_xattr_many`), keeping the items that carry
 //! the old name, so the total is honest before the first write and a Cancel lands before it.
-//! **Writing** (ChangingAttributes): each found item read AGAIN (`Verified`) right before its
-//! write, the new set computed from what it holds NOW, written, and journaled right away.
+//! **Writing** (ChangingAttributes): a chunk of items recorded in the history before the first of
+//! its writes, then each read AGAIN (`Verified`) right before its write, and the new set computed
+//! from what it holds NOW.
 //!
 //! ❌ Never write from the finding read: another app can retag a file in between, and the
 //! write would replace that. ❌ Never write a file whose tags can't be read or fully decoded:
@@ -12,13 +13,19 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::dir_read::hidden_loops::{Entering, Place};
 use cmdr_fs::entry::{FileEntry, TagsChange};
 use cmdr_fs::finder_tags::{FINDER_TAGS_XATTR, TagRename, carries, decode, decode_strict, encode, renamed, tag_key};
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError, XattrReadMode};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId, XattrReadMode};
+
+use cmdr_operation_log::types::EntryType;
+use cmdr_operation_log::writer::JournalItem;
 
 use super::TagRenameReach;
 use crate::event_sinks::OperationEventSink;
+use crate::journal::{INTENDED_CHUNK, InPlaceChange, IntendedWrites, in_place_row};
 use crate::metadata_walk::emit_changing_attributes_progress;
+use crate::mounted_walk;
 use crate::rt::Instant;
 use crate::state::WriteOperationState;
 use crate::transfer::volume::{PathRole, failed_path_text, listed_path, map_volume_error};
@@ -93,6 +100,19 @@ pub(super) fn finding(
     Ok(Finding::Lacks { target })
 }
 
+/// What one found item needs, `W` saying what to write.
+enum Decision<W> {
+    /// It stays as it is, and counts as skipped: its tag is gone, or its tags can't be read.
+    Skip,
+    /// It holds what the rename would leave.
+    AlreadyRight,
+    Write(W),
+}
+
+/// A folder's items, and the folders a walk inside enters next, each with where it sits
+/// (`crate::mounted_walk`).
+type Listed = (Vec<AppPathBuf>, Vec<(AppPathBuf, Option<Place>)>);
+
 /// One tag rename's walk: its context and its counts.
 pub(super) struct Walker<'a> {
     volume: &'a Arc<dyn Volume>,
@@ -163,14 +183,23 @@ impl<'a> Walker<'a> {
                 }
             }
             TagRenameReach::Folder(folder) => {
-                let (items, _) = self.list(folder).await?;
+                let (items, _) = self.list(folder, None).await?;
                 self.keep_tagged(&items, &mut tagged).await?;
             }
             TagRenameReach::FolderAndInside(folder) => {
-                let mut folders = VecDeque::from([folder.clone()]);
-                while let Some(next) = folders.pop_front() {
+                let runtime = self.state.scope().host().runtime();
+                let place = match mounted_walk::at_the_root(self.volume.as_ref(), folder, &runtime).await {
+                    Ok(place) => place,
+                    Err(error) => match verdict_for(error, folder) {
+                        // The listing below meets the same refusal, and answers for it.
+                        Verdict::Skip => None,
+                        Verdict::Stop(stop) => return Err(stop),
+                    },
+                };
+                let mut folders = VecDeque::from([(folder.clone(), place)]);
+                while let Some((next, place)) = folders.pop_front() {
                     self.stop_or_park().await?;
-                    let (items, inside) = self.list(&next).await?;
+                    let (items, inside) = self.list(&next, place.as_ref()).await?;
                     self.keep_tagged(&items, &mut tagged).await?;
                     folders.extend(inside);
                 }
@@ -216,8 +245,9 @@ impl<'a> Walker<'a> {
     /// Lists `folder`: its items (files and folders, a tag can sit on either), and the folders
     /// a walk inside enters. A link is never followed, and a folder where another drive is
     /// mounted (or one the volume reaches through it, an SMB DFS link) is never entered. A
-    /// folder that can't be listed is skipped.
-    async fn list(&mut self, folder: &AppPath) -> Result<(Vec<AppPathBuf>, Vec<AppPathBuf>), Stop> {
+    /// folder that can't be listed is skipped. `place` is where `folder` sits on a share whose
+    /// rows may hide links: there, a link back up its own path is left out like any link (#2224).
+    async fn list(&mut self, folder: &AppPath, place: Option<&Place>) -> Result<Listed, Stop> {
         let entries = match self.read_folder(folder).await {
             Ok(entries) => entries,
             Err(error) => {
@@ -249,8 +279,19 @@ impl<'a> Walker<'a> {
             if kind == EntryKind::Symlink {
                 continue;
             }
-            if kind == EntryKind::Directory && !self.is_another_drive(&path).await? {
-                inside.push(path.clone());
+            if kind == EntryKind::Directory {
+                let runtime = self.state.scope().host().runtime();
+                let below = match mounted_walk::enter(self.volume.as_ref(), &path, place, &runtime).await {
+                    Ok(Entering::Into(below)) => below,
+                    Ok(Entering::LoopsBack | Entering::TooDeep) => continue,
+                    Err(error) => match verdict_for(error, &path) {
+                        Verdict::Skip => continue,
+                        Verdict::Stop(stop) => return Err(stop),
+                    },
+                };
+                if !self.is_another_drive(&path).await? {
+                    inside.push((path.clone(), below));
+                }
             }
             items.push(path);
         }
@@ -286,7 +327,7 @@ impl<'a> Walker<'a> {
             .scope()
             .host()
             .listings()
-            .authoritative_listing(self.volume_id, path)
+            .authoritative_listing(&VolumeId::from_wire(self.volume_id), path)
         {
             return Ok(cached);
         }
@@ -295,69 +336,128 @@ impl<'a> Walker<'a> {
             .await
     }
 
-    /// Renames the tag on every found item, each read again right before its write.
+    /// Renames the tag on every found item, a chunk recorded in the history at a time.
     pub(super) async fn write(&mut self, tagged: Vec<AppPathBuf>) -> Result<(), Stop> {
         self.emit_progress(None, true);
-        for path in &tagged {
-            self.stop_or_park().await?;
-            self.write_item(path).await?;
-            self.done += 1;
-            self.emit_progress(Some(path), false);
+        for items in tagged.chunks(INTENDED_CHUNK) {
+            self.write_chunk(items).await?;
         }
         self.emit_progress(None, true);
         Ok(())
     }
 
-    /// One item: re-read, rename what it holds NOW, write, journal. A skip leaves it as it was.
-    async fn write_item(&mut self, path: &AppPath) -> Result<(), Stop> {
+    /// Records what `items` are about to hold, then writes them. However the walk ends in it, each
+    /// row then says what became of its file.
+    async fn write_chunk(&mut self, items: &[AppPathBuf]) -> Result<(), Stop> {
+        self.stop_or_park().await?;
+        let mut rows = Vec::with_capacity(items.len());
+        let mut decided = Vec::with_capacity(items.len());
+        let answers = self
+            .volume
+            .read_xattr_many(items, FINDER_TAGS_XATTR, XattrReadMode::Verified)
+            .await;
+        for (path, answer) in items.iter().zip(answers) {
+            decided.push(match self.decide(answer, path)? {
+                Decision::Write(change) => {
+                    rows.push(self.row(path, change));
+                    Decision::Write(rows.len() - 1)
+                }
+                Decision::Skip => Decision::Skip,
+                Decision::AlreadyRight => Decision::AlreadyRight,
+            });
+        }
+        let mut chunk = IntendedWrites::record(self.state.scope(), rows).await;
+        let mut walked = Ok(());
+        for (path, decision) in items.iter().zip(decided) {
+            walked = self.write_item(path, decision, &mut chunk).await;
+            if walked.is_err() {
+                break;
+            }
+            self.done += 1;
+            self.emit_progress(Some(path), false);
+        }
+        chunk.settle();
+        walked
+    }
+
+    /// What an item that reads `answer` needs.
+    fn decide(
+        &self,
+        answer: Result<Option<Vec<u8>>, VolumeError>,
+        path: &AppPath,
+    ) -> Result<Decision<TagsChange>, Stop> {
+        let before = match answer {
+            Ok(Some(bytes)) => bytes,
+            // No tags at all now: the old name went since it was found.
+            Ok(None) => return Ok(Decision::Skip),
+            Err(error) => {
+                return match verdict_for(error, path) {
+                    Verdict::Skip => Ok(Decision::Skip),
+                    Verdict::Stop(stop) => Err(stop),
+                };
+            }
+        };
+        let Ok(tags) = decode_strict(&before) else {
+            return Ok(Decision::Skip);
+        };
+        let Some(new_tags) = renamed(&tags, self.rename) else {
+            return Ok(Decision::Skip);
+        };
+        if new_tags == tags {
+            return Ok(Decision::AlreadyRight);
+        }
+        Ok(match encode(&new_tags) {
+            Ok(after) => Decision::Write(TagsChange { before, after }),
+            Err(_) => Decision::Skip,
+        })
+    }
+
+    fn row(&self, path: &AppPath, change: TagsChange) -> JournalItem {
+        in_place_row(EntryType::File, self.volume_id, path, InPlaceChange::Tags(change))
+    }
+
+    /// One item of a chunk, whose row says it needs a write: read again, rename what it holds NOW,
+    /// write. A skip leaves it as it was.
+    async fn write_item(
+        &mut self,
+        path: &AppPath,
+        decided: Decision<usize>,
+        chunk: &mut IntendedWrites,
+    ) -> Result<(), Stop> {
+        self.stop_or_park().await?;
+        let at = match decided {
+            Decision::Write(at) => at,
+            Decision::Skip => return self.skip(),
+            Decision::AlreadyRight => return Ok(()),
+        };
         let answer = self
             .volume
             .read_xattr_many(&[path.to_owned()], FINDER_TAGS_XATTR, XattrReadMode::Verified)
             .await
             .pop()
             .unwrap_or(Err(VolumeError::NotSupported));
-        let before = match answer {
-            Ok(Some(bytes)) => bytes,
-            // No tags at all now: the old name went since it was found.
-            Ok(None) => return self.skip(),
-            Err(error) => {
-                return match verdict_for(error, path) {
-                    Verdict::Skip => self.skip(),
-                    Verdict::Stop(stop) => Err(stop),
-                };
-            }
+        let change = match self.decide(answer, path)? {
+            Decision::Write(change) => change,
+            Decision::Skip => return self.skip(),
+            Decision::AlreadyRight => return Ok(()),
         };
-        let Ok(tags) = decode_strict(&before) else {
-            return self.skip();
-        };
-        let Some(new_tags) = renamed(&tags, self.rename) else {
-            return self.skip();
-        };
-        if new_tags == tags {
-            return Ok(());
-        }
-        let Ok(after) = encode(&new_tags) else {
-            return self.skip();
-        };
-        if let Err(error) = self.volume.write_xattr(path, FINDER_TAGS_XATTR, &after).await {
+        if let Err(error) = self.volume.write_xattr(path, FINDER_TAGS_XATTR, &change.after).await {
             return match verdict_for(error, path) {
                 Verdict::Skip => self.skip(),
-                Verdict::Stop(stop) => Err(stop),
+                Verdict::Stop(stop) => {
+                    // The volume left, or was told to stop: the write may have landed all the same.
+                    chunk.in_doubt(at);
+                    Err(stop)
+                }
             };
         }
-        crate::journal::record_in_place_change(
-            self.state.scope(),
-            cmdr_operation_log::types::EntryType::File,
-            self.volume_id,
-            path,
-            crate::journal::InPlaceChange::Tags(TagsChange { before, after }),
-        );
+        chunk.wrote(at, self.row(path, change));
         self.changed += 1;
         // A tag lands with no new size (and on a QNAP no new date), so a re-stat can't show
         // it: ask the panes showing the file to read its tags again.
         if let Some(parent) = path.parent() {
             self.state.scope().host().listings().row_xattrs_may_have_changed(
-                self.volume_id,
+                &VolumeId::from_wire(self.volume_id),
                 parent,
                 vec![path.to_owned()],
             );

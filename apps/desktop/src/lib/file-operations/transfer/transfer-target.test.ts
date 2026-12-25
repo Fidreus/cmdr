@@ -1,8 +1,8 @@
-/** The single-item Copy/Move target the dialog resolves before preflight, on Windows paths (#1118). */
+/** The Copy/Move target the dialog resolves before preflight, on Windows paths (#1118). */
 import { describe, it, expect, beforeEach, onTestFinished } from 'vitest'
 import type { VolumeInfo } from '#lib/file-explorer/types.js'
 import { withPlatform } from '#lib/platform/test-platform.js'
-import { resolveTransferTarget, spaceFolderOf } from './transfer-target'
+import { resolveTransferFolder, resolveTransferTarget, spaceFolderOf } from './transfer-target'
 
 const volumes: VolumeInfo[] = [
   { id: 'root', name: 'Local Disk (C:)', path: 'C:/', category: 'main_volume', isEjectable: false },
@@ -61,6 +61,26 @@ describe('a Windows destination', () => {
       homePath: 'C:/Users/test_user_1',
     })
     expect(fromPhone).toMatchObject({ volumeId: 'local-d', path: '/photos', fullPath: 'D:/photos/IMG_1.JPG' })
+  })
+
+  // #1842: `spaced ` is another file than `spaced`, so the untouched box must never land one as the other.
+  it('keeps the space or period an item’s own name ends in, and drops a stray one', () => {
+    const landsAs = (own: string, enteredPath: string) =>
+      resolveTransferTarget({
+        enteredPath,
+        sourceFolderPath: 'C:/x',
+        sourcePath: `C:/x/${own}`,
+        sourceVolumeId: 'root',
+        selectedVolumeId: 'local-d',
+        volumes,
+        homePath: 'C:/Users/test_user_1',
+      })?.fullPath
+    expect(landsAs('spaced ', 'D:/dst/spaced ')).toBe('D:/dst/spaced ')
+    expect(landsAs('spaced ', 'D:\\dst\\spaced ')).toBe('D:/dst/spaced ')
+    expect(landsAs('spaced ', 'D:/dst/')).toBe('D:/dst/spaced ')
+    expect(landsAs('notes.', 'D:/dst/notes.')).toBe('D:/dst/notes.')
+    expect(landsAs('spaced ', 'D:/dst/other ')).toBe('D:/dst/other')
+    expect(landsAs('spaced', 'D:/dst/spaced ')).toBe('D:/dst/spaced')
   })
 
   it('resolves a relative path from the source folder', () => {
@@ -212,6 +232,84 @@ describe('a destination below a row alias root', () => {
       path: '/dst',
       fullPath: '/Volumes/testshare/dst/notes.txt',
     })
+  })
+})
+
+/**
+ * #1118: a volume with no drive letter sits at a folder of another disk, and that DISK's case rule
+ * says whether a differently typed spelling still names the folder.
+ */
+describe('a destination on a volume mounted at a folder', () => {
+  const holding = (caseSensitive: boolean, root: string, mount: string): VolumeInfo[] => [
+    { id: 'root', name: 'Local Disk', path: root, category: 'main_volume', isEjectable: false, caseSensitive },
+    // The stick's own rule folds either way: it's no answer for the folder it's mounted at.
+    { id: 'data', name: 'Data', path: mount, category: 'attached_volume', isEjectable: true, caseSensitive: false },
+  ]
+  const landing = (enteredPath: string, list: VolumeInfo[], home: string) =>
+    resolveTransferTarget({
+      enteredPath,
+      sourceFolderPath: home,
+      sourcePath: `${home}/notes.txt`,
+      sourceVolumeId: 'root',
+      selectedVolumeId: 'root',
+      volumes: list,
+      homePath: home,
+    })
+
+  it('finds the volume in any case, and spells the target on its own root', () => {
+    onTestFinished(withPlatform('windows'))
+    const list = holding(false, 'C:/', 'C:/Mounts/Data')
+    for (const typed of ['C:\\Mounts\\Data\\Dst\\', 'c:\\mounts\\DATA\\Dst\\']) {
+      expect(landing(typed, list, 'C:/Users/test_user_1'), typed).toMatchObject({
+        volumeId: 'data',
+        path: '/Dst',
+        fullPath: 'C:/Mounts/Data/Dst/notes.txt',
+      })
+    }
+    expect(landing('c:\\mounts\\database\\', list, 'C:/Users/test_user_1')).toMatchObject({
+      volumeId: 'root',
+      fullPath: 'C:/mounts/database/notes.txt',
+    })
+  })
+
+  it('keeps two folders apart where the disk under the mount tells case apart', () => {
+    onTestFinished(withPlatform('linux'))
+    const list = holding(true, '/', '/media/Data')
+    expect(landing('/media/data/dst/', list, '/home/test_user_1')).toMatchObject({
+      volumeId: 'root',
+      fullPath: '/media/data/dst/notes.txt',
+    })
+  })
+})
+
+/** #1118: several items name a folder, and it goes through the same grammar as one item's target. */
+describe('the folder several items go into', () => {
+  const folder = (enteredPath: string, selectedVolumeId = 'root') =>
+    resolveTransferFolder({ enteredPath, selectedVolumeId, volumes })
+
+  it('lands a typed Windows folder on its own drive, separators turned', () => {
+    onTestFinished(withPlatform('windows'))
+    expect(folder('C:\\Users\\x')).toEqual({ volumeId: 'root', path: '/Users/x' })
+    expect(folder('d:\\backup\\', 'root')).toEqual({ volumeId: 'local-d', path: '/backup/' })
+    expect(folder('D:')).toEqual({ volumeId: 'local-d', path: '/' })
+    expect(folder('D:\\x\\link\\..\\y')).toEqual({ volumeId: 'local-d', path: '/x/link/../y' })
+    expect(folder('F:\\x')).toEqual({ volumeId: 'root', path: 'F:/x' })
+  })
+
+  it('keeps every other text on the picked volume', () => {
+    onTestFinished(withPlatform('windows'))
+    expect(folder('\\backup\\x', 'local-d')).toEqual({ volumeId: 'local-d', path: '/backup/x' })
+    expect(folder('~\\Documents')).toEqual({ volumeId: 'root', path: '~/Documents' })
+    expect(folder('/DCIM', 'mtp-1:65537')).toEqual({ volumeId: 'mtp-1:65537', path: '/DCIM' })
+    expect(folder('')).toEqual({ volumeId: 'root', path: '' })
+  })
+
+  it('leaves a macOS or Linux folder as typed, a backslash in its name included', () => {
+    onTestFinished(withPlatform('macos'))
+    expect(folder('/tmp/a\\b/')).toEqual({ volumeId: 'root', path: '/tmp/a\\b/' })
+    expect(folder('/Volumes/USB/x')).toEqual({ volumeId: 'root', path: '/Volumes/USB/x' })
+    expect(folder('C:/x')).toEqual({ volumeId: 'root', path: 'C:/x' })
+    expect(folder('//nas/share')).toEqual({ volumeId: 'root', path: '//nas/share' })
   })
 })
 

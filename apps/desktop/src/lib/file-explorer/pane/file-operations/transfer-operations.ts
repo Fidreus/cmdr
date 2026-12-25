@@ -2,7 +2,7 @@ import { getSelectionSnapshot, type Initiator } from '#lib/tauri-commands/index.
 import { readPressedRows, type PressedPane } from '../listing/pressed-rows'
 import type { TransferOperationType, VolumeInfo } from '../../types'
 import type { DuplicateFollowUp } from './duplicate-rename'
-import type { QueuedPressKey } from './pending-press-keys'
+import type { DialogOperation, QueuedConfirmKey } from '#lib/file-operations/write-operation-types.js'
 
 export interface TransferContext {
   showHiddenFiles: boolean
@@ -14,6 +14,8 @@ export interface TransferContext {
   mcpRequestId?: string
   /** When the build stops waiting for the rows to settle (`readPressedRows`); defaults to its own budget. */
   deadline?: number
+  /** Whether an Escape took the press back (`readPressedRows`): then nobody hears it didn't start. */
+  isCalledOff?: () => boolean
 }
 
 export interface TransferDialogPropsData {
@@ -57,10 +59,16 @@ export interface TransferDialogPropsData {
   /** The drop folder a promised drop's files sit in, released if this dialog is cancelled. */
   promiseDropId?: string
   /**
-   * The Enter or Escape the person typed while their F5/F6 waited for its rows, which the
-   * dialog acts on once it opens: Enter confirms, Escape closes (`pending-press-keys.ts`).
+   * The Enter or F2 the person typed while their F5/F6 waited for its rows, which the dialog
+   * confirms on (F2 in the background) once it opens (`pending-press-keys.ts`). An Escape ends the press before any dialog.
    */
-  queuedKey?: QueuedPressKey
+  queuedKey?: QueuedConfirmKey
+  /**
+   * The copy, move, and compress commands given during that wait, which the dialog runs as if
+   * pressed in it. ❗ With confirmations skipped no dialog shows and they're dropped: the first
+   * press's operation runs, ❌ never another one nobody saw.
+   */
+  queuedOperations?: DialogOperation[]
 }
 
 /**
@@ -73,7 +81,7 @@ export interface TransferDialogPropsData {
  */
 export type TransferDialogPropsDraft = Omit<
   TransferDialogPropsData,
-  'duplicateFollowUp' | 'initiator' | 'guard' | 'queuedKey'
+  'duplicateFollowUp' | 'initiator' | 'guard' | 'queuedKey' | 'queuedOperations'
 >
 
 /**
@@ -94,7 +102,12 @@ async function buildTransferPropsFromPane(
     paneRef,
     ({ listingId, backendRows, expectedSequence }) =>
       getSelectionSnapshot(listingId, context.showHiddenFiles, backendRows, expectedSequence),
-    { cursorFallback, deadline: context.deadline, mcpRequestId: context.mcpRequestId },
+    {
+      cursorFallback,
+      deadline: context.deadline,
+      mcpRequestId: context.mcpRequestId,
+      isCalledOff: context.isCalledOff,
+    },
   )
   // Each builder answers for its own kind of press: the cursor builder never
   // transfers a selection that appeared under it.

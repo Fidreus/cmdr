@@ -28,7 +28,7 @@ import { isButtonLike } from '#lib/ui/dialog-keys.js'
  */
 export const DECISION_KEYS_ARM_MS = 400
 
-/** The clash prompt's keys: letters after Total Commander's copy dialog, plus Escape for Cancel. */
+/** The clash prompt's keys: letters after Total Commander's copy dialog, V for the compare window, plus Escape for Cancel. */
 export const CONFLICT_KEYS = {
   skip: 'S',
   skipAll: 'K',
@@ -38,6 +38,8 @@ export const CONFLICT_KEYS = {
   overwriteAll: 'A',
   overwriteAllSmaller: 'M',
   overwriteAllOlder: 'L',
+  /** Answers nothing: it opens the two files in the compare window. V as in F3's View. */
+  showDifferences: 'V',
   /** Escape, the key that stops things everywhere else. A key name, which is also ARIA's spelling and the chip's input. */
   cancel: 'Escape',
   rollback: 'B',
@@ -47,6 +49,10 @@ export const CONFLICT_KEYS = {
 export const ERROR_KEYS = {
   retry: 'R',
   copyAnyway: 'A',
+  /** Folders that may be links: go ahead knowing that. */
+  goOnAnyway: 'G',
+  /** Folders that may be links: connect to the share directly, so Cmdr can tell. */
+  connectDirectly: 'D',
   close: 'C',
 } as const
 

@@ -31,19 +31,20 @@ use cmdr_fs::volume::{RoutedKind, Volume, VolumeError};
 use tokio_util::sync::CancellationToken;
 
 use cmdr_index::Freshness;
-use cmdr_search::translate::LocalDays;
 
 use super::gate::gate;
 pub(crate) use super::gate::{GatePolicy, LiveTarget};
 pub(crate) use super::live_miss::{LIVE_READ, LiveMiss, LiveReadConfig, OtherVolume, PrivacyGate, Stall};
 use super::{
-    ChildEntry, Coverage, ListDirRefusal, ListDirResult, ListOptions, ListSource, Reading, RowKind, Shaping, SizeClaim,
+    ChildEntry, Coverage, ListDirRefusal, ListDirResult, ListOptions, ListSource, Reading, Shaping, SizeClaim,
     VolumeView, sort_and_page,
 };
 use crate::budget::fit_to_result_budget;
+use crate::ctx::{CallCtx, WalkedPlaces};
 use crate::host::{DiskAccess, DiskAccessFact, Host, IndexReads, LiveListing};
 use crate::index_status::status_token;
 use crate::place::{Location, ResolvedLocation, VolumeFacts};
+use crate::read::inside::join;
 use crate::tool::Failure;
 
 pub(crate) use super::request::LIVE_ENTRY_CAP;
@@ -52,8 +53,7 @@ pub(crate) use super::request::LIVE_ENTRY_CAP;
 /// `path` is the folder's native path, `None` where it has none (a provider's
 /// URL): only a local folder's denial can be the OS's privacy gate.
 /// `in_archive`: an archive served the listing, so its `NotSupported` is the
-/// archive's rejection family (not an archive, an unsupported format, past the
-/// size cap), the way the pane's `listing_host/events.rs::reads_as_unreadable_archive` reads it.
+/// archive's rejection family (not an archive, an unsupported format), the way the pane's `host_wiring/listing/events.rs::reads_as_unreadable_archive` reads it.
 pub(super) fn volume_miss(
     error: &VolumeError,
     path: Option<&Path>,
@@ -68,6 +68,7 @@ pub(super) fn volume_miss(
         // disconnected share.
         VolumeError::ArchiveDamaged(_) => LiveMiss::ArchiveUnreadable,
         VolumeError::NotSupported if in_archive => LiveMiss::ArchiveUnreadable,
+        VolumeError::ArchiveTooLarge(_) => LiveMiss::ArchiveTooLarge,
         VolumeError::NotADirectory(_) => LiveMiss::NotAFolder,
         VolumeError::NestedArchive(_) => LiveMiss::NestedArchive,
         VolumeError::NestedArchiveTooLarge { .. } => LiveMiss::NestedArchiveTooLarge,
@@ -303,7 +304,7 @@ pub(crate) struct LiveAsk<'a> {
     pub facts: &'a VolumeFacts,
     pub opts: &'a ListOptions,
     pub view: &'a VolumeView,
-    pub cancel: &'a CancellationToken,
+    pub call: &'a CallCtx,
     pub cfg: LiveReadConfig,
 }
 
@@ -330,21 +331,21 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<Lis
             reconnects,
         )));
     };
-    let target = live_target(ask.facts, ask.resolved, index);
+    let target = live_target(ask.facts, ask.resolved, index, &ask.call.walked);
     let runtime = ask.host.runtime().clone();
     let (listing, policy, volume_id) = (Arc::clone(listing), Arc::clone(policy), location.volume_id.clone());
     let read = {
         let runtime = runtime.clone();
         move |stop| read_live(runtime, listing, volume, volume_id, target, policy, stop)
     };
-    match run_bounded(&runtime, &location.volume_id, ask.cfg, ask.cancel, read).await {
+    match run_bounded(&runtime, &location.volume_id, ask.cfg, &ask.call.cancel, read).await {
         Ok(rows) => Ok(Reading::Listed(Box::new(build_live_list_dir(
             location,
-            rows.entries,
+            without_facts_outside(ask.call, location, rows.entries),
             ask.view,
             ask.opts,
             rows.from_archive,
-            &Shaping::of(ask.host),
+            &Shaping::of(ask.host, ask.call),
         )))),
         Err(miss) => Ok(Reading::Missed(miss.into_result(
             location,
@@ -354,13 +355,33 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<Lis
     }
 }
 
+/// `entries` with no size and no date for one the caller wasn't given, as the index's rows come
+/// (`read/inside.rs`).
+fn without_facts_outside(call: &CallCtx, folder: &Location, mut entries: Vec<FileEntry>) -> Vec<FileEntry> {
+    if let Some(ground) = &call.scope {
+        for entry in &mut entries {
+            if !ground.holds(&join(&folder.path, &entry.listed_name())) {
+                entry.size = None;
+                entry.modified_at = None;
+            }
+        }
+    }
+    entries
+}
+
 /// What a live read of `resolved` is gated against: its volume's root, every other live volume,
 /// and the scanner's skips (asked of the index by the volume's id).
-pub(crate) fn live_target(facts: &VolumeFacts, resolved: &ResolvedLocation, index: &Arc<dyn IndexReads>) -> LiveTarget {
+pub(crate) fn live_target(
+    facts: &VolumeFacts,
+    resolved: &ResolvedLocation,
+    index: &Arc<dyn IndexReads>,
+    walked: &WalkedPlaces,
+) -> LiveTarget {
     let location = &resolved.location;
     LiveTarget {
         root: resolved.root.clone(),
         path: location.path.clone(),
+        walked: walked.clone(),
         others: facts
             .volumes
             .iter()
@@ -439,7 +460,7 @@ pub(crate) fn build_live_list_dir(
     entries.truncate(LIVE_ENTRY_CAP);
     let children: Vec<ChildEntry> = entries
         .into_iter()
-        .map(|entry| child_from_entry(entry, shaping.days))
+        .map(|entry| child_from_entry(entry, shaping))
         .collect();
     let page = sort_and_page(children, opts, &shaping.names, shaping.folders_first);
     let total = page.total;
@@ -458,13 +479,15 @@ pub(crate) fn build_live_list_dir(
         truncated: capped || opts.offset.saturating_add(returned) < total,
         remainder: None,
         sorted_by: opts.sort_by.token(),
+        kept_to_grant: shaping.kept_to_grant,
         children: Some(fitted.items),
     }
 }
 
 /// Map a live listing's entry into the model-facing child shape. A file's size is
 /// its own; a folder's is unknown, since a recursive total needs the index.
-fn child_from_entry(entry: FileEntry, days: &dyn LocalDays) -> ChildEntry {
+fn child_from_entry(entry: FileEntry, shaping: &Shaping<'_>) -> ChildEntry {
+    let kind = shaping.links.kind(entry.is_directory, entry.is_symlink);
     let size = if entry.is_directory {
         SizeClaim::unknown()
     } else {
@@ -472,10 +495,10 @@ fn child_from_entry(entry: FileEntry, days: &dyn LocalDays) -> ChildEntry {
     };
     ChildEntry::new(
         entry.listed_name().into_owned(),
-        RowKind::of(entry.is_directory, entry.is_symlink),
+        kind,
         size,
         entry.modified_at,
-        days,
+        shaping.days,
     )
 }
 

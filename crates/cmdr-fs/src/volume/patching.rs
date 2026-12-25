@@ -15,12 +15,12 @@ use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic
 use crate::entry::FileEntry;
 use crate::volume::host::listings::ListingHost;
 use crate::volume::scan_walk::Walking;
-use crate::volume::{DirectoryChange, MutationEvent};
+use crate::volume::{DirectoryChange, MutationEvent, VolumeId};
 
 /// What patching a listing needs from a backend.
 pub trait PatchSource: Sync {
     /// The id every cached listing on this volume is filed under.
-    fn patch_volume_id(&self) -> &str;
+    fn patch_volume_id(&self) -> &VolumeId;
 
     /// The listing cache to patch.
     fn patch_listings(&self) -> &dyn ListingHost;

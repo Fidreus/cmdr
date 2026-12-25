@@ -114,6 +114,25 @@ describe('loadPersistedState: a tab on an SMB share', () => {
     expect(tab.path).toBe('/Volumes/testshare/docs/2026')
   })
 
+  it('keeps a disconnected share that lives only inside Cmdr, which has no mount path to land on', async () => {
+    // `network.smbInAppOnly`: dropped here, the tab came back on the boot disk with a path it can't list.
+    const [host] = savedShare(false)
+    host.places[0].appRoot = 'smb-in-app://testnas.local:445/testshare'
+    commands.listSavedServers.mockResolvedValue([host])
+    appStatus.loadPaneTabs.mockImplementation((side: 'left' | 'right') =>
+      Promise.resolve(
+        side === 'left'
+          ? paneTabs(side, 'smb-in-app://testnas.local:445/testshare/docs', shareId)
+          : paneTabs(side, '~', 'root'),
+      ),
+    )
+
+    const tab = await leftTab()
+
+    expect(tab.volumeId).toBe(shareId)
+    expect(tab.path).toBe('smb-in-app://testnas.local:445/testshare/docs')
+  })
+
   it('walks a share nobody saved up to a folder that exists, on the volume that holds it', async () => {
     commands.listSavedServers.mockResolvedValue([])
 

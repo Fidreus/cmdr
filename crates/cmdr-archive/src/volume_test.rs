@@ -4,6 +4,7 @@
 //! builders; hostile variants byte-patch a clean one.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -243,6 +244,37 @@ async fn a_symlink_entry_surfaces_as_a_symlink_not_a_directory() {
     assert!(!listed.is_directory);
 }
 
+/// A copy asks the volume where a link points and makes it itself; whatever asks for the
+/// link's bytes gets none, ❌ never the target as a small text file.
+#[tokio::test]
+async fn a_symlink_entry_hands_out_its_target_and_no_bytes() {
+    let archive = TestArchive::from_bytes(zip_with_symlink());
+    let volume = archive.volume();
+    assert!(volume.links_land_last());
+
+    let target = volume.read_link_target(&at(volume.root(), "link.txt")).await;
+    assert_eq!(target.expect("reads"), Some(std::path::PathBuf::from("real.txt")));
+    let of_a_file = volume.read_link_target(&at(volume.root(), "real.txt")).await;
+    assert_eq!(of_a_file.expect("reads"), None);
+
+    let opened = volume.open_read_stream(&at(volume.root(), "link.txt")).await;
+    assert!(matches!(opened.map(drop), Err(VolumeError::NoContent(_))));
+}
+
+/// Nothing to make a link of is nothing to copy: one counted skip, ❌ never a failure of
+/// everything around it.
+#[tokio::test]
+async fn a_symlink_with_an_unusable_target_has_nothing_to_copy() {
+    use crate::test_fixtures::{LinkItem, LinksFormat, links_archive};
+    let items = [LinkItem::Link("nul", b"a\0b"), LinkItem::Link("empty", b"")];
+    let archive = TestArchive::from_bytes(links_archive(LinksFormat::Zip, &items));
+    let volume = archive.volume();
+    for name in ["nul", "empty"] {
+        let target = volume.read_link_target(&at(volume.root(), name)).await;
+        assert!(matches!(target, Err(VolumeError::NoContent(_))), "{name}: {target:?}");
+    }
+}
+
 #[test]
 fn a_pre_1970_mtime_maps_to_none() {
     // A zip can't encode a pre-1970 timestamp (DOS time floors at 1980), so the
@@ -381,6 +413,14 @@ async fn open_read_stream_decompresses_an_entry_end_to_end() {
     assert_eq!(stream.bytes_read(), content.len() as u64);
 }
 
+/// An archive past one of our limits says so, ❌ never that it's damaged or not
+/// supported: it may be fine, and another app may open it.
+#[test]
+fn an_archive_past_a_limit_is_typed_too_large() {
+    let mapped = to_volume_error(ArchiveError::TooLarge("its paths exceed the limit".into()));
+    assert!(matches!(mapped, VolumeError::ArchiveTooLarge(_)), "got {mapped:?}");
+}
+
 /// An entry whose compressed bytes don't decode reaches a copy as a typed
 /// `ArchiveDamaged`, ❌ never a generic `IoError` that offers a Retry and
 /// auto-sends an error report (cmdr-reports#142).
@@ -443,7 +483,7 @@ async fn scan_for_copy_counts_a_directory_subtree() {
 
     let scan = volume.scan_for_copy(&at(volume.root(), "top")).await.unwrap();
     assert_eq!(scan.file_count, 3);
-    assert_eq!(scan.dir_count, 2, "sub/ and sub/deep/");
+    assert_eq!(scan.dir_count, 3, "top/, sub/, and sub/deep/");
     assert_eq!(scan.total_bytes, 7);
     assert_eq!(scan.dedup_bytes, 7);
     assert!(scan.top_level_is_directory);
@@ -978,6 +1018,7 @@ async fn entry_paths_keep_a_url_rooted_archive_path_spelled_exactly() {
     )
     .confirm_on_parent(parent.as_ref(), pane_path, &tokio::runtime::Handle::current())
     .await
+    .expect("the parent answers")
     .expect("boundary");
     assert!(inner.is_empty(), "the pane sits at the archive root");
     let volume = ArchiveVolume::new_at(
@@ -1049,7 +1090,7 @@ async fn remote_backed_archive_never_reports_watch_coverage() {
     );
     // Starting the content watch is a no-op for a remote parent (no local path);
     // the answer must remain `None`.
-    volume.start_content_watch("remote", WatchCoverage::EveryWriter);
+    volume.start_content_watch(&test_volume_id("remote"), WatchCoverage::EveryWriter);
     assert_eq!(
         volume.listing_watch_coverage(archive_path),
         WatchCoverage::None,

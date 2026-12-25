@@ -9,9 +9,11 @@ request that reached the wire came back; "disconnected" means one failed with a 
 (`reqwest::Error::is_connect` / `is_request`, mapped to `VolumeError::DeviceDisconnected`), or that the server went
 silent under a waiting request (§ "Silent or slow"). `connect_webdav_volume` reads the account's secret from the
 `CredentialStore` (service `scheme://host:port`, scope `username`; nothing stored is `NeedsCredentials`), builds a
-`WebdavClient` (`user_agent("Cmdr")`, a 10 s connect timeout and no `read_timeout`, redirects off, Basic auth on every
-request, a cookie jar (§ "Session cookies"), plus a pool-free twin for the silence probe), and proves it with one
-`PROPFIND Depth: 0` on the root. The probe rides `tokio::select!` against the cancel token; a cancel leaves nothing
+`WebdavClient` (`user_agent("Cmdr")`, a 10 s connect timeout and no `read_timeout`, redirects off, a cookie jar (§
+"Session cookies"), plus a pool-free twin for the silence probe), and proves it with one `PROPFIND Depth: 0` on the
+root. That probe also settles how the client signs in: Basic on every request, or Digest, which can hand over to Basic
+once where the server offers both (§ "Digest"); `WebdavClient::send` puts the sign-in on, so ❌ no request goes out
+through `RequestBuilder::send`. The probe rides `tokio::select!` against the cancel token; a cancel leaves nothing
 behind. On success the backend records the PII-free analytics event `webdav_connected`.
 
 **Decision: the client turns every response decoder off and the crate declares `http2` itself.** The app's reqwest has
@@ -23,6 +25,190 @@ on through a dev-dependency so `transport_test.rs::an_encoded_file_reads_back_as
 client the app ships. `http2`: so this crate's own tests negotiate what the app does; the gap hid a GCS-only HTTP/2
 refusal from `cmdr-s3`'s live suite (`crates/cmdr-s3/DETAILS.md` § "Connecting"). `transport_test.rs` fails to compile
 without it (2026-10-02).
+
+### Digest
+
+Some servers (a hardened Apache, older NAS firmware) take only Digest (RFC 7616): the client proves it knows the
+password with a hash over the method, the request target, and a nonce the server hands out, so the password itself never
+crosses the network. `digest.rs` reads the challenge and signs, pure; `transport/sign_in.rs`'s `Auth` holds which
+sign-in a client uses.
+
+**Which one: over `http`, Digest wherever the server offers one Cmdr can answer, with Basic as the way back where it
+offers that too (§ "Both offered"). Over `https`, Basic wherever it's offered.** The probe finds out:
+
+- **Over `http` it asks first, with no sign-in on it** (`ask_how_to_sign_in`), and reads the 401. ❗ That's what keeps
+  the password off the wire where the root wants Digest. It costs one small request per connect (two where guests may
+  look), on the pool-free client, so a session cookie a server sets for nobody never reaches the jar.
+- ❗ **A 207 to that is asked again with a write.** An Apache with its `Require` inside
+  `<LimitExcept GET HEAD OPTIONS PROPFIND>` answers a guest's PROPFIND and wants Digest for the rest, so the one
+  question would leave Basic in place and put the password on every later request. The write is a `MKCOL` on the connect
+  root, which just proved it exists, so RFC 4918 § 9.3.1 makes it a 405 (`write_question`). It carries an `If` naming an
+  entity tag nothing has, for the root deleted in between, which a bare `MKCOL` would make again.
+- **What the 401 says decides**: Digest with no Basic beside it signs in with Digest, or is `AuthMethodUnsupported` with
+  the password never sent when Cmdr can't answer it. A Digest Cmdr can answer with Basic beside it goes over Digest too,
+  if it was the PROPFIND that got the 401. Anything else, Basic beside a Digest Cmdr can't answer, a 401 naming only
+  other schemes (Bearer, NTLM) or none and an answer that isn't a 401 included, leaves Basic in place, tried as ever:
+  some servers take it unsaid. Only its refusal is then `AuthMethodUnsupported`.
+- **A question that gets no answer ends the connect.** Deliberate: failing beats sending the password blind.
+- **Over `https` Basic goes out at once**, under TLS, and a 401 offering Digest and no Basic is answered with Digest.
+  **Known limit**: an `https` server that wants Digest only for writes takes the probe's PROPFIND, so Basic stays
+  (inside TLS), its folders list, and every write is refused.
+- **Known limit**: an `http` server open to everyone at the root, where only a subfolder wants Digest, answers neither
+  question with a 401, so Basic stays, the password goes out in the clear on every request, and the subfolder is
+  refused. **Decision: no undecided state and no move from Basic to Digest mid-session. Why:** a server with optional
+  sign-in shows a signed-in person more than a guest without ever sending a 401, so an undecided client would quietly
+  show less; and one mixing Basic and Digest folders would lose its Basic ones.
+- ❗ **A Digest-only server is never sent the password**, the silence watch's `ping` included (over Digest it goes
+  unsigned: any status proves the server is there). The way back to Basic is a value the client holds
+  (`DigestSignIn::fallback`), there only when the connect saw Basic offered. Pinned on everything the server saw:
+  `volume/digest_test.rs::a_digest_server_never_sees_the_password`.
+
+#### Both offered
+
+A plain `http` server that offers Basic and Digest gets Digest, so the password doesn't cross the network. But a server
+can offer Digest and do it badly while its Basic works: an account missing from the Digest list, a proxy that rewrites
+the path the signature covers, a folder that takes only Basic, a nonce that never holds. So `transport/sign_in.rs`'s
+`BasicFallback` goes back to Basic, ❗ only after Digest was turned down for good, and stays there only once Basic got
+through where Digest hadn't.
+
+- **At the connect**, a signed probe answered with anything but a listing is asked once more over Basic, and that answer
+  decides. A connection that broke ends the connect, with no password sent.
+- **Afterwards, a signed request that ends in a 400, or in a 401 that offers Basic**, once its nonce retries are spent,
+  goes again over Basic. If that gets through, the client is on Basic for the rest of its life. If not, Digest's refusal
+  is the answer and the client stays on Digest: a folder this account may not open says no to both. ❗ "Through" is a
+  success, a redirect, or a refusal about what's at the path (`got_through`'s list), ❌ not every status that isn't an
+  auth one: a rate limiter's 429 never looked at the password.
+- ❗ **A 401 that doesn't offer Basic never gets it**, so a Digest-only folder inside such a server is as safe as a
+  Digest-only server.
+- **A streamed `PUT` goes out once**, so a refused one is asked about with the same `PUT`, empty and under an `If`
+  nothing meets (`upload_question`), and that request goes through the rule above. If Basic gets it past where Digest
+  didn't, the upload answers the fault `NonceRanOut` gives, and the engine's next try goes over Basic. If neither does,
+  or Digest does and the answer was a 400, the refusal is final and ❗ the file isn't sent again. A nonce that sat and
+  is checked first finds out before the first byte, and the file itself goes over Basic.
+  - ❌ Not the folder's `MKCOL`, which a Digest-only client asks. **Why:** it says yes while the server refuses this one
+    file (a name it won't have, a file this account may not write), so the file went up three times, and the refusals
+    counted against Digest: the next healthy upload went over Basic, got through, and left the client there.
+  - It asks for nothing that changes: httpd 2.4.72 and rclone 1.76.1 answer 412 and Nextcloud 35.0.3 412 or, on a new
+    name, 404. nginx 1.29.8 ignores `If` and leaves an empty file, which goes with the clean-up every refused upload
+    gets (curl, 2026-12-23).
+- **A nonce may not last an upload**: a server that judges it once the body is in calls it `stale` every time, and says
+  yes to anything short. So the second refusal in a row that's about the nonce alone sends the next upload over Basic as
+  the test, which is the engine's third and last try. If that's refused too, the client stays on Digest. ❗ Refusals of
+  `PUT`s that were in flight together count once (`stream_refused`): one nonce running out under four parallel uploads
+  isn't four in a row.
+- ❗ **A 400 to an upload without a length that gets past empty is about the length** (§ "An upload of unknown length"),
+  ❌ not about the sign-in.
+- **A reconnect keeps to one failed sign-in**: `LastSignIn` on the volume follows the client, so a dial knows which
+  sign-in the last one ended on and uses that one alone where both are offered. It's forgotten when it's refused, so a
+  person signing in gets both tried. A 400 to the signed probe forgets it too: it judged no password, and the volume
+  would otherwise stay down with nothing to ask a person.
+- **A root guests may list keeps Basic**: a signed PROPFIND proves nothing there, and a server that ignores the Digest
+  sign-in could show less without a word.
+
+**When the password still crosses the network over `http`**:
+
+- on every request: to a server that offers only Basic, offers it beside a Digest Cmdr can't answer, names neither, or
+  lets guests list the root and offers Basic for a write (or answers neither question with a 401); once a client that
+  was offered both fell back; and after an unattended reconnect of any client that ended on Basic, though the server has
+  come to offer both since
+- once per request: over a client on Digest that was offered both, each time a request ends in a 400 or in a 401 that
+  offers Basic, whatever the reason, a closed folder or a name the server won't have included. A refused upload can send
+  it twice: the question about it, and the clean-up's DELETE
+- on the third try of an upload whose first two were turned down over the nonce
+- at the connect: once, when the signed probe didn't get a listing, a wrong password or a 5xx included
+
+**Known limit**: someone who can change the traffic can strip the Digest offer, add a Basic one, or answer 401 to every
+signature, and get Basic. Over `http` nothing here can tell. ❗ Someone who can only listen, but may write to the same
+server, can bring it about too, with a request that fails over Digest alone: the `Authorization` header repeats the
+path, so an httpd at its stock 8,190-byte header limit answers 400 to a signed path of 7,960 encoded bytes and serves it
+over Basic (httpd 2.4.72, curl, 2026-12-23), and a client that opens such a folder stays on Basic. The sheet's `http`
+warning stays (`apps/desktop/src/lib/servers/DETAILS.md`).
+
+Pinned by `volume/digest_fallback_test.rs` against `AuthGate`, which gets Digest wrong in each of these ways. No Docker
+fixture offers both.
+
+#### Signing and nonces
+
+**What it speaks**: `MD5`, `MD5-sess`, `SHA-256`, `SHA-256-sess`, `qop=auth`, and RFC 2069's form for a server naming no
+`qop`; the strongest hash wins when several are offered. A non-ASCII username goes as `username*` where the server says
+`charset=UTF-8`, hashed where it says `userhash=true`, else as raw UTF-8, like curl. Not spoken, so
+`AuthMethodUnsupported`: `auth-int` alone (it hashes the body, which a streamed upload would have to read twice for),
+`-sess` without `qop` (the server has no client nonce to work the hash out from), and SHA-512-256 (the RFC's own example
+of it, § 3.9.2, was computed with a truncated SHA-512, so what a server means by it is a guess). `rspauth`, the server's
+own proof, isn't checked: it covers neither the headers nor, under `qop=auth`, the body, so over `http` it would promise
+more than it holds.
+
+**A nonce runs out**, after 300 s on a stock Apache (`AuthDigestNonceLifetime`). `DigestSession` is one client's nonce
+and its count, behind a lock every request takes for the moment of signing:
+
+- **A request that can go again does.** Up to three times on a 401 with `stale=true` (`STALE_RESENDS`): the server says
+  the password is fine, and where a nonce is good for one request, parallel ones take it from each other. ❗ Once on a
+  401 that only brings a new nonce where the server had already taken this one from us (`Refusal::PerhapsExpired`: some
+  servers never say `stale`), since it may be the account's. Anything streamed aside, every body here is in memory, so
+  `Request::try_clone` hands it over.
+- ❗ **A nonce the server never took, refused without `stale`, is the password being wrong, and ends there**
+  (`Refusal::Final`). So over `http` a connect with a wrong password is ONE failed sign-in, two where the server offers
+  both, and the unattended reconnect's one try is always one; over `https` a Digest server counts two, the refused Basic
+  and the Digest answer, and a typed `http` address whose `https` twin answers can cost all of them. A password changed
+  on the server mid-session costs one extra attempt, once, since it looks like an expiry until the second refusal.
+- ❗ **A refusal that names another realm than the request was signed for isn't about the account**, so it gets the one
+  extra try too. A nested folder with its own `AuthName` leaves its challenge in the session, and when it refused this
+  account, the next request anywhere else read as a wrong password: "no permission" on an open folder (httpd 2.4.72, a
+  second `<Directory>` with another user file, 2026-12-22).
+  `digest_test.rs::a_refused_folder_with_its_own_realm_costs_the_others_nothing`.
+- ❗ **Still stale after all that is `ConnectionTimeout`, for every operation** (`NonceRanOut` on the answer, read by
+  `errors::map_refusal`), a transport fault the engine tries again, ❌ never `PermissionDenied`: the server said the
+  account is fine. With 12 parallel PROPFINDs on an Apache at `AuthDigestNonceLifetime 0`, 207–217 of 240 came back and
+  the rest were this fault.
+- ❗ **The connect probe signs again for one `stale`, and takes the second for a wrong password**
+  (`CONNECT_STALE_RESENDS`): it's alone on a nonce just handed to it, so only a faulty server says it twice, and a fault
+  here would have the unattended reconnect retry one failed sign-in after another.
+- ❗ **Where guests may look, an answered look proves nothing** (`Judged::Writes`): the server never read the sign-in,
+  so only writes count as the nonce being taken. The connect can't tell a wrong password there either; the first write
+  does. A nonce that sat unproven for longer than `NONCE_TRUST` gets the one extra try, since nothing else could have
+  shown it ran out; with a wrong password that's one more failed sign-in per write after 25 s idle.
+- **`Authentication-Info: nextnonce` is adopted** (Apache sends one in the last 30 s of a nonce's life), except under
+  `-sess`, where servers disagree on whether the hash moves to the new nonce; a client may always wait for the 401.
+- ❗ **A streamed `PUT` goes out once, so its nonce is checked first.** One not signed with (and taken), or issued, in
+  the last 25 s (`NONCE_TRUST`) is renewed with one `PROPFIND Depth: 0` on the connect root before the first byte (where
+  guests may look, the `MKCOL` above on the upload's own folder, ❌ not the root, which the account may be refused while
+  the folder takes it). 25 s, ❌ not a minute: an Apache answer that brought no `nextnonce` proves the nonce has over 30
+  s left, so nothing in that window can run out. ❗ An answered GET doesn't count as "taken" here: `mod_dav`'s
+  documented setup (`Require method GET POST OPTIONS`) asks a PROPFIND to sign in and never reads a GET's sign-in, so an
+  hour of downloads would pass a dead nonce off as fresh. A nonce ages from the moment it was SIGNED with, ❌ not from
+  the answer: servers judge it as the request arrives, and an hour's upload answers an hour later. A renewal the server
+  refuses is the write's answer (`PermissionDenied`), with no byte of the file sent.
+- **A `PUT` refused as `stale` anyway is the same `ConnectionTimeout`**, and the engine's per-file retry runs the file
+  again on the nonce the refusal brought.
+- ❗ **One refused without `stale` asks about its FOLDER first** (the same `MKCOL`, on the new nonce; a client with a
+  way back to Basic asks about the upload itself, § "Both offered"): a 401 is final (a 5xx too, which says nothing), any
+  other answer makes it that fault. ❌ Not a PROPFIND on the root: Apache refuses a folder the account may not write to
+  exactly this way, with a plain 401 and a new nonce, so the root's yes would stream a big file three times over and
+  report a timeout for what is "no permission". A server that allows the `MKCOL` and refuses the `PUT` with a 401 still
+  gets that: up to three uploads, and a timeout.
+
+- **An upload of unknown length follows the same rules** (§ "An upload of unknown length"), and so does its measured
+  resend, which a whole extra decode may have put past `NONCE_TRUST`. Its refusals go through `refused_upload`, ❗ which
+  takes the whole answer: on the status alone, a nonce that ran out reads as "no permission".
+
+(Verified on httpd 2.4.72, `webdav-fixture`'s image. `nextnonce`'s 30 s, `stale=true`, the renewal, the refused `PUT`
+and its next try, and Digest over a pinned self-signed certificate: `AuthDigestNonceLifetime` at 33 s and 3 s and
+`TLS=self-signed`, 2026-12-21. A GET answered 200 on a nonce past its 3 s lifetime under
+`Require method GET POST OPTIONS`, where a PROPFIND on it got `stale=true`: `curl`, 2026-12-22. The `LimitExcept`
+server, a closed folder's 401, and `AuthDigestNonceLifetime 0`: a scratch cell and the access log, 2026-12-22. Uploads
+with and without a length, some longer than the nonce lived, on httpd at `AuthDigestNonceLifetime` 3 and 0, lighttpd
+1.4.85 `mod_auth`, and WsgiDAV 4.4.1: a scratch cell, 2026-12-22.)
+
+**What the `MKCOL` answers on a root that exists** (curl, 2026-12-22): 405 on Apache 2.4.72, `If` or not; on Nextcloud
+35.0.3 405 bare and 412 with it; on rclone 1.76.1 201 bare (changing nothing) and 412 with it. On a name nothing holds,
+the `If` keeps Apache (412), Nextcloud (404), and rclone (412) from making it; nginx 1.29.8 ignores it and makes the
+folder, so there a root deleted between the connect's two questions, or an upload's folder somebody deleted mid-copy,
+can come back empty. `If-Match: *` isn't the way: rclone ignores it.
+
+Pinned by `src/digest_test.rs` (the RFCs' examples, hostile headers, the session's rules), `volume/digest_test.rs`
+(against `volume/auth_gate.rs`, a sign-in in front of the fake server, which checks every answer with its own arithmetic
+and refuses a repeated count or a `uri` that isn't the request's), and the Digest cells in `integration_test.rs` and
+`conformance_test.rs`. The parser is fuzzed (`fuzzing::challenge`, the `webdav_challenge` target).
 
 ### Session cookies
 
@@ -59,21 +245,25 @@ The probe's answers, in connect terms:
   `is_request`**: `Unreachable`.
 - **207 with a `multistatus`**: connected.
 - **207 without one, 200, 404, 405, any other 4xx**: `NotAWebdavServer`.
-- **401 carrying a `Basic` challenge**: `AuthenticationRejected`.
-- **401 carrying none (a Digest-only server)**: `AuthMethodUnsupported`.
+- **401 to a sign-in the server offers (Basic, or a signed Digest answer)**: `AuthenticationRejected`.
+- **401 to Basic from a server that doesn't offer it (NTLM, Negotiate), or a Digest Cmdr can't answer**:
+  `AuthMethodUnsupported`.
 - **403**: `AuthenticationRejected`.
 - **5xx**: `Transport`.
 
 ## The error table
 
-`errors::map_status(status, path, attempted)`. `Attempted::TakingAName` is set by `create_file` (`If-None-Match: *`),
-`create_directory` (MKCOL), and a no-clobber MOVE (`Overwrite: F`); everything else is `Reaching`.
+`errors::map_refusal(response, path, attempted)`, by status (a stale Digest nonce aside: § "Digest").
+`Attempted::TakingAName` is set by `create_directory` (MKCOL) and a new file's conditional PUT (`If-None-Match: *`),
+`MovingToAFreeName` by a no-clobber MOVE (`Overwrite: F`); everything else is `Reaching`. The two differ on 405 alone: a
+MKCOL's says the name is taken, a MOVE's that the server has no MOVE (nginx answers it so when `dav_methods` leaves MOVE
+out), so there it's `NotSupported`.
 
-| Status  | `Reaching`            | `TakingAName`   |
+| Status  | `Reaching`            | taking a name   |
 | ------- | --------------------- | --------------- |
 | 401/403 | `PermissionDenied`    | same            |
 | 404     | `NotFound`            | same            |
-| 405     | `NotSupported`        | `AlreadyExists` |
+| 405     | `NotSupported`        | see above       |
 | 409     | `NotFound` (ancestor) | same            |
 | 412     | `IoError`             | `AlreadyExists` |
 | 423     | `IoError` errno EBUSY | same            |
@@ -84,8 +274,8 @@ The probe's answers, in connect terms:
 The two path-carrying variants carry the path, never the server's wording (`crates/cmdr-sftp/DETAILS.md` § the error
 policy has the reasoning; it is the same here). Transport errors: timeout → `ConnectionTimeout(path)`; connection gone →
 `DeviceDisconnected(volume_id)`; body/decode → `IoError`. Per-request budgets: 60 s on a PROPFIND (`PROPFIND_BUDGET`),
-10 min on MOVE, COPY, DELETE, MKCOL, and `create_file`'s in-memory PUT (`MUTATION_BUDGET`); the streaming PUT and GET
-have none (`transport.rs` has the `read_timeout` reasoning, `streams.rs` the download idle budget).
+10 min on MOVE, COPY, DELETE, MKCOL, and a new file's in-memory PUT (`MUTATION_BUDGET`); the streaming PUT and GET have
+none (`transport.rs` has the `read_timeout` reasoning, `streams.rs` the download idle budget).
 
 **A file where a folder should be can't be read off a status.** A MKCOL on a name a FILE holds, and one on a path under
 that file, answer differently per server, and neither answer says "file":
@@ -97,6 +287,9 @@ that file, answer differently per server, and neither answer says "file":
   same way, same date). That is an unclassified `IoError`. From 2.4.72 a MKCOL there answers **404** instead (400 on
   2.4.71, 404 on 2.4.72, `curl` against both fixture images, 2026-12-15), which reads as `NotFound` on a name that IS
   taken, so the walk looks at the failed level itself too.
+
+**A MKCOL's 201 doesn't mean the folder is new** (rclone 1.76.1 answers it for one that's there, `curl` and the
+conformance cell, 2026-12-23), so `mkcol` looks at the name first, except on a Nextcloud, whose 405 is known.
 
 So `create_directory_all` asks: `MakesDirectories::leads_to` is one `Depth: 0` PROPFIND, sent only after a MKCOL was
 refused, and the shared walk turns a non-collection at or above the failed level into `NotADirectory(path)`. The walk
@@ -209,15 +402,16 @@ server's bytes.
 Why: a WebDAV server on Linux stores the bytes the URL spelled, where web servers, PHP, and scripts match bytes, so a
 decomposed `café.jpg` from macOS looks right and breaks every link to it. The decision and which other tools do the
 same: `crates/cmdr-operations/DETAILS.md` § "Look-alike names". Unit cells: `src/volume/paths_test.rs`; Docker cells:
-`apps/desktop/src-tauri/src/operations_host/backend_suites/webdav_look_alike_test.rs`.
+`crates/cmdr-operations/tests/backend_suites/webdav_look_alike_test.rs`.
 
 ## Write staging
 
 **Decision**: the transfer engine owns staging, and this backend doesn't stage a `CreateOrReplace` write again.
-`write_from_stream(CreateOrReplace)` is ONE streaming PUT to the path it's handed, with `Content-Length: size`, progress
-every 200 ms from a shared counter, and cancel by poisoning the body stream (the request aborts). Any failure DELETEs
-that path best-effort, the same contract SFTP's truncating open keeps (on a Nextcloud, a big file goes up in chunks
-instead, still onto that one path: § "Chunked uploads (Nextcloud)"). ❗ That DELETE can come before the server even
+`write_from_stream(CreateOrReplace)` is ONE streaming PUT to the path it's handed, with a `Content-Length` when there's
+a length to name (§ "An upload of unknown length" when there isn't), progress every 200 ms from a shared counter, and
+cancel by poisoning the body stream (the request aborts). Any failure DELETEs that path best-effort, the same contract
+SFTP's truncating open keeps (on a Nextcloud, a big file goes up in chunks instead, as does one of unknown length that
+isn't small, still onto that one path: § "Chunked uploads (Nextcloud)"). ❗ That DELETE can come before the server even
 opened the file: `mod_dav_fs` reads the dropped PUT on its own schedule and then stores the truncated body, after the
 DELETE answered 404 (1 in 10 cancelled uploads on the stock Apache fixture under `--stress-count 10`, 2026-10-25, #732).
 So the volume answers `cut_off_write_may_land_late`, and the engine's background cleanup pass asks the temp's name again
@@ -227,18 +421,19 @@ staged"), so the path IS its `.cmdr-tmp-*` temp, and its landing MOVE (`rename(f
 gives the bytes the user's name and refuses a taken one. A second staging layer under that temp buys nothing and costs a
 second MOVE per file plus a second temp in the user's folder (measured on the stock Apache fixture, 2026-09-23: 1 PUT +
 2 MOVEs per new file with it, 1 PUT + 1 MOVE without; pinned by
-`apps/desktop/src-tauri/src/operations_host/backend_suites/webdav_wire_cost_test.rs`). ❌ **Rejected: a capability
-saying "my write is already staged" so the engine skips its own.** The backend's temp would sit outside everything the
-engine's staging carries: the in-flight ledger and its crash sweep, the pane hiding by ownership, the `LandingName`
-refusal, the ` (recovered)` rescue, and the discard of an unplaced temp. One owner keeps one source of truth.
+`crates/cmdr-operations/tests/backend_suites/webdav_wire_cost_test.rs`). ❌ **Rejected: a capability saying "my write is
+already staged" so the engine skips its own.** The backend's temp would sit outside everything the engine's staging
+carries: the in-flight ledger and its crash sweep, the pane hiding by ownership, the `LandingName` refusal, the
+` (recovered)` rescue, and the discard of an unplaced temp. One owner keeps one source of truth.
 
 **`CreateNew` still stages here**: a PUT to `<dest>.cmdr-tmp-<uuid>` (`cmdr_fs::staging::temp_sibling_name`, shortened
 to fit the server's name limit), then a MOVE onto `dest` with `Overwrite: F`, which Apache `mod_dav` and sabre/dav both
-refuse with 412 over a taken name (`Attempted::TakingAName` maps it to `AlreadyExists`; the conformance cell and
-`nextcloud_test.rs::the_write_path_lands_a_file_byte_exact_on_sabre_dav` pin each). A conditional PUT
-(`If-None-Match: *`) straight to `dest` would refuse too, but after it failed for any other reason nothing says whether
-what's at the name is our partial or another writer's file, so the cleanup couldn't be both safe and complete. The
-engine never sends `CreateNew` here; it's the trait's contract for any other caller. `copy_within` is one COPY with
+refuse with 412 over a taken name (mapped to `AlreadyExists`; the conformance cell and
+`nextcloud_test.rs::the_write_path_lands_a_file_byte_exact_on_sabre_dav` pin each); § "A new file never replaces one"
+has what makes that refusal trustworthy anywhere else. A conditional PUT (`If-None-Match: *`) straight to `dest` would
+refuse too, but after it failed for any other reason nothing says whether what's at the name is our partial or another
+writer's file, so the cleanup couldn't be both safe and complete. The engine sends `CreateNew` here only once its own
+landing MOVE was answered 501 or 405, and is refused before a byte goes up. `copy_within` is one COPY with
 `Overwrite: T`, `Depth: infinity`, progress reported once with the source's PROPFIND size.
 
 **A byte count that disagrees with `size` is a failed write**, in either direction, and whatever the PUT stored is
@@ -279,7 +474,9 @@ It also splits one number into two, and ❗ they are not interchangeable:
   ahead of the wire and could show 100% before the last bytes are sent, which invites a cancel at the worst moment; the
   clamp is there so an over-long source on its way to being refused cannot push it past 100% either.
 
-On every success the two are equal and both equal `size`.
+On every success the two are equal, and both equal `size` when there was one. A body of unknown length keeps both
+counters and the read-ahead, though it has no promise to hold the source to: what the read-ahead sees early there is the
+source's end, and its failures.
 
 **Cancellation.** The `unfold` answers a cancelled token before it pulls or hands over anything, so a cancelled upload
 puts no further byte on the wire; the piece read ahead is dropped with the stream state, having never been sent, and
@@ -288,6 +485,138 @@ that here, and the app's `webdav_integration_a_cancelled_upload_leaves_nothing_b
 transfer pipeline. ❗ The crate cell's source is deliberately slow (16 pieces, 40 ms each): cancellation reaches this
 backend through the 200 ms progress tick, so a body that outruns one tick can only ever be cancelled before its first
 byte, which is not the case worth guarding.
+
+## A new file never replaces one
+
+`create_file` (New file, Paste as file, an agent's `create_file`) and a `CreateNew` stream (`new_file.rs`) may not empty
+or replace what holds the name, on any server.
+
+**`create_file` doesn't trust `If-None-Match: *`.** A single conditional PUT to the name was the whole guard once, and
+two real servers ignore it: a PUT onto a taken name answered 204 on nginx and 201 on rclone, the old content gone, while
+Cmdr reported success and a second paste overwrote the first `pasted.txt`. All of them refuse `Overwrite: F`:
+
+| Server                                     | `If-None-Match: *` PUT, name taken | MOVE `Overwrite: F`, name taken | Empty PUT, no length |
+| ------------------------------------------ | ---------------------------------- | ------------------------------- | -------------------- |
+| nginx 1.29.8, `ngx_http_dav_module`        | ❗ 204, replaced                   | 412, kept                       | ❗ 500               |
+| rclone 1.76.1 `serve webdav`               | ❗ 201, replaced                   | 412, kept                       | 201                  |
+| httpd 2.4 `mod_dav`, Nextcloud (sabre/dav) | 412, kept                          | 412, kept                       | 201                  |
+
+(verified with `curl` and the crate's cells against each in Docker, 2026-12-23. nginx was built from source with
+`nginx-dav-ext-module` 3.0.0, which gives it the PROPFIND Cmdr connects with; point `CMDR_WEBDAV_TEST_URL` at one to run
+the cells there.)
+
+So, in order:
+
+1. **A look** (`Depth: 0` PROPFIND): a taken name is `AlreadyExists` before anything goes up, which is also what a
+   numbered paste climbs on. ❗ Any answer but 404 ends it; a name that can't be looked up isn't free.
+2. **The question**, the first time in a folder on a connection: two empty `.cmdr-tmp-*` siblings, and a MOVE of one
+   onto the other with `Overwrite: F`. Only a 412 is a yes. A MOVE that goes through is a no, and the write is refused
+   with `NoOverwriteGuard`. A 403, 405, or 501 means there's no MOVE to be had, so the other header is asked the same
+   way: a PUT onto the second sibling under `If-None-Match: *`. A 412 to that lets `create_file` send its one
+   conditional PUT to the name, and nothing else is a yes (a 403 to the MOVE is then `PermissionDenied`, a 405 or 501
+   `NoOverwriteGuard`). Any other answer (no room, a lost connection) is that failure, and is asked again next time. By
+   folder because one address can be several backends (nginx `location`s).
+3. **The PUT**, to a third sibling. ❗ With `Content-Length` even at 0, which `reqwest` leaves out and nginx answers 500
+   to. ❌ Never add that header to a PUT on the name itself: the 500 was what kept New file from emptying a file there.
+4. **The MOVE** onto the name, `Overwrite: F`. A refusal takes only the temp away.
+
+**What's left between a check and a write.** Between Cmdr's look and its MOVE, nothing: the server judges the MOVE.
+Inside the server, its own check and rename (nginx, httpd, and rclone stat, then rename), which no client can close. A
+server that changes how it treats `Overwrite` mid-connection isn't noticed until the next connect. One whose rights
+change is: a MOVE onto the name refused for anything but a taken name drops the folder's answer, and the next new file
+asks again.
+
+**A streamed write (`CreateNew`) takes no `If-None-Match` for an answer**: an upload cut off half-way would leave a
+partial at the person's name, with nothing to say whose it is. `create_file`'s bytes are in memory and few, and there
+the choice is that or no new file at all.
+
+**A Nextcloud keeps the one conditional PUT** (told by the connect probe's `nc:creation_time`, as `keeps_dates` is): it
+honors the header, and a share may let an account add files without moving or deleting them. There a direct PUT answers
+201 while the temp's MOVE and its DELETE both answer 403, so staging would break New file and strand a temp nobody can
+remove (verified on Nextcloud 35, a share with permissions 5, `curl`, 2026-12-23). It isn't asked the question either:
+its trash would keep both files. ❗ The same rights on any other server (httpd, say) do leave the question's two empty
+siblings, once per folder and connection: nothing this account sends can remove them.
+
+**A no-clobber MOVE looks first, and doesn't ask** (`refuse_if_taken`, for `rename(force = false)` and a folder going
+back in `delete_aside.rs`). `Overwrite: F` still goes out and still decides, but a server that ignores it would replace
+what's at the name, a whole folder included, and a copy's conflict check may be hours old by its landing. So a
+`Depth: 0` PROPFIND goes out beside the source's own: one request more per MOVE, no round trip more. None where the
+refusal is known (a Nextcloud, a folder that showed it to a new file), and none for a name that differs from the source
+by case alone, which may be the source itself. What's left on a server that ignores the header is the one round trip
+between that look and the MOVE.
+
+**Rejected: asking the question there too.** It would put two scratch files in every folder a copy, move, or rename
+touches, on servers that behave, and a no would have to refuse every upload to a server that takes them today.
+
+**Rejected**: keeping the direct PUT wherever `If-None-Match` proves itself, MOVE or not. A PUT that dies half-way would
+leave a partial at the person's name.
+
+Cost: one PROPFIND, one PUT, and one MOVE per new file, plus five small requests the first time in a folder (six where
+MOVE isn't to be had, and then two per new file). Cells: `new_file_test.rs` (the fake ignores `If-None-Match`, and
+`Overwrite` on request) and the app's `webdav_new_file_test.rs`.
+
+## An upload of unknown length
+
+A single `.gz` or a `rar -si` entry shows its length only at its end (`StreamLength::Unknown`). Measuring it first costs
+a whole extra decode, so it goes up as it decodes: a `PUT` with no `Content-Length` (chunked on HTTP/1.1, plain frames
+on HTTP/2), to the source's own end. Every real server we've asked stores it (§ "What a real server answers").
+`unknown_length.rs`, over the same `stream_put` as any upload. A write of known length is untouched by all of it, on the
+wire and in its guards.
+
+- **A small one has a known length after all** (`read_ahead.rs`). Before the first request, `put_streaming` reads the
+  source until it ends or runs past 1 MiB (`READ_AHEAD`). One that ends goes up as a file of known length: one `PUT`, no
+  question after it, no chunked upload on a Nextcloud, and nothing for a server that wants lengths to refuse, one
+  already settled as such included. One that doesn't goes up as below, from the bytes in hand. The limit is small
+  because every parallel upload holds up to that much, plus the piece that ran past it.
+  - No request is open meanwhile, so a pause that parks the source leaves no body silent, a Cancel is heard on the
+    progress tick (`ticking`, at zero bytes), and a source that fails has sent nothing.
+  - ❗ Known by the source's END alone, ❌ never by its `total_size`: the caller said nobody vouches for that.
+
+- ❗ **A failure CUTS the body, ❌ never ends it.** With no promised length, a clean end IS the claim "that was the
+  whole file", so a source that fails yields an `Err` into the body and hyper drops the connection without the last
+  chunk's mark. Apache and nginx then keep nothing; rclone and Nextcloud keep the prefix, so the target is DELETEd as
+  after any failure.
+- ❗ **A 2xx isn't believed until the server repeats the length.** A proxy or FastCGI hand-off that doesn't speak
+  chunked bodies can answer 201 and store zero bytes, or a part, and neither side has a number to notice by. So one
+  `Depth: 0` PROPFIND asks for the stored length (`confirm_stored`), and anything but exactly the bytes the source
+  yielded, a missing `getcontentlength` included, removes the target. Costs one request, only for these uploads. ❌ Not
+  a HEAD or the PUT's own answer headers: the PROPFIND is the listing the user will see, and every server here answers
+  it.
+- **An upload that didn't take goes again with its length** (`VolumeError::LengthRequired`): the engine measures the
+  file and sends it once more, spending no retry attempt (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A
+  source of unknown length"). A wrong guess costs that one more upload, and ends with its own refusal.
+- **What counts as not taking** (`LengthNeeded`): a stored length that's off, or none to check by; a 2xx before the body
+  ended; a connection that ended with no answer, mid-body or after it, while the server answers a fresh `OPTIONS` within
+  `REQUEST_BUDGET`; and ANY refusal of the `PUT` but the ones that state a fact the same file would meet with its length
+  too: 401, 403, 404, 409, 413, 423, 507. ❗ Any, because few servers refuse such a body well: a proxy's 400 or a
+  hand-off's 500 failed a file for good that lands with its length. A 408 or a cut during a pause is the pause's (§
+  "Pause"). The `OPTIONS` is there because a server that refuses early and closes can lose its own 411 to the reset;
+  read as a lost connection, the outage wait would reconnect and send the same body until it gave up. A server that
+  doesn't answer it, or that's gone by the time its stored length is asked for, is the lost connection it looks like.
+- **On a Nextcloud, a refused `MKCOL` or assembling `MOVE` counts the same way** (`refused_upload`). ❗ The `MOVE` is
+  where one on S3 says that a hand-off lost its chunks' bodies, when it listed no length for the first one: it answers
+  2xx to each empty chunk, then 500, since S3 won't put parts under 5 MB together (`EntityTooSmall`; a single one
+  assembles empty, which the stored length gives away). Chunks without a length that do arrive are stored whole there
+  (`nextcloud:35.0.3-apache`, Redis, chunking v2, VersityGW, by `curl` and the two `nextcloud_test.rs` cells with 6 MiB
+  chunks, 2026-12-22). The `MKCOL` is there for a file under one chunk: with its length it goes as one plain `PUT`,
+  which needs none.
+- **What's held against the SERVER is less** (`UnknownLengths`, one count of strikes): once settled,
+  `supports_unknown_length_writes` answers `false` until the next connect, so every such file is measured first, a whole
+  extra decode each. Only what a healthy server can't do settles it alone: a 411, a 501, an early 2xx, a stored length
+  that's off. The rest are one strike each, and two settle it, unless an upload of unknown length landed whole in
+  between: a kept-alive connection closed just as the upload took it, a busy server's 503, or a listing that didn't come
+  would otherwise cost a healthy server every later file's extra decode.
+- **What it costs**: every such file already on its way when it settles is sent twice, up to one per parallel copy, plus
+  the one before them when it takes two strikes. An upload past the engine's question that finds it settled is refused
+  with the same error before a byte goes out, unless it's small.
+- **Compress still spools** (`crates/cmdr-operations/src/archive_edit/fresh_compress.rs`'s `direct` list names its
+  backends): an upload that has to run again would have to compress everything again.
+- Pinned by `read_ahead_test.rs` (small sources, the limit, a failure and a cancel before any request) and, with the
+  read-ahead off, `unknown_length_test.rs` against `fake_dav.rs` (each way to be wrong, every status on its side of the
+  line, the strikes, the failing source, the cancels, the reconnect, the small Nextcloud), and against real servers by
+  `integration_test.rs::{an_upload_of_unknown_length_lands_byte_exact, a_source_of_unknown_length_that_fails_partway_lands_nothing}`,
+  `nextcloud_test.rs::{a_source_of_unknown_length_goes_up_in_chunks_to_its_end, a_source_of_unknown_length_that_is_empty_or_damaged_ends_honestly}`,
+  and the app's `webdav_wire_cost_test.rs` and `webdav_pause_test.rs`.
 
 ## Pause
 
@@ -308,22 +637,21 @@ source straight into the body, and the source can't be read twice from inside a 
   `PauseOutlasted`. That's a transport fault the person's pause caused, so the engine's per-file retry runs the file
   again from its first byte WITHOUT spending an attempt (`crates/cmdr-operations/src/transfer/DETAILS.md` § "Retrying
   one FILE"), on a temp of its own: any number of long pauses can't fail the file (GitHub #621). It's ❌ not
-  `ConnectionTimeout`, which spends one of three attempts, and ❌ not `DeviceDisconnected`, which would drop a healthy
-  client.
+  `ConnectionTimeout`, which the engine waits on, and ❌ not `DeviceDisconnected`, which would drop a healthy client.
 - ❗ **The wait comes before the answer**: answering at once would have the retry start its new `PUT` straight into the
   pause, for the server to cut off again. A cancel during the wait is `Cancelled`.
 - **A server that waits out the pause costs nothing**: the body carries on where it stopped. Only an outlasted server
   costs the bytes already sent, once per outlasted pause. The silence watch (§ "Silent or slow") keeps asking `OPTIONS`
   every 10 s while a paused upload waits, as it does for any waiting operation.
-- Pinned by `apps/desktop/src-tauri/src/operations_host/backend_suites/webdav_pause_test.rs`: a pause past the fixture's
-  patience resumes and lands byte-exact with no temp left, and a cancel during that wait leaves nothing.
+- Pinned by `crates/cmdr-operations/tests/backend_suites/webdav_pause_test.rs`: a pause past the fixture's patience
+  resumes and lands byte-exact with no temp left, and a cancel during that wait leaves nothing.
 
 ## Chunked uploads (Nextcloud)
 
 **Why**: a reverse proxy in front of a Nextcloud commonly caps one request's body (Cloudflare at 100 MB on its Free and
 Pro plans, an nginx at its `client_max_body_size`), so a big file sent as ONE `PUT` fails after the user waited through
 most of it (issue #174). Nextcloud's answer is its chunking API (developer manual, "Chunked file upload"), and this
-backend uses it for every file bigger than one chunk:
+backend uses it for every file bigger than one chunk, and for every file of unknown length that isn't small:
 
 1. `MKCOL <install>/remote.php/dav/uploads/<user id>/cmdr-<uuid>/`.
 2. `PUT` chunks `00001`, `00002`, … into it, each one of `writes.rs`'s streaming `PUT`s (`stream_put`) over a window of
@@ -349,6 +677,27 @@ backend uses it for every file bigger than one chunk:
 - **Chunk size and threshold are one number, 64 MiB** (`CHUNK_SIZE`): under Cloudflare's cap, far above v2's 5 MB floor
   for every chunk but the last, and a file that fits in one chunk keeps the single `PUT`. A file needing more than v2's
   10,000 chunks (625 GiB) gets longer ones. Names are zero-padded to five digits so v1's name order is the number order.
+- **A source of unknown length goes up chunk after chunk until it ends**, unless it ends within the first MiB (§ "An
+  upload of unknown length"), so a proxy's cap can't stop one that turns out big. Its chunks are `PUT`s without a length
+  and nothing carries `OC-Total-Length`, which leaves a full quota to show partway instead of up front. Whether there's
+  more is asked BETWEEN chunks, with no request open (`SharedSource::has_more`): a source that ends on a chunk's
+  boundary sends no empty chunk, and a pause there silences nobody's body. An empty source has no chunk to assemble,
+  which the read-ahead finds out before it gets here. Past 10,000 chunks (625 GiB) it needs longer ones, which takes the
+  length: that's `LengthRequired` for this file, ❌ without holding it against the server. The assembled file's length
+  is what gets confirmed, so a chunk a proxy shortened is caught there.
+- ❗ **The first chunk of such an upload is looked at as soon as it's up** (`confirm_first_chunk`), once the source
+  shows that a second one follows. A hand-off that loses the contents of a body without a length answers 2xx to each
+  chunk, so without the look the whole file goes up for nothing before the end shows it. Another length than was sent
+  drops the collection there and answers `LengthRequired`, as the look at the end does; the waste is one chunk. **No
+  length to read isn't a verdict** (a refusal, a lost connection, a listing without one): the upload carries on, and the
+  look at the assembled file decides, which stays in any case for a later chunk cut short. It costs one request per file
+  of unknown length that needs a second chunk, and none for any other.
+  - **The question is a `Depth: 1` PROPFIND on the upload's own collection**, reading the member whose name is the
+    number 1. ❌ Not a `Depth: 0` on the chunk: without v2 the chunk is a file there and answers, but with v2 on S3 both
+    `00001` and `1` are a 404, and only the listing has the part, as `1`. An emptied chunk lists as `0` on both. The
+    listing also holds the server's own `.file` (and `.target` with v2), which aren't numbers. (Verified on
+    `nextcloud:35.0.3-apache`, by `curl` and `nextcloud_test.rs::the_first_chunks_stored_length_can_be_asked_for`: the
+    fixture, without v2, and one with Redis 7 and VersityGW 1.12.0 behind it, 2026-12-23.)
 - **Dates ride the assembling `MOVE`** (`X-OC-Mtime`, `X-OC-CTime`), which answers `accepted` for each like a `PUT` does
   (same server, by `curl` and the cell).
 - **The target sees nothing until the `MOVE`.** Any failure before it (a refused chunk, a cancel, a source of the wrong
@@ -367,14 +716,15 @@ backend uses it for every file bigger than one chunk:
 - Pinned by `chunking_test.rs` (detection, URLs, the plan), `src/volume/chunked_upload_test.rs` (the windows), and
   `nextcloud_test.rs::a_big_file_goes_up_in_chunks_and_a_cancelled_one_leaves_nothing` (byte-exact, dates, progress,
   collections gone after success and after a cancel; it shrinks chunks to 5 MiB). Nextcloud refuses to LIST the uploads
-  home, so the cell asks for each collection by the name `chunked_upload::STARTED` recorded.
+  home, so the cell asks for each collection by the name `chunked_upload::STARTED` recorded. The look at the first
+  chunk: `unknown_length_test.rs`.
 
 ## What a real server answers
 
-Three things this backend's shape rests on are the SERVER's behaviour, not ours, and a stock Apache `mod_dav` can settle
-none of them: it honours `Range` natively and omits the quota properties entirely. `volume/nextcloud_test.rs` pins each
-one against `webdav-fixture-nextcloud`, and `desktop-rust-webdav-nextcloud` is the lane that runs it. Read the numbers
-here as one server's answer, evidence-anchored, rather than as the protocol's.
+The things this backend's shape rests on here are the SERVER's behaviour, not ours, and a stock Apache `mod_dav` can
+settle none of them: it honours `Range` natively and omits the quota properties entirely. `volume/nextcloud_test.rs`
+pins each one against `webdav-fixture-nextcloud`, and `desktop-rust-webdav-nextcloud` is the lane that runs it. Read the
+numbers here as one server's answer, evidence-anchored, rather than as the protocol's.
 
 - **A ranged GET comes back 206 with exactly the window asked for** (verified on `nextcloud:34.0.2-apache`, sabre/dav
   behind Apache 2.4.68 + PHP 8.5.9, by the Docker cell, 2026-09-02). The 200 path in `streams.rs` stays anyway: RFC 9110
@@ -390,15 +740,17 @@ here as one server's answer, evidence-anchored, rather than as the protocol's.
   instead of ending cleanly. Before this, a lengthless `200` declared exactly zero bytes, so a WebDAV destination always
   refused it and an MTP one was told to expect an empty object (#538). Pinned by `get_length_test.rs` against
   `src/volume/fake_dav.rs`, the in-process server `slow_server_test.rs` shares.
-- **A PUT with no `Content-Length` is accepted, 201 Created, body byte-exact** (same server and date; 256 KiB by the
-  Docker cell, 8 MiB by hand with `curl`). ❌ So "sabre/dav answers 411 to a chunked PUT" is NOT true of Nextcloud on
-  Apache with `mod_php`, which is what the official image runs. `writes.rs` sends the length regardless, and the reason
-  is that a chunked body gives every proxy and every server configuration in the world a chance to disagree (a 411, a
-  proxy that buffers or drops it), and a refusal there arrives after the source has been read. So
-  `supports_unknown_length_writes` stays `false`, and a source of unknown length (a single `.gz`) costs one measuring
-  decode before its copy (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length"). The
-  cell is what would tell us if a version answered 411; one that shows the servers we meet all take a chunked PUT is
-  what would earn the switch.
+- **A PUT with no `Content-Length` is accepted, 201 Created, body byte-exact**, by all four servers asked: httpd 2.4
+  `mod_dav`, nginx 1.29 `ngx_http_dav_module`, rclone `serve webdav`, and `nextcloud:35-apache` (200 MiB and an empty
+  body, `curl` over HTTP/1.1 against each in Docker, 2026-12-21; the crate's cells hold Apache and Nextcloud to it). So
+  a source of unknown length goes up as it is (§ "An upload of unknown length"). ❗ Four servers aren't every proxy: no
+  NAS has been asked, and none of the four stood behind a proxy or a FastCGI hand-off that rewrites a chunked body,
+  which is why the 201 is checked.
+- ❗ **A connection cut mid-body leaves a prefix on two of the four**: Apache and nginx keep nothing, rclone and
+  Nextcloud keep what had arrived (Nextcloud checks a promised length only when there is one). Same servers, method, and
+  date. It's why every failed upload DELETEs its target.
+- **Nextcloud's chunked upload takes chunks without a length and no `OC-Total-Length`**: the assembling `MOVE` answers a
+  byte-exact file and accepts `X-OC-Mtime` (same date, by `curl` and the cell).
 - **RFC 4331 quota reports the ACCOUNT's numbers.** A 5 GiB account answers `quota-available-bytes` + `quota-used-bytes`
   adding up to exactly 5,368,709,120, nothing like the container's disk (same server and date). `get_space_info` reads
   that pair as `SpaceInfo::Bounded`, and ❗ the used figure there is `quota-used-bytes` and ❌ never `oc:size`, so the
@@ -499,7 +851,8 @@ bounds a PROPFIND; `MAX_PROBE_BODY` (1 MiB) bounds the connect probe's `Depth: 0
 never buffered, so they carry no cap.
 
 What fits under the cap still reaches `propfind.rs`, so the parser is fuzzed: the `fuzzing` feature exposes
-`fuzzing::propfind`, which the `webdav_propfind` target drives (`fuzz/DETAILS.md`).
+`fuzzing::propfind`, which the `webdav_propfind` target drives, beside `fuzzing::challenge` for `WWW-Authenticate`
+(`webdav_challenge`; `fuzz/DETAILS.md`).
 
 ## Silent or slow
 
@@ -544,8 +897,8 @@ already saved) in `apps/desktop/src-tauri/src/commands/servers.rs`, documented e
 `apps/desktop/src/lib/servers/DETAILS.md`. Both funnel into `network::webdav_volume_wiring::connect_and_register`, which
 answers with outcomes (`ServerConnectOutcome`, widened across protocols)
 `connected | authentication_rejected | needs_credentials | auth_method_unsupported | needs_certificate_approval | certificate_rejected | not_a_webdav_server | timed_out | unreachable | cancelled`
-(`AuthMethodUnsupported` is its own variant, ❌ never folded into `AuthenticationRejected`: a Digest-only server never
-saw the password). The rest of the app's commands: `cancelServerConnect`, `disconnectPlace`,
+(`AuthMethodUnsupported` is its own variant, ❌ never folded into `AuthenticationRejected`: nothing about the password
+is known to be wrong). The rest of the app's commands: `cancelServerConnect`, `disconnectPlace`,
 `saveWebdavCredentials(url, username, secret)` / `hasServerSecret` / `forgetServerSecret`, `getKnownWebdavServers` /
 `forgetServer` (the unsuffixed ones are the protocol-agnostic `servers.ts`). Editing a saved server without connecting
 goes through the protocol-agnostic `updateSavedServer` (`commands/servers.rs`), which calls
@@ -557,14 +910,14 @@ one place that default is spelled. `getWebdavUnattendedReconnect(volumeId)`, and
 
 ### `https` first, for a typed `http` address
 
-Basic auth rides every request, so over `http` the password crosses the network readable (#540; David's call,
-2026-10-19: warn, and try `https` first). `connectServer` (a typed address) dials through
-`WebdavConnectionParams::dial_preferring_https` (`https_first.rs`): when the address is `http`, an unauthenticated
-`OPTIONS` to its `https_twin` (same host and path, an explicit port kept, the default one moved to 443) decides. An
-answer carrying a `DAV` header (any status) over a TLS handshake this Mac trusts moves the dial, so the server is saved,
-keyed, and identified by the `https` URL from the start. A plain-`http` port, an untrusted certificate (the self-signed
-NAS), a refusal, 4 s of silence, and an answer without `DAV` all fall back to the typed address, and the sheet's warning
-stays up for it (`apps/desktop/src/lib/servers/DETAILS.md`).
+Basic auth puts the password on every request, so over `http` it crosses the network readable wherever Digest can't
+stand in for it (§ "Both offered"; #540; David's call, 2026-10-19: warn, and try `https` first). `connectServer` (a
+typed address) dials through `WebdavConnectionParams::dial_preferring_https` (`https_first.rs`): when the address is
+`http`, an unauthenticated `OPTIONS` to its `https_twin` (same host and path, an explicit port kept, the default one
+moved to 443) decides. An answer carrying a `DAV` header (any status) over a TLS handshake this Mac trusts moves the
+dial, so the server is saved, keyed, and identified by the `https` URL from the start. A plain-`http` port, an untrusted
+certificate (the self-signed NAS), a refusal, 4 s of silence, and an answer without `DAV` all fall back to the typed
+address, and the sheet's warning stays up for it (`apps/desktop/src/lib/servers/DETAILS.md`).
 
 - ❗ **Only a `DAV` answer counts** (#540): a 443 serving another vhost, or a 301 back to `http`, answers `OPTIONS` too.
   A server that wants auth before it says `DAV` reads as "doesn't answer", which errs toward the typed address.
@@ -669,7 +1022,8 @@ classification and the typed `VolumeError` path.
 
 ## Not supported, and say so out loud
 
-- Digest authentication (`AuthMethodUnsupported`). OAuth and app-password flows are plain passwords to this backend.
+- NTLM, Negotiate (Kerberos), and the Digest forms § "Digest" lists (`AuthMethodUnsupported`). OAuth and app-password
+  flows are plain passwords to this backend.
 - WebDAV locks (LOCK/UNLOCK); a 423 is reported as busy. **Decision: deliberately not. Why:** locks guard against
   concurrent EDITORS, which Cmdr isn't: it copies, moves, and renames whole files, and the staged PUT+MOVE already keeps
   a partial off the user's filename. A lock adds server-side state that outlives a crash (a dead lock a person has to

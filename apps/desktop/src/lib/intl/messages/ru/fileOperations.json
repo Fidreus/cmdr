@@ -76,13 +76,13 @@
   "@fileOperations.trash.undoing": {
     "sourceHash": "3272a7a"
   },
-  "fileOperations.trash.undone": "Восстановлено: {countText} {count, plural, one {файл} few {файла} many {файлов} other {файла}}.",
+  "fileOperations.trash.undone": "Восстановлено: {countText} {count, plural, one {объект} few {объекта} many {объектов} other {объекта}}.",
   "@fileOperations.trash.undone": {
-    "sourceHash": "a76ffee"
+    "sourceHash": "6a4f80c"
   },
-  "fileOperations.trash.undonePartial": "{platform, select, windows {Восстановлено: {restoredText} {restored, plural, one {файл} few {файла} many {файлов} other {файла}}; в Корзине осталось: {skippedText} {skipped, plural, one {объект} few {объекта} many {объектов} other {объекта}}.} other {Восстановлено: {restoredText} {restored, plural, one {файл} few {файла} many {файлов} other {файла}}; в Корзине осталось: {skippedText} {skipped, plural, one {объект} few {объекта} many {объектов} other {объекта}}.}}",
+  "fileOperations.trash.undonePartial": "{platform, select, windows {Восстановлено: {restoredText} {restored, plural, one {объект} few {объекта} many {объектов} other {объекта}}; в Корзине осталось: {skippedText} {skipped, plural, one {объект} few {объекта} many {объектов} other {объекта}}.} other {Восстановлено: {restoredText} {restored, plural, one {объект} few {объекта} many {объектов} other {объекта}}; в Корзине осталось: {skippedText} {skipped, plural, one {объект} few {объекта} many {объектов} other {объекта}}.}}",
   "@fileOperations.trash.undonePartial": {
-    "sourceHash": "820579a"
+    "sourceHash": "e4555ee"
   },
   "fileOperations.trash.undoUnavailable": "Нечего восстанавливать. Возможно, эти объекты уже восстановлены или их диск не подключен.",
   "@fileOperations.trash.undoUnavailable": {
@@ -95,6 +95,10 @@
   "fileOperations.trash.undoPartlyGone": "{platform, select, windows {В Корзине уже не было {countText} {count, plural, one {объекта} few {объектов} many {объектов} other {объекта}}.} other {В Корзине уже не было {countText} {count, plural, one {объекта} few {объектов} many {объектов} other {объекта}}.}}",
   "@fileOperations.trash.undoPartlyGone": {
     "sourceHash": "acece5b"
+  },
+  "fileOperations.trash.mayBeGone": "{count, plural, =1 {Система Windows не сообщила, куда попал объект: {names}. Возможно, он удален безвозвратно. Посмотрите в Корзине.} one {Система Windows не сообщила, куда попали объекты: {names}. Возможно, они удалены безвозвратно. Посмотрите в Корзине.} few {Система Windows не сообщила, куда попали объекты: {names}. Возможно, они удалены безвозвратно. Посмотрите в Корзине.} many {Система Windows не сообщила, куда попали объекты: {names}. Возможно, они удалены безвозвратно. Посмотрите в Корзине.} other {Система Windows не сообщила, куда попали объекты: {names}. Возможно, они удалены безвозвратно. Посмотрите в Корзине.}}",
+  "@fileOperations.trash.mayBeGone": {
+    "sourceHash": "a97eeb1"
   },
   "fileOperations.trash.noTrashHere": "{platform, select, windows {На этом диске нет Корзины.} other {На этом диске нет Корзины.}}",
   "@fileOperations.trash.noTrashHere": {
@@ -152,9 +156,17 @@
   "@fileOperations.delete.selectedFilesPart": {
     "sourceHash": "c444d06"
   },
+  "fileOperations.delete.filesPart": "{countText} {count, plural, one {файл} few {файла} many {файлов} other {файла}}",
+  "@fileOperations.delete.filesPart": {
+    "sourceHash": "76ef0a6"
+  },
   "fileOperations.delete.foldersPart": "{countText} {count, plural, one {папку} few {папки} many {папок} other {папки}}",
   "@fileOperations.delete.foldersPart": {
     "sourceHash": "9bd56b2"
+  },
+  "fileOperations.delete.nowInArchive": "{count, plural, =1 {Объект уже} one {Объекты уже} few {Объекты уже} many {Объекты уже} other {Объекты уже}} в архиве «{archiveName}».",
+  "@fileOperations.delete.nowInArchive": {
+    "sourceHash": "0d99ef6"
   },
   "fileOperations.delete.symlinkNoticeSingle": "{platform, select, windows {Этот объект — ссылка. Будет удалена только ссылка, а не то, на что она указывает.} other {Этот объект — символическая ссылка. Будет удалена только ссылка, а не то, на что она указывает.}}",
   "@fileOperations.delete.symlinkNoticeSingle": {
@@ -344,6 +356,18 @@
   "@fileOperations.transferDialog.compressLevelCaption": {
     "sourceHash": "fe2e981"
   },
+  "fileOperations.transferDialog.compressMove.toggle": "Переместить в архив",
+  "@fileOperations.transferDialog.compressMove.toggle": {
+    "sourceHash": "464a63d"
+  },
+  "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {Когда архив будет записан и проверен, оригиналы переместятся в Корзину.} other {Когда архив будет записан и проверен, оригиналы переместятся в Корзину.}}",
+  "@fileOperations.transferDialog.compressMove.captionTrash": {
+    "sourceHash": "29cfe11"
+  },
+  "fileOperations.transferDialog.compressMove.captionDelete": "Когда архив будет записан и проверен, Cmdr спросит, прежде чем удалить оригиналы безвозвратно.",
+  "@fileOperations.transferDialog.compressMove.captionDelete": {
+    "sourceHash": "c250d98"
+  },
   "fileOperations.transferDialog.compressPassword.toggle": "Защита паролем",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
@@ -432,9 +456,9 @@
   "@fileOperations.transferDialog.scanRetry": {
     "sourceHash": "d8b8392"
   },
-  "fileOperations.transferDialog.sourceNoLongerConnected": "Телефон или сервер с этими файлами больше не подключен, поэтому Cmdr не может скопировать с него файлы.",
+  "fileOperations.transferDialog.sourceNoLongerConnected": "{platform, select, windows {Диск, телефон или сервер с этими файлами больше не подключен, поэтому Cmdr не может скопировать с него файлы.} other {Диск, телефон или сервер с этими файлами больше не подключен, поэтому Cmdr не может скопировать с него файлы.}}",
   "@fileOperations.transferDialog.sourceNoLongerConnected": {
-    "sourceHash": "4741405"
+    "sourceHash": "367918d"
   },
   "fileOperations.transferDialog.conflictsUnknown": "Не удалось проверить содержимое места назначения. При каждом конфликте появится запрос.",
   "@fileOperations.transferDialog.conflictsUnknown": {
@@ -584,6 +608,10 @@
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
   },
+  "fileOperations.scanPhase.checkingFiles": "Проверка файлов: {doneText} из {totalText}",
+  "@fileOperations.scanPhase.checkingFiles": {
+    "sourceHash": "d311e46"
+  },
   "fileOperations.transferProgress.scanTitleCopy": "Проверка перед копированием…",
   "@fileOperations.transferProgress.scanTitleCopy": {
     "sourceHash": "f641ae3"
@@ -620,6 +648,10 @@
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
   },
+  "fileOperations.transferProgress.scanTitleArchiveEdit": "Проверка перед изменением архива…",
+  "@fileOperations.transferProgress.scanTitleArchiveEdit": {
+    "sourceHash": "2594022"
+  },
   "fileOperations.transferProgress.scanTitleDelete": "Подсчет объектов для удаления…",
   "@fileOperations.transferProgress.scanTitleDelete": {
     "sourceHash": "d64adf2"
@@ -636,9 +668,9 @@
   "@fileOperations.transferProgress.rollbackUnavailableSameVolumeTooltip": {
     "sourceHash": "a182b8a"
   },
-  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "Откатывать здесь нечего. Cmdr перезаписывает архив за один раз в самом конце, поэтому кнопка «Отменить» оставит его точно таким, каким он был.",
+  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "Откатывать здесь нечего. Cmdr перезаписывает архив за один раз в самом конце. До этого момента кнопка «Отменить» оставит его точно таким, каким он был.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": {
-    "sourceHash": "1705cab"
+    "sourceHash": "b2eaf88"
   },
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "Откатывать здесь нечего. Cmdr удаляет эти объекты из архива только после того, как распакует их все, поэтому кнопка «Отменить» оставит архив таким, каким он был. Уже распакованные объекты останутся в месте назначения как копии.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
@@ -676,6 +708,10 @@
   "@fileOperations.transferProgress.titleReversalDeleting": {
     "sourceHash": "587f4a3"
   },
+  "fileOperations.transferProgress.titleReversalCheckingOriginals": "Проверка, на месте ли оригиналы…",
+  "@fileOperations.transferProgress.titleReversalCheckingOriginals": {
+    "sourceHash": "b59198e"
+  },
   "fileOperations.transferProgress.titleReversalRestoringTags": "{count, plural, =0 {Возврат прежних тегов} one {Возврат прежних тегов для {countText} файла} few {Возврат прежних тегов для {countText} файлов} many {Возврат прежних тегов для {countText} файлов} other {Возврат прежних тегов для {countText} файла}}…",
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
@@ -696,9 +732,9 @@
   "@fileOperations.transferProgress.canceledAlertTitle": {
     "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Вы отменили это копирование. Уже скопированные файлы остаются на своих местах.} move {Вы отменили это перемещение. Уже перемещенные файлы остаются там, куда попали.} compress {Вы отменили это сжатие.} delete {Вы отменили это удаление. Уже удаленные файлы исчезли, а остальные на месте.} sync {Вы отменили эту синхронизацию. Уже внесенные изменения остаются как есть.} trash {Вы отменили это перемещение в Корзину. Уже перемещенные файлы остаются в Корзине, а остальные лежат там же, где были.} attributes {Вы отменили это изменение атрибутов. Уже измененные объекты сохраняют новые атрибуты, а остальные остались без изменений.} other {Вы отменили эту операцию.}}} other {{type, select, copy {Вы отменили это копирование. Уже скопированные файлы остаются на своих местах.} move {Вы отменили это перемещение. Уже перемещенные файлы остаются там, куда попали.} compress {Вы отменили это сжатие.} delete {Вы отменили это удаление. Уже удаленные файлы исчезли, а остальные на месте.} sync {Вы отменили эту синхронизацию. Уже внесенные изменения остаются как есть.} trash {Вы отменили это перемещение в Корзину. Уже перемещенные файлы остаются в Корзине, а остальные лежат там же, где были.} attributes {Вы отменили это изменение атрибутов. Уже измененные объекты сохраняют новые атрибуты, а остальные остались без изменений.} other {Вы отменили эту операцию.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Вы отменили это копирование. Уже скопированные файлы остаются на своих местах.} move {Вы отменили это перемещение. Все, что уже перемещено, остается там, куда попало.} compress {Вы отменили это сжатие.} delete {Вы отменили это удаление. Уже удаленные файлы исчезли, а остальные на месте.} sync {Вы отменили эту синхронизацию. Уже внесенные изменения остаются как есть.} trash {Вы отменили это перемещение в Корзину. Уже перемещенные файлы остаются в Корзине, а остальные лежат там же, где были.} attributes {Вы отменили это изменение атрибутов. Уже измененные объекты сохраняют новые атрибуты, а остальные остались без изменений.} other {Вы отменили эту операцию.}}} other {{type, select, copy {Вы отменили это копирование. Уже скопированные файлы остаются на своих местах.} move {Вы отменили это перемещение. Все, что уже перемещено, остается там, куда попало.} compress {Вы отменили это сжатие.} delete {Вы отменили это удаление. Уже удаленные файлы исчезли, а остальные на месте.} sync {Вы отменили эту синхронизацию. Уже внесенные изменения остаются как есть.} trash {Вы отменили это перемещение в Корзину. Уже перемещенные файлы остаются в Корзине, а остальные лежат там же, где были.} attributes {Вы отменили это изменение атрибутов. Уже измененные объекты сохраняют новые атрибуты, а остальные остались без изменений.} other {Вы отменили эту операцию.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "035cac8"
+    "sourceHash": "0ecb048"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Отмена… (очистка)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -719,6 +755,14 @@
   "fileOperations.transferProgress.waitingForVolume": "Ожидаем, пока {volume} снова появится в сети…",
   "@fileOperations.transferProgress.waitingForVolume": {
     "sourceHash": "41d20d0"
+  },
+  "fileOperations.transferProgress.waitingForItemInUse": "Ожидаем: {name} сейчас используется…",
+  "@fileOperations.transferProgress.waitingForItemInUse": {
+    "sourceHash": "02e71db"
+  },
+  "fileOperations.transferProgress.waitingForItemsInUse": "{count, plural, one {Ожидаем: {countText} объект сейчас используется…} few {Ожидаем: {countText} объекта сейчас используются…} many {Ожидаем: {countText} объектов сейчас используются…} other {Ожидаем: {countText} объекта сейчас используются…}}",
+  "@fileOperations.transferProgress.waitingForItemsInUse": {
+    "sourceHash": "a4fb2c6"
   },
   "fileOperations.transferProgress.outgrewCount": "Найдено больше, чем при подсчете",
   "@fileOperations.transferProgress.outgrewCount": {
@@ -936,6 +980,38 @@
   "@fileOperations.transferProgress.smallerDisabledTooltip": {
     "sourceHash": "ad5025c"
   },
+  "fileOperations.transferProgress.compareRunning": "Сравнение содержимого…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "sourceHash": "3024406"
+  },
+  "fileOperations.transferProgress.compareSame": "Одинаковое содержимое",
+  "@fileOperations.transferProgress.compareSame": {
+    "sourceHash": "1eef65f"
+  },
+  "fileOperations.transferProgress.compareSameExceptTags": "Одинаковое содержимое, разные теги",
+  "@fileOperations.transferProgress.compareSameExceptTags": {
+    "sourceHash": "793268e"
+  },
+  "fileOperations.transferProgress.compareSameExceptMetadata": "Одинаковое содержимое, разные метаданные",
+  "@fileOperations.transferProgress.compareSameExceptMetadata": {
+    "sourceHash": "519221c"
+  },
+  "fileOperations.transferProgress.compareDiffers": "Разное содержимое",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "sourceHash": "cac993a"
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {Не удалось прочитать входящий файл.} other {Не удалось прочитать существующий файл.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "17cc873"
+  },
+  "fileOperations.transferProgress.compareRetry": "Повторить попытку",
+  "@fileOperations.transferProgress.compareRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileOperations.transferProgress.showDifferences": "Показать различия…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "sourceHash": "371679d"
+  },
   "fileOperations.transferProgress.conflictSkip": "Пропустить",
   "@fileOperations.transferProgress.conflictSkip": {
     "sourceHash": "28d0359"
@@ -1051,6 +1127,46 @@
   "fileOperations.lockedSources.heldToast": "{platform, select, windows {У перемещения есть вопрос к вам об объектах только для чтения. Вы увидите его, как только закроется открытое диалоговое окно.} other {У перемещения есть вопрос к вам о защищенных объектах. Вы увидите его, как только закроется открытое диалоговое окно.}}",
   "@fileOperations.lockedSources.heldToast": {
     "sourceHash": "4764e05"
+  },
+  "fileOperations.unopenableArchive.title": "Все равно создать этот архив?",
+  "@fileOperations.unopenableArchive.title": {
+    "sourceHash": "68d1fbf"
+  },
+  "fileOperations.unopenableArchive.message": "Cmdr потом не сможет открыть этот архив, хотя другие приложения, возможно, смогут.",
+  "@fileOperations.unopenableArchive.message": {
+    "sourceHash": "fae8aea"
+  },
+  "fileOperations.unopenableArchive.items": "В нем было бы {maxText} объектов или больше, считая папки.",
+  "@fileOperations.unopenableArchive.items": {
+    "sourceHash": "4d03bf8"
+  },
+  "fileOperations.unopenableArchive.pathBytes": "Имена объектов и их папок вместе заняли бы в нем больше {maxText} (примерно).",
+  "@fileOperations.unopenableArchive.pathBytes": {
+    "sourceHash": "9302347"
+  },
+  "fileOperations.unopenableArchive.listMemory": "Чтобы прочитать список файлов в этом архиве 7z, понадобилось бы больше {maxText} памяти (примерно).",
+  "@fileOperations.unopenableArchive.listMemory": {
+    "sourceHash": "6bf6405"
+  },
+  "fileOperations.unopenableArchive.zipOpens": "Zip-архив с теми же объектами Cmdr открыть сможет.",
+  "@fileOperations.unopenableArchive.zipOpens": {
+    "sourceHash": "551cd38"
+  },
+  "fileOperations.unopenableArchive.originalsStay": "Если все равно создать архив, оригиналы останутся на месте. Cmdr удаляет их, только когда прочитает готовый архив целиком.",
+  "@fileOperations.unopenableArchive.originalsStay": {
+    "sourceHash": "63b102f"
+  },
+  "fileOperations.unopenableArchive.makeZip": "Создать zip-архив",
+  "@fileOperations.unopenableArchive.makeZip": {
+    "sourceHash": "fe7f06b"
+  },
+  "fileOperations.unopenableArchive.makeAnyway": "Все равно создать",
+  "@fileOperations.unopenableArchive.makeAnyway": {
+    "sourceHash": "6031cab"
+  },
+  "fileOperations.unopenableArchive.heldToast": "У сжатия есть вопрос к вам о его архиве. Вы увидите его, как только закроется открытое диалоговое окно.",
+  "@fileOperations.unopenableArchive.heldToast": {
+    "sourceHash": "d995e22"
   },
   "fileOperations.transferProgress.progressBytes": "Байты",
   "@fileOperations.transferProgress.progressBytes": {
@@ -1176,6 +1292,18 @@
   "fileOperations.transferProgress.backgroundedToast": "Выполнение продолжается в фоне.",
   "@fileOperations.transferProgress.backgroundedToast": {
     "sourceHash": "b898845"
+  },
+  "fileOperations.compressMove.keptLeftOut": "Оригиналы остались на месте: {count, plural, one {{countText} объект не удалось поместить в архив.} few {{countText} объекта не удалось поместить в архив.} many {{countText} объектов не удалось поместить в архив.} other {{countText} объекта не удалось поместить в архив.}}",
+  "@fileOperations.compressMove.keptLeftOut": {
+    "sourceHash": "15cc416"
+  },
+  "fileOperations.compressMove.keptNotConfirmed": "Оригиналы остались на месте: Cmdr не удалось подтвердить, что архив надежно сохранен на диске.",
+  "@fileOperations.compressMove.keptNotConfirmed": {
+    "sourceHash": "f1358e4"
+  },
+  "fileOperations.compressMove.keptCannotOpen": "Оригиналы остались на месте: Cmdr не может открыть архив и проверить, что в нем есть все.",
+  "@fileOperations.compressMove.keptCannotOpen": {
+    "sourceHash": "924c3d0"
   },
   "fileOperations.backgroundStart.background": "В фоне",
   "@fileOperations.backgroundStart.background": {
@@ -1317,17 +1445,37 @@
   "@fileOperations.cancelRollback.stoppedMovingBack": {
     "sourceHash": "f536342"
   },
-  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr остановился при удалении оригиналов. Все перемещенные файлы уже находятся в месте назначения и останутся там. {count, plural, =1 {Один оригинал остался на прежнем месте.} one {{countText} оригинал остался на прежнем месте.} few {{countText} оригинала остались на прежних местах.} many {{countText} оригиналов остались на прежних местах.} other {{countText} оригинала осталось на прежних местах.}}",
+  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr остановился до того, как удалил все оригиналы. Все перемещенные файлы находятся в месте назначения и останутся там. {count, plural, =1 {Один оригинал полностью или частично остался на прежнем месте.} one {{countText} оригинал полностью или частично остался на прежнем месте.} few {{countText} оригинала полностью или частично остались на прежних местах.} many {{countText} оригиналов полностью или частично остались на прежних местах.} other {{countText} оригинала полностью или частично осталось на прежних местах.}}",
   "@fileOperations.cancelRollback.moveAlreadyLanded": {
-    "sourceHash": "88dcf83"
+    "sourceHash": "fb35f64"
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr пропускает объекты, в которых не уверен, поэтому эти остались на месте:",
   "@fileOperations.cancelRollback.leftBehind": {
     "sourceHash": "bab6eb4"
   },
+  "fileOperations.cancelRollback.stayed": "Эти объекты остались на месте:",
+  "@fileOperations.cancelRollback.stayed": {
+    "sourceHash": "f59f5f5"
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "Чтобы попробовать еще раз позже, откатите эту операцию в журнале операций.",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "sourceHash": "19d5b7a"
+  },
   "fileOperations.cancelRollback.recoveredOriginal": "Cmdr сохранил оригинал из {path} как {keptAt}.",
   "@fileOperations.cancelRollback.recoveredOriginal": {
     "sourceHash": "f0df327"
+  },
+  "fileOperations.cancelRollback.recoveredOriginalInUse": "Оригинал из {path} использовался, возможно, другим приложением, поэтому Cmdr сохранил его как {keptAt}. Cmdr сам вернет его на место, самое позднее при следующем запуске.",
+  "@fileOperations.cancelRollback.recoveredOriginalInUse": {
+    "sourceHash": "dff7b99"
+  },
+  "fileOperations.replacement.unfinished": "Файл {path} снова на месте, потому что его замена не завершилась. Уже скопированная часть папки теперь находится по пути {keptAt}.",
+  "@fileOperations.replacement.unfinished": {
+    "sourceHash": "ce40176"
+  },
+  "fileOperations.replacement.leftOver": "Объект {path} заменен. То, что осталось от прежнего, теперь находится по пути {keptAt}.",
+  "@fileOperations.replacement.leftOver": {
+    "sourceHash": "bbc6909"
   },
   "fileOperations.cancelRollback.reason.drift.named": "Оставлено как есть: {name}. Объект изменился после того, как Cmdr его записал.",
   "@fileOperations.cancelRollback.reason.drift.named": {
@@ -1377,6 +1525,14 @@
   "@fileOperations.cancelRollback.reason.locked.counted": {
     "sourceHash": "17d44dd"
   },
+  "fileOperations.cancelRollback.reason.inUse.named": "Оставлено на месте: {name}. Объект сейчас используется, возможно, другим приложением.",
+  "@fileOperations.cancelRollback.reason.inUse.named": {
+    "sourceHash": "051d3be"
+  },
+  "fileOperations.cancelRollback.reason.inUse.counted": "{count, plural, one {Оставлено на месте: {countText} объект, который сейчас используется, возможно, другим приложением.} few {Оставлено на месте: {countText} объекта, которые сейчас используются, возможно, другим приложением.} many {Оставлено на месте: {countText} объектов, которые сейчас используются, возможно, другим приложением.} other {Оставлено на месте: {countText} объекта, которые сейчас используются, возможно, другим приложением.}}",
+  "@fileOperations.cancelRollback.reason.inUse.counted": {
+    "sourceHash": "ab4b685"
+  },
   "fileOperations.cancelRollback.stagedLeftover.named": "Не удалось убрать незавершенную копию в месте назначения: {name}. Ее можно спокойно удалить, а Cmdr попробует еще раз, когда в следующий раз подключится туда.",
   "@fileOperations.cancelRollback.stagedLeftover.named": {
     "sourceHash": "dbf80b7"
@@ -1413,6 +1569,22 @@
   "@fileOperations.leftovers.unfinishedLandingKept": {
     "sourceHash": "92ebd0a"
   },
+  "fileOperations.leftovers.replacementUndone": "Cmdr вернул файл {name} на место на томе {volumeName}, потому что его замена не завершилась. Уже скопированная часть папки теперь называется {keptName}.",
+  "@fileOperations.leftovers.replacementUndone": {
+    "sourceHash": "f635ae0"
+  },
+  "fileOperations.leftovers.originalKept": "Имя {name} на томе {volumeName} теперь занимает другой объект, поэтому Cmdr сохранил прежний под именем {keptName}.",
+  "@fileOperations.leftovers.originalKept": {
+    "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.renamedItemHasNewName": "Объект «{nameBefore}» снова доступен, теперь под именем «{nameNow}»: до этого переименование остановилось на полпути, и он остался скрытым.",
+  "@fileOperations.leftovers.renamedItemHasNewName": {
+    "sourceHash": "ff92e50"
+  },
+  "fileOperations.leftovers.renamedItemIsBack": "Объект «{name}» снова доступен под своим именем: до этого переименование остановилось на полпути, и он остался скрытым.",
+  "@fileOperations.leftovers.renamedItemIsBack": {
+    "sourceHash": "ab14c93"
+  },
   "fileOperations.leftovers.stagingFolderKept": "Cmdr нашел файлы незавершенного перемещения на томе {volumeName} и оставил их на месте, в скрытой папке {folderName}.",
   "@fileOperations.leftovers.stagingFolderKept": {
     "sourceHash": "fd848b8"
@@ -1440,6 +1612,18 @@
   "fileOperations.errorDialog.copyAnyway": "Все равно скопировать",
   "@fileOperations.errorDialog.copyAnyway": {
     "sourceHash": "f794181"
+  },
+  "fileOperations.errorDialog.turnOnDirectConnection": "Включить прямое подключение",
+  "@fileOperations.errorDialog.turnOnDirectConnection": {
+    "sourceHash": "2cf6e6e"
+  },
+  "fileOperations.errorDialog.connectDirectly": "Подключиться напрямую",
+  "@fileOperations.errorDialog.connectDirectly": {
+    "sourceHash": "367540b"
+  },
+  "fileOperations.errorDialog.goOnAnyway": "Все равно продолжить",
+  "@fileOperations.errorDialog.goOnAnyway": {
+    "sourceHash": "3e04b07"
   },
   "fileOperations.errorDialog.close": "Закрыть",
   "@fileOperations.errorDialog.close": {
@@ -1588,6 +1772,10 @@
   "fileOperations.transferDialog.namePortability": "{count, plural, one {{alsoLinux, select, yes {{countText} имя здесь не будет работать в Windows и Linux: «{example}»} other {{countText} имя здесь не будет работать в Windows: «{example}»}}} few {{alsoLinux, select, yes {{countText} имени здесь не будут работать в Windows и Linux, например «{example}»} other {{countText} имени здесь не будут работать в Windows, например «{example}»}}} many {{alsoLinux, select, yes {{countText} имен здесь не будут работать в Windows и Linux, например «{example}»} other {{countText} имен здесь не будут работать в Windows, например «{example}»}}} other {{alsoLinux, select, yes {{countText} имени здесь не будут работать в Windows и Linux, например «{example}»} other {{countText} имени здесь не будут работать в Windows, например «{example}»}}}}",
   "@fileOperations.transferDialog.namePortability": {
     "sourceHash": "e8c7d0f"
+  },
+  "fileOperations.transferDialog.streamsLeftBehind": "{verb, select, move {На этом диске нельзя сохранить дополнительные данные, которые некоторые приложения хранят вместе с файлами (альтернативные потоки данных), например у «{example}». При перемещении они пропадут.} other {На этом диске нельзя сохранить дополнительные данные, которые некоторые приложения хранят вместе с файлами (альтернативные потоки данных), например у «{example}». В копиях их не будет.}}",
+  "@fileOperations.transferDialog.streamsLeftBehind": {
+    "sourceHash": "74138f5"
   },
   "fileOperations.transferTree.treeLabel": "Файлы этой передачи",
   "@fileOperations.transferTree.treeLabel": {

@@ -11,6 +11,11 @@ publish = false
 [lints]
 workspace = true
 
+# `md-5`'s library is named `md5`, which cargo-machete's name matching can't
+# connect to the package; `digest.rs` signs with it.
+[package.metadata.cargo-machete]
+ignored = ["md-5"]
+
 [features]
 # "This is a test build." It widens `volume::testing` (the Docker fixture
 # connection and the scratch-dir helper) from `#[cfg(test)]`-only to `pub`, so
@@ -52,8 +57,12 @@ reqwest = { version = "0.13", default-features = false, features = ["cookies", "
 # itself falls back to.
 rustls = { version = "0.23.46", default-features = false, features = ["std", "aws-lc-rs"] }
 rustls-platform-verifier = "0.7.1"
-# A certificate's SHA-256 fingerprint. The app's and `cmdr-s3`'s version.
+# A certificate's SHA-256 fingerprint, and Digest sign-in (`digest.rs`). The
+# app's and `cmdr-s3`'s version.
 sha2 = "0.11"
+# Digest sign-in's default hash, which is what `mod_auth_digest` and most NAS
+# firmware speak. `cmdr-s3`'s version.
+md-5 = "0.11"
 # PROPFIND `multistatus` parsing, namespace-aware: servers prefix `DAV:` as `D:`,
 # `d:`, `a:`, or nothing at all.
 quick-xml = "0.42"
@@ -75,10 +84,11 @@ tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 tokio-util = { version = "0.7.18", default-features = false }
 log = "0.4"
 thiserror.workspace = true
-# The id of a Nextcloud chunked upload's staging collection (`chunking.rs`), and
-# under `testing` the per-process token that keeps two concurrent suites' scratch
-# directories apart on the one machine-wide Nextcloud fixture. Same version
-# `cmdr-fs` already pins, so no second copy enters the graph.
+# The id of a Nextcloud chunked upload's staging collection (`chunking.rs`), a
+# Digest answer's client nonce (`digest.rs`), and under `testing` the per-process
+# token that keeps two concurrent suites' scratch directories apart on the one
+# machine-wide Nextcloud fixture. Same version `cmdr-fs` already pins, so no
+# second copy enters the graph.
 uuid = { version = "1.29.3", features = ["v4"] }
 
 [dev-dependencies]

@@ -38,7 +38,10 @@ import {
 } from '../modifier-key-tracker.svelte'
 import { addToast } from '#lib/ui/toast/index.js'
 import { statPathsKinds, storedSpellings, resolvePathVolume, releasePromiseDrop } from '#lib/tauri-commands/index.js'
-import { buildTransferPropsFromDroppedPaths } from '../pane/file-operations/transfer-operations'
+import {
+  buildTransferPropsFromDroppedPaths,
+  type TransferDialogPropsData,
+} from '../pane/file-operations/transfer-operations'
 import type { DuplicateFollowUp } from '../pane/file-operations/duplicate-rename'
 import { checkTransferDestinationGuard, resolveSourceVolumeId } from '../pane/file-operations/transfer-entry'
 import { createPromiseDropController, type ReceivedDrop } from './promise-drop-controller'
@@ -49,6 +52,12 @@ import type { SelfDragIdentity } from './drag-drop'
 import type { PathVolumeResolution } from '#lib/tauri-commands/index.js'
 import type { TransferOperationType } from '../types'
 import type { PaneAccess } from '../pane/pane-access'
+import {
+  queuedForTransfer,
+  type HeldPress,
+  type PendingPressKeys,
+  type WaitingPress,
+} from '../pane/file-operations/pending-press-keys'
 import type { createDialogState } from '../pane/dialogs/dialog-state.svelte'
 import type { DragAutoScrollFrameResult } from './drag-auto-scroll'
 import { lastName } from '#lib/path/grammar.js'
@@ -71,6 +80,8 @@ const DROP_DUPLICATE_FOLLOW_UP: DuplicateFollowUp = 'nothing'
 export interface DragDropControllerDeps {
   access: PaneAccess
   dialogs: DialogState
+  /** Holds what the person presses between a drop and its dialog, as for F5. */
+  pendingPressKeys: PendingPressKeys
   /** Live reference to the pane-wrapper element record, used for hit-testing. */
   getPaneWrapperEls: () => Record<'left' | 'right', HTMLDivElement | undefined>
   /**
@@ -101,7 +112,7 @@ export interface DragDropControllerDeps {
  * suppression all moved verbatim — they encode hard-won native-drag behavior.
  */
 export function createDragDropController(deps: DragDropControllerDeps) {
-  const { access, dialogs, getPaneWrapperEls } = deps
+  const { access, dialogs, pendingPressKeys, getPaneWrapperEls } = deps
   const resolveVolumeForPath = deps.resolvePathVolume ?? resolvePathVolume
 
   // A pane can sit at `~` (a first run, the Home shortcut), which no volume root matches, so the
@@ -214,8 +225,24 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     recordedIdentity?: SelfDragIdentity,
     promised?: { dropId: string; sourceDisplay: string },
   ) {
-    const opened = await openDropTransfer(paths, targetPane, targetFolderPath, operation, recordedIdentity, promised)
+    const opened = await pendingPressKeys.run({ byPerson: true, opens: 'transfer' }, (waiting) =>
+      openDropTransfer(paths, targetPane, targetFolderPath, operation, recordedIdentity, promised, waiting),
+    )
     if (!opened && promised) void releasePromiseDrop(promised.dropId)
+  }
+
+  /**
+   * What the dialog gets on top of the transfer: what the person pressed since the drop, or a
+   * promised drop's own facts. Promised files land whenever the other app is done, so a key
+   * pressed then answers nothing here.
+   */
+  function dropExtras(
+    held: HeldPress,
+    promised: { dropId: string; sourceDisplay: string } | undefined,
+  ): Partial<TransferDialogPropsData> {
+    return promised
+      ? { sourceDisplay: promised.sourceDisplay, promiseDropId: promised.dropId }
+      : queuedForTransfer(held)
   }
 
   /** {@link handleFileDrop}'s body. Returns whether the dialog opened. */
@@ -226,6 +253,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     operation: TransferOperationType,
     recordedIdentity: SelfDragIdentity | undefined,
     promised: { dropId: string; sourceDisplay: string } | undefined,
+    waiting: WaitingPress,
   ): Promise<boolean> {
     // For a recorded self-drag, the source paths come from app state, never the
     // pasteboard. The dropped `paths` are only used for hit-testing upstream.
@@ -255,6 +283,8 @@ export function createDragDropController(deps: DragDropControllerDeps) {
 
     if (recordedIdentity) {
       if (await refusedForHome(recordedIdentity.sourceVolumeId, sourcePaths)) return false
+      const held = waiting.goOn()
+      if (!held) return false
       // In-app self-drag: trust the recorded identity wholesale; skip the
       // resolver and the local kind probe (a volume-relative path can't be
       // stat'd here). The approximate count shape is the honest fallback.
@@ -270,6 +300,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
         ),
         duplicateFollowUp: DROP_DUPLICATE_FOLLOW_UP,
         initiator: 'user',
+        ...queuedForTransfer(held),
       })
       return true
     }
@@ -290,6 +321,8 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     // scan, the transfer, and its journal all carry the volume's own spelling.
     const storedPaths = await storedSpellings(sourceVolumeId, sourcePaths)
     if (await refusedForHome(sourceVolumeId, storedPaths)) return false
+    const held = waiting.goOn()
+    if (!held) return false
 
     dialogs.showTransfer({
       ...buildTransferPropsFromDroppedPaths(
@@ -303,7 +336,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
       ),
       duplicateFollowUp: DROP_DUPLICATE_FOLLOW_UP,
       initiator: 'user',
-      ...(promised ? { sourceDisplay: promised.sourceDisplay, promiseDropId: promised.dropId } : {}),
+      ...dropExtras(held, promised),
     })
     return true
   }

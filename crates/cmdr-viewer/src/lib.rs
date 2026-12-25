@@ -266,6 +266,11 @@ pub struct BackendCapabilities {
 pub enum ArchiveFailureKind {
     /// The archive uses a feature this build cannot decode.
     Unsupported,
+    /// The archive is past what Cmdr spends on reading one. It may be fine, and
+    /// another app may open it.
+    TooLarge,
+    /// The entry is a link, which has no contents of its own.
+    Link,
     /// The archive entry could not be read for another archive-specific reason.
     Unreadable,
 }
@@ -315,9 +320,10 @@ pub enum ViewerError {
     /// disk for the write to land in, and both are read-only besides. Rejected by
     /// `viewer_write_range_to_file`.
     DestinationIsReadOnly,
-    /// The archive entry can't be previewed. The typed failure kind lets non-UI
-    /// consumers distinguish an unsupported feature from corruption without parsing
-    /// the message; the FE still renders one generic archive message. A locked entry
+    /// The archive entry can't be previewed. The typed failure kind lets a
+    /// consumer distinguish an unsupported feature from corruption without parsing
+    /// the message; the FE words an archive that's too large apart, and renders one
+    /// generic archive message for the rest. A locked entry
     /// is never this: it's [`ViewerError::NeedsPassword`].
     Archive {
         failure: ArchiveFailureKind,
@@ -357,6 +363,10 @@ pub enum ViewerError {
     /// (`VolumeError::DeviceDisconnected`). Once it's back, the same open works, so the FE
     /// offers Retry.
     DeviceDisconnected,
+    /// A person switched the share's direct connection off while the viewer read over it
+    /// (`VolumeError::DirectConnectionOff`). Opened again, the file reads through whatever
+    /// serves the share now, so the FE offers Retry.
+    DirectConnectionOff,
     NotEnoughSpace {
         needed: u64,
         available: u64,
@@ -414,6 +424,7 @@ impl ErrorLogText for ViewerError {
             Self::LinkNeedsConsent => write!(out, "A link's other server isn't allowed yet"),
             Self::PermissionDenied { refusal } => write!(out, "Permission denied ({refusal:?})"),
             Self::DeviceDisconnected => write!(out, "The drive, phone, or server holding the file disconnected"),
+            Self::DirectConnectionOff => write!(out, "The share's direct connection was switched off"),
             Self::NotEnoughSpace { needed, available } => {
                 write!(
                     out,

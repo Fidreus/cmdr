@@ -18,6 +18,7 @@ use super::super::transfer_driver::{ConflictDecision, ConflictDecisionInput, Res
 use super::super::transfer_probe::{DriverPhase, OperationProbe};
 use super::conflict::resolve_volume_conflict;
 use super::displaced_destination::DisplacedLedger;
+use super::link_carry::LinkCarry;
 use super::preflight::SourceHint;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Volume;
@@ -41,6 +42,8 @@ pub(super) struct TopLevelConflicts {
     /// Where a cross-type Overwrite's renamed-aside entry is held until the
     /// operation settles it (`displaced_destination.rs`).
     pub displaced: Arc<DisplacedLedger>,
+    /// Which selected links land as links. A move follows them all, so it carries none.
+    pub links: Arc<LinkCarry>,
     /// The driver's name in the log lines.
     pub log_label: &'static str,
 }
@@ -97,6 +100,7 @@ impl TopLevelConflicts {
             source_size_hint,
             dest_size_hint,
             source_is_directory_hint,
+            self.links.selected_target(&source_path),
         )
         .await
         .map_err(|e| e.into_write_error())?;
@@ -108,12 +112,11 @@ impl TopLevelConflicts {
                     self.log_label,
                     LogPrivate::path(&source_path)
                 );
-                // Credit the source's byte size so the size bar matches the
-                // file counter when every source is skipped. Dirs report 0 in
-                // `source_hints` by convention (the recursive total isn't
-                // tracked there); per-file skips credit the real size.
-                let bytes_accounted = source_hint.and_then(|h| h.size).unwrap_or(0);
-                ConflictDecision::Skip { bytes_accounted }
+                // Credit what the scan counted for it, a folder's files and all, so both
+                // bars still reach their totals.
+                ConflictDecision::Skip {
+                    leaves: SourceHint::leaves_of(source_hint),
+                }
             }
             Some(rc) => {
                 // The operation settles a cross-type aside when it ends; the

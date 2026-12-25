@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{RecoveredOriginal, StagedLeftovers};
+use super::{LinkDoubt, RecoveredOriginal, StagedLeftovers};
 
 mod log_detail;
 mod payloads;
@@ -84,10 +84,10 @@ pub enum WriteOperationError {
         path: String,
     },
     /// The volume holding the sources left the registry, and nothing lists or
-    /// saves it any more: a phone that was unplugged, or a server that went
-    /// away, typically under a search-results pane still showing its files.
-    /// Refused before anything is read. `path` is the first source as the
-    /// caller sent it.
+    /// saves it any more: a USB drive or phone that was unplugged, or a server
+    /// that went away, under a pane still showing its files. With the volume
+    /// gone, nothing here says which it was. Refused before anything is read.
+    /// `path` is the first source as the caller sent it.
     ///
     /// ❌ Never `SourceNotConnected`: there's no row to open, so "open it from
     /// the volume switcher" would send the user looking for one. ❌ Never a bare
@@ -169,6 +169,27 @@ pub enum WriteOperationError {
         first: String,
         second: String,
     },
+    /// The folder holding `path` lists two items under that one name (a server's `café` composed
+    /// and decomposed, which macOS lists alike), and a lookup reaches one of them, whichever row
+    /// was picked. Refused before anything is read, moved, or removed (`twin_names.rs`): going
+    /// on took the other file (#2229).
+    SharesItsName {
+        path: String,
+    },
+    /// An item picked for a copy, a move, or a compress whose folder lists it while no lookup finds
+    /// it (`out_of_reach.rs`): it's there, and this computer can't open it by its name. ❌ Never
+    /// [`SourceNotFound`](Self::SourceNotFound), which would call it gone. Nothing was touched.
+    ItemOutOfReach {
+        path: String,
+    },
+    /// The folder already holds an item under `path`'s name, stored in a form no lookup reaches from
+    /// here (a server's decomposed `café` on a share macOS mounted). ❗ Not
+    /// [`DestinationExists`](Self::DestinationExists): nothing here can overwrite, rename, or delete
+    /// the item in the way. Refused before anything is written (`twin_names.rs`): going on added a
+    /// look-alike beside it (#2229).
+    NameOutOfReach {
+        path: String,
+    },
     /// The names a transfer gave its items one by one can't all be honoured,
     /// so it refused before anything was admitted or written. `reason` says
     /// which rule, and `path` is the item, landing path, or destination that
@@ -207,10 +228,10 @@ pub enum WriteOperationError {
         relation: HomeFolderRelation,
         action: HomeFolderAction,
     },
-    /// A fresh ZIP would hold an entry the archive reader quarantines: a name
+    /// A new or edited ZIP would hold an entry the archive reader quarantines: a name
     /// that climbs out of the archive (a macOS `..\notes.txt` reads as
-    /// `../notes.txt`), nests too deep, or turns into nothing. Refused from the
-    /// plan, before a byte is compressed. `entry` is the name as it would be
+    /// `../notes.txt`), nests too deep, or turns into nothing. Refused before
+    /// anything is written. `entry` is the name as it would be
     /// written, so the message can say which file.
     ArchiveEntryNameRefused {
         entry: String,
@@ -225,6 +246,15 @@ pub enum WriteOperationError {
         other: String,
         /// Where both would land inside the archive.
         archive_path: String,
+    },
+    /// A fresh archive would hold more than Cmdr's own reader takes, so it could
+    /// be made but never opened here. Refused from the plan, before a byte is
+    /// compressed: packing millions of files first only to fail the read-back
+    /// cost hours. `limit` is which of the reader's limits it runs into, `max`
+    /// that limit, in items or bytes.
+    ArchiveTooBigToOpen {
+        limit: ArchiveReadLimit,
+        max: u64,
     },
     /// The zip being edited holds two entries under one name. The rewrite
     /// copies through a library that keeps only the later one, so the earlier
@@ -255,7 +285,61 @@ pub enum WriteOperationError {
         entry: String,
         file: String,
     },
+    /// The zip doesn't list an item the edit was asked to delete, rename, or
+    /// replace: it changed since the pane listed it. Refused before anything is
+    /// written, even when the edit's other items are there. `path` is the zip,
+    /// `name` the missing item's inner path.
+    ArchiveEntryNotFound {
+        path: String,
+        name: String,
+    },
+    /// The zip being edited isn't provably the one the edit read any more: another app
+    /// saved, moved, or deleted it meanwhile. Looked at right before the edit would have
+    /// replaced it, so the newer zip stays as it is, and nothing of the edit went into it.
+    /// `path` is the zip.
+    ArchiveChangedMeanwhile {
+        path: String,
+    },
     SymlinkLoop {
+        path: String,
+    },
+    /// A folder on a network share may be a link to another folder, and nobody can tell: removing
+    /// it would take the other folder's files. Refused before anything is removed. `path` is the
+    /// first folder of the selection, `share` the name its volume shows, and `why` says whether the
+    /// person may go on (`LinkDoubt::is_switched_off`: they switch the direct connection on
+    /// instead). For `LinkDoubt::SameFolder`, `path` is one of the two, and `same_as` the name of
+    /// the other, right beside it.
+    FoldersMayBeLinks {
+        path: String,
+        volume_id: String,
+        share: String,
+        why: LinkDoubt,
+        #[serde(default)]
+        same_as: Option<String>,
+    },
+    /// A folder on a mounted share holds a link that leads back up its own path. The mount calls
+    /// it a folder that isn't empty, so nothing can remove it from here, and the whole delete is
+    /// refused before anything goes. `path` is the link, `leads_to` the folder it leads back to.
+    LinkLeadsBack {
+        path: String,
+        leads_to: String,
+    },
+    /// The item is a link on a mounted share, and through the mount everything done to it lands on
+    /// what it leads to (`cmdr_fs::dir_read::hidden_loops::gives_away_a_link`): a delete takes that
+    /// file, and a replace writes over it. So the link and its target are both left alone. `path` is
+    /// the link, `share` the name its volume shows, and `why` says what keeps the direct connection,
+    /// which could act on the link itself, from being used.
+    LinkOnMount {
+        path: String,
+        volume_id: String,
+        share: String,
+        why: LinkDoubt,
+    },
+    /// The item is a link, and its server passes every change on to what the link leads to (Samba
+    /// 4.20 and 4.21, over Cmdr's own connection too), so the link and its target were both left
+    /// alone (`VolumeError::LinkActsOnTarget`). Only the server itself can change such a link.
+    /// Met at the item, so a delete of the folder holding it may have removed others by then.
+    LinkActsOnTarget {
         path: String,
     },
     /// The destination's file system refused to hold a symlink the copy carries (no link
@@ -391,6 +475,15 @@ pub enum WriteOperationError {
         /// a file that had already ridden out its share of outages).
         gave_up_after_secs: Option<u64>,
     },
+    /// A person switched Cmdr's direct connection to a share this operation runs on off
+    /// (`VolumeError::DirectConnectionOff`, SMB-only), so the operation stopped, as after a
+    /// lost connection: what it had finished stays. Its own variant so the stopped state says
+    /// whose doing it was: ❌ never retried, and ❌ never carried on over the OS mount by itself.
+    DirectConnectionOff {
+        path: String,
+        /// The share, named as its volume names itself.
+        volume_name: String,
+    },
     /// A delete waited out a dropped connection, and the item it was about to
     /// delete again no longer matches what its walk listed (another kind, or
     /// another size): someone put a different file there meanwhile. The delete
@@ -480,6 +573,12 @@ pub enum WriteOperationError {
     FolderHoldsUnlistedItems {
         path: String,
     },
+    /// The destination can't promise to leave an existing file alone (a WebDAV server
+    /// that won't move a file onto a free name, or moves it onto a taken one), so
+    /// Cmdr put nothing at `path`. Not transient: the same server answers the same.
+    NoOverwriteGuard {
+        path: String,
+    },
     /// A replace (a copy's or move's Overwrite, a folder move's merge, a compress onto
     /// an existing archive) met an item the OS can't tell from its source
     /// (`Sameness::Unknown`, no file id). They might be one, so it refused first.
@@ -487,11 +586,11 @@ pub enum WriteOperationError {
     CantTellIfSameFile {
         path: String,
     },
-    /// The source changed while the copy read it (an S3 server-side copy saw
-    /// it replaced, or its stream delivered more or fewer bytes than its
-    /// declared length), so the copy landed nothing that could mix two
-    /// versions or miss a part. A move left the source in place. A retry
-    /// copies the version that's there now.
+    /// The source changed while the operation read it (an S3 server-side copy
+    /// saw it replaced, its stream delivered more or fewer bytes than its
+    /// declared length, or a compress met a shorter file than it planned or another one), so
+    /// nothing landed that could mix two versions or miss a part. A move left
+    /// the source in place. A retry reads the version that's there now.
     SourceChanged {
         path: String,
     },
@@ -539,6 +638,21 @@ pub enum WriteOperationError {
     ArchiveEntryDamaged {
         path: String,
         message: cmdr_fs::error_detail::ErrorDetail,
+    },
+    /// Reading a copy/move source needs an archive that's past what Cmdr spends on
+    /// one: too many items, or too much memory to read
+    /// (`VolumeError::ArchiveTooLarge`). The archive may be fine, and another app may
+    /// open it. `path` is the source being read; `message` is which limit it met, for
+    /// the technical details. ❌ No Retry: the same archive meets the same limit.
+    ArchiveTooLarge {
+        path: String,
+        message: cmdr_fs::error_detail::ErrorDetail,
+    },
+    /// The same for `path`, an archive packed inside another one, which Cmdr unpacks
+    /// to a local copy before it can read it: it's bigger than the room set aside for
+    /// that (`VolumeError::NestedArchiveTooLarge`). Copying it out first is the fix.
+    NestedArchiveTooLarge {
+        path: String,
     },
     /// A cross-volume Overwrite wrote the new file completely, then couldn't give
     /// it the destination's name, and the destination it was replacing is
@@ -606,6 +720,16 @@ pub enum WriteOperationError {
         landed_at: String,
         cause: Box<WriteOperationError>,
     },
+    /// A delete took everything it could, and the folder at `path` is still there: the first one
+    /// that wouldn't go, the deepest where several do. The rest of the delete ran to its end before
+    /// this was reported, which is what the message has to say beside why the folder stayed.
+    FolderStayed {
+        path: String,
+        /// The folder isn't empty: something arrived in it after the delete looked. Otherwise
+        /// `cause` says why, and keeps its own advice.
+        holds_items: bool,
+        cause: Box<WriteOperationError>,
+    },
     /// The operation failed, and on its way to stopping it kept new files the
     /// person has to know about: complete files waiting for their names until
     /// the destination is back, or ones saved under a ` (recovered)` name
@@ -643,6 +767,9 @@ pub enum WriteOperationError {
         codes: Option<String>,
         /// The OS's own words, for the technical-details disclosure ONLY.
         message: cmdr_fs::error_detail::ErrorDetail,
+        /// Every reason with its own count, `reason` first: a mixed batch says each one.
+        #[serde(default)]
+        by_reason: Vec<TrashRefusedReason>,
         /// At least one refused item is online-only (`SF_DATALESS`): its contents
         /// live on the provider's servers, which is the actual reason the trash
         /// wouldn't take it.
@@ -688,6 +815,7 @@ macro_rules! item_path_of {
             | WriteOperationError::ConnectionInterrupted { path }
             | WriteOperationError::LinkNeedsConsent { path, .. }
             | WriteOperationError::ServerConnectionLost { path, .. }
+            | WriteOperationError::DirectConnectionOff { path, .. }
             | WriteOperationError::ChangedWhileDisconnected { path, .. }
             | WriteOperationError::ReplySignatureRefused { path, .. }
             | WriteOperationError::SmbEncryptionRequired { path }
@@ -701,6 +829,7 @@ macro_rules! item_path_of {
             | WriteOperationError::FileInUse { path }
             | WriteOperationError::SourceInColdStorage { path }
             | WriteOperationError::FolderHoldsUnlistedItems { path }
+            | WriteOperationError::NoOverwriteGuard { path }
             | WriteOperationError::CantTellIfSameFile { path }
             | WriteOperationError::SourceChanged { path }
             | WriteOperationError::LandingNotRecorded { path }
@@ -708,6 +837,14 @@ macro_rules! item_path_of {
             | WriteOperationError::LinksNeedDeveloperMode { path }
             | WriteOperationError::HoldsProtected { path }
             | WriteOperationError::LandsProtected { path }
+            | WriteOperationError::SharesItsName { path }
+            | WriteOperationError::ItemOutOfReach { path }
+            | WriteOperationError::FolderStayed { path, .. }
+            | WriteOperationError::NameOutOfReach { path }
+            | WriteOperationError::FoldersMayBeLinks { path, .. }
+            | WriteOperationError::LinkLeadsBack { path, .. }
+            | WriteOperationError::LinkOnMount { path, .. }
+            | WriteOperationError::LinkActsOnTarget { path }
             | WriteOperationError::SymlinkLoop { path } => Some(path),
             _ => None,
         }

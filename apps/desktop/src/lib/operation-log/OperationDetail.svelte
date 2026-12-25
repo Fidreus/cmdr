@@ -46,10 +46,10 @@
      */
     const notice = $derived.by(() => {
         if (op.rollbackState === 'partiallyRolledBack' && view !== null) {
-            const counted = partiallyRolledBackSummary(view.tally)
+            const counted = partiallyRolledBackSummary(view.tally, op.nothingRolledBack)
             if (counted !== null) return counted
         }
-        const key = rowStandingNotice(op.rollbackState, op.notRollbackableReason, op.kind)
+        const key = rowStandingNotice(op)
         return key === null ? null : tString(key)
     })
     /** What the journal may be missing of this operation (a crash cut it off), beside the notice. */
@@ -68,7 +68,7 @@
             <span class="op-badges">
                 <span class="op-badge type-small-note">{executionStatusLabel(op.executionStatus)}</span>
                 <span class="op-badge op-badge-rollback type-small-note" data-state={op.rollbackState}
-                    >{rollbackStateLabel(op.rollbackState)}</span
+                    >{rollbackStateLabel(op)}</span
                 >
             </span>
         </div>
@@ -82,7 +82,11 @@
         {/if}
         {#if coverage !== null}<p class="op-coverage type-caption">{tString(coverage)}</p>{/if}
     </header>
-    <OperationTree {source} kind={op.kind} onLeave={onLeaveTree} />
+    <OperationTree
+        {source}
+        kind={op.kind}
+        mayBeDeletedForGood={op.notRollbackableReason === 'mayBeDeletedForGood'}
+        onLeave={onLeaveTree} />
 </section>
 
 <style>

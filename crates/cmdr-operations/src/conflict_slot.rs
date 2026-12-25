@@ -28,13 +28,21 @@
 //! what it is owed about. Building the event is part of arming for the same
 //! reason minting the id is: one transition under one lock, and no way to park
 //! an operation on a question nobody can read back.
+//!
+//! And it holds where comparing the clash's two files stands ([`Compare`]), so
+//! whatever ends the question ends the comparison in the same transition.
 
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::Volume;
 use std::sync::{Arc, Mutex};
 use tokio::sync::oneshot;
+use tokio_util::sync::{CancellationToken, DropGuard};
 
 use super::human_wait::{HumanWaitClock, HumanWaitSource};
-use super::types::{ConflictId, ConflictResolution, ConflictResolutionOutcome, WriteConflictEvent};
+use super::types::{
+    ConflictCompareVerdict, ConflictId, ConflictResolution, ConflictResolutionOutcome, WriteConflictEvent,
+};
 
 /// Response to a conflict resolution request.
 #[derive(Debug, Clone)]
@@ -68,6 +76,30 @@ impl std::ops::Deref for ArmedConflict {
     }
 }
 
+/// One of a clash's two files, readable through its volume.
+pub(crate) struct ClashFile {
+    pub(crate) volume: Arc<dyn Volume>,
+    pub(crate) path: AppPathBuf,
+}
+
+/// The two files of a clash the engine compares by itself (`conflict_compare.rs`).
+pub(crate) struct ClashFiles {
+    pub(crate) source: ClashFile,
+    pub(crate) destination: ClashFile,
+    /// The size both files share.
+    pub(crate) size: u64,
+}
+
+/// Where comparing the clash's two files stands.
+enum Compare {
+    /// Nothing to run: the engine doesn't compare this clash, or its verdict is final.
+    Over,
+    /// Not started, or the last try couldn't read a side.
+    Ready(Arc<ClashFiles>),
+    /// Running. Dropping the guard stops it, which leaving the clash does.
+    Running { files: Arc<ClashFiles>, _stop: DropGuard },
+}
+
 /// Where this operation's conflict stands.
 enum SlotState {
     /// Nothing is being asked: no conflict has been raised yet, or a cancel
@@ -81,6 +113,7 @@ enum SlotState {
         id: ConflictId,
         tx: oneshot::Sender<ConflictResolutionResponse>,
         prompt: Box<WriteConflictEvent>,
+        compare: Compare,
     },
     /// The conflict was answered, and the operation carried on with that
     /// answer. Another answer naming it is a second opinion; one naming
@@ -145,14 +178,28 @@ impl ConflictSlot {
         tx: oneshot::Sender<ConflictResolutionResponse>,
         prompt: impl FnOnce(ConflictId) -> WriteConflictEvent,
     ) -> ArmedConflict {
+        self.arm_comparing(tx, None, prompt)
+    }
+
+    /// [`arm`](Self::arm) for a clash whose `files` the engine compares by itself
+    /// once the question is out (`conflict_compare::start`). Sets the event's
+    /// `comparing` from them, so the two can't disagree.
+    pub(crate) fn arm_comparing(
+        &self,
+        tx: oneshot::Sender<ConflictResolutionResponse>,
+        files: Option<ClashFiles>,
+        prompt: impl FnOnce(ConflictId) -> WriteConflictEvent,
+    ) -> ArmedConflict {
         let mut inner = self.inner.lock_ignore_poison();
         inner.raised = inner.raised.saturating_add(1);
         let id = ConflictId(inner.raised);
-        let event = prompt(id);
+        let mut event = prompt(id);
+        event.comparing = files.is_some();
         inner.state = SlotState::Awaiting {
             id,
             tx,
             prompt: Box::new(event.clone()),
+            compare: files.map_or(Compare::Over, |files| Compare::Ready(Arc::new(files))),
         };
         self.sync_human_wait(&inner);
         ArmedConflict(event)
@@ -172,6 +219,48 @@ impl ConflictSlot {
             SlotState::Awaiting { prompt, .. } => Some((**prompt).clone()),
             SlotState::Idle | SlotState::Answered { .. } => None,
         }
+    }
+
+    /// Marks the files of `conflict` as being compared, and hands them out with the
+    /// token that stops the comparison: a child of `stop_work`, fired too when the
+    /// clash is answered, abandoned, or followed by another. `None` when there's
+    /// nothing to compare now.
+    pub(crate) fn begin_compare(
+        &self,
+        conflict: ConflictId,
+        stop_work: &CancellationToken,
+    ) -> Option<(Arc<ClashFiles>, CancellationToken)> {
+        let mut inner = self.inner.lock_ignore_poison();
+        let compare = inner.comparison_of(conflict)?;
+        let Compare::Ready(files) = compare else { return None };
+        let files = Arc::clone(files);
+        let stop = stop_work.child_token();
+        *compare = Compare::Running {
+            files: Arc::clone(&files),
+            _stop: stop.clone().drop_guard(),
+        };
+        Some((files, stop))
+    }
+
+    /// Ends the running comparison of `conflict` with `verdict`. `false` when that
+    /// clash is over, so its verdict has nobody to go to. An unreadable side may be
+    /// compared again; any other verdict is final.
+    pub(crate) fn settle_compare(&self, conflict: ConflictId, verdict: ConflictCompareVerdict) -> bool {
+        let mut inner = self.inner.lock_ignore_poison();
+        let Some(compare) = inner.comparison_of(conflict) else {
+            return false;
+        };
+        let Compare::Running { files, .. } = compare else {
+            return false;
+        };
+        *compare = match verdict {
+            ConflictCompareVerdict::Unreadable { .. } => Compare::Ready(Arc::clone(files)),
+            ConflictCompareVerdict::Same
+            | ConflictCompareVerdict::SameExceptTags
+            | ConflictCompareVerdict::SameExceptMetadata
+            | ConflictCompareVerdict::Differs => Compare::Over,
+        };
+        true
     }
 
     /// Takes the pending conflict away, dropping its sender. The parked
@@ -209,8 +298,8 @@ impl ConflictSlot {
                 // A different question is on screen. Put it back untouched: this
                 // answer was never about it, and the person it IS on screen for
                 // hasn't clicked yet.
-                SlotState::Awaiting { id, tx, prompt } => {
-                    inner.state = SlotState::Awaiting { id, tx, prompt };
+                parked @ SlotState::Awaiting { id, .. } => {
+                    inner.state = parked;
                     (ConflictResolutionOutcome::StaleAnswer, Some(Refused::ParkedOn(id)))
                 }
                 SlotState::Answered { id } => {
@@ -246,6 +335,18 @@ impl ConflictSlot {
             None => {}
         }
         outcome
+    }
+}
+
+impl Slot {
+    /// The comparison of the clash `conflict`, while it's the one on screen and
+    /// somebody still waits for its answer (a waiter dropped mid-flight leaves the
+    /// slot armed).
+    fn comparison_of(&mut self, conflict: ConflictId) -> Option<&mut Compare> {
+        match &mut self.state {
+            SlotState::Awaiting { id, tx, compare, .. } if *id == conflict && !tx.is_closed() => Some(compare),
+            _ => None,
+        }
     }
 }
 

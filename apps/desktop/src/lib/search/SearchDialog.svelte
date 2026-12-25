@@ -58,6 +58,7 @@
     import { translateAi } from './ai-translate'
     import { createSearchLifecycle } from './search-lifecycle.svelte'
     import { createSearchRunners } from './search-runners'
+    import { readSearchText, tagExamples } from './search-tags'
     import { createCoverageCta } from './coverage-cta.svelte'
     import { createIndexLoadHint } from './index-load-hint.svelte'
     import { persistRecentSearch, promoteResultsToPane, takeAutoPromote } from './snapshot-promotion'
@@ -81,6 +82,8 @@
     interface Props {
         /** Called when user selects a result: receives the full path. */
         onNavigate: (path: string) => void
+        /** Called when the user clicks a folder in a result's path: receives that folder's path. */
+        onOpenFolder: (path: string) => void
         /** Called when dialog is closed. */
         onClose: () => void
         /**
@@ -129,6 +132,7 @@
 
     const {
         onNavigate,
+        onOpenFolder,
         onClose,
         scopePresets,
         onShowAllInMainWindow,
@@ -174,6 +178,7 @@
     const lifecycle = createSearchLifecycle({
         getSearchVolumeId: () => searchVolume.volumeId,
         getHandedOffRunId: () => handedOffRun,
+        hasRunInFlight: () => liveRun?.view.running ?? false,
     })
 
     /**
@@ -279,12 +284,11 @@
     }
 
     /**
-     * Path-pill click: route the active pane to the ancestor path and close the dialog.
-     * Reuses the same `onNavigate` exit path as a result click so close + history-push
-     * are handled uniformly.
+     * Path-pill click: open that folder in the active pane. The host closes the dialog, as it does
+     * for `onNavigate`. ❌ Not `onNavigate`, which reveals its path inside the PARENT folder.
      */
     function pickPath(ancestorPath: string): void {
-        onNavigate(ancestorPath)
+        onOpenFolder(ancestorPath)
     }
 
     // QueryDialog already wrote the chip's query + mode into state and triggered the
@@ -377,6 +381,7 @@
             // Examples + indexHint shapes are reserved for Selection consumers; Search
             // reads its examples + index count off QueryDialog's defaults today.
             examples: [],
+            moreExamples: tagExamples(),
             indexEntryCount: lifecycle.indexEntryCount,
         },
 
@@ -460,8 +465,9 @@
 {/snippet}
 
 {#snippet imageResults()}
+    <!-- A search by tag asks nothing of the words inside images. -->
     <ImageSearchResults
-        query={getQuery()}
+        query={readSearchText(getQuery()).hasTagWord ? '' : getQuery()}
         volumeId={searchVolume.volumeId}
         mountRoot={searchVolume.mountRoot}
         isNetwork={searchVolume.isNetwork}

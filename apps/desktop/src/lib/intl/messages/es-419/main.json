@@ -63,6 +63,14 @@
   "@main.finderExtensionNudge.notTurnedOn": {
     "sourceHash": "efa4e23"
   },
+  "main.refusedProxy.variable": "Cmdr no se conectó porque no puede usar la dirección de proxy de la variable de entorno {variable}. Es posible que la IA en la nube, las actualizaciones y los servidores WebDAV o S3 no funcionen hasta que corrijas o quites esa variable y reinicies Cmdr.",
+  "@main.refusedProxy.variable": {
+    "sourceHash": "0ba79e4"
+  },
+  "main.refusedProxy.systemSettings": "{platform, select, macos {Cmdr no se conectó porque no puede usar el proxy configurado en {systemSettings} > Red. Es posible que la IA en la nube, las actualizaciones y los servidores WebDAV o S3 no funcionen hasta que corrijas o quites ese proxy.} windows {Cmdr no se conectó porque no puede usar el proxy configurado en Configuración > Red e Internet. Es posible que la IA en la nube, las actualizaciones y los servidores WebDAV o S3 no funcionen hasta que corrijas o quites ese proxy.} other {Cmdr no se conectó porque no puede usar el proxy configurado en la configuración de red de tu sistema. Es posible que la IA en la nube, las actualizaciones y los servidores WebDAV o S3 no funcionen hasta que corrijas o quites ese proxy.}}",
+  "@main.refusedProxy.systemSettings": {
+    "sourceHash": "6f819b3"
+  },
   "main.revealTabsDropped": "{opened, plural, one {Se abrió # carpeta} many {Se abrieron # carpetas} other {Se abrieron # carpetas}}. No hubo lugar para {dropped} más, porque un panel admite hasta {limit} pestañas.",
   "@main.revealTabsDropped": {
     "sourceHash": "0dd81d1"
@@ -143,12 +151,12 @@
   "@main.revealNotShown.notInFolder": {
     "sourceHash": "c476eda"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono del área de notificación. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.} other {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la bandeja del sistema. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.}}",
+  "main.backgroundClose.body": "{platform, select, macos {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono del área de notificación. Para salir, elige Salir de Cmdr ahí.} other {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la bandeja del sistema. Para salir, elige Salir de Cmdr ahí.}}",
   "@main.backgroundClose.body": {
-    "sourceHash": "5e902d8"
+    "sourceHash": "9a4da13"
   },
-  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono del área de notificación. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.} other {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la bandeja del sistema. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.}}",
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono del área de notificación. Para salir, elige Salir de Cmdr ahí.} other {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la bandeja del sistema. Para salir, elige Salir de Cmdr ahí.}}",
   "@main.backgroundClose.bodyAgents": {
-    "sourceHash": "5332602"
+    "sourceHash": "767dafd"
   }
 }

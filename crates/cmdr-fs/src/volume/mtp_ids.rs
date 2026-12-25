@@ -30,6 +30,10 @@
 //! `index-{volume_id}.db` filename. The right-split then holds even if that ever
 //! regressed. The serial itself is OPAQUE — we never interpret its contents.
 
+use std::borrow::Borrow;
+
+use super::VolumeId;
+
 /// Build the stable MTP device id for a device, preferring its serial number.
 ///
 /// - With a non-empty serial: keyed by the serial (stable across replug to ANY port).
@@ -50,8 +54,15 @@ pub fn device_id_for(serial: Option<&str>, location_id: u64) -> String {
 /// Build the MTP volume id from a device id and storage id:
 /// `{device_id}:{storage_id}`. The storage id is numeric and trails, so
 /// [`split_volume_id`] recovers both halves even when the device id holds a `:`.
-pub fn mtp_volume_id(device_id: &str, storage_id: u32) -> String {
-    format!("{device_id}:{storage_id}")
+pub fn mtp_volume_id(device_id: &str, storage_id: u32) -> VolumeId {
+    super::ids::mtp_storage_volume_id(device_id, storage_id)
+}
+
+/// Build the ID of the row a phone shows as while its session opens, before anything knows its
+/// storages: `{device_id}:waiting`. It names no storage: the tail fails [`split_volume_id`], so
+/// nothing reads the row as one.
+pub fn mtp_waiting_volume_id(device_id: &str) -> VolumeId {
+    super::ids::mtp_waiting_row_id(device_id)
 }
 
 /// Split a `{device_id}:{storage_id}` MTP volume id into its parts, robustly.
@@ -62,8 +73,10 @@ pub fn mtp_volume_id(device_id: &str, storage_id: u32) -> String {
 ///
 /// This is the ONE place volume-id parsing happens; every caller that needs the
 /// device id or storage id goes through here rather than re-implementing a split.
-pub fn split_volume_id(volume_id: &str) -> Option<(&str, u32)> {
-    let (device_id, storage_str) = volume_id.rsplit_once(':')?;
+///
+/// Reads an id or its text, like the registry's lookups: nothing here names a volume.
+pub fn split_volume_id(volume_id: &(impl Borrow<str> + ?Sized)) -> Option<(&str, u32)> {
+    let (device_id, storage_str) = volume_id.borrow().rsplit_once(':')?;
     let storage_id = storage_str.parse::<u32>().ok()?;
     Some((device_id, storage_id))
 }
@@ -71,13 +84,13 @@ pub fn split_volume_id(volume_id: &str) -> Option<(&str, u32)> {
 /// The device id half of an MTP volume id (`{device_id}:{storage_id}`), or
 /// `None` if the id isn't a well-formed MTP volume id. Convenience over
 /// [`split_volume_id`] for callers that only need the device.
-pub fn device_id_of_volume(volume_id: &str) -> Option<&str> {
+pub fn device_id_of_volume(volume_id: &(impl Borrow<str> + ?Sized)) -> Option<&str> {
     split_volume_id(volume_id).map(|(device_id, _)| device_id)
 }
 
 /// The storage id half of an MTP volume id, or `None` if malformed. Convenience
 /// over [`split_volume_id`] for callers that only need the storage.
-pub fn storage_id_of_volume(volume_id: &str) -> Option<u32> {
+pub fn storage_id_of_volume(volume_id: &(impl Borrow<str> + ?Sized)) -> Option<u32> {
     split_volume_id(volume_id).map(|(_, storage_id)| storage_id)
 }
 
@@ -89,7 +102,7 @@ pub fn is_mtp_device_id(id: &str) -> bool {
 
 /// Whether `volume_id` is a well-formed MTP volume id: an `mtp-`-prefixed device
 /// id plus a numeric storage tail. Shape-only (doesn't prove the volume exists).
-pub fn is_mtp_volume_id(volume_id: &str) -> bool {
+pub fn is_mtp_volume_id(volume_id: &(impl Borrow<str> + ?Sized)) -> bool {
     split_volume_id(volume_id).is_some_and(|(device_id, _)| is_mtp_device_id(device_id))
 }
 
@@ -147,14 +160,14 @@ mod tests {
     fn splits_a_plain_location_volume_id() {
         let device_id = device_id_for(None, 336_592_896);
         let volume_id = mtp_volume_id(&device_id, 65537);
-        assert_eq!(split_volume_id(&volume_id), Some((device_id.as_str(), 65537)));
+        assert_eq!(split_volume_id(volume_id.as_str()), Some((device_id.as_str(), 65537)));
     }
 
     #[test]
     fn splits_a_serial_volume_id() {
         let device_id = device_id_for(Some("ABC123"), 0);
         let volume_id = mtp_volume_id(&device_id, 65537);
-        assert_eq!(split_volume_id(&volume_id), Some((device_id.as_str(), 65537)));
+        assert_eq!(split_volume_id(volume_id.as_str()), Some((device_id.as_str(), 65537)));
     }
 
     #[test]
@@ -179,6 +192,17 @@ mod tests {
         assert_eq!(split_volume_id("mtp-AA:BB"), None);
     }
 
+    /// Nothing may read a connecting phone's row as a storage, or an eject or an index
+    /// lookup finds a volume there.
+    #[test]
+    fn a_waiting_rows_id_names_the_phone_and_no_storage() {
+        let device_id = device_id_for(Some("ABC123"), 0);
+        let id = mtp_waiting_volume_id(&device_id);
+        assert_eq!(id.as_str(), format!("{device_id}:waiting"));
+        assert_eq!(split_volume_id(id.as_str()), None);
+        assert!(!is_mtp_volume_id(id.as_str()));
+    }
+
     #[test]
     fn device_and_storage_convenience_accessors() {
         let volume_id = "mtp-AA:BB:CC:65537";
@@ -195,17 +219,17 @@ mod tests {
         let device_id = device_id_for(Some("ABC"), 0);
         assert!(is_mtp_device_id(&device_id));
         assert!(!is_mtp_device_id("root"));
-        assert!(!is_mtp_device_id(&super::super::ids::smb_volume_id(
-            "nas", 445, "share"
-        )));
+        assert!(!is_mtp_device_id(
+            super::super::ids::smb_volume_id("nas", 445, "share").as_str()
+        ));
 
-        assert!(is_mtp_volume_id(&mtp_volume_id(&device_id, 65537)));
+        assert!(is_mtp_volume_id(mtp_volume_id(&device_id, 65537).as_str()));
         assert!(is_mtp_volume_id("mtp-AA:BB:CC:65537"));
         // An SMB volume id carries no `:` at all, so it can't even split; the
         // `mtp-` prefix check excludes it a second time.
-        assert!(!is_mtp_volume_id(&super::super::ids::smb_volume_id(
-            "host", 445, "1234"
-        )));
+        assert!(!is_mtp_volume_id(
+            super::super::ids::smb_volume_id("host", 445, "1234").as_str()
+        ));
         assert!(!is_mtp_volume_id("root"));
     }
 

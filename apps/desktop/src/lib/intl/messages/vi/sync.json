@@ -372,6 +372,10 @@
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
+  "sync.undecided.nameOutOfReach": "Máy tính này không mở được một mục có tên này ở một bên, nên Cmdr giữ nguyên hàng này",
+  "@sync.undecided.nameOutOfReach": {
+    "sourceHash": "4fa16b2"
+  },
   "sync.problem.volumeNotFound": "Ổ đĩa của thư mục bên {side, select, left {trái} other {phải}} không còn kết nối nữa.",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
@@ -526,7 +530,7 @@
   },
   "sync.guard.tooManyRemovals": "Lần đồng bộ hóa này sẽ xóa {removingText} trên {totalText} mục được so sánh ở bên {side, select, left {trái} other {phải}}, vượt giới hạn {limitText}%. Hãy đổi kế hoạch, hoặc tăng giới hạn trong Cài đặt.",
   "@sync.guard.tooManyRemovals": {
-    "sourceHash": "ec873bd"
+    "sourceHash": "72b3210"
   },
   "sync.guard.emptySideWouldMirror": "Thư mục bên {side, select, left {trái} other {phải}} đang trống, nên việc phản chiếu nó sẽ xóa mọi thứ ở bên kia. Hãy kiểm tra xem đã kết nối đúng ổ đĩa chưa.",
   "@sync.guard.emptySideWouldMirror": {

@@ -11,7 +11,7 @@
 //!    pending (`known_shares::pending_moves`, on disk). Favorites and tabs still name that
 //!    id, and it now reaches the share at its new address: picking a favorite dials the
 //!    saved row, which mounts there.
-//! 2. **First mount** ([`complete`], from `smb_saved_shares::remember_mount`): the mount
+//! 2. **First mount** (`network::smb_move_landing::complete`, from `smb_saved_shares::remember_mount`): the mount
 //!    reports the real id, and favorites, tabs, history, and `lastUsedPaths` re-key to it
 //!    (`ServerPlaceMoved`, carrying the live state so a following pane doesn't dial again).
 //!
@@ -23,25 +23,25 @@
 //! move, the refusals that touch no mount asked first. A normal unmount goes first, and a
 //! force one only when that didn't answer (a NAS that got a new IP leaves a DEAD mount,
 //! whose normal unmount hangs); a refused one (files open: a LIVE mount) is never forced
-//! and saves nothing (`file_system/volume/eject/escalate.rs`). The rest of the refusals
+//! and saves nothing (`volume_lifecycle/eject/escalate.rs`). The rest of the refusals
 //! and the crash order are the other protocols' (`server_move.rs`).
 //!
 //! Why each holder does what it does: `docs/notes/server-address-move.md` § "SMB".
 
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 use tokio_util::sync::CancellationToken;
 
-use crate::favorites::store::FavoriteVolume;
-use crate::file_system::volume::ConnectionState;
-use crate::file_system::volume::eject::{self, EjectError, TakenDown};
 use crate::network::connect_wiring::{self, AttemptTable};
 use crate::network::keychain::{self, KeychainError};
-use crate::network::known_shares::{self, CompletedMove, KnownNetworkShare};
+use crate::network::known_shares::{self, KnownNetworkShare};
 use crate::network::saved_server_fields::SavedServerOutcome;
 use crate::network::server_identity::{self, SmbServer, credential_key, smb_server};
+use crate::network::smb_move_landing::share_label;
 use crate::network::smb_saved_shares;
 use crate::volume_broadcast::{self, MovedPlace, ServerPlaceMoved};
+use crate::volume_lifecycle::eject::{self, EjectError, TakenDown};
 
 use super::{SECRET_STORE_BUDGET, SecretCopy, copy_secret_with, leave_behind, operations_need_any};
 
@@ -78,10 +78,10 @@ async fn move_host_past(
     to: SmbServer,
     others: &[(SmbServer, String)],
     relocate: impl FnOnce() -> Result<(), String>,
-    ejected: &[String],
+    ejected: &[VolumeId],
 ) -> SavedServerOutcome {
     let shares: Vec<&KnownNetworkShare> = host.rows.iter().filter(|row| row.is_share()).collect();
-    let places: Vec<String> = shares.iter().map(|row| known_shares::place_id(row)).collect();
+    let places: Vec<VolumeId> = shares.iter().map(|row| known_shares::place_id(row)).collect();
     if let Some(refusal) = refusal_before_mounts(&to, others, &places) {
         return refusal;
     }
@@ -110,7 +110,7 @@ async fn move_host_past(
     known_shares::move_host_rows(&host.rows, &host.server, &to);
     leave_behind(&mut moving, &places);
     // A share-list mount names no place until it's up, so it lands on the server.
-    moving.moved_away(&smb_saved_shares::server_place(host.server.host(), host.server.port()));
+    moving.moved_away(smb_saved_shares::server_place(host.server.host(), host.server.port()));
     drop(moving);
     announce_redial(&places);
     for share in copied {
@@ -125,13 +125,13 @@ async fn move_host_past(
 fn refusal_before_mounts(
     to: &SmbServer,
     others: &[(SmbServer, String)],
-    places: &[String],
+    places: &[VolumeId],
 ) -> Option<SavedServerOutcome> {
     let hosts = crate::network::fresh_discovered_hosts();
     if let Some((_, name)) = others.iter().find(|(server, _)| server.is(to, &hosts)) {
         return Some(SavedServerOutcome::AddressTaken { name: name.clone() });
     }
-    if operations_need_any(&places.iter().map(String::as_str).collect::<Vec<_>>()) {
+    if operations_need_any(places) {
         return Some(SavedServerOutcome::OperationRunning);
     }
     None
@@ -143,10 +143,10 @@ fn refusal_before_mounts(
 fn mounted_share(
     server: &SmbServer,
     shares: &[&KnownNetworkShare],
-    places: &[String],
-    ejected: &[String],
+    places: &[VolumeId],
+    ejected: &[VolumeId],
 ) -> Option<String> {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     if let Some(at) = places
         .iter()
         .position(|place| !ejected.contains(place) && manager.get(place).is_some())
@@ -171,9 +171,9 @@ fn same_share_name(a: &str, b: &str) -> bool {
 /// Tells a pane standing on one of the moved shares to dial it again, now at the new
 /// address: the same id on both sides, so nothing re-keys yet. A pane that was dialing
 /// the old address (the move called that off) or reading "unreachable" there redials.
-fn announce_redial(places: &[String]) {
+fn announce_redial(places: &[VolumeId]) {
     for place in places {
-        let Some(row) = known_shares::share_by_volume_id(place) else {
+        let Some(row) = known_shares::share_by_volume_id(place.as_str()) else {
             continue;
         };
         let Some(mount_path) = row.mount_path.clone() else {
@@ -183,8 +183,8 @@ fn announce_redial(places: &[String]) {
             old_prefix: mount_path.clone(),
             new_prefix: mount_path.clone(),
             places: vec![MovedPlace {
-                old_volume_id: place.clone(),
-                new_volume_id: place.clone(),
+                old_volume_id: place.to_string(),
+                new_volume_id: place.to_string(),
                 new_root: mount_path.clone(),
                 new_landing: mount_path,
                 name: share_label(&row.share_name, &row.server_name),
@@ -192,11 +192,6 @@ fn announce_redial(places: &[String]) {
             }],
         });
     }
-}
-
-/// What the volume list calls a share: its mount row's spelling, `{share} on {server}`.
-fn share_label(share: &str, server: &str) -> String {
-    crate::network::smb_share_label::filed(share, server, None, None)
 }
 
 // ============================================================================
@@ -227,7 +222,7 @@ pub enum EjectAndSaveOutcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OldMount {
     /// Registered under the share's place id, so it goes through the eject pipeline.
-    Volume { share: String, volume_id: String },
+    Volume { share: String, volume_id: VolumeId },
     /// In the kernel's mount table only (Finder or another app mounted it).
     Path { share: String, mount_path: String },
 }
@@ -288,7 +283,7 @@ where
     Fut: Future<Output = Result<TakenDown, EjectError>>,
 {
     let shares: Vec<&KnownNetworkShare> = host.rows.iter().filter(|row| row.is_share()).collect();
-    let places: Vec<String> = shares.iter().map(|row| known_shares::place_id(row)).collect();
+    let places: Vec<VolumeId> = shares.iter().map(|row| known_shares::place_id(row)).collect();
     if let Some(answer) = refusal_before_mounts(&to, others, &places) {
         return EjectAndSaveOutcome::Settled { answer };
     }
@@ -326,8 +321,8 @@ where
 /// Every mount of one of the host's saved shares from its old address: the registered
 /// ones first (through the eject pipeline, so the registry and the index stay right),
 /// then each kernel mount none of them is rooted at.
-fn old_mounts(server: &SmbServer, shares: &[&KnownNetworkShare], places: &[String]) -> Vec<OldMount> {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+fn old_mounts(server: &SmbServer, shares: &[&KnownNetworkShare], places: &[VolumeId]) -> Vec<OldMount> {
+    let manager = crate::volume_registry::get_volume_manager();
     let mut mounts = Vec::new();
     let mut roots = Vec::new();
     for (row, place) in shares.iter().zip(places) {
@@ -356,56 +351,12 @@ fn old_mounts(server: &SmbServer, shares: &[&KnownNetworkShare], places: &[Strin
 }
 
 /// Takes one old-address mount down, a normal unmount first and a force only on no
-/// answer (`file_system/volume/eject/escalate.rs`).
+/// answer (`volume_lifecycle/eject/escalate.rs`).
 async fn take_down(mount: OldMount) -> Result<TakenDown, EjectError> {
     match mount {
-        OldMount::Volume { volume_id, .. } => eject::take_down_smb_volume(&volume_id).await,
+        OldMount::Volume { volume_id, .. } => eject::take_down_smb_volume(volume_id.as_str()).await,
         OldMount::Path { mount_path, .. } => eject::take_down_smb_mount(&mount_path).await,
     }
-}
-
-/// Completes a share's pending move at its first mount at the new address: favorites
-/// re-key to the id the mount reported, and the panes follow (`ServerPlaceMoved`).
-///
-/// ❗ The new id is LIVE (it just mounted), so the event carries its state: a pane
-/// following it to a `saved` row would dial a share that's already up. Go to path's
-/// recents hold OS paths under the mount, which name no server, so they stay.
-pub async fn complete(moved: CompletedMove) {
-    let name = share_label(&moved.share_name, &moved.server_name);
-    let volume = FavoriteVolume {
-        id: moved.new_volume_id.clone(),
-        root: moved.new_mount_path.clone(),
-        name: name.clone(),
-    };
-    let old_id = moved.old_volume_id.clone();
-    let followed =
-        tokio::task::spawn_blocking(move || crate::favorites::store::follow_share_move(&old_id, &volume)).await;
-    if followed.is_err() {
-        log::warn!(target: "volume", "following a moved share's favorites broke down");
-    }
-    let state = crate::file_system::volume::manager::get_volume_manager()
-        .get(&moved.new_volume_id)
-        .and_then(|volume| volume.connection_state())
-        .unwrap_or(ConnectionState::OsMount);
-    log::info!(
-        target: "volume",
-        "{} mounted at its server's new address; {} follows to {}",
-        LogPrivate::volume(&moved.share_name),
-        moved.old_volume_id,
-        moved.new_volume_id
-    );
-    volume_broadcast::emit_server_place_moved(ServerPlaceMoved {
-        old_prefix: moved.old_mount_path.unwrap_or_else(|| moved.new_mount_path.clone()),
-        new_prefix: moved.new_mount_path.clone(),
-        places: vec![MovedPlace {
-            old_volume_id: moved.old_volume_id,
-            new_volume_id: moved.new_volume_id,
-            new_root: moved.new_mount_path.clone(),
-            new_landing: moved.new_mount_path,
-            name,
-            connection_state: Some(state),
-        }],
-    });
 }
 
 // ============================================================================

@@ -88,8 +88,20 @@ export function createTransferPaneEffects(
     /** Drops the source pane's operation snapshot and its selection, the tail every
      *  settled transfer runs. Skipped for a pane that has navigated since the
      *  operation was born: the selection there is one the user made somewhere
-     *  else, and this operation has no business clearing it. */
+     *  else, and this operation has no business clearing it. The same goes for a
+     *  selection a tool made here since, and for one made after the pane left the
+     *  folder and came back. */
     clearSourcePaneAfterTransfer(): void {
+      if (!sourcePaneStillShowsBirthFolder()) return
+      // Not this operation's any more. A tool's next call acts on what the tool selected here.
+      if (getSourcePaneRef()?.clearOperationSnapshot() === 'released') return
+      getSourcePaneRef()?.clearSelection()
+    },
+
+    /** Drops the selection a background start was pressed on. It never held it (the
+     *  dialog that would have is skipped), so there's no hold to ask: ❌ not
+     *  `clearSourcePaneAfterTransfer`, which reads "no hold" as "leave it alone". */
+    dropSelectionAtBackgroundStart(): void {
       if (!sourcePaneStillShowsBirthFolder()) return
       getSourcePaneRef()?.clearOperationSnapshot()
       getSourcePaneRef()?.clearSelection()
@@ -101,12 +113,13 @@ export function createTransferPaneEffects(
       // folder has a selection that isn't this operation's to restore or clear.
       if (!sourcePaneStillShowsBirthFolder()) return
       const prevSnapshot = getSourcePaneRef()?.clearOperationSnapshot()
+      if (prevSnapshot === 'released') return
       if (prevSnapshot === 'all' && op !== 'copy' && op !== 'compress' && op !== 'attributes') {
         // Re-select all survivors (move/delete/trash changed the source listing;
         // copy, compress, and Change attributes leave its rows intact, so indices still hold)
         void getSourcePaneRef()?.selectAll()
       } else if (prevSnapshot == null) {
-        // No snapshot was taken, so there's nothing to restore: clear.
+        // The names were never read, so there's nothing to restore: clear.
         getSourcePaneRef()?.clearSelection()
       }
       // For 'all' + copy: source listing unchanged, existing indices still valid

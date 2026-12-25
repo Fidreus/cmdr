@@ -39,6 +39,10 @@ macro_rules! token_enum {
         $vis enum $name { $( $(#[$vmeta])* $variant ),+ }
 
         impl $name {
+            /// Every variant, so a test over them can't leave a new one out.
+            #[cfg(test)]
+            pub(crate) const ALL: &[Self] = &[ $( $name::$variant ),+ ];
+
             /// The stable DB token for this variant.
             pub fn as_token(self) -> &'static str {
                 match self { $( $name::$variant => $token ),+ }
@@ -168,6 +172,10 @@ token_enum! {
         /// trash when the layout doesn't show it unambiguously), so there's
         /// nowhere recorded to restore it from.
         TrashLocationUnknown => "trash_location_unknown",
+        /// Windows reported a recycle as done and named no Recycle Bin item, so what
+        /// it took may be deleted for good. An answer of its own, apart from
+        /// `TrashLocationUnknown`, whose items are surely in the trash.
+        MayBeDeletedForGood => "may_be_deleted_for_good",
     }
 }
 
@@ -230,6 +238,24 @@ token_enum! {
         Skipped => "skipped",
         Failed => "failed",
         RolledBack => "rolled_back",
+        // Recorded before the item's metadata write, and nothing said since whether it landed: a
+        // crash, or a volume that left in the middle of it. Never something that happened, so every
+        // read but the undo's leaves it out (`ItemOutcome::is_history`), and it can't cross a wire.
+        // `DETAILS.md` § "A metadata write is recorded before it happens".
+        #[serde(skip)]
+        #[specta(skip)]
+        Pending => "pending",
+    }
+}
+
+impl ItemOutcome {
+    /// Whether a row with this outcome says what became of its item, so a person or an agent may
+    /// see it.
+    pub(crate) fn is_history(self) -> bool {
+        match self {
+            Self::Done | Self::Skipped | Self::Failed | Self::RolledBack => true,
+            Self::Pending => false,
+        }
     }
 }
 
@@ -249,12 +275,15 @@ token_enum! {
     /// "reason not recorded" and never a default: a pre-v2 row, a mutation path that
     /// recorded its own `Skipped` outcome, and the inverse op's mirror rows all have no
     /// rollback verdict to report. `AlreadyGone` counts as reversed (the desired end
-    /// state already holds), so it lands `RolledBack` and is never stored.
+    /// state already holds), so it lands `RolledBack`; it's stored only while a batch
+    /// rename's rotation is being undone, so only a quit in there leaves one.
     ///
-    /// WHICH variant is stored is reporting fidelity only: no variant may change
-    /// whether an item is skipped, retried, or forced. That a reason is stored at all
-    /// is load-bearing: it tells a row a rollback held back (which "Roll back the rest" retries)
-    /// from the operation's own skip (`RollbackUnit::awaits_reversal`).
+    /// WHICH variant is stored is reporting fidelity: none may change whether an item is
+    /// skipped, retried, or forced. (On a batch rename's rows, `AlreadyGone` and `Vanished`
+    /// also tell the next undo that whatever is at the new name isn't this row's item.)
+    /// That a reason is stored at all is load-bearing: it tells a row a rollback held back
+    /// (which "Roll back the rest" retries) from the operation's own skip
+    /// (`RollbackUnit::awaits_reversal`).
     pub enum SkipReason {
         /// A precondition field couldn't be verified (a recorded snapshot field whose
         /// live counterpart is absent, or no snapshot field at all) — fail safe, never
@@ -279,7 +308,9 @@ token_enum! {
         Vanished => "vanished",
         /// Undoing a copy would delete the only copy left: its original is gone from
         /// where it was copied from, or is no longer the file that was copied (its
-        /// size changed). Removing a copy is permanent, so the copy stays.
+        /// size changed). Undoing a compress says it too, when any original the archive
+        /// packed is gone or changed (its size or date). Removing either is permanent, so
+        /// it stays.
         OriginalGone => "original_gone",
         /// A backend error prevented reversing this item.
         Failed => "failed",
@@ -287,6 +318,20 @@ token_enum! {
         /// process can't clear (`schg`, which only root can), so it can't be removed.
         /// A user flag or an ACL the copy carried over is cleared, never reported here.
         Locked => "locked",
+        /// Something else held the item (another app has it open, or the system called it
+        /// busy) and still did when the undo last tried. It retries first
+        /// (`rollback/in_use.rs`), so this is never a first answer.
+        InUse => "in_use",
+        /// Undoing a move between two places brought the file home, but the moved copy was in
+        /// use, so it's still there too. The row says what came home (`came_home`), and the
+        /// next undo removes only the copy.
+        MovedCopyInUse => "moved_copy_in_use",
+        /// The same, where the moved copy couldn't be removed for another reason (missing
+        /// rights, a lost connection).
+        MovedCopyStays => "moved_copy_stays",
+        /// An earlier undo brought the file home and left the moved copy. One of the two
+        /// changed since, or couldn't be checked, so both stay.
+        BothKept => "both_kept",
         /// The row's stored path names no place undo can act on (relative text, a `..`
         /// name, or anything else the typed app path refuses), so the undo never touches
         /// it. No operation Cmdr journals writes one; it guards a damaged or hand-edited log.
@@ -296,6 +341,52 @@ token_enum! {
         /// or became a folder (`cmdr_operations`' target binding). Only a sync's
         /// `source_item_done` carries it; no rollback stores it.
         TargetChanged => "target_changed",
+        /// A transfer left the item out because the destination can't store its name (too
+        /// long, reserved, a character it can't hold), or, for a folder, the name of
+        /// everything in it. Only a transfer's `source_item_done` carries it; no rollback
+        /// stores it.
+        NameRefused => "name_refused",
+        /// A transfer left the item out because it has no contents to copy (a symbolic link
+        /// onto a share that has none, a device, fifo, or socket), or, for a folder, because
+        /// everything in it is one. Only a transfer's `source_item_done` carries it; no
+        /// rollback stores it.
+        NoContent => "no_content",
+        /// A transfer left the item out because it's a broken link: what it leads to is gone,
+        /// so there's nothing to copy. Or, for a folder, because everything in it is one, or
+        /// because one would have taken its place. Only a transfer's `source_item_done`
+        /// carries it; no rollback stores it.
+        BrokenLink => "broken_link",
+        /// A transfer left the item out because it's a link and the destination's file system
+        /// can't hold one (FAT, exFAT). Or, for a folder, because everything in it is one, or
+        /// because one would have taken its place. Only a transfer's `source_item_done`
+        /// carries it; no rollback stores it.
+        LinkNotHeld => "link_not_held",
+        /// A copy or move left a symbolic link out because it leads to the very item it would
+        /// have replaced, to something in there, or to a folder around it, so replacing that
+        /// would have destroyed what the link leads to. Only a transfer's `source_item_done` and
+        /// its counts carry it; no rollback stores it.
+        LinkToDestination => "link_to_destination",
+        /// It would have replaced another item the person picked for the same copy or move, so
+        /// both stay. Only a transfer's `source_item_done` and its counts carry it; no rollback
+        /// stores it.
+        AlsoPicked => "also_picked",
+    }
+}
+
+impl SkipReason {
+    /// Why an item a volume refused stays: held by something else, or not doable.
+    pub fn of_refusal(refused: &cmdr_fs::volume::VolumeError) -> Self {
+        if refused.is_in_use() { Self::InUse } else { Self::Failed }
+    }
+
+    /// Whether the file is back in its old place all the same, with its moved copy still there.
+    pub fn is_home(self) -> bool {
+        matches!(self, Self::MovedCopyInUse | Self::MovedCopyStays | Self::BothKept)
+    }
+
+    /// Whether something else held the item, or its moved copy, so another try may do.
+    pub fn is_in_use(self) -> bool {
+        matches!(self, Self::InUse | Self::MovedCopyInUse)
     }
 }
 
@@ -307,6 +398,26 @@ token_enum! {
     pub enum TreeSummaryState {
         Built => "built",
     }
+}
+
+/// Which outside agent an operation is credited to. Plain values: the log neither knows how
+/// an agent is identified nor decides anything by it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+#[allow(
+    missing_docs,
+    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
+)]
+pub struct OperationAgent {
+    /// A hash of what the OS proves about the agent: the same agent, the same id.
+    pub id: String,
+    /// The name the OS gives it, never the one it gives itself.
+    pub name: String,
+    /// Whether the OS vouches for who this is. `false` means any program could have run as
+    /// this one, so a surface marks the name unverified.
+    pub verified: bool,
+    /// What the agent calls itself, when it said. Its own claim: never shown as its name.
+    pub client_name: Option<String>,
 }
 
 /// One operation's id: the managed operation's UUIDv7
@@ -370,89 +481,31 @@ mod tests {
     #[test]
     fn tokens_round_trip_and_are_unique() {
         macro_rules! check {
-            ($ty:ident, [$($v:ident),+]) => {{
-                let all = [$($ty::$v),+];
+            ($($ty:ident),+ $(,)?) => {$({
                 let mut seen = std::collections::HashSet::new();
-                for variant in all {
+                for &variant in $ty::ALL {
                     let token = variant.as_token();
                     assert!(seen.insert(token), "duplicate token {token:?} in {}", stringify!($ty));
                     assert_eq!($ty::from_token(token), Some(variant), "round-trip {token:?}");
                 }
                 assert_eq!($ty::from_token("definitely-not-a-token"), None);
-            }};
+            })+};
         }
 
         check!(
             OpKind,
-            [
-                Copy,
-                Move,
-                Delete,
-                Trash,
-                Rename,
-                CreateFolder,
-                CreateFile,
-                ArchiveEdit,
-                Tag,
-                Attributes
-            ]
-        );
-        check!(ArchiveSubkind, [Compress, Edit, Extract]);
-        check!(Initiator, [User, AiClient, Agent, AgentEdited]);
-        check!(ExecutionStatus, [Queued, Running, Done, Failed, Canceled]);
-        check!(
+            ArchiveSubkind,
+            Initiator,
+            ExecutionStatus,
             RollbackState,
-            [
-                NotRollbackable,
-                Rollbackable,
-                RollingBack,
-                RolledBack,
-                PartiallyRolledBack
-            ]
-        );
-        check!(
             NotRollbackableReason,
-            [
-                Overwrote,
-                PermanentDelete,
-                ArchiveOverwrite,
-                ZipEditUnsupported,
-                JournalIncomplete,
-                DirectoryMerge,
-                StagedConflictResolved,
-                TrashLocationUnknown
-            ]
-        );
-        check!(SearchCoverage, [Full, TopLevelOnly]);
-        check!(
+            SearchCoverage,
             SearchCoverageReason,
-            [
-                Capped,
-                IndexAbsent,
-                IndexStale,
-                VolumeNotLive,
-                SearchRowIncomplete,
-                Interrupted
-            ]
-        );
-        check!(EntryType, [File, Dir]);
-        check!(RowRole, [RollbackUnit, SearchOnly]);
-        check!(ItemOutcome, [Done, Skipped, Failed, RolledBack]);
-        check!(TreeSummaryState, [Built]);
-        check!(
+            EntryType,
+            RowRole,
+            ItemOutcome,
+            TreeSummaryState,
             SkipReason,
-            [
-                UnverifiablePrecondition,
-                Drift,
-                RestoreTargetOccupied,
-                DirNotEmpty,
-                AlreadyGone,
-                Vanished,
-                OriginalGone,
-                Failed,
-                Locked,
-                UnreadablePath
-            ]
         );
     }
 }

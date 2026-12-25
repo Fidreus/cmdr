@@ -14,6 +14,9 @@
     the bars, which both keeps the bars wide and lets the estimate switch between
     "1h 8m left" and "56m 24s left" without moving anything above it.
 
+    The rates and the time left fade out in place while the operation stands still
+    (`operation-session/speed-freshness.ts` holds the rule), and back in after.
+
     Under them, opposite the time left, how many files (or items) are left.
 
     A transfer holding a file whose length shows only at its end (a single
@@ -33,9 +36,12 @@
     import { sizeDisplayText } from '#lib/ui/size-display.js'
     import Trans from '#lib/intl/Trans.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { calculatePercentage, formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
+    import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
+    import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import { formatDuration, formatFilesPerSecond, seconds, type Seconds } from '#lib/units/index.js'
+    import { isAllWorkDone, shownFraction } from './progress-readout'
     import type { StallNotice, TransferWaitLine } from './transfer/transfer-stall'
+    import type { FadedNumbers } from './operation-session/operation-session.svelte'
     import type { SizeEstimate } from '#lib/ipc/bindings.js'
 
     interface Props {
@@ -55,6 +61,9 @@
          *  since the work left over is what the person is deciding about.
          *  ❌ Never the raw backend value. */
         etaSeconds?: Seconds | null
+        /** The session's `fadedNumbers`: set while the three numbers above are away
+         *  because nothing moves, and what fades out in their places. */
+        faded?: FadedNumbers | null
         /** The backend's stall verdict; it displaces the countdown while set. */
         stall?: StallNotice | null
         /** A wait worth describing while bytes are on their way but none has
@@ -63,7 +72,8 @@
         waitLine?: TransferWaitLine | null
         /** The backend's `outgrewTotals`: the work outgrew the scan's count, so
          *  the totals were raised to what's done and there's no countdown. The
-         *  line says so in the countdown's place; a stall and a wait outrank it. */
+         *  bars hold at 99%, and the line says so in the countdown's place; a stall
+         *  and a wait outrank it. */
         outgrewTotals?: boolean
         /** The backend's `sizeEstimate`: set when a file's length is unknown,
          *  so the size shown is the bytes written while the bar runs on
@@ -71,6 +81,9 @@
         sizeEstimate?: SizeEstimate | null
         /** The count row's noun: trash moves items, everything else files. */
         countKind?: 'files' | 'items'
+        /** The operation is over, so no bar holds back at 99% for work that's
+         *  left: a file it skipped can stay uncounted for good. */
+        finished?: boolean
         /** `compact` is a Transfers-window row, `comfortable` the dialog. */
         density?: 'comfortable' | 'compact'
     }
@@ -83,19 +96,33 @@
         bytesPerSecond = null,
         filesPerSecond = null,
         etaSeconds = null,
+        faded = null,
         stall = null,
         waitLine = null,
         outgrewTotals = false,
         sizeEstimate = null,
         countKind = 'files',
+        finished = false,
         density = 'comfortable',
     }: Props = $props()
+
+    /** An undo's wait for a file in use takes the whole line, since it names the file. */
+    const inUseText = $derived.by(() => {
+        if (stall || waitLine?.kind !== 'inUse') return null
+        const { name, count } = waitLine
+        return name === null
+            ? tString('fileOperations.transferProgress.waitingForItemsInUse', { count, countText: formatNumber(count) })
+            : tString('fileOperations.transferProgress.waitingForItemInUse', { name })
+    })
 
     const isCompact = $derived(density === 'compact')
 
     const hasBytesRow = $derived(bytesTotal > 0)
-    const bytePercent = $derived(calculatePercentage(bytesDone, bytesTotal))
-    const filePercent = $derived(calculatePercentage(filesDone, filesTotal))
+    /** Each bar's fill, which its percentage rounds from, so the two can't disagree. Both
+     *  stop at 99% while bytes OR files are left, or the count was outgrown (`shownFraction`). */
+    const allDone = $derived(finished || isAllWorkDone({ bytesDone, bytesTotal, filesDone, filesTotal, outgrewTotals }))
+    const byteFraction = $derived(shownFraction({ done: bytesDone, total: bytesTotal, allDone }))
+    const fileFraction = $derived(shownFraction({ done: filesDone, total: filesTotal, allDone }))
 
     /** Whether the count bar has a denominator to measure against.
      *
@@ -119,17 +146,21 @@
     const shownDone = $derived(estimate?.bytesWritten ?? bytesDone)
     const shownTotal = $derived(estimate === null ? bytesTotal : estimate.bytesTotal)
 
+    /** The three numbers as drawn: the live ones, or the ones fading out. They stay in the markup
+     *  once faded, so nothing around them moves. */
+    const drawn = $derived(faded ?? { bytesPerSecond, filesPerSecond, etaSeconds })
+
     /** A zero rate is the estimator saying nothing has moved yet, not a speed.
      *  With a size estimate the rate is the compressed bytes', ❌ never shown as
      *  the speed of the bytes written. */
     const byteRate = $derived(
-        estimate === null && bytesPerSecond !== null && bytesPerSecond > 0 ? bytesPerSecond : null,
+        estimate === null && drawn.bytesPerSecond !== null && drawn.bytesPerSecond > 0 ? drawn.bytesPerSecond : null,
     )
     /** `null` for a rate that rounds to zero, so the cell stays empty. The
      *  "files/s" marker is catalog copy, ❌ never a literal here: the byte rate
      *  one line up composes its own marker the same way, and a hardcoded one
      *  ships English to all thirteen locales. */
-    const fileRate = $derived(filesPerSecond === null ? null : formatFilesPerSecond(filesPerSecond))
+    const fileRate = $derived(drawn.filesPerSecond === null ? null : formatFilesPerSecond(drawn.filesPerSecond))
     const fileRateText = $derived(
         fileRate === null
             ? null
@@ -180,8 +211,8 @@
 
     /** A countdown we no longer believe is worse than no countdown, so a stalled
      *  transfer says how long it's been still instead, and one whose first file
-     *  is still being opened says that. */
-    const timeText = $derived.by(() => {
+     *  is still being opened says that. `null` leaves the line to the countdown. */
+    const noticeText = $derived.by(() => {
         if (stall) {
             return tString('fileOperations.transferProgress.stallNotice', {
                 duration: formatDuration(seconds(stall.stillForSeconds)),
@@ -196,17 +227,22 @@
             })
         }
         // Full bars over work that carries on (ERR-BGEKC): say why, where "0s left" was.
-        if (outgrewTotals) return tString('fileOperations.transferProgress.outgrewCount')
-        if (etaSeconds === null) return null
-        return tString('fileOperations.transferProgress.etaRemaining', { duration: formatDuration(etaSeconds) })
+        return outgrewTotals ? tString('fileOperations.transferProgress.outgrewCount') : null
     })
+    const etaText = $derived(
+        drawn.etaSeconds === null
+            ? ''
+            : tString('fileOperations.transferProgress.etaRemaining', { duration: formatDuration(drawn.etaSeconds) }),
+    )
+    /** Faded numbers are nobody's news: a screen reader finds the cells empty, and hears nothing. */
+    const hiddenWhenFaded = $derived(faded === null ? undefined : 'true')
 </script>
 
 <div class="progress-readout" class:compact={isCompact}>
     {#if hasBytesRow}
         <span class="bar-label">{tString('fileOperations.transferProgress.progressBytes')}</span>
         <ProgressBar
-            value={bytesDone / bytesTotal}
+            value={byteFraction}
             size={isCompact ? 'sm' : 'md'}
             ariaLabel={tString('fileOperations.transferProgress.sizeProgressAria')}
             ariaValuetext={sizeValueText}
@@ -223,8 +259,8 @@
         {:else}
             <span class="amount"><Size bytes={shownDone} rounded /> / <Size bytes={shownTotal} rounded /></span>
         {/if}
-        <span class="percent">({formatNumber(bytePercent)}%)</span>
-        <span class="rate">
+        <span class="percent">({formatNumber(Math.round(byteFraction * 100))}%)</span>
+        <span class="rate" class:faded={faded !== null} aria-hidden={hiddenWhenFaded}>
             {#if byteRate !== null}<Trans key="fileOperations.shared.byteRate" snippets={{ size: byteRateSize }} />{/if}
         </span>
         {#if estimating}
@@ -237,30 +273,38 @@
          five-column grid holds its shape and nothing shifts when one lands. -->
     {#if hasCountFraction}
         <ProgressBar
-            value={filesDone / filesTotal}
+            value={fileFraction}
             size={isCompact ? 'sm' : 'md'}
             ariaLabel={tString('fileOperations.transferProgress.fileProgressAria')}
             ariaValuetext={countValueText}
         />
         <span class="amount">{formatNumber(filesDone)} / {formatNumber(filesTotal)}</span>
-        <span class="percent">({formatNumber(filePercent)}%)</span>
+        <span class="percent">({formatNumber(Math.round(fileFraction * 100))}%)</span>
     {:else}
         <span></span>
         <span class="amount">{formatNumber(filesDone)}</span>
         <span class="percent"></span>
     {/if}
-    <span class="rate">{fileRateText ?? ''}</span>
+    <span class="rate" class:faded={faded !== null} aria-hidden={hiddenWhenFaded}>{fileRateText ?? ''}</span>
 
-    <!-- Rendered even while empty (see `.time:empty` below): the line holds its
+    <!-- Rendered even while empty (see `.eta:empty` below): the line holds its
          height so the readout doesn't grow a row, and shove everything under it
          down, the moment the estimator warms up. -->
-    <span class="left">{leftText ?? ''}</span>
-    <span class="time" class:stalled={stall !== null || waitLine?.kind === 'reconnecting'}
-        >{#if receivingRate !== null}<Trans
-                key="fileOperations.transferProgress.sourceReceiving"
-                snippets={{ size: receivingRateSize }}
-            />{:else}{timeText ?? ''}{/if}</span
-    >
+    {#if inUseText !== null}
+        <span class="in-use" use:useShortenMiddle={{ text: inUseText, tooltipWhenTruncated: true }}></span>
+    {:else}
+        <span class="left">{leftText ?? ''}</span>
+        <span class="time" class:stalled={stall !== null || waitLine?.kind === 'reconnecting'}
+            >{#if receivingRate !== null}<Trans
+                    key="fileOperations.transferProgress.sourceReceiving"
+                    snippets={{ size: receivingRateSize }}
+                />{:else if noticeText !== null}{noticeText}{:else}<span
+                    class="eta"
+                    class:faded={faded !== null}
+                    aria-hidden={hiddenWhenFaded}>{etaText}</span
+                >{/if}</span
+        >
+    {/if}
 </div>
 
 {#snippet estimatedTotalSize(children: import('svelte').Snippet)}<Size
@@ -343,11 +387,35 @@
         color: var(--color-text-tertiary);
     }
 
+    /* The readout's own width, ❌ never the text's: a long file name would push the
+       bars together, and the shortening action needs a width its text doesn't set. */
+    .in-use {
+        grid-column: 1 / -1;
+        width: 0;
+        min-width: 100%;
+        text-align: end;
+        color: var(--color-text-tertiary);
+    }
+
     /* A no-break space keeps the empty line's box, so the readout's height is
        the same before and after the estimator has something to say. A CSS
        escape, not an invisible character in the markup. */
-    .time:empty::before {
+    .eta:empty::before {
         content: '\a0';
+    }
+
+    /* The speed and time left of an operation that stands still. Only these: a notice
+       in the time left's place is there to be read. */
+    .rate.faded,
+    .eta.faded {
+        opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .rate,
+        .eta {
+            transition: opacity var(--transition-slow);
+        }
     }
 
     /* A stalled readout is the one thing on the row worth noticing, and so is

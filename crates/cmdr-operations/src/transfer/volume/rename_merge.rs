@@ -55,12 +55,14 @@
 //! child finalizes its stored decision instead of re-prompting.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
 
 use super::super::super::conflict::ApplyToAll;
 use super::super::super::event_sinks::OperationEventSink;
+use super::super::super::share_links::WayIn;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{VolumeCopyConfig, WriteOperationError};
 use super::super::dest_name_index::{DestLookup, DestNameIndex};
@@ -72,7 +74,9 @@ use super::listed_name::{ListedName, listed_path};
 use super::preflight::entry_kind_through_outages;
 use super::strategy::Replaces;
 use super::transfer_error::{FailedAt, PathRole, PathedVolumeError, failed_path_text, map_volume_error};
+use crate::removal::placeholder::{Cleared, clear_on_volume};
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
 /// Context every level of the rename-merge reads, so each one can resolve
@@ -97,6 +101,10 @@ pub(super) struct RenameMergeCtx<'a> {
     /// `not_rollbackable` (moving the subtree back can't restore the overwritten
     /// entry). Shared across levels (every level reads the same `ctx`).
     pub overwrote: &'a std::sync::atomic::AtomicBool,
+    /// Set `true` once any child was renamed across, or an emptied source folder went, so a merge
+    /// that stops partway knows whether it did something an undo can't take back. Shared across
+    /// levels, as `overwrote` is.
+    pub moved_any: &'a std::sync::atomic::AtomicBool,
 }
 
 /// May this entry be MERGED into, rather than renamed as one opaque thing?
@@ -152,6 +160,10 @@ pub(super) async fn rename_merge_directory(
     dest_dir: &AppPath,
     note_both_halves: &NoteBothHalves<'_>,
 ) -> Result<(), WriteOperationError> {
+    // The start asked about the merges it could see; this one may have appeared since.
+    let direct = direct_way_through(ctx, source_dir, dest_dir).await?;
+    let direct = direct.as_ref().map(|volume| RenameMergeCtx { volume, ..*ctx });
+    let ctx = direct.as_ref().unwrap_or(ctx);
     let mut inside: Vec<MergeLevel> = Vec::new();
     let mut opening = Some(MergeInto {
         source: source_dir.to_owned(),
@@ -174,6 +186,42 @@ pub(super) async fn rename_merge_directory(
             return Ok(());
         }
     }
+}
+
+/// The direct connection a merge on a share the OS mounted runs over, where its links are told
+/// from its folders (`../../share_links.rs`). `None` where `ctx.volume` shows them itself, or the
+/// person agreed to go on without knowing.
+///
+/// # Errors
+///
+/// As `share_links::way_into`, and `DestinationExists` where either end turns out to be a link:
+/// nothing was renamed, and starting again asks what to do with it.
+async fn direct_way_through(
+    ctx: &RenameMergeCtx<'_>,
+    source_dir: &AppPath,
+    dest_dir: &AppPath,
+) -> Result<Option<Arc<dyn Volume>>, WriteOperationError> {
+    let Some(volume_id) = ctx
+        .state
+        .source_volume_id()
+        .filter(|_| crate::share_links::may_hide_links(ctx.volume.as_ref()))
+    else {
+        return Ok(None);
+    };
+    let folders = [source_dir.to_owned()];
+    let accepted = ctx.state.accepts_hidden_links();
+    let way = crate::share_links::way_into(ctx.state.scope().host(), volume_id, &folders, accepted).await?;
+    let WayIn::Direct { volume, .. } = way else {
+        return Ok(None);
+    };
+    for end in [source_dir, dest_dir] {
+        if volume.entry_kind(end).await.map_err(|e| map_rename_error(end, e))? != EntryKind::Directory {
+            return Err(WriteOperationError::DestinationExists {
+                path: failed_path_text(dest_dir),
+            });
+        }
+    }
+    Ok(Some(volume))
 }
 
 /// What hears `(source, dest)` for every child rename: the downloads watcher's ignore set.
@@ -263,7 +311,7 @@ impl MergeLevel {
 
             // The child as its listing row names it, typed (`listed_name.rs::listed_path`).
             let child_source = listed_path(entry)
-                .map(std::borrow::Cow::into_owned)
+                .map(Cow::into_owned)
                 .map_err(|e| map_rename_error(source_dir, e))?;
             // ❗ Listed names are the server's word: ❌ never join one raw, or `../x`
             // renames the entry out of the folder being merged.
@@ -287,7 +335,15 @@ impl MergeLevel {
                 }
                 DestLookup::Absent | DestLookup::Unknown => (asked, None),
             };
-            let dest_hit = dest_hit.as_ref();
+            // Both by what they are, asked only where they meet (`as_met_at_a_clash`).
+            let (entry, dest_hit) = match &dest_hit {
+                Some(hit) => (
+                    met(ctx, &child_source, entry).await?,
+                    Some(met(ctx, &child_dest, hit).await?),
+                ),
+                None => (Cow::Borrowed(entry), None),
+            };
+            let (entry, dest_hit) = (entry.as_ref(), dest_hit.as_deref());
 
             if merges_as_a_directory(entry) && dest_hit.is_some_and(merges_as_a_directory) {
                 // Real dir vs real dir: always merge, never prompt. A symlink on
@@ -300,9 +356,9 @@ impl MergeLevel {
 
             let merges_into = if let Some(_hit) = dest_hit {
                 // File or cross-type clash: consult the file policy.
-                let (decision, aside) = resolve_child(ctx, &child_source, entry, &child_dest).await?;
+                let (decision, at_the_name) = resolve_child(ctx, &child_source, entry, &child_dest).await?;
                 resolved_children.insert(entry.name.wire().into_owned(), decision.clone());
-                apply_child_decision(ctx, entry, &child_source, decision, aside, note_both_halves).await?
+                apply_child_decision(ctx, entry, &child_source, decision, at_the_name, note_both_halves).await?
             } else {
                 // No exact-match hit: try a plain rename. A whole subtree (or symlink, or
                 // file) rides along on this one server-side call — never descended.
@@ -310,7 +366,10 @@ impl MergeLevel {
                 // A dropped session's lost reply settles from both ends
                 // (`cut_off_rename.rs`).
                 match rename_riding_out_drops(ctx.state, ctx.volume, &child_source, &child_dest).await {
-                    Ok(()) => None,
+                    Ok(()) => {
+                        ctx.moved_any.store(true, std::sync::atomic::Ordering::Relaxed);
+                        None
+                    }
                     // The exact-match map missed it, but the backend rejects the
                     // name — a case-folded (SMB/APFS) or TOCTOU collision. Treat it
                     // as a late-detected conflict; the backend is the authority.
@@ -341,7 +400,8 @@ impl MergeLevel {
     /// never a file of its name (`Volume::delete_directory`).
     async fn finish(self, ctx: &RenameMergeCtx<'_>) {
         match ctx.volume.delete_directory(&self.source_dir, None).await {
-            Ok(()) | Err(VolumeError::NotFound(_)) => {}
+            Ok(()) => ctx.moved_any.store(true, std::sync::atomic::Ordering::Relaxed),
+            Err(VolumeError::NotFound(_)) => {}
             Err(_non_empty_or_other) => {
                 // Non-empty (children left behind) or a transient backend error:
                 // leave the directory in place. This is the intended outcome for any
@@ -350,6 +410,18 @@ impl MergeLevel {
             }
         }
     }
+}
+
+/// `entry` at `path` as it is, where it meets an entry of its name
+/// (`hidden_links::as_met_at_a_clash`).
+async fn met<'e>(
+    ctx: &RenameMergeCtx<'_>,
+    path: &AppPath,
+    entry: &'e FileEntry,
+) -> Result<Cow<'e, FileEntry>, WriteOperationError> {
+    crate::hidden_links::as_met_at_a_clash(ctx.volume.as_ref(), path, entry)
+        .await
+        .map_err(|e| map_rename_error(path, e))
 }
 
 /// Handles an `AlreadyExists` that the exact-match dest map didn't predict
@@ -374,8 +446,9 @@ async fn late_detected_collision(
     if let Some(stored) = resolved_children.get(&*entry.name.wire()).cloned() {
         // We already prompted/decided for this child; its rename collided on the
         // case-folded name. Finalize the stored decision — NEVER re-prompt. Its
-        // aside, if it had one, went with the first attempt.
-        return apply_child_decision(ctx, entry, child_source, stored, None, note_both_halves).await;
+        // aside or its placeholder, if it had one, went with the first attempt.
+        let went = AtTheName::default();
+        return apply_child_decision(ctx, entry, child_source, stored, went, note_both_halves).await;
     }
 
     // A genuinely new collision the exact-match map missed. Re-list the dest to
@@ -388,40 +461,52 @@ async fn late_detected_collision(
         .into_iter()
         .find(|e| e.name.wire().to_lowercase() == target_name);
 
-    if merges_as_a_directory(entry) && dest_entry.as_ref().is_some_and(merges_as_a_directory) {
-        // Case-folded dir-vs-dir: merge like any other dir-dir, targeting the
-        // dest's actual (case-folded) path so renames land in the directory the
-        // backend already has.
-        let actual_dest = dest_entry
-            .as_ref()
-            .and_then(|d| sibling_named(dest_parent, &d.name.wire()))
-            .unwrap_or_else(|| child_dest.to_owned());
+    // The dest's actual (case-folded) path: a merge's renames land in the directory the
+    // backend already has, and an Overwrite/Rename acts on the entry it really holds.
+    let actual_dest = dest_entry
+        .as_ref()
+        .and_then(|d| sibling_named(dest_parent, &d.name.wire()))
+        .unwrap_or_else(|| child_dest.to_owned());
+    let entry = met(ctx, child_source, entry).await?;
+    let entry = entry.as_ref();
+    let dest_is_a_folder = match &dest_entry {
+        Some(found) => merges_as_a_directory(met(ctx, &actual_dest, found).await?.as_ref()),
+        None => false,
+    };
+
+    if merges_as_a_directory(entry) && dest_is_a_folder {
+        // Case-folded dir-vs-dir: merge like any other dir-dir.
         return Ok(Some(MergeInto {
             source: child_source.to_owned(),
             dest: actual_dest,
         }));
     }
 
-    // File or cross-type case-folded clash: resolve against the dest's actual
-    // path so an Overwrite/Rename acts on the entry the backend really holds.
-    let actual_dest = dest_entry
-        .as_ref()
-        .and_then(|d| sibling_named(dest_parent, &d.name.wire()))
-        .unwrap_or_else(|| child_dest.to_owned());
-    let (decision, aside) = resolve_child(ctx, child_source, entry, &actual_dest).await?;
+    // File or cross-type case-folded clash.
+    let (decision, at_the_name) = resolve_child(ctx, child_source, entry, &actual_dest).await?;
     resolved_children.insert(entry.name.wire().into_owned(), decision.clone());
-    apply_child_decision(ctx, entry, child_source, decision, aside, note_both_halves).await
+    apply_child_decision(ctx, entry, child_source, decision, at_the_name, note_both_halves).await
+}
+
+/// What resolving a clash did at the name the child lands on, for the rename to answer for.
+// DEFAULT-OK: nothing done there is exactly what an untouched name is.
+#[derive(Default)]
+struct AtTheName {
+    /// What it set aside for a cross-type Overwrite.
+    aside: Option<DisplacedDestination>,
+    /// Whether it put an empty file there to hold the name (a Keep both on a local disk,
+    /// ❌ never on a server).
+    placeholder: bool,
 }
 
 /// Runs the shared conflict resolver for one clashing child and maps its outcome
-/// onto a `MergeChildResolution`, plus the entry a cross-type Overwrite set aside
-/// to free the name. Dir-vs-dir never reaches here — the caller merges that.
+/// onto a `MergeChildResolution`, plus what it did at the name. Dir-vs-dir never reaches here — the caller merges that.
 async fn resolve_child(
     ctx: &RenameMergeCtx<'_>,
     child_source: &AppPath,
     entry: &FileEntry,
     child_dest: &AppPath,
-) -> Result<(MergeChildResolution, Option<DisplacedDestination>), WriteOperationError> {
+) -> Result<(MergeChildResolution, AtTheName), WriteOperationError> {
     // The source listing entry already tells us the type and size, saving the
     // resolver a redundant `is_directory` probe. Deep children aren't top-level
     // sources, so there's no preflight hint to reuse. A symlink is a LEAF here
@@ -443,25 +528,26 @@ async fn resolve_child(
         source_size_hint,
         None, // dest size hint: the resolver stats only on the Stop path
         source_is_directory_hint,
+        None,
     )
     .await;
 
     match resolved.map_err(|e| e.into_write_error())? {
-        None => Ok((MergeChildResolution::Skip, None)),
+        None => Ok((MergeChildResolution::Skip, AtTheName::default())),
         Some(ResolvedConflict {
             write_path,
             replaces,
-            // A same-volume move clears whatever sits at the resolved name below
-            // (its rename can't replace), so the reservation needs no separate
-            // answer here.
-            reserved_placeholder: _,
+            reserved_placeholder,
             displaced,
         }) => Ok((
             MergeChildResolution::Proceed {
                 write_path,
                 replace: replaces,
             },
-            displaced,
+            AtTheName {
+                aside: displaced,
+                placeholder: reserved_placeholder,
+            },
         )),
     }
 }
@@ -480,9 +566,8 @@ async fn apply_child_decision(
     entry: &FileEntry,
     child_source: &AppPath,
     decision: MergeChildResolution,
-    // What the resolver set aside for a cross-type Overwrite, which the rename
-    // below answers for like any other displaced entry.
-    aside: Option<DisplacedDestination>,
+    // What it set aside is the rename's below to answer for, like any other displaced entry.
+    AtTheName { aside, placeholder }: AtTheName,
     note_both_halves: &NoteBothHalves<'_>,
 ) -> Result<Option<MergeInto>, WriteOperationError> {
     // The resolved name, and the file this write replaces there, if any.
@@ -581,16 +666,19 @@ async fn apply_child_decision(
         // placeholder (the TOCTOU guard the streaming writer would truncate),
         // so `rename(force=false)` would collide with our own placeholder.
         // Clear it first; the name stays reserved logically and the rename lands
-        // the source there. A plain delete is right here and only here: that
-        // zero-byte file is OURS, not the user's. On non-local dests no
-        // placeholder exists and the delete is a benign `NotFound`.
+        // the source there. ❗ Only that empty file (`removal/placeholder.rs`):
+        // whatever else is there, and anything at all on a server, is somebody
+        // else's, and the rename below refuses the taken name.
         None => {
-            // Ours to clear, so no longer the post-loop's to take back.
-            ctx.state.claimed_names.release_placeholder(&write_path);
-            if ctx.volume.exists(&write_path).await {
-                match ctx.volume.delete(&write_path).await {
-                    Ok(()) | Err(VolumeError::NotFound(_)) => {}
-                    Err(e) => return Err(map_rename_error(&write_path, e)),
+            if placeholder {
+                // Ours to clear, so no longer the post-loop's to take back.
+                ctx.state.claimed_names.release_placeholder(&write_path);
+                if clear_on_volume(ctx.volume.as_ref(), &write_path).await != Cleared::Yes {
+                    log::warn!(
+                        target: "move",
+                        "the held name {} isn't Cmdr's empty file any more, so it stays",
+                        LogPrivate::path(&write_path)
+                    );
                 }
             }
             (write_path, None)
@@ -616,6 +704,7 @@ async fn rename_replacing(
 ) -> Result<(), WriteOperationError> {
     match rename_riding_out_drops(ctx.state, ctx.volume, child_source, target).await {
         Ok(()) => {
+            ctx.moved_any.store(true, std::sync::atomic::Ordering::Relaxed);
             if let Some(displaced) = displaced {
                 displaced.discard(ctx.volume).await;
             }

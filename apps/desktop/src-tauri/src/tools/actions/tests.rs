@@ -3,7 +3,7 @@
 use super::app::{TabMoveAck, TabMoveRefusal, parse_tab_move_response, parse_tab_opened_response, tab_move_result};
 use super::nav::{
     GoToFailure, PaneChoice, SelectableVolume, nav_result, pane_reports_volume, resolve_volume_selector,
-    select_volume_result,
+    select_volume_result, still_on_another_volume,
 };
 use super::*;
 
@@ -59,7 +59,7 @@ fn pane_state_with(files: Vec<(&str, bool)>, cursor_index: usize, selected: Vec<
         path: "/test".to_string(),
         files: files
             .into_iter()
-            .map(|(name, is_directory)| crate::ui_state::pane_state::PaneFileEntry {
+            .map(|(name, is_directory)| PaneFileEntry {
                 name: name.to_string(),
                 path: format!("/test/{name}"),
                 is_directory,
@@ -107,6 +107,38 @@ fn a_select_all_range_resolves_through_the_window_or_refuses_honestly() {
     };
     assert!(resolve_pane_target_paths(&state, None).is_err());
     assert!(file_ops::empty_operation_error(&state, "left", "delete").is_none());
+}
+
+/// Search results come from many folders, so a name can fit several rows. Taking the first one
+/// tagged or renamed a file the agent may not have meant.
+#[test]
+fn a_name_several_rows_share_is_refused_and_so_is_the_parent_row() {
+    let mut state = pane_state_with(
+        vec![
+            ("..", true),
+            ("notes.txt", false),
+            ("list.txt", false),
+            ("notes.txt", false),
+        ],
+        0,
+        vec![],
+    );
+    state.files[1].path = "/a/notes.txt".to_string();
+    state.files[3].path = "/b/notes.txt".to_string();
+    let named = |name: &str| resolve_pane_target_paths(&state, Some(&[name.to_string()]));
+
+    assert_eq!(named("list.txt").expect("one row"), vec!["/test/list.txt"]);
+    assert!(named("..").is_err());
+    let refusals = [
+        named("notes.txt").expect_err("two files"),
+        file_ops::resolve_rename_target(&state, Some("notes.txt")).expect_err("two files"),
+    ];
+    for refusal in refusals {
+        assert_eq!(
+            refusal.data,
+            Some(json!({ "refusal": "ambiguousName", "paths": ["/a/notes.txt", "/b/notes.txt"] }))
+        );
+    }
 }
 
 #[test]
@@ -659,6 +691,18 @@ fn select_volume_result_is_not_an_ok_when_the_pane_rests_elsewhere_or_never_sett
     .expect_err("an unsettled pane is not an OK");
     assert!(unsettled.message.contains("Testnas"), "names the request");
     assert!(unsettled.message.contains("didn't settle"));
+}
+
+/// The person can have gone on to any volume by then, which is theirs to tell an agent with a grant.
+#[test]
+fn a_pane_on_another_volume_is_named_only_to_a_caller_without_a_grant() {
+    let anyone = still_on_another_volume("left", "Testnas", Some(Some("Test drive".to_string())));
+    assert_eq!(
+        anyone.message,
+        "The left pane came to rest on volume 'Testnas', but its state still reports volume Some(\"Test drive\"). Read cmdr://state to triage."
+    );
+    let granted = still_on_another_volume("left", "Testnas", None);
+    assert!(granted.message.contains("still reports another one."), "{granted:?}");
 }
 
 #[test]

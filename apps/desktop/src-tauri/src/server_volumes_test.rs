@@ -1,11 +1,12 @@
 //! Which server a remote path belongs to, and the one thing asking must never
 //! do: connect.
 
+use cmdr_fs::testing::test_volume_id;
 use std::time::Duration;
 
 use super::*;
-use crate::network::sftp_known_servers::KnownSftpServer;
-use crate::network::webdav_known_servers::KnownWebdavServer;
+use crate::network::sftp_known_servers::{self, KnownSftpServer};
+use crate::network::webdav_known_servers::{self, KnownWebdavServer};
 use crate::operations_host::app_engine;
 use cmdr_fs::volume::BackendKind;
 
@@ -132,7 +133,7 @@ async fn path_exists_on_a_saved_server_nobody_connected_answers_that_it_couldnt_
     sftp_known_servers::remember(saved_sftp(host, true));
 
     let answer = crate::commands::file_system::path_exists(
-        Some(cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1")),
+        Some(cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").to_string()),
         format!("sftp://test_user_1@{host}:2222/srv/data/photos"),
     )
     .await;
@@ -149,19 +150,18 @@ async fn path_exists_on_a_saved_server_nobody_connected_answers_that_it_couldnt_
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn listing_a_saved_server_nobody_connected_says_it_is_not_connected() {
     use crate::listing_host::listings;
-    use cmdr_fs::testing::unique_test_id;
-    use cmdr_listing::testing::{TestListingGuard, read_to_end, request};
+    use cmdr_listing::testing::{TestListingGuard, read_to_end, request, unique_listing_id};
 
     let host = "198.51.100.49";
     sftp_known_servers::remember(saved_sftp(host, true));
 
-    let listing = TestListingGuard::adopt(listings(), unique_test_id("saved-server-listing"));
+    let listing = TestListingGuard::adopt(listings(), unique_listing_id("saved-server-listing"));
     let pane_path = format!("sftp://test_user_1@{host}:2222/srv/data/photos");
     let outcome = read_to_end(
         listings(),
         &request(
             listing.id(),
-            &cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1"),
+            cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").as_str(),
             &pane_path,
         ),
     )
@@ -178,7 +178,7 @@ async fn listing_a_saved_server_nobody_connected_says_it_is_not_connected() {
 /// and the way through is opening the server, which that wording hides.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_copy_onto_a_saved_server_nobody_connected_is_refused_as_not_connected() {
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_local::LocalVolume;
     use cmdr_operation_log::types::Initiator;
     use cmdr_operations::testing::CollectorEventSink;
@@ -190,7 +190,7 @@ async fn a_copy_onto_a_saved_server_nobody_connected_is_refused_as_not_connected
     std::fs::write(dir.join("notes.txt"), b"notes").expect("seeding the local file");
     let source_id = format!("saved-server-copy-source-{}", uuid::Uuid::new_v4());
     get_volume_manager().register(
-        &source_id,
+        &test_volume_id(&source_id),
         std::sync::Arc::new(LocalVolume::local_folder("Local", &*dir, crate::volume_host::host())),
     );
 
@@ -199,7 +199,7 @@ async fn a_copy_onto_a_saved_server_nobody_connected_is_refused_as_not_connected
             std::sync::Arc::new(CollectorEventSink::new()),
             source_id.clone(),
             vec![cmdr_operations::testing::app_path_of(&dir.join("notes.txt"))],
-            cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1"),
+            cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").to_string(),
             format!("sftp://test_user_1@{host}:2222/srv/data/photos"),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -277,6 +277,57 @@ fn a_saved_servers_row_carries_its_start_folder_as_the_landing() {
     );
 }
 
+/// ❗ A connected SFTP server with no start folder lands in the account's home, as `sftp`
+/// does, while the root holds it. Nothing writes that into the saved entry.
+#[test]
+fn a_connected_sftp_server_lands_in_its_home_folder() {
+    let home = Some("/home/test_user_1");
+    // (host, root, start folder, home, landing)
+    for (host, root, start, home, landing) in [
+        ("198.51.100.61", "/", None, home, home),
+        ("198.51.100.62", "/srv/data", None, home, None),
+        ("198.51.100.63", "/", None, None, None),
+        ("198.51.100.64", "/", Some("/srv/data"), home, Some("/srv/data")),
+        // The root typed out is a start folder like any other.
+        ("198.51.100.65", "/", Some("/"), home, None),
+    ] {
+        let saved = KnownSftpServer {
+            remote_root: root.to_string(),
+            start_folder: start.map(str::to_string),
+            ..saved_sftp(host, true)
+        };
+        sftp_known_servers::remember(saved.clone());
+        let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
+        let landing_now = || crate::network::server_places::landing_of(volume_id.as_str());
+        let app = |folder: &str| format!("sftp://test_user_1@{host}:2222{folder}");
+        let unconnected = start.filter(|folder| *folder != root).map(app);
+        assert_eq!(landing_now(), unconnected, "{host}: nobody asked the server yet");
+
+        let manager = crate::volume_registry::get_volume_manager();
+        let params = cmdr_sftp::SftpConnectionParams::new(host, 2222, "test_user_1", root).without_agent();
+        manager.register(
+            &volume_id,
+            std::sync::Arc::new(cmdr_sftp::volume::testing::offline_volume_with_home(
+                "home",
+                params,
+                cmdr_sftp::auth::AuthRungUsed::Password,
+                cmdr_fs::volume::host::VolumeHost::detached(),
+                home,
+            )),
+        );
+        assert_eq!(landing_now(), landing.map(app), "{host}");
+        let mut rows = Vec::new();
+        append_server_volumes(&mut rows);
+        let row = rows.iter().find(|row| row.id == volume_id).expect("a row");
+        assert_eq!(row.landing_path, landing.map(app), "{host}: the row says the same");
+        manager.unregister(&volume_id);
+
+        assert_eq!(landing_now(), unconnected, "{host}: a disconnect takes the home along");
+        let after = sftp_known_servers::find(host, 2222, "test_user_1").expect("still saved");
+        assert_eq!(after.start_folder, saved.start_folder, "{host}: home is never saved");
+    }
+}
+
 /// ❗ **Every saved server gets a row, and the row carries its own pin.** The
 /// list is the app's registry of what a volume id MEANS: a Servers row's Enter and a
 /// restored tab both land on an id, and an id with no row is a volume the app
@@ -332,7 +383,7 @@ fn every_saved_server_gets_a_row_carrying_its_own_pin() {
 #[test]
 fn a_row_for_a_live_session_nothing_saved_reports_no_pin() {
     let volume_id = cmdr_fs::volume::sftp_volume_id("198.51.100.47", 2222, "test_user_1");
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     manager.register(
         &volume_id,
         std::sync::Arc::new(
@@ -400,7 +451,7 @@ fn a_registered_volume_gets_a_row_under_the_id_its_saved_row_carried() {
         .expect("unpinned and unconnected is still a place, so still a row");
     assert_eq!(saved_row.connection_state, Some(ConnectionState::Saved));
 
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     manager.register(
         &volume_id,
         std::sync::Arc::new(
@@ -431,7 +482,7 @@ async fn a_live_servers_row_comes_out_of_the_pipeline_enriched() {
     sftp_known_servers::remember(saved_sftp(host, true));
     let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
 
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     manager.register(
         &volume_id,
         std::sync::Arc::new(
@@ -463,7 +514,7 @@ async fn a_live_servers_row_comes_out_of_the_pipeline_enriched() {
 #[test]
 fn a_registered_volume_nothing_saved_still_gets_a_row() {
     let volume_id = cmdr_fs::volume::sftp_volume_id("198.51.100.46", 2222, "test_user_1");
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     manager.register(
         &volume_id,
         std::sync::Arc::new(
@@ -516,7 +567,7 @@ fn saved_share(share: &str, volume_id: Option<&str>, pinned: bool) -> crate::net
 /// A mounted SMB share's row, as the mount table lists it.
 fn mount_row(id: &str) -> LocationInfo {
     let mut row = location_from_place(ServerPlace {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: "testshare on Testnas".to_string(),
         app_root: "/Volumes/testshare".to_string(),
         landing_path: None,
@@ -541,7 +592,7 @@ fn an_unmounted_saved_share_is_a_saved_row_carrying_its_pin() {
     );
 
     assert_eq!(volumes.len(), 1);
-    assert_eq!(volumes[0].id, "smb-n");
+    assert_eq!(volumes[0].id.as_str(), "smb-n");
     assert_eq!(volumes[0].path, "/Volumes/testshare");
     assert_eq!(volumes[0].name, "testshare on Testnas");
     assert_eq!(

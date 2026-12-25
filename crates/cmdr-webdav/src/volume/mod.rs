@@ -15,32 +15,38 @@ use std::path::Path;
 use std::sync::Arc;
 #[cfg(any(test, feature = "testing"))]
 use std::sync::Weak;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
-use cmdr_fs::volume::VolumeError;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::settings::BackendName;
 use cmdr_fs::volume::http_session::{HttpBackend, HttpSession};
 use cmdr_fs::volume::remote_paths::RemoteRoot;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use reqwest::{RequestBuilder, Response};
 use tokio_util::sync::CancellationToken;
 
-use crate::chunking::CHUNK_SIZE;
-use crate::errors::{Attempted, WebdavConnectError, map_status, map_transport_error};
+use crate::chunking::{CHUNK_SIZE, MAX_CHUNKS};
+use crate::errors::{Attempted, WebdavConnectError, map_refusal, map_transport_error};
 use crate::params::WebdavConnectionParams;
-use crate::transport::WebdavClient;
+use crate::transport::{LastSignIn, WebdavClient};
+use new_file::OverwriteGuards;
+use read_ahead::READ_AHEAD;
+use unknown_length::UnknownLengths;
 
 mod chunked_upload;
 mod copy;
 mod delete_aside;
 mod mapping;
 mod mutation;
+mod new_file;
 mod paths;
 mod query;
+mod read_ahead;
 mod reconnect;
 mod scan;
 mod streams;
+mod unknown_length;
 mod volume_impl;
 mod writes;
 
@@ -69,7 +75,7 @@ pub struct WebdavVolume {
 /// The connection-scoped half: what every instance of this volume shares.
 struct WebdavVolumeInner {
     /// The key every piece of durable per-volume state is filed under.
-    volume_id: String,
+    volume_id: VolumeId,
     /// How to reach the server, and how to reach it again. Behind a lock
     /// because an edit to a connected place moves the root the next re-probe
     /// asks for (`WebdavVolume::set_redial_root`); the identity never moves.
@@ -83,10 +89,24 @@ struct WebdavVolumeInner {
     /// Nextcloud), as its last connect probe said (`transport.rs`'s `PROBE_BODY`).
     /// Read by `metadata_caps`, which can't wait on the client's lock.
     keeps_dates: AtomicBool,
+    /// Which sign-in the last client ended on, which a reconnect keeps to.
+    last_sign_in: LastSignIn,
+    /// Whether the server takes uploads of unknown length, as far as they've
+    /// shown. Per connection: every connect asks afresh.
+    unknown_lengths: UnknownLengths,
+    /// Where a MOVE has shown it leaves a taken name alone (`new_file.rs`).
+    overwrite_guards: OverwriteGuards,
     /// The chunk a big upload to a Nextcloud is cut into, and the size past
     /// which it is (`crate::chunking::CHUNK_SIZE`). A field rather than the
     /// constant so a cell can chunk a small file.
     upload_chunk: AtomicU64,
+    /// The most chunks one such upload may have (`crate::chunking::MAX_CHUNKS`).
+    /// A field for the same reason.
+    upload_chunk_limit: AtomicU32,
+    /// How much of a source of unknown length is read before a request goes out
+    /// (`read_ahead::READ_AHEAD`). A field so a cell can send a small file the long
+    /// way.
+    upload_read_ahead: AtomicU64,
     /// Everything this backend asks the app around it.
     host: VolumeHost,
 }
@@ -101,7 +121,7 @@ impl WebdavVolumeInner {
 
 impl WebdavVolume {
     /// The volume id every listing-cache lookup and connection event uses.
-    pub fn volume_id(&self) -> &str {
+    pub fn volume_id(&self) -> &VolumeId {
         &self.inner.volume_id
     }
 
@@ -173,7 +193,7 @@ impl WebdavVolume {
         if response.status().is_success() {
             Ok(response)
         } else {
-            Err(map_status(response.status(), path, attempted))
+            Err(map_refusal(&response, path, attempted))
         }
     }
 
@@ -203,12 +223,35 @@ impl WebdavVolume {
         self.inner.upload_chunk.load(Ordering::Relaxed)
     }
 
+    /// The most chunks one upload to a Nextcloud may have.
+    pub(super) fn upload_chunk_limit(&self) -> u32 {
+        self.inner.upload_chunk_limit.load(Ordering::Relaxed)
+    }
+
+    /// Lowers the chunk limit, for a cell that runs into it with a small file.
+    #[cfg(test)]
+    pub(super) fn set_upload_chunk_limit(&self, chunks: u32) {
+        self.inner.upload_chunk_limit.store(chunks, Ordering::Relaxed);
+    }
+
     /// Shrinks the upload chunk, for a cell that sends a small file through
     /// the chunked path. ❗ Nextcloud's v2 takes no chunk under 5 MB but the
     /// last.
     #[cfg(test)]
     pub(super) fn set_upload_chunk_size(&self, bytes: u64) {
         self.inner.upload_chunk.store(bytes, Ordering::Relaxed);
+    }
+
+    /// How much of a source of unknown length is read before a request goes out.
+    pub(super) fn upload_read_ahead(&self) -> u64 {
+        self.inner.upload_read_ahead.load(Ordering::Relaxed)
+    }
+
+    /// Shrinks the read-ahead, for a cell that sends a small file as one of
+    /// unknown length. `0` leaves only an empty source to be found out.
+    #[cfg(test)]
+    pub(super) fn set_upload_read_ahead(&self, bytes: u64) {
+        self.inner.upload_read_ahead.store(bytes, Ordering::Relaxed);
     }
 
     /// Whether the connect probe found a Nextcloud's chunked uploads.
@@ -240,7 +283,7 @@ impl WebdavVolume {
 /// written.
 pub async fn connect_webdav_volume(
     name: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
     params: WebdavConnectionParams,
     host: VolumeHost,
     cancel: CancellationToken,
@@ -260,7 +303,8 @@ pub async fn connect_webdav_volume(
         return Err(WebdavConnectError::NeedsCredentials);
     };
     let pinned = host.certificates().pinned(params.host(), params.port());
-    let (client, keeps_dates) = build_and_probe(&params, &secret.secret, pinned, &cancel).await?;
+    let last_sign_in = LastSignIn::default();
+    let (client, keeps_dates) = build_and_probe(&params, &secret.secret, pinned, &last_sign_in, &cancel).await?;
     if cancel.is_cancelled() {
         return Err(WebdavConnectError::Cancelled);
     }
@@ -270,7 +314,7 @@ pub async fn connect_webdav_volume(
         name,
         volume_id,
         params,
-        (client, keeps_dates),
+        (client, last_sign_in, keeps_dates),
         host,
     ))
 }
@@ -278,11 +322,13 @@ pub async fn connect_webdav_volume(
 /// A client for `params` with `password`, trusting the `pinned` certificate on
 /// top of the OS's, proven by one PROPFIND on the root, and whether that answer
 /// says the server keeps dates (Nextcloud's `creation_time` in a 2xx
-/// `propstat`; `DETAILS.md` § "Dates").
+/// `propstat`; `DETAILS.md` § "Dates"). `last_sign_in` is what the volume's last
+/// client ended on (`WebdavClient::probe`).
 pub(super) async fn build_and_probe(
     params: &WebdavConnectionParams,
     password: &str,
     pinned: Option<String>,
+    last_sign_in: &LastSignIn,
     cancel: &CancellationToken,
 ) -> Result<(WebdavClient, bool), WebdavConnectError> {
     let mut client = WebdavClient::new(params.base_url.clone(), &params.username, password, pinned)?;
@@ -290,7 +336,7 @@ pub(super) async fn build_and_probe(
     let root_url = client.url_for(&root, true);
     let entries = tokio::select! {
         () = cancel.cancelled() => Err(WebdavConnectError::Cancelled),
-        probed = client.probe(root_url) => probed,
+        probed = client.probe(root_url, last_sign_in) => probed,
     }?;
     let keeps_dates = entries.iter().any(|entry| entry.nc_creation_time.is_some());
     Ok((client, keeps_dates))
@@ -299,9 +345,9 @@ pub(super) async fn build_and_probe(
 impl WebdavVolume {
     fn assemble(
         name: &str,
-        volume_id: &str,
+        volume_id: &VolumeId,
         params: WebdavConnectionParams,
-        (client, keeps_dates): (WebdavClient, bool),
+        (client, last_sign_in, keeps_dates): (WebdavClient, LastSignIn, bool),
         host: VolumeHost,
     ) -> Self {
         let root = RemoteRoot::new(
@@ -314,10 +360,15 @@ impl WebdavVolume {
             root,
             inner: Arc::new_cyclic(|me| WebdavVolumeInner {
                 session: HttpSession::new(me, volume_id, &host, Some(client), auto_reconnect),
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
                 params: std::sync::RwLock::new(params),
                 keeps_dates: AtomicBool::new(keeps_dates),
+                last_sign_in,
+                unknown_lengths: UnknownLengths::new(),
+                overwrite_guards: OverwriteGuards::default(),
                 upload_chunk: AtomicU64::new(CHUNK_SIZE),
+                upload_chunk_limit: AtomicU32::new(MAX_CHUNKS),
+                upload_read_ahead: AtomicU64::new(READ_AHEAD),
                 host,
             }),
         }
@@ -326,6 +377,8 @@ impl WebdavVolume {
 
 // The suites asserting on this backend's own behavior.
 #[cfg(test)]
+mod auth_gate;
+#[cfg(test)]
 mod cancel_test;
 #[cfg(test)]
 mod conformance_test;
@@ -333,6 +386,10 @@ mod conformance_test;
 mod connection_drop_test;
 #[cfg(test)]
 mod delete_aside_test;
+#[cfg(test)]
+mod digest_fallback_test;
+#[cfg(test)]
+mod digest_test;
 #[cfg(test)]
 mod integration_test;
 #[cfg(test)]
@@ -344,9 +401,17 @@ mod lifecycle_test;
 #[cfg(test)]
 mod fake_dav;
 #[cfg(test)]
+mod fake_tree;
+#[cfg(test)]
+mod fake_uploads;
+#[cfg(test)]
 mod get_length_test;
 #[cfg(test)]
+mod new_file_test;
+#[cfg(test)]
 mod nextcloud_test;
+#[cfg(test)]
+mod read_ahead_test;
 #[cfg(test)]
 mod reconnect_test;
 #[cfg(test)]
@@ -356,4 +421,8 @@ mod slow_server_test;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
+mod tls_front;
+#[cfg(test)]
 mod tls_trust_test;
+#[cfg(test)]
+mod unknown_length_test;

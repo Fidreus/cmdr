@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use super::exif::{ExifField, ExifFields};
 use super::find::{find_schema, parse_find};
+use super::held::Held;
 use super::pdf::{DEFAULT_MAX_PAGES, MAX_MAX_PAGES};
 use super::{DEFAULT_MAX_LINES, MAX_MAX_LINES, MAX_PATHS};
 use crate::file_viewer::Matcher;
@@ -51,6 +52,10 @@ pub fn inspect_file_schema() -> Value {
                 "type": "array",
                 "items": { "type": "string", "enum": ExifField::ALL.map(ExifField::wire) },
                 "description": "Images and photoDates entries: keep only these EXIF keys (default: all on an image, the date alone on an entry)."
+            },
+            "offset": {
+                "type": "integer", "minimum": 0,
+                "description": "Archive: entries or name matches to skip; resume with offset + returned."
             },
             "photoDates": {
                 "type": "boolean",
@@ -118,15 +123,34 @@ pub(crate) struct Ask {
     pub media: MediaAsk,
     /// `sheet`: the one sheet a spreadsheet row reads or searches. Other kinds ignore it.
     pub sheet: Option<Arc<str>>,
+    /// `offset`: how many of an archive row's entries, listed or matched by name, to skip.
+    /// Other kinds ignore it.
+    pub offset: usize,
+    /// Every file opened where the caller's grant holds it. `None` for a caller without one, and for a temp of
+    /// Cmdr's own.
+    pub held: Option<Held>,
+}
+
+impl Ask {
+    /// The same ask of a temp copy, which Cmdr made and no grant covers.
+    pub(super) fn of_a_temp(&self) -> Self {
+        Self {
+            held: None,
+            ..self.clone()
+        }
+    }
 }
 
 impl From<TextAsk> for Ask {
-    /// A text ask with no media ask: every EXIF key, no photo dates, whichever sheet is first.
+    /// A text ask with no media ask: every EXIF key, no photo dates, whichever sheet is first,
+    /// an archive's entries from the start.
     fn from(text: TextAsk) -> Self {
         Self {
             text,
             media: MediaAsk::default(),
             sheet: None,
+            offset: 0,
+            held: None,
         }
     }
 }
@@ -137,6 +161,7 @@ pub(super) struct Params {
     pub ask: TextAsk,
     pub media: MediaAsk,
     pub sheet: Option<Arc<str>>,
+    pub offset: usize,
 }
 
 impl Params {
@@ -146,6 +171,8 @@ impl Params {
             text: self.ask,
             media: self.media,
             sheet: self.sheet,
+            offset: self.offset,
+            held: None,
         }
     }
 }
@@ -238,11 +265,19 @@ pub(super) fn parse_params(params: &Value) -> Result<Params, ToolError> {
                 .ok_or_else(|| ToolError::invalid_params("'sheet' must be a sheet's name"))?,
         ),
     };
+    let offset = match params.get("offset") {
+        None | Some(Value::Null) => 0,
+        Some(v) => v
+            .as_u64()
+            .map(|n| usize::try_from(n).unwrap_or(usize::MAX))
+            .ok_or_else(|| ToolError::invalid_params("'offset' must be zero or a positive integer"))?,
+    };
     Ok(Params {
         paths,
         ask,
         media,
         sheet,
+        offset,
     })
 }
 

@@ -26,6 +26,7 @@
     const defaultDef = { label: '', description: '' }
     const networkEnabledDef = getSettingDefinition('network.enabled') ?? defaultDef
     const directSmbDef = getSettingDefinition('network.directSmbConnection') ?? defaultDef
+    const inAppOnlyDef = getSettingDefinition('network.smbInAppOnly') ?? defaultDef
     const requireEncryptionDef = getSettingDefinition('network.requireSmbEncryption') ?? defaultDef
     const shareParentRowDef = getSettingDefinition('network.showShareParentRow') ?? defaultDef
     const cacheDurationDef = getSettingDefinition('network.shareCacheDuration') ?? defaultDef
@@ -41,7 +42,13 @@
 </script>
 
 <SettingsSection title={tString('settings.section.smbNetworkShares')}>
-    {#if anyVisible(shouldShow, 'network.enabled', 'network.directSmbConnection', 'network.requireSmbEncryption')}
+    {#if anyVisible(
+            shouldShow,
+            'network.enabled',
+            'network.directSmbConnection',
+            'network.smbInAppOnly',
+            'network.requireSmbEncryption'
+        )}
         <SectionCard label={tString('settings.network.card.connection')}>
             {#if shouldShow('network.enabled')}
                 <SettingRow
@@ -87,6 +94,17 @@
                     {searchQuery}
                 >
                     <SettingSwitch id="network.directSmbConnection" />
+                </SettingRow>
+            {/if}
+
+            {#if shouldShow('network.smbInAppOnly')}
+                <SettingRow
+                    id="network.smbInAppOnly"
+                    label={inAppOnlyDef.label}
+                    description={inAppOnlyDef.description}
+                    {searchQuery}
+                >
+                    <SettingSwitch id="network.smbInAppOnly" />
                 </SettingRow>
             {/if}
 

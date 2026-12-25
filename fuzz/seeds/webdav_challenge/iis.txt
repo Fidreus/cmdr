@@ -1,0 +1,1 @@
+Negotiate YIIabc==, NTLM, Digest qop="auth",algorithm=MD5-sess,nonce="n",charset=utf-8,realm="a, Basic b"

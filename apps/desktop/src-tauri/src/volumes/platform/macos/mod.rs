@@ -1,4 +1,4 @@
-//! macOS: volume and location discovery and live mount watching.
+//! macOS: volume and location discovery.
 //!
 //! Provides a Finder-like location picker with:
 //! - Favorites (from Finder sidebar)
@@ -12,19 +12,16 @@
 //! seam or a macOS-only caller reaches through `crate::volumes`.
 
 pub mod disk_image;
-pub(crate) mod unmount_approver;
-pub mod watcher;
 
 mod cloud;
+pub(crate) mod disk_target;
 pub(crate) mod disk_units;
 mod fs_type;
 mod ids;
 mod mounts;
 mod nsurl;
+pub(crate) mod shared_disks;
 mod smb;
-
-#[cfg(test)]
-mod rename_real_image;
 
 /// The whole filesystem at `/`, named as this OS names its startup disk.
 pub(crate) fn root_volume() -> std::sync::Arc<dyn cmdr_fs::volume::Volume> {
@@ -32,12 +29,13 @@ pub(crate) fn root_volume() -> std::sync::Arc<dyn cmdr_fs::volume::Volume> {
 }
 
 use cmdr_fs::volume::published_locations::dedupe_locations;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 
-use crate::volumes::{DEFAULT_VOLUME_ID, LocationCategory, LocationInfo, SmbMountInfo, VolumeInfo};
+use crate::volumes::{LocationCategory, LocationInfo, SmbMountInfo, VolumeInfo};
 
-pub(crate) use crate::file_system::volume::ConnectionState;
-pub(crate) use cloud::{get_cloud_drives, resolve_cloud_drive_for_path};
+pub(crate) use cloud::{cloud_drive_folders, cloud_storage_folder, get_cloud_drives, resolve_cloud_drive_for_path};
+pub(crate) use cmdr_fs::volume::ConnectionState;
 pub(crate) use cmdr_local::live_space::live_volume_space;
 pub(crate) use fs_type::{
     get_fs_type, get_mount_point, is_network_fs_type, is_smb_fs_type, read_only_from_statfs, supports_trash_for_mount,
@@ -61,9 +59,15 @@ pub(crate) const NETWORK_FS_TYPE: &str = "smbfs";
 /// default: the stated assumption.
 pub(crate) const LOCAL_DISK_CASE_SENSITIVE: bool = false;
 
+/// Nothing comes late: the mount table lists every share.
+pub(crate) fn once_late_shares_are_known(_pass: impl FnOnce() + Send + 'static) {}
+
+/// Every unmount has its own event, which takes the volume with it.
+pub(crate) fn let_go_if_unmounted(_mount_path: &str) {}
+
 /// One local root volume owns every local path here, `~`-rooted ones included.
-pub(crate) fn local_volume_id_for_path(_path: &str) -> String {
-    DEFAULT_VOLUME_ID.to_string()
+pub(crate) fn local_volume_id_for_path(_path: &str) -> VolumeId {
+    root_volume_id()
 }
 
 /// Whether a MOUNT ROOT is served by a cloud provider's own filesystem, so its
@@ -92,11 +96,6 @@ pub(crate) fn is_cloud_provider_mount(mount_root: &str, fs_type: &str) -> bool {
 pub(crate) fn mount_provider(mount_root: &str, fs_type: &str) -> Option<cmdr_fs::volume::friendly_error::Provider> {
     cmdr_fs::volume::friendly_error::provider_for_mount(crate::volumes::os_mount_path(mount_root), fs_type)
 }
-
-/// Volume ID for the iCloud Drive cloud drive entry. Hardcoded here so callers
-/// outside this module (e.g. `friendly_error::listing_error_for_restricted_empty_root`)
-/// can match against it without a stringly-typed coupling. Renames break the build.
-pub const ICLOUD_VOLUME_ID: &str = "cloud-icloud";
 
 /// Build a `VolumeInfo` for the volume containing `path` using only
 /// `statfs()` and per-path NSURL resource queries. Does NOT call
@@ -256,7 +255,7 @@ fn favorite_location(
         OnDisk::Assumed | OnDisk::No | OnDisk::Unchecked => None,
     };
     LocationInfo {
-        id: format!("fav-{}", favorite.id),
+        id: cmdr_fs::volume::favorite_volume_id(&favorite.id),
         name: favorite.name,
         // A scheme path has no mount, so no OS trash either.
         supports_trash: mount
@@ -303,7 +302,7 @@ fn get_main_volume() -> Option<LocationInfo> {
         // The boot volume's type (APFS, HFS+) answers the rule without its source.
         let supports_trash = supports_trash_for_mount(None, fs_type.as_deref());
         Some(LocationInfo {
-            id: DEFAULT_VOLUME_ID.to_string(),
+            id: root_volume_id(),
             name,
             path: "/".to_string(),
             category: LocationCategory::MainVolume,
@@ -334,7 +333,7 @@ fn get_main_volume() -> Option<LocationInfo> {
 #[cfg(test)]
 pub(crate) fn location_for_test() -> LocationInfo {
     LocationInfo {
-        id: String::new(),
+        id: cmdr_fs::testing::test_volume_id(""),
         name: String::new(),
         path: String::new(),
         category: LocationCategory::AttachedVolume,
@@ -460,7 +459,7 @@ mod tests {
             name: "Macintosh HD".to_string(),
         });
         let row = favorite_location(gone, &snapshot(), false, |_| false);
-        assert_eq!(row.id, "fav-f1");
+        assert_eq!(row.id.as_str(), "fav-f1");
         assert_eq!(row.fs_type.as_deref(), Some("apfs"));
         let target = row.favorite_target.expect("a favorite row carries its target");
         assert_eq!(target.discovered.on_disk, OnDisk::No);
@@ -489,7 +488,7 @@ mod tests {
         let desktop = home.join("Desktop").to_string_lossy().into_owned();
         let mut rows = vec![
             LocationInfo {
-                id: DEFAULT_VOLUME_ID.to_string(),
+                id: root_volume_id(),
                 ..favorite_location(favorite("/"), &snapshot(), false, |_| true)
             },
             favorite_location(favorite(&desktop), &snapshot(), true, never_asked),
@@ -506,7 +505,7 @@ mod tests {
             .as_ref()
             .expect("a favorite row carries its target");
         assert_eq!(target.reach, FavoriteReach::Ready);
-        assert_eq!(target.volume_id.as_deref(), Some(DEFAULT_VOLUME_ID));
+        assert_eq!(target.volume_id.as_deref(), Some(crate::volumes::DEFAULT_VOLUME_ID));
         assert_eq!(claims.len(), 1, "the boot volume claims it");
     }
 
@@ -527,7 +526,7 @@ mod tests {
         let result = resolve_path_volume_fast("/");
         assert!(result.is_some(), "Root should resolve to a VolumeInfo");
         let vol = result.unwrap();
-        assert_eq!(vol.id, "root");
+        assert_eq!(vol.id.as_str(), "root");
         assert_eq!(vol.path, "/");
         assert_eq!(vol.category, LocationCategory::MainVolume);
         assert!(vol.fs_type.is_some());

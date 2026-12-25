@@ -4,8 +4,8 @@
 //! A volume that answers capability flags and refuses every read: [`CapabilityStub`].
 //!
 //! A scratch directory to write into: [`TestDir`]. Waiting for background work to land:
-//! [`wait_until`] serves sync `#[test]`s, [`wait_until_async`] serves `#[tokio::test]`s, and
-//! [`wait_until_async_while_moving`] serves throughput-bound work. These and [`WedgedVolume`] live in `cmdr_fs::testing` (every crate in the workspace gets a scratch dir and waits the same
+//! [`wait_until`] serves sync `#[test]`s, [`wait_until_async`] serves `#[tokio::test]`s (and
+//! `cmdr_fs::testing::wait_until_async_while_moving` throughput-bound work). These and [`WedgedVolume`] live in `cmdr_fs::testing` (every crate in the workspace gets a scratch dir and waits the same
 //! way) and are re-exported here so `crate::test_support::wait_until` keeps resolving. Don't
 //! hand-roll a poll loop, and don't sleep a fixed span hoping the work landed: the sleep inside
 //! those two helpers is the only sanctioned one in Rust test code.
@@ -36,12 +36,12 @@
 
 use cmdr_fs::app_path::AppPath;
 use std::cell::Cell;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
+use std::sync::LazyLock;
 use std::sync::atomic::{AtomicI64, AtomicU64, AtomicUsize, Ordering};
 
-pub(crate) use cmdr_fs::testing::{
-    AppTestDir, TestDir, WedgedVolume, wait_until, wait_until_async, wait_until_async_while_moving,
-};
+pub(crate) use cmdr_fs::testing::{AppTestDir, TestDir, WedgedVolume, wait_until, wait_until_async};
 
 use crate::file_system::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
 use cmdr_fs::entry::FileEntry;
@@ -51,8 +51,21 @@ use cmdr_fs::entry::FileEntry;
 /// `from_native`, so a Windows scratch dir reads `C:/…`. Panics on a name that
 /// isn't Unicode, which no fixture makes.
 #[track_caller]
-pub(crate) fn native_app_path(path: impl AsRef<std::path::Path>) -> cmdr_fs::app_path::AppPathBuf {
+pub(crate) fn native_app_path(path: impl AsRef<Path>) -> cmdr_fs::app_path::AppPathBuf {
     cmdr_fs::app_path::AppPathBuf::from_native(path.as_ref()).expect("a fixture path is Unicode")
+}
+
+/// Where `lib.rs` writes `call`, comments left out, for a test that holds the order of `setup()`.
+/// Reads the source, so it can't see a call moved into another file. Panics when it's gone.
+#[track_caller]
+pub(crate) fn place_in_lib_rs(call: &str) -> usize {
+    let code: Vec<&str> = include_str!("lib.rs")
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .collect();
+    code.join("\n")
+        .find(call)
+        .unwrap_or_else(|| panic!("`lib.rs` no longer calls `{call}`"))
 }
 
 /// Registers the boot disk as `root` (if nothing has yet), the way the app does, so the
@@ -69,14 +82,14 @@ pub(crate) fn ensure_system_drive_root_volume() {
     register_root_over(&cmdr_fs::testing::system_drive_scratch_root());
 }
 
-fn register_root_over(scratch: &std::path::Path) {
+fn register_root_over(scratch: &Path) {
     let fs_root = scratch
         .ancestors()
         .last()
         .expect("an absolute path has a root")
         .to_path_buf();
-    crate::file_system::volume::manager::get_volume_manager().register_if_absent(
-        "root",
+    crate::volume_registry::get_volume_manager().register_if_absent(
+        &cmdr_fs::testing::test_volume_id("root"),
         std::sync::Arc::new(cmdr_local::LocalVolume::local_folder(
             "Test root",
             fs_root,
@@ -116,6 +129,57 @@ pub(crate) fn isolate_secrets() -> TestDir {
     dir
 }
 
+/// This test process's own scratch folder, removed when the process exits: where code under test
+/// lands when it writes to a place no test handed it (`config::temp_root`). Not created here, so
+/// a test that never writes there makes nothing. A test that picks its own folder uses [`TestDir`].
+///
+/// The name is random, so exit removes only what this process wrote. A killed process skips its
+/// exit handlers; the check runner's sweep collects that one by age (`scripts/check/checks/tmp-sweep.go`).
+pub(crate) fn process_scratch_dir() -> &'static Path {
+    static DIR: LazyLock<PathBuf> = LazyLock::new(|| {
+        // SAFETY: `atexit` only stores the pointer, and `remove_process_scratch_dir` is a plain
+        // function that lives as long as the process.
+        let registered = unsafe { atexit(remove_process_scratch_dir) };
+        assert_eq!(registered, 0, "atexit has room for one more handler");
+        // allowed-fixed-temp-dir: named after this process plus a random suffix, so nothing shares it
+        std::env::temp_dir().join(format!(
+            "cmdr-unit-test-data-{}-{:016x}",
+            std::process::id(),
+            rand::random::<u64>()
+        ))
+    });
+    extern "C" fn remove_process_scratch_dir() {
+        use std::time::{Duration, Instant};
+
+        // Other threads run until the process is really gone, and one that's saving a store can
+        // refuse the removal or make the folder again. The favorites are the slow one, so their
+        // store is stopped first (without that, 9 of 1,440 busy processes left the folder, macOS,
+        // 2026-12-23). For any other, it's done once the folder has STAYED gone for longer than a
+        // save takes to start. Bounded, because there's nobody left to tell about a refusal that
+        // lasts.
+        const STAYS_GONE_FOR: Duration = Duration::from_millis(5);
+        const GIVE_UP_AFTER: Duration = Duration::from_millis(500);
+        crate::favorites::store::stop_disk_access_for_exit(GIVE_UP_AFTER);
+        let started = Instant::now();
+        let mut gone_since = started;
+        while gone_since.elapsed() < STAYS_GONE_FOR && started.elapsed() < GIVE_UP_AFTER {
+            match cmdr_fs::dir_read::remove_dir_all(&*DIR) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                _ => gone_since = Instant::now(),
+            }
+            // allowed-test-sleep: no completion to wait on; these are whatever threads outlived the test
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    &DIR
+}
+
+unsafe extern "C" {
+    /// C's exit hook. Declared here because the `libc` crate is a Unix-only dependency, while
+    /// every C runtime the app links has this one.
+    fn atexit(callback: extern "C" fn()) -> std::ffi::c_int;
+}
+
 /// One log record [`capture_logs`] saw.
 pub(crate) struct CapturedLog {
     pub(crate) level: log::Level,
@@ -133,6 +197,15 @@ impl CapturedLog {
             self.level, self.message
         )
     }
+}
+
+/// The log target [`note_effect`] writes to.
+pub(crate) const EFFECT: &str = "test::effect";
+
+/// Notes that an effect ran, in the log, for a test that pins the order and the thread of a list of
+/// effects with [`capture_logs`]. For an effect with no log line of its own.
+pub(crate) fn note_effect(effect: &str) {
+    log::info!(target: EFFECT, "{effect}");
 }
 
 /// Runs `f` and returns what it returned plus every log record THIS thread wrote meanwhile, at
@@ -336,7 +409,7 @@ impl Volume for SlowVolume {
 /// A volume that answers the two capability questions and nothing else.
 ///
 /// The fixture for a seam that decides from flags alone: the favorites add gate
-/// (`commands/favorites.rs`), the drag-locality seam (`commands/file_system/drag/platform/macos.rs`). Every I/O
+/// (`favorite_gate.rs`), the drag-locality seam (`commands/file_system/drag/platform/macos.rs`). Every I/O
 /// method is `unreachable!`, which is the point: a stub that could be listed would invite a test
 /// asserting something the seam under test doesn't own, and a seam that starts reading the disk
 /// fails loudly here instead of quietly passing.

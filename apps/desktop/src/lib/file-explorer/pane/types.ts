@@ -1,16 +1,18 @@
-import type { FileEntry, FriendlyError, NetworkHost } from '../types'
+import type { OperationHold } from './file-operations/operation-hold.svelte'
+import type { FileEntry, NetworkHost } from '../types'
 import type { DragAutoScrollFrameResult, DragAutoScrollPointer } from '../drag/drag-auto-scroll'
 import type { Initiator, ListingIndexSizesChanged, Location } from '#lib/tauri-commands/index.js'
 import type { FavoritesMenuOpenTrigger } from '../navigation/favorites-analytics'
 import type { HistoryCursor } from '../navigation/navigation-history'
 import type { PaneRowState } from './listing/pane-row-state'
+import type { TagFilterOpening } from './dialogs/tag-filter-slot.svelte'
 import type { SortHold } from './sorting/sort-hold.svelte'
 import type { ShareToMount } from './servers/share-list-arrival.svelte'
 import type { CursorReadOptions } from './listing/pressed-rows'
 import type { CreatePress } from './dialogs/dialog-props'
 import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
 import type { ResortResult, SortColumn } from '../types'
-import type { AttributeChangeRequest, PaneSelection } from '#lib/ipc/bindings.js'
+import type { AttributeChangeRequest, ListingError, PaneSelection } from '#lib/ipc/bindings.js'
 import type { ToggleableColumn } from '../views/full-list-column-model'
 
 /** Options for `startRename`. */
@@ -206,6 +208,8 @@ export interface SwapState {
   totalCount: number
   /** The hidden items the pane's empty state names: it travels with the rows. */
   hiddenCount: number
+  /** The files the listing's archive holds and can't show: it travels with the rows. */
+  unlistedCount: number
   /** The column the listing's rows are ordered by: it travels with them. */
   effectiveSortBy: SortColumn | null
   cursorIndex: number
@@ -228,11 +232,15 @@ export interface FilePaneAPI {
   /** Shows or hides a Full-view column in the active tab (`views/full-list-column-model.ts`). */
   setColumnVisible(column: ToggleableColumn, on: boolean): void
   isLoading(): boolean
+  /** Whether a picked server is connecting, its opening folder (and so its listing) still to come. */
+  isOpeningPlace(): boolean
   /**
    * The re-sort hold ("Reading tags…"): a re-sort the backend keeps waiting until every
    * row's tags are read. Escape cancels it; `isLoading` doesn't cover it (the listing is settled).
    */
   getSortHold(): SortHold
+  /** The quick filter waits the same way, for the tags a typed `tag:red` asks about; Escape clears it. */
+  isFilterHeld(): boolean
   /** Whether the folder stopped answering mid-read (`listing-stalled`); the load stays in flight. */
   isStalled(): boolean
   /**
@@ -262,8 +270,11 @@ export interface FilePaneAPI {
   getCursorRowCount(): number
   /** The trailing action row's index when `name` names it (MCP `move_cursor`), else `null`. */
   trailingRowIndexNamed(name: string): number | null
-  /** Awaitable, immediate MCP state push (skips the debounce). See FilePane.svelte. */
-  syncStateToMcpNow(): Promise<void>
+  /**
+   * Awaitable, immediate MCP state push (skips the debounce). `false`: the rows never held still, so
+   * the mirror's row numbers may name other files. A tool goes through `mcp/pane-flush.ts`.
+   */
+  syncStateToMcpNow(): Promise<boolean>
   /**
    * Queues a "land the cursor on this filename once the next directory-diff
    * applies" intent. Used by mkdir/mkfile/rename to defeat the structural
@@ -315,10 +326,13 @@ export interface FilePaneAPI {
   isAllSelected(): boolean
   setSelectedIndices(indices: number[]): void
   clearSelection(): void
-  /** Select every row but `..` and the rows an overlay adds beside real files (`overlay-rows.ts`). */
-  selectAll(): Promise<void>
-  /** Flip every selectable row; `..` and overlay rows stay unselected. */
-  invertSelection(): Promise<void>
+  /**
+   * Select every row but `..` and the rows an overlay adds beside real files (`overlay-rows.ts`).
+   * Answers `false`, with nothing selected, when those rows never held still.
+   */
+  selectAll(deadline?: number): Promise<boolean>
+  /** Flip every selectable row; `..` and overlay rows stay unselected. `false` as for `selectAll`. */
+  invertSelection(): Promise<boolean>
   /**
    * ADD every row of the same kind as the one under the cursor (every folder, or
    * every file sharing its extension) to the selection, without clearing it and
@@ -358,7 +372,10 @@ export interface FilePaneAPI {
   /** Cursor index inside the entries-snapshot returned by `getEntriesSnapshot()`. */
   getEntriesCursorIndex(): number
   snapshotSelectionForOperation(): Promise<void>
-  clearOperationSnapshot(): string[] | 'all' | null
+  /** The operation ended; answers what it held of the selection. */
+  clearOperationSnapshot(): OperationHold
+  /** A tool selects here: a running operation no longer restores or clears this selection. */
+  releaseSelectionFromOperation(): void
 
   isRenaming(): boolean
   /** The MCP `dialog_confirm`: commits the open editor, under `name` when given. */
@@ -430,15 +447,21 @@ export interface FilePaneAPI {
   clearQuickFilter(): void
   /** Quick filter: whether the person is still typing into it (`quick-filter-typing.ts`). */
   isFilterTypingLive(): boolean
+  /** A quote is open after `tag:`, so Space types into the filter. */
+  isFilterQuoteOpen(): boolean
   /** Quick filter: the cursor moved, so the next bound key runs its command. */
   endFilterTyping(): void
   /** Quick filter: a key that could have typed `char` ran its command (the once-ever hint). */
   noteFilterKeyRanCommand(char: string): void
-  /** What the person typed (filter pattern, or the jump buffer, taken whole) for quick find. */
+  /** "Filter by tag…" on this pane's folder, or `null` where its rows can't hold Finder tags. */
+  getTagFilterOpening(): TagFilterOpening | null
+  /** Ends a running jump, ⌃S's too; a filter stays. */
+  endJump(): void
+  /** What the person typed (the filter's name, or the jump buffer, taken whole) for quick find. */
   takeTypedPattern(): string
 
-  /** Debug only: inject a FriendlyError into this pane's error state. */
-  injectError(friendly: FriendlyError): void
+  /** Debug only: inject a typed listing error into this pane's error state. */
+  injectError(error: ListingError): void
   /** Reactive: the full-pane error the pane renders, or `null` when it shows none. */
   getErrorState(): PaneErrorState | null
   /** Native drag auto-scroll: scrolls one animation frame when the pointer is in this pane's edge band. */
@@ -457,6 +480,8 @@ export type PaneErrorState = 'listing-failed' | 'unreachable'
 export interface ErrorPaneAPI {
   /** Focuses Sign in, where a cancelled share-list sign-in leaves the pane; false when the screen offers none. */
   focusSignIn: () => Promise<boolean>
+  /** Scrolls the screen on a bare arrow, Page, Home, or End key; answers whether it took the key. */
+  handleKeyDown: (event: KeyboardEvent) => boolean
 }
 
 /** Typed interface for `RemoteConnectView`'s exported methods used by FilePane. */
@@ -548,6 +573,7 @@ export interface SearchResultsViewAPI {
   findItemIndex(name: string): number
   openCursorItem(): void
   getCursorEntry(): FileEntry | undefined
+  getEntries(): FileEntry[]
   isMissing(): boolean
 }
 

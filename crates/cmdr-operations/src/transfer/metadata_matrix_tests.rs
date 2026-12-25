@@ -9,7 +9,7 @@
 //!
 //! The fixture is `cmdr_fs::testing::metadata_fixture` (macOS). Elsewhere: the
 //! extract cell in `volume/copy_extract_out_tests.rs`, the APFS → HFS+ cell in
-//! `real_image.rs`, the SMB cells in `operations_host/backend_suites/network_dates_test_support.rs`, and
+//! `real_image.rs`, the SMB cells in `crates/cmdr-operations/tests/backend_suites/network_dates_test_support.rs`, and
 //! the resource-fork cells in `metadata_fork_tests.rs`.
 
 #[cfg(target_os = "macos")]
@@ -183,6 +183,31 @@ mod macos {
         assert_eq!(mode(&dest), 0o750);
         assert_eq!(flags(&dest) & HIDDEN_FLAG, HIDDEN_FLAG);
         assert_eq!(xattrs(&dest), xattrs(&source));
+    }
+
+    /// A file clashing with a copy Cmdr made of it earlier reads "Same contents", whichever arm
+    /// made the copy.
+    #[test]
+    fn a_copy_never_reads_as_different_metadata() {
+        use cmdr_fs::metadata::{MetadataComparison, compare_local_metadata};
+
+        let engine = TestOperations::new();
+        for (name, strategy) in [
+            ("cloned.txt", LocalCopyStrategy::AppleClone),
+            ("chunked.txt", LocalCopyStrategy::Chunked),
+        ] {
+            let fixture = MetadataFixture::new("matrix_copy_compared");
+            let source = fixture.rich_file(name);
+            let dest = dst_dir(&fixture).join(name);
+
+            copy_one(&engine, strategy, &source, &dest).expect("the copy lands");
+
+            assert_eq!(
+                compare_local_metadata(&source, &dest, &|| false),
+                MetadataComparison::Same,
+                "{name}"
+            );
+        }
     }
 
     // ── Chunked arm (every other local pair) ────────────────────────────────
@@ -757,7 +782,7 @@ mod macos {
         let complete = events.complete.lock_ignore_poison().clone();
         assert_eq!(complete.len(), 1);
         assert_eq!(complete[0].files_skipped, 1);
-        assert_eq!(complete[0].files_processed, 1);
+        assert_eq!(complete[0].files_processed, 2, "the one that moved and the Locked one");
         assert_eq!(
             complete[0].locked_kept,
             Some(LockedKept {
@@ -1000,7 +1025,7 @@ mod macos {
         assert!(!dst.join("locked.txt").exists());
         assert!(dst.join("plain.txt").is_file() && !plain.exists(), "the rest moved");
         let complete = events.complete.lock_ignore_poison().clone();
-        assert_eq!(complete[0].files_processed, 1);
+        assert_eq!(complete[0].files_processed, 2, "the one that moved and the Locked one");
         assert_eq!(complete[0].files_skipped, 1);
         assert_eq!(
             complete[0].locked_kept,

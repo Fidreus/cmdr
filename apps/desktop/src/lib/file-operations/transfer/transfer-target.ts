@@ -1,11 +1,17 @@
-/** Resolve the complete single-item Copy/Move target before preflight or dispatch. */
+/** Resolve where a transfer lands, one item's complete target or the folder several go into, before preflight or dispatch. */
 import type { VolumeInfo } from '#lib/file-explorer/types.js'
 import { capabilitiesForPane } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
 import { listedOsVolumeHolding } from '#lib/file-explorer/pane/volume/volume-holding.js'
 import { isPathOnVolume } from '#lib/path/canonical.js'
 import { isLocalPath, parsePath, typedSeparators } from '#lib/path/grammar.js'
 import { DEFAULT_VOLUME_ID } from '#lib/tauri-commands/index.js'
-import { containingFolder, getFolderName, resolveTransferFilename, toVolumeRelativePath } from './transfer-dialog-utils'
+import {
+  containingFolder,
+  getFolderName,
+  resolveTransferFilename,
+  toVolumeRelativePath,
+  trimmedTarget,
+} from './transfer-dialog-utils'
 
 function volumeRoot(volumes: VolumeInfo[], id: string): string {
   return volumes.find((v) => v.id === id)?.path ?? '/'
@@ -20,8 +26,11 @@ function parentForVolume(parent: string, root: string, localTarget: boolean): st
  * source folder), or absolute. A drive or share path (`C:/…`, `//nas/share/…`) can only be this
  * machine's, whatever volume is picked; a `/…` is the picked volume's own.
  */
-function readEntered(enteredPath: string): { entered: string; relative: boolean; onThisMachine: boolean } {
-  const entered = typedSeparators(enteredPath.trim())
+function readEntered(
+  enteredPath: string,
+  ownName: string,
+): { entered: string; relative: boolean; onThisMachine: boolean } {
+  const entered = typedSeparators(trimmedTarget(enteredPath, ownName))
   const kind = parsePath(entered)?.kind
   const onThisMachine = kind === 'drive' || kind === 'unc'
   const relative = !entered.startsWith('/') && !entered.startsWith('~/') && !onThisMachine
@@ -88,7 +97,7 @@ export function resolveTransferTarget(args: {
   homePath: string
 }): { parent: string; name: string; volumeId: string; path: string; fullPath: string } | null {
   const { enteredPath, sourceFolderPath, sourcePath, sourceVolumeId, selectedVolumeId, volumes, homePath } = args
-  const { entered, relative, onThisMachine } = readEntered(enteredPath)
+  const { entered, relative, onThisMachine } = readEntered(enteredPath, getFolderName(sourcePath))
   const sourceRoot = volumeRoot(volumes, sourceVolumeId)
   const sourceFolder = containingFolder(sourcePath) ?? sourceFolderPath
   const sourceIsLocal = capabilitiesForPane(sourceVolumeId, sourceFolder).kind === 'local'
@@ -153,4 +162,28 @@ export function isRenameInPlace(args: {
   if (sourceFolder === null || capabilitiesForPane(sourceVolumeId, sourceFolder).kind === 's3') return false
   const trim = (path: string) => path.replace(/\/+$/, '') || '/'
   return trim(containingFolder(target.fullPath) ?? '') === trim(sourceFolder) && target.fullPath !== sourcePath
+}
+
+/**
+ * Where several items (or an archive) go: the box's text with its separators turned. A Windows
+ * drive or share folder names its own volume, whatever is picked, as a single item's does; any
+ * other text is the picked volume's to read. Nothing is normalized: a `..` is the backend's.
+ */
+export function resolveTransferFolder(args: { enteredPath: string; selectedVolumeId: string; volumes: VolumeInfo[] }): {
+  volumeId: string
+  path: string
+} {
+  const { enteredPath, selectedVolumeId, volumes } = args
+  const entered = typedSeparators(enteredPath)
+  const parsed = parsePath(entered.trim())
+  if (parsed?.root == null || (parsed.kind !== 'drive' && parsed.kind !== 'unc')) {
+    return { volumeId: selectedVolumeId, path: entered }
+  }
+  // The root in the grammar's spelling (`d:` → `D:/`), the names after it as typed.
+  const folder = parsed.root + entered.trim().slice(parsed.root.length)
+  const anchored = anchorLocalTarget(folder, selectedVolumeId, volumes)
+  return {
+    volumeId: anchored.volumeId,
+    path: toVolumeRelativePath(anchored.parent, volumeRoot(volumes, anchored.volumeId)),
+  }
 }

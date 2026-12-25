@@ -61,8 +61,8 @@ What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the 
   (`developer.mcpEnabled`), so the two switches never touch each other. `stop_mcp_server` (shutdown, data wipe) stops both;
   `stop_http_and_wait` is the door's disable and `rebind_interactive`'s retire step stops the door alone
   (`rebinding_the_http_door_leaves_the_agent_socket_listening`). A socket that won't start is the caller's error.
-- **The environment's say** (`CMDR_MCP_ENABLED`): `config::resolve_enabled`, a pure rule over `E2E_HONORED`
-  (`tools/policy.rs`, the one constant `HTTP_DOOR` shares). Honored only in debug and `playwright-e2e` builds, where it
+- **The environment's say** (`CMDR_MCP_ENABLED`): `settings::agent_access::resolve_enabled`, a pure rule over `E2E_HONORED`
+  (`test_mode/build_kind.rs`, the one constant `HTTP_DOOR` shares). Honored only in debug and `playwright-e2e` builds, where it
   decides both doors. A release build reads past it, since an env var can be set for every process at once
   (`launchctl setenv`); `a_release_build_ignores_cmdr_mcp_enabled` pins the release arm from a debug test.
 
@@ -97,7 +97,7 @@ holding the previous run's token, so it stays record-only. An ordinary JSON-RPC 
 
 ### Handler (`handler.rs`)
 
-`CmdrMcpHandler<R>` is what `rmcp` calls, one per request: `list_tools`, `get_tool` (which `rmcp` reads for `Mcp-Param-*` validation), `call_tool` through `execute_tool`, `list_resources`, `read_resource`, and `get_info` with the instructions text and an explicit `serverInfo.name`, since `rmcp`'s default names itself. The instructions say that a person-confirmed tool holds its reply for up to five minutes: with plain-JSON replies, `initialize` is the only moment a client can learn a long wait is a question, not a hang (`../tools/DETAILS.md` § Direct mode).
+`CmdrMcpHandler<R>` is what `rmcp` calls, one per request: `list_tools`, `get_tool` (which `rmcp` reads for `Mcp-Param-*` validation), `call_tool` through `execute_tool`, `list_resources`, `read_resource` through `read_resource_as` (which asks `admit` with the same `ToolCtx` a call gets), and `get_info` with the instructions text and an explicit `serverInfo.name`, since `rmcp`'s default names itself. The instructions say that a person-confirmed tool holds its reply for up to five minutes: with plain-JSON replies, `initialize` is the only moment a client can learn a long wait is a question, not a hang (`../tools/DETAILS.md` § Direct mode).
 
 - A `ToolError` stays a JSON-RPC error with its typed `data`, ❌ never an `isError` result: a caller branches on `data`.
 - A failed call logs its code and `data`'s typed token at WARN (a person's `declined` at DEBUG, since it's no failure), ❌ never the message (`log_failed_call`): refusals echo arguments, `cmdr.log` ships in error reports, and its redactor only knows paths. A tool name outside the table isn't logged either, since it's any string a client sends. The frontend's listeners do log `path` and `selector`: paths are normal in logs and redacted in reports.

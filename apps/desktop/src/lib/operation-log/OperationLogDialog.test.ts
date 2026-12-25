@@ -73,6 +73,7 @@ function opRow(overrides: Partial<OperationRow>): OperationRow {
     notRollbackableReason: null,
     rollsBackOpId: null,
     inverseOpId: null,
+    nothingRolledBack: false,
     sourceVolumeId: 'root',
     destVolumeId: null,
     startedAt: 1_700_000_000,
@@ -82,6 +83,7 @@ function opRow(overrides: Partial<OperationRow>): OperationRow {
     bytesTotal: 0,
     searchCoverage: 'full',
     searchCoverageReason: null,
+    agent: null,
     devSummary: null,
     ...overrides,
   }
@@ -509,6 +511,37 @@ describe('rolling back', () => {
     await vi.waitFor(() => {
       expect(ipc.rollbackOperation).toHaveBeenCalledWith('op-part', 'user', null)
     })
+  })
+
+  it('words an undo that skipped everything as one that did nothing, in the list and the detail, and offers it again', async () => {
+    ipc.getOperationLogTree.mockResolvedValue(
+      folderCopy({ tally: tally({ files: 2, selected: 2, selectable: 2, heldBack: 2 }) }),
+    )
+    const target = await mountWithTree([
+      opRow({ opId: 'op-kept', rollbackState: 'partiallyRolledBack', nothingRolledBack: true }),
+    ])
+
+    expect(target.querySelector('.op-state')?.textContent).toBe('Nothing rolled back')
+    expect(target.querySelector('.op-badge-rollback')?.textContent.trim()).toBe('Nothing rolled back')
+    expect(target.querySelector('#op-reason-op-kept')?.textContent).toBe('Cmdr skipped 2 items it wasn’t sure about.')
+    expect(buttonLabel(actionButton())).toBe('Roll back selected (2)')
+    actionButton()?.click()
+    await tick()
+    expect(document.querySelector('[data-dialog-id="rollback-confirmation"]')?.textContent).toContain(
+      'Roll this operation back?',
+    )
+  })
+
+  it('never says nothing came back when the files are home beside their moved copies', async () => {
+    ipc.getOperationLogTree.mockResolvedValue(
+      folderCopy({ tally: tally({ files: 2, selected: 2, selectable: 2, heldBack: 2 }) }),
+    )
+    const target = await mountWithTree([
+      opRow({ opId: 'op-both', kind: 'move', rollbackState: 'partiallyRolledBack', nothingRolledBack: false }),
+    ])
+
+    expect(target.querySelector('.op-badge-rollback')?.textContent.trim()).toBe('Partly rolled back')
+    expect(target.querySelector('#op-reason-op-both')?.textContent).toContain('Cmdr rolled back what it could')
   })
 
   it('never strands an operation at 0 of 0: a plain "Roll back" sweeps what’s left', async () => {

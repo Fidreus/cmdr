@@ -25,10 +25,16 @@ after the UI or the backend they talk to:
   edge flows that follow a moved root, place, or server.
 - `alt-views/`: the views that stand in for a listing (`ErrorPane`, `ListingStalledView`, `RemoteConnectView`,
   `VolumeUnreachableBanner`). `SearchResultsView` lives in `search-results/` with the snapshot pane's other parts.
+  `ErrorPane` scrolls when it's taller than the pane, and takes the keys of `nav.up` / `down` / `pageUp` / `pageDown` /
+  `home` / `end` for it (`handleErrorScreenKeyDown` in the key router), claimed like the list's.
 - `connect/`: the dialers behind a remote wait (saved place, phone, SMB reconnect, share mount, live retry) and the one
   typed state `RemoteConnectView` renders.
 - `chrome/`: the location bar (`LocationBar.svelte` + `breadcrumb-bar.ts`), pane chrome keys, the status footer's rules
-  and its disk-usage edge, the function key bar.
+  and its disk-usage edge, the function key bar, and `PaneNote.svelte`: the one quiet line above the list that says
+  something true of what the pane shows. Inside an archive holding files no pane can show, that's how many
+  (`listing/unlisted-files-text.ts`), in every folder of it. The count is Rust's `unlistedCount`
+  (`crates/cmdr-listing/DETAILS.md` § "The hidden count"), and `listing-presentation.svelte.ts` keeps it through a load,
+  or the line would blink and jump the rows. ❌ Never the names: they're untrusted.
 - `dialogs/`: `DialogManager` and the dialog state machine (`dialog-state*.ts`), the unlock prompt.
 - `file-operations/`: the copy / move / delete / paste / duplicate / trash entry points and the operation-start gate
   (mirrors `crates/cmdr-operations/`).
@@ -101,7 +107,8 @@ anywhere else), the DOM/component refs, the factory wiring, and the template. Ev
 suite:
 
 - `row-overlays.svelte.ts`: the cloud-sync, image-index file, and folder-coverage badge feeds (maps, fetchers, live
-  setting gates, idle poll, enrich-driven refresh).
+  setting gates, idle poll, enrich-driven refresh). A cloud drive's pane asks `root`'s image index, which holds its
+  photos: under the drive's own ID, none of them would wear a badge.
   - **The 3 s sync poll skips a folder holding no cloud files.** `unknown` is what a plain local file reports and it
     cannot become a live cloud status without the file moving, which re-lists and re-fetches anyway. Without the skip
     every pane re-asked the provider about every visible row every three seconds forever: measured at two batches of 267
@@ -133,7 +140,9 @@ suite:
   OS-default-app launch. The app name is a LaunchServices lookup by EXTENSION (`default_app_name`), never by the file's
   URL, so a slow share can't delay it; the price is that a per-file Get Info "Open with" override isn't seen.
   `default-app-open.ts`: the default-app open itself, and `view-in-app.ts`: View in app (§ "Opening a file in its
-  default app").
+  default app"). `selection-open.ts`: Enter with several files selected (§ "Enter on a selection");
+  `selected-entries.ts` reads the rows, `closed-files.ts` words what stayed closed, and `open-many-prompt.svelte.ts`
+  holds the question before a big one.
 - `breadcrumb-bar.ts`: the displayed path plus the segment-click, context-menu, and volume-switch handlers. A Windows
   drive or share reads like Explorer's address bar, its whole path from the root (`C:\Windows`, the root alone as
   `C:\`), with the root as the first, clickable segment; every other volume reads relative to its mount point.
@@ -175,12 +184,21 @@ suite:
   reference).
 - `pressed-rows.ts`: `readPressedRows`, the one revision-checked read of a press's rows, waiting out a busy folder (§
   Compare directories).
+- `settled-rows.ts`: the other direction, a NAME turned into a row number and written to the pane only while it still
+  names that file (§ Compare directories).
 - `snapshot-source-volume.ts`: which real volume a search-results pane's rows live on, for the delete and transfer
   openers. ❌ Never assume `root` there — any volume with a persisted index is searchable, SMB and MTP included.
 - `trash-availability.ts`: `paneOffersTrash`, the one answer to "can this pane trash rather than delete" (the volume's
   `supportsTrash`, plus the archive boundary), shared by the delete opener and the rename conflict dialog. A volume
   missing from the list answers YES on purpose: a refused trash is honest and reversible, a permanent delete isn't. A
   caller with its own reason to force permanence (an online-only cloud file) folds it in on top.
+- `items-can-leave.ts`: `paneLetsItemsGo`, whether a pane's items can be removed at all (a tar, a snapshot, and a
+  read-only mount keep theirs).
+- `cloud-trash-routing.ts`: `cloudOnlineOnlyRouting`, the one question "would a trash here download online-only cloud
+  files first", shared by the delete opener and the compress move-out below.
+- `compress-move-sources.ts`: "Move into the archive"'s follow-up, which hands a completed compress's originals to the
+  ordinary delete flow, or keeps them and says why (`../../file-operations/transfer/DETAILS.md` § "Move into the
+  archive").
 - `share-list-pane.svelte.ts`: a pane's side of a server's share list (Enter mounts, a door's arrival lands, a sign-in
   refusal asks once, the error screen's friendly label), with `share-list-arrival.svelte.ts` (what a door queued, per
   pane), `list-kind-words.ts` (the list's words and the F-key bar's on the kind), and `NetworkOffNote.svelte` (the
@@ -402,12 +420,13 @@ listing batch in the same folder, never for the unfocused pane. The same string 
 VO-cursor browsing. Row first: the message waits for the list's `onCursorRowLanded` (the deferred active descendant
 landing), with a 400 ms fallback when no row lands. An arrival in an empty folder says "Left pane, Downloads, empty
 folder", and one that only looks empty says the hidden-items text the screen shows ("Left pane, Downloads. There are 3
-hidden items…"): `paneArrivalMessage`, the announcer's `message`, read when it goes out. The status announcer, which
-speaks when an empty pane's hidden count changes, re-baselines on the arrival, so it's heard once
-(`pane-arrival.svelte.test.ts`). Every other pane message goes through the same region, ❌ never a second one: a region
-inserted together with its message announces nothing. In the AX trace the row posts 5–15 ms before the announcer every
-time (VoiceOver 10, macOS 27.0, 2026-10-15); whether VoiceOver cuts the row off is a question for the ear
-(`docs/notes/accessibility-audit-2026-10.md` § VoiceOver checks, V2), not a timing knob.
+hidden items…"); the line above the list, which no focused element says, comes after that: `paneArrivalMessage`, the
+announcer's `message`, read when it goes out. The status announcer, which speaks when an empty pane's hidden count
+changes, re-baselines on the arrival, so it's heard once (`pane-arrival.svelte.test.ts`). Every other pane message goes
+through the same region, ❌ never a second one: a region inserted together with its message announces nothing. In the AX
+trace the row posts 5–15 ms before the announcer every time (VoiceOver 10, macOS 27.0, 2026-10-15); whether VoiceOver
+cuts the row off is a question for the ear (`docs/notes/accessibility-audit-2026-10.md` § VoiceOver checks, V2), not a
+timing knob.
 
 **Pane status announcer.** `pane-status-announcer.svelte.ts` speaks about changes IN PLACE, for the focused pane only:
 "3 selected" / "Nothing selected", the quick filter's "3 names contain “re”" / "No names contain “zz”" and, when it
@@ -417,9 +436,10 @@ moves ("Empty folder", or "There are 2 hidden items in this folder." plus how to
 `../views/empty-folder-text.ts`), and "Loading…" when a load outlasts 1 s. It re-baselines silently on focus, folder
 change, and load end, so arriving never repeats what the location message said. Chatty-safe: one message, 750 ms after
 the changes pause, so a held ↓ while marking or a filter typed letter by letter says only its end state; when several
-things moved at once the cause wins (the filter's count or clearing over the selection it dropped or brought back).
-`TypeToJumpIndicator` is visual only: it mounts with its text, so as a live region its first message would drop. A jump
-speaks through the cursor row it lands on.
+things moved at once the cause wins (the filter's count or clearing over the selection it dropped or brought back). With
+a tag filtering, the count reads "3 items match “tag:red report”", and where a tag filters nothing, the badge's hint is
+said instead. `TypeToJumpIndicator` is visual only: it mounts with its text, so as a live region its first message would
+drop. A jump speaks through the cursor row it lands on.
 
 **Type-to-jump factory.** One `createTypeToJumpState` instance per pane, inside `FilePane`. Reset triggers (ESC, arrows,
 Page/Home/End, Enter, Tab, Backspace with no jump on, rename entry, context menu, drag start, pane switch, tab switch,
@@ -468,9 +488,9 @@ filter), and everything the pane reads (count, rows, selection, diffs) is the fi
   reads; compare and operation snapshots require settled rows. Counts come from committed batches, so a trailing UI
   refresh never restores an old count. `listing-filter-sync.svelte.test.ts` pins both delivery orders.
 - **The pattern belongs to its listing and its mode**: a new listing starts unfiltered (`reset()`, no IPC), and leaving
-  Filter mode clears it, since in Jump mode nothing could. Moving onto search results resets it too: the pane keeps its
-  `listingId` there, so the snapshot id is the other trigger (**Gotcha/Why**: without it, the folder's badge followed
-  quick find onto the results and Backspace edited a pattern that filtered nothing).
+  Filter mode clears it, so a switch to Jump starts with every row. Moving onto search results resets it too: the pane
+  keeps its `listingId` there, so the snapshot id is the other trigger (**Gotcha/Why**: without it, the folder's badge
+  followed quick find onto the results and Backspace edited a pattern that filtered nothing).
 - **⌃S (`pane.quickFilter`) opens a session** (`quick-filter-session.svelte.ts`, the rules are in its header): the badge
   with a caret after the pattern, then each press switches that pattern between Filter and Jump, in a cycle. It sits
   above the setting for this pane until Esc, the ×, or the folder changing, and it has to survive the jump reset
@@ -485,6 +505,34 @@ filter), and everything the pane reads (count, rows, selection, diffs) is the fi
   without taking focus; MCP's pane state carries `quickFilter` while one is on; the first filter ever shown raises a
   once-ever toast (`quick-filter-intro.ts`, stamped on the way up) saying what happened, that Esc brings every file
   back, and offering Jump or the Settings row.
+
+**Filtering by Finder tags.** `tag:red report` filters by a tag and a name, and "Filter by tag…" (`pane.filterByTag`, or
+a click on the badge) is a popover over the same pattern. The quick filter's `pattern` is the ONLY state: the popover
+rewrites its tag part (`pick`), and typing, the badge, MCP's `quickFilter`, and the announcer read it.
+
+- **Where things live** (`type-to-jump/`): `tag-filter-grammar.ts` parses and writes the pattern (its header is the
+  grammar); `pane-tag-filter.svelte.ts` is one pane's wiring; `listing-tags.svelte.ts` reads which tags the rows carry;
+  `filter-badge-model.ts` decides what the badge draws and the one hint after it; `PaneBadges.svelte` is the corner both
+  badges sit in, and the popover's anchor. The popover itself is in `../tags/`, its slot is
+  `dialogs/tag-filter-slot.svelte.ts`.
+- **Only a whole tag name filters.** The backend ignores a tag no row carries and answers it in `unknownTags`, so
+  `tag:re` shows every row and the badge names what fits. The badge says why whenever the rows can't. Once a file here
+  gets a tag typed earlier, the pattern goes out again, so the rows follow the badge. `nameFallback` lets `t`, `ta`, and
+  `tag` through where no file name holds them.
+- **Typing can't empty the pane, a pick can**: `pick` goes out unrefused and ahead of what's typed after it, and the
+  list then says "Nothing here matches this filter" (`isNarrowing`; hidden items that do match win).
+- **The tags are read first.** `tag:` or an open popover makes the pane want tags (`tags-wanted.ts`). A pattern that
+  names one waits, OUTSIDE `changeView`, until `getListingTags` answers, under the "Reading tags…" cover (the pane's
+  second `createSortHold`, `isFilterHeld()`): the row-state queue is serial, so waiting inside it would hold a sort
+  behind the tags. Typing goes on meanwhile. Esc ends the wait and clears the filter. The popover says it in place, with
+  no cover.
+- **Space inside an open quote types** (`isFilterQuoteOpen`), past the typing burst too, or `tag:"To do"` would select a
+  file.
+- **Jump and tags coexist.** With typing set to Jump, `tag:` jumps by name and only the popover filters; Esc ends the
+  running jump, and the next one clears the filter. ⌃S to Jump moves only the name into the buffer and leaves the tags
+  filtering; ⌃S back puts the two together (`split`). ⌘⇧F carries only the name.
+- **Where tags can't be stored** (`rowCanHoldTags`, or no `colorTags`), the grammar is off: `tag:` is plain text, the
+  badge is no button, the menu row is greyed, and the palette hides the command.
 
 **Active-jump key widening.** `isTypeToJumpChar` (letters/digits in any script, `\p{L}\p{N}`) STARTS a jump. Once one is
 active (`isJumpActive()` — buffer non-empty, before the reset-timeout empties it), the intercept widens to
@@ -502,11 +550,11 @@ quick filter's pattern when one is on, else the jump buffer, read and cleared in
 next keystroke can't extend a buffer already spent. A ⌃S session's pattern lives in one of the two, so it's covered. The
 filter stays on: the results pane is a listing of its own, and a search that finds nothing leaves the filter where it
 was. Both badges carry a hint naming the key (`TypeToJumpIndicator`, a `ShortcutChip` in a `<Trans>` tag) while they
-hold a pattern. The escalation combo needs no intercept change: both `isTypeToJumpChar` and
-`isPrintableJumpContinuation` bail on a command modifier, and `routeFilterKey` lets a modified key fall through, so ⌘⇧F
-bubbles to the global dispatcher untouched: landmine L9 stays a two-line mirror. What happens after the handler (the
-prefill, the auto-promotion into a snapshot pane in the CURRENT tab, `openSearchSnapshotInPane(…, { inPlace: true })`)
-is `apps/desktop/src/lib/search/DETAILS.md`.
+hold only a name; with a tag in the filter the hint is about the tag. The escalation combo needs no intercept change:
+both `isTypeToJumpChar` and `isPrintableJumpContinuation` bail on a command modifier, and `routeFilterKey` lets a
+modified key fall through, so ⌘⇧F bubbles to the global dispatcher untouched: landmine L9 stays a two-line mirror. What
+happens after the handler (the prefill, the auto-promotion into a snapshot pane in the CURRENT tab,
+`openSearchSnapshotInPane(…, { inPlace: true })`) is `apps/desktop/src/lib/search/DETAILS.md`.
 
 **"Up" out of a snapshot pane walks Back.** `navigateHistory`'s `'parent'` arm delegates to `navigateToParent()`, which
 can only no-op on a `search-results://<id>` path: `navigateSnapshot` commits the snapshot url as both path and
@@ -531,7 +579,7 @@ a just-deselected row reads as wrong. The target comes from `firstSelectedIndex`
 land on the same first row it actually selected. Both sides apply the identical skip, so an `idxs` still carrying a
 leading `0` can't park the cursor on the synthetic `..` row.
 
-**Snapshot pane (`volumeId === 'search-results'`).** SEVEN integration points that MUST stay coupled, and skipping one
+**Snapshot pane (`volumeId === 'search-results'`).** EIGHT integration points that MUST stay coupled, and skipping one
 gives an off-by-one selection, a stuck `search-results` path, a delete on rows nobody picked, an MCP delete refused by
 stale pane state, a folder re-sorted from a pane that isn't showing it, or a footer that counts nothing:
 
@@ -551,6 +599,10 @@ stale pane state, a folder re-sorted from a pane that isn't showing it, or a foo
    context item. Both pass the result's absolute `path` to `revealSearchResultInPane`; `parentPath` is display text and
    must never navigate. The context-menu event carries its primary right-clicked path through Rust, so a click outside
    an A/C selection still reveals B rather than rereading cursor or selection state.
+8. Results opened over a folder end that folder's listing and drop its selection (`listing-loader.ts::leaveListing`).
+   While the listing stayed, its selection's row numbers marked results nobody picked, a change in that folder moved
+   them, and an agent's `select` by name found its row in the folder and took it among the results. Tools resolve names
+   on this pane from the snapshot (`mcp/result-rows.ts`), and refuse one that several results share.
 
 `FilePane.handleNavigate` gates the second on the `isSearchResultsView` capability (the `caps.kind === 'search-results'`
 classifier, never a raw id compare), resolves the entry's `Location` (`resolveLocationOrToast`, shared with the other
@@ -726,6 +778,26 @@ whole design:
   popup's Open follow the rules, so they say "app", not "default app"; an archive's right-click item names the rule's
   app when a rule covers the type (`FileMenuFacts::rule_app_name`), else keeps "Open in default app". Only the
   missing-app toast's button skips the rules, and it names the app it lands in (#1778).
+- **Enter on a selection (#2192)** goes through `selection-open.ts`, the KEY only: a double-click, the menu's Open, ⇧⏎,
+  ⌘↓, and `open_under_cursor` keep to one row. With `behavior.enterOpensSelection` off (the default) it's the ordinary
+  Enter, in the same tick. On, it opens every selected file through one `openSelection` call, and Rust groups them by
+  app (`apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Opening a selection").
+  - **It opens the selection only when Enter would hand the cursor's row and every selected row to an app**
+    (`activationOf`, then `goesToAnApp` for the looks a listing can't answer). A folder, an archive Enter browses or
+    asks about, or a file inside an archive (the viewer shows those) anywhere among them means Enter acts on the
+    cursor's row alone. One rule rather than "skip the folders": a half-opened selection looks like a bug.
+  - **The cursor's row needn't be selected**, as for F5 and F8: Insert and ⇧↓ leave the cursor one row past the last
+    selected one. The cursor on a folder, a link to one, or `..` still steps in.
+  - **Nothing is fetched.** A row `rowHasFileOnThisMac` rejects (a phone, a server) is left out and named; when no row
+    passes, Enter does its ordinary refusal or view on the cursor's row.
+  - **Above 20 files it asks** (`OpenManyDialog`, no default button, so a held Enter can't answer), and past 1,000 it
+    says so and opens nothing. It reads at most 1,000 rows, so a folder further down such a selection isn't seen. A
+    second Enter while one is opening is ignored.
+  - **What stayed closed is one persistent toast** on the "Opening…" toast's id: how many of how many, then each reason
+    with its first three names (`SelectionProblemsToastContent`).
+  - **The notice** (`behavior.enterOpensSelectionHintSeen`): the first Enter the setting WOULD have changed raises it,
+    after the ordinary open went out; a selection with a folder, or a cursor row no app got, leaves it unspent. Toasts
+    never take focus.
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
   compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
   `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme
@@ -758,7 +830,9 @@ There's no Search-specific capabilities shim — `lib/search/capabilities.ts` ke
   can open. ❌ Don't generalize that gate into a "no system clipboard" capability: `network` + `search-results` lack one
   too, and a device-worded toast on a reachable network paste would be a new, mis-worded toast. Its MTP half is
   byte-equivalent, on the live clipboard-time pane id set, to the old `startsWith('mtp-')` gate, pinned by the
-  equivalence test in `clipboard-operations.test.ts`.
+  equivalence test in `clipboard-operations.test.ts`. An SMB share kept inside Cmdr (`network.smbInAppOnly`) is kind
+  `smb` with no OS mount, so `copyOutRefusalFamily` reads its path scheme and refuses copy and cut as a server; paste
+  INTO one works.
 
   **The gate answers a FAMILY, not a boolean, and the family picks the NOUN**: `device` for `mtp` + `adb`, `server` for
   `sftp` + `webdav`. One wording for all four is what ERR-HGGU3 reported — an SFTP user read "MTP devices" and took it
@@ -802,14 +876,19 @@ There's no Search-specific capabilities shim — `lib/search/capabilities.ts` ke
   are in no column's order (the snapshot pane's ranked state): every header stays clickable, none is active, no caret
   draws, and no column claims the caret allowance in the measured tracks (`measure-column-widths::chromeFor`). Where a
   snapshot pane's click goes and why: `../../search/DETAILS.md` § "The snapshot pane's row order".
-- **MCP sync** (`pane-mcp-sync.svelte.ts`): gated on `syncsToMcp`. The deps interface carries a single `getSyncsToMcp()`
-  accessor (FilePane supplies it from its derived caps); every kind mirrors today. A search-results pane DOES mirror
-  even with no backend listing: its rows come off the frontend snapshot through `snapshot-mcp-rows.ts` (basename in
-  `name`, absolute path in `path`, no recursive fields), its `totalFiles` is the snapshot's own count, and
-  `hasParentRow: false` tells the backend gate that one counted row is one real file. ❌ Don't turn that push back off:
-  MCP's copy/move/delete pre-check reasons on this store, so a pane that pushes nothing leaves it describing whatever
-  directory the pane came FROM, and an old cursor parked on that directory's `..` refused a delete over rows the user
-  could see. Gate: `src-tauri/src/tools/actions/DETAILS.md` § "Empty-operation fast-fail".
+- **MCP sync** (`pane-mcp-sync.svelte.ts`): its rows, selection, and cursor are one revision's, since `tag`,
+  `multi_rename`, and `rename` turn the mirror's row numbers back into files. A folder that never holds still gets an
+  unchecked push after `BACKGROUND_SETTLE_MS`, so `cmdr://state` never freezes, while the push a tool waits on
+  (`flushPaneStateToMcp`) answers `false`, which `mcp/pane-flush.ts` turns into the tool's error. An unchecked push that
+  a tool's flush overtook is dropped, or it could land between the flush and the tool's read. It's gated on
+  `syncsToMcp`. The deps interface carries a single `getSyncsToMcp()` accessor (FilePane supplies it from its derived
+  caps); every kind mirrors today. A search-results pane DOES mirror even with no backend listing: its rows come off the
+  frontend snapshot through `snapshot-mcp-rows.ts` (basename in `name`, absolute path in `path`, no recursive fields),
+  its `totalFiles` is the snapshot's own count, and `hasParentRow: false` tells the backend gate that one counted row is
+  one real file. ❌ Don't turn that push back off: MCP's copy/move/delete pre-check reasons on this store, so a pane
+  that pushes nothing leaves it describing whatever directory the pane came FROM, and an old cursor parked on that
+  directory's `..` refused a delete over rows the user could see. Gate: `src-tauri/src/tools/actions/DETAILS.md` §
+  "Empty-operation fast-fail".
 - **The mirrored rows carry the pane's OWN "is this size still moving" answer**, as `recursiveSizeUpdating`.
   `inFluxAnswerFor(volumeId)` composes it exactly as `FullList` composes its hourglass
   (`aggregating || under a walk || this dir's own pending writes`), resolved once per push and asked per row, so a row
@@ -849,6 +928,16 @@ no session behind it, so every listing on it would refuse until something dials.
 - **It dials where the pane already stands.** Picking a `saved` place sends the pane straight to its start folder
   (`../navigation/picked-volume-path.ts`), so `connected` reloads the landing rather than navigating after the fact: no
   second history entry, and no pinned-tab fork on arrival. A restored tab or a favorite keeps its own deeper path.
+- **❗ An SFTP server picked with no start folder opens where its connect says.** Its home folder is known only once it
+  connected, so the pick commits the root and marks the tab `picked` (`navigate/opening-path.ts`), and `connected`
+  enters the best path instead: the other pane's folder, the remembered one, the landing, the root, in
+  `determineNavigationPath`'s own order. An unmarked root (a restored tab, Go to path, an agent's path) was asked for,
+  so it's entered `exact`.
+- **❗ Until then the pane lists NOTHING** (`holdsListing`), from the pick to the enter, the row going `direct` before
+  the dial's own answer included: `path-sync.ts` syncs the path only, and loads once the hold ends (`released`). Listing
+  the root meanwhile, even refused as not connected, landed through `commitPathFromListing` and made `/` the remembered
+  folder, which then won over the home folder. A picked root is never remembered while its folder is undecided
+  (`isUndecidedPick`, `isUnopenedPick`); one somebody walks to is.
 - **`connected` ENTERS the place** (`enter`, which is `breadcrumb.handleVolumeChange`: the route a switcher pick takes)
   rather than waiting for the row to flip to `direct` on the next broadcast, which is what makes the place feel like it
   opened rather than waited. ❗ Entering, ❌ not reloading the listing: the root, the path, the listing, and the disk
@@ -870,7 +959,7 @@ no session behind it, so every listing on it would refuse until something dials.
   timing assumptions, once per live spell so a real error can't loop. ❗ The structural answer to the Cancel race: a
   Cancel within ~20 ms of a pick left "Not connected yet" over a share whose mount then finished; whatever order the
   cancel answer, the error, and the mount arrive in, "failed, then live" now heals. ❗ Only an error from the pane's OWN
-  volume (`FilePane`'s `friendlyErrorVolumeId`): Back from a share list's sign-in screen onto a live share switched the
+  volume (`FilePane`'s `listingErrorVolumeId`): Back from a share list's sign-in screen onto a live share switched the
   volume while the share list's error still showed, and the retry listed `smb://<server>/` on the share's volume before
   the pane's own load corrected it (QA 2026-11-26).
 - **A pick of the place the pane stands on dials it when it isn't connected** (`picked`, fed from the breadcrumb's
@@ -880,17 +969,18 @@ no session behind it, so every listing on it would refuse until something dials.
 - **A live share is followed to its mount path.** Whenever a live SMB row's `path` isn't the root the pane holds, the
   pane enters it again there, keeping the folder inside (`rebaseOnRoot`). The live row's path is `statfs`'s; a pane
   whose volume and root disagree listed 11480's share under the path 11482's held, where a write would reach the wrong
-  server. A `followed` guard stops a refresh that lands before the pane's root catches up from entering twice.
-  `cancelled` clears the view and says nothing. `reconnecting` KEEPS the spinner: the backoff loop owns it, and
-  `smb-view-state`'s own `RemoteConnectState` takes over once the row reaches `disconnected`.
-- The listing still runs underneath and fails, setting `friendlyError`. That branch sits BEHIND this one in the chain,
-  so it never shows, and the reload on connect clears it.
+  server. A `followed` guard stops a refresh that lands before the pane's root catches up from entering twice. The pane
+  keeps its folder, a folder spelled at another root of the share (`aliasRoots`: a pane on `//server/share/docs` when
+  `Z:` arrives) included. `cancelled` clears the view and says nothing. `reconnecting` KEEPS the spinner: the backoff
+  loop owns it, and `smb-view-state`'s own `RemoteConnectState` takes over once the row reaches `disconnected`.
+- The listing still runs underneath and fails, setting `listingError`. That branch sits BEHIND this one in the chain, so
+  it never shows, and the reload on connect clears it.
 
 ### A place whose root moved under the pane
 
 `volume-root-follow.ts` answers `volume-root-changed`: saving an edit to a CONNECTED place moved its root, its start
 folder, or both (`apps/desktop/src-tauri/src/network/DETAILS.md` § "Editing a connected place"), or a mounted drive was
-renamed (`apps/desktop/src-tauri/src/file_system/volume/DETAILS.md` § "A renamed drive"). Where each path goes is
+renamed (`apps/desktop/src-tauri/src/volume_registry/DETAILS.md` § "A renamed drive"). Where each path goes is
 `../navigation/root-change-follow.ts`; this module applies that rule, in one order:
 
 1. ❗ **The volume store's row moves first** (`applyVolumeRootChanged`). The event arrives before the debounced
@@ -950,8 +1040,8 @@ questions").
 - **❗ It is the ONE dialer, and it HOLDS the pane's listing** (`holdsListing`). Path resolution never dials, and a
   phone nobody has dialed has no registered volume, so a listing there can only come back refused (`NotConnected`, never
   `NotFound`: `src-tauri/src/adb/DETAILS.md`) and would put an error over the connecting state. The reload on connect is
-  what lists the phone. The hold is threaded through `path-sync.ts`'s `deviceIsConnecting` input (a `sync-path` arm) and
-  the mount-time load's own branch.
+  what lists the phone. The hold is threaded through `path-sync.ts`'s `isHeld` input (a `sync-path` arm) and the
+  mount-time load's own branch.
 - **❗ While the hold is on, a `null` state renders NOTHING**, so every way a dial can end has to leave a non-`null`
   one: a `refused` with the reason and, where a second try could work, a Try again. That covers both cancels (the button
   on `connecting` and the one on `waiting_for_device`), the backend's own `cancelled` answer, a failure with no typed
@@ -1666,13 +1756,14 @@ guard: a phone's pane once re-listed `adb://<serial>` about 15 times a second th
 nobody connected, or a phone nobody dialed, answers "couldn't tell", so the branch shows the error without walking at
 all.
 
-**Three typed reasons are final and skip the existence probe** (`onListingError`, in this order): an access refusal
+**Four typed reasons are final and skip the existence probe** (`onListingError`, in this order): an access refusal
 (`#lib/error-messages/access-refusal.ts::isAccessRefusal`: the OS, TCC, a share, a server, an object store, or a phone
-said no), `archiveNeedsPassword`, and `notConnected`. Each shows the error in place. Gotcha/Why (#1018): a direct SMB
-share's `exists` once read `ACCESS_DENIED` as "not there", so a NAS folder the account may not read walked the pane to
-its parent with no word about permissions. The backend now answers "couldn't tell" there too (`Volume::presence`), but a
-refusal is definitive on its own, so ❌ don't make it wait on a probe. The refusal check runs BEFORE the MTP arm: a
-phone refusing `Android/data` is still attached, ❌ never `onMtpFatalError`'s lost-device fallback.
+said no), `archiveNeedsPassword`, `notConnected`, and `archiveTooLarge` (the probe resolves inside the archive, so it
+would read all of it again). Each shows the error in place. Gotcha/Why (#1018): a direct SMB share's `exists` once read
+`ACCESS_DENIED` as "not there", so a NAS folder the account may not read walked the pane to its parent with no word
+about permissions. The backend now answers "couldn't tell" there too (`Volume::presence`), but a refusal is definitive
+on its own, so ❌ don't make it wait on a probe. The refusal check runs BEFORE the MTP arm: a phone refusing
+`Android/data` is still attached, ❌ never `onMtpFatalError`'s lost-device fallback.
 
 _Decision / why:_ assuming the pane's volume still owns the fallback target strands the pane. An SMB share unmounts, its
 volume id is unregistered, the walk-up climbs from `/Volumes/<share>/sub` out to `/Volumes` (owned by the ROOT volume),
@@ -1889,9 +1980,13 @@ Picking the Tags sort on a listing whose tags aren't all read makes the backend 
   active: the newer request goes out at once, later requests wait for both. The held call's `superseded` ends quietly
   (`changeView` returns `false`, installs nothing), so the requested sort never persists and menus and header stay on
   the tab's sort. ❌ Don't queue a replacing request behind a held one: it would wait for the tags.
-- **Escape**: `key-dispatch.ts` routes Esc to `handleCancelLoading` when `getSortHold().active` (the listing is settled,
-  so `isLoading` doesn't see it); `FilePane.handleCancelLoading` runs the hold's cancel, which re-sorts by the column
-  and order the pane showed before the pick (not persisted, a superseding request like any other).
+- **The quick filter holds the same way** for a typed tag (§ "Filtering by Finder tags" under Conventions), with a hold
+  of its own (`isFilterHeld()`) and its own reason line under the cover. `shownHold` in `FilePane` is whichever is on
+  screen.
+- **Escape**: `key-dispatch.ts` routes Esc to `handleCancelLoading` when `getSortHold().active` or `isFilterHeld()` (the
+  listing is settled, so `isLoading` doesn't see it); `FilePane.handleCancelLoading` runs the hold's cancel, which
+  re-sorts by the column and order the pane showed before the pick (not persisted, a superseding request like any
+  other).
 
 ### Escape during a load
 
@@ -2107,7 +2202,7 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   **Destination wide, source narrow.** ❗ The choice is per ARGUMENT, not per call site: a DESTINATION names a container
   to write INTO (the enter-it question, so wide), while a SOURCE is a thing being operated ON (narrow). The backend
   encodes the identical asymmetry (`create` uses `path_crosses_archive_boundary` because a new entry's parent can BE the
-  `.zip`, while delete and the move source use `path_is_inside_archive`, `volume/manager/archive_routing.rs`), and its
+  `.zip`, while delete and the move source use `path_is_inside_archive`, `volume_registry/archive_routing.rs`), and its
   move router (`start_volume_move`) is where it matters now: the frontend sends every move through `moveBetweenVolumes`
   and asks neither question. Pinned by the route's own cells (`crates/cmdr-operations/src/routing/` and
   `archive_edit/routing_tests.rs`), and by `archive-editing.spec.ts`'s F6 into an open zip pane.
@@ -2141,8 +2236,9 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   (`writable`, `writableDocument`, `readOnly`, `notAnArchive`, `undecided`), read-only until one says writable. The
   listing loader asks on every load inside such an archive (a refresh included, so a file replaced under its name is
   answered afresh; the backend reads its bytes once per file identity), and Enter asks before it browses one: a
-  `notAnArchive` answer (bytes no archive, or unreadable: a cloud-only file) opens it as the plain file it is. An edit
-  to the lists forgets every answer. A built-in name keeps its suffix's rule.
+  `notAnArchive` answer (bytes no archive, or unreadable: a cloud-only file) opens it as the plain file it is. No answer
+  within two seconds (`ADDED_ARCHIVE_ANSWER_MS`) browses it, since the listing says when a server went silent and Enter
+  can't. An edit to the lists forgets every answer. A built-in name keeps its suffix's rule.
 - **Why `VolumeInfo.mountIsReadOnly` still matters**: the archive pane's `volumeId` is the parent drive. A writable zip
   runs the real managed archive-edit flow, but a zip that lives on a read-only `VolumeInfo` (a locked disk image) can't
   be rewritten in place — the write guards (`file-operation-commands.ts` `readOnlyRefusal`, `transfer-entry.ts`
@@ -2157,7 +2253,8 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   skips its open-in-editor for an archive target (the file is created async and an archive-inner path isn't editable in
   place). Deleting inside a zip is PERMANENT (no Trash inside an archive): `openDeleteDialog` forces
   `isPermanent`/`isArchive` and drops `supportsTrash`, and `DeleteDialog` shows the archive warning. The queue row for a
-  zip edit is the `archive_edit` `WriteOperationType` (`file-archive` glyph, "Editing archive" label; no scan phase).
+  zip edit is the `archive_edit` `WriteOperationType` (`file-archive` glyph, "Editing archive" label; it scans while a
+  copy or move into the zip plans).
 - **Navigation is nearly free.** `handleNavigate` forks on `entry.isDirectory || entry.isArchive` (a zip stays
   `isDirectory:false`; `isArchive` is backend-computed, extension-only, crosses IPC on `FileEntry`), routing in-place
   (same parent-drive volume) via `browseIntoEntry`. The Enter-behavior policy (below) runs FIRST and can divert to a
@@ -2472,15 +2569,50 @@ is worded per mode and promises no more than that.
   `asyncWork`, `operation`, `diffGap`, …), because ERR-VC6Q7's five refused F6 presses came with an idle backend and
   nothing said which condition never cleared. Duplicate, Multi-rename, and the selected-paths read still return quietly
   on unsettled rows.
-- **A key typed during that wait goes to the dialog, ❌ never to the pane.** "F6, Enter" is Total Commander muscle
-  memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Now
-  `file-operations/pending-press-keys.ts` holds a bare Enter or Escape for a person's waiting press (not an agent's, and
-  not a guarded one): `key-dispatch.ts` hands it there first and claims it, so neither the pane nor the global
-  `nav.open` sees it. At most one key; Escape beats Enter whichever came first. The opener takes the key only past the
-  home-folder guard, so it can't answer that alert, and drops it when no dialog opens. `TransferDialog` acts on
-  `queuedKey` at mount: Escape closes it before the scan starts; Enter waits for the destination check's first answer
-  (`whenAnswered`), then goes the way a person's Enter does, so a folder that takes no writes stops it at the red
-  notice. One `PendingPressKeys` per explorer, made in `DualPaneExplorer` and handed to both sides.
+- **A key typed while a file command waits belongs to that command, ❌ never to the pane.** "F6, Enter" is Total
+  Commander muscle memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Every
+  command of a person's that awaits something before its dialog or start runs through `pendingPressKeys.run`
+  (`file-operations/pending-press-keys.ts`): F5 / F6 / ⌥F5, F8 / ⇧F8, New folder, New file, Change attributes,
+  Duplicate, paste, a drop, ⌃M, ⌃T, and F2 on a folder (its home-folder guard). ❗ A new one must too, and asks
+  `waiting.goOn()` right before it opens or starts. `key-dispatch.ts` hands the keys there first and claims them. An
+  agent's or a guarded command neither holds nor is held. One `PendingPressKeys` per explorer, made in
+  `DualPaneExplorer`.
+  - **Escape ends the press**: no dialog, no operation, and no "still updating" toast if the rows never settled either.
+    ❌ Not in the dialog: with "Skip confirmation" on none shows, and F5 or F8 then Escape once started anyway. It beats
+    Enter whichever came first, and a command after it is a press of its own.
+  - **Enter confirms a transfer dialog or a trash, and nothing else.** It reaches the dialog as `queuedKey`.
+    `TransferDialog` waits for the destination check's first answer (`whenAnswered`), so a folder that takes no writes
+    stops it at the red notice; `DeleteDialog` ignores it whenever it reads as permanent: ❌ an unseen dialog never
+    confirms what nothing undoes. With the confirmation skipped it adds nothing. Everywhere else it's swallowed: a name
+    or a change nobody saw needs a real answer, and promised files (a browser image) land at a moment nobody can time a
+    key to. After ⇧F8 Shift may still be down, so a non-transfer press takes ⇧Enter too, confirming nothing.
+  - **F2 is the Enter that starts in the background**, for the two dialogs with that key: a transfer (a drop's too) and
+    a trash. It reaches them as `queuedKey: 'F2'` and takes the dialog's own F2 road, so the red notice stops it and a
+    permanent delete ignores it. The first of Enter and F2 wins; with "Skip confirmation" on, the operation starts in
+    the background straight away. It's the dialogs' fixed key, ❌ not `file.rename`: a pane that can't rename (search
+    results) can still take it. But File > Rename's accelerator is the same key by default, so one press can come by two
+    roads. While such a press waits it claims the menu's (`#lib/commands/menu-claims.ts`, only while Rename's menu key
+    IS F2), and a held keydown is noted with the dispatch core's dedup, so the second half counts for nothing even when
+    it lands after the wait. `swallowHeldKeyRepeat` eats the rest of a long press. ❗ Any of the three missing opens a
+    rename editor on the cursor file. Every other command drops F2, and a rebound Rename key is dropped by all of them.
+  - **Letters typed for New folder or New file are the name** (`typedName`), Space included, so "F7, foo" neither jumps
+    nor toggles a selection. The dialog opens on it as if typed over the selected pre-fill: caret at the end, validated.
+    Backspace edits it (alone, it erases the pre-fill), and what follows an Enter is dropped, or it would edit a name
+    the person had finished. A printable key is type-to-jump's (`isPrintableKey`), plus what macOS types with ⌥ (`@` on
+    a Swedish keyboard): left out, `foo@bar` became `foobar`. A dead key's accent is lost (´ then e gives `e`), since
+    only a field composes. ⇧Space is a space here, whatever it's bound to. No key falls between the wait's end and the
+    field's focus: the mount and `NewEntryNameField`'s `tick` are microtasks, so no keydown runs between them (pinned by
+    `dialogs/DialogManager.typed-name.svelte.test.ts`). ❌ Don't put a timer, a frame, or an IPC call in that stretch.
+  - **A second command starts nothing.** F5 / F6 / ⌥F5 for a waiting transfer are held in order as `queuedOperations`
+    and run as if pressed in its dialog (F5, F5 selects the name; F5, F6 is a move;
+    `file-operations/transfer/DETAILS.md` § "The operation keys inside the dialog"), unless an Enter or F2 came first,
+    whose confirm they'd change. Every other pair (F5 then F8, F8 twice, F7 then F2) drops the second: ❌ never turn one
+    kind into another, and with "Skip confirmation" on the held operations are dropped too. Held as COMMANDS, so the
+    key, the F-key bar, the palette, and the menu all count, behind the dispatch core's keyboard-and-menu dedup (❌
+    don't hold them in `key-dispatch.ts`: the menu's half of one press would count again).
+  - **Nothing stacks**: `goOn` asks the operation-start gate again, for a dialog something else opened meanwhile. ❗
+    F2's guard asks `isCalledOff` instead: a chained rename runs it with its last editor still open, which that gate
+    counts as a dialog, so arrowing onto a folder would refuse its editor.
 - **Async continuations are not row installations.** Operation name and pending rename lookups hold async-work leases,
   capture listing/generation/revision/work tokens, and validate the backend revision before writing. Compare selections,
   clearing an operation snapshot, reconfiguration, and disposal invalidate old work. Pending rename still allows the
@@ -2499,6 +2631,40 @@ is worded per mode and promises no more than that.
   a watcher insert above the selection reaches the backend before the pane hears the diff, and the old row numbers then
   name the neighbor, so a delete, cut, or drag acts on a file nobody picked. Commands on the CURSOR row read through its
   sibling `readCursorRow`, the same loop (§ "A command that ACTS on the cursor row").
+- **A name turned into a row number is checked before it's written** (`settled-rows.ts`). A file added or removed
+  between the lookup and the write shifts the rows below it, so an agent's `select` for `list.txt` once took `plan.txt`
+  and answered OK (#2260). `applyToCurrentRows` captures the revision, looks up, has the backend confirm it, checks the
+  pane, and writes in that same turn; ❗ read the pane's own selection inside `apply`, never before the lookup.
+  `applyOnceRowsHold` repeats it within `ROW_SETTLE_BUDGET_MS`, waiting out a re-sort (which lands with the selection it
+  was sent). MCP `select`, `move_cursor` by name (so `rename` too), and the tab-switch cursor restore use it, and
+  select-all in a folder with a view row (`overlay-rows.ts`). Rows that never hold still write nothing: a tool answers
+  with an error, ❌ never OK, and a person's ⌘A says the selection didn't change (`announceSelectionUnchanged`). The
+  gradual deselect batcher shares the single try. A server's share list finds the share a door asked to mount this way
+  too, or a share appearing between the lookup and the read got mounted in its place. The cursor restore gives up once
+  the cursor has moved: by then a person moved it.
+- **Every tool that writes a pane's selection or cursor starts with `settleForTool`** (`mcp/pane-flush.ts`), row
+  numbers, `all`, and `count: 0` included: it waits out the load and any view change, since that lands with the
+  selection and cursor it was sent and undoes whatever was written before it. It answers the deadline for the write,
+  inside the tool's 5 s round trip: a write after that would change the selection once the agent had already heard it
+  didn't work. Out of time is the typed refusal `rowsUnsettled`.
+- **A row number from a tool is checked against the rows' revision** (`PaneRowState.getRevision`, #2284), in the same
+  turn as the write; an old one is the typed refusal `rowsChanged`, with nothing touched. Same revision, same file on
+  every row. It moves when a listing starts or lands, a sort, filter, or hidden-files switch lands on OTHER rows (the
+  backend's sequence moved: the hidden-files check every landing folder makes, and a refused filter, change none), a
+  diff adds, removes, or moves a row, the `..` row comes or goes, or a search result changes its row. A search that only
+  finds more at the end keeps it: it can run for minutes, and a name several results share leaves only the number. ❌
+  Not `generation` (moves as a view change starts, with the old rows still on screen), ❌ not `sequence` (a growing
+  download moves it without moving a row, and an agent could never use a number in that folder), and ❌ not the state's
+  top-level `generation` (every push of either pane, the cursor's included). Each one is a random number, so it matches
+  in no other pane, tab (a switch rebuilds the pane), or run of the app (an agent can outlive one). ❌ Not a count: an
+  agent given some folders would read how often rows moved in the others (#1994). `pane-mcp-sync` pushes it only with
+  the rows it names, so a folder that never holds still shows its rows with no revision.
+- **A tool's `select` ends the running operation's hold on that pane's selection** (`operation-hold.svelte.ts`).
+  Otherwise the next diff selects the operation's files again after the tool said OK. When the operation ends it finds
+  `released` and neither clears nor restores the selection: clearing it left `delete`, `compress`, `change_attributes`,
+  and `multi_rename` with the cursor's file, which nobody named. It finds the same once the pane left the folder and
+  came back, or a tab switch rebuilt it: what's selected by then was selected since. A background start never held the
+  selection, so it drops the one it was pressed on through its own `dropSelectionAtBackgroundStart`.
 - **A `changed` refusal waits, it doesn't refuse.** In a busy folder (a download running) the watcher fires every few
   hundred ms, and refusing outright turned about a quarter of presses into a toast. `readPressedRows` retries every
   `PRESS_RETRY_MS` (100 ms) within `ROW_SETTLE_BUDGET_MS` (3 s), and only the budget running out shows the
@@ -2628,7 +2794,8 @@ Verified end to end: cursor on row 32 whose rect was `left 4, bottom 198` produc
 ### Where it opens, and what it never does
 
 - **On the cursor row**: `left + 16`, `bottom`, off the row's own DOM id. The same inset
-  `enter-menu.ts::enterMenuAnchor` uses, so the two keyboard-opened popups land in the same place.
+  `enter-menu.ts::enterMenuAnchor` uses, so the two keyboard-opened popups land in the same place below the row. (The
+  Enter menu hangs off the row's whole rect, so near the window's bottom it opens above the row, ❌ never over it.)
 - ❗ **The row lookup is scoped to the pane element.** Both list views give rows `id="file-<index>"`, so a two-pane
   window holds two `file-3` elements; `document.getElementById` would return the LEFT pane's row whichever pane asked.
 - **Row not rendered** (scrolled away with the scrollbar, or a scattered selection in a 10k listing): the pane's scroll
@@ -2805,7 +2972,8 @@ The producers:
   the dial.
 - `smb-view-state.svelte.ts` maps the reconnect manager's status onto `connecting` (with a `cycle`), `signed_out`,
   `host_key_changed`, and `guest_session_refused`, in ONE exhaustive `switch`. ❗ Exhaustive, ❌ not a list of
-  per-status booleans: a status without its own arm used to render a plain listing over a dead session.
+  per-status booleans: a status without its own arm used to render a plain listing over a dead session. A volume that
+  reads `os_mount` ends the cycle: its direct session was switched off, and the mount serves the share.
 - `device-connect.svelte.ts` owns `waiting_for_device` and a phone's `connecting` / `refused`. Its sentences come from
   `#lib/adb/adb-connect-errors.ts`, so the view stays generic and the words stay Android's.
 - `share-mount.svelte.ts` (rendered by `FilePane.svelte` on a share list) owns a share mount's states: its wait as
@@ -2813,9 +2981,10 @@ The producers:
   reads "testshare on Testnas"), with a `hint` once it runs past 10 s (`../network/DETAILS.md` § "A mount that waits");
   an `auth_required` refusal as `signed_out` with the producer's own `title` and `hint` ("Sign in to open …", ❌ not
   "Signed out of …": nothing dropped) and a `back`, with the sheet opened over it at once since the person just started
-  the mount; and every other `MountError` as `refused` with the `renderMountError` sentence, `retry`, and `back`. ❗ The
-  controller keeps no password: Try again mounts with no credentials, and a sheet's answer the server never judged (out
-  of reach, share missing) is already the backend's session credential
+  the mount; and every other `MountError` as `refused` with the `renderMountError` sentence, `retry`, and `back`
+  (`direct_connection_off` has `switchOnDirect` instead of `retry`, here and in `place-connect.svelte.ts`:
+  `../network/DETAILS.md`). ❗ The controller keeps no password: Try again mounts with no credentials, and a sheet's
+  answer the server never judged (out of reach, share missing) is already the backend's session credential
   (`share_list_sign_in.rs::mount_with_sheet_answer`); only the username stays, as the sheet's prefill. `back` (both
   arms, "Go back") returns to the share list. The view is keyed on "is it a wait", so a Try again's wait starts quiet
   again like a fresh one.

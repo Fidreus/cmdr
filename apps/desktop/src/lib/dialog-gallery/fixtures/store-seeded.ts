@@ -523,6 +523,7 @@ function operation(row: Partial<OperationRow> & Pick<OperationRow, 'opId' | 'kin
     notRollbackableReason: null,
     rollsBackOpId: null,
     inverseOpId: null,
+    nothingRolledBack: false,
     sourceVolumeId: 'root',
     destVolumeId: 'root',
     startedAt: hoursAgo(1),
@@ -531,6 +532,7 @@ function operation(row: Partial<OperationRow> & Pick<OperationRow, 'opId' | 'kin
     bytesTotal: 1_048_576,
     searchCoverage: 'full',
     searchCoverageReason: null,
+    agent: null,
     devSummary: null,
     ...row,
   }
@@ -575,6 +577,9 @@ const LOGGED_OPERATIONS: OperationRow[] = [
     archiveSubkind: 'compress',
     itemCount: 41,
     initiator: 'aiClient',
+    // An undo that kept the archive, because an original is gone: nothing came back.
+    rollbackState: 'partiallyRolledBack',
+    nothingRolledBack: true,
     startedAt: daysAgo(2),
     endedAt: daysAgo(2),
   }),

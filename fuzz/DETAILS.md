@@ -2,7 +2,7 @@
 
 ## Why this crate looks the way it does
 
-- **One shared crate, not a `fuzz/` per crate.** 14 targets, 12 across eight crates plus two app decoders, share one
+- **One shared crate, not a `fuzz/` per crate.** 15 targets, 13 across eight crates plus two app decoders, share one
   instrumented build (one `target/`, one lock, one CI cache). Per-crate dirs would build the common dependency graph
   (tokio, quick-xml, the codecs) once per crate.
 - **Outside the workspace** (`[workspace]` in its own `Cargo.toml`): the sanitizer build needs nightly flags no other
@@ -34,6 +34,11 @@
   RFC 3339 and HTTP dates). Then a round trip: a one-file answer written from the input (`join_remote`'s URL echoed
   absolute or path-only, our encoding or a looser one carried by XML entities, a 404 `propstat` with a wrong size before
   the 200 one, dates in any zone) must read back with the same path, kind, size, and dates.
+- `webdav_challenge`: `WWW-Authenticate` headers, one per input line, through `SignInOffer::read`, then a request signed
+  for whatever Digest they offer; asserts the answer reads back as one, signed for the target asked for, so nothing a
+  server chose breaks out of its quotes. Then a round trip: a Digest challenge written from the input (its quotes
+  escaped, its names in either case), with a `Negotiate` holding a token68 before it and a `Basic` after it or not, in
+  one header or several, must read back as written, and offer Basic exactly when it was there.
 - `s3_xml`: every S3 response parser over one body (`xml::parse_tree` plus the per-document readers). Then two round
   trips: a key sent in `delete_objects_body`, echoed back as S3's `DeleteResult` does, must name the same key, and a
   one-object listing, URL-encoded (as we ask for) and literal, must read back with its key, prefix, and size untouched.
@@ -44,15 +49,21 @@
 - `archive_index`: `ArchiveIndex::parse` over in-memory zip, tar (plain, gzip, bzip2, xz, zstd, LZ4, brotli,
   `compress`), 7z, LZH, a cabinet (stored, MSZIP, LZX, Quantum), RAR (selector 12; formats only ever append to
   `FORMATS`, so a seed keeps its format), and a single compressed file under every codec; walks the tree asserting every
-  listed path is safe and consistent, then reads up to 256 KiB from each of the first three files. RAR seeds:
-  `seeds/archive_index/` `*.rar.bin`, the RAR fixtures behind a `0x0c` byte. The selector's high bit (`PASSWORD_BIT`)
-  gives a RAR the fixtures' password for the parse and the reads, so header decryption (RAR 5's encryption header and
-  per-header AES, RAR 4's salted blocks), the KDF caps, and the wrong-password blame path run; the low seven bits pick
-  the format, and other formats ignore the bit (7z's 2^19-round KDF would cost every input tens of milliseconds). Its
-  seeds are `*.pw.rar.bin` behind `0x8c`: the header-encrypted fixtures, both sets' first parts, and the data-encrypted
-  `cmdr*_encrypted`. The target turns on `cmdr_archive::fuzzing::cheap_rar_kdf` at init: real keys memoized across
-  inputs, and a RAR 5 cost past 2^15 refused `TooLarge`, so only a mutated salt pays for a derivation
-  (`crates/cmdr-archive/src/read/rar/fuzz_kdf.rs`).
+  listed path is safe, consistent, and within the length limit, then reads up to 256 KiB from each of the first three
+  files. A tar goes through its one-pass extract as well, and both reads have to agree: the same bytes, and as many as
+  the listing says. Links, in every format: none is a folder or holds anything, none opens or comes out of the one-pass
+  extract as a file, and a target that reads is one a link can hold (`links.*` seeds, one per format, and
+  `hard-links-to-links.tar`). Tar seeds for what its headers can say: `hard-links`, `pax-records`, and `sparse`. RAR
+  seeds: `seeds/archive_index/` `*.rar.bin`, the RAR fixtures behind a `0x0c` byte, plus three made by
+  `rar3_streams.rs`: `rar4_ppmd_over_limit` and `rar4_ppmd_over_limit_mid_member` (a 256 MiB PPMd model asked for in a
+  member's first block and in a later one) and `rar4_blocks_of_nothing` (blocks that unpack to nothing). The selector's
+  high bit (`PASSWORD_BIT`) gives a RAR the fixtures' password for the parse and the reads, so header decryption (RAR
+  5's encryption header and per-header AES, RAR 4's salted blocks), the KDF caps, and the wrong-password blame path run;
+  the low seven bits pick the format, and other formats ignore the bit (7z's 2^19-round KDF would cost every input tens
+  of milliseconds). Its seeds are `*.pw.rar.bin` behind `0x8c`: the header-encrypted fixtures, both sets' first parts,
+  and the data-encrypted `cmdr*_encrypted`. The target turns on `cmdr_archive::fuzzing::cheap_rar_kdf` at init: real
+  keys memoized across inputs, and a RAR 5 cost past 2^15 refused `TooLarge`, so only a mutated salt pays for a
+  derivation (`crates/cmdr-archive/src/read/rar/fuzz_kdf.rs`).
 - `rar_headers`: the RAR 5 header and RAR 4 block parsers and the walk through `cmdr_archive::fuzzing` (RAR 4 blocks
   after a RAR 4 signature; otherwise RAR 5 headers, with or without the signature); asserts a header that parsed also
   parses from exactly its own bytes, which is what lets the walk's read-ahead window end right after one. Seeds: RAR 5
@@ -103,7 +114,7 @@
   so a flagged and an unflagged build sharing `target/` would rebuild the whole graph each time a run switched between
   them; under `target/` it still rides the fuzz job's build cache. Reproduce a flagged target the same way:
   `RUSTFLAGS='--cfg tokio_unstable' cargo +<nightly> fuzz run -O -a --target-dir target/rustflags/write_sequences write_sequences <input>`.
-- **CI's long run** (`slow-checks.yml`, nightly): 20 minutes per target but `write_sequences`, about 260 minutes in all,
+- **CI's long run** (`slow-checks.yml`, nightly): 18 minutes per target but `write_sequences`, about 250 minutes in all,
   under a 300-minute job timeout. `write_sequences` runs in its own job, `fuzz-write-sequences`: 30 minutes a night and
   five hours when the scheduled run falls on a Sunday (UTC), after a step that runs every seed twice and diffs their
   trace digests (`CMDR_SEQ_DIGEST_OUT`); it uploads its grown corpus and libFuzzer log (`CMDR_FUZZ_LOG_DIR`) as
@@ -130,7 +141,8 @@ seeds no run reaches a bug that needs a large one. Targets whose deep code sits 
 - `adb_lz4`, 4 MiB + 64 KiB: a stored block at the format's 4 MiB maximum with a content checksum, and 192 KiB of
   plaintext (16 KiB of noise, 12 times) whose round trip writes linked blocks that reach into the block before.
 - `archive_index`, 4 MiB + 64 KiB: an uncompressed tar and a stored zip, each a 1 MiB file (past the target's 256 KiB
-  read) plus 300 entries over 30 folders.
+  read) plus 300 entries over 30 folders; and an uncompressed tar whose GNU and pax long names run past the 64 KiB path
+  limit and stay under it.
 - `nfs_reply`, 1 MiB + 4 KiB: a READ one byte past `MAX_PAYLOAD`.
 
 libFuzzer still starts short and lengthens inputs as coverage pays (`-len_control`), so a big cap costs little until the

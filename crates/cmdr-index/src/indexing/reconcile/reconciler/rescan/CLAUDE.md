@@ -6,7 +6,8 @@ sees while it does; the diff engine it calls to do the walking is `../../CLAUDE.
 `mod.rs` the drain (one walk at a time on the pooled `Utility`-QoS `RESCAN_THREADS`, anchors queued in
 `pending_rescans`); `route.rs` the depth split; `throttle.rs` the per-subtree window; `settle.rs` the delay a brand-new
 subtree gets; `hold.rs` the "size updating" hourglass; `churn.rs` the 15-minute observability line; `cardinality.rs` the
-arrival-rate bound.
+arrival-rate bound; `due.rs` which ground still owes a rescan, for readers outside the loop; `vanished.rs` the delete
+when a walk's folder turns out to be gone.
 
 ## Must-knows
 
@@ -22,6 +23,8 @@ arrival-rate bound.
 - **Depth-split `MustScanSubDirs`** (`route.rs`): SHALLOW (`depth ≤ 2`) → visible scanner, NO hourglass hold, never
   `pending_rescans`; DEEP (`≥ 3`) → throttled drain. A shallow anchor sweeps at most ONCE A DAY, boot disk only;
   coalesced anchors are counted, the badge stays GREEN, and the window is wall-clock and persisted.
+- ❌ **A volume's root never goes on the drain** (`queue_must_scan_sub_dirs` sends it to the sweep): under it the live
+  loop drops every removal, and each one re-queues it, so deleted folders stay listed for half an hour (#2020).
 - **Cardinality routing reads ARRIVALS, never completions** (`cardinality.rs`): past `HIGH_CARDINALITY_ANCHORS` distinct
   DEEP anchors in a window, a boot disk's deep anchors join that same once-a-day sweep. ❌ Don't count only the anchors
   that reach the drain, and ❌ don't route off `churn.rs` instead: both make the counter measure the drain's own output,

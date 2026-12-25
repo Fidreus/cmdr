@@ -1,0 +1,1 @@
+Digest realm="x\", uri=\"/other\", y=\"", nonce="n", opaque="o\\", qop="auth"

@@ -11,11 +11,13 @@
 
 mod attributes;
 mod links;
+pub use links::refused_by_a_fat_driver;
 mod scan;
 mod xattrs;
 
 use crate::reading::{
     LinkFollow, ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
+    unicode_forms_of,
 };
 use crate::rename_volume_error;
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
@@ -23,7 +25,9 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::app_path::NativeRefusal;
 use cmdr_fs::app_path::PathArithmetic;
+use cmdr_fs::dir_read::hidden_loops::refuse_acting_through;
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::file_identity::NodeStat;
 #[cfg(feature = "playwright-e2e")]
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
@@ -35,11 +39,12 @@ use cmdr_fs::volume::MountClass;
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{
-    CopyScanResult, ScanConflict, SourceItemInfo, SpaceInfo, Volume, VolumeError, VolumeReadStream, WatchCoverage,
+    CopyScanResult, ScanConflict, SourceItemInfo, SpaceInfo, Volume, VolumeError, VolumeId, VolumeReadStream,
+    WatchCoverage,
 };
 use cmdr_fs::volume::{
     EntryKind, ListingProgress, NodeIdentity, StreamLength, StreamWriteProgress, StreamWritten, SupportedDates,
-    WriteMode, XattrAnswer, XattrReadMode,
+    UnicodeForms, WriteMode, XattrAnswer, XattrNames, XattrReadMode,
 };
 use std::borrow::Cow;
 use std::future::Future;
@@ -54,12 +59,14 @@ use tokio::task::spawn_blocking;
 /// The POSIX arm of `crate::rename_local_exclusive`: the kernel flag, degrading where a
 /// filesystem has none.
 pub fn rename_local_exclusive(source: &Path, destination: &Path) -> io::Result<()> {
+    refuse_acting_through(source)?;
     rename_exclusive_with(source, destination, rename_exclusive_syscall)
 }
 
 /// The POSIX arm of `crate::remove_leaf`: `unlink`, which removes a symlink itself, a link to
 /// a folder included.
 pub fn remove_leaf(path: &Path) -> io::Result<()> {
+    refuse_acting_through(path)?;
     std::fs::remove_file(path)
 }
 
@@ -241,7 +248,7 @@ impl LocalPosixVolume {
     }
 
     /// A volume rooted at a mount, with the [`MountClass`] its registration found
-    /// (`index_provider::mount_class_at`). The root keeps the spelling it was given
+    /// (`volumes::mount_class_at`). The root keeps the spelling it was given
     /// (`AppPathBuf::from_native_row`: `/Volumes/X/` stays as written), and the OS opens
     /// its canonical twin.
     ///
@@ -537,6 +544,13 @@ impl Volume for LocalPosixVolume {
         ))
     }
 
+    fn list_xattrs_many<'a>(
+        &'a self,
+        paths: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Vec<XattrNames>> + Send + 'a>> {
+        Box::pin(xattrs::list_many(paths.iter().map(|path| self.os_path(path)).collect()))
+    }
+
     fn write_xattr<'a>(
         &'a self,
         path: &'a AppPath,
@@ -633,9 +647,8 @@ impl Volume for LocalPosixVolume {
         Box::pin(async move {
             let abs_path = abs_path?;
             spawn_blocking(move || {
-                let metadata =
-                    std::fs::symlink_metadata(&abs_path).map_err(|e| VolumeError::from_io_at(&e, &abs_path))?;
-                Ok(metadata.is_dir())
+                let stat = NodeStat::lstat(&abs_path).map_err(|e| VolumeError::from_io_at(&e, &abs_path))?;
+                Ok(stat.metadata().is_dir())
             })
             .await
             .expect("spawn_blocking is_directory closure doesn't panic and the task is uncancelable")
@@ -652,13 +665,20 @@ impl Volume for LocalPosixVolume {
         Box::pin(async move {
             let abs_path = abs_path?;
             spawn_blocking(move || {
-                let file_type = std::fs::symlink_metadata(&abs_path)
+                let file_type = NodeStat::lstat(&abs_path)
                     .map_err(|e| VolumeError::from_io_at(&e, &abs_path))?
+                    .metadata()
                     .file_type();
                 Ok(if file_type.is_symlink() {
                     EntryKind::Symlink
                 } else if file_type.is_dir() {
-                    EntryKind::Directory
+                    // An OS-mounted share calls a link a folder: one that leads back up its
+                    // own path is the one kind a local path can prove (#2224).
+                    if cmdr_fs::dir_read::hidden_loops::leads_back_to(&abs_path).is_some() {
+                        EntryKind::Symlink
+                    } else {
+                        EntryKind::Directory
+                    }
                 } else {
                     EntryKind::File
                 })
@@ -695,15 +715,19 @@ impl Volume for LocalPosixVolume {
             return Box::pin(async { None });
         };
         Box::pin(async move {
-            spawn_blocking(move || cmdr_fs::file_identity::FileId::at(&abs_path, cmdr_fs::file_identity::Follow::Links))
+            spawn_blocking(move || cmdr_fs::dir_read::hidden_loops::reached_node(&abs_path))
                 .await
                 .expect("spawn_blocking reached_node closure doesn't panic and the task is uncancelable")
         })
     }
 
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+        Box::pin(self.resolved_path_impl(path))
+    }
+
     fn notify_mutation<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         parent_path: &'a AppPath,
         mutation: cmdr_fs::volume::MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
@@ -903,11 +927,10 @@ impl Volume for LocalPosixVolume {
                     );
                     VolumeError::from_io_at(&e, &abs_path)
                 })?;
-                let result = if metadata.is_dir() {
-                    std::fs::remove_dir(&abs_path)
-                } else {
-                    std::fs::remove_file(&abs_path)
-                };
+                let result = refuse_acting_through(&abs_path).and_then(|()| match metadata.is_dir() {
+                    true => std::fs::remove_dir(&abs_path),
+                    false => std::fs::remove_file(&abs_path),
+                });
                 result.map_err(|e| {
                     log::warn!(
                         target: "local_posix",
@@ -944,6 +967,9 @@ impl Volume for LocalPosixVolume {
                     rename_local_exclusive(&from_abs, &to_abs)
                         .map_err(|e| rename_volume_error(&e, &from_abs, &to_abs))?;
                 } else {
+                    for end in [&from_abs, &to_abs] {
+                        refuse_acting_through(end).map_err(|e| VolumeError::from_io_at(&e, end))?;
+                    }
                     std::fs::rename(&from_abs, &to_abs).map_err(|e| rename_volume_error(&e, &from_abs, &to_abs))?;
                 }
                 // A sync failure noted under the temp's name follows it, so
@@ -1038,6 +1064,19 @@ impl Volume for LocalPosixVolume {
         // statement about this Mac, not about any peer. Both facts matter to the
         // transfer driver; see `Volume::operations_are_local`.
         true
+    }
+
+    /// Per folder, from the filesystem it's on (`unicode_forms_of`): the root volume lists
+    /// folders on other ones, an SMB mount or an exFAT stick under `/Volumes`.
+    fn unicode_forms<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = UnicodeForms> + Send + 'a>> {
+        let Ok(abs_path) = self.os_path(path) else {
+            return Box::pin(async { UnicodeForms::CantTell });
+        };
+        Box::pin(async move {
+            spawn_blocking(move || unicode_forms_of(&abs_path))
+                .await
+                .expect("spawn_blocking unicode_forms closure doesn't panic and the task is uncancelable")
+        })
     }
 
     fn matches_names_in_any_unicode_form(&self) -> bool {

@@ -1,16 +1,15 @@
 //! The HTTP client, and every request shape this backend sends.
 //!
-//! ❗ **`reqwest` is confined to this file, `errors.rs` (status codes and the
-//! typed error predicates), and `streams.rs` / `writes.rs` /
+//! ❗ **`reqwest` is confined to this file with its `sign_in.rs`, `errors.rs`
+//! (status codes and the typed error predicates), and `streams.rs` / `writes.rs` /
 //! `chunked_upload.rs` (the bodies that stream).** Everything else works in
 //! `Url`s, status codes, and [`PropfindEntry`]s, so a client swap is at most
-//! five files' problem.
+//! six files' problem.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use log::debug;
-use reqwest::header::{HeaderValue, WWW_AUTHENTICATE};
 use reqwest::{Method, RequestBuilder, Response, StatusCode};
 use tokio_util::sync::CancellationToken;
 use url::Url;
@@ -21,6 +20,10 @@ use crate::propfind::{PropfindEntry, every_propstat_succeeded, parse_multistatus
 use crate::urls::join_remote;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::liveness::Liveness;
+use sign_in::Auth;
+pub(crate) use sign_in::LastSignIn;
+
+mod sign_in;
 
 /// The connect budget, per request: the PROBE's total budget and the idle
 /// budget between body chunks on a download (`streams.rs`). A transfer as a
@@ -141,7 +144,7 @@ pub(crate) async fn answers_as_webdav(url: Url, cancel: &CancellationToken) -> b
     }
 }
 
-/// One authenticated client for one account on one server.
+/// One client for one account on one server.
 pub(crate) struct WebdavClient {
     http: reqwest::Client,
     /// The silence watchdog's line to the server: the same settings with
@@ -152,6 +155,8 @@ pub(crate) struct WebdavClient {
     base: Url,
     username: String,
     password: String,
+    /// Shared with the volume's [`LastSignIn`], which outlives this client.
+    auth: Arc<Auth>,
     /// What the server has said lately (`cmdr_fs::volume::liveness`). Dies with this
     /// client: a reconnect builds a new one.
     liveness: Arc<Liveness>,
@@ -196,6 +201,12 @@ impl WebdavClient {
                 .tls_backend_preconfigured(tls.clone())
         };
         let build_failed = |e: reqwest::Error| WebdavConnectError::Transport(e.to_string());
+        // ❗ An address typed as `http://user:password@nas/` gives up its
+        // credentials here: reqwest would send them as Basic on every request,
+        // over whatever `auth` decides.
+        let mut base = base;
+        let _ = base.set_username("");
+        let _ = base.set_password(None);
         Ok(Self {
             // ❗ The jar keeps the server's session, which spares Nextcloud a
             // password hash per request (~150 ms each without it, ~20 ms with
@@ -208,6 +219,7 @@ impl WebdavClient {
             base,
             username: username.to_string(),
             password: password.to_string(),
+            auth: Arc::new(Auth::Basic),
             liveness: Arc::new(Liveness::new()),
             chunked_uploads: None,
         })
@@ -216,26 +228,6 @@ impl WebdavClient {
     /// This client's silence watch.
     pub(crate) fn liveness(&self) -> &Arc<Liveness> {
         &self.liveness
-    }
-
-    /// Sends `request` and notes the answer's headers as the server being
-    /// there. ❗ Every request that expects an answer goes out through here or
-    /// through [`Self::propfind`], or its bytes never count against silence.
-    pub(crate) async fn send(&self, request: RequestBuilder) -> Result<Response, reqwest::Error> {
-        let response = request.send().await?;
-        self.liveness.heard();
-        Ok(response)
-    }
-
-    /// Whether the server answers at all, on a fresh connection: an `OPTIONS`
-    /// on the base URL, any status counting. The watchdog applies the budget.
-    pub(crate) async fn ping(&self) -> bool {
-        self.fresh
-            .request(Method::OPTIONS, self.base.clone())
-            .basic_auth(&self.username, Some(&self.password))
-            .send()
-            .await
-            .is_ok()
     }
 
     /// The path prefix under which this client addresses everything, decoded.
@@ -259,14 +251,13 @@ impl WebdavClient {
         self.chunked_uploads.as_ref()
     }
 
-    /// A request with this account's credentials on it.
+    /// A request for [`Self::send`], which signs it. ❌ Never sent on its own:
+    /// it carries no sign-in yet.
     pub(crate) fn request(&self, method: Method, url: Url) -> RequestBuilder {
-        self.http
-            .request(method, url)
-            .basic_auth(&self.username, Some(&self.password))
+        self.http.request(method, url)
     }
 
-    /// A PROPFIND at `url`, parsed. Answers the raw status when the server
+    /// A PROPFIND at `url`, parsed. Hands the answer back whole when the server
     /// didn't say 207, and `Ok(Err(..))` for a transport failure.
     ///
     /// ❗ A redirect on a collection addressed without its slash is retried
@@ -292,9 +283,8 @@ impl WebdavClient {
         } else {
             response
         };
-        let status = response.status();
-        if status != StatusCode::MULTI_STATUS {
-            return Ok(PropfindOutcome::Status(status));
+        if response.status() != StatusCode::MULTI_STATUS {
+            return Ok(PropfindOutcome::Refused(response));
         }
         let Some(body) = self.read_body(response, limit).await? else {
             return Ok(PropfindOutcome::TooLarge { limit });
@@ -330,14 +320,15 @@ impl WebdavClient {
     }
 
     async fn send_propfind(&self, url: Url, depth: Depth) -> Result<Response, reqwest::Error> {
-        self.send(
-            self.request(method("PROPFIND"), url)
-                .header("Depth", if depth == Depth::Zero { "0" } else { "1" })
-                .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
-                .body(PROPFIND_BODY)
-                .timeout(PROPFIND_BUDGET),
-        )
-        .await
+        self.send(self.propfind_request(url, depth)).await
+    }
+
+    fn propfind_request(&self, url: Url, depth: Depth) -> RequestBuilder {
+        self.request(method("PROPFIND"), url)
+            .header("Depth", if depth == Depth::Zero { "0" } else { "1" })
+            .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
+            .body(PROPFIND_BODY)
+            .timeout(PROPFIND_BUDGET)
     }
 
     /// One PROPPATCH of `props` (already-escaped `<d:prop>` children, in the
@@ -356,7 +347,7 @@ impl WebdavClient {
             )
             .await?;
         if response.status() != StatusCode::MULTI_STATUS {
-            return Ok(ProppatchOutcome::Status(response.status()));
+            return Ok(ProppatchOutcome::Other(response));
         }
         let Some(body) = self.read_body(response, MAX_PROPPATCH_BODY).await? else {
             return Ok(ProppatchOutcome::Unreadable);
@@ -370,28 +361,45 @@ impl WebdavClient {
     /// a Nextcloud names the signed-in account in `X-User-Id` on every DAV
     /// answer, which is both the tell and the id its uploads home is filed
     /// under (`chunking.rs`).
-    pub(crate) async fn probe(&mut self, root_url: Url) -> Result<Vec<PropfindEntry>, WebdavConnectError> {
+    ///
+    /// It also settles how this client signs in (`sign_in.rs`), ❗ asking a plain
+    /// `http` server first, so one that takes Digest never sees the password unless
+    /// its Digest doesn't work and it offers Basic too. Over `https` Basic goes out
+    /// at once, as it always has, and a 401 that offers Digest and no Basic is
+    /// answered with Digest.
+    ///
+    /// `last` is the sign-in the volume's last client ended on, for a reconnect to
+    /// keep to ([`LastSignIn`]); this updates it.
+    pub(crate) async fn probe(
+        &mut self,
+        root_url: Url,
+        last: &LastSignIn,
+    ) -> Result<Vec<PropfindEntry>, WebdavConnectError> {
         debug!(
             target: "volume",
             "webdav probe: PROPFIND host={:?} path={:?}",
             LogPrivate::host(root_url.host_str().unwrap_or_default()),
             LogPrivate::dir_path(root_url.path())
         );
-        let request = self
-            .request(method("PROPFIND"), root_url)
-            .header("Depth", "0")
-            .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
-            .body(PROBE_BODY)
-            .timeout(REQUEST_BUDGET);
-        let response = request.send().await.map_err(|e| {
-            classify_connect_error(
-                &e,
-                self.base.host_str().unwrap_or_default(),
-                self.base.port_or_known_default().unwrap_or(80),
-            )
-        })?;
+        let probed = self.probe_signed_in(root_url, last).await;
+        match &probed {
+            Ok(_) => last.follow(&self.auth),
+            Err(WebdavConnectError::AuthenticationRejected | WebdavConnectError::AuthMethodUnsupported) => {
+                last.forget();
+            }
+            Err(_) => {}
+        }
+        probed
+    }
+
+    /// What the connect probe's answer says, in connect terms. ❗ The outer `Err` is
+    /// a connection that broke under the body, the inner one the server's answer.
+    async fn read_probe(
+        &mut self,
+        response: Response,
+    ) -> Result<Result<Vec<PropfindEntry>, WebdavConnectError>, WebdavConnectError> {
         let status = response.status();
-        match status {
+        Ok(match status {
             StatusCode::MULTI_STATUS => {
                 let user_id = response.headers().get(USER_ID_HEADER).and_then(|v| v.to_str().ok());
                 self.chunked_uploads = ChunkedUploads::detect(&self.base, user_id);
@@ -403,24 +411,35 @@ impl WebdavClient {
                 let body = self
                     .read_body(response, MAX_PROBE_BODY)
                     .await
-                    .map_err(|e| WebdavConnectError::Transport(e.to_string()))?
-                    .ok_or(WebdavConnectError::NotAWebdavServer)?;
-                parse_multistatus(&String::from_utf8_lossy(&body)).map_err(|_| WebdavConnectError::NotAWebdavServer)
+                    .map_err(|e| WebdavConnectError::Transport(e.to_string()))?;
+                body.and_then(|body| parse_multistatus(&String::from_utf8_lossy(&body)).ok())
+                    .ok_or(WebdavConnectError::NotAWebdavServer)
             }
-            StatusCode::UNAUTHORIZED => {
-                if offers_basic(response.headers().get_all(WWW_AUTHENTICATE).iter()) {
-                    Err(WebdavConnectError::AuthenticationRejected)
-                } else {
-                    Err(WebdavConnectError::AuthMethodUnsupported)
-                }
-            }
-            StatusCode::FORBIDDEN => Err(WebdavConnectError::AuthenticationRejected),
+            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Err(WebdavConnectError::AuthenticationRejected),
             s if s.is_server_error() => Err(WebdavConnectError::Transport(format!("HTTP {s}"))),
             // 200 with HTML, 404 on the DAV root, 405 on PROPFIND: something
             // answered and it isn't a WebDAV endpoint at this path.
             _ => Err(WebdavConnectError::NotAWebdavServer),
-        }
+        })
     }
+
+    fn connect_error(&self, error: &reqwest::Error) -> WebdavConnectError {
+        classify_connect_error(
+            error,
+            self.base.host_str().unwrap_or_default(),
+            self.base.port_or_known_default().unwrap_or(80),
+        )
+    }
+}
+
+/// The connect probe's request, unsigned.
+fn probe_request(client: &reqwest::Client, root_url: Url) -> RequestBuilder {
+    client
+        .request(method("PROPFIND"), root_url)
+        .header("Depth", "0")
+        .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
+        .body(PROBE_BODY)
+        .timeout(REQUEST_BUDGET)
 }
 
 /// What a PROPPATCH produced.
@@ -429,8 +448,8 @@ pub(crate) enum ProppatchOutcome {
     Multistatus(bool),
     /// A 207 whose body wasn't a `multistatus`, or ran past its cap.
     Unreadable,
-    /// Anything but a 207.
-    Status(StatusCode),
+    /// Anything but a 207, for `errors::map_refusal` unless it's a success.
+    Other(Response),
 }
 
 /// What a PROPFIND produced.
@@ -441,21 +460,8 @@ pub(crate) enum PropfindOutcome {
     NotMultistatus,
     /// A 207 whose body ran past `limit` bytes; the rest was never read.
     TooLarge { limit: usize },
-    /// Anything but a 207.
-    Status(StatusCode),
-}
-
-/// Whether any `WWW-Authenticate` challenge names the Basic scheme. The
-/// scheme token is the first word of each challenge (RFC 7235 § 2.1), compared
-/// case-insensitively; a Digest-only server answers `false`.
-pub(crate) fn offers_basic<'a>(mut challenges: impl Iterator<Item = &'a HeaderValue>) -> bool {
-    challenges.any(|value| {
-        value.to_str().is_ok_and(|text| {
-            text.split(',')
-                .filter_map(|challenge| challenge.split_whitespace().next())
-                .any(|scheme| scheme.eq_ignore_ascii_case("basic"))
-        })
-    })
+    /// Anything but a 207, for `errors::map_refusal`.
+    Refused(Response),
 }
 
 #[cfg(test)]

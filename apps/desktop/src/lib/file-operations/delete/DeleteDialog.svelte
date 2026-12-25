@@ -11,6 +11,7 @@
         getSymlinkNotice,
         MAX_VISIBLE_ITEMS,
         deleteItemCount,
+        describedByIds,
         type CloudOnlineOnlyExtent,
         type DeleteItems,
         type DeleteSourceItem,
@@ -25,6 +26,7 @@
     import S3CostLine from '../S3CostLine.svelte'
     import ScanRateLine from '../ScanRateLine.svelte'
     import { scanFileTotal } from '../scan-progress'
+    import InArchiveLine from './InArchiveLine.svelte'
     import S3VersionsNote from './S3VersionsNote.svelte'
     import { costRequestFor } from '../s3-cost-line'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
@@ -34,9 +36,10 @@
     import { pathParam, t, tString } from '#lib/intl/messages.svelte.js'
     import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
-    import { createDeleteScanState } from './delete-scan-state.svelte'
+    import { createDeleteScanState, type HiddenLinksDoubt } from './delete-scan-state.svelte'
+    import type { QueuedConfirmKey } from '../write-operation-types'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
-    import { homeFolderMessage } from '../transfer/transfer-error-messages'
+    import { connectingMayHelp, hiddenLinksMessage, homeFolderMessage, isSwitchedOff } from '../transfer/transfer-error-messages'
     import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
 
     const log = getAppLogger('deleteDialog')
@@ -64,6 +67,9 @@
          *  answer; see `onlineOnlyAnswer`. */
         cloudFolderMayHoldOnlineOnly?: boolean
         isFromCursor: boolean
+        /** The Enter or F2 typed while the F8 that opened this waited (`pending-press-keys.ts`). It confirms a
+         *  trash; ❗ a permanent delete ignores it, since nobody had seen what it asks. */
+        queuedKey?: QueuedConfirmKey
         /** Source volume ID. Routes the scan preview through the Volume trait
          *  (`run_volume_scan_preview`) for non-local volumes like MTP, so the
          *  confirmation dialog gets a live climbing tally instead of a silently
@@ -85,7 +91,15 @@
          *  never upgrades such a delete: it can go down before the guard exists, and the trash is the
          *  undo a person gave nobody leave to skip. */
         startedBy?: ToolInitiator
+        /** It opened by itself after the person's own work ended: the same guard, naming nobody. A
+         *  held Shift never upgrades it either. */
+        opensOnItsOwn?: boolean
+        /** The archive these items were just packed into, for a dialog Cmdr opened by itself. */
+        archiveName?: string
         onCancel: () => void
+        /** Turns the share's direct connection on, connects, and opens this dialog again: offered
+         *  where Cmdr can't tell the share's links from its folders without it. */
+        onConnectDirectly?: (doubt: HiddenLinksDoubt) => void
     }
 
     const {
@@ -99,12 +113,16 @@
         cloudOnlineOnly = null,
         cloudFolderMayHoldOnlineOnly = false,
         isFromCursor,
+        queuedKey,
         sourceVolumeId,
         onConfirm,
         onConfirmInBackground,
         registerConfirmer,
         startedBy,
+        opensOnItsOwn = false,
+        archiveName,
         onCancel,
+        onConnectDirectly,
     }: Props = $props()
 
     /** Set first thing in `onDestroy`. A plain `let`, read by the scan start, which can outlive the dialog. */
@@ -116,6 +134,7 @@
         getSourcePaths: () => sourcePaths,
         getSourceVolumeId: () => sourceVolumeId,
         getDestroyed: () => destroyed,
+        getMayHoldHiddenLinks: () => !supportsTrash && !isArchive && items.folderCount > 0,
     })
 
     /** Settings turned off a trash this volume has: the reason the banner gives. */
@@ -137,7 +156,7 @@
     /** Shift-hold only upgrades a dialog that opened as a trash: on a Shift+F8 dialog the user is
      *  still holding the key that opened it, so honouring the release would demote a delete they
      *  deliberately asked for. Snapshot at open; neither input changes for the dialog's lifetime. */
-    const shiftUpgradesToPermanent = !initialIsPermanent && supportsTrash && !startedBy
+    const shiftUpgradesToPermanent = !initialIsPermanent && supportsTrash && !startedBy && !opensOnItsOwn
     // Shift only ever upgrades: a hold can't demote a permanent delete back to a trash.
     const isPermanent = $derived(switchIsPermanent || routedForOnlineOnly || (shiftUpgradesToPermanent && shiftHeld))
     /** A permanent delete never starts out of sight: it's the one operation nothing
@@ -149,14 +168,25 @@
     /** The backend won't delete this: it's the person's own home folder, or holds
      *  it. The dialog then says why and offers only Close (`home_folder.rs`). */
     const homeFolderRefusal = $derived(scan.homeFolderRefusal)
+    /** Nobody can tell this share's links from its folders (`share_links.rs`). */
+    const hiddenLinks = $derived(scan.hiddenLinks)
+    const hiddenLinksText = $derived(hiddenLinks ? hiddenLinksMessage(hiddenLinks) : null)
+    /** The person's own switch is why: no going on, only connecting. */
+    const refusedForHiddenLinks = $derived(hiddenLinks !== null && isSwitchedOff(hiddenLinks.why))
     /** The refusal's words, the same the error dialog shows for a start that skipped this dialog. */
     const refusalText = $derived(
         homeFolderRefusal
             ? homeFolderMessage(homeFolderRefusal.path, homeFolderRefusal.relation, 'delete')
-            : null,
+            : refusedForHiddenLinks
+              ? hiddenLinksText
+              : null,
+    )
+    /** The way out a refusal or the warning offers. A server too old to say stays too old. */
+    const offersConnecting = $derived(
+        onConnectDirectly !== undefined && hiddenLinks !== null && connectingMayHelp(hiddenLinks.why),
     )
 
-    const dialogTitle = $derived(generateDeleteTitle(items, isFromCursor))
+    const dialogTitle = $derived(generateDeleteTitle(items, isFromCursor, archiveName !== undefined))
     /** The selection's top-level files and real folders, the walk's denominator when no folder is in it. A link to a folder
      *  counts as a file: the walk counts the link, never descends. */
     const selectionCounts = $derived({ fileCount: items.fileCount, folderCount: items.folderCount })
@@ -173,13 +203,17 @@
     )
     const confirmVariant = $derived<'primary' | 'danger'>(isPermanent ? 'danger' : 'primary')
     const dialogRole = $derived<'dialog' | 'alertdialog'>(isPermanent && !refusalText ? 'alertdialog' : 'dialog')
-    // `delete-warning-text` only exists while a banner renders, so point
-    // `aria-describedby` at the banner's condition, not at `isPermanent`.
+    const hiddenLinksWarning = $derived(refusedForHiddenLinks ? null : hiddenLinksText)
     const hasWarningBanner = $derived(isArchive || trashOffInSettings || routedForOnlineOnly || !supportsTrash)
     /** The items sit inside a signed app or code package, which any edit leaves unsigned. */
     const pathCrossesSignedPackage = $derived(isArchive && isInsideSignedPackage(sourceFolderPath))
     const describedBy = $derived(
-        refusalText ? 'delete-refusal-text' : hasWarningBanner ? 'delete-warning-text' : undefined,
+        describedByIds({
+            refusal: refusalText !== null,
+            inArchive: archiveName !== undefined,
+            warning: hasWarningBanner,
+            hiddenLinks: hiddenLinksWarning !== null,
+        }),
     )
 
     // True once a confirm dispatched: the op then consumes the scan, so teardown must NOT free it.
@@ -243,6 +277,7 @@
     onMount(() => {
         if (shiftUpgradesToPermanent) watchShift()
         scan.start()
+        if (queuedKey && !isPermanent) void handleConfirm({ startInBackground: queuedKey === 'F2' })
     })
 
     onDestroy(() => {
@@ -270,24 +305,36 @@
         return false
     }
 
+    /** Who pressed, and whether they had read that folders here may be links: only a person can
+     *  choose to go on, and only over the warning they saw. ❗ Asked at the press, ❌ never after an
+     *  await: the warning can come up while a confirm waits, and nobody agreed to that one. */
+    function originOf(mcpRequestId: string | undefined): ConfirmOrigin | undefined {
+        if (mcpRequestId !== undefined) return { mcpRequestId }
+        return hiddenLinks !== null && !refusedForHiddenLinks ? { acceptHiddenLinks: true } : undefined
+    }
+
     /** Resolves `true` once the press reached `onConfirm` / `onConfirmInBackground`,
      *  `false` when a guard stopped it (an MCP `dialog_confirm` answers the agent
      *  from that). */
     async function handleConfirm({ startInBackground = false, mcpRequestId }: ConfirmOptions = {}): Promise<boolean> {
         if (confirming) return false
         if (startInBackground && !canTrashInBackground) return false
-        const origin: ConfirmOrigin | undefined = mcpRequestId !== undefined ? { mcpRequestId } : undefined
         confirming = true
+        // The mode the person pressed on: Shift moving while this waits must not turn a trash into a
+        // delete nothing undoes. (Online-only content can, and hands the press back below.)
+        const permanently = isPermanent
+        const origin = originOf(mcpRequestId)
         handedBackForOnlineOnly = false
         log.info('Delete confirmed: isPermanent={isPermanent}, items={count}, inBackground={inBackground}', {
-            isPermanent,
+            isPermanent: permanently,
             count: deleteItemCount(items),
             inBackground: startInBackground,
         })
         // Seconds on a huge selection (the IPC carries every path); Cancel stays live meanwhile.
         await scan.scanStarted
-        // ❌ Never delete past here after a cancel or a close; a home-folder refusal has only Close.
-        if (backedOut() || scan.homeFolderRefusal) {
+        // ❌ Never delete past here after a cancel or a close; a refusal has no Delete. An agent's
+        // press on hidden links goes through to the start, whose refusal tells it why.
+        if (backedOut() || scan.homeFolderRefusal || (refusedForHiddenLinks && mcpRequestId === undefined)) {
             confirming = false
             return false
         }
@@ -307,7 +354,7 @@
         }
 
         confirmed = true
-        onConfirm(scan.previewId, isPermanent, origin)
+        onConfirm(scan.previewId, permanently, origin)
         return true
     }
 
@@ -336,6 +383,8 @@
 
     function handleKeydown(event: KeyboardEvent) {
         if (event.key === 'Enter') {
+            // A refusal has no Delete to confirm: `ModalDialog` presses its default button.
+            if (refusalText) return
             // Claimed, so `ModalDialog` doesn't press the default button too.
             event.preventDefault()
             void handleConfirm()
@@ -380,6 +429,7 @@
     onkeydown={handleKeydown}
     dialogId="delete-confirmation"
     {startedBy}
+    {opensOnItsOwn}
     role={dialogRole}
     onclose={handleCancel}
     ariaDescribedby={describedBy}
@@ -392,18 +442,26 @@
         {#if refusalText}
             <!-- The home folder, or a folder holding it: why not, in place of the
                  whole confirm UI. The backend refuses the delete itself too. -->
-            <div class="refusal" role="alert" data-test="delete-home-folder-refusal">
+            <div
+                class="refusal"
+                role="alert"
+                data-test={homeFolderRefusal ? 'delete-home-folder-refusal' : 'delete-hidden-links-refusal'}
+            >
                 <span class="refusal-icon" aria-hidden="true">
-                    <Icon name="house" size={18} />
+                    <Icon name={homeFolderRefusal ? 'house' : 'link'} size={18} />
                 </span>
                 <div id="delete-refusal-text" class="refusal-text">
-                    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Built by homeFolderMessage from the catalog with the path escaped; no other input. -->
+                    {#if refusedForHiddenLinks}<p><strong>{refusalText.title}</strong></p>{/if}
+                    <!-- eslint-disable-next-line svelte/no-at-html-tags -- Built by homeFolderMessage or hiddenLinksMessage from the catalog, the path and the share's name escaped; no other input. -->
                     <p>{@html refusalText.message}</p>
                     <!-- eslint-disable-next-line svelte/no-at-html-tags -- Catalog text only. -->
                     <p>{@html refusalText.suggestion}</p>
                 </div>
             </div>
         {:else}
+        {#if archiveName !== undefined}
+            <InArchiveLine {archiveName} count={deleteItemCount(items)} />
+        {/if}
         <!-- Warning banner: archive deletes are permanent (no Trash inside a zip);
              a selection holding online-only cloud content says so in its own words,
              since the person pressed Trash and got a delete; so does a trash turned off
@@ -437,6 +495,26 @@
                         {tString('fileOperations.delete.noTrashWarningRest')}
                     {/if}
                 </p>
+            </div>
+        {/if}
+        {#if hiddenLinksWarning}
+            <div class="warning-banner" role="alert" data-test="delete-hidden-links-warning">
+                <span class="warning-icon" aria-hidden="true">
+                    <Icon name="link" size={18} />
+                </span>
+                <div id="delete-hidden-links-text" class="hidden-links type-caption">
+                    <p><strong>{hiddenLinksWarning.title}</strong></p>
+                    <p>
+                        <!-- eslint-disable-next-line svelte/no-at-html-tags -- Built by hiddenLinksMessage from the catalog, the share's name escaped; no other input. -->
+                        {@html hiddenLinksWarning.message}
+                    </p>
+                    <p>{hiddenLinksWarning.suggestion}</p>
+                    {#if offersConnecting && hiddenLinks}
+                        <Button variant="secondary" size="mini" onclick={() => onConnectDirectly?.(hiddenLinks)}
+                            >{tString('fileOperations.errorDialog.connectDirectly')}</Button
+                        >
+                    {/if}
+                </div>
             </div>
         {/if}
         <S3VersionsNote {sourceVolumeId} samplePath={sourcePaths[0]} />
@@ -578,7 +656,14 @@
 
     {#snippet footer()}
         {#if refusalText}
-            <Button variant="primary" onclick={handleCancel}>{tString('fileOperations.button.close')}</Button>
+            <Button variant={offersConnecting ? 'secondary' : 'primary'} isDefault={!offersConnecting} onclick={handleCancel}
+                >{tString(offersConnecting ? 'fileOperations.button.cancel' : 'fileOperations.button.close')}</Button
+            >
+            {#if offersConnecting && hiddenLinks}
+                <Button variant="primary" isDefault onclick={() => onConnectDirectly?.(hiddenLinks)}
+                    >{tString('fileOperations.errorDialog.turnOnDirectConnection')}</Button
+                >
+            {/if}
         {:else}
         <Button variant="secondary" onclick={handleCancel}>{tString('fileOperations.button.cancel')}</Button>
         {#if canTrashInBackground}
@@ -625,6 +710,8 @@
 
     .warning-banner p {
         margin: 0;
+        /* The caption grey stays under 4.5:1 on this background in light mode. */
+        color: var(--color-text-primary);
     }
 
     /* The home-folder refusal, in place of the confirm UI. */
@@ -730,6 +817,21 @@
         align-items: center;
         justify-content: flex-end;
         gap: var(--spacing-sm);
+    }
+
+    .hidden-links {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-xs);
+        /* The button's own outline vanishes on the banner's tint. */
+        --color-button-secondary-border: currentcolor;
+        --color-button-secondary-border-top: currentcolor;
+        --color-button-secondary-border-bottom: currentcolor;
+    }
+
+    .hidden-links p {
+        margin: 0;
     }
 
     .scan-stat {

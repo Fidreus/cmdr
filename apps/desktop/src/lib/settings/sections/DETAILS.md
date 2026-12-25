@@ -40,12 +40,13 @@ sections compose).
   `behavior.textEditorHintSeen`, `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and
   warnings" card, not here. Each card frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
 - **`OpeningFilesSection.svelte`**: `Behavior > Opening files`, everything that decides what opening a file does. Two
-  cards: "What Enter does" (`behavior.archiveEnter.zip` / `.ooxml` / `.bundle`, each a `SettingRow` +
-  `SettingToggleGroup`, with `ArchiveEnterHint.svelte` (+ the pure `archive-enter-hint.ts`) under the zip and documents
-  rows naming the live keys that override the row, `file-explorer/pane/DETAILS.md` § "Enter-behavior policy"; each Enter
-  row followed by its extension list, § "Extension lists" below), then `OpenRulesCard`. The format list, the matcher
-  behind each id, and the defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these
-  registry entries and to this file by the parity tests there. Why one page: § "Open-with rules" below.
+  cards: "What Enter does" (the "Open all selected files" switch, `behavior.enterOpensSelection`, first because it's
+  about every file, then `behavior.archiveEnter.zip` / `.ooxml` / `.bundle`, each a `SettingRow` + `SettingToggleGroup`,
+  with `ArchiveEnterHint.svelte` (+ the pure `archive-enter-hint.ts`) under the zip and documents rows naming the live
+  keys that override the row, `file-explorer/pane/DETAILS.md` § "Enter-behavior policy"; each Enter row followed by its
+  extension list, § "Extension lists" below), then `OpenRulesCard`. The format list, the matcher behind each id, and the
+  defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these registry entries and to this
+  file by the parity tests there. Why one page: § "Open-with rules" below.
 - **`ArchiveExtensionsField.svelte`** + **`archive-extension-fields.svelte.ts`**: the extension list under each Enter
   row on Opening files. § "Extension lists" below.
 - **`OpenRulesCard.svelte`** + **`OpenRuleSummary.svelte`** (a row's text) + **`OpenRuleEditor.svelte`**: the "Apps for
@@ -86,16 +87,13 @@ sections compose).
   the hand-rendered re-enable row dims with them (`.reenable-row.disabled`, the same class `SettingRow` uses for its own
   disabled opacity), and one `.master-off-note` line says what stopped and that each drive keeps its own choice. Clear
   index stays live on purpose: reclaiming the disk is exactly what someone who turned indexing off may want next, and
-  there IS something to reclaim there: a search walks whatever folder it's pointed at whichever way the switch is set,
-  and leaves an index behind. So the size and the button read the whole index's FOOTPRINT off disk
-  (`get_index_disk_usage`, every `index-*.db` plus sidecars, `root` included) instead of the live `root` instance's
-  `db_file_size`, which answers `None` on exactly the machine that most needs the number. Clearing goes just as wide
-  (`clear_drive_index` → `Index::forget_all_volumes`): a walk's disk can belong to a share nobody ever enabled, and
-  per-drive clearing has its own action in the drive's badge menu. ❌ **Don't "fix" `settings.indexing.masterOffNote`
-  without asking David.** It says no drive is indexed and folder sizes stay hidden, which stops being strictly true the
-  moment a search writes coverage for a branch it walked; he read it against that and chose to leave it, since it
-  describes what the switch does rather than what a search may have left behind. It is accepted difference 11 in
-  `apps/desktop/src-tauri/src/search/DETAILS.md`.
+  there IS something to reclaim there: a drive that was indexed before keeps its database. So the size and the button
+  read the whole index's FOOTPRINT off disk (`get_index_disk_usage`, every `index-*.db` plus sidecars, `root` included)
+  instead of the live `root` instance's `db_file_size`, which answers `None` on exactly the machine that most needs the
+  number. Clearing goes just as wide (`clear_drive_index` → `Index::forget_all_volumes`): the disk can belong to a drive
+  that isn't connected, and per-drive clearing has its own action in the drive's badge menu. ❌ **Don't change
+  `settings.indexing.masterOffNote` without asking David.** It says no drive is indexed and folder sizes stay hidden,
+  and a search doesn't change that: what it reads stays in memory.
 - **`NotificationsSection.svelte`**: `Behavior > Notifications`: three `SectionCard` card groups — On-screen
   notifications (the "Keep notifications until I close them" `SettingSwitch`, which `ToastContainer` reads), Downloads
   (BOTH Downloads-folder features in one card: the 4-option `downloadsNotifications` ToggleGroup, plus the on/off
@@ -150,18 +148,20 @@ sections compose).
   - the RAM gauge) is wrapped in an unlabeled `SectionCard`, and that wrapper sits INSIDE the
     `{#if modelInstalled && (shouldShow('ai.localContextSize') || shouldShow('ai.localUnloadWhenIdle'))}` guard, so no
     empty card renders before the model is installed. The `.status-card`, install/`.actions` buttons, and the delete
-    dialog stay OUTSIDE any card on purpose (already visually distinct full-bleed blocks). **The window starts at
-    32,768**: below that an Ask Cmdr turn can't fit its own prefix plus a paged tool result, so smaller sizes are absent
-    from the picker and a stored one resolves to the 32,768 default (`agent/chat/DETAILS.md` § A local window too small
-    to use). **The Server row renders the backend's `serverState`** (`notInstalled` / `stopped` / `failed` / `unloaded`
-    / `loading` / `running`, from `apps/desktop/src-tauri/src/ai/on_demand.rs`) through the pure `local-server-row.ts`,
-    and decides nothing itself: each state has its copy and ONE button (Stop server while loaded or loading, Load now
-    when unloaded, Try again after a failed start, Start server after a Stop). The "unloads in" countdown is
-    `unloadsInSecs`, rounded up to whole minutes and refreshed with the 5 s memory poll while running; every state
-    change also arrives as an event (`ai-starting`, `ai-server-ready`, `ai-server-down`). The RAM gauge counts the model
-    only while it's loaded; unloaded, its size shows as the faded segment with "Cmdr AI ~N GB when loaded". A
-    context-size change while unloaded goes straight to the backend (`pushConfigToBackend`), since the next load uses
-    it; while loaded it still needs Apply. The `ai.localUnloadWhenIdle` switch shares the card.
+    dialog stay OUTSIDE any card on purpose (already visually distinct full-bleed blocks). They keep the gap two
+    `SectionCard`s keep (`--spacing-xl`), and the button row isn't rendered while it has no button (verifying,
+    starting), since an empty one would still take its gap. **The window starts at 32,768**: below that an Ask Cmdr turn
+    can't fit its own prefix plus a paged tool result, so smaller sizes are absent from the picker and a stored one
+    resolves to the 32,768 default (`agent/chat/DETAILS.md` § A local window too small to use). **The Server row renders
+    the backend's `serverState`** (`notInstalled` / `stopped` / `failed` / `unloaded` / `loading` / `running`, from
+    `apps/desktop/src-tauri/src/ai/on_demand.rs`) through the pure `local-server-row.ts`, and decides nothing itself:
+    each state has its copy and ONE button (Stop server while loaded or loading, Load now when unloaded, Try again after
+    a failed start, Start server after a Stop). The "unloads in" countdown is `unloadsInSecs`, rounded up to whole
+    minutes and refreshed with the 5 s memory poll while running; every state change also arrives as an event
+    (`ai-starting`, `ai-server-ready`, `ai-server-down`). The RAM gauge counts the model only while it's loaded;
+    unloaded, its size shows as the faded segment with "Cmdr AI ~N GB when loaded". A context-size change while unloaded
+    goes straight to the backend (`pushConfigToBackend`), since the next load uses it; while loaded it still needs
+    Apply. The `ai.localUnloadWhenIdle` switch shares the card.
 - **`DeleteAiModelDialog.svelte`**: the "Delete the local AI model?" confirmation `AiLocalSection` opens
   (`dialogId: 'delete-ai-model'`, `role="alertdialog"`). Props are `modelSizeFormatted` / `isDeleting` / `onConfirm` /
   `onCancel`; the section owns the flags and the `uninstallAi()` call, so the dialog performs nothing itself. While
@@ -212,9 +212,10 @@ sections compose).
   counts and never builds them (a cold build is a whole-index walk), making `qualifyingCount === null` also mean "nobody
   has counted yet" on a fully-scanned drive; `covered.pending` is what proves a volume genuinely isn't ready. This
   section's own `mediaIndexCoveredCount` on mount is what warms a cold volume's counts, so the "counting…" gap is one
-  poll long. (The slider hosts the reclaim line.) Then the reclaim-space line + prune confirm, and the
-  per-network-volume opt-in list. Each owns its own state and IPC; the section only renders and gates them on the live
-  `mediaIndex.enabled` toggle.
+  poll long. Photos only in the cloud get a line of their own under the progress, which then never rounds up to done.
+  (The slider hosts the reclaim line.) Then the reclaim-space line + prune confirm, and the per-network-volume opt-in
+  list. Each owns its own state and IPC; the section only renders and gates them on the live `mediaIndex.enabled`
+  toggle.
 - **`NetworkSection.svelte`**: `File systems > SMB/Network shares`: three `SectionCard` card groups — Connection
   (`network.enabled` master switch + the inline Local Network access info block + `network.directSmbConnection`),
   Behavior (`network.showShareParentRow`, the default for `..` in a share's top folder), and Performance and timeouts

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushSync, type ComponentProps } from 'svelte'
 import TransferProgressReadout from './TransferProgressReadout.svelte'
-import { seconds } from '#lib/units/index.js'
+import { bytesPerSecond, seconds } from '#lib/units/index.js'
 
 // The component reads reactive settings (file-size format) deep in `<Size>`. The
 // real path needs the settings store; stub the format getter to keep the unit
@@ -48,6 +48,47 @@ describe('TransferProgressReadout', () => {
     render({ ...halfway, filesDone: 1, filesTotal: 1, countKind: 'items' })
     const itemBar = target.querySelectorAll('[role="progressbar"]')[1]
     expect(itemBar.getAttribute('aria-valuetext')).toBe('1 of 1 item')
+  })
+
+  describe('holds short of 100% while anything is left (#2237)', () => {
+    const percents = (): (string | null)[] =>
+      [...target.querySelectorAll('[role="progressbar"]')].map((bar) => bar.getAttribute('aria-valuenow'))
+    const fills = (): string[] => [...target.querySelectorAll<HTMLElement>('.fill')].map((fill) => fill.style.width)
+
+    it('one big file landed early: 99.8% of the bytes with most files left', () => {
+      render({ bytesDone: 7_400_000, bytesTotal: 7_415_000, filesDone: 4, filesTotal: 13 })
+      expect(texts('.percent')).toEqual(['(99%)', '(31%)'])
+      expect(percents()).toEqual(['99', '31'])
+      expect(fills()[0]).toBe('99%')
+    })
+
+    it('every byte is there, but empty files are left', () => {
+      render({ bytesDone: 7_400_000, bytesTotal: 7_400_000, filesDone: 4, filesTotal: 13 })
+      expect(texts('.percent')[0]).toBe('(99%)')
+      expect(percents()[0]).toBe('99')
+      expect(fills()[0]).toBe('99%')
+    })
+
+    it('every file but one of a thousand is there, and then every file while bytes are left', () => {
+      render({ bytesDone: 50, bytesTotal: 100, filesDone: 999, filesTotal: 1_000 })
+      expect(texts('.percent')).toEqual(['(50%)', '(99%)'])
+
+      document.body.innerHTML = ''
+      render({ bytesDone: 50, bytesTotal: 100, filesDone: 1_000, filesTotal: 1_000 })
+      expect(texts('.percent')).toEqual(['(50%)', '(99%)'])
+    })
+
+    it('reads 100% once everything is done', () => {
+      render({ bytesDone: 7_415_000, bytesTotal: 7_415_000, filesDone: 13, filesTotal: 13 })
+      expect(texts('.percent')).toEqual(['(100%)', '(100%)'])
+      expect(percents()).toEqual(['100', '100'])
+      expect(fills()).toEqual(['100%', '100%'])
+    })
+
+    it('reads 100% for a finished operation, whose skipped files never count as done', () => {
+      render({ bytesDone: 7_400_000, bytesTotal: 7_400_000, filesDone: 12, filesTotal: 13, finished: true })
+      expect(texts('.percent')).toEqual(['(100%)', '(92%)'])
+    })
   })
 
   it('drops the bytes row when the total size is unknown, keeping the count row', () => {
@@ -221,12 +262,28 @@ describe('TransferProgressReadout', () => {
     expect(target.querySelector('.time')?.classList.contains('stalled')).toBe(true)
   })
 
+  it('gives the whole line to the file an undo waits for, then to how many there are', () => {
+    render({ ...halfway, etaSeconds: seconds(8), waitLine: { kind: 'inUse', name: 'photo-005.bin', count: 1 } })
+    expect(texts('.in-use')).toEqual(['Waiting for photo-005.bin, which is in use…'])
+    expect(texts('.left, .time')).toEqual([])
+
+    document.body.innerHTML = ''
+    render({ ...halfway, waitLine: { kind: 'inUse', name: null, count: 1_200 } })
+    expect(texts('.in-use')).toEqual(['Waiting for 1,200 items that are in use…'])
+
+    document.body.innerHTML = ''
+    render(halfway)
+    expect(texts('.in-use')).toEqual([])
+  })
+
   // ERR-BGEKC: the work outgrew the scan's count. The backend raised the totals to
-  // what's done, so the bars sit full; the line says why, where "0s left" was.
-  it('says it found more than first counted once the work outgrows the count', () => {
+  // what's done, so nothing measures what's left: the bars hold at 99% (#2237), and the
+  // line says why, where "0s left" was.
+  it('says it found more than first counted once the work outgrows the count, short of 100%', () => {
     render({ bytesDone: 200, bytesTotal: 200, filesDone: 4, filesTotal: 4, outgrewTotals: true })
     expect(texts('.time')).toEqual(['Found more than first counted'])
     expect(texts('.left')).toEqual([''])
+    expect(texts('.percent')).toEqual(['(99%)', '(99%)'])
   })
 
   it('a stall still outranks outgrowing the count', () => {
@@ -245,6 +302,32 @@ describe('TransferProgressReadout', () => {
       waitLine: { kind: 'opening', forSeconds: 45 },
     })
     expect(texts('.time')).toEqual(['No progress for 45s'])
+  })
+
+  describe('while the operation stands still (#2440)', () => {
+    const faded = { bytesPerSecond: bytesPerSecond(1_500_000), filesPerSecond: 27, etaSeconds: seconds(154) }
+
+    it('keeps the numbers in their places, faded out and silent to a screen reader', () => {
+      render({ ...halfway, faded })
+      const cells = [...target.querySelectorAll('.rate, .eta')]
+      expect(texts('.rate, .eta')).toEqual(['1.5 MB/s', '27 files/s', '2m 34s left'])
+      expect(cells.map((cell) => cell.classList.contains('faded'))).toEqual([true, true, true])
+      expect(cells.map((cell) => cell.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true'])
+    })
+
+    it('shows the numbers in full while it moves', () => {
+      render({ ...halfway, ...faded })
+      const cells = [...target.querySelectorAll('.rate, .eta')]
+      expect(cells.map((cell) => cell.classList.contains('faded'))).toEqual([false, false, false])
+      expect(cells.map((cell) => cell.hasAttribute('aria-hidden'))).toEqual([false, false, false])
+    })
+
+    it('leaves the notice that takes the time left’s place in full view', () => {
+      render({ ...halfway, faded, stall: { stillForSeconds: 29, reason: 'source', inFlight: 1 } })
+      expect(texts('.time')).toEqual(['No progress for 29s'])
+      expect(target.querySelector('.time .faded')).toBeNull()
+      expect(target.querySelector('.time')?.closest('[aria-hidden]')).toBeNull()
+    })
   })
 
   it('labels its rows in BOTH densities, so a queue row is no more of a puzzle than the dialog', () => {

@@ -7,9 +7,10 @@
 //! can't drift into handing one volume two IDs.
 
 use super::smb::get_smb_mount_info;
+use cmdr_fs::volume::VolumeId;
 use cmdr_local::linux_mounts;
 
-pub(crate) use crate::file_system::volume::{local_volume_id, smb_volume_id};
+pub(crate) use cmdr_fs::volume::{local_volume_id, smb_volume_id};
 
 /// Volume ID for a mount path: the Linux twin of `volumes::ids::volume_id_for`.
 ///
@@ -27,7 +28,7 @@ pub(crate) use crate::file_system::volume::{local_volume_id, smb_volume_id};
 /// Every branch but GVFS's (which reads only the folder name) reads the mount table,
 /// so after an unmount this returns the path-derived fallback rather than the ID the volume was registered under. The
 /// unmount path uses `VolumeManager::find_by_root` instead.
-pub(crate) fn volume_id_for_mount(mount_path: &str) -> String {
+pub(crate) fn volume_id_for_mount(mount_path: &str) -> VolumeId {
     // A GVFS share folder (its name carries server, port, and share) or a CIFS mount
     // (`/proc/mounts` records the source as `//server[:port]/share`).
     if let Some(info) = get_smb_mount_info(mount_path) {
@@ -64,11 +65,11 @@ fn volume_uuid_for_mount(mount_path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::file_system::volume::path_volume_id;
+    use cmdr_fs::volume::path_volume_id;
 
     #[test]
     fn path_ids_separate_confusable_mount_points() {
-        assert_eq!(path_volume_id("/"), "root");
+        assert_eq!(path_volume_id("/").as_str(), "root");
         assert_ne!(path_volume_id("/mnt/data"), path_volume_id("/mnt/Data"));
         assert_ne!(
             path_volume_id("/run/media/user/My-Drive"),

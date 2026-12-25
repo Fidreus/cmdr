@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -151,6 +152,33 @@ func TestGlobalInputsCoverWhatNoCheckCanReach(t *testing.T) {
 	}
 }
 
+// TestGlobalInputsCoverEveryPackageTheExecutorLinks asks the same of the runner's helper
+// packages: whatever package `main` imports runs around every check (`targetprune` clears
+// `target/` before a lane compiles).
+func TestGlobalInputsCoverEveryPackageTheExecutorLinks(t *testing.T) {
+	const module = "cmdr/scripts/check/"
+	cmd := exec.Command("go", "list", "-f", `{{join .Imports "\n"}}`, ".")
+	cmd.Dir = filepath.Dir(checksDirForTest(t))
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("listing what the runner imports: %v", err)
+	}
+	linked := 0
+	for path := range strings.FieldsSeq(string(out)) {
+		pkg, ours := strings.CutPrefix(path, module)
+		if !ours || pkg == "checks" { // attributed file by file: the tests above and below
+			continue
+		}
+		linked++
+		if !matchesAny("scripts/check/"+pkg+"/x.go", GlobalInputs) {
+			t.Errorf("the runner links `%s`, which isn't in `GlobalInputs`: an edit there leaves every check cached. Add `scripts/check/%s/**`.", pkg, pkg)
+		}
+	}
+	if linked == 0 {
+		t.Fatal("the runner links none of its own packages; the scan is broken, not the tree")
+	}
+}
+
 // TestRunnerCoreCoversWhatTheExecutorReaches is the other half of the same
 // question, for the half the analysis structurally cannot see: package `main`
 // imports `checks`, never the other way round, so nothing a check's `Run` reaches
@@ -174,6 +202,7 @@ func TestRunnerCoreCoversWhatTheExecutorReaches(t *testing.T) {
 		"HostCargoLaneArgs":    "printed by `--print-host-cargo-args` for the Windows test job's own cargo calls; every lane that calls it fingerprints `cargo-workspace.go` through its own `Run`",
 		"BuildDocGraph":        "the `--docs-graph` renderer, which draws a diagram instead of running checks",
 		"DocGraph":             "the type that renderer hands around; same path, same reasoning",
+		"RenderAppModuleMap":   "printed by `--module-map`, which draws a map instead of running checks; `desktop-rust-module-pairs` reaches the same graph through its own `Run`",
 		"DesktopTestBinary":    "printed by `--print-desktop-test-binary` for the macOS lane's framework-floor step; it builds through `buildNextestLane`, which `desktop-rust-tests` reaches through its own `Run`, so that lane fingerprints `rust-test-build.go`",
 		"EnsureE2EBinary":      "`--ensure-e2e-binary` builds the E2E binary and exits; the Playwright lane reaches the same code through its own `Run`, so that lane fingerprints `e2e-build.go`",
 	}

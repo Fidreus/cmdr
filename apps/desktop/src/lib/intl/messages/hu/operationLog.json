@@ -107,6 +107,10 @@
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
   },
+  "operationLog.tree.statusBothKept": "Mindkettő megtartva",
+  "@operationLog.tree.statusBothKept": {
+    "sourceHash": "74d3f81"
+  },
   "operationLog.tree.statusUnfinished": "Nem fejeződött be",
   "@operationLog.tree.statusUnfinished": {
     "sourceHash": "59ea57b"
@@ -151,6 +155,10 @@
   "operationLog.tree.otherEndTo": "Ide: {path}",
   "@operationLog.tree.otherEndTo": {
     "sourceHash": "ea4bf38"
+  },
+  "operationLog.tree.mayBeDeletedForGood": "A Windows nem jelezte, hová került ez az elem. Lehet, hogy véglegesen törlődött. Nézd meg a Lomtárban.",
+  "@operationLog.tree.mayBeDeletedForGood": {
+    "sourceHash": "fd27422"
   },
   "operationLog.tree.backfilling": "A művelet elemeinek beolvasása…",
   "@operationLog.tree.backfilling": {
@@ -224,6 +232,30 @@
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },
+  "operationLog.skipReason.nameRefused": "A Cmdr ezt egy olyan név miatt hagyta ki, amelyet a célhely nem tud tárolni.",
+  "@operationLog.skipReason.nameRefused": {
+    "sourceHash": "df3c0c5"
+  },
+  "operationLog.skipReason.noContent": "A Cmdr ezt egy olyan szimbolikus link vagy speciális fájl miatt hagyta ki, amelynek nincs átmásolható tartalma.",
+  "@operationLog.skipReason.noContent": {
+    "sourceHash": "47499fd"
+  },
+  "operationLog.skipReason.alsoPicked": "A Cmdr ezt kihagyta, mert egy másik kijelölt elemet cserélt volna le.",
+  "@operationLog.skipReason.alsoPicked": {
+    "sourceHash": "c9afd9a"
+  },
+  "operationLog.skipReason.linkToDestination": "A Cmdr ezt kihagyta, mert ez egy szimbolikus link, amely arra mutat, amit lecserélt volna.",
+  "@operationLog.skipReason.linkToDestination": {
+    "sourceHash": "5430ec4"
+  },
+  "operationLog.skipReason.brokenLink": "A Cmdr ezt egy törött szimbolikus link miatt hagyta ki.",
+  "@operationLog.skipReason.brokenLink": {
+    "sourceHash": "38a162d"
+  },
+  "operationLog.skipReason.linkNotHeld": "A Cmdr ezt kihagyta, mert a célhely nem tud linkeket tárolni.",
+  "@operationLog.skipReason.linkNotHeld": {
+    "sourceHash": "4c3466d"
+  },
   "operationLog.skipReason.alreadyGone": "Ez már úgy volt, ahogy korábban.",
   "@operationLog.skipReason.alreadyGone": {
     "sourceHash": "71176d1"
@@ -232,9 +264,17 @@
   "@operationLog.skipReason.vanished": {
     "sourceHash": "a715fb0"
   },
-  "operationLog.skipReason.originalGone": "Az eredeti már nincs meg, ezért a Cmdr megtartotta ezt a másolatot, ahelyett hogy törölné az egyetlen megmaradt példányt.",
+  "operationLog.skipReason.originalGone": "Az eredeti már nincs meg, vagy megváltozott a másolás óta. Lehet, hogy ez az egyetlen megmaradt példány, ezért a Cmdr megtartotta.",
   "@operationLog.skipReason.originalGone": {
-    "sourceHash": "014fcaa"
+    "sourceHash": "998d671"
+  },
+  "operationLog.skipReason.archiveOriginalGone": "Ez az elem már nincs meg, vagy megváltozott, mióta a Cmdr ebbe az archívumba tömörítette: {path}. Lehet, hogy ebben az archívumban van az egyetlen másolat, ezért a Cmdr megtartotta.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "A Cmdr nem tudta ellenőrizni, hogy minden, amit ebbe az archívumba tömörített, változatlanul a helyén van-e még, ezért megtartotta az archívumot.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
   },
   "operationLog.skipReason.failed": "A Cmdr nem tudta ezt visszagörgetni. A részleteket megtalálod a naplóban.",
   "@operationLog.skipReason.failed": {
@@ -243,6 +283,22 @@
   "operationLog.skipReason.locked": "Ez úgy van zárolva, hogy csak rendszergazda távolíthatja el, ezért a Cmdr nem nyúlt hozzá.",
   "@operationLog.skipReason.locked": {
     "sourceHash": "39e4c78"
+  },
+  "operationLog.skipReason.inUse": "Ez használatban volt, talán egy másik app használta, ezért a Cmdr nem nyúlt hozzá.",
+  "@operationLog.skipReason.inUse": {
+    "sourceHash": "1840a6f"
+  },
+  "operationLog.skipReason.movedCopyInUse": "Ez újra az eredeti helyén van, de az áthelyezett másolat használatban volt, ezért az is megmaradt. Zárd be az appot, amelyik használja, aztán görgesd vissza a többit.",
+  "@operationLog.skipReason.movedCopyInUse": {
+    "sourceHash": "70c1adf"
+  },
+  "operationLog.skipReason.movedCopyStays": "Ez újra az eredeti helyén van, de a Cmdr nem tudta eltávolítani az áthelyezett másolatot, ezért az is megmaradt. Nézd meg, van-e jogod törölni, aztán görgesd vissza a többit.",
+  "@operationLog.skipReason.movedCopyStays": {
+    "sourceHash": "e61173a"
+  },
+  "operationLog.skipReason.bothKept": "Ez újra az eredeti helyén van, és az áthelyezett másolat is megmaradt. Az egyikük azóta megváltozott, vagy a Cmdr nem tudta ellenőrizni, ezért mindkettőt megtartotta. Töröld azt, amelyikre nincs szükséged.",
+  "@operationLog.skipReason.bothKept": {
+    "sourceHash": "7afd3cf"
   },
   "operationLog.skipReason.unreadablePath": "A Cmdr a műveletnaplóból nem tudta pontosan megállapítani, hol van ez az elem, ezért nem nyúlt hozzá.",
   "@operationLog.skipReason.unreadablePath": {
@@ -299,6 +355,14 @@
   "operationLog.summary.archiveEdit": "Archívum szerkesztése",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
+  },
+  "operationLog.summary.archiveEditCanceled": "Archívum szerkesztése megszakítva",
+  "@operationLog.summary.archiveEditCanceled": {
+    "sourceHash": "9dd1217"
+  },
+  "operationLog.summary.archiveEditStopped": "Nem sikerült befejezni egy archívum szerkesztését",
+  "@operationLog.summary.archiveEditStopped": {
+    "sourceHash": "f21f13f"
   },
   "operationLog.summary.archiveExtract": "Archívum kicsomagolása",
   "@operationLog.summary.archiveExtract": {
@@ -359,6 +423,14 @@
   "operationLog.rollback.partiallyRolledBack": "Részben visszagörgetve",
   "@operationLog.rollback.partiallyRolledBack": {
     "sourceHash": "ea54c83"
+  },
+  "operationLog.rollback.nothingRolledBack": "Semmi sincs visszagörgetve",
+  "@operationLog.rollback.nothingRolledBack": {
+    "sourceHash": "91905e5"
+  },
+  "operationLog.rollback.nothingRolledBackNotice": "A Cmdr mindent kihagyott, amiben nem volt biztos, így semmi sem lett visszagörgetve. Az újabb visszagörgetéshez még egy kör kell, és amiben a Cmdr továbbra sem biztos, azt megint kihagyja.",
+  "@operationLog.rollback.nothingRolledBackNotice": {
+    "sourceHash": "1b27f6e"
   },
   "operationLog.rollback.partiallyRolledBackNotice": "A Cmdr visszagörgette, amit tudott, a többit pedig úgy hagyta, ahogy volt. A többi visszagörgetéséhez még egy kör kell, és amiben a Cmdr továbbra sem biztos, azt megint kihagyja.",
   "@operationLog.rollback.partiallyRolledBackNotice": {
@@ -447,6 +519,10 @@
   "operationLog.rollback.refusalTrashLocationUnknown": "{platform, select, windows {A Windows nem jelezte, hová kerültek ezek az elemek a Lomtárban, ezért a Cmdr nem tudja visszahelyezni őket. A Lomtárból viszont magad is visszaállíthatod őket.} other {A rendszer nem jelezte, hová kerültek ezek az elemek a Kukában, ezért a Cmdr nem tudja visszahelyezni őket. A Kukából viszont magad is visszaállíthatod őket.}}",
   "@operationLog.rollback.refusalTrashLocationUnknown": {
     "sourceHash": "aaeec90"
+  },
+  "operationLog.rollback.refusalMayBeDeletedForGood": "A Windows nem jelezte, hová került néhány elem ezek közül. Lehet, hogy véglegesen törlődtek, és a Cmdr nem tudja visszahelyezni őket. Nézd meg a Lomtárban.",
+  "@operationLog.rollback.refusalMayBeDeletedForGood": {
+    "sourceHash": "b1c56b7"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Csatlakoztasd a meghajtót, amit ez a művelet használt, aztán próbáld újra.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

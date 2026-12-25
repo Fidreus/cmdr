@@ -8,7 +8,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::file_system::volume::manager::get_volume_manager;
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;
@@ -19,7 +19,7 @@ use cmdr_operations::{ReadOnlySide, WriteOperationConfig, WriteOperationError};
 /// manager per test), so the routes can confirm what a path is served by.
 fn register_boot_disk() {
     get_volume_manager().register(
-        "root",
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(LocalVolume::local_folder("Root", "/", crate::volume_host::host())),
     );
 }

@@ -7,9 +7,9 @@
 use super::copy_xattrs::{SourceXattrs, XattrAsk, source_xattrs};
 use super::dfs_links::is_behind_dfs_link;
 use super::mapping::{map_smb_error, user_flags_of};
-use super::resume::Reattach;
+use super::resume::{Reattach, link_target_is_away};
 use super::session::{LeaseOn, TransferLease};
-use super::state::{RanOn, ends_the_session};
+use super::state::{ConnectionState, RanOn, ends_the_session};
 use super::{SmbVolume, SmbVolumeInner};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::log_private::LogPrivate;
@@ -480,7 +480,7 @@ impl SmbVolume {
                         LogPrivate::file_path(&smb_path_owned),
                         e
                     );
-                    let _ = opened_tx.send(Err(map_smb_error(e, &display_path)));
+                    let _ = opened_tx.send(Err(share.named_if_switched_off(map_smb_error(e, &display_path))));
                     return;
                 }
             };
@@ -532,6 +532,12 @@ impl SmbVolume {
                         );
                         break;
                     }
+                    // The person's switch, ❌ not a loss to carry on after. It also ends a
+                    // download through a DFS link, whose connection only it owns.
+                    () = share.switched_off.cancelled() => {
+                        let _ = chunk_tx.send(Err(share.switched_off_error())).await;
+                        break;
+                    }
                     chunk = download.next_chunk() => match chunk {
                         Some(Ok(bytes)) => {
                             delivered += bytes.len() as u64;
@@ -542,7 +548,9 @@ impl SmbVolume {
                             if last {
                                 closing = Some(share.closing_reads.begin(&smb_path_owned));
                             }
-                            if chunk_tx.send(Ok(bytes)).await.is_err() {
+                            // `Vec::from` takes over the response's buffer: this is its
+                            // only holder, so there's no second allocation.
+                            if chunk_tx.send(Ok(Vec::from(bytes))).await.is_err() {
                                 // Consumer dropped; stop pumping.
                                 break;
                             }
@@ -586,7 +594,8 @@ impl SmbVolume {
                                 LogPrivate::file_path(&smb_path_owned),
                                 failure
                             );
-                            let _ = chunk_tx.send(Err(map_smb_error(failure, &display_path))).await;
+                            let failure = share.named_if_switched_off(map_smb_error(failure, &display_path));
+                            let _ = chunk_tx.send(Err(failure)).await;
                             break;
                         }
                         None => break, // download complete (a file that shrank ends here)
@@ -666,8 +675,9 @@ impl SmbVolumeInner {
     /// DFS link it was opened through.
     ///
     /// `Err(Some(_))` is the resume's own answer (`FileChanged`, the file
-    /// gone), already through the funnel; `Err(None)` means no session came
-    /// back in time, and the caller reports the loss it had.
+    /// gone, a link's target out of reach on every try), already through the
+    /// funnel; `Err(None)` means no session came back in time, and the caller
+    /// reports the loss it had.
     async fn resume_download(
         &self,
         smb_path: &str,
@@ -675,7 +685,10 @@ impl SmbVolumeInner {
         via_link: bool,
     ) -> Result<Resumed, Option<smb2::Error>> {
         let mut tries = Reattach::new(self);
+        let mut target_away = None;
         while tries.next().await.is_ok() {
+            // Only the last try's answer counts.
+            target_away = None;
             let Ok(TransferLease { tree, conn, ran_on, on }) = self.transfer_lease().await else {
                 continue;
             };
@@ -704,13 +717,17 @@ impl SmbVolumeInner {
                 Err(e) if ends_the_session(&e) => {
                     self.note_error(ran_on, &e);
                 }
+                Err(e) if link_target_is_away(&e) => {
+                    self.note_error(ran_on, &e);
+                    target_away = Some(e);
+                }
                 Err(e) => {
                     self.note_error(ran_on, &e);
                     return Err(Some(e));
                 }
             }
         }
-        Err(None)
+        Err(target_away.filter(|_| self.connection_state() == ConnectionState::Direct))
     }
 }
 

@@ -1028,3 +1028,47 @@ async fn the_walk_lists_each_child_folder_under_the_folder_as_joined() {
         ]
     );
 }
+
+/// A source name holding an escape-range code point as text names the destination's entry of
+/// that same text, though each side spells it in its own alphabet (#1244): the copy lands on
+/// that entry, so the dialog has to hear about it, in both directions. A raw byte is no text,
+/// so it meets nothing.
+#[test]
+fn a_name_the_other_alphabet_spells_is_the_same_name() {
+    use crate::app_path::{AppNameBuf, Namer};
+    let spelled = |namer| {
+        let name = AppNameBuf::from_native_text("x\u{10FEFF}.txt", namer).expect("a plain name");
+        name.wire().into_owned()
+    };
+    for (from, to) in [(Namer::Bytes, Namer::Units), (Namer::Units, Namer::Bytes)] {
+        let dest_path = format!("/dest/{}", spelled(to));
+        let dest = [FileEntry::test_row(spelled(to), &dest_path, false, false)];
+
+        let conflicts = conflicts_against(
+            &[item(&spelled(from), 1, false), item("x\u{10FEFF}.txt", 1, false)],
+            &dest,
+        );
+
+        let pairs: Vec<(&str, &str)> = conflicts
+            .iter()
+            .map(|c| (c.source_path.as_str(), c.dest_path.as_str()))
+            .collect();
+        assert_eq!(
+            pairs,
+            [(spelled(from).as_str(), dest_path.as_str())],
+            "{from:?} to {to:?}"
+        );
+    }
+}
+
+/// Sizes an archive or a server claims can add up past 2^64, and a sum that wrapped
+/// round to a small one would pass every space check.
+#[tokio::test]
+async fn sizes_that_add_up_past_what_a_number_holds_never_wrap_round() {
+    const HALF: u64 = 1 << 63;
+    let tree = FakeTree::new().with_dir("/top", &[("a", false, HALF), ("b", false, HALF)]);
+    let scan = scan_tree(&tree, crate::app_path!("/top"), &ScanBoundary::silent())
+        .await
+        .expect("scans");
+    assert_eq!((scan.total_bytes, scan.dedup_bytes), (u64::MAX, u64::MAX));
+}

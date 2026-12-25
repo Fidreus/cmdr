@@ -6,11 +6,12 @@ use cmdr_local::LocalPosixVolume;
 use cmdr_operation_log::types::OperationId;
 use std::ops::ControlFlow;
 use std::path::Path;
+use tokio_util::sync::CancellationToken;
 
 use super::*;
 use crate::archive_edit::fresh_pipeline::produce_into;
 use crate::archive_edit::fresh_plan::{FreshPlan, PlannedEntry, PlannedSource};
-use crate::archive_edit::fresh_validate::ReadBack;
+use crate::archive_edit::fresh_validate::{ExpectedIndex, ReadBack, ReadsBackAs, check_entry_names};
 use crate::archive_edit::fresh_zip::{FreshZipCancellation, FreshZipProgressObserver};
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
@@ -112,6 +113,9 @@ async fn backend_refusal_unblocks_a_producer_parked_by_pause() {
         source_volume: Arc::new(InMemoryVolume::new("source")),
         entries: vec![PlannedEntry {
             name: "one.txt".to_string(),
+            original: crate::testing::app_path_buf("/one.txt"),
+            look: None,
+            node: None,
             source: PlannedSource::Bytes(b"one".to_vec()),
             size: 3,
             is_directory: false,
@@ -119,8 +123,9 @@ async fn backend_refusal_unblocks_a_producer_parked_by_pause() {
             unix_mode: None,
         }],
         source_bytes: 3,
-        skipped: 0,
+        left_out: LeftOut::default(),
         sidecars: true,
+        grown: Default::default(),
     };
     let destination: Arc<dyn Volume> = Arc::new(RefuseAfterProducerProgress {
         inner: InMemoryVolume::new("destination"),
@@ -137,6 +142,7 @@ async fn backend_refusal_unblocks_a_producer_parked_by_pause() {
             &CompressSettings::default(),
             progress,
             cancellation,
+            Default::default(),
         ),
     )
     .await;
@@ -785,6 +791,9 @@ fn plan_of(names: &[&str]) -> FreshPlan {
             .iter()
             .map(|name| PlannedEntry {
                 name: (*name).to_string(),
+                original: crate::testing::app_path_buf("/source"),
+                look: None,
+                node: None,
                 source: PlannedSource::Bytes(Vec::new()),
                 size: 0,
                 is_directory: name.ends_with('/'),
@@ -793,8 +802,9 @@ fn plan_of(names: &[&str]) -> FreshPlan {
             })
             .collect(),
         source_bytes: 0,
-        skipped: 0,
+        left_out: LeftOut::default(),
         sidecars: true,
+        grown: Default::default(),
     }
 }
 
@@ -802,30 +812,40 @@ fn plan_of(names: &[&str]) -> FreshPlan {
 fn every_reader_quarantine_reason_is_refused_from_the_plan() {
     // Past the reader's 256-component limit (`MAX_COMPONENT_DEPTH`).
     let deep = vec!["d"; 300].join("/");
+    // One byte past what a zip's name field holds, which is the reader's path limit.
+    let long = "n".repeat(usize::from(u16::MAX) + 1);
+    assert!(check_entry_names(&plan_of(&[&long[1..]]), &CancellationToken::new()).is_ok());
     for (name, reason) in [
         ("x/..\\y.txt", ArchiveNameRefusal::ParentTraversal),
         (deep.as_str(), ArchiveNameRefusal::TooDeep),
+        (long.as_str(), ArchiveNameRefusal::TooLong),
         ("\\.\\", ArchiveNameRefusal::Empty),
     ] {
         assert!(
             matches!(
-                check_entry_names(&plan_of(&["ok.txt", name])),
+                check_entry_names(&plan_of(&["ok.txt", name]), &CancellationToken::new()),
                 Err(WriteOperationError::ArchiveEntryNameRefused { reason: got, .. }) if got == reason
             ),
             "{reason:?}"
         );
     }
-    assert!(check_entry_names(&plan_of(&["ok.txt", "a\\b.txt"])).is_ok());
+    assert!(check_entry_names(&plan_of(&["ok.txt", "a\\b.txt"]), &CancellationToken::new()).is_ok());
 }
 
 #[test]
 fn a_file_where_another_entry_needs_a_folder_collides_but_folders_merge() {
     assert!(matches!(
-        check_entry_names(&plan_of(&["a", "a\\b.txt"])),
+        check_entry_names(&plan_of(&["a", "a\\b.txt"]), &CancellationToken::new()),
         Err(WriteOperationError::ArchiveEntryNamesCollide { entry, other, archive_path })
             if entry == "a\\b.txt" && other == "a" && archive_path == "a"
     ));
-    assert!(check_entry_names(&plan_of(&["a\\b/", "a/", "a/b/", "a/b/c.txt"])).is_ok());
+    assert!(
+        check_entry_names(
+            &plan_of(&["a\\b/", "a/", "a/b/", "a/b/c.txt"]),
+            &CancellationToken::new()
+        )
+        .is_ok()
+    );
 }
 
 #[test]
@@ -856,7 +876,7 @@ async fn validation_rejects_byte_count_drift_before_parsing() {
             &crate::testing::app_path_of(Path::new("archive.zip")),
             9,
             8,
-            &ExpectedIndex::of_names([]),
+            ReadsBackAs::Tree(&ExpectedIndex::of_names([])),
             ReadBack::ZIP
         )
         .await
@@ -880,7 +900,7 @@ async fn validation_rejects_corrupt_zip_bytes_even_when_counts_agree() {
             &crate::testing::app_path_of(Path::new("archive.zip")),
             size,
             size,
-            &ExpectedIndex::of_names([]),
+            ReadsBackAs::Tree(&ExpectedIndex::of_names([])),
             ReadBack::ZIP,
         )
         .await

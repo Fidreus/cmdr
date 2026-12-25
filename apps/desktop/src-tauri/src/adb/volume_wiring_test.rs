@@ -15,10 +15,9 @@ use super::*;
 use crate::adb::test_support::{
     a_fake_phone, a_listed_phone, dial, dials_seen, phone, registry_and_provider_agree, retire_phone,
 };
-use crate::file_system::volume::manager::get_volume_manager;
-use cmdr_fs::testing::unique_test_id;
+use crate::volume_registry::get_volume_manager;
 use cmdr_listing::host::ListingEvents;
-use cmdr_listing::testing::{RecordingEvents, TestListingGuard, read_to_end, request};
+use cmdr_listing::testing::{RecordingEvents, TestListingGuard, read_to_end, request, unique_listing_id};
 
 /// An endpoint whose server accepts connections and never says anything, so a
 /// dial against it hangs until something calls it off. `at_without_adb` because
@@ -104,7 +103,7 @@ async fn concurrent_connects_to_one_phone_share_one_dial_and_one_volume() {
 
     for dial in dials {
         let volume_id = dial.await.expect("the dial task ran").expect("the fake phone dials");
-        assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL));
+        assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept());
     }
     assert_eq!(
         dials_seen(&fake),
@@ -151,7 +150,7 @@ async fn cancelling_one_joined_attempt_leaves_the_dial_to_the_one_still_waiting(
         .await
         .expect("the staying dial task ran")
         .expect("the attempt nobody called off still opens the phone");
-    assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL));
+    assert_eq!(volume_id, cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept());
     assert_eq!(
         dials_seen(&fake),
         1,
@@ -209,7 +208,7 @@ async fn a_dial_every_joined_attempt_called_off_leaves_nothing_behind() {
     );
     assert!(
         get_volume_manager()
-            .get(&cmdr_fs::volume::adb_volume_id(SERIAL))
+            .get(&cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept())
             .is_none(),
         "nothing registered"
     );
@@ -253,7 +252,7 @@ async fn a_dial_whose_phone_left_before_it_installed_answers_gone_and_leaves_not
     );
     assert!(
         get_volume_manager()
-            .get(&cmdr_fs::volume::adb_volume_id(SERIAL))
+            .get(&cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept())
             .is_none(),
         "nothing registered"
     );
@@ -324,8 +323,8 @@ async fn a_pane_on_an_adb_path_lists_the_phone_through_the_listing_pipeline() {
         .expect("the fake phone dials");
 
     let sink = Arc::new(RecordingEvents::new());
-    let engine = crate::listing_host::engine_reporting_to(Arc::clone(&sink) as Arc<dyn ListingEvents>);
-    let listing = TestListingGuard::adopt(&engine, unique_test_id("adb-pane-listing"));
+    let engine = crate::host_wiring::listing::engine_reporting_to(Arc::clone(&sink) as Arc<dyn ListingEvents>);
+    let listing = TestListingGuard::adopt(&engine, unique_listing_id("adb-pane-listing"));
     let pane_path = format!("adb://{SERIAL}/sdcard");
     let outcome = read_to_end(&engine, &request(listing.id(), &volume_id, &pane_path)).await;
     assert!(outcome.is_ok(), "the listing pipeline reads the phone; got {outcome:?}");
@@ -403,11 +402,15 @@ async fn listing_a_listed_phone_nobody_dialed_says_it_is_not_connected() {
     list_undialed_phone(SERIAL);
 
     let engine = crate::listing_host::listings();
-    let listing = TestListingGuard::adopt(engine, unique_test_id("adb-undialed-listing"));
+    let listing = TestListingGuard::adopt(engine, unique_listing_id("adb-undialed-listing"));
     let pane_path = format!("adb://{SERIAL}/sdcard");
     let outcome = read_to_end(
         engine,
-        &request(listing.id(), &cmdr_fs::volume::adb_volume_id(SERIAL), &pane_path),
+        &request(
+            listing.id(),
+            &cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept(),
+            &pane_path,
+        ),
     )
     .await;
 
@@ -427,7 +430,7 @@ async fn path_exists_on_a_listed_phone_nobody_dialed_answers_that_it_couldnt_tel
     list_undialed_phone(SERIAL);
 
     let answer = crate::commands::file_system::path_exists(
-        Some(cmdr_fs::volume::adb_volume_id(SERIAL)),
+        Some(cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept()),
         format!("adb://{SERIAL}/sdcard"),
     )
     .await;

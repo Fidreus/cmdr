@@ -11,20 +11,22 @@
 //!
 //! ## What the caller reads before saying "that's all of them"
 //!
-//! [`SearchCoverage::complete`], and only that. It is the seven-way conjunction
-//! the model would otherwise have to get right every time, and the seven fields
+//! [`SearchCoverage::complete`], and only that. It is the ten-way conjunction
+//! the model would otherwise have to get right every time, and the fields
 //! stay beside it because each one is a different sentence to the user.
 
 use std::sync::Arc;
 
 use cmdr_fs::pluralize::{grouped, pluralize, pluralize_grouped};
-use cmdr_search::SearchResultEntry;
 use cmdr_search::query::format_size;
 use cmdr_search::run::{AnswerEnding, LiveAnswer, SearchRunCoverage, WalkEnding};
 use cmdr_search::translate::LocalDays;
+use cmdr_search::{SearchResultEntry, TagCoverage};
 use serde::Serialize;
 
+use super::granted::{KEPT_TO_GRANT_NOTE, NOT_INDEXED_NAMED, not_indexed_note};
 use crate::budget::fit_to_result_budget;
+use crate::read::missed::MissedChanges;
 
 /// The host's calendar, as a value a pure shaper reads dates through.
 #[derive(Clone)]
@@ -53,6 +55,12 @@ impl LocalDays for Calendar {
 pub(crate) struct Shaping {
     pub(crate) calendar: Calendar,
     pub(crate) offer_full_disk_access: bool,
+    /// Why the index's half of the answer may have missed changes; `None` when it missed nothing,
+    /// or the whole answer was read off the drive just now.
+    pub(crate) missed: Option<MissedChanges>,
+    /// Set for a caller working under a grant: the folders it was given that no index covers, which its
+    /// search doesn't walk either.
+    pub(crate) not_indexed: Option<Vec<String>>,
 }
 
 /// One match, with the raw number beside the spoken one: the raw for filtering
@@ -91,6 +99,9 @@ pub(crate) struct SearchHit {
     pub modified: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modified_human: Option<String>,
+    /// Its Finder tags, by name. Absent when it has none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 /// What the run could and couldn't speak for. Every field is TYPED, ❌ never a
@@ -101,7 +112,7 @@ pub(crate) struct SearchHit {
 pub(crate) struct SearchCoverage {
     /// The one field to read before saying "that's all of them": true only when
     /// the run settled, the walk finished (or had nothing to walk), and every
-    /// unreachable-ground field below is clear.
+    /// unreachable-ground field below is clear, and the index missed no changes there.
     ///
     /// Two fields deliberately DON'T clear it, because neither means Cmdr failed
     /// to cover its ground: [`capped`](Self::capped) (the rows stopped, the count
@@ -110,6 +121,14 @@ pub(crate) struct SearchCoverage {
     /// is why [`SearchResult::match_count_human`] wears its `≥` for the first and
     /// why the second always gets a note.
     pub complete: bool,
+    /// Why the index may have missed changes on this ground: the list can hold items that are gone
+    /// and lack new ones, however much of it was covered. Absent when it missed nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missed_changes: Option<MissedChanges>,
+    /// Present only beside [`missed_changes`](Self::missed_changes): whether everything else was
+    /// covered, so the count is off in either direction rather than a floor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ground_covered: Option<bool>,
     /// The wait ran out with the walk still going: the list and the count are a
     /// lower bound, and running the same search again picks up from here.
     /// ❗ Never "no matches".
@@ -149,6 +168,22 @@ pub(crate) struct SearchCoverage {
     /// Folders the walk set out to read and couldn't open, with the drive still
     /// there. Nothing inside them was read: ❌ never "no matches" for these.
     pub failed_roots: Vec<String>,
+    /// Present only when a search by tag couldn't be answered whole: `stillReading` while Cmdr
+    /// reads the drive's tags, `partlyRead` when it has some and isn't reading the rest, `notKept`
+    /// for a drive it has none for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag_coverage: Option<TagCoverage>,
+    /// Present for a caller working under a grant, and always `true`: the answer keeps to the places it was
+    /// given. ❗ Never a word on whether something else matched.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kept_to_grant: Option<bool>,
+    /// Under a grant, the first folders in it that the index doesn't cover, and nothing was walked instead.
+    /// Absent when it covers them all.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub not_indexed: Vec<String>,
+    /// How many of those there are, when `notIndexed` doesn't name them all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub not_indexed_count: Option<usize>,
 }
 
 /// A search answer, whole.
@@ -168,7 +203,8 @@ pub(crate) struct SearchResult {
     /// wrong. [`coverage.capped`](SearchCoverage::capped) says which.
     pub match_count: u32,
     /// The count as a sentence, wearing `≥` whenever it's a floor rather than a
-    /// total. The uncertainty rides INSIDE the string on purpose: a flag in a
+    /// total, and `~` when the index may have missed changes. The uncertainty rides INSIDE
+    /// the string on purpose: a flag in a
     /// sibling field is a flag the model sheds the moment it restates the number.
     pub match_count_human: String,
     /// How many rows `entries` carries.
@@ -210,9 +246,27 @@ pub(crate) fn shape_answer(
     shaping: &Shaping,
     budget: usize,
 ) -> SearchResult {
-    let notes = coverage_notes(&answer, system_dirs_excluded, shaping.offer_full_disk_access);
-    let coverage = shape_coverage(&answer);
-    let match_count_human = match_count_human(answer.match_count, !coverage.complete || coverage.capped);
+    let mut notes = coverage_notes(
+        &answer,
+        system_dirs_excluded,
+        shaping.offer_full_disk_access,
+        shaping.not_indexed.is_some(),
+    );
+    notes.extend(shaping.missed.map(|missed| format!("Note: {}", missed.note())));
+    let not_indexed = shaping.not_indexed.as_deref();
+    if let Some(folders) = not_indexed {
+        notes.push(KEPT_TO_GRANT_NOTE.to_string());
+        if !folders.is_empty() {
+            notes.push(not_indexed_note(folders));
+        }
+    }
+    let coverage = shape_coverage(&answer, shaping.missed, not_indexed);
+    let qualifier = if !coverage.ground_covered.unwrap_or(coverage.complete) || coverage.capped {
+        Some("≥")
+    } else {
+        shaping.missed.map(|_| "~")
+    };
+    let match_count_human = match_count_human(answer.match_count, qualifier);
     // The row cap can't bound a payload: 200 rows of long paths still outgrow
     // what one tool result may carry, and an oversized result pushes the rest of
     // the caller's turn out of the prompt. ❌ Never a silent cut.
@@ -236,11 +290,15 @@ pub(crate) fn shape_answer(
     }
 }
 
-/// The count as a sentence. `lower_bound` is what puts the `≥` on it.
-fn match_count_human(count: u32, lower_bound: bool) -> String {
+/// The count as a sentence, led by its `qualifier`: `≥` for a floor, `~` for a count that missed
+/// changes can put off either way. A floor wins: ground nobody read can hold any number more.
+fn match_count_human(count: u32, qualifier: Option<&str>) -> String {
     let noun = if count == 1 { "match" } else { "matches" };
-    let floor = if lower_bound { "≥ " } else { "" };
-    format!("{floor}{} {noun}", grouped(u64::from(count)))
+    let count = grouped(u64::from(count));
+    match qualifier {
+        Some(qualifier) => format!("{qualifier} {count} {noun}"),
+        None => format!("{count} {noun}"),
+    }
 }
 
 fn to_hit(entry: SearchResultEntry, calendar: &Calendar) -> SearchHit {
@@ -254,11 +312,19 @@ fn to_hit(entry: SearchResultEntry, calendar: &Calendar) -> SearchHit {
         size_human: entry.size.map(format_size),
         modified: entry.modified_at,
         modified_human: entry.modified_at.map(|at| calendar.format_date(at)),
+        tags: entry.tags.into_iter().map(|tag| tag.name).collect(),
     }
 }
 
 /// The typed coverage, with `complete` derived once so no caller has to.
-fn shape_coverage(answer: &LiveAnswer) -> SearchCoverage {
+/// `missed` is why the index may be wrong on ground it covered.
+/// `not_indexed` is [`Shaping::not_indexed`].
+fn shape_coverage(
+    answer: &LiveAnswer,
+    missed: Option<MissedChanges>,
+    not_indexed: Option<&[String]>,
+) -> SearchCoverage {
+    let granted_folders = not_indexed.unwrap_or_default();
     let settled: Option<&SearchRunCoverage> = match &answer.ending {
         AnswerEnding::Settled(coverage) => Some(coverage),
         _ => None,
@@ -274,16 +340,24 @@ fn shape_coverage(answer: &LiveAnswer) -> SearchCoverage {
     let uncovered_scopes = settled.map(|c| c.uncovered_scopes.clone()).unwrap_or_default();
     let abandoned_ground = settled.is_some_and(|c| c.abandoned_ground);
     let failed_roots = settled.map(|c| c.failed_roots.clone()).unwrap_or_default();
+    let tag_coverage = settled
+        .map(|c| c.tag_coverage)
+        .filter(|&tags| tags != TagCoverage::AllRead);
+    let ground_covered = walk_finished
+        && tag_coverage.is_none()
+        && permission_denied.is_empty()
+        && off_limits.is_empty()
+        && declined.is_empty()
+        && still_covering.is_empty()
+        && unresolved_scopes.is_empty()
+        && uncovered_scopes.is_empty()
+        && failed_roots.is_empty()
+        && granted_folders.is_empty()
+        && !abandoned_ground;
     SearchCoverage {
-        complete: walk_finished
-            && permission_denied.is_empty()
-            && off_limits.is_empty()
-            && declined.is_empty()
-            && still_covering.is_empty()
-            && unresolved_scopes.is_empty()
-            && uncovered_scopes.is_empty()
-            && failed_roots.is_empty()
-            && !abandoned_ground,
+        complete: ground_covered && missed.is_none(),
+        missed_changes: missed,
+        ground_covered: missed.map(|_| ground_covered),
         still_walking: matches!(answer.ending, AnswerEnding::StillWalking),
         folders_found: answer.dirs_found,
         capped: settled.is_some_and(|c| c.capped),
@@ -297,6 +371,10 @@ fn shape_coverage(answer: &LiveAnswer) -> SearchCoverage {
         abandoned_ground,
         abandoned_locations: settled.map_or(0, |c| c.abandoned_locations),
         failed_roots,
+        tag_coverage,
+        kept_to_grant: not_indexed.map(|_| true),
+        not_indexed: granted_folders.iter().take(NOT_INDEXED_NAMED).cloned().collect(),
+        not_indexed_count: (granted_folders.len() > NOT_INDEXED_NAMED).then_some(granted_folders.len()),
     }
 }
 
@@ -305,10 +383,30 @@ fn shape_coverage(answer: &LiveAnswer) -> SearchCoverage {
 /// Every one of these comes off a TYPED field, never a message match. They're the
 /// reason an agent can't read an empty list as "there's nothing there": each line
 /// says which ground the answer doesn't speak for, and what would open it.
-fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool, offer_full_disk_access: bool) -> Vec<String> {
+fn coverage_notes(
+    answer: &LiveAnswer,
+    system_dirs_excluded: bool,
+    offer_full_disk_access: bool,
+    under_a_grant: bool,
+) -> Vec<String> {
     let mut notes = Vec::new();
 
     if let AnswerEnding::Settled(coverage) = &answer.ending {
+        match coverage.tag_coverage {
+            TagCoverage::AllRead => {}
+            TagCoverage::StillReading => notes.push(
+                "Note: Cmdr is still reading this drive's Finder tags, so tagged files can be missing from this list. Search again in a few minutes."
+                    .to_string(),
+            ),
+            TagCoverage::PartlyRead => notes.push(
+                "Note: Cmdr knows only part of this drive's Finder tags and isn't reading the rest, so tagged files can be missing from this list. Search by name for what you don't find."
+                    .to_string(),
+            ),
+            TagCoverage::NotKept => notes.push(
+                "Note: Cmdr has no Finder tags for this drive, so a search by tag finds nothing on it. Search by name instead."
+                    .to_string(),
+            ),
+        }
         if !coverage.uncovered_scopes.is_empty() {
             // Said plainly and with the way out: an empty list here is NOT "no
             // matches", and searching again changes nothing.
@@ -343,7 +441,7 @@ fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool, offer_full_di
         }
         if !coverage.still_covering.is_empty() {
             notes.push(format!(
-                "Note: another search is already walking {}, so this run left it alone. Those results land in the index; run this search again to pick them up.",
+                "Note: another search is already walking {}, so this run left it alone. Run this search again to pick them up.",
                 coverage.still_covering.join(", ")
             ));
         }
@@ -401,15 +499,20 @@ fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool, offer_full_di
             // scoped at one unindexed folder is the common case, and "1 folders"
             // is copy a model relays nearly verbatim into the rail.
             notes.push(format!(
-                "Cmdr walked {} it hadn't indexed yet, so the next search there is instant.",
+                "Cmdr walked {} it hasn't indexed. It remembers them for half a minute, so searching there again right away is instant.",
                 pluralize_grouped(answer.dirs_found, "folder")
             ));
         }
     }
 
-    if matches!(answer.ending, AnswerEnding::StillWalking) {
+    if matches!(answer.ending, AnswerEnding::StillWalking) && under_a_grant {
+        notes.push(
+            "Note: Cmdr is still reading this drive's index, so this list and count are a lower bound. Run this search again in a moment."
+                .to_string(),
+        );
+    } else if matches!(answer.ending, AnswerEnding::StillWalking) {
         notes.push(format!(
-            "Note: Cmdr is still walking {} ({} folders so far), so this list and count are a lower bound. The walk keeps filling the index, so running this search again picks up where it left off, or pass a bigger maxWaitSeconds to wait it out.",
+            "Note: Cmdr is still walking {} ({} folders so far), so this list and count are a lower bound. The walk goes on, so running this search again picks up where it left off, or pass a bigger maxWaitSeconds to wait it out.",
             answer.target_volume_id,
             grouped(answer.dirs_found)
         ));

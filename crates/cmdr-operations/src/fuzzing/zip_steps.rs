@@ -299,6 +299,8 @@ impl StepContext<'_> {
                 summary: OperationSummaryText::default(),
                 skipped_count: 0,
                 preview_id: None,
+                packed_by: None,
+                initiator: Initiator::User,
             };
             crate::testing::archive_edit_start(self.engine, events, request, 0).await
         };

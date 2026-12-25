@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 use super::WebdavVolume;
 use super::mapping::{href_name, members, propfind_to_file_entry};
 use super::paths::child_of;
-use crate::errors::{Attempted, map_status, map_transport_error};
+use crate::errors::{Attempted, map_refusal, map_transport_error};
 use crate::propfind::PropfindEntry;
 use crate::transport::{Depth, PropfindOutcome, WebdavClient};
 
@@ -40,7 +40,7 @@ impl WebdavVolume {
                 message: format!("the server's listing ran past {limit} bytes").into(),
                 raw_os_error: None,
             }),
-            PropfindOutcome::Status(status) => Err(map_status(status, remote, Attempted::Reaching)),
+            PropfindOutcome::Refused(response) => Err(map_refusal(&response, remote, Attempted::Reaching)),
         }
     }
 

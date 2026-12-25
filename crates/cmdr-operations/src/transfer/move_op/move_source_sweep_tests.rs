@@ -19,6 +19,7 @@ use crate::testing::TestOperations;
 use crate::types::ConflictResolution;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::CopyScanResult;
+use std::fs;
 
 /// Seeds the scan preview a transfer dialog would have cached for `source`,
 /// listing exactly `files` and `dirs`. Anything else on disk under `source` is
@@ -424,5 +425,199 @@ fn a_skip_while_staging_keeps_the_original() {
     assert_eq!(
         fs::read(second.join("summary.pdf")).unwrap(),
         b"the second one, never staged"
+    );
+}
+
+/// #2224: a link back up its own path, on a share the OS mounted, lists as the folder it leads
+/// to. The move leaves it, so the folder holding it stays, everything else goes, and nothing
+/// above the selection moves.
+#[test]
+fn a_hidden_link_back_up_stays_in_the_source_with_the_folder_holding_it() {
+    use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink};
+    if skip_without_symlinks() {
+        return;
+    }
+    for ids in [FolderIds::Kept, FolderIds::MadeUpPerPath] {
+        let engine = TestOperations::new();
+        let share = TestDir::new("hidden-loop-move");
+        let album = share.join("album");
+        fs::create_dir_all(album.join("sub")).unwrap();
+        fs::write(share.join("not-selected.txt"), b"stays").unwrap();
+        fs::write(album.join("sub").join("b.txt"), b"bb").unwrap();
+        symlink("..", album.join("up")).unwrap();
+        let _hidden = hide_links_under(&share, ids);
+        let dest = TestDir::new("hidden-loop-move-dest");
+
+        let events = run_preview_backed_move(&engine, &album, &dest, "no-such-preview", "op-hidden-loop");
+
+        assert!(dest.join("album").join("sub").join("b.txt").exists(), "{ids:?}");
+        assert!(!dest.join("album").join("up").exists(), "{ids:?}");
+        assert!(
+            share.join("not-selected.txt").exists(),
+            "{ids:?}: nothing above the selection moves"
+        );
+        assert!(!album.join("sub").exists(), "{ids:?}: what landed left the source");
+        assert!(
+            fs::symlink_metadata(album.join("up")).is_ok(),
+            "{ids:?}: the link stays"
+        );
+        let complete = events.complete.lock_ignore_poison();
+        assert_eq!(complete[0].files_skipped, 1, "{ids:?}");
+        assert!(
+            complete[0].appeared_during_move.is_none(),
+            "{ids:?}: it was there all along"
+        );
+    }
+}
+
+/// #2224: the link itself selected. The mount calls it a folder, and what's in that folder sits
+/// above the selection: a move takes none of it out of the share.
+#[test]
+fn a_selected_hidden_link_back_up_takes_nothing_out_of_the_share() {
+    use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink};
+    if skip_without_symlinks() {
+        return;
+    }
+    for ids in [FolderIds::Kept, FolderIds::MadeUpPerPath] {
+        let engine = TestOperations::new();
+        let share = TestDir::new("hidden-loop-move-itself");
+        let album = share.join("album");
+        fs::create_dir_all(&album).unwrap();
+        fs::write(share.join("not-selected.txt"), b"stays").unwrap();
+        fs::write(album.join("a.txt"), b"a").unwrap();
+        symlink("..", album.join("up")).unwrap();
+        let _hidden = hide_links_under(&share, ids);
+        let dest = TestDir::new("hidden-loop-move-itself-dest");
+
+        let events = run_preview_backed_move(&engine, &album.join("up"), &dest, "no-such-preview", "op-hidden-itself");
+
+        assert!(
+            share.join("not-selected.txt").exists(),
+            "{ids:?}: nothing was selected but the link"
+        );
+        assert!(album.join("a.txt").exists(), "{ids:?}");
+        assert!(
+            fs::symlink_metadata(album.join("up")).is_ok(),
+            "{ids:?}: the link stays"
+        );
+        assert!(!dest.join("up").exists(), "{ids:?}: nor lands as a folder");
+        assert_eq!(
+            events.complete.lock_ignore_poison()[0].files_skipped,
+            1,
+            "{ids:?}: counted"
+        );
+    }
+}
+
+/// A folder of five files, moved between disks off a seeded scan (so the sweep takes them in
+/// this order), whose third is gone by the time the sweep gets to it. The sweep asks the mount
+/// table about that one, which is where `at_the_third` runs: inside the folder, ❌ never by the
+/// clock.
+fn move_a_folder_of_five(
+    at_the_third: impl Fn(&Arc<WriteOperationState>, &Path) + 'static,
+) -> (
+    cmdr_fs::testing::TestDir,
+    Arc<CollectorEventSink>,
+    Result<(), WriteOperationError>,
+) {
+    use crate::transfer_sides::{TransferSide, TransferSides, test_hook};
+
+    let engine = TestOperations::new();
+    let tmp = cmdr_fs::testing::TestDir::new("move-sweep-stop-inside");
+    let (src, dst) = (tmp.join("src"), tmp.join("dst"));
+    let folder = src.join("d");
+    fs::create_dir_all(&folder).unwrap();
+    fs::create_dir_all(&dst).unwrap();
+    let files: Vec<PathBuf> = ["1", "2", "3", "4", "5"].iter().map(|name| folder.join(name)).collect();
+    for file in &files {
+        fs::write(file, b"bytes").unwrap();
+    }
+    seed_preview(&engine, "five", &folder, &files, vec![folder.clone()]);
+    let side = |id: &str, root: &Path| TransferSide::new(id.to_string(), id.to_string(), root.to_path_buf());
+    let state = Arc::new(
+        engine
+            .new_operation_state(std::time::Duration::ZERO)
+            .with_sides(Some(TransferSides::new(side("vol-src", &src), side("vol-dst", &dst)))),
+    );
+    let _hook = {
+        let (state, src, third) = (Arc::clone(&state), src.clone(), files[2].clone());
+        test_hook::answer(move |root| {
+            if root != src {
+                // The destination, asked right before the sweep starts.
+                fs::remove_file(&third).unwrap();
+            } else {
+                at_the_third(&state, &src.join("d"));
+            }
+            Some(Some(true))
+        })
+    };
+    let events = Arc::new(CollectorEventSink::new());
+    let ended = move_with_staging(
+        &*events,
+        "op-stop-inside",
+        &state,
+        &[folder],
+        &dst,
+        &WriteOperationConfig {
+            preview_id: Some("five".to_string()),
+            ..WriteOperationConfig::default()
+        },
+        0,
+    );
+    (tmp, events, ended)
+}
+
+fn names_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(folder)
+        .map(|entries| {
+            entries
+                .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    names
+}
+
+/// A Cancel stops the sweep at the next file, inside a picked folder too (#2277's open question 2):
+/// ❌ not after the whole folder. The folder still counts as one original in place.
+#[test]
+fn a_cancel_inside_a_folder_stops_at_the_next_file() {
+    let (tmp, events, ended) = move_a_folder_of_five(|state, _| {
+        state.intent().set_for_test(crate::OperationIntent::Stopped);
+    });
+
+    assert!(matches!(ended, Err(WriteOperationError::Cancelled { .. })), "{ended:?}");
+    assert_eq!(
+        names_in(&tmp.join("src/d")),
+        ["4", "5"],
+        "nothing goes after the Cancel"
+    );
+    assert_eq!(
+        names_in(&tmp.join("dst/d")),
+        ["1", "2", "3", "4", "5"],
+        "every copy stays"
+    );
+    let cancelled = events.cancelled.lock_ignore_poison();
+    assert_eq!(cancelled.len(), 1);
+    assert_eq!(
+        cancelled[0].rollback.originals_still_in_place.map(|kept| kept.count),
+        Some(1)
+    );
+}
+
+/// What a file is, is looked at after the stop is asked about, which is where a Pause waits: a
+/// save in between keeps its file.
+#[test]
+fn a_file_saved_while_the_sweep_waited_inside_its_folder_stays() {
+    let (tmp, _events, ended) = move_a_folder_of_five(|_, folder| {
+        fs::write(folder.join("4"), b"saved again, and longer").unwrap();
+    });
+
+    assert!(ended.is_ok(), "{ended:?}");
+    assert_eq!(
+        names_in(&tmp.join("src/d")),
+        ["4"],
+        "the only copy of the new bytes stays"
     );
 }

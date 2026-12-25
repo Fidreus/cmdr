@@ -31,7 +31,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { SYSTEM_TOKENS, loadCatalog, platformBranches, visibleText } from './i18n-catalog-lib.ts'
+import { SYSTEM_TOKENS, listLocales, loadCatalog, platformBranches, visibleText } from './i18n-catalog-lib.ts'
 
 /** The macOS modifier glyphs. Off macOS the same keys are words (Ctrl, Alt, Shift, Win or Super). */
 const MAC_KEY_GLYPH = /[⌘⌥⌃⇧]/u
@@ -163,6 +163,7 @@ const MAC_ONLY_PLAIN_VALUES: Readonly<Record<string, string>> = {
   'fileExplorer.tags.skipped': '`colorTags`: only macOS tags files',
   'fileExplorer.tagRename.': '`colorTags`: the rename dialog opens from the tag editor, macOS only',
   'commands.tagsEdit.': '`colorTags`: the tag editor command exists only on macOS',
+  'commands.paneFilterByTag.': '`colorTags`: the tag filter command exists only on macOS',
   'settings.listing.showTags.description': '`colorTags`: the setting needs the capability',
   'fileExplorer.functionKeyBar.terminalLabel':
     '`openTerminalHere` (macOS and Windows): “Terminal” is the generic kind of app here, the word Windows Terminal uses too',
@@ -231,8 +232,6 @@ const MAC_ONLY_PLAIN_VALUES: Readonly<Record<string, string>> = {
     'the old-macOS notice’s flag; the label is an open row in `docs/notes/windows-port/copy-decisions.md`',
   'main.cliCommand.': '`cliCommand`: macOS only',
   'notifications.permissionDenied': 'only macOS reports notifications as denied (`notifications.rs`)',
-  'settings.mediaIndex.privacyNote':
-    '`imageIndexing`: names the macOS engine (Vision); rewrite it with the Windows engine (#942)',
   'settings.mediaIndex.clip.notSupported':
     '`imageIndexing`: names the macOS engine’s hardware; rewrite it with the Windows engine (#942)',
   'settings.mediaIndex.parallelism.description':
@@ -417,5 +416,29 @@ describe('the en catalog', () => {
       ),
     )
     expect(Object.keys(EXCEPTIONS).filter((entry) => !flagged.has(entry))).toEqual([])
+  })
+})
+
+/**
+ * Quit has a key only on macOS (`app.quit` in `src/lib/commands/sources/app.ts`), so the copy that
+ * says how to stop a background Cmdr names one only there. Read in every language, since the key's
+ * name is translated too (German `Strg+Q`).
+ */
+describe('how to stop a background Cmdr', () => {
+  const STOP_KEYS = [
+    'main.backgroundClose.body',
+    'main.backgroundClose.bodyAgents',
+    'settings.behavior.keepRunningInBackground.description',
+  ]
+  const KEY_COMBO = /\p{L}\+\p{Lu}/u
+
+  it.each(listLocales().filter((locale) => locale !== 'en-XA'))('names a key only on macOS in %s', (locale) => {
+    const { messages } = loadCatalog(locale)
+    const hits = STOP_KEYS.filter((key) => key in messages).flatMap((key) =>
+      platformBranches(messages[key])
+        .filter(({ name, text }) => name !== 'macos' && (KEY_COMBO.test(text) || MAC_KEY_GLYPH.test(text)))
+        .map(({ name }) => `${key} ${String(name)}`),
+    )
+    expect(hits).toEqual([])
   })
 })

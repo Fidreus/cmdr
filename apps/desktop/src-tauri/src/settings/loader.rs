@@ -47,11 +47,11 @@ pub struct Settings {
     #[serde(alias = "onboarding.fullDiskAccessChoice", alias = "fullDiskAccessChoice", default)]
     pub full_disk_access_choice: FullDiskAccessChoice,
     /// `agents.enabled`: whether agents can reach this Cmdr (the agent socket). Absent means the
-    /// legacy `developer_mcp_enabled` carries over, else the build's default (`mcp::config`).
+    /// legacy `developer_mcp_enabled` carries over, else the build's default (`settings::agent_access`).
     #[serde(alias = "agents.enabled", default)]
     pub agents_enabled: Option<bool>,
     /// What the old `developer.mcpEnabled` says about agents, only before migration 12 ran
-    /// (`mcp::config::legacy_carry_over`); `None` afterward.
+    /// (`settings::agent_access::legacy_carry_over`); `None` afterward.
     #[serde(skip)]
     pub agents_carry_over: Option<bool>,
     /// `developer.mcpEnabled`: the HTTP door's switch (debug and E2E builds), and before
@@ -95,6 +95,10 @@ pub struct Settings {
     /// "Always require SMB encryption", read at launch before any SMB session is built.
     #[serde(alias = "network.requireSmbEncryption", default)]
     pub require_smb_encryption: Option<bool>,
+    /// "Keep SMB shares inside Cmdr only": Cmdr's own SMB connects make no
+    /// system mount. Read at launch like `direct_smb_connection`.
+    #[serde(alias = "network.smbInAppOnly", default)]
+    pub smb_in_app_only: Option<bool>,
     #[serde(alias = "advanced.showSafeSaveFiles", default)]
     pub show_safe_save_files: Option<bool>,
     #[serde(alias = "advanced.showStagingTempFiles", default)]
@@ -252,6 +256,7 @@ impl Default for Settings {
             verbose_logging: None,
             direct_smb_connection: None,
             require_smb_encryption: None,
+            smb_in_app_only: None,
             show_safe_save_files: None,
             show_staging_temp_files: None,
             mtp_enabled: None,
@@ -362,7 +367,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
 
     let agents_enabled = json.get("agents.enabled").and_then(|v| v.as_bool());
     let developer_mcp_enabled = json.get("developer.mcpEnabled").and_then(|v| v.as_bool());
-    let agents_carry_over = crate::mcp::config::legacy_carry_over(
+    let agents_carry_over = crate::settings::agent_access::legacy_carry_over(
         json.get("_schemaVersion").and_then(|v| v.as_u64()),
         developer_mcp_enabled,
     );
@@ -381,6 +386,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
     let verbose_logging = json.get("developer.verboseLogging").and_then(|v| v.as_bool());
     let direct_smb_connection = json.get("network.directSmbConnection").and_then(|v| v.as_bool());
     let require_smb_encryption = json.get("network.requireSmbEncryption").and_then(|v| v.as_bool());
+    let smb_in_app_only = json.get("network.smbInAppOnly").and_then(|v| v.as_bool());
     let show_safe_save_files = json.get("advanced.showSafeSaveFiles").and_then(|v| v.as_bool());
     let show_staging_temp_files = json.get("advanced.showStagingTempFiles").and_then(|v| v.as_bool());
     let mtp_enabled = json.get("fileOperations.mtpEnabled").and_then(|v| v.as_bool());
@@ -453,6 +459,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         verbose_logging,
         direct_smb_connection,
         require_smb_encryption,
+        smb_in_app_only,
         show_safe_save_files,
         show_staging_temp_files,
         mtp_enabled,
@@ -531,6 +538,8 @@ pub struct RestrictedWindowSettings {
     /// window is restricted but renders `<Size>`, so it needs this or it shows a
     /// different number than the copy dialog for the same byte count.
     pub appearance_file_size_format: Option<String>,
+    /// The palette the window draws its sizes in ("Size colors"): `none`, `app`, or `rainbow`.
+    pub appearance_size_colors: Option<String>,
     /// The UI language the user pinned, or `None` for `'system'` (follow the OS).
     /// Every window resolves its own language (`initWindowLanguageSync`), and
     /// without this a restricted one reads the registry default: a user who
@@ -584,6 +593,10 @@ fn parse_restricted_window_settings(contents: &str) -> RestrictedWindowSettings 
             .map(String::from),
         appearance_file_size_format: json
             .get("appearance.fileSizeFormat")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        appearance_size_colors: json
+            .get("appearance.sizeColors")
             .and_then(|v| v.as_str())
             .map(String::from),
         appearance_language: json
@@ -659,7 +672,7 @@ pub fn early_load_verbose_logging() -> Option<bool> {
 /// global-shortcut refresh hook in `downloads::runtime`. Returns `None` when
 /// the settings file is missing OR the user hasn't customized either key (in
 /// which case the registry defaults apply — `enabled = true`, and this OS's
-/// `downloads::runtime::DEFAULT_BINDINGS`).
+/// `settings::go_to_latest_shortcut::DEFAULT_BINDINGS`).
 pub fn early_load_global_go_to_latest_shortcut() -> Option<(bool, String)> {
     let data_dir = crate::config::standalone_app_data_dir()?;
     let settings_path = data_dir.join("settings.json");
@@ -678,7 +691,7 @@ pub fn early_load_global_go_to_latest_shortcut() -> Option<(bool, String)> {
         .get("behavior.fileSystemWatching.globalGoToLatestShortcut.binding")
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
-        .unwrap_or_else(|| String::from(crate::downloads::runtime::default_binding()));
+        .unwrap_or_else(|| String::from(crate::settings::go_to_latest_shortcut::default_binding()));
     Some((enabled, binding))
 }
 

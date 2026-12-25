@@ -81,6 +81,7 @@ fn target(root: &str, path: &str) -> LiveTarget {
         path: path.to_string(),
         others: Vec::new(),
         skips: scanner_policy(),
+        walked: WalkedPlaces::default(),
     }
 }
 
@@ -591,6 +592,22 @@ fn a_missing_archive_part_names_the_part_and_is_not_an_unreachable_volume() {
     assert_eq!(result.miss, MissToken::NotFound);
     assert!(result.detail.contains("`test_set.part2.rar`"), "{}", result.detail);
     assert!(!result.detail.contains("disconnect"), "{}", result.detail);
+}
+
+/// An archive past what Cmdr spends on one may be fine, so the model hears that,
+/// ❌ never that it's damaged or that the volume stopped answering.
+#[test]
+fn an_archive_too_large_to_browse_is_not_called_damaged() {
+    let error = VolumeError::ArchiveTooLarge("its paths exceed the limit".into());
+    let miss = volume_miss(&error, None, answered().as_ref(), true, true);
+    assert_eq!(miss, LiveMiss::ArchiveTooLarge);
+    let location = Location {
+        volume_id: "root".to_string(),
+        path: "/tmp/release.7z".to_string(),
+    };
+    let result = miss.into_result(&location, "Macintosh HD", false);
+    assert_eq!(result.miss, MissToken::NotAFolder);
+    assert!(result.detail.contains("too large"), "{}", result.detail);
 }
 
 /// An archive Cmdr can't open is a fact about its bytes, ❌ never a volume that stopped

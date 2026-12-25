@@ -57,7 +57,7 @@ pub trait Volume: Send + Sync {
     /// all derive one volume ID. The registry therefore tracks the SET of roots
     /// carrying an ID and keeps one of them active; when the active one dies it
     /// promotes a survivor, and this is how the promotion is carried out. See
-    /// `apps/desktop/src-tauri/src/file_system/volume/DETAILS.md` § "A volume ID
+    /// `apps/desktop/src-tauri/src/volume_registry/DETAILS.md` § "A volume ID
     /// owns a set of mount roots".
     ///
     /// Implement it wherever the root is just an addressing prefix (that's every
@@ -71,6 +71,21 @@ pub trait Volume: Send + Sync {
     /// watcher that the whole share (not any one mount) owns. Call it once, at the
     /// moment of promotion, and install what it returns.
     fn rerooted(&self, _new_root: &AppPath) -> Option<Arc<dyn Volume>> {
+        None
+    }
+
+    /// This volume as one caller's path spells it: the same storage addressed at
+    /// `root`, another root the registry knows for it, while the registry keeps
+    /// serving the active one.
+    ///
+    /// For a share Windows reaches at a drive letter AND at its UNC root, where one
+    /// pane can stand on each. Unlike [`rerooted`](Self::rerooted) it commits
+    /// nothing: the share's watcher stays on the active root, so the answer must
+    /// claim no watch coverage at its own.
+    ///
+    /// The default `None` means "ask me at my own root", right for a backend that
+    /// reads any absolute path as the place it names.
+    fn addressed_at(&self, _root: &AppPath) -> Option<Arc<dyn Volume>> {
         None
     }
 
@@ -420,6 +435,35 @@ pub trait Volume: Send + Sync {
         Box::pin(async move { self.get_metadata(path).await.map(|entry| EntryKind::of(&entry)) })
     }
 
+    /// Whether [`entry_kind`](Self::entry_kind) can tell a link from a folder here.
+    ///
+    /// `true` for every backend that reads links itself. A server can be too old to say, or one nobody
+    /// measured, and then a walk that removes things may go through
+    /// one: the caller owes the person that warning before it starts.
+    ///
+    /// # Errors
+    ///
+    /// The server couldn't be asked. ❌ Never read that as either answer.
+    fn tells_links_apart<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        Box::pin(async { Ok(true) })
+    }
+
+    /// The first of `picked` that may be a link to a folder beside it after all, where
+    /// [`entry_kind`](Self::entry_kind) says "folder": the server lists the two as one and the same
+    /// folder and names neither as the link. `None` for every backend whose
+    /// `entry_kind` settles that by itself.
+    ///
+    /// # Errors
+    ///
+    /// The server couldn't be asked. ❌ Never read that as "none".
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<FolderTwins>, VolumeError>> + Send + 'a>> {
+        Box::pin(async { Ok(None) })
+    }
+
     /// The target of the symlink at `path`, exactly as stored and ❌ never
     /// resolved or followed, or `Ok(None)` when something other than a link sits
     /// there.
@@ -454,12 +498,49 @@ pub trait Volume: Send + Sync {
         Box::pin(async move { Ok(dot_dot::lexical_parent(path)) })
     }
 
+    /// Whether this volume's listings may lack items it can't know of: an archive that was cut off
+    /// lists what came before the cut, and nothing says what followed. ❗ An item it doesn't list
+    /// isn't known to be missing then, so a synchronize run never removes one for that
+    /// (`cmdr-sync`'s walk). Asked after a listing, which it costs no more than.
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(async { false })
+    }
+
     /// Whether this backend knows how to make a symlink at all. A cheap gate, so a
     /// copy onto a share with no links pays no round trip to find out; the
     /// filesystem under `path` still has the last word (a local exFAT drive refuses),
     /// which is why the engine proves it once per operation before relying on it.
     fn can_hold_links(&self) -> bool {
         false
+    }
+
+    /// Whether the links this volume lists are a stranger's, so a copy makes them only
+    /// after every file and folder of the whole operation is in place, and nothing it does
+    /// goes through one. An archive says so: a link in one, and a file of the same archive
+    /// behind it, is how an extract gets to write outside its folder (CVE-2025-55188).
+    ///
+    /// `true` promises that a link has no bytes here: reading one is
+    /// [`VolumeError::NoContent`], ❌ never its target's text.
+    fn links_land_last(&self) -> bool {
+        false
+    }
+
+    /// Which of `paths` are links here, for a copy that sets them aside before it starts
+    /// ([`links_land_last`](Self::links_land_last)). One that can't be told is left out of
+    /// the answer, and its own read says why.
+    fn links_among<'a>(
+        &'a self,
+        paths: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Vec<AppPathBuf>> + Send + 'a>> {
+        Box::pin(async move {
+            let mut links = Vec::new();
+            for path in paths {
+                if matches!(self.entry_kind(path).await, Ok(EntryKind::Symlink)) {
+                    links.push(path.clone());
+                }
+            }
+            links
+        })
     }
 
     /// Makes `path` a symlink holding `target` VERBATIM: never resolved, rebased,
@@ -505,6 +586,21 @@ pub trait Volume: Send + Sync {
         &'a self,
         _path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Option<crate::file_identity::FileId>> + Send + 'a>> {
+        Box::pin(async { None })
+    }
+
+    /// Where `path` really is: every link on the way followed, the last name's
+    /// included, as this volume spells it. `None` when the backend can't say, or
+    /// nothing is there.
+    ///
+    /// Asked before something is removed or left out because of where a link leads:
+    /// by [`link_walk::descend_into`] where [`reached_node`](Self::reached_node) has no
+    /// answer, and by a synchronize run, which must not remove the very thing a link
+    /// leads to. A place above the volume's root answers the root, which it holds.
+    fn resolved_path<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
         Box::pin(async { None })
     }
 
@@ -948,7 +1044,7 @@ pub trait Volume: Send + Sync {
     /// never fail the mutation that already succeeded.
     fn notify_mutation<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         parent_path: &'a AppPath,
         mutation: MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
@@ -1047,6 +1143,13 @@ pub trait Volume: Send + Sync {
     /// keeps running between calls, or that thing keeps running after the app has
     /// forgotten your volume. `volume/host/DETAILS.md` § "Writing a new backend".
     fn retirement(&self) -> Option<&Retirement> {
+        None
+    }
+
+    /// The switch that closes this volume's session for good when a person turns Cmdr's
+    /// own connection off ([`OffSwitch`]). `None` for a backend no such switch covers,
+    /// which is all of them but SMB.
+    fn off_switch(&self) -> Option<OffSwitch> {
         None
     }
 
@@ -1217,6 +1320,29 @@ pub trait Volume: Send + Sync {
         _mode: XattrReadMode,
     ) -> Pin<Box<dyn Future<Output = Vec<XattrAnswer>> + Send + 'a>> {
         Box::pin(async move { paths.iter().map(|_| Err(VolumeError::NotSupported)).collect() })
+    }
+
+    /// The names of the xattrs each of `paths` carries, one answer per path in input order: what
+    /// a delete asks before it takes the only copy. An `Err` is a path that couldn't say, ❌
+    /// never an empty list. A missing path may answer either way.
+    ///
+    /// The default is no I/O: none on a volume that stores none, and an `Err` on one that
+    /// stores them and doesn't list them.
+    fn list_xattrs_many<'a>(
+        &'a self,
+        paths: &'a [AppPathBuf],
+    ) -> Pin<Box<dyn Future<Output = Vec<XattrNames>> + Send + 'a>> {
+        let stores = self.supports_xattrs();
+        Box::pin(async move {
+            let answer = || {
+                if stores {
+                    Err(VolumeError::NotSupported)
+                } else {
+                    Ok(Vec::new())
+                }
+            };
+            paths.iter().map(|_| answer()).collect()
+        })
     }
 
     /// Creates or replaces xattr `name` on `path`. A missing file is
@@ -1605,6 +1731,17 @@ pub trait Volume: Send + Sync {
         Box::pin(async { 0 })
     }
 
+    /// How many files this volume holds that its listings leave out, so nobody sees them and no
+    /// copy brings them along: an archive's, whose names could lead out of the folder a copy lands
+    /// in, or whose place in the tree another entry takes. The pane and a copy's completion say so.
+    ///
+    /// For the whole volume, ❌ never per folder: a refused name says nothing true about where it
+    /// belongs. No I/O: it's what the volume's last listing, scan, or read already knew, so ask
+    /// after one of those. Default `0`: a filesystem lists what it holds.
+    fn unlisted_files(&self) -> usize {
+        0
+    }
+
     /// Opens a ONE-PASS extractor over every file at or under `paths` (any mix of
     /// files and folders), for a SEQUENTIAL source (see
     /// [`extraction_is_sequential`](Self::extraction_is_sequential)). Decoding the
@@ -1748,8 +1885,8 @@ pub trait Volume: Send + Sync {
                 let scan = self.scan_for_copy(path).await?;
                 aggregate.file_count += scan.file_count;
                 aggregate.dir_count += scan.dir_count;
-                aggregate.total_bytes += scan.total_bytes;
-                aggregate.dedup_bytes += scan.dedup_bytes;
+                aggregate.total_bytes = aggregate.total_bytes.saturating_add(scan.total_bytes);
+                aggregate.dedup_bytes = aggregate.dedup_bytes.saturating_add(scan.dedup_bytes);
                 boundary.subtree(path, &scan).await?;
                 per_path.push((path.clone(), scan));
             }
@@ -1884,9 +2021,9 @@ pub trait Volume: Send + Sync {
 
     /// Whether this backend can consume a stream whose final length is unknown.
     ///
-    /// This is separate from [`supports_streaming`](Self::supports_streaming): a
-    /// protocol may stream ordinary files while still requiring an exact length
-    /// before it opens a destination. The default is conservative.
+    /// Separate from [`supports_streaming`](Self::supports_streaming): a protocol may
+    /// stream files yet need each length first. ❗ Can turn `false` on a live volume
+    /// whose server shows it by refusing a write (`VolumeError::LengthRequired`).
     fn supports_unknown_length_writes(&self) -> bool {
         false
     }
@@ -1941,16 +2078,27 @@ pub trait Volume: Send + Sync {
     }
 
     /// Whether this volume's own lookups find a name whatever Unicode form it's
-    /// asked in, so one folder can never hold two spellings of it.
+    /// asked in, so one folder can't be made to hold two spellings of it here.
     ///
     /// A write guard reads it to skip the listing it would otherwise take to find
     /// a look-alike after a lookup missed (`crates/cmdr-operations/src/look_alike.rs`): here
     /// the miss already means there's none. `LocalPosixVolume` answers `true` on
-    /// macOS (APFS and HFS+ match names normalization-insensitively). Default
+    /// macOS (APFS and HFS+ match names normalization-insensitively), though a
+    /// share it mounted can hold both, written by another machine: the starts
+    /// refuse those (`crates/cmdr-operations/src/twin_names.rs`). Default
     /// `false`, the byte-exact answer (SMB, SFTP, MTP, ADB, an in-memory store),
     /// which costs a listing only for a non-ASCII name nothing matched.
     fn matches_names_in_any_unicode_form(&self) -> bool {
         false
+    }
+
+    /// What two names that differ only in Unicode form are in the directory `path`, which the
+    /// listing engine asks with every read: [`UnicodeForms`]. Per directory and async, and ❌ never
+    /// under a lock, for the reasons [`supported_dates`](Self::supported_dates) gives. Default
+    /// [`UnicodeForms::CantTell`], which is always safe.
+    fn unicode_forms<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = UnicodeForms> + Send + 'a>> {
+        let _ = path;
+        Box::pin(async { UnicodeForms::CantTell })
     }
 
     /// `name` as this volume wants a NEW entry spelled: composed where
@@ -2827,10 +2975,9 @@ impl From<NotAnAppPath> for AnchorRefusal {
     }
 }
 
-// Shared data types (`VolumeError`, `SpaceInfo`, `CopyScanResult`, `MutationEvent`,
-// …) live in `types`; the volume ID funnel (`local_volume_id`, `smb_volume_id`,
-// …) lives in `ids`. Both are re-exported below so callers import
-// `volume::VolumeError`, `volume::smb_volume_id`, etc.
+// The shared data types live in `types` and the volume ID funnel in `ids`, both
+// re-exported below so callers import `volume::VolumeError`,
+// `volume::smb_volume_id`, etc.
 pub mod app_paths;
 mod capabilities;
 mod channel_stream;
@@ -2838,10 +2985,12 @@ mod child_name;
 mod connection;
 mod connection_cell;
 mod connection_reporter;
+pub mod content_compare;
 pub mod descent;
 pub mod dot_dot;
 mod entry_kind;
 mod error;
+mod favorite_target;
 pub mod http_session;
 mod ids;
 mod in_memory;
@@ -2849,10 +2998,12 @@ pub mod link_walk;
 pub mod listing_progress;
 mod listing_tally;
 pub mod liveness;
+mod location;
 mod locked_container;
 pub mod mkdir_all;
 pub mod mtp_ids;
 mod node_identity;
+mod off_switch;
 mod password_locked;
 pub mod patching;
 pub mod path_grammar;
@@ -2878,6 +3029,7 @@ pub mod tls;
 mod transfer_hold;
 mod transport_fault;
 mod types;
+mod unicode_forms;
 mod usb_speed;
 pub mod windows_device_change;
 pub mod windows_eject;
@@ -2894,6 +3046,7 @@ pub mod published_locations;
 pub mod smb_mount_source;
 
 /// Typed, word-free classification of why a volume operation failed.
+mod folder_twins;
 pub mod friendly_error;
 
 /// The safety promises every `Volume` implementation is asserted against, so a
@@ -2908,11 +3061,17 @@ pub mod host;
 pub use capabilities::VolumeCapabilities;
 pub use channel_stream::ChannelReadStream;
 pub use child_name::{ChildName, NameFlavor, NotAChildName};
-pub use connection::{BackendKind, ConnectionState, DeviceReadiness, DeviceUnavailableReason, MountClass, SignInShape};
+pub use connection::{
+    BackendKind, ConnectionState, DeviceReadiness, DeviceUnavailableReason, MountClass, SignInShape, SshAsk,
+};
 pub use connection_cell::{CellState, ConnectionCell};
 pub use connection_reporter::{ConnectionReporter, ReportedState};
 pub use entry_kind::EntryKind;
 pub use error::{ErrnoField, LinkSignIn, VolumeError};
+pub use favorite_target::{
+    DeviceBackend, Discovered, FavoriteReach, FavoriteTarget, FavoriteVolume, OnDisk, UnpluggedKind,
+};
+pub use folder_twins::{FolderTwins, FoldersGo};
 pub use ids::*;
 pub use presence::Presence;
 pub use server_side::{RenameWork, ServerCopyProgress, SubtreeTally};
@@ -2923,9 +3082,11 @@ pub use supported_dates::SupportedDates;
 // so callers keep `volume::sftp_app_root` and friends.
 pub use in_memory::{AttributeWriteLie, HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SubtreeTotals};
 pub use listing_tally::{ListingPhase, ListingProgress};
+pub use location::{LocationCategory, LocationInfo};
 pub use locked_container::LockedContainer;
 pub use mkdir_all::{LeadsTo, MadeDirectories, MakesDirectories};
 pub use node_identity::NodeIdentity;
+pub use off_switch::{OffSwitch, SwitchesOff};
 pub use password_locked::{PasswordForgotten, PasswordLocked, UnlockOutcome};
 pub use patching::{PatchSource, patch_created, patch_deleted, patch_modified, patch_mutation, patch_renamed};
 pub use read_stream::{ExtractStep, SequentialExtract, StoredProgress, VolumeRandomReader, VolumeReadStream};
@@ -2935,7 +3096,7 @@ pub use remote_paths::{
 };
 pub use retirement::{Retirement, Retires, SelfHandle};
 pub use root_echo::{RootEcho, root_echo};
-pub use routed::{ResolvedVolume, RoutedKind};
+pub use routed::{FolderRoutes, ResolvedVolume, RoutedKind};
 pub use scan_boundary::{ScanBoundary, stopped as scan_stopped};
 pub use scan_listing_clock::{ScanListingClock, ScanListingClockPause};
 pub use scan_outages::{ScanOutages, ScanReadJudge, ScanReadNext};
@@ -2945,9 +3106,10 @@ pub use scan_walk::{ScanSource, Walking, conflicts_against, fold_batch, scan_con
 pub use transfer_hold::TransferHold;
 pub use transport_fault::TransportFault;
 pub use types::*;
+pub use unicode_forms::UnicodeForms;
 pub use usb_speed::UsbSpeed;
 pub use write_progress::{StreamLength, StreamWriteProgress};
-pub use xattr_read_mode::{XattrAnswer, XattrReadMode};
+pub use xattr_read_mode::{XattrAnswer, XattrNames, XattrReadMode};
 
 #[cfg(test)]
 mod capabilities_test;

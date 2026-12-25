@@ -9,12 +9,13 @@
 #   ./scripts/e2e-linux.sh --build       # Force rebuild Docker images (base with --no-cache)
 #   ./scripts/e2e-linux.sh --build-only  # Build Docker images, then exit (no tests)
 #   ./scripts/e2e-linux.sh --build-app-only  # Build images + the Tauri binary, then exit (CI's build job)
-#   ./scripts/e2e-linux.sh --test-only --shard 2/3  # Test the binary already in the target volume (CI)
+#   ./scripts/e2e-linux.sh --test-only --shard 2/4  # Test the binary already in the target volume (CI)
 #   ./scripts/e2e-linux.sh --base-only  # Make sure the registry has the base image, then exit (CI)
 #   ./scripts/e2e-linux.sh --shell       # Start interactive shell in container
 #   ./scripts/e2e-linux.sh --vnc         # Interactive VNC mode with hot reload
 #   ./scripts/e2e-linux.sh --clean       # Clean Linux build cache
 #   ./scripts/e2e-linux.sh --grep "X" --repeat-each 10  # Chase a flake
+#   ./scripts/e2e-linux.sh --i18n-shots  # Photograph the app for translators (pnpm i18n:shots:linux)
 
 set -e
 
@@ -29,6 +30,10 @@ BASE_IMAGE_REPO="cmdr-e2e-base"
 # env args the E2E container needs (start_fixture_stacks, release_fixture_leases).
 # shellcheck source=e2e-linux-fixtures.sh
 source "$SCRIPT_DIR/e2e-linux-fixtures.sh"
+
+# The translator capture's container run (photograph_for_translators).
+# shellcheck source=e2e-linux-i18n-shots.sh
+source "$SCRIPT_DIR/e2e-linux-i18n-shots.sh"
 
 # ── Consolidated host-side cleanup (installed ONCE, before any branch) ────────
 # This script has several conditional concerns that each need teardown:
@@ -189,6 +194,7 @@ VNC_MODE=false
 CLEAN=false
 GREP_FILTER=""
 REPEAT_EACH=""
+I18N_SHOTS=false
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -236,6 +242,10 @@ while [[ $# -gt 0 ]]; do
             REPEAT_EACH="$2"
             shift 2
             ;;
+        --i18n-shots)
+            I18N_SHOTS=true
+            shift
+            ;;
         --help)
             echo "Usage: $0 [OPTIONS]"
             echo ""
@@ -247,7 +257,7 @@ while [[ $# -gt 0 ]]; do
             echo "                    running tests (CI's build job and main-branch cache warm)"
             echo "  --test-only       Skip the app build and test the binary already in the target"
             echo "                    volume (CI's test jobs, after the build job's artifact)"
-            echo "  --shard <i/n>     Run one slice of the suite (Playwright --shard)"
+            echo "  --shard <i/n>     Run one slice of the suite (Playwright --shard); red when the slices miss a test"
             echo "  --base-only       Make sure E2E_BASE_REGISTRY holds the base image: build and push"
             echo "                    it when missing, then exit (CI's base-image job uses this)"
             echo "  --shell           Start interactive shell in container"
@@ -257,6 +267,8 @@ while [[ $# -gt 0 ]]; do
             echo "  --grep <pattern>  Filter tests by title pattern (passed to Playwright --grep)"
             echo "  --repeat-each <n> Run each selected test n times in a row (Playwright --repeat-each),"
             echo "                    for chasing a flake on the Linux harness"
+            echo "  --i18n-shots      Build the app, then photograph it for translators instead of testing it"
+            echo "                    (what pnpm i18n:shots:linux runs before it couples the pictures)"
             echo "  --help            Show this help message"
             exit 0
             ;;
@@ -394,7 +406,7 @@ if $BASE_ONLY; then
     exit 0
 fi
 
-docker build -t "$IMAGE_NAME" --build-arg BASE_IMAGE="$BASE_IMAGE" \
+docker build -t "$IMAGE_NAME" --target test --build-arg BASE_IMAGE="$BASE_IMAGE" \
     -f "$DOCKER_DIR/Dockerfile" "$DOCKER_DIR"
 
 if $BUILD_ONLY; then
@@ -557,6 +569,13 @@ fi
 # The binary is named "Cmdr" (capital C) not "cmdr"
 DOCKER_TAURI_BINARY="/target/$LINUX_TARGET/e2e-light/Cmdr"
 
+# The translator screenshots instead of the tests (e2e-linux-i18n-shots.sh).
+if $I18N_SHOTS; then
+    photograph_for_translators
+    log_info "Done!"
+    exit 0
+fi
+
 # SMB, SFTP, and WebDAV, leased and probed; sets FIXTURE_DOCKER_ARGS and
 # FIXTURE_ENV_ARGS for the `docker run`s below (e2e-linux-fixtures.sh).
 start_fixture_stacks
@@ -660,6 +679,7 @@ else
         -e CI=true \
         -e "E2E_REPEAT_EACH=${REPEAT_EACH:-}" \
         -e "E2E_SHARD=${SHARD:-}" \
+        -e PWTEST_SHARD_WEIGHTS \
         -e "E2E_GREP=${GREP_FILTER:-}" \
         -e "CMDR_E2E_JSON_REPORT=$CONTAINER_E2E_JSON_REPORT" \
         -e "RUST_LOG=${RUST_LOG:-info,cmdr_lib::mtp=debug,stall_probe::reconciler=debug}" \
@@ -779,9 +799,9 @@ else
                 fi
             }
 
-            # A run still going this long is a runaway (a green run takes about 8.5
-            # min of tests), and the job timeout would end it before any on-failure
-            # step ran, so take a dump while the app is still alive.
+            # A run still going this long is a runaway (a green slice in CI takes about
+            # 4 min of tests, the whole suite about 14), and the job timeout would end
+            # it before any on-failure step ran, so take a dump while the app is alive.
             #
             # gdb stops every app thread while it reads them, which could push a
             # test in flight past its timeout. So this dump waits until the run is
@@ -821,6 +841,11 @@ else
             playwright_status=${PIPESTATUS[0]}
             set -e
             kill $DUMP_TIMER_PID 2>/dev/null || true
+            # A green slice proves only its own tests, so this asks Playwright for the whole
+            # split and is red when a test sits in no slice, or this run left one out.
+            if [ "$playwright_status" -eq 0 ] && [ -n "${E2E_SHARD:-}" ] && [ -z "${E2E_GREP:-}${E2E_REPEAT_EACH:-}" ]; then
+                npx tsx scripts/check-e2e-slices.ts "$E2E_SHARD" "$CMDR_E2E_JSON_REPORT" || playwright_status=1
+            fi
             # The app is still running here, so a hang that failed tests is still
             # in place to be read.
             if [ "$playwright_status" -ne 0 ]; then

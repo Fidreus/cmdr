@@ -373,6 +373,10 @@
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
+  "sync.undecided.nameOutOfReach": "Este computador não consegue abrir um item com este nome em um dos lados, então o Cmdr deixa esta linha como está",
+  "@sync.undecided.nameOutOfReach": {
+    "sourceHash": "4fa16b2"
+  },
   "sync.problem.volumeNotFound": "O disco da pasta da {side, select, left {esquerda} other {direita}} não está mais conectado.",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
@@ -527,7 +531,7 @@
   },
   "sync.guard.tooManyRemovals": "Isto apagaria {removingText} dos {totalText} itens comparados à {side, select, left {esquerda} other {direita}}, mais que o limite de {limitText}%. Mude o plano ou aumente o limite nos Ajustes.",
   "@sync.guard.tooManyRemovals": {
-    "sourceHash": "ec873bd"
+    "sourceHash": "72b3210"
   },
   "sync.guard.emptySideWouldMirror": "A pasta da {side, select, left {esquerda} other {direita}} está vazia, então espelhá-la apagaria tudo do outro lado. Confira se o disco certo está conectado.",
   "@sync.guard.emptySideWouldMirror": {

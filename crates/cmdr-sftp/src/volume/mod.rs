@@ -19,16 +19,17 @@ use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::settings::BackendName;
 use cmdr_fs::volume::remote_paths::RemoteRoot;
-use cmdr_fs::volume::{ConnectionReporter, VolumeError};
+use cmdr_fs::volume::{ConnectionReporter, VolumeError, VolumeId};
 use tokio_util::sync::CancellationToken;
 
-use crate::auth::{AuthRungUsed, UnattendedReconnect};
+use crate::auth::{AuthRungUsed, SignInRound, SignInWith, UnattendedReconnect};
 use crate::errors::SftpConnectError;
 use crate::params::SftpConnectionParams;
 use crate::transport::{self, DialOutcome, HostKeyPrompt, HostKeyPromptKind, SshConnection};
 
 mod attributes;
 mod copy;
+mod home;
 mod mapping;
 mod mutation;
 mod paths;
@@ -40,7 +41,10 @@ mod streams;
 mod volume_impl;
 mod writes;
 
+use home::HomeAnswer;
+pub use reconnect::SignInAnswer;
 pub use state::ConnectionState;
+use state::SignInStanding;
 
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
@@ -81,18 +85,18 @@ pub struct SftpVolume {
 struct SftpVolumeInner {
     /// From `sftp_volume_id(host, port, username)`, the key every piece of
     /// durable per-volume state is filed under.
-    volume_id: String,
+    volume_id: VolumeId,
     /// How to reach the server, and how to reach it again. Behind a lock
     /// because an edit to a connected place moves the root, key file, and agent
     /// switch the next redial uses (`SftpVolume::set_redial_params`); the
     /// identity never moves. Read it through `params()`, a snapshot.
     params: std::sync::RwLock<SftpConnectionParams>,
-    /// Which rung built the LIVE session, which is what decides whether a
-    /// dropped one may rebuild itself (`crate::auth::reconnect_policy`).
+    /// How the last sign-in went: the rung, what the server takes, and why a later
+    /// dial was refused.
     ///
     /// Behind a lock because a reconnect may land on a different rung than the
     /// first dial did: an agent identity can be added or removed between them.
-    rung: std::sync::Mutex<AuthRungUsed>,
+    standing: std::sync::Mutex<SignInStanding>,
     /// The live session. `None` once disconnected, at which point every
     /// operation fails fast rather than hanging.
     ///
@@ -123,6 +127,9 @@ struct SftpVolumeInner {
     /// Whether the one unattended authentication attempt has been spent
     /// (`reconnect.rs`). ❌ Never a loop: repeated refusals lock accounts.
     auth_attempt_spent: AtomicBool,
+    /// The account's home folder on the server, asked once at the first connect
+    /// (`home.rs`). `None` when the server didn't say, or it isn't a folder.
+    home: Option<String>,
     /// Everything this backend asks the app around it.
     host: VolumeHost,
 }
@@ -137,7 +144,7 @@ impl SftpVolumeInner {
 
 impl SftpVolume {
     /// The volume id every listing-cache lookup and connection event uses.
-    pub fn volume_id(&self) -> &str {
+    pub fn volume_id(&self) -> &VolumeId {
         &self.inner.volume_id
     }
 
@@ -177,6 +184,35 @@ impl SftpVolume {
         params.remote_root = remote_root.to_path_buf();
         params.key_file = key_file;
         params.use_agent = use_agent;
+    }
+
+    /// The params the next dial on this connection uses, for a caller saving what a
+    /// sign-in picked.
+    pub fn redial_params(&self) -> SftpConnectionParams {
+        self.inner.params()
+    }
+
+    /// Signs back in with what a person picked in the sheet, on a volume whose
+    /// session needs one. `remember` is the sheet's Remember box.
+    ///
+    /// ❗ The pick reaches [`Self::redial_params`] only once it CONNECTED, and a
+    /// cancel leaves this volume as it was. Unlike `Volume::reconnect_with_credentials`
+    /// it answers WHY the server didn't let us in.
+    pub async fn sign_in(
+        &self,
+        round: SignInRound,
+        remember: bool,
+        cancel: CancellationToken,
+    ) -> Result<SignInAnswer, SftpConnectError> {
+        self.inner.do_sign_in(round, remember, cancel).await
+    }
+
+    /// The account's home folder, as the server's own absolute path: where `sftp`
+    /// would start. `None` when the server didn't say, or named no folder.
+    ///
+    /// ❗ It may sit outside this volume's root, which the caller has to check.
+    pub fn home_folder(&self) -> Option<&str> {
+        self.inner.home.as_deref()
     }
 
     /// Which credential built the live session.
@@ -222,7 +258,7 @@ impl SftpVolume {
             .read()
             .await
             .clone()
-            .ok_or_else(|| VolumeError::DeviceDisconnected(self.inner.volume_id.clone().into()))
+            .ok_or_else(|| VolumeError::DeviceDisconnected(self.inner.volume_id.to_string().into()))
     }
 
     /// Drops the live session.
@@ -323,8 +359,24 @@ impl SftpVolume {
 /// takes a guard at all.
 pub async fn connect_sftp_volume(
     name: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
     params: SftpConnectionParams,
+    host: VolumeHost,
+    cancel: CancellationToken,
+) -> Result<SftpConnectOutcome, SftpConnectError> {
+    sign_in_to_sftp_volume(name, volume_id, params, None, host, cancel).await
+}
+
+/// [`connect_sftp_volume`], answering a sign-in sheet: `round` is what the person
+/// picked, and all this dial offers.
+///
+/// The volume that comes back redials with the pick
+/// ([`SftpVolume::redial_params`]), which is also what the caller saves.
+pub async fn sign_in_to_sftp_volume(
+    name: &str,
+    volume_id: &VolumeId,
+    params: SftpConnectionParams,
+    round: Option<SignInRound>,
     host: VolumeHost,
     cancel: CancellationToken,
 ) -> Result<SftpConnectOutcome, SftpConnectError> {
@@ -333,7 +385,29 @@ pub async fn connect_sftp_volume(
         &params.remote_root,
     );
     let auto_reconnect = params.auto_reconnect;
-    let outcome = transport::dial(params.clone(), host.clone(), None, cancel.clone()).await?;
+    let with: Option<SignInWith> = round.as_ref().map(|round| round.with.clone());
+    let offered = match &with {
+        Some(with) => with.offered_with(params.clone()),
+        None => params.clone(),
+    };
+    let mut outcome = transport::dial(offered.clone(), host.clone(), round.clone(), cancel.clone()).await?;
+    let mut home = None;
+    if let DialOutcome::Connected { connection, .. } = &outcome {
+        match home::ask_home(connection, &cancel).await? {
+            HomeAnswer::At(folder) => home = Some(folder),
+            HomeAnswer::Unsaid => {}
+            // ❗ Where home is may never cost the connect, so it comes up again, unasked.
+            // Boxed, so the rare second dial doesn't double this future.
+            HomeAnswer::SessionLost => {
+                log::info!(target: "volume", "asking where home is ended an sftp session; connecting again without it");
+                outcome = Box::pin(transport::dial(offered, host.clone(), round, cancel.clone())).await?;
+            }
+        }
+    }
+    let params = match &with {
+        Some(with) => with.kept_in(params),
+        None => params,
+    };
 
     // ❗ A cancel that lands as the session does still ends the user's connect.
     // Answering here is what makes "cancelled" and "registered" mutually
@@ -345,7 +419,11 @@ pub async fn connect_sftp_volume(
 
     match outcome {
         DialOutcome::NeedsHostKeyApproval(prompt) => Ok(SftpConnectOutcome::NeedsHostKeyApproval(prompt)),
-        DialOutcome::Connected { connection, rung } => {
+        DialOutcome::Connected {
+            connection,
+            rung,
+            accepts,
+        } => {
             // PII-free: an SFTP session came up. ❌ No host, account, port, or
             // path ever crosses, hashed or otherwise.
             host.analytics().record("sftp_connected", &[]);
@@ -353,9 +431,13 @@ pub async fn connect_sftp_volume(
                 name: name.to_string(),
                 root,
                 inner: Arc::new_cyclic(|me| SftpVolumeInner {
-                    volume_id: volume_id.to_string(),
+                    volume_id: volume_id.clone(),
                     params: std::sync::RwLock::new(params),
-                    rung: std::sync::Mutex::new(rung),
+                    standing: std::sync::Mutex::new(SignInStanding {
+                        rung,
+                        accepts,
+                        refused: None,
+                    }),
                     session: tokio::sync::RwLock::new(Some(Arc::new(connection))),
                     connection: ConnectionReporter::new(volume_id, &host, ConnectionState::Connected),
                     me: me.clone(),
@@ -363,6 +445,7 @@ pub async fn connect_sftp_volume(
                     unmounted: AtomicBool::new(false),
                     auto_reconnect: AtomicBool::new(auto_reconnect),
                     auth_attempt_spent: AtomicBool::new(false),
+                    home,
                     host,
                 }),
             }))
@@ -441,6 +524,8 @@ mod integration_test;
 mod scan_test;
 #[cfg(test)]
 mod sharing_test;
+#[cfg(test)]
+mod sign_in_test;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]

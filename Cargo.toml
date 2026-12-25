@@ -8,6 +8,7 @@ members = [
   "crates/cmdr-brief-columns",
   "crates/cmdr-cli",
   "crates/cmdr-collation",
+  "crates/cmdr-explorer-command",
   "crates/cmdr-fs",
   "crates/cmdr-git",
   "crates/cmdr-grants",
@@ -30,6 +31,7 @@ members = [
   "crates/cmdr-restic",
   "crates/cmdr-s3",
   "crates/cmdr-search",
+  "crates/cmdr-scope",
   "crates/cmdr-sftp",
   "crates/cmdr-smb",
   "crates/cmdr-sort",
@@ -45,8 +47,7 @@ members = [
 ]
 exclude = [
   "benchmarks/smb",
-  "vendor/notify",
-  "vendor/notify-debouncer-full",
+  "vendor/memmap2",
   "vendor/rc-zip",
   "vendor/rfd",
   "vendor/tauri-plugin-playwright",
@@ -68,16 +69,6 @@ rc-zip = { path = "vendor/rc-zip" }
 # can't leave `settings.json`, `shortcuts.json`, or `license.json` truncated (#461), and it
 # refuses to save over a store file that didn't load (#506).
 tauri-plugin-store = { path = "vendor/tauri-plugin-store" }
-# On Windows, a `ReadDirectoryChangesW` overflow or a deleted watch root reaches the handler
-# (a `Flag::Rescan` event, a `Remove` of the root), where 8.2.2 dropped both silently (#1128,
-# #1330), and its server thread waits with no timeout where 8.2.2 woke every 100 ms (#1345).
-# notify 9.0 ships the same fixes; drop this with that bump (#1618).
-notify = { path = "vendor/notify" }
-# The debouncer thread waits with no timeout while nothing is pending, where 0.7.0 woke
-# every quarter of the debounce window forever: 20 wake-ups a second per idle watch (pane
-# listings off macOS, Downloads, `.git`, the viewer, archives; #1345). 0.8.0 ships the same
-# wait; drop this with the `notify` 9 move (#1618).
-notify-debouncer-full = { path = "vendor/notify-debouncer-full" }
 # The E2E-only Playwright bridge (`playwright-e2e` feature) on gtk 0.19 / webkit2gtk 3, so it
 # resolves next to Tauri 2.13 (both gtk lines link `gtk-3`). Upstream PR
 # srsholmes/tauri-playwright#17 makes the same change; drop this when a release carries it.
@@ -86,6 +77,10 @@ tauri-plugin-playwright = { path = "vendor/tauri-plugin-playwright" }
 # where the app weak-links UniformTypeIdentifiers), where 0.18.0 would panic. Drop this
 # when an rfd release carries the fallback (`vendor/rfd/CMDR-PATCH.md`).
 rfd = { path = "vendor/rfd" }
+# On Windows, a read-only map can come from `cmdr_fs::mapped_file_faults`, so a `gix` read of a
+# pack whose drive was pulled is recovered instead of ending the app (#1475). Only `gix` maps
+# files through this crate (`vendor/memmap2/CMDR-PATCH.md`).
+memmap2 = { path = "vendor/memmap2" }
 
 # Optimized builds cross crate boundaries. Cargo's default (`lto = false`,
 # `codegen-units = 16`) inlines only `#[inline]` and generic functions between
@@ -126,9 +121,9 @@ overflow-checks = false
 # build 285 s against 488 (run 51027457750; each pair on one CPU model, 2026-12-22). Dependencies keep
 # `release`'s level, since they come from the CI cache.
 #
-# ❌ Not `opt-level = 0`, though it compiles in a third of the time: unoptimized frames overflow the 1 MB
-# main-thread stack Windows gives the app, and the smoke's rename crashed it. A bigger stack in the test
-# build alone would hide that very bug in the shipped one.
+# ❌ Not `opt-level = 0`, though it compiles in a third of the time: the Windows smoke measures how deep the
+# app takes its 1 MB main-thread stack, and unoptimized frames say little about a release's. ❌ Nor a bigger
+# stack in the test build alone, which would hide an overflow in the shipped one.
 [profile.e2e-light]
 inherits = "e2e"
 opt-level = 1
@@ -206,6 +201,13 @@ opt-level = 3
 [profile.dev.package.compcol]
 opt-level = 3
 [profile.dev.package.aes]
+opt-level = 3
+# The gzip and zip codec under `flate2`, plus its checksum. Unoptimized, the archive tests that write and
+# read tens of megabytes to prove a memory limit took 3 s here, and ran past the 8 s cap on a busy Windows
+# CI runner (2026-12-23). Leaf crates too.
+[profile.dev.package.zlib-rs]
+opt-level = 3
+[profile.dev.package.crc32fast]
 opt-level = 3
 
 # The scrypt key derivation under restic repo unlocks, likewise: deliberately expensive, and unoptimized

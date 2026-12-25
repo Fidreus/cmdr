@@ -117,6 +117,18 @@ describe('createTransferScanState', () => {
     flushSync()
   }
 
+  it('leaves a switch before the first start to that start, so one scan runs', async () => {
+    registrations.resolve(undefined)
+    setSameVolumeMove(true)
+    setSameVolumeMove(false)
+    await scan.scanStarted
+    expect(commands.startScanPreview).not.toHaveBeenCalled()
+
+    scan.start()
+    await scan.scanStarted
+    expect(commands.startScanPreview).toHaveBeenCalledOnce()
+  })
+
   describe('closed before its scan preview is under way', () => {
     it('reads no props and keeps no listener when it closes while its listeners are still registering', async () => {
       scan.start()

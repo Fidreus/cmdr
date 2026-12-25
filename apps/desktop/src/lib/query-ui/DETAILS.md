@@ -469,7 +469,8 @@ builds on live in `#lib/ui/`. Only the layout facts that none of those carry liv
   was `tabindex="-1"`, so no keyboard route was lost). Don't re-add a per-row button: the column ate width the Path
   column needs, and its header label ellipsized to "Ac…" at the dialog's width.
 - **`EmptyState`'s example chips come from `config.emptyState.examples`** (forwarded by `QueryResults`), falling back to
-  Search-flavoured defaults when a consumer omits them.
+  Search-flavoured defaults when a consumer omits them. `moreExamples` go after either (Search's `tag:` one); the row
+  wraps.
 - **The no-results state lists the SCOPE too, because it's the criterion nobody chose.** `scope-summary.ts` turns the
   dialog's scope state into a name for the bullet (`scopeSummaryFor`) and the path a widen compares against
   (`effectiveScopePath`); `QueryDialog` gates both on `visibleChips.scope`, so Selection renders neither. The widen
@@ -504,7 +505,8 @@ ColumnList. What's Search's own, declared in `result-column-widths.ts` (`resultC
   pill constants, so a Path track sized to its demand never trips `PathPills`' collapse. The Path header insets by half
   a pill's chrome (`headerDemand`), matching the `--spacing-xxs` CSS inset that lines its text up with the first pill's.
 - **Demands read the same texts the cells render** (`resultRowTexts`): `entry.name`, `splitPath(entry.parentPath)`, and
-  the size and date formatting `<Size>` / `<DateLabel>` render, via `sizeDisplayParts` and `formattedDate`.
+  the size and date formatting `<Size>` / `<DateLabel>` render, via `sizeDisplayParts` and `formattedDate`. Name adds
+  the width of its Finder tag dots (`TagDots`), which sit at the cell's right edge.
 - **Selection (`showPathColumn: false`) keeps Name as the `1fr` flex track with fixed `10ch` / `16ch` Size and
   Modified.** With no Path column there's nothing to share, and Selection can list a whole folder, so it measures
   nothing.
@@ -606,6 +608,15 @@ there's free space, and a pill is never counted narrower than `PILL_MIN_WIDTH_PX
 which one-letter folders hit). An unpainted `::before` makes each pill as tall as its row (about 24 px at 100%) while
 its hover fill stays the text's height. The container width comes from a `ResizeObserver` on the strip element, and
 `createPretextMeasure` provides pixel-accurate text widths.
+
+**How a path splits** (`splitPath`; rows and the Path column's demand both ask `result-path-segments.ts`, which adds the
+live volume list): one pill per folder, each carrying the whole path up to it. A Windows drive or share is one pill, its
+root. A `scheme://` path (a server or a phone) starts at its VOLUME's root, kept whole and labeled with the volume's
+name, ❌ never split at the `/` after the scheme: no volume answers `sftp:` or `mtp://0-5`, so no pill leads above that
+root. The root is the deepest one listed that holds the path, skipping favorites, the volume the backend resolves a
+click to (`server_volume_for_path`). Once the volume has left the list, its address stands in for the name, and a click
+says the drive can't be reached. A pill shows a name without its twin's pick, and its tooltip an S3 path without the key
+id; the `fullPath` keeps both.
 
 ## Keyboard shortcuts (in-dialog, hard-coded)
 
@@ -728,10 +739,12 @@ by the `$effect` block in the dialog that fires when the flag is true and the di
 clears the flag first.
 
 **Path pills with overflow collapse**: Each result row's path column renders as a strip of clickable ancestor pills
-produced by `PathPills.svelte`. Clicking a pill calls the dialog's `onNavigate(ancestorPath)` callback, which closes the
-dialog and navigates the active pane to that ancestor. The strip is the mouse's alone: `aria-hidden` plain spans with no
-Tab stop, and the row reads the path from an `sr-only` copy. The keyboard route to a result's folder is Enter on the
-row, then going up. Paths are split strictly on `/`; macOS and Linux only, no `\` handling.
+produced by `PathPills.svelte`. Clicking a pill calls the dialog's `onOpenFolder(folderPath)` callback, which closes the
+dialog and opens that folder in the active pane (❌ not `onNavigate`, which reveals its path inside the parent). The
+strip is the mouse's alone: `aria-hidden` plain spans with no Tab stop, and the row reads the path from an `sr-only`
+copy, a server's or a phone's under its volume's name, as the strip shows it. The hidden pills live in the one shared
+tooltip that every strip on screen listens to, so each names its own strip. The keyboard route to a result's folder is
+Enter on the row, then going up. How a path splits: § PathPills measurement.
 
 When the path doesn't fit its column, the middle pills collapse into a single `…` pill. Width is measured with
 `@chenglou/pretext` (the same canvas-based measurer the rest of the app uses); the first and last segments stay visible.
@@ -812,20 +825,22 @@ mount/unmount would change the dialog's height every time the bar found somethin
 
 The bar also carries `data-live-phase` (`live?.phase ?? 'idle'`), the typed `QueryStreamPhase` from `query-stream.ts`.
 It is a diagnostic handle, not styling: a stalled run's phase is the difference between "the walk never started" and "it
-parked waiting for another walk", and `wait_for_the_other_walk` has no deadline, so a spec that only sees a disabled
-footer button reports a bare timeout and names nothing. `search-recent.spec.ts` reads it on failure. ❌ Don't read the
-localized status TEXT for this: `cmdr/no-error-string-match` forbids it, and the copy is free to change.
+is still loading", so a spec that only sees a disabled footer button reports a bare timeout and names nothing.
+`search-recent.spec.ts` reads it on failure. ❌ Don't read the localized status TEXT for this:
+`cmdr/no-error-string-match` forbids it, and the copy is free to change.
 
 ### The waiting phase is the one with nothing to show
+
+⚠️ The backend sends `waitingForAnotherWalk` for no run today: a search joins a read that's going on
+(`apps/desktop/src-tauri/src/search/live/DETAILS.md`). What follows is how the dialog shows it.
 
 `waitingForAnotherWalk` reports no match count and no folder of its own: the run has scanned nothing, because another
 walk holds the ground it needs. Everything else in the status bar is therefore blank, and a wait that is working looked
 exactly like one that is wedged.
 
-Two things fill it. The backend names the ground somebody else holds by riding the same `current_path` the walk uses
-(`search/execute/live_run.rs::wait_for_the_other_walk`), so the existing path row shows it; `dirs_found` deliberately
-stays 0, since borrowing the other walk's count would credit this run with work it has not done. And `LiveRunView`
-carries `phaseSince`, which `liveWaitElapsed` turns into the `m:ss` reading beside it.
+Two things fill it. The ground somebody else holds rides the same `current_path` the walk uses, so the existing path row
+shows it, and `dirs_found` stays 0: another walk's count isn't this run's work. And `LiveRunView` carries `phaseSince`,
+which `liveWaitElapsed` turns into the `m:ss` reading beside it.
 
 ❗ `phaseSince` is stamped on the phase TRANSITION and carried forward while the phase holds. The waiting phase
 re-announces every 200 ms, so stamping it per update pegs the reading at zero — which is exactly the "is it alive?"

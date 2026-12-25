@@ -13,8 +13,11 @@ mod imp;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod service_name;
 
-const _: fn() -> SystemStore = system_store;
-const _: fn() -> String = item_name;
+/// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
+fn _signatures() {
+    let _: fn() -> SystemStore = system_store;
+    let _: fn() -> String = item_name;
+}
 
 /// This OS's system store, chosen once at first access. ❌ Never a plaintext file: an OS whose
 /// system store is out of reach falls back to an encrypted one (Linux) or to none at all.
@@ -24,3 +27,8 @@ pub(super) use imp::system_store;
 /// Keychain item name on macOS (instance-suffixed off prod), the Credential Manager target
 /// prefix on Windows, else the plain product name.
 pub(super) use imp::item_name;
+
+/// A Keychain status as a [`super::SecretStoreError`], for the one read that goes around the store
+/// (`system_keychain_smb.rs`).
+#[cfg(target_os = "macos")]
+pub(super) use imp::classify_status;

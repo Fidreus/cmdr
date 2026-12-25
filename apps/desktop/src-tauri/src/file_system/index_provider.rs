@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::log_error::LogError;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use cmdr_index::host::volumes::{
     EnsureDirectSmbFut, MountFacts, MountIdentity, MountPoint, ResolveMtpFut, ResolvedMtpObject, SmbUpgradeRefusal,
@@ -18,52 +18,24 @@ use cmdr_index::host::volumes::{
 };
 use cmdr_local::filesystem_kind::{is_network, probe_mount_for_path};
 
-/// The [`MountClass`](cmdr_fs::volume::MountClass) of the mount at `root`, for a
-/// `LocalPosixVolume` being registered on it.
-///
-/// ❗ Built from the SAME two facts `Index::start_volume`'s routing reads, so the
-/// published `can_be_indexed` and the router can't disagree: [`is_network`]
-/// (via `mount_facts`) is the local-external walker's test, and
-/// [`smb_volume_id_for_path`] is the SMB gate's. Blocking like both (a `statfs`,
-/// and for a network mount the SMB lookup), so call it where registration already
-/// probes the mount, ❌ never per query.
-pub(crate) fn mount_class_at(root: &Path) -> cmdr_fs::volume::MountClass {
-    classify_mount(!is_network(&probe_mount_for_path(root)), || {
-        smb_volume_id_for_path(&root.to_string_lossy()).is_some()
-    })
-}
-
-/// The pure half of [`mount_class_at`]. The SMB question is asked only for a
-/// mount that isn't a local disk, since it costs a second lookup.
-fn classify_mount(is_local_disk: bool, is_smb_share: impl FnOnce() -> bool) -> cmdr_fs::volume::MountClass {
-    use cmdr_fs::volume::MountClass;
-    if is_local_disk {
-        MountClass::LocalDisk
-    } else if is_smb_share() {
-        MountClass::SmbShare
-    } else {
-        MountClass::OtherNetwork
-    }
-}
-
 /// Answers the index from the app's real volume registry and platform probes.
 pub struct AppVolumeProvider;
 
 impl VolumeProvider for AppVolumeProvider {
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
-        super::volume::manager::get_volume_manager().get(volume_id)
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
+        crate::volume_registry::get_volume_manager().get(volume_id)
     }
 
-    fn volume_ids(&self) -> Vec<String> {
-        super::volume::manager::get_volume_manager()
+    fn volume_ids(&self) -> Vec<VolumeId> {
+        crate::volume_registry::get_volume_manager()
             .list_volumes()
             .into_iter()
             .map(|(id, _name)| id)
             .collect()
     }
 
-    fn mount_id_for_path(&self, path: &str) -> Option<String> {
-        super::volume::manager::get_volume_manager().mount_id_for_path(path)
+    fn mount_id_for_path(&self, path: &str) -> Option<VolumeId> {
+        crate::volume_registry::get_volume_manager().mount_id_for_path(path)
     }
 
     fn mount_facts(&self, path: &Path) -> MountFacts {
@@ -100,8 +72,8 @@ impl VolumeProvider for AppVolumeProvider {
         })
     }
 
-    fn smb_volume_id_for_path(&self, path: &str) -> Option<String> {
-        smb_volume_id_for_path(path)
+    fn smb_volume_id_for_path(&self, path: &str) -> Option<VolumeId> {
+        crate::volumes::smb_volume_id_for_path(path)
     }
 
     fn volume_used_bytes(&self, path: &Path) -> Option<u64> {
@@ -116,12 +88,21 @@ impl VolumeProvider for AppVolumeProvider {
             .ok()
     }
 
-    fn ensure_direct_smb(&self, volume_id: &str) -> EnsureDirectSmbFut<'_> {
-        use crate::network::smb_connect_directly::{UpgradeResult, connect_directly};
-        let volume_id = volume_id.to_string();
+    fn ensure_direct_smb(&self, volume_id: &VolumeId) -> EnsureDirectSmbFut<'_> {
+        use crate::network::smb_connect_directly::{
+            DirectConnectionOff, UpgradeResult, connect_directly_unless_switched_off,
+        };
+        let volume_id = volume_id.clone();
         Box::pin(async move {
-            match connect_directly(&volume_id).await {
+            // ❌ Never `connect_directly`: turning drive indexing back on, or a reconnect, resumes a
+            // share's index with nobody asking for a direct connection.
+            let answer = match connect_directly_unless_switched_off(volume_id.as_str()).await {
+                Ok(answer) => answer,
+                Err(DirectConnectionOff) => return Err(SmbUpgradeRefusal::DirectConnectionOff),
+            };
+            match answer {
                 UpgradeResult::Success => Ok(()),
+                UpgradeResult::SwitchedOff => Err(SmbUpgradeRefusal::DirectConnectionOff),
                 UpgradeResult::CredentialsNeeded { .. } => Err(SmbUpgradeRefusal::CredentialsNeeded),
                 UpgradeResult::NetworkError { reason, display_name } => Err(SmbUpgradeRefusal::Failed(
                     format!("couldn't reach {display_name} ({reason:?})").into(),
@@ -156,32 +137,12 @@ impl VolumeProvider for AppVolumeProvider {
     }
 }
 
-/// Map an SMB mount path to its index volume id, if the path is on an SMB mount.
-///
-/// Returns `Some(smb_volume_id(server, port, share))` when `path` resolves to an
-/// `smbfs`/`cifs` mount, else `None`. Keyed by `(server, port, share)` (via
-/// `smb_volume_id`), the SAME id the `VolumeManager` registers the share under, so
-/// a listing under `/Volumes/<share>` resolves to the SMB volume's index, not
-/// `root`.
-pub(crate) fn smb_volume_id_for_path(path: &str) -> Option<String> {
-    let info = crate::volumes::get_smb_mount_info(path)?;
-    Some(cmdr_fs::volume::smb_volume_id(&info.server, info.port, &info.share))
-}
-
 #[cfg(all(test, target_os = "macos"))]
 mod real_image;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// A local path is not an SMB mount. The negative case is what keeps a
-    /// `/Users/...` listing routing to the local index instead of a share's.
-    #[test]
-    fn a_local_path_has_no_smb_volume_id() {
-        assert!(smb_volume_id_for_path("/Users/someone/Documents").is_none());
-        assert!(smb_volume_id_for_path("/").is_none());
-    }
 
     /// The local disk must never classify as a network mount, or the local scanner
     /// would refuse to walk it. Its inodes are also trustworthy, which is what lets
@@ -191,20 +152,6 @@ mod tests {
         let facts = AppVolumeProvider.mount_facts(Path::new("/"));
         assert!(!facts.is_network);
         assert!(facts.inodes_trustworthy);
-    }
-
-    /// The class a registered mount publishes is the router's own answer: the
-    /// local walker for a local disk, the SMB gate for a share, nothing for the
-    /// rest. A local disk never pays for the SMB lookup.
-    #[test]
-    fn a_mount_is_classed_the_way_the_index_would_route_it() {
-        use cmdr_fs::volume::MountClass;
-        assert_eq!(
-            classify_mount(true, || panic!("a local disk never asks about SMB")),
-            MountClass::LocalDisk
-        );
-        assert_eq!(classify_mount(false, || true), MountClass::SmbShare);
-        assert_eq!(classify_mount(false, || false), MountClass::OtherNetwork);
     }
 
     /// The index's presence seam reads the kernel mount table by filesystem: the boot

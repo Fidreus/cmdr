@@ -20,7 +20,8 @@
 //!   collision, so it proceeds ([`is_self_collision`]).
 //!
 //! Undoing a copy also proves the copy's original is still there before it
-//! deletes the copy (`inverse::original_stays`): never remove the only copy left.
+//! deletes the copy (`inverse::original_stays`), and undoing a compress proves the same of
+//! every original it packed (`originals.rs`): never remove the only copy left.
 //!
 //! A skipped item leaves the operation `partially_rolled_back`; a fully reversed
 //! one lands `rolled_back`; one that reversed nothing (all skipped, or canceled
@@ -43,25 +44,18 @@
 //! running reversal), computing its own eligibility like any op; the gate refuses to
 //! roll it back whatever that says (`DETAILS.md` § "No rollback of a rollback").
 
-use rusqlite::Connection;
-
 use super::store::{
-    OperationItemRow, OperationLogStoreError, OperationRow, RollbackUnit, UnitReader, UnitReading,
-    open_read_connection, read_rollback_progress_totals, read_rollback_rows_page,
+    OperationRow, ROLLBACK_PAGE, RollbackUnit, UnitReader, UnitReading, open_read_connection,
+    read_rollback_progress_totals, read_rollback_rows_page,
 };
 pub use super::tree::rollback_filter::SelectionRefusal;
 use super::tree::rollback_filter::{Narrowed, RollbackFilter, narrow};
 use super::tree::selection::RollbackSelection;
-use super::tree::{UnitRole, unit_role};
 use super::types::{
-    EntryType, ExecutionStatus, Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState, RowRole,
+    EntryType, ExecutionStatus, Initiator, ItemOutcome, NotRollbackableReason, OpKind, OperationId, RollbackState,
     SkipReason,
 };
 use super::writer::{OpenOperation, OperationLogWriter};
-
-/// Rows streamed per page from the journal — bounded so a huge op never
-/// materializes its full item list in memory.
-const ROLLBACK_PAGE: u32 = 512;
 
 /// Why a rollback request is refused at the operation level (before any item
 /// runs). Typed across IPC/MCP — never a message string.
@@ -100,18 +94,33 @@ pub enum RollbackRefusal {
 impl SkipReason {
     /// `AlreadyGone` means the end state we wanted already holds (idempotent
     /// re-issue), so it counts as reversed, not as a partial-blocking skip.
-    pub fn counts_as_reversed(self) -> bool {
+    pub(crate) fn counts_as_reversed(self) -> bool {
         matches!(self, SkipReason::AlreadyGone)
     }
 }
 
 /// The outcome of reversing one item. Shared with the in-flight reversals
 /// (`cmdr_operations::reversal`) so both report the same verdicts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ItemResult {
     /// Reversed (or already in the desired end state).
     Reversed,
     /// Skipped, with the typed reason.
     Skipped(SkipReason),
+}
+
+impl ItemResult {
+    /// What this makes of the original's row: its outcome, with the reason it was left.
+    ///
+    /// A skip that counts as reversed (`AlreadyGone` — the end state already holds)
+    /// is NOT a skip, so it reports no reason: the column explains items the undo
+    /// left behind, and an idempotent no-op left nothing behind.
+    pub fn on_the_original(self) -> (ItemOutcome, Option<SkipReason>) {
+        match self {
+            Self::Skipped(reason) if !reason.counts_as_reversed() => (ItemOutcome::Skipped, Some(reason)),
+            Self::Reversed | Self::Skipped(_) => (ItemOutcome::RolledBack, None),
+        }
+    }
 }
 
 /// What a rollback DISPATCH returns to the FE/MCP: the inverse op's id. The
@@ -254,6 +263,8 @@ struct RunTally {
     reversed: u64,
     skipped: u64,
     left_out: u64,
+    /// Rows whose write never happened (`bookkeeping.rs::never_happened`).
+    never_happened: u64,
 }
 
 /// Resolve the state the original op lands in from the run tally. `before` is the
@@ -268,7 +279,8 @@ struct RunTally {
 /// occupied target) ⇒ `PartiallyRolledBack`, even if nothing could be reversed, and
 /// "Roll back the rest" re-attempts those items with a fresh recheck. The one exception is an
 /// empty pass over a partial op: it found nothing to retry, which proves nothing
-/// came back, so the op stays partial.
+/// came back, so the op stays partial. A pass that found only rows whose write never happened did
+/// find what it was waiting for, so it finishes the op.
 ///
 /// A row the run's selection LEFT OUT still awaits reversal, so like a skip it keeps
 /// the op partial: "Roll back the rest" picks it up. Kani proves `RolledBack` never
@@ -278,6 +290,7 @@ fn resolve_final_state(tally: RunTally, stopped: bool, before: RollbackState) ->
         reversed,
         skipped,
         left_out,
+        never_happened,
     } = tally;
     let resuming = before == RollbackState::PartiallyRolledBack;
     if stopped {
@@ -286,7 +299,7 @@ fn resolve_final_state(tally: RunTally, stopped: bool, before: RollbackState) ->
         } else {
             RollbackState::PartiallyRolledBack
         }
-    } else if skipped > 0 || left_out > 0 || (resuming && reversed == 0) {
+    } else if skipped > 0 || left_out > 0 || (resuming && reversed == 0 && never_happened == 0) {
         RollbackState::PartiallyRolledBack
     } else {
         RollbackState::RolledBack
@@ -360,6 +373,7 @@ pub async fn execute_rollback_with_selection(
     if let Err(e) = writer.open_operation(OpenOperation {
         op_id: inverse_op_id.clone(),
         kind: inv_kind,
+        archive_subkind: None,
         initiator,
         source_volume_id: original.source_volume_id.clone(),
         dest_volume_id: original.dest_volume_id.clone(),
@@ -424,23 +438,53 @@ pub async fn execute_rollback_with_selection(
     // the DIRECTORY rows deepest-first — a dir can only be removed once its
     // contents are gone, and pure `seq DESC` puts deep dirs (highest seq) before
     // the files they hold. Dirs are a small fraction of an op (interning shares
-    // them), so buffering just the dir rows stays bounded. An attributes change
-    // keeps its folders in the stream: its `seq` is access order
-    // (`sweeps_folders_last`).
-    let mut deferred_dirs: Vec<RollbackUnit> = Vec::new();
+    // them), so buffering just the dir rows stays bounded. An attributes change and
+    // a rename keep their folders in the stream (`sweeps_folders_last`).
+    let mut held_folders = HeldFolders::of(original.kind);
     // Each unit lands on its volumes' live roots HERE, once, before anything reads it: the
     // progress line, the skip report, the inverse op's journal rows, and the act all name the
     // same place (`rollback/live_roots.rs`).
     let mut live_roots = LiveRoots::new(volumes);
+    let mut originals = OriginalChecks {
+        packed: PackedOriginals {
+            writer,
+            op_id: &original.op_id,
+        },
+        links: LinksSinceCopy::new(original.started_at),
+    };
+    let mut waits = InUseWaits::telling(|in_use| runner.report_waiting(in_use));
+    let mut held_back = HeldBack::default();
+    let mut rotations = Rotations::default();
+    let mut group = HomeGroup::default();
+    let mut stayed = StayedNames::default();
+    let original_op_id = original.operation_id();
+    let mut hands = Hands {
+        volumes,
+        runner,
+        originals: &mut originals,
+        waits: &mut waits,
+        writer,
+        original_op_id: &original_op_id,
+    };
+    let resumed_rename =
+        original.kind == OpKind::Rename && original.rollback_state == RollbackState::PartiallyRolledBack;
+    let sweep = FolderSweep {
+        original,
+        inverse_op_id,
+    };
     let mut before = i64::MAX;
+    if resumed_rename {
+        rotation::rejoin_halves(&conn, writer, &original_op_id);
+    }
+    // Finishes the files that are home while their moved copies wait.
+    macro_rules! settle {
+        () => {
+            group
+                .settle(original.kind, hands.lent(), &mut acc, &mut stand, &mut held_back)
+                .await
+        };
+    }
     'pages: loop {
-        // Also asked per page, not only per item: a narrow selection over a big op
-        // streams page after page it keeps nothing of (2M rows take about 3 s), and a
-        // stop in there must land on the click.
-        if runner.should_stop() {
-            canceled = true;
-            break;
-        }
         let rows = match read_rollback_rows_page(&conn, &original.op_id, before, ROLLBACK_PAGE) {
             Ok(rows) => rows,
             Err(e) => {
@@ -450,13 +494,21 @@ pub async fn execute_rollback_with_selection(
             }
         };
         let Some(last) = rows.last() else { break };
+        // Also asked per page, not only per item: a narrow selection over a big op
+        // streams page after page it keeps nothing of (2M rows take about 3 s), and a
+        // stop in there must land on the click. After the last row there's nothing left to
+        // stop, and an undo that finished must not say it's partial.
+        if runner.should_stop() {
+            canceled = true;
+            break;
+        }
         // Page on the raw rows, never the kept ones: a page the selection keeps none of
         // would otherwise read again forever.
         before = last.seq;
-        let page = match admit_page(&conn, &reader, filter.as_mut(), &rows) {
+        let (page, given_back) = match admit_page(&conn, &reader, filter.as_mut(), &rows, resumed_rename) {
             Ok(admitted) => {
                 left_out += admitted.left_out;
-                admitted.units
+                (admitted.units, admitted.given_back)
             }
             Err(e) => {
                 log::warn!(target: "operation_log", "rollback: page read failed: {e}");
@@ -466,7 +518,7 @@ pub async fn execute_rollback_with_selection(
         };
 
         for reading in page {
-            let unit = match live_roots.rebase(reading) {
+            let mut unit = match live_roots.rebase(reading) {
                 UnitReading::Read(unit) => unit,
                 // A stored path the undo can't name: recorded with its reason, ❌ never acted
                 // on, so it needs no pause, pace, or deepest-first turn.
@@ -489,8 +541,23 @@ pub async fn execute_rollback_with_selection(
                 break 'pages;
             }
             if unit.entry_type == EntryType::Dir && sweeps_folders_last(original.kind) {
-                deferred_dirs.push(unit);
+                let undone_by = item_action(original.kind, unit.entry_type, is_created_in_place(&unit));
+                if undone_by == Some(InverseAction::RemoveDirIfEmpty) {
+                    hands.originals.links.note_made(removal_target(&unit).1);
+                }
+                held_folders.hold(unit);
                 continue;
+            }
+            // A folder this move made may stand on the very name `unit` goes back to
+            // (`a → b, b → c`): it's empty by now, so it goes first.
+            let in_the_way = held_folders.in_the_way_of(&unit);
+            // ❗ Such a folder is only empty once the moved copies in it are gone.
+            if !in_the_way.is_empty() || group.is_in_the_way_of(&unit) {
+                settle!();
+            }
+            if sweep.run(&in_the_way, hands.lent(), &mut stand, &mut acc).await {
+                canceled = true;
+                break 'pages;
             }
             // E2E-only pacing, answered by the runner. In production it answers
             // `None` and nothing else happens. Under E2E it opens a known window per
@@ -506,8 +573,16 @@ pub async fn execute_rollback_with_selection(
             // Park here, BEFORE the item is verified — never between "verified
             // unchanged" and the act, where a ten-minute pause would leave a stale
             // verification authorizing a destructive one. A stop wins over a pause,
-            // so re-ask the moment the park lets go.
-            runner.wait_while_paused().await;
+            // so re-ask the moment the park lets go. ❗ Never with an item on a rotation's
+            // private name: a pause lasts as long as a person likes, and hides it that long.
+            let parks = !rotations.holds_one_away();
+            hands.waits.set_parks(parks);
+            if parks {
+                if !group.is_empty() && runner.is_paused() {
+                    settle!();
+                }
+                runner.wait_while_paused().await;
+            }
             if runner.should_stop() {
                 canceled = true;
                 break 'pages;
@@ -516,66 +591,111 @@ pub async fn execute_rollback_with_selection(
             if credits {
                 stand.announce(runner, Some(&unit));
             }
-            let result = reverse_item(volumes, runner, original.kind, &unit).await;
+            let mut last_try = LastTry::whose_copy_may_wait(HomeGroup::takes(original.kind));
+            rotations.before(&unit, hands.lent(), &mut acc).await;
+            if rotations.has_nothing_to_bring_home(&conn, original.kind, &unit, &original_op_id) {
+                if credits {
+                    stand.credit(&unit);
+                }
+                continue;
+            }
+            let last_seq = rotation::last_hop_of(&conn, original.kind, &unit, &original_op_id);
+            let hides = rotation::home_of(&conn, &reader, &mut live_roots, &original_op_id, &unit, last_seq);
+            let mut result = if !rotation::may_hide(volumes, runner, &unit, hides.as_deref()).await {
+                ItemResult::Skipped(SkipReason::Failed)
+            } else if names::is_given_back(&unit, given_back.get(&unit.seq), &mut live_roots, volumes).await {
+                moved_on(volumes, &unit).await
+            } else {
+                let tried = reverse_with_retries(original.kind, &unit, &mut last_try, hands.lent()).await;
+                if group.may_have_blocked(&tried) {
+                    settle!();
+                    reverse_with_retries(original.kind, &unit, &mut last_try, hands.lent()).await
+                } else {
+                    tried
+                }
+            };
+            if let Some(copy) = last_try.waiting.take() {
+                if credits {
+                    stand.wait(&unit);
+                }
+                group.hold(unit, copy);
+                if group.is_full() {
+                    settle!();
+                }
+                continue;
+            }
+            if last_seq.is_some() {
+                result = rotation::already_away(&unit, result, volumes).await;
+            }
+            let result = stayed.judge(original.kind, &unit, result);
             // A stop observed INSIDE an item (a cancel during a cross-volume stream)
             // ends the run instead of recording a skip: nothing was left behind for a
             // reason the skip column exists to explain, and an unrecorded item is one
-            // an idempotent retry simply re-attempts.
-            if matches!(result, ItemResult::Skipped(_)) && runner.should_stop() {
+            // an idempotent retry simply re-attempts. An item found home is no such skip. Nor is a
+            // file that's home already with its moved copy still there: that retry needs the row
+            // to say so.
+            unit.came_home = last_try.came_home.or(unit.came_home);
+            if last_try.came_home.is_some() {
+                write_down_now(writer, &original_op_id, [(&unit, result)]);
+            }
+            if matches!(result, ItemResult::Skipped(reason) if !reason.counts_as_reversed()) && runner.should_stop() {
+                if last_try.came_home.is_some() {
+                    acc.record(&unit, result);
+                }
                 canceled = true;
                 break 'pages;
             }
+            // Something else still holds it: it goes to the end of the line, undecided, so
+            // the bar doesn't count it yet.
+            let Some(unit) = held_back.keep(original.kind, unit, last_try, &result, hands.waits) else {
+                continue;
+            };
             if credits {
                 stand.credit(&unit);
             }
-            acc.record(&unit, result);
+            rotations.settle(unit, result, last_seq, hands.lent(), &mut acc).await;
+            // ❗ A rename's rows are written down one by one, before the next takes the name this
+            // one freed: after a quit, a row that lags behind would take the item there for its own.
+            if original.kind == OpKind::Rename && !rotations.holds_one_away() {
+                acc.flush(writer, inverse_op_id, &original_op_id);
+            }
         }
+        settle!();
         // Flush this page's side-effects durably (bounded memory: never buffer the
         // whole op's inverse rows; and a crash mid-stream leaves the inverse op's
         // recorded outcomes for the reconcile to read).
         acc.flush(writer, inverse_op_id, &original.operation_id());
     }
 
-    // Phase two: the buffered directory rows, deepest path first (so a child dir is
+    // Whatever ended the loop, what came home is finished.
+    settle!();
+    // Nor ❌ ever leave an item under a rotation's private name.
+    rotations.abandon(canceled || read_failed, hands.lent(), &mut acc).await;
+
+    // What something else held gets its last try here, before the folders that would
+    // otherwise stay for it.
+    let stopped = canceled || read_failed;
+    if !last_tries::run(
+        original.kind,
+        held_back,
+        stopped,
+        inverse_op_id,
+        hands.lent(),
+        &mut stand,
+        &mut acc,
+    )
+    .await
+    {
+        canceled |= !read_failed;
+    }
+
+    // Phase two: the folder rows still held, deepest path first (so a child dir is
     // removed before its parent). Skipped entirely if the run was canceled or a page
-    // failed to read (the unread files may still sit inside these dirs). A trashed or
-    // moved folder is a unit here too (a big trash can put 100,000 of them in this
-    // sweep), so the sweep parks on a pause BEFORE each item is verified, as the file
-    // loop does, polls the stop, and credits each folder unit on the bar. It flushes
-    // every `ROLLBACK_PAGE` units, as the file loop does per page: a sweep dropped
-    // mid-way (pause, then quit) must leave what it put back durable, or the next
-    // launch's reconcile reads "nothing came back" and resets the op to rollbackable.
+    // failed to read (the unread files may still sit inside these dirs).
     if !canceled && !read_failed {
-        deferred_dirs.sort_by_key(|u| std::cmp::Reverse(stored_depth(&u.source_path)));
-        for (swept, unit) in deferred_dirs.iter().enumerate() {
-            if swept > 0 && swept % ROLLBACK_PAGE as usize == 0 {
-                acc.flush(writer, inverse_op_id, &original.operation_id());
-            }
-            if runner.should_stop() {
-                canceled = true;
-                break;
-            }
-            runner.wait_while_paused().await;
-            if runner.should_stop() {
-                canceled = true;
-                break;
-            }
-            let credits = credits_progress(original.kind, unit);
-            if credits {
-                stand.announce(runner, Some(unit));
-            }
-            let result = reverse_item(volumes, runner, original.kind, unit).await;
-            // As in the file loop: a skip that coincides with a stop IS the stop, so it
-            // records nothing (no held-back folder with a stored reason).
-            if matches!(result, ItemResult::Skipped(_)) && runner.should_stop() {
-                canceled = true;
-                break;
-            }
-            if credits {
-                stand.credit(unit);
-            }
-            acc.record(unit, result);
-        }
+        canceled = sweep
+            .run(&held_folders.rest(), hands.lent(), &mut stand, &mut acc)
+            .await;
     }
     acc.flush(writer, inverse_op_id, &original.operation_id());
     // The frame that lands on the total (or wherever a stop left it), so a bar that
@@ -596,6 +716,7 @@ pub async fn execute_rollback_with_selection(
         reversed: acc.reversed,
         skipped: acc.skipped,
         left_out,
+        never_happened: acc.never_happened,
     };
     let final_state = resolve_final_state(tally, stopped, original.rollback_state);
     if let Err(e) = writer.set_rollback_state(&original.operation_id(), final_state, None) {
@@ -612,114 +733,62 @@ pub async fn execute_rollback_with_selection(
     }
 }
 
-/// End a run that never streamed a row: the inverse op is `failed`, and the original
-/// goes back to how it was, since nothing was reversed.
-fn abandon_run(
-    writer: &OperationLogWriter,
-    original: &OperationRow,
-    inverse_op_id: &OperationId,
-    inv_kind: OpKind,
-) -> RollbackReport {
-    finalize_inverse(
-        writer,
-        inverse_op_id,
-        inv_kind,
-        ExecutionStatus::Failed,
-        InverseTotals::default(),
-    );
-    let final_state = untouched_state(original.rollback_state);
-    let _ = writer.set_rollback_state(&original.operation_id(), final_state, None);
-    RollbackReport {
-        reversed: 0,
-        skipped: 0,
-        left_out: 0,
-        skips: Vec::new(),
-        canceled: false,
-        final_state,
-    }
-}
-
-/// One page's rows as the run takes them: the units it will act on, each path
-/// resolved, and how many the selection left out. Resolves the whole page before any
-/// item runs, so a page with a row it can't read fails as a unit, as it always has.
-struct AdmittedPage {
-    units: Vec<UnitReading>,
-    left_out: u64,
-}
-
-fn admit_page(
-    conn: &Connection,
-    reader: &UnitReader<'_>,
-    filter: Option<&mut RollbackFilter>,
-    rows: &[OperationItemRow],
-) -> Result<AdmittedPage, OperationLogStoreError> {
-    let mut admitted = AdmittedPage {
-        units: Vec::with_capacity(rows.len()),
-        left_out: 0,
-    };
-    let mut filter = filter.map(|filter| filter.on(conn));
-    for row in rows {
-        if let Some(filter) = filter.as_mut()
-            && !filter.admits(row)?
-        {
-            admitted.left_out += 1;
-            continue;
-        }
-        admitted.units.push(reader.unit_of(conn, row)?);
-    }
-    Ok(admitted)
-}
-
-/// Whether reversing `unit` moves the bar: every [`UnitRole::Selectable`] row, file
-/// or folder unit. A folder a copy or move made around its files is a leftover the
-/// sweep removes, not something a person is waiting on. The totals count the same
-/// rows (`store::read_rollback_progress_totals`, and a selection's
-/// `units_selectable` off the tree summary).
-fn credits_progress<P: PartialEq>(kind: OpKind, unit: &RollbackUnit<P>) -> bool {
-    let role = unit_role(
-        kind,
-        RowRole::RollbackUnit,
-        unit.entry_type,
-        is_created_in_place(unit),
-        unit.outcome,
-        unit.rollback_skip_reason,
-    );
-    role == UnitRole::Selectable
-}
-
 pub(crate) mod action_table;
 mod attributes;
 mod bookkeeping;
+mod came_home;
+mod copy_links;
+mod folder_sweep;
 mod gate;
+mod home_group;
+mod in_use;
 mod inverse;
+mod last_tries;
+mod last_try;
 mod live_roots;
+mod names;
 mod order;
+mod originals;
+mod page;
 mod reconcile;
+mod rotation;
 mod runner;
 mod self_collision;
 mod skips;
 mod tags;
 mod target;
+mod wait_notice;
 #[cfg(test)]
 use action_table::inverse_action;
 use action_table::{InverseAction, item_action, sweeps_folders_last};
 use attributes::restore_attributes;
-use bookkeeping::{InverseTotals, RunAcc, finalize_inverse, inverse_planned_item_count};
+use bookkeeping::{RunAcc, abandon_run, finalize_inverse, inverse_planned_item_count, write_down_now};
+use copy_links::LinksSinceCopy;
+use folder_sweep::{FolderSweep, HeldFolders};
 pub use gate::{
     InversePlan, InverseSummary, check_rollbackable, rollback_operation, rollback_operation_with_selection,
 };
-use inverse::reverse_item;
+use home_group::HomeGroup;
+use in_use::{Hands, HeldBack, reverse_with_retries};
+pub use in_use::{InUseWaits, WaitPhase};
+use inverse::moved_on;
+use last_try::LastTry;
 use live_roots::LiveRoots;
+use names::StayedNames;
 pub use order::undo_order;
+use originals::{OriginalChecks, PackedOriginals};
+use page::admit_page;
 pub use reconcile::reconcile_rolling_back_on_open;
-use runner::ProgressStand;
-pub use runner::{ActRefusal, InverseAct, RollbackProgress, RollbackRunner, VolumeLookup};
+use rotation::Rotations;
+pub use runner::{ActRefusal, HalfMoved, HiddenItem, InverseAct, RollbackProgress, RollbackRunner, VolumeLookup};
+use runner::{ProgressStand, credits_progress};
 use self_collision::is_self_collision;
 #[cfg(test)]
 use self_collision::{SelfCollision, SpellingTwin, classify_self_collision, listing_confirms_twin};
 pub use skips::{SkipBreakdown, SkipTally};
 use tags::restore_tags;
-use target::{removal_target, stored_depth, vanished_item};
+use target::{removal_target, vanished_item};
+pub use wait_notice::ItemsInUse;
 
 // The end-to-end cells drive the write engine's real executor, so they live
 // beside it: `crates/cmdr-operations/src/rollback/planner_tests/`.

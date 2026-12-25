@@ -571,6 +571,7 @@ export interface SettingsValues {
   // an app…" pick. Rust's `parse_choice` tells the three apart.
   'behavior.textEditorApp': string
   'behavior.textEditorHintSeen': boolean
+  'behavior.enterOpensSelectionHintSeen': boolean
 
   // Open terminal here: a known terminal's bundle id, or an absolute `.app` path
   // for a "Choose an app…" pick. Rust's `parse_choice` tells the two apart.
@@ -580,6 +581,7 @@ export interface SettingsValues {
   // Archives: what Enter does per format, one setting each. The format list and the
   // matching defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, which a
   // two-way parity test keeps in lockstep with these three keys.
+  'behavior.enterOpensSelection': boolean
   'behavior.archiveEnter.zip': EnterAction
   'behavior.archiveEnter.ooxml': EnterAction
   'behavior.archiveEnter.bundle': EnterAction
@@ -638,6 +640,8 @@ export interface SettingsValues {
   'network.firstTriggerDone': boolean
   'network.directSmbConnection': boolean
   'network.requireSmbEncryption': boolean
+  /** Cmdr's own SMB connects make no system mount; shares live only inside Cmdr. */
+  'network.smbInAppOnly': boolean
   /** `..` in an SMB share's top folder opens the server's shares (each share can override it). */
   'network.showShareParentRow': boolean
   /** `..` in a server's top folder (SFTP, WebDAV, NFS, an S3 account or bucket) opens where it was found. */

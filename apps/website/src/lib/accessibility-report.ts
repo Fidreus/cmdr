@@ -51,7 +51,7 @@ export const report = {
   product: 'Cmdr for macOS',
   version: '0.58.0',
   /** The evaluation date, also the page's "Last updated". */
-  date: '2026-10-31',
+  date: '2026-12-25',
   edition: 'VPAT® 2.5Rev INT (April 2025)',
 }
 
@@ -146,7 +146,7 @@ const wcagA: CriterionRow[] = [
     conformance: 'partially-supports',
     remark:
       "Git status uses letters, errors use labeled symbols, and size and date colors are optional decoration. Marked files carry a bar along their left edge and slightly heavier text besides their red color. By default the focused pane differs from the other by color: its cursor outline and fill are in the accent color where the other pane's are gray, and its active tab has the stronger accent line. With the macOS Differentiate without color or Increase contrast setting on, the other pane's cursor outline also turns dashed, so the panes differ by shape too. Hidden files still differ only by a dimmer color.",
-    issues: [452, 454],
+    issues: [452],
   },
   { id: '1.4.2', name: 'Audio control', level: 'A', conformance: 'not-applicable', remark: 'Cmdr plays no audio.' },
   {
@@ -178,7 +178,7 @@ const wcagA: CriterionRow[] = [
     level: 'A',
     conformance: 'supports',
     remark:
-      "The only time limits are notifications, which close after 4–10 seconds. Hovering over one or moving keyboard focus into it holds it, and a setting keeps every notification until it's closed. The 15-second countdown when quitting during a file operation is essential: it follows the macOS logout deadline.",
+      'The only time limits are notifications. Most close after 4–10 seconds, a short "Opening" one after two, and a refused rename stays longer when its message is long. Hovering over one or moving keyboard focus into it holds it, and a setting keeps every notification until it\'s closed. The 15-second countdown when quitting during a file operation is essential: it follows the macOS logout deadline.',
   },
   {
     id: '2.2.2',
@@ -362,8 +362,7 @@ const wcagAA: CriterionRow[] = [
     level: 'AA',
     conformance: 'partially-supports',
     remark:
-      'An automated check on every change measures every text color against its background in light and dark mode, with all macOS accent colors and pane tints, at 4.5:1 (3:1 for large text). Marked filenames measure at least 4.52:1. The check also covers the stronger colors the macOS Increase contrast setting turns on. One exception: the optional "App" date and size colors can put a pale accent color on text (about 2.4:1 with the gold accent).',
-    issues: [454],
+      'An automated check on every change measures every text color against its background in light and dark mode, with all macOS accent colors and pane tints, at 4.5:1 (3:1 for large text). Marked filenames measure at least 4.52:1. The check also covers the stronger colors the macOS Increase contrast setting turns on. The exceptions are optional color palettes, all off by default. "Rainbow" sizes and "Wilting" dates have hues that fall under 4.5:1 in places, for example on a color-tinted pane (3.3:1 at worst). In Cmdr 0.65.0 and earlier, the "App" size and date colors also fall under it, since they put the accent color itself on text (about 1.2:1 at worst, with the yellow accent in light mode).',
   },
   {
     id: '1.4.4',
@@ -394,8 +393,7 @@ const wcagAA: CriterionRow[] = [
     level: 'AA',
     conformance: 'partially-supports',
     remark:
-      'Checkbox, switch, and text field borders reach at least 3:1 (about 3.7:1 on white), and the bar on marked files at least 4.5:1. With the macOS Increase contrast or Differentiate without color setting on, the cursor outlines that tell the two panes apart reach at least 3:1, and with Increase contrast every focus ring gains an inner ring that clears 3:1 with any accent color. Without those settings, the cursor outlines are deliberately subtle (about 1.1:1 for the accent one with the yellow accent and 1.4:1 for the gray one, in light mode), and in light mode the focus ring is under 3:1 with the yellow, gold, green, and orange accent colors.',
-    issues: [454],
+      "Checkbox, switch, and text field borders reach at least 3:1 (about 3.7:1 on white), and the bar on marked files at least 4.5:1. With the macOS Increase contrast or Differentiate without color setting on, the cursor outlines that tell the two panes apart reach at least 3:1, and with Increase contrast every focus ring gains an inner ring that clears 3:1 with any accent color. Without those settings, the cursor outlines are deliberately subtle (about 1.1:1 for the accent one with the yellow accent and 1.4:1 for the gray one, in light mode). The accent line on each active tab is too (about 1.4:1 in the focused pane and 1.2:1 in the other, with the yellow accent in light mode); Differentiate without color takes the focused pane's line past 3:1. In Cmdr 0.65.0 and earlier, the focus ring also falls under 3:1 in places with most accent colors (about 1.6:1 on white with the yellow one).",
   },
   {
     id: '1.4.12',
@@ -434,8 +432,7 @@ const wcagAA: CriterionRow[] = [
     level: 'AA',
     conformance: 'partially-supports',
     remark:
-      "Buttons, links, fields, and menus show a focus ring, and the file cursor has a colored background and outline. The focused pane's cursor outline is in the accent color and the other pane's gray, and the focused pane's active tab carries a stronger accent line than the other pane's. By default these cues rely on color and the line's strength and stay under 3:1 contrast on purpose; the macOS Increase contrast and Differentiate without color settings dash the other pane's outline and take the outlines past 3:1.",
-    issues: [454],
+      "Buttons, links, fields, and menus show a focus ring, and the file cursor has a colored background and outline. The focused pane's cursor outline is in the accent color and the other pane's gray, and the focused pane's active tab carries a stronger accent line than the other pane's. By default these cues rely on color and the line's strength and stay under 3:1 contrast. That's a deliberate design choice; the macOS Increase contrast and Differentiate without color settings dash the other pane's outline and take the outlines past 3:1. In Cmdr 0.65.0 and earlier, the focus ring is faint with pale accent colors in light mode, and a few small buttons show only a soft glow.",
   },
   {
     id: '2.4.11',
@@ -449,17 +446,17 @@ const wcagAA: CriterionRow[] = [
     id: '2.5.7',
     name: 'Dragging movements',
     level: 'AA',
-    conformance: 'supports',
+    conformance: 'partially-supports',
     remark:
-      'Resizing the panes, reordering tabs, moving a tab to the other pane, and copying or moving files by drag and drop all have keyboard and command palette alternatives. Reordering the queue by dragging has keyboard shortcuts and a right-click menu too.',
+      'Resizing the panes, reordering tabs, moving a tab to the other pane, and copying or moving files by drag and drop all have keyboard and command palette alternatives. Reordering the queue by dragging has keyboard shortcuts and a right-click menu too. Full view columns can be reordered from the keyboard. Setting a column to an exact width takes a drag; without one, double-click its border to fit it to the visible rows, or turn on Automatic column widths.',
   },
   {
     id: '2.5.8',
     name: 'Target size (minimum)',
     level: 'AA',
-    conformance: 'supports',
+    conformance: 'partially-supports',
     remark:
-      "Column headers, the function key bar, the new-tab button, the tab close button, and the small buttons that clear a field or dismiss a notification are at least 24 by 24 pixels. Path segments above the file list take the full height of their bar and are at least 24 pixels wide, even for a folder with a one-letter name. The divider between the panes has a 24 by 24 pixel grab area at its bottom end, beside the status bar. Along the file list, its grab area is 8 pixels wide, so it doesn't cover files or the scroll bar. The small arrow beside the date column header opens a menu that a right-click anywhere on the header also opens, and the drag handle on a queue row moves it the way that row's right-click menu does.",
+      "Column headers, the function key bar, the new-tab button, the tab close button, and the small buttons that clear a field or dismiss a notification are at least 24 by 24 pixels. Path segments above the file list take the full height of their bar and are at least 24 pixels wide, even for a folder with a one-letter name. The divider between the panes has a 24 by 24 pixel grab area at its bottom end, beside the status bar. Along the file list, its grab area is 8 pixels wide, so it doesn't cover files or the scroll bar. The borders between Full view column headers have a grab area only 6 pixels wide. The small ellipsis button beside the date column header opens a menu that a right-click anywhere on the header also opens, and the drag handle on a queue row moves it the way that row's right-click menu does.",
   },
   {
     id: '3.1.2',
@@ -530,16 +527,15 @@ const section508Ch3: CriterionRow[] = [
     name: 'With limited vision',
     conformance: 'partially-supports',
     remark:
-      'App zoom alone takes text to 200%, and the macOS text size setting takes it further. Dark mode is supported, and text contrast is checked automatically. The focused-pane cues lean on color and stay low in contrast, and some focus rings have weak contrast with some accent colors, unless the macOS Increase contrast or Differentiate without color setting is on.',
-    issues: [454],
+      "App zoom alone takes text to 200%, and the macOS text size setting takes it further. Dark mode is supported, and text contrast is checked automatically. The outlines and tab lines that tell the focused pane apart are deliberately subtle; the macOS Increase contrast and Differentiate without color settings strengthen the outlines, and Differentiate without color the focused pane's tab line. In Cmdr 0.65.0 and earlier, the keyboard focus ring also has weak contrast with some accent colors.",
   },
   {
     id: '302.3',
     name: 'Without perception of color',
     conformance: 'partially-supports',
     remark:
-      "Marked files carry a bar and heavier text besides their color, and the focused pane's active tab shows a stronger accent line than the other pane's. The two panes' cursor outlines differ only by color unless the macOS Differentiate without color or Increase contrast setting is on, which dashes the other pane's outline. Hidden files still differ only by color. Everything else uses symbols and text.",
-    issues: [452, 454],
+      "Marked files carry a bar and heavier text besides their color, and the focused pane's active tab shows a stronger accent line than the other pane's. The two panes' cursor outlines differ only by color unless the macOS Differentiate without color or Increase contrast setting is on, which dashes the other pane's outline. Hidden files still differ only by color. Finder color tags show as colored dots; their names are in the tooltip, in the tag editor (Control-T), and in what a screen reader says. Everything else uses symbols and text.",
+    issues: [452],
   },
   { id: '302.4', name: 'Without hearing', conformance: 'supports', remark: 'Cmdr uses no sound.' },
   { id: '302.5', name: 'With limited hearing', conformance: 'supports', remark: 'Cmdr uses no sound.' },
@@ -549,7 +545,7 @@ const section508Ch3: CriterionRow[] = [
     name: 'With limited manipulation',
     conformance: 'supports',
     remark:
-      'Everything core works from the keyboard with remappable shortcuts, reordering and moving tabs included, and no shortcut needs more than modifiers plus one key, so Sticky Keys works. Click targets meet the 24 by 24 pixel minimum, with the exceptions WCAG 2.5.8 lists.',
+      'Everything core works from the keyboard with remappable shortcuts, reordering and moving tabs included, and no shortcut needs more than modifiers plus one key, so Sticky Keys works. Click targets meet the 24 by 24 pixel minimum, apart from the ones listed under 2.5.8, like the borders between Full view column headers.',
   },
   {
     id: '302.8',
@@ -770,14 +766,13 @@ const enClause4: CriterionRow[] = [
     name: 'Usage with limited vision',
     conformance: 'partially-supports',
     remark: 'See Section 508 302.2.',
-    issues: [454],
   },
   {
     id: '4.2.3',
     name: 'Usage without perception of colour',
     conformance: 'partially-supports',
     remark: 'See Section 508 302.3.',
-    issues: [452, 454],
+    issues: [452],
   },
   { id: '4.2.4', name: 'Usage without hearing', conformance: 'supports', remark: 'Cmdr uses no sound.' },
   { id: '4.2.5', name: 'Usage with limited hearing', conformance: 'supports', remark: 'Cmdr uses no sound.' },
@@ -1085,11 +1080,6 @@ export const gapIssues: { number: number; title: string }[] = [
   {
     number: 451,
     title: "The Full view's columns aren't a table, and tabs aren't tied to the file list they show",
-  },
-  {
-    number: 454,
-    title:
-      'By default, the focused-pane cues, some focus rings, and the optional App date and size colors are under 3:1 contrast',
   },
   { number: 452, title: 'Hidden files differ from other files only by a dimmer color' },
 ]

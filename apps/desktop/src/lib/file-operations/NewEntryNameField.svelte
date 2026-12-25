@@ -27,6 +27,8 @@
             (`TextInput`, `TextArea`): a required prop makes its `$bindable()` read as a
             useless default, and the autofix for that silently removes the binding. */
         value?: string
+        /** The name was typed before the field was up: the caret goes to its end, where a pre-fill is selected. */
+        keepTyping?: boolean
         /** The underlying input, for a parent that needs to hand focus back to it. */
         inputElement?: HTMLInputElement
         /** Enter pressed in the field. */
@@ -34,7 +36,16 @@
     }
 
     /* eslint-disable prefer-const -- the two `$bindable()` props need `let` */
-    let { kind, currentPath, volumeId, check, value = $bindable(''), inputElement = $bindable(), onSubmit }: Props = $props()
+    let {
+        kind,
+        currentPath,
+        volumeId,
+        check,
+        value = $bindable(''),
+        keepTyping = false,
+        inputElement = $bindable(),
+        onSubmit,
+    }: Props = $props()
     /* eslint-enable prefer-const */
 
     const COPY = {
@@ -63,9 +74,10 @@
     onMount(async () => {
         await tick()
         inputElement?.focus()
-        inputElement?.select()
+        if (keepTyping) inputElement?.setSelectionRange(value.length, value.length)
+        else inputElement?.select()
 
-        // Validate the initial name if pre-filled
+        // Validate the initial name, pre-filled or typed early
         if (value.trim()) {
             void check.validate(value)
         }

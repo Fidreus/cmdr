@@ -15,7 +15,14 @@ import { mount, unmount, tick } from 'svelte'
 import { writable } from 'svelte/store'
 import SearchDialog from './SearchDialog.svelte'
 import type { SearchResultEntry } from '#lib/ipc/bindings.js'
-import { clearSearchState, setQuery, setResults } from './search-state.svelte'
+import {
+  applySearchPrefill,
+  clearSearchState,
+  searchQueryState,
+  setPendingIndexVolumeId,
+  setQuery,
+  setResults,
+} from './search-state.svelte'
 import { _resetWalkHandoffForTesting } from './walk-handoff.svelte'
 import { _resetForTesting as resetSnapshots } from './snapshot-store.svelte'
 import { armAutoPromote, takeAutoPromote } from './snapshot-promotion'
@@ -25,6 +32,7 @@ const {
   searchFilesStreamingMock,
   releaseSearchIndexMock,
   cancelSearchMock,
+  prepareSearchIndexMock,
   liveListeners,
   testSettings,
 } = vi.hoisted(() => ({
@@ -34,9 +42,11 @@ const {
   searchFilesStreamingMock: vi.fn(() => Promise.resolve({ runId: 'ignored', targetVolumeId: 'root' })),
   releaseSearchIndexMock: vi.fn(() => Promise.resolve()),
   cancelSearchMock: vi.fn(() => Promise.resolve(true)),
+  prepareSearchIndexMock: vi.fn(() => Promise.resolve({ ready: true, entryCount: 10, loading: false })),
   liveListeners: {
     progress: new Set<(event: unknown) => void>(),
     complete: new Set<(event: unknown) => void>(),
+    indexReady: new Set<(volumeId: string, entryCount: number) => void>(),
   },
   testSettings: { autoApply: false },
 }))
@@ -44,7 +54,7 @@ const {
 vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
-  prepareSearchIndex: vi.fn(() => Promise.resolve({ ready: true, entryCount: 10, loading: false })),
+  prepareSearchIndex: prepareSearchIndexMock,
   searchFiles: searchFilesMock,
   searchFilesStreaming: searchFilesStreamingMock,
   cancelSearch: cancelSearchMock,
@@ -60,10 +70,13 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onSearchCancelled: vi.fn(() => Promise.resolve(() => {})),
   onSearchError: vi.fn(() => Promise.resolve(() => {})),
   releaseSearchIndex: releaseSearchIndexMock,
-  translateSearchQuery: vi.fn(() => Promise.resolve({ display: {}, query: {} })),
+  translateSearchQuery: vi.fn(() => Promise.resolve({ display: {}, query: { tags: [] } })),
   parseSearchScope: vi.fn(() => Promise.resolve({ includePaths: [], excludePatterns: [] })),
   getSystemDirExcludes: vi.fn(() => Promise.resolve([])),
-  onSearchIndexReady: vi.fn(() => Promise.resolve(() => {})),
+  onSearchIndexReady: vi.fn((handler: (volumeId: string, entryCount: number) => void) => {
+    liveListeners.indexReady.add(handler)
+    return Promise.resolve(() => liveListeners.indexReady.delete(handler))
+  }),
   getRecentSearches: vi.fn(() => Promise.resolve([])),
   addRecentSearch: vi.fn(() => Promise.resolve()),
   removeRecentSearch: vi.fn(() => Promise.resolve()),
@@ -76,7 +89,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   mediaIndexSearchOcr: vi.fn(() => Promise.resolve([])),
   mediaIndexSearchSemantic: vi.fn(() => Promise.resolve([])),
   mediaIndexVolumeState: vi.fn(() => Promise.resolve({ enabled: false })),
-  mediaIndexThumbnailToken: vi.fn(() => Promise.resolve(null)),
+  mediaIndexThumbnailToken: vi.fn(() => Promise.resolve({ type: 'noPicture' })),
   mediaIndexDropThumbnailTokens: vi.fn(() => Promise.resolve()),
 }))
 
@@ -142,6 +155,7 @@ beforeEach(() => {
   cancelSearchMock.mockClear()
   liveListeners.progress.clear()
   liveListeners.complete.clear()
+  liveListeners.indexReady.clear()
   testSettings.autoApply = false
   takeAutoPromote()
 })
@@ -164,6 +178,7 @@ async function mountDialog(
   props: {
     onShowAllInMainWindow?: (snapshotId: string, options: { inPlace: boolean }) => void
     onClose?: () => void
+    volumeId?: string
   } = {},
 ): Promise<{ overlay: Element; closeDialog: () => Promise<void> }> {
   const target = document.createElement('div')
@@ -172,8 +187,10 @@ async function mountDialog(
     target,
     props: {
       onNavigate: () => {},
+      onOpenFolder: () => {},
       onClose: props.onClose ?? (() => {}),
       onShowAllInMainWindow: props.onShowAllInMainWindow,
+      ...(props.volumeId && { searchVolume: { volumeId: props.volumeId, mountRoot: '/w', isNetwork: false } }),
       scopePresets: { currentFolder: '/w', currentFolderUnavailableReason: '', volumeRoot: '/' },
     },
   })
@@ -279,6 +296,55 @@ describe('quick find auto-promotion', () => {
 
     expect(promoted).toHaveLength(1)
     expect(takeAutoPromote()).toBe(false)
+  })
+
+  it('runs and promotes when the index finished loading between two dialogs', async () => {
+    // The regression: the first quick find after launch closed its dialog while the index was
+    // still loading, so nobody heard it finish. The second one took it for still loading,
+    // dropped its run, and sat in the dialog with the pattern typed in.
+    answerWholeRunAtStart()
+    // A volume of its own: readiness outlives a dialog, and earlier tests made `root` ready.
+    setPendingIndexVolumeId('late-index')
+    // The first quick find's walk went to the pane still running, so the session it left
+    // behind says a search is on. That's not this dialog's.
+    searchQueryState.setIsSearching(true)
+    const promoted: string[] = []
+    applySearchPrefill({ query: 'report', mode: 'filename', scope: '', isDirectory: null, autoRun: true })
+    armAutoPromote()
+    await mountDialog({ onShowAllInMainWindow: (id: string) => promoted.push(id), volumeId: 'late-index' })
+
+    expect(searchFilesStreamingMock).toHaveBeenCalledTimes(1)
+    expect(promoted).toHaveLength(1)
+  })
+
+  it('keeps its claim when the index finishes loading under a run that already started', async () => {
+    // The regression: the ready event started the same search again, and a second run reads as
+    // the person changing the question, so the results stayed in the dialog.
+    prepareSearchIndexMock.mockResolvedValueOnce({ ready: false, entryCount: 0, loading: true })
+    const promoted: string[] = []
+    applySearchPrefill({ query: 'report', mode: 'filename', scope: '', isDirectory: null, autoRun: true })
+    armAutoPromote()
+    await mountDialog({ onShowAllInMainWindow: (id: string) => promoted.push(id), volumeId: 'loading-index' })
+    expect(searchFilesStreamingMock).toHaveBeenCalledTimes(1)
+
+    for (const listener of liveListeners.indexReady) listener('loading-index', 10)
+    await settle()
+    expect(searchFilesStreamingMock).toHaveBeenCalledTimes(1)
+
+    const runId = startedRunId()
+    for (const listener of liveListeners.progress) {
+      listener({
+        runId,
+        phase: 'readingIndex',
+        entries: [entry('report.pdf')],
+        matchCount: 1,
+        dirsFound: 0,
+        currentPath: null,
+        capped: false,
+      })
+    }
+    await settle()
+    expect(promoted).toHaveLength(1)
   })
 
   it('drops the arm when the dialog closes before a run claims it', async () => {

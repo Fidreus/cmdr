@@ -36,7 +36,9 @@ import type {
   TagRenameRequest,
 } from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { plainText } from '#lib/utils/plain-text.js'
 import { pluralize } from '#lib/utils/pluralize.js'
+import { getUserFriendlyMessage } from './transfer-error-messages'
 import { logLevelFor } from './transfer-error-log-level'
 import { writeErrorForLog } from './write-error-for-log'
 import { OS_JUNK_FILES_SETTING, defaultOsJunkFiles } from './os-junk-files'
@@ -66,6 +68,9 @@ export interface TransferDispatchConfig {
    *  said. Absent (nobody saw the toggle), the `fileOperations.osJunkFiles` default
    *  decides (`os-junk-files.ts`). */
   osJunkFiles?: OsJunkFiles
+  /** Move only: the person confirmed with the line about what the move loses on screen. Absent, the
+   *  backend keeps every original that would lose extra data at the destination. */
+  warnedOfLostStreams?: boolean
   /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
   spaceShortfall?: SpaceShortfall
   /** Compress only: the password the new zip is locked with; absent means unencrypted.
@@ -74,6 +79,11 @@ export interface TransferDispatchConfig {
   compressPassword?: string
   /** Compress only: a 7z's header encryption (the filenames hide too). Only sent as `true`, with a password. */
   compressEncryptFilenames?: boolean
+  /** Compress only: the originals go once the archive is in place (`compress-move-sources.ts`). */
+  compressMovesSources?: boolean
+  /** Delete and trash: the compress whose originals these are. The backend keeps the ones that
+   *  changed since it packed them. */
+  packedBy?: string
   /** Per-item sizes for trash progress (from scan or drive index). */
   itemSizes?: number[]
   /** Who triggered this operation: `user` for a person's own action, `aiClient` or `agent` for a
@@ -94,6 +104,8 @@ export interface TransferDispatchConfig {
   /** Trash only: `true` from the person's "Ask Finder to delete" click. Absent, the
    *  `fileOperations.trashThroughFinder` setting decides (`ask-finder.ts`). */
   askFinderToTrash?: boolean
+  /** `true` from the person's "Go on anyway" where nobody can tell a share's links from its folders. */
+  acceptHiddenLinks?: boolean
 }
 
 /** The sources split by kind for the backend's queue summary, when the caller knew. */
@@ -117,6 +129,14 @@ export interface TransferStartConfig extends TransferDispatchConfig {
  */
 export function holdOperationStartReply(mcpRequestId: string, holdMs: number): void {
   void emit('mcp-response', { requestId: mcpRequestId, holdMs })
+}
+
+/** What the waiting agent hears about a start that was refused: the words a person would read. */
+function whyForAgent(err: unknown, operationType: TransferOperationType): string {
+  if (err instanceof Error) return err.message
+  if (typeof err !== 'object' || err === null || !('type' in err)) return String(err)
+  const { title, message, suggestion } = getUserFriendlyMessage(err as WriteOperationError, operationType)
+  return [title, message, suggestion].map(plainText).join(' | ')
 }
 
 /** How a start ended: named, or refused before it ever ran. */
@@ -149,7 +169,7 @@ export async function startTransferOperation(config: TransferStartConfig): Promi
   } catch (err: unknown) {
     // The op never spawned, so the round-trip fails with no operationId.
     if (config.mcpRequestId) {
-      const message = err instanceof Error ? err.message : String(err)
+      const message = whyForAgent(err, config.operationType)
       void emit('mcp-response', { requestId: config.mcpRequestId, ok: false, error: message })
     }
     // Tauri commands reject with a structured `WriteOperationError` on a
@@ -198,6 +218,7 @@ function startInPlaceOperation(
         previewId: config.previewId,
         sourceKinds,
         askFinderToTrash: config.askFinderToTrash ?? mayAskFinderUnprompted(),
+        packedBy: config.packedBy,
       },
       config.initiator,
     )
@@ -219,7 +240,13 @@ function startInPlaceOperation(
   if (config.operationType === 'delete') {
     return deleteFiles(
       config.sourcePaths,
-      { progressIntervalMs, previewId: config.previewId, sourceKinds },
+      {
+        progressIntervalMs,
+        previewId: config.previewId,
+        sourceKinds,
+        packedBy: config.packedBy,
+        acceptHiddenLinks: config.acceptHiddenLinks,
+      },
       config.sourceVolumeId,
       config.initiator,
     )
@@ -252,6 +279,8 @@ export function dispatchTransferOperation(config: TransferDispatchConfig): Promi
       compressionLevel,
       sourceKinds,
       osJunkFiles,
+      warnedOfLostStreams: config.warnedOfLostStreams ?? false,
+      acceptHiddenLinks: config.acceptHiddenLinks,
     }
     // A rename that copies, confirmed in the Move dialog: one source, one volume.
     if (config.newName !== undefined) {
@@ -306,6 +335,7 @@ function dispatchCopy(
       spaceShortfall: config.spaceShortfall ?? 'refuse',
       sourceKinds,
       osJunkFiles,
+      acceptHiddenLinks: config.acceptHiddenLinks,
     },
     config.initiator,
   )
@@ -317,7 +347,9 @@ function dispatchCopy(
  * local and (later) remote sources; the backend seeds a valid empty archive then packs.
  * The inner-conflict policy is moot (a fresh zip has no entries and two sources
  * in one folder can't share a name), so `overwrite` is a safe constant; an
- * existing target FILE was already resolved in the dialog.
+ * existing target FILE was already resolved in the dialog. A compress that MOVES
+ * its sources asks for `rename` instead: two same-named sources (a search
+ * result's) then both go in, so no original it removes is missing from the archive.
  */
 function dispatchCompress(
   config: TransferDispatchConfig,
@@ -332,12 +364,14 @@ function dispatchCompress(
     config.destVolumeId ?? DEFAULT_VOLUME_ID,
     config.destinationPath ?? '',
     {
-      conflictResolution: 'overwrite',
+      conflictResolution: config.compressMovesSources ? 'rename' : 'overwrite',
       progressIntervalMs,
       maxConflictsToShow,
       previewId: config.previewId,
       compressionLevel,
       osJunkFiles,
+      rememberOriginals: config.compressMovesSources ?? false,
+      acceptHiddenLinks: config.acceptHiddenLinks,
     },
     config.compressPassword
       ? { password: config.compressPassword, ...(config.compressEncryptFilenames ? { encryptFilenames: true } : {}) }

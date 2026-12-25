@@ -135,7 +135,7 @@ fn scan_sources_internal(
                 state.landing_stays_out(&landing, grounds, || {
                     lands
                         .parent()
-                        .is_some_and(|folder| std::fs::symlink_metadata(folder).is_ok())
+                        .is_some_and(|folder| cmdr_fs::disk::symlink_metadata(folder).is_ok())
                 })
             }
         };
@@ -150,7 +150,10 @@ fn scan_sources_internal(
         }
         left_out
     };
+    let loops_left_out = std::cell::RefCell::new(Vec::new());
+    let out_of_reach = std::cell::RefCell::new(Vec::new());
     let ctx = WalkContext {
+        on_out_of_reach: &|path| out_of_reach.borrow_mut().push(path.to_path_buf()),
         sidecars: &sidecars,
         os_junk: state.os_junk,
         protected: state
@@ -170,6 +173,7 @@ fn scan_sources_internal(
         on_symlink_loop: &|path| WriteOperationError::SymlinkLoop {
             path: crate::wire_paths::engine_text(path),
         },
+        on_hidden_loop: &|path| loops_left_out.borrow_mut().push(path.to_path_buf()),
         on_mount_boundary: (operation_type == WriteOperationType::Delete).then_some(&refuse_mounted_volume),
         on_progress: &|files_done, dirs_done, bytes_done, current_file, current_dir| {
             log::debug!(
@@ -268,6 +272,8 @@ fn scan_sources_internal(
         dedup_bytes,
         per_path: Vec::new(),
         tree: None,
+        loops_left_out: loops_left_out.into_inner(),
+        out_of_reach: out_of_reach.into_inner(),
     })
 }
 

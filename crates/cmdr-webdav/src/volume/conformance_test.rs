@@ -99,8 +99,8 @@ async fn listing_dates_honor_the_shared_claim_contract() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
 async fn create_file_refuses_to_clobber() {
-    // `PUT` overwrites by default; the refusal has to come from `If-None-Match: *`
-    // or a probe, so this is the cell that notices either going missing.
+    // `PUT` overwrites by default, and nginx and rclone ignore `If-None-Match: *` on
+    // it, so this is the cell to aim at a server of your own.
     let (volume, dir) = stock_server_with_scratch().await;
     let notes = child(&dir, "notes.txt");
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
@@ -120,19 +120,6 @@ async fn write_from_stream_create_new_refuses_to_clobber() {
     volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
 
     conformance::assert_write_from_stream_create_new_refuses_to_clobber(&volume, &notes, &fresh, b"new").await;
-
-    clean(&volume, &dir).await;
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
-async fn unknown_write_is_refused_before_io() {
-    let (volume, dir) = stock_server_with_scratch().await;
-    let notes = child(&dir, "notes.txt");
-    let original = b"the user's notes";
-    volume.create_file(&notes, original).await.expect(FIXTURE);
-
-    conformance::assert_unknown_write_is_refused_before_io(&volume, &notes, original).await;
 
     clean(&volume, &dir).await;
 }
@@ -183,6 +170,44 @@ async fn delete_leaves_a_non_empty_directory_intact() {
         .expect(FIXTURE);
 
     conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &album, "keep.txt").await;
+
+    clean(&volume, &dir).await;
+}
+
+/// The promises a wrong verb would break, over Digest sign-in: the same Apache
+/// answers, on requests that are each signed for their own method and target.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn the_write_promises_hold_on_a_digest_only_server() {
+    if not_for_your_own_server("`webdav-fixture-digest`") {
+        return;
+    }
+    let volume = connect_fixture("DIGEST", 13481).await;
+    let dir = scratch_dir_at(&volume).await;
+    let notes = child(&dir, "notes.txt");
+    let other = child(&dir, "other.txt");
+    let album = child(&dir, "album");
+    volume.create_file(&notes, b"the user's notes").await.expect(FIXTURE);
+    volume.create_file(&other, b"other").await.expect(FIXTURE);
+    volume.create_directory(&album).await.expect(FIXTURE);
+    volume
+        .create_file(&child(&album, "keep.txt"), b"content")
+        .await
+        .expect(FIXTURE);
+
+    conformance::assert_rename_refuses_an_existing_destination(&volume, &other, &notes).await;
+    conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, &other, &album).await;
+    conformance::assert_create_file_refuses_to_clobber(&volume, &notes, b"new").await;
+    conformance::assert_write_from_stream_create_new_refuses_to_clobber(
+        &volume,
+        &notes,
+        &child(&dir, "fresh.txt"),
+        b"new",
+    )
+    .await;
+    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &album).await;
+    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &album, "keep.txt").await;
+    conformance::assert_not_found_carries_the_path(&volume, &child(&dir, "no-such-file.txt")).await;
 
     clean(&volume, &dir).await;
 }

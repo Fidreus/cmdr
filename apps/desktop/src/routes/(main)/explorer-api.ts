@@ -4,13 +4,21 @@
  */
 
 import type { CompareDirectoriesMode } from '#lib/tauri-commands/index.js'
+import type { ListingError } from '#lib/ipc/bindings.js'
 import type { ViewMode } from '#lib/app-status-store.js'
 import type { ToggleableColumn } from '#lib/file-explorer/views/full-list-column-model.js'
-import type { McpSelectMode, McpTabAction, ConfirmDialogType } from '#lib/commands/index.js'
+import type {
+  McpRowNumber,
+  McpSelectMode,
+  McpSelectRows,
+  McpTabAction,
+  ConfirmDialogType,
+} from '#lib/commands/index.js'
+import type { NamedResult } from '#lib/file-explorer/pane/mcp/result-rows.js'
 import type { ActiveTabMove, TabMoveRequest } from '#lib/file-explorer/tabs/tab-operations.js'
 import type { MoveTabResult } from '#lib/file-explorer/tabs/tab-state-manager.svelte.js'
 import type { QuickLookKeyEventPayload } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
-import type { FileEntry, FriendlyError, TransferOperationType } from '#lib/file-explorer/types.js'
+import type { FileEntry, TransferOperationType } from '#lib/file-explorer/types.js'
 import type {
   AdoptedOperationData,
   BrowseUnlockRequest,
@@ -22,6 +30,7 @@ import type { NavigateIntent, NavigateResult } from '#lib/file-explorer/pane/nav
 import type { VolumeSelectOutcome } from '#lib/file-explorer/pane/navigate/volume-selection.js'
 import type { FavoriteOpenedEvent } from '#lib/file-explorer/navigation/favorites-analytics.js'
 import type { MultiRenameSelection } from '#lib/file-explorer/pane/pane-commands.js'
+import type { PendingPressKeys } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
 import type { SelectedPathsRead } from '#lib/file-explorer/selection/selected-paths-read.js'
 import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
 import type { SplitDirection } from '#lib/file-explorer/pane/layout/pane-split.js'
@@ -173,6 +182,8 @@ export interface ExplorerAPI {
   toggleTagOnFocusedSelection: (color: number) => Promise<void>
   /** Opens the tag editor (⌃T) on the focused pane's selection, else its cursor row. */
   openTagEditorPopover: () => Promise<void>
+  /** `pane.filterByTag`: the focused pane's tag filter popover. */
+  openTagFilterPopover: () => void
   sendKeyToFocusedPane: (key: string) => void
   /**
    * Routes a key event received from the native Quick Look panel back into the
@@ -288,20 +299,22 @@ export interface ExplorerAPI {
     picked?: FavoriteOpenedEvent,
   ) => Promise<VolumeSelectOutcome>
   handleSelectionAction: (args: SelectionActionArgs) => void
-  handleMcpSelect: (pane: 'left' | 'right', start: number, count: number | 'all', mode: McpSelectMode) => Promise<void>
+  handleMcpSelect: (pane: 'left' | 'right', rows: McpSelectRows, mode: McpSelectMode) => Promise<void>
   /**
    * By-name selection for the MCP `select` tool's `names` mode. Throws when the
    * pane is unavailable or any name isn't in the listing (the MCP adapter
    * forwards the message as the round-trip error).
    */
   handleMcpSelectNames: (pane: 'left' | 'right', names: string[], mode: McpSelectMode) => Promise<void>
+  /** The files each name fits among ALL of a pane's search results. `null` on a pane that shows no results. */
+  findResultPaths: (pane: 'left' | 'right', names: string[]) => NamedResult[] | null
   /**
    * Flush a pane's state to the backend `PaneStateStore` without moving the
    * cursor or changing the selection (the freshness `handleMcpSelect` /
    * `moveCursor` push as a side effect). Name-resolving MCP tools (`tag`) call
    * this so a bare `nav` doesn't leave them resolving against stale state.
    */
-  syncPaneStateToMcp: (pane: 'left' | 'right') => Promise<void>
+  syncPaneStateToMcp: (pane: 'left' | 'right') => Promise<boolean>
   /**
    * Per-pane tab action from the MCP `tab` tool. Targets a SPECIFIC pane (and
    * optionally a specific tab), unlike the focused-pane `newTab`/`cycleTab`/etc.
@@ -372,8 +385,7 @@ export interface ExplorerAPI {
    * all apply. `inPlace` routes the current tab instead of opening the results in a tab of their own.
    */
   openSearchSnapshotInPane: (snapshotId: string, pane?: 'left' | 'right', options?: { inPlace: boolean }) => void
-  moveCursor: (pane: 'left' | 'right', to: number | string, by: PaneMoveBy) => Promise<void>
-  scrollTo: (pane: 'left' | 'right', index: number) => void
+  moveCursor: (pane: 'left' | 'right', to: McpRowNumber | string, by: PaneMoveBy) => Promise<void>
   refreshPane: () => Promise<void>
   /** Takes the focused pane to the Servers list (the `servers.show` command). */
   showServersInFocusedPane: () => void
@@ -388,7 +400,7 @@ export interface ExplorerAPI {
    * Edit and Rename there edit (`editServerInView`), and what F8 forgets.
    */
   getFocusedPaneServerRow: () => Promise<ServerRow | null>
-  injectError: (pane: 'left' | 'right', friendly: FriendlyError) => void
+  injectError: (pane: 'left' | 'right', error: ListingError) => void
   resetError: (pane: 'left' | 'right' | 'both') => void
   /** E2E only: drive the native drag-and-drop drop entry programmatically (real
    *  OS drag can't be synthesized in Playwright). Wired only behind the E2E gate
@@ -419,6 +431,8 @@ export interface ExplorerAPI {
    * Selection dialog on commit.
    */
   applyIndicesToFocusedPane: (idxs: number[], mode: 'add' | 'remove') => void
+  /** Runs a command that waits before its dialog, holding what's pressed meanwhile (`pending-press-keys.ts`). */
+  runWaitingPress: PendingPressKeys['run']
   /** Alerts and returns `true` when the focused pane can't take a Multi-Rename (an archive, the `.git` portal, a read-only volume). */
   refuseMultiRename: () => boolean
   /** The Multi-Rename Tool's target: the focused pane's listing, selected rows, and their sequence. */

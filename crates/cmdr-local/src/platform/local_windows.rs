@@ -23,9 +23,10 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath};
+use cmdr_fs::dir_read::hidden_loops::refuse_acting_through;
 use cmdr_fs::durable::DeviceBarriers;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::file_identity::{FileId, Follow};
+use cmdr_fs::file_identity::{FileId, Follow, NodeStat};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{
     AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
@@ -35,17 +36,21 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, EntryKind, ListingProgress, MountClass, MutationEvent, NodeIdentity, Presence,
     ScanBoundary, ScanConflict, SourceItemInfo, SourceVersion, SpaceInfo, StreamLength, StreamWriteProgress,
-    StreamWritten, SupportedDates, Volume, VolumeError, VolumeReadStream, WatchCoverage, WriteAccess, WriteMode,
+    StreamWritten, SupportedDates, UnicodeForms, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage,
+    WriteAccess, WriteMode,
 };
 use tokio::task::spawn_blocking;
+
+pub use write_access::write_access_of;
 
 use super::anchor::anchor_under;
 use crate::reading::{
     LinkFollow, ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
+    unicode_forms_of,
 };
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
 pub use links::{LocalLink, remove_leaf};
-use paths::{native_of, not_an_app_path};
+use paths::{app_of, native_of, not_an_app_path};
 use rename::rename_native_exclusive;
 pub use rename::{rename_local_exclusive, rename_local_exclusive_at};
 
@@ -326,9 +331,8 @@ impl Volume for LocalWindowsVolume {
         let at = self.located(path);
         Box::pin(blocking("is_directory", move || {
             let at = at?;
-            std::fs::symlink_metadata(&at.os)
-                .map(|metadata| metadata.is_dir())
-                .map_err(|e| at.error(&e))
+            let stat = NodeStat::lstat(&at.os).map_err(|e| at.error(&e))?;
+            Ok(stat.metadata().is_dir())
         }))
     }
 
@@ -339,11 +343,18 @@ impl Volume for LocalWindowsVolume {
         let at = self.located(path);
         Box::pin(blocking("entry_kind", move || {
             let at = at?;
-            let file_type = std::fs::symlink_metadata(&at.os).map_err(|e| at.error(&e))?.file_type();
+            let stat = NodeStat::lstat(&at.os).map_err(|e| at.error(&e))?;
+            let file_type = stat.metadata().file_type();
             Ok(if file_type.is_symlink() {
                 EntryKind::Symlink
             } else if file_type.is_dir() {
-                EntryKind::Directory
+                // As `LocalPosixVolume::entry_kind`: a mapped drive or UNC path calls a link a
+                // folder, and one that leads back up its own path can be proven to be one.
+                if cmdr_fs::dir_read::hidden_loops::leads_back_to(&at.os).is_some() {
+                    EntryKind::Symlink
+                } else {
+                    EntryKind::Directory
+                }
             } else {
                 EntryKind::File
             })
@@ -374,12 +385,22 @@ impl Volume for LocalWindowsVolume {
     /// file id through a handle that follows them (`FileId::at`).
     fn reached_node<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {
         let at = self.locate(path).ok();
-        Box::pin(blocking("reached_node", move || FileId::at(&at?.os, Follow::Links)))
+        Box::pin(blocking("reached_node", move || {
+            cmdr_fs::dir_read::hidden_loops::reached_node(&at?.os)
+        }))
+    }
+
+    /// The path the OS gives back for a handle that follows every link and junction.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+        let at = self.locate(path).ok();
+        Box::pin(blocking("resolved_path", move || {
+            app_of(&cmdr_fs::disk::canonicalize(&at?.os).ok()?).ok()
+        }))
     }
 
     fn notify_mutation<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         parent_path: &'a AppPath,
         mutation: MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
@@ -457,6 +478,7 @@ impl Volume for LocalWindowsVolume {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let at = self.located(path);
         let target = target.to_path_buf();
+        let barriers = Arc::clone(&self.barriers);
         Box::pin(blocking("create_symlink", move || {
             let at = at?;
             links::create_symlink_at(&at.os, &target).map_err(|e| {
@@ -470,7 +492,12 @@ impl Volume for LocalWindowsVolume {
                 } else {
                     at.error(&e)
                 }
-            })
+            })?;
+            // It has no bytes to sync, but the next flush answers for its entry too.
+            if let Some(parent) = at.os.parent() {
+                barriers.owe_dir(parent);
+            }
+            Ok(())
         }))
     }
 
@@ -644,6 +671,9 @@ impl Volume for LocalWindowsVolume {
             if !force && from.app != to.app {
                 rename_native_exclusive(&from.os, &to.os)
             } else {
+                for end in [&from, &to] {
+                    refuse_acting_through(&end.os).map_err(|e| end.error(&e))?;
+                }
                 std::fs::rename(&from.os, &to.os)
             }
             .map_err(|e| match e.kind() {
@@ -822,6 +852,11 @@ impl Volume for LocalWindowsVolume {
     /// class says no first, with no call to the drive.
     fn has_trash(&self) -> bool {
         self.mount.has_trash() && recycle_bin::has_recycle_bin_at(&self.root)
+    }
+
+    fn unicode_forms<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = UnicodeForms> + Send + 'a>> {
+        let forms = (self.locate(path)).map_or(UnicodeForms::CantTell, |at| unicode_forms_of(&at.os));
+        Box::pin(std::future::ready(forms))
     }
 
     fn supported_dates<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = SupportedDates> + Send + 'a>> {

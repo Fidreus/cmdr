@@ -127,6 +127,29 @@ fn a_skip_answers_one_prompt_that_names_the_refusal() {
     assert_eq!(resolved[0].conflict_id, prompts[0].conflict_id);
 }
 
+/// The skip list names what a person's Skip left out, and what their "Skip all" did
+/// without asking; a Stop left nothing out, it ended the operation.
+#[test]
+fn the_skip_list_names_each_name_a_person_skipped() {
+    let state = state();
+    let events = sink(&state, ConflictResolution::Skip, true);
+    let (asked, latched) = (paths("asked.flac"), paths("latched.flac"));
+
+    ask_blocking(&state, &events, &item(&asked));
+    ask_blocking(&state, &events, &item(&latched));
+
+    let skipped = state.skips.snapshot();
+    let named: Vec<_> = skipped.items.iter().map(|i| (i.path.clone(), i.reason)).collect();
+    assert_eq!(
+        named,
+        [
+            (asked.source.display().to_string(), SkipCause::NameRefused),
+            (latched.source.display().to_string(), SkipCause::NameRefused),
+        ]
+    );
+    assert_eq!(skipped.total, 2);
+}
+
 /// "Skip all" latches for the rest of the operation: the next refused name
 /// skips without a second prompt.
 #[test]
@@ -166,6 +189,7 @@ fn any_other_answer_stops() {
 
     assert_eq!(ask_blocking(&state, &events, &item(&paths)), RefusedNameAnswer::Stop);
     assert!(!state.refused_names.skips_all());
+    assert_eq!(state.skips.snapshot().total, 0);
 }
 
 /// A stopped operation asks nothing: a prompt emitted then would never be
@@ -236,4 +260,25 @@ async fn an_operation_with_answers_skips_a_refused_name_without_asking() {
     assert_eq!(skipped.total, 2);
     assert_eq!(skipped.items[0].path, local.source.display().to_string());
     assert_eq!(skipped.items[0].reason, SkipCause::NameRefused);
+}
+
+/// A cancel that lands between the asker's own check and the slot being armed finds no
+/// question to take away, so arming takes it back: nothing goes out, and the waiter reads
+/// a cancel rather than waiting for good.
+#[test]
+fn a_cancel_landing_before_the_question_is_up_asks_nothing() {
+    let engine = TestOperations::new();
+    let operation = engine.register("op-refused");
+    let state = operation.state();
+    let events = CollectorEventSink::new();
+    let paths = paths("long.flac");
+    engine.cancel_write_operation(operation.id(), false);
+
+    // Past `decided_without_asking`, as the cancel's moment has it.
+    let (tx, mut rx) = oneshot::channel();
+    arm_and_emit(state, &events, &item(&paths), tx);
+
+    assert!(matches!(rx.try_recv(), Err(oneshot::error::TryRecvError::Closed)));
+    assert!(events.conflicts.lock_ignore_poison().is_empty());
+    assert!(!state.conflict_slot.is_awaiting());
 }

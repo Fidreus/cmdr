@@ -14,11 +14,11 @@ use std::time::Duration;
 
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::volume::remote_paths::RemoteRoot;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 use super::saved_server_fields::SavedServerOutcome;
-use crate::file_system::volume::manager::{RootReplacement, VolumeManager};
 use crate::volume_broadcast::{self, RootChangeKind, VolumeRootChanged};
+use crate::volume_registry::{RootReplacement, VolumeManager};
 
 /// How long the live session gets to confirm the folders an edit names, shared
 /// by the root and the start folder. The IPC writes tier: a person is waiting on
@@ -28,13 +28,16 @@ pub const CHECK_BUDGET: Duration = Duration::from_secs(5);
 /// A saved place as it is registered right now.
 pub struct ConnectedPlace {
     /// The id it's registered under, which an edit never changes.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The instance serving it.
     pub live: Arc<dyn Volume>,
     /// The prefix every app path on it carries, from `cmdr_fs::volume::ids`.
     pub app_prefix: String,
     /// The start folder the store held before this edit.
     pub saved_start_folder: Option<String>,
+    /// The account's home folder, where a place with no start folder lands. SFTP's
+    /// alone; `None` lands on the root.
+    pub home: Option<String>,
 }
 
 /// The fields of an edit the live volume cares about.
@@ -51,7 +54,7 @@ pub struct PlaceEdit<'a> {
 /// An edit the live session accepted: what to install once the store holds it.
 #[must_use]
 pub struct AcceptedEdit {
-    volume_id: String,
+    volume_id: VolumeId,
     /// The instance the check asked, and the only one the install replaces.
     checked: Arc<dyn Volume>,
     /// The instance to swap in, when the label or the root moved.
@@ -89,9 +92,11 @@ pub async fn check(
     // refuses a folder it doesn't hold, and one the OLD root held is still where
     // the place landed.
     let whole_server = RemoteRoot::new(place.app_prefix.clone(), Path::new("/"));
+    let home = place.home.as_deref();
     let old_landing = place
         .saved_start_folder
         .as_deref()
+        .or(home)
         .and_then(|folder| whole_server.to_app_row(folder))
         // A saved start folder the live root doesn't hold can't be where the
         // place landed: the store drifted from the session.
@@ -99,6 +104,7 @@ pub async fn check(
         .unwrap_or_else(|| old_root.clone());
     let new_landing = edit
         .start_folder
+        .or(home)
         .and_then(|folder| new_root.to_app_row(folder))
         .unwrap_or_else(|| new_root.app_root().to_owned());
     let landing_moved = new_landing != old_landing;
@@ -112,7 +118,7 @@ pub async fn check(
     }
 
     let root_changed = (root_moved || landing_moved).then(|| VolumeRootChanged {
-        volume_id: place.volume_id.clone(),
+        volume_id: place.volume_id.to_string(),
         old_root: old_root.wire().into_owned(),
         new_root: new_root.app_root().wire().into_owned(),
         old_landing: old_landing.wire().into_owned(),
@@ -166,7 +172,7 @@ impl AcceptedEdit {
     /// in through the registry's non-retiring replace, then tells the panes.
     pub fn install(self, manager: &VolumeManager) {
         if let Some(successor) = self.successor {
-            match manager.replace_root_in_place(&self.volume_id, &self.checked, successor) {
+            match manager.replace_root_in_place(self.volume_id.as_str(), &self.checked, successor) {
                 RootReplacement::Replaced { .. } => volume_broadcast::emit_volumes_changed(),
                 // The place disconnected between the check and now. The store holds
                 // the edit and the next connect dials it, so there's no live root to

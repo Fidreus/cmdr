@@ -18,9 +18,7 @@ use cmdr_operation_log::store::operation_log_db_path;
 use cmdr_operation_log::types::OperationId;
 use cmdr_operation_log::writer::OperationLogWriter;
 
-use super::super::host::testing::{
-    FakeVolumes, PaneListings, RecordingEngineEvents, RecordingOwnWrites, pane_order_host,
-};
+use super::super::host::testing::{FakeVolumes, PaneListings, RecordingEngineEvents, RecordingOwnWrites};
 use super::super::state::WriteOperationState;
 use super::super::{Operations, OperationsBuilder};
 use cmdr_fs::testing::TestDir;
@@ -105,12 +103,11 @@ impl TestOperations {
         &self.volumes
     }
 
-    /// Registers a local volume over `/` as `root`, the id a local operation
-    /// names (and a `None` volume id means), so it takes the timed `Volume`
-    /// path production takes.
+    /// Registers the local disk (`scratch_disk_root`: `/`, or the scratch drive on
+    /// Windows) as `root`, the id a local operation names (and a `None` volume id
+    /// means), so it takes the timed `Volume` path production takes.
     pub fn register_local_root(&self) {
-        let root = crate::local_disk::folder_volume("Test root", "/", pane_order_host());
-        self.volumes.register("root", root);
+        self.volumes.register("root", crate::host::testing::scratch_disk_root());
     }
 
     /// Every path this engine announced before writing it.
@@ -201,7 +198,22 @@ impl TestOperationLog {
     /// writer an undo reverses through (`Operations::undo_operations`), which
     /// [`Self::new`]'s journal-only log lacks.
     pub fn opened(label: &str) -> Self {
+        Self::opened_in(TestDir::new(label))
+    }
+
+    /// What the next launch opens after a crash right now: everything the writer committed, and
+    /// nothing the journal still holds. This log goes on as it is, so an operation a test stopped
+    /// midway stays where it is.
+    #[cfg(test)]
+    pub(crate) fn after_a_crash(&self, label: &str) -> Self {
         let dir = TestDir::new(label);
+        cmdr_operation_log::store::open_read_connection(&self.db)
+            .and_then(|conn| Ok(conn.execute("VACUUM INTO ?1", [operation_log_db_path(&dir).to_string_lossy()])?))
+            .expect("a copy of the database as it is");
+        Self::opened_in(dir)
+    }
+
+    fn opened_in(dir: TestDir) -> Self {
         let db = operation_log_db_path(&dir);
         let log = OperationLog::detached();
         log.open(&db, &|_| None)

@@ -27,7 +27,8 @@ describe('getUserFriendlyMessage', () => {
       const error: WriteOperationError = { type: 'destination_exists', path: '/dest/file.txt' }
       const result = getUserFriendlyMessage(error)
 
-      expect(result.title).toBe('File already exists')
+      expect(result.title).toBe('Name already taken')
+      expect(result.suggestion).not.toMatch(/delete/i)
     })
 
     it('returns user-friendly message for permission_denied error', () => {
@@ -457,11 +458,9 @@ describe('getUserFriendlyMessage', () => {
       const message = getUserFriendlyMessage(error, 'copy')
       expect(message.title).toBe('Not connected anymore')
       expect(message.message).toBe(
-        'The phone or server holding these files isn’t connected anymore, so nothing has changed.',
+        'The drive, phone, or server holding these files isn’t connected anymore, so nothing has changed.',
       )
-      expect(message.suggestion).toBe(
-        'Plug the phone back in, or open the server from the volume switcher, then try again.',
-      )
+      expect(message.suggestion).toBe('Reconnect the drive, phone, or server, then try again.')
       expect(getErrorDisplayMeta(error)).toEqual({ category: 'needs_action', retryHint: false })
     })
 
@@ -997,6 +996,7 @@ describe('getErrorDisplayMeta', () => {
     },
     // No Retry: the server answers the same until it or the setting changes.
     { error: { type: 'smb_encryption_required', path: '/p' }, category: 'needs_action', retryHint: false },
+    { error: { type: 'direct_connection_off', path: '', volumeName: 'a' }, category: 'needs_action', retryHint: true },
     // No Retry: the same server answers the same (#1000).
     {
       error: { type: 'smb_negotiation_invalid', path: '/p', message: 'dialect' },
@@ -1025,6 +1025,8 @@ describe('getErrorDisplayMeta', () => {
     { error: { type: 'file_in_use', path: '/p' }, category: 'needs_action', retryHint: true },
     { error: { type: 'source_in_cold_storage', path: '/p' }, category: 'needs_action', retryHint: false },
     { error: { type: 'folder_holds_unlisted_items', path: '/p' }, category: 'needs_action', retryHint: false },
+    { error: { type: 'no_overwrite_guard', path: '/p' }, category: 'needs_action', retryHint: false },
+    { error: { type: 'link_acts_on_target', path: '/p' }, category: 'needs_action', retryHint: true },
     { error: { type: 'cant_tell_if_same_file', path: '/p' }, category: 'needs_action', retryHint: false },
     { error: { type: 'source_changed', path: '/p' }, category: 'transient', retryHint: true },
     {

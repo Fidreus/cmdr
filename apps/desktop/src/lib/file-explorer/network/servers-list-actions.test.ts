@@ -10,12 +10,15 @@
 
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
+import type { ServerDisconnect } from '#lib/ipc/bindings.js'
 import type { NetworkHost, VolumeInfo } from '../types'
 
 const forgetSavedSmbHost = vi.fn((_id: string) => Promise.resolve(true))
 const forgetServer = vi.fn((_volumeId: string) => Promise.resolve(true))
 const forgetServerSecret = vi.fn((_volumeId: string) => Promise.resolve(true))
-const disconnectNetworkHost = vi.fn(() => Promise.resolve(['/Volumes/Public']))
+const disconnectNetworkHost = vi.fn(() =>
+  Promise.resolve<ServerDisconnect>({ unmounted: ['/Volumes/Public'], kept: [] }),
+)
 /** Whether a share from the host is mounted, one answer per ask (the kernel's mount table). */
 const smbHostHasMounts = vi.fn((_host: unknown) => Promise.resolve(false))
 const forgetSavedServer = vi.fn(() => Promise.resolve())
@@ -96,7 +99,7 @@ vi.mock('#lib/utils/confirm-dialog.js', () => ({
 
 import { createServerRowActions, editServerRow, editServerInView } from './servers-list-actions'
 import type { ServerRow } from './server-row-of-entry'
-import type { VolumeContextActionKind } from '#lib/ipc/bindings.js'
+import type { KeptShare, VolumeContextActionKind } from '#lib/ipc/bindings.js'
 import type { ServerRowMenuEntry } from '../navigation/row-menu'
 
 const host: NetworkHost = { id: 'h1', name: 'Attic NAS', ipAddress: '10.0.0.4', port: 445, source: 'manual' }
@@ -332,7 +335,7 @@ describe('forget', () => {
     const order: string[] = []
     disconnectNetworkHost.mockImplementationOnce(() => {
       order.push('unmount')
-      return Promise.resolve(['/Volumes/Public'])
+      return Promise.resolve({ unmounted: ['/Volumes/Public'], kept: [] })
     })
     forgetSavedSmbHost.mockImplementationOnce(() => {
       order.push('forget')
@@ -349,16 +352,68 @@ describe('forget', () => {
     expect(order).toEqual(['unmount', 'forget'])
   })
 
-  it('keeps a host whose share won’t unmount, and says why', async () => {
+  /** macOS and Windows log a share that stayed rather than answer it, so an open file is the best guess. */
+  it('keeps a host whose share won’t unmount, with the likely way out where no reason is known', async () => {
     smbHostHasMounts.mockResolvedValue(true)
     await actions().forget(savedHostRow)
     expect(disconnectNetworkHost).toHaveBeenCalledOnce()
     expect(forgetSavedSmbHost).not.toHaveBeenCalled()
     expect(forgetSavedSmbHostPassword).not.toHaveBeenCalled()
-    expect(addToast).toHaveBeenCalledWith(
+    expect(addToast).toHaveBeenCalledExactlyOnceWith(
       'Some of Attic NAS’s shares are still mounted, so Cmdr kept it. Close what’s using them and try again.',
       { level: 'error' },
     )
+  })
+
+  const adminsShare: KeptShare = {
+    name: 'media',
+    error: { type: 'needsAdministrator', detail: 'umount: must be superuser to unmount' },
+  }
+  const shareInUse: KeptShare = {
+    name: 'photos',
+    error: {
+      type: 'unmountRefused',
+      holders: { type: 'complete', named: [{ pid: 4242, name: 'testapp', bundleId: null, kind: 'unclassified' }] },
+      detail: '',
+    },
+  }
+
+  /**
+   * ❗ #2344: "Close what's using them and try again" is no help with a share only an administrator
+   * can unmount, and says nothing new after a message that names the app.
+   */
+  it.each([
+    { stayed: 'needs an administrator', kept: [adminsShare], reasons: [/media: .*administrator/] },
+    { stayed: 'is in use', kept: [shareInUse], reasons: [/photos: .*testapp/] },
+    {
+      stayed: 'has a reason of its own',
+      kept: [adminsShare, shareInUse],
+      reasons: [/media: .*administrator/, /photos: .*testapp/],
+    },
+  ])('adds no advice of its own when each share that stayed $stayed', async ({ kept, reasons }) => {
+    smbHostHasMounts.mockResolvedValue(true)
+    disconnectNetworkHost.mockResolvedValueOnce({ unmounted: [], kept })
+    await actions().forget(savedHostRow)
+    expect(forgetSavedSmbHost).not.toHaveBeenCalled()
+    const said = addToast.mock.calls.map(([text]) => String(text))
+    expect(said).toEqual([
+      ...reasons.map((reason) => expect.stringMatching(reason) as string),
+      'Some of Attic NAS’s shares are still mounted, so Cmdr kept it.',
+    ])
+  })
+
+  /** ❗ "Cmdr couldn’t tell what" is no reason, and leaves the person nothing to do about it. */
+  it('keeps the likely way out when a share that stayed has no reason Cmdr could tell', async () => {
+    smbHostHasMounts.mockResolvedValue(true)
+    const noReason: KeptShare = { name: 'music', error: { type: 'unexpected', detail: 'gio mount -u: killed' } }
+    disconnectNetworkHost.mockResolvedValueOnce({ unmounted: [], kept: [adminsShare, noReason] })
+    await actions().forget(savedHostRow)
+    const said = addToast.mock.calls.map(([text]) => String(text))
+    expect(said).toEqual([
+      expect.stringMatching(/media: .*administrator/) as string,
+      expect.stringMatching(/music: .*couldn’t tell what/) as string,
+      'Some of Attic NAS’s shares are still mounted, so Cmdr kept it. Close what’s using them and try again.',
+    ])
   })
 
   it('unmounts nothing for a host nothing is mounted from, or when the person says no', async () => {
@@ -510,9 +565,29 @@ describe('an SMB host row’s actions', () => {
   })
 
   it('treats nothing-to-unmount as a normal answer, not a fault', async () => {
-    disconnectNetworkHost.mockResolvedValueOnce([])
+    disconnectNetworkHost.mockResolvedValueOnce({ unmounted: [], kept: [] })
     await actions().runRowEntry(savedHostRow, entry('disconnect'))
     expect(addToast).toHaveBeenCalledWith('No mounted shares from Attic NAS')
+  })
+
+  /** ❗ A share that's busy used to read "No mounted shares", or "Disconnected" once another one went. */
+  it('names each share that stayed mounted, and never calls the server disconnected', async () => {
+    const holder = { pid: 4242, name: 'test-editor', bundleId: null, kind: 'unclassified' as const }
+    disconnectNetworkHost.mockResolvedValueOnce({
+      unmounted: ['/run/user/1000/gvfs/smb-share:server=testnas.local,share=public'],
+      kept: [
+        {
+          name: 'media',
+          error: { type: 'unmountRefused', holders: { type: 'complete', named: [holder] }, detail: 'umount: busy' },
+        },
+        { name: 'photos', error: { type: 'busy' } },
+      ],
+    })
+    await actions().runRowEntry(savedHostRow, entry('disconnect'))
+    const said = addToast.mock.calls.map(([text]) => String(text))
+    expect(said).toHaveLength(2)
+    expect(said[0]).toMatch(/media: .*test-editor/)
+    expect(said[1]).toMatch(/photos: Cmdr is still working with files there/)
   })
 
   /** ❌ Never the thrown text: anything thrown is the IPC transport, which a person must not be handed. */

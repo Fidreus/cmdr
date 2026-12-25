@@ -71,7 +71,7 @@ pub async fn view_in_app(
     launch_copy: impl FnOnce(&str, PathBuf) -> bool,
 ) -> Result<ViewInAppOutcome, OpenPathError> {
     let rule = rule_for(&path, RuleRole::View).await?;
-    let needs_copy = crate::app_text::routes_over_its_parent(&path);
+    let needs_copy = crate::location::path_volume::routes_over_its_parent(&path);
     let reaches = volume_id.as_deref().is_none_or(paths_reach_other_apps);
     let opened = match view_launch(rule, &path, needs_copy, reaches)? {
         None => false,

@@ -73,3 +73,38 @@ async fn an_undo_acts_and_journals_on_the_volumes_live_root() {
         }
     }
 }
+
+/// A compress looks for its originals on their drive's live root too: whatever sits at the
+/// old address is another disk's, and proves nothing about them either way.
+#[tokio::test]
+async fn an_undone_compress_looks_for_its_originals_on_the_live_root() {
+    for (original_at, removed) in [("/F/a.txt", true), ("/E/a.txt", false)] {
+        let rig = Rig::new();
+        let card = Arc::new(InMemoryVolume::new("Card"));
+        let disk = Arc::new(InMemoryVolume::new("Disk"));
+        put(&card, original_at, b"aaa").await;
+        put(&disk, "/out.zip", b"ZIPBYTES").await;
+        rig.register("card", card);
+        rig.register("disk", disk.clone());
+        rig.vm.move_root(
+            "card",
+            RootMove {
+                live: "/F".to_string(),
+                earlier: vec!["/E".to_string()],
+            },
+        );
+        rig.seed(
+            "op",
+            OpKind::ArchiveEdit,
+            "card",
+            Some("disk"),
+            RollbackState::Rollbackable,
+            vec![file_unit(0, "disk", "/out.zip", "disk", "/out.zip", 8)],
+        );
+        rig.record_packed("op", vec![file_unit(0, "card", "/E/a.txt", "card", "/E/a.txt", 3)]);
+
+        let report = rig.rollback("op").await;
+
+        assert_eq!(!exists(&disk, "/out.zip").await, removed, "{original_at}: {report:?}");
+    }
+}

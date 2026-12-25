@@ -32,6 +32,7 @@
         CompletionView,
     } from './dialog-props'
     import type { FriendlyError, WriteOperationError } from '../../types'
+    import type { HiddenLinksDoubt } from '#lib/file-operations/delete/delete-scan-state.svelte.js'
     import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
 
     const {
@@ -73,6 +74,9 @@
         onTransferErrorRetry,
         onTransferErrorCopyAnyway,
         onTransferErrorAskFinder,
+        onTransferErrorGoOnAnyway,
+        onTransferErrorConnectDirectly,
+        onDeleteConnectDirectly,
         onUnlockSubmit,
         onUnlockCancel,
         onNewFolderCreated,
@@ -142,6 +146,9 @@
         onTransferErrorCopyAnyway?: () => void
         /** A cloud drive's trash refusal: trash what it kept through Finder (`ask-finder.ts`). */
         onTransferErrorAskFinder?: () => void
+        onTransferErrorGoOnAnyway?: () => void
+        onTransferErrorConnectDirectly?: () => void
+        onDeleteConnectDirectly?: (error: HiddenLinksDoubt) => void
         onUnlockSubmit: (answer: { password: string; remember: boolean }) => void
         onUnlockCancel: () => void
         onNewFolderCreated: (folderName: string) => void
@@ -196,6 +203,7 @@
                     startedBy={startedByWhenGuarded(shownTransfer.current.initiator, shownTransfer.current.guard)}
                     newName={shownTransfer.current.newName}
                     queuedKey={shownTransfer.current.queuedKey}
+                    queuedOperations={shownTransfer.current.queuedOperations}
                     onConfirm={onTransferConfirm}
                     registerConfirmer={registerTransferConfirmer}
                     onCancel={onTransferCancel}
@@ -244,10 +252,14 @@
             conflictResolution={transferProgressProps.conflictResolution}
             preKnownConflicts={transferProgressProps.preKnownConflicts}
             osJunkFiles={transferProgressProps.osJunkFiles}
+            warnedOfLostStreams={transferProgressProps.warnedOfLostStreams}
             compressPassword={transferProgressProps.compressPassword}
             compressEncryptFilenames={transferProgressProps.compressEncryptFilenames}
+            compressMovesSources={transferProgressProps.compressMovesSources}
+            packedBy={transferProgressProps.packedBy}
             spaceShortfall={transferProgressProps.spaceShortfall}
             askFinderToTrash={transferProgressProps.askFinderToTrash}
+            acceptHiddenLinks={transferProgressProps.acceptHiddenLinks}
             itemSizes={transferProgressProps.itemSizes}
             fileCount={transferProgressProps.fileCount}
             folderCount={transferProgressProps.folderCount}
@@ -277,12 +289,16 @@
                 cloudOnlineOnly={deleteDialogProps.cloudOnlineOnly}
                 cloudFolderMayHoldOnlineOnly={deleteDialogProps.cloudFolderMayHoldOnlineOnly}
                 isFromCursor={deleteDialogProps.isFromCursor}
+                queuedKey={deleteDialogProps.queuedKey}
                 sourceVolumeId={deleteDialogProps.sourceVolumeId}
                 startedBy={startedByWhenGuarded(deleteDialogProps.initiator, deleteDialogProps.guard)}
+                opensOnItsOwn={deleteDialogProps.opensOnItsOwn}
+                archiveName={deleteDialogProps.archiveName}
                 onConfirm={onDeleteConfirm}
                 onConfirmInBackground={onTrashInBackground}
                 registerConfirmer={registerDeleteConfirmer}
                 onCancel={onDeleteCancel}
+                onConnectDirectly={onDeleteConnectDirectly}
             />
         {/key}
     {/if}
@@ -305,6 +321,7 @@
             listingId={newFolderDialogProps.listingId}
             showHiddenFiles={newFolderDialogProps.showHiddenFiles}
             initialName={newFolderDialogProps.initialName}
+            typedName={newFolderDialogProps.typedName}
             volumeId={newFolderDialogProps.volumeId}
             initiator={newFolderDialogProps.initiator}
             startedBy={startedByWhenGuarded(newFolderDialogProps.initiator, newFolderDialogProps.guard)}
@@ -320,6 +337,7 @@
             listingId={newFileDialogProps.listingId}
             showHiddenFiles={newFileDialogProps.showHiddenFiles}
             initialName={newFileDialogProps.initialName}
+            typedName={newFileDialogProps.typedName}
             volumeId={newFileDialogProps.volumeId}
             initiator={newFileDialogProps.initiator}
             startedBy={startedByWhenGuarded(newFileDialogProps.initiator, newFileDialogProps.guard)}
@@ -347,6 +365,8 @@
             onRetry={transferErrorProps.retry ? onTransferErrorRetry : undefined}
             onCopyAnyway={transferErrorProps.retry ? onTransferErrorCopyAnyway : undefined}
             onAskFinder={transferErrorProps.retry ? onTransferErrorAskFinder : undefined}
+            onGoOnAnyway={transferErrorProps.retry ? onTransferErrorGoOnAnyway : undefined}
+            onConnectDirectly={onTransferErrorConnectDirectly}
         />
     {/if}
 

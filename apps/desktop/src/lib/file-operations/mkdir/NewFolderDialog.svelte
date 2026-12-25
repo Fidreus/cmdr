@@ -30,6 +30,8 @@
         showHiddenFiles: boolean
         /** Pre-fill name (filename without extension, or empty) */
         initialName: string
+        /** Typed before the dialog was up (`pending-press-keys.ts`): it stands in for `initialName`, as if typed over it. */
+        typedName?: string
         /** Volume ID for the filesystem (like "root" for local, "mtp-336592896:65537" for MTP) */
         volumeId?: string
         /** Who triggered this create (`aiClient` for the MCP `mkdir` tool). */
@@ -47,6 +49,7 @@
         listingId,
         showHiddenFiles,
         initialName,
+        typedName,
         volumeId,
         initiator,
         startedBy,
@@ -55,7 +58,7 @@
         onCancel,
     }: Props = $props()
 
-    let folderName = $state(initialName)
+    let folderName = $state(typedName ?? initialName)
     let nameInputRef: HTMLInputElement | undefined = $state()
 
     // Name validation + clash lookup; `NewEntryNameField` runs its lifecycle.
@@ -199,6 +202,7 @@
             {currentPath}
             {volumeId}
             {check}
+            keepTyping={typedName !== undefined}
             bind:value={folderName}
             bind:inputElement={nameInputRef}
             onSubmit={() => void handleConfirm()}

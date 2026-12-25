@@ -6,7 +6,7 @@
 //! - `vint.rs` + `v5.rs`: RAR 5 headers, `v4.rs`: RAR 4 blocks, both from byte
 //!   slices; no I/O.
 //! - `walk.rs`: the header walk through an [`ArchiveByteSource`], with its
-//!   read-ahead, producing version-neutral `entry.rs` entries.
+//!   read-ahead, producing version-neutral `entry.rs` entries (`collector.rs` keeps them).
 //! - `read.rs`: what a read of an entry can serve, the stored-data reader, and
 //!   the one-pass subtree producer. `checksum.rs`: CRC32 and BLAKE2sp.
 
@@ -19,13 +19,16 @@ use zeroize::Zeroizing;
 
 use super::error::ArchiveError;
 use super::extract::{SubtreeMember, SubtreeTx};
-use super::raw::{MAX_TREE_NODES, RawEntry};
+use super::link_target::LinkTarget;
+use super::raw::{MAX_TREE_NODES, RawEntry, held_name};
 use super::reader::{ArchiveEntryReader, StoredTap};
 use super::source::ArchiveByteSource;
 
 mod checksum;
+mod collector;
 mod crypto;
 mod decode;
+mod deliver;
 mod entry;
 #[cfg(feature = "fuzzing")]
 pub(crate) mod fuzz_kdf;
@@ -57,6 +60,10 @@ mod oracle_test;
 #[cfg(test)]
 mod oracle_test_support;
 #[cfg(test)]
+mod rar3_streams;
+#[cfg(test)]
+mod rar4_big_member_test;
+#[cfg(test)]
 mod solid_test;
 // Also under `testing`, for the host's tests (`test_fixtures::build_stored_rar`),
 // which use only its stored-file writer.
@@ -84,7 +91,7 @@ pub(super) struct RarStore {
     entries: Arc<Vec<Entry>>,
     volumes: Arc<Vec<String>>,
     later_parts: Vec<PartStamp>,
-    files: HashMap<String, usize>,
+    files: HashMap<Arc<str>, usize>,
 }
 
 /// What a parse found, opaque outside this module: the store's half of a
@@ -93,6 +100,7 @@ pub(super) struct ParsedEntries {
     entries: Arc<Vec<Entry>>,
     volumes: Arc<Vec<String>>,
     later_parts: Vec<PartStamp>,
+    ends_early: bool,
 }
 
 /// A parse: the format-neutral entry list, each entry paired with its index,
@@ -142,6 +150,13 @@ fn parse_capped(
         max_volumes: volumes::MAX_VOLUMES,
     };
     parse_bounded(source, &bounds, zone, password)
+}
+
+impl ParsedEntries {
+    /// Whether a part stops before its end, so files may have followed the last one.
+    pub(super) fn ends_early(&self) -> bool {
+        self.ends_early
+    }
 }
 
 #[cfg(test)]
@@ -194,6 +209,7 @@ fn parse_bounded(
             entries: Arc::new(walked.entries),
             volumes: Arc::new(walked.volumes),
             later_parts: walked.later_parts,
+            ends_early: walked.ends_early,
         },
     ))
 }
@@ -201,15 +217,13 @@ fn parse_bounded(
 fn raw_entry(entry: &Entry) -> RawEntry {
     let is_dir = entry.kind == Kind::Dir;
     let is_symlink = entry.kind == Kind::Symlink;
-    // A symlink extracts to nothing (`read::Plan::Nothing`), so it lists the
-    // zero bytes its read delivers, ❌ never its header's size (RAR 4 and some
-    // RAR 5 writers store the target as data): a one-pass write declares the
-    // listed length, and a mismatch fails the whole copy `SourceChanged`.
-    let empty = is_dir || is_symlink;
+    // A symlink lists its target's length where that's its data (RAR 4), like a
+    // zip's, and nothing where the target sits in its header.
+    let empty = is_dir || (is_symlink && entry.link_target != Some(LinkTarget::InData));
     RawEntry {
-        name: entry.name.clone(),
+        name: held_name(&entry.name).to_string(),
         is_dir,
-        is_symlink,
+        link: is_symlink.then(|| entry.link_target.clone().unwrap_or(LinkTarget::Unreadable)),
         // An unknown size (RAR 5 file flag 0x8) lists as unknown, ❌ never a
         // made-up `0`: its read declares no length and the copy measures it.
         size: if empty { Some(0) } else { entry.size },
@@ -218,7 +232,7 @@ fn raw_entry(entry: &Entry) -> RawEntry {
         encrypted: entry.encryption.is_some(),
         mode: entry.mode,
         xattrs: Vec::new(),
-        sidecar_bytes: None,
+        sidecar_xattrs: None,
     }
 }
 
@@ -285,7 +299,7 @@ impl RarStore {
     }
 
     /// The store over a parse's entries and the tree's path → entry index map.
-    pub(super) fn new(parsed: ParsedEntries, files: HashMap<String, usize>) -> Self {
+    pub(super) fn new(parsed: ParsedEntries, files: HashMap<Arc<str>, usize>) -> Self {
         Self {
             entries: parsed.entries,
             volumes: parsed.volumes,
@@ -350,6 +364,33 @@ impl RarStore {
         })
     }
 
+    /// Opens the data of the RAR 4 link at `inner`, which is its target, decrypted
+    /// like any stored entry's and checked like one.
+    pub(super) fn open_link_data(
+        &self,
+        inner: &str,
+        source: Arc<dyn ArchiveByteSource>,
+        password: Option<&str>,
+        runtime: &Runtime,
+    ) -> Result<ArchiveEntryReader, ArchiveError> {
+        let index = *self
+            .files
+            .get(inner)
+            .ok_or_else(|| ArchiveError::NotFound(inner.to_string()))?;
+        let plan = read::link_plan(&self.entries, index, password.is_some())?;
+        let entries = Arc::clone(&self.entries);
+        let volumes = Arc::clone(&self.volumes);
+        let password = password.map(|password| Zeroizing::new(password.to_string()));
+        let length = entries.get(index).and_then(|entry| entry.size);
+        Ok(ArchiveEntryReader::spawn_with(runtime, length, move |tx| {
+            let password = password.as_deref().map(String::as_str);
+            let parts = Parts::new(source.as_ref(), &volumes);
+            if let Err(err) = read::serve(&parts, &entries, &plan, password, &tx) {
+                tx.send_err(err);
+            }
+        }))
+    }
+
     /// The one-pass producer for `wanted` (sanitized path → member), matched to
     /// the entry index the tree kept for each path, run on `runtime`'s blocking
     /// pool. Detached: it ends when the consumer drops.
@@ -363,7 +404,7 @@ impl RarStore {
     ) {
         let members: Result<Vec<(usize, SubtreeMember)>, ArchiveError> = wanted
             .into_iter()
-            .map(|(path, member)| match self.files.get(&path) {
+            .map(|(path, member)| match self.files.get(path.as_str()) {
                 Some(index) => Ok((*index, member)),
                 None => Err(ArchiveError::NotFound(path)),
             })

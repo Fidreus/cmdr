@@ -138,6 +138,19 @@ pub enum VolumeError {
     /// (`cmdr-operations` `transfer/retry.rs`). Raised by a WebDAV upload whose
     /// streaming `PUT` the server cut off mid-pause (`cmdr-webdav` `writes.rs`).
     PauseOutlasted(ErrorDetail),
+    /// The destination turned out to need a write's exact length before it
+    /// starts, though it was handed a stream of unknown length
+    /// ([`StreamLength::Unknown`](super::StreamLength::Unknown)). Nothing of the
+    /// write is left behind. Carries the path it was writing to.
+    ///
+    /// A fact about the server that shows only once it has answered, ❌ never a
+    /// transport fault: the transfer engine measures the source and runs the file
+    /// again with its length, once, without spending a retry attempt
+    /// (`cmdr-operations` `transfer/retry.rs`). ❌ Never raised for a write of
+    /// known length. WebDAV-only today: a server that refuses a `PUT` without a
+    /// `Content-Length`, or can't show that it stored all of it (`cmdr-webdav`
+    /// `unknown_length.rs`).
+    LengthRequired(String),
     /// Operation was cancelled by the user (progress callback returned Break).
     Cancelled(ErrorDetail),
     /// The path is a directory, not a file (for example, SMB STATUS_FILE_IS_A_DIRECTORY).
@@ -197,6 +210,15 @@ pub enum VolumeError {
     /// offers a Retry and counts toward an auto-sent error report, and reading
     /// the same bytes again decodes them the same way (cmdr-reports#142).
     ArchiveDamaged(ErrorDetail),
+    /// Reading the archive would take more memory than Cmdr spends on one: too many
+    /// items, paths that add up to too much, or a decoder that needs too large a
+    /// window. Carries which limit it met, for the technical-details panel and the
+    /// log.
+    ///
+    /// The archive may be perfectly fine, so ❌ never
+    /// [`ArchiveDamaged`](Self::ArchiveDamaged), which sends someone after a fresh
+    /// copy of it. ❌ Never a transport fault: the same archive meets the same limit.
+    ArchiveTooLarge(ErrorDetail),
     /// The destination can't hold this name, whatever it's asked to do with it.
     ///
     /// Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -300,6 +322,23 @@ pub enum VolumeError {
     /// deleted for the person: those objects are real, and only another tool can
     /// name them.
     HoldsUnlistedItems(String),
+    /// The item is a link, and this server (Samba 4.20 and 4.21) or the OS's mount of it would act on
+    /// what it leads to, so nothing was done to either. Carries the link's path.
+    ///
+    /// ❌ Never [`PermissionDenied`](Self::PermissionDenied), which sends the person after rights
+    /// that wouldn't change it: only the server itself can change such a link. Raised by a delete, a
+    /// rename, and an xattr write on SMB (`cmdr-smb` `link_sense.rs`) and on a local path of a
+    /// mounted share (`dir_read::hidden_loops::refuse_acting_through`).
+    LinkActsOnTarget(String),
+    /// The destination can't promise that something new leaves what already holds
+    /// its name alone, so nothing was put there. Carries the path that was asked for.
+    ///
+    /// A WebDAV server raises it when it performs a `MOVE` onto a taken name although
+    /// it was told not to replace anything, or has no `MOVE` and nothing else the
+    /// write could rely on (`cmdr-webdav` `new_file.rs`). A fact about the server, ❌
+    /// never a transport fault; and ❌ never [`NotSupported`](Self::NotSupported),
+    /// which a caller may answer by writing some other way.
+    NoOverwriteGuard(String),
     /// A reply on a signed session carried a bad or missing signature, so the backend refused
     /// it rather than trust what it said. Carries what the backend reported, for the
     /// technical-details panel.
@@ -330,6 +369,14 @@ pub enum VolumeError {
     /// [`EncryptionRequired`](Self::EncryptionRequired) is Cmdr's: the same server answers the
     /// same until its settings change, so it's ❌ never retried. SMB-only.
     EncryptionUnavailable(String),
+    /// A person switched Cmdr's own connection to this share off, so Cmdr closed it and won't
+    /// open it again by itself. Carries the share's name.
+    ///
+    /// ❗ A [`transport_fault`](Self::transport_fault): what a call in flight had done is as
+    /// unknown as after any dropped connection, so whatever settles a cut-off call settles this
+    /// one. ❌ Never retried, waited out, or carried on over the OS mount, though: the answer
+    /// changes only when a person switches it on again. SMB-only.
+    DirectConnectionOff(String),
     /// The destination took every byte of a write, then never confirmed it stored
     /// them. Carries what the backend reported, for the technical-details panel.
     ///
@@ -414,6 +461,7 @@ impl ErrorLogText for VolumeError {
                 LogPrivate::file_path(path),
             ),
             Self::MissingArchivePart(name) => ("A part of the archive is missing: ", LogPrivate::file_name(name)),
+            Self::LengthRequired(path) => ("The destination needs the length first: ", LogPrivate::file_path(path)),
             Self::DeletePending(path) => ("Delete pending: ", LogPrivate::path(path)),
             Self::FileInUse(path) => ("Open somewhere else: ", LogPrivate::path(path)),
             Self::AmbiguousName(path) => ("More than one stored name matches: ", LogPrivate::path(path)),
@@ -429,6 +477,11 @@ impl ErrorLogText for VolumeError {
                 "Holds only items under names no path can address: ",
                 LogPrivate::dir_path(path),
             ),
+            Self::LinkActsOnTarget(path) => ("A link acted through to its target: ", LogPrivate::path(path)),
+            Self::NoOverwriteGuard(path) => (
+                "The destination can't promise to leave a taken name alone: ",
+                LogPrivate::path(path),
+            ),
             Self::EncryptionRequired(path) => (
                 "SMB encryption is required and this connection can't encrypt: ",
                 LogPrivate::path(path),
@@ -437,6 +490,7 @@ impl ErrorLogText for VolumeError {
                 "The share only accepts encryption this connection couldn't agree on: ",
                 LogPrivate::path(path),
             ),
+            Self::DirectConnectionOff(share) => ("Direct connections are switched off: ", LogPrivate::volume(share)),
             Self::ShareListRefused(refusal) => {
                 out.write_str("Share list refused (")?;
                 out.write_str(refusal.error.kind())?;
@@ -452,6 +506,7 @@ impl ErrorLogText for VolumeError {
             Self::Cancelled(msg) => return detail_line(out, "Cancelled: ", msg),
             Self::InvalidName(msg) => return detail_line(out, "Name not usable at the destination: ", msg),
             Self::ArchiveDamaged(msg) => return detail_line(out, "Archive damaged: ", msg),
+            Self::ArchiveTooLarge(msg) => return detail_line(out, "Archive too large to read: ", msg),
             Self::SignatureInvalid(msg) => return detail_line(out, "Reply refused, its signature didn't hold: ", msg),
             Self::NegotiationInvalid(msg) => return detail_line(out, "Negotiation not confirmed: ", msg),
             Self::WriteNotConfirmed(msg) => {
@@ -503,6 +558,22 @@ impl From<super::NotAChildName> for VolumeError {
 }
 
 impl VolumeError {
+    /// Whether this says what an archive holds (too large, damaged, locked, a part
+    /// missing, nested too deep) rather than how reading it went. It stays true however
+    /// long the read took and whoever serves the file: asking again only reads it all
+    /// once more, and a cloud provider's advice can't help.
+    pub fn is_archive_verdict(&self) -> bool {
+        matches!(
+            self,
+            Self::ArchiveTooLarge(_)
+                | Self::ArchiveDamaged(_)
+                | Self::NestedArchive(_)
+                | Self::NestedArchiveTooLarge { .. }
+                | Self::MissingArchivePart(_)
+                | Self::NeedsPassword { .. }
+        )
+    }
+
     /// Classifies a [`std::io::Error`] that happened at a KNOWN path.
     ///
     /// ❗ **The path is the payload, not context.** [`NotFound`](Self::NotFound),
@@ -551,6 +622,7 @@ impl VolumeError {
             // Windows' sharing and lock violations: another app holds the file open, the
             // fact an SMB share's sharing violation states. ❌ Never `EBUSY` (`Busy`): that's
             // a busy mount or device, which no app closing fixes.
+            _ if crate::link_refusal::is_acts_on_target(err) => Self::LinkActsOnTarget(located()),
             _ if OsErrorClass::of_io(err) == Some(OsErrorClass::InUseByAnotherApp) => Self::FileInUse(located()),
             _ => Self::from_io_without_path(err),
         }
@@ -611,6 +683,15 @@ impl VolumeError {
     #[must_use]
     pub fn os_class(&self) -> Option<OsErrorClass> {
         self.raw_os_error().map(OsErrorClass::of_code)
+    }
+
+    /// Whether something else holds the item right now, so the same request may well go
+    /// through a moment later: a typed refusal ([`FileInUse`](Self::FileInUse),
+    /// [`DeletePending`](Self::DeletePending)) or a code whose class says so.
+    #[must_use]
+    pub fn is_in_use(&self) -> bool {
+        matches!(self, Self::FileInUse(_) | Self::DeletePending(_))
+            || self.os_class().is_some_and(OsErrorClass::is_in_use)
     }
 
     /// `, errno=13` for a log line when the variant carries an errno, and nothing otherwise.

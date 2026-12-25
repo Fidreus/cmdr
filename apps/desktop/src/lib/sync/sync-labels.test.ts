@@ -51,7 +51,7 @@ describe('words', () => {
 
   it('words a guard refusal with its numbers', () => {
     expect(guardText({ type: 'tooManyRemovals', side: 'right', removing: 1200, total: 2000, limitPercent: 50 })).toBe(
-      'This would delete 1,200 of the 2,000 compared items on the right, more than the 50 % limit. Change the plan, or raise the limit in Settings.',
+      'This would delete 1,200 of the 2,000 compared items on the right, more than the 50% limit. Change the plan, or raise the limit in Settings.',
     )
     expect(guardText({ type: 'rootInsideRoute', side: 'right', route: 'archive' })).toBe(
       'The right folder is inside an archive, which a sync never writes to.',
@@ -75,6 +75,16 @@ describe('words', () => {
     ]) {
       expect(text.toLowerCase()).not.toMatch(/error|failed/)
     }
+  })
+
+  it('says why a run with two look-alike files can’t start, where trying again would never help', () => {
+    const text = problemText({
+      type: 'couldntStart',
+      error: { type: 'shares_its_name', path: '/Volumes/archive/letters/caf\u00e9.txt' },
+    })
+    expect(text).toContain('two items called “caf\u00e9.txt”')
+    expect(text).toContain('connect to it directly')
+    expect(text).not.toContain('Try again')
   })
 })
 
@@ -103,5 +113,8 @@ describe('picking past the mode’s promise', () => {
     expect(undecidedText('rightIsNewer')).toBe('The right file is newer, so copying would replace it with an older one')
     expect(undecidedText('notComparedYet')).toBe('Their contents haven’t been compared yet')
     expect(undecidedText('folderNotRead')).toBe('A folder here couldn’t be read, so Cmdr can’t see what’s in it')
+    expect(undecidedText('nameOutOfReach')).toBe(
+      'This computer can’t open an item with this name on one side, so Cmdr leaves this row as it is',
+    )
   })
 })

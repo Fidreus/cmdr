@@ -5,10 +5,11 @@ operation is now plus what you can do to it. Views bind and command through it; 
 
 ## Module map
 
-- `operation-event-fanout.ts` demultiplexes eight broadcast streams; `operation-session.svelte.ts` +
-  `operation-session-commands.svelte.ts` hold the read state and the five commands; `operation-session-registry.ts`
-  refcounts them, `bind-operation-session.svelte.ts` attaches a view, `window-operation-sessions.svelte.ts` is this
-  window's instance. DETAILS § File map.
+- `operation-event-fanout.ts` demultiplexes ten broadcast streams; `operation-session.svelte.ts` +
+  `operation-session-commands.svelte.ts` hold the read state and the five commands,
+  `operation-session-compare.svelte.ts` a clash's comparison; `operation-session-registry.ts` refcounts them,
+  `bind-operation-session.svelte.ts` attaches a view, `window-operation-sessions.svelte.ts` is this window's instance.
+  DETAILS § File map.
 
 ## Must-knows
 
@@ -27,8 +28,9 @@ operation is now plus what you can do to it. Views bind and command through it; 
   an id before the progress dialog does, and a dialog that missed `write-complete` closed a finished copy as cancelled.
   DETAILS § "How an operation ended".
 - **Render `bytesPerSecondDisplay` / `filesPerSecondDisplay` / `etaSecondsDisplay`, ❌ never a rate or ETA off the raw
-  tick**: every rate goes `null` while a person decides (the SCAN's two included), the ETA survives that wait. DETAILS §
-  "Read surface".
+  tick**: every rate goes `null` while a person decides (the SCAN's two included) or a dropped server is awaited, the
+  ETA survives that wait. At a standstill all three go, `fadedNumbers` holding what fades out (`speed-freshness.ts`).
+  DETAILS § "Read surface".
 - **❌ No `$derived` in a session** (it outlives the view that created it). Compose in the getter.
 - **A scanning operation reads as live and counting, never 0%**: totals stay 0, so branch on `phase === 'scanning'`.
 - **Every phase change resets ETA history.** Compression source bytes and transfer output bytes are different workloads;
@@ -40,5 +42,7 @@ operation is now plus what you can do to it. Views bind and command through it; 
   `conflictResolved` delivery, which is how a clash answered by ANOTHER surface (or by an agent over MCP) stops being
   shown here. ❌ Never clear on "an answer came back", never privilege one surface, never refuse a clash this session
   hasn't seen. DETAILS § "Answering a clash is a delegation".
+- **A conflict id is unique only within its operation.** Anything kept per clash across operations (a verdict, armed
+  keys) keys on both ids, and `conflictCompare` may name a clash already answered. DETAILS § "A clash's comparison".
 
 Everything else: `DETAILS.md`. Read it before any non-trivial work here.

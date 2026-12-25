@@ -198,13 +198,7 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
     let mut lines = Vec::new();
 
     // Tabs (first, gives context for which tab is active before showing its content)
-    if !state.tabs.is_empty() {
-        lines.push(format!("{}tabs:", indent));
-        for (idx, tab) in state.tabs.iter().enumerate() {
-            let formatted = format_tab_compact(tab, idx);
-            lines.push(format!("{}  - {}", indent, formatted));
-        }
-    }
+    lines.extend(tab_lines(&state.tabs, indent));
 
     // Volume and path
     lines.push(format!(
@@ -317,6 +311,12 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
         // YAML still shows the section exists.
         lines.push(format!("{}files: <omitted: compact=true>", indent));
     } else {
+        // Beside the rows it names, never in a compact read: a fresh revision with no rows would
+        // vouch for row numbers read off an older list.
+        lines.push(match state.row_revision {
+            Some(revision) => format!("{indent}rowRevision: {revision}"),
+            None => format!("{indent}rowRevision: none (name files instead)"),
+        });
         lines.push(format!("{}files:", indent));
 
         let is_full_mode = state.view_mode == "full";
@@ -341,6 +341,17 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
     }
 
     lines.join("\n")
+}
+
+/// The `tabs:` block, nothing for a pane without tabs.
+pub(crate) fn tab_lines(tabs: &[TabInfo], indent: &str) -> Vec<String> {
+    if tabs.is_empty() {
+        return Vec::new();
+    }
+    let listed = tabs.iter().enumerate();
+    std::iter::once(format!("{indent}tabs:"))
+        .chain(listed.map(|(idx, tab)| format!("{indent}  - {}", format_tab_compact(tab, idx))))
+        .collect()
 }
 
 /// Format a tab entry in compact format.

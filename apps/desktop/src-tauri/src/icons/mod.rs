@@ -115,7 +115,7 @@ pub(crate) fn rgba_to_png(rgba: &[u8], width: u32, height: u32) -> Option<Vec<u8
 pub fn get_icon_for_path(path: &str) -> Option<String> {
     // The volumes module's mount rows: a mount point or a place the OS spelled. A favorite's
     // folder is app text and comes through `get_icon_for_native`.
-    get_icon_for_native(crate::volumes::os_mount_path(path))
+    get_icon_for_native(cmdr_fs::app_path::mount_text::os_mount_path(path))
 }
 
 /// [`get_icon_for_path`] for a native path, one already crossed from app text included (a
@@ -156,7 +156,9 @@ fn get_sample_path_for_icon_id(icon_id: &str) -> Option<PathBuf> {
 /// Shares `cmdr-icon-samples` with the per-extension file samples, for the same
 /// reasons (namespaced, removable as a unit, reused across runs).
 fn folder_sample_path() -> Option<PathBuf> {
-    let path = std::env::temp_dir().join("cmdr-icon-samples").join("sample-folder");
+    let path = crate::config::temp_root()
+        .join("cmdr-icon-samples")
+        .join("sample-folder");
     std::fs::create_dir_all(&path).ok()?;
     Some(path)
 }
@@ -172,7 +174,7 @@ fn folder_sample_path() -> Option<PathBuf> {
 /// unit. Reuse across runs is deliberate: re-creating an empty file per launch
 /// buys nothing.
 fn icon_sample_path(ext: &str) -> Option<PathBuf> {
-    let dir = std::env::temp_dir().join("cmdr-icon-samples");
+    let dir = crate::config::temp_root().join("cmdr-icon-samples");
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("sample.{ext}"));
     if !path.exists() {

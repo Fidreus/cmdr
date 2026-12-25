@@ -12,10 +12,12 @@ use super::super::scan_preview::entry_in_parent_listing;
 use super::super::state::WriteOperationState;
 use super::super::types::{WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use super::outage::{Listed, read_through_outages};
-use crate::transfer::volume::{PathRole, failed_path_text, listed_path, map_volume_error};
+use super::volume_loops;
+use crate::transfer::volume::{PathRole, failed_path_text, listed_path, map_volume_error, take_out_unreached};
+use cmdr_fs::dir_read::hidden_loops::Place;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId};
 
 /// Entry collected during the volume scan phase. `progress_bytes` is the
 /// progress contribution: equals the size for the first occurrence of an inode
@@ -117,9 +119,10 @@ pub(super) async fn scan_volume_recursive(
 ) -> Result<(), WriteOperationError> {
     use std::sync::atomic::Ordering;
 
+    let volume_id = VolumeId::from_wire(volume_id);
     let scan = DeleteScan {
         volume,
-        volume_id,
+        volume_id: &volume_id,
         state,
         events,
         operation_id,
@@ -138,6 +141,9 @@ pub(super) async fn scan_volume_recursive(
             .map_err(|stop| stop.into_error(path))?,
     };
 
+    if probed.kind == EntryKind::Symlink {
+        volume_loops::refuse_a_selected_link_back_up(volume.as_ref(), path, state).await?;
+    }
     if probed.kind != EntryKind::Directory {
         // Top-level file or link without listing context: size unknown, use 0.
         // Progress still tracks file count accurately.
@@ -152,12 +158,14 @@ pub(super) async fn scan_volume_recursive(
         return Ok(());
     }
 
-    // Each folder the walk is inside, with the listed entries of it still to go.
-    let mut inside: Vec<(AppPathBuf, std::vec::IntoIter<FileEntry>)> = Vec::new();
+    // Each folder the walk is inside, with the listed entries of it still to go, and where it
+    // sits on a share whose rows may hide links (`volume_loops.rs`).
+    let mut inside: Vec<(AppPathBuf, std::vec::IntoIter<FileEntry>, Option<Place>)> = Vec::new();
+    let place = volume_loops::at_the_top(volume.as_ref(), path, state).await?;
     let children = scan.open_folder(path).await?;
-    inside.push((path.to_owned(), children.into_iter()));
+    inside.push((path.to_owned(), children.into_iter(), place));
     let listings_mark_links = volume.backend_kind().listings_mark_links();
-    while let Some((dir, children)) = inside.last_mut() {
+    while let Some((dir, children, here)) = inside.last_mut() {
         // Children first. list_directory returns FileEntry with size, so we use
         // child.size directly instead of calling get_metadata (which returns
         // NotSupported on MTP). A child folder's kind comes from its own row, so
@@ -223,11 +231,12 @@ pub(super) async fn scan_volume_recursive(
         match descend {
             Some(child_path) => {
                 scan.check_cancel()?;
+                let place = volume_loops::below(volume.as_ref(), &child_path, here.as_ref(), state).await?;
                 let children = scan.open_folder(&child_path).await?;
-                inside.push((child_path, children.into_iter()));
+                inside.push((child_path, children.into_iter(), place));
             }
             None => {
-                let (dir, _) = inside.pop().expect("the folder that ended is on top");
+                let (dir, ..) = inside.pop().expect("the folder that ended is on top");
                 // Add directory after its children (already deepest-first order)
                 tracker.dirs_so_far.fetch_add(1, Ordering::Relaxed);
                 entries.push(VolumeDeleteEntry {
@@ -250,7 +259,7 @@ pub(super) async fn scan_volume_recursive(
 /// What every folder of one delete scan reads and reports to.
 struct DeleteScan<'s> {
     volume: &'s Arc<dyn Volume>,
-    volume_id: &'s str,
+    volume_id: &'s VolumeId,
     state: &'s Arc<WriteOperationState>,
     events: &'s dyn OperationEventSink,
     operation_id: &'s str,
@@ -335,32 +344,33 @@ impl DeleteScan<'_> {
         // reuse the cached entries and skip the volume round-trip entirely.
         // Falls through to `volume.list_directory` on miss, preserving the
         // per-entry progress callback for slow MTP listings.
-        Ok(
-            match state.scope().host().listings().authoritative_listing(volume_id, path) {
-                Some(cached) => {
-                    // The cached listing is already complete, so synthesize a
-                    // single end-of-listing progress tick (with the tally we'd
-                    // have built incrementally) to keep the FE counter climbing
-                    // during the cache-fed pass too.
-                    let mut tally = cmdr_fs::volume::ListingProgress::default();
-                    for e in &cached {
-                        if e.is_directory {
-                            tally.dirs += 1;
-                        } else {
-                            tally.files += 1;
-                            tally.bytes += e.size.unwrap_or(0);
-                        }
+        let mut entries = match state.scope().host().listings().authoritative_listing(volume_id, path) {
+            Some(cached) => {
+                // The cached listing is already complete, so synthesize a
+                // single end-of-listing progress tick (with the tally we'd
+                // have built incrementally) to keep the FE counter climbing
+                // during the cache-fed pass too.
+                let mut tally = cmdr_fs::volume::ListingProgress::default();
+                for e in &cached {
+                    if e.is_directory {
+                        tally.dirs += 1;
+                    } else {
+                        tally.files += 1;
+                        tally.bytes += e.size.unwrap_or(0);
                     }
-                    on_progress(tally);
-                    cached
                 }
-                None => read_through_outages(volume, state, || {
-                    volume.list_directory_with_cancel(path, Some(&on_progress), Some(&state.backend_cancel))
-                })
-                .await
-                .map_err(|stop| stop.into_error(path))?,
-            },
-        )
+                on_progress(tally);
+                cached
+            }
+            None => read_through_outages(volume, state, || {
+                volume.list_directory_with_cancel(path, Some(&on_progress), Some(&state.backend_cancel))
+            })
+            .await
+            .map_err(|stop| stop.into_error(path))?,
+        };
+        // What no path reaches stays, and every folder above it (`out_of_reach.rs`).
+        take_out_unreached(state, volume, &mut entries).await.note(state);
+        Ok(entries)
     }
 
     /// The final snapshot for the subtree at `path`, which just ended

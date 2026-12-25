@@ -102,7 +102,7 @@
     },
     {
       "name": "scroll_to",
-      "description": "Load the file window around an index in a large (paginated) directory so those rows appear in cmdr://state. Needed before move_cursor / select can reach a row outside the currently loaded range.",
+      "description": "Move the cursor to a row by index + rowRevision, which loads the rows around it into cmdr://state. move_cursor and select reach any row by name without it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -117,11 +117,16 @@
           "index": {
             "type": "integer",
             "description": "Zero-based index to scroll to"
+          },
+          "rowRevision": {
+            "type": "integer",
+            "description": "From the same cmdr://state read as index"
           }
         },
         "required": [
           "pane",
-          "index"
+          "index",
+          "rowRevision"
         ],
         "additionalProperties": false
       },
@@ -131,7 +136,7 @@
     },
     {
       "name": "move_cursor",
-      "description": "Focus a pane and move its cursor to a row, by zero-based index or by filename (give one). Flushes pane state, so a following copy / move / delete / rename acts on this row. A missing filename or out-of-range index is an honest error, never a silent no-op.",
+      "description": "Focus a pane and move its cursor to a row, by filename (safest) or index + rowRevision. A rename then acts on this row, and so does a delete or compress with nothing selected.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -146,6 +151,10 @@
           "index": {
             "type": "integer",
             "description": "Zero-based index to move cursor to"
+          },
+          "rowRevision": {
+            "type": "integer",
+            "description": "Required with index, from the same cmdr://state read"
           },
           "filename": {
             "type": "string",
@@ -176,7 +185,7 @@
     },
     {
       "name": "select",
-      "description": "Select files in a pane by names, by an index range (start + count), or all; count=0 clears. Focuses the pane and flushes state, so a following copy / move / delete / compress acts on this selection. names errors if any name isn't in the listing.",
+      "description": "Focus a pane and select files in it by names (safest), an index range (start + count + rowRevision), or all; count=0 clears. A following copy / move / delete / compress acts on this selection.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -198,6 +207,10 @@
           "start": {
             "type": "integer",
             "description": "Zero-based start index"
+          },
+          "rowRevision": {
+            "type": "integer",
+            "description": "Required with start, from the same cmdr://state read"
           },
           "count": {
             "type": "integer",
@@ -1123,6 +1136,13 @@
             ],
             "description": "Filter by type. Omit for both."
           },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Finder tags by name (for example \"Red\"): a match carries any of them. Mac drives only."
+          },
           "scope": {
             "type": "string",
             "description": "Scope string: comma-separated paths, ! for excludes (for example, \"~/projects, !node_modules\"). A search covers ONE volume, so every include path must be on the same drive; omit to search the boot volume."
@@ -1748,7 +1768,7 @@
     },
     {
       "name": "upgrade_smb_to_direct",
-      "description": "Upgrade an OS-mounted SMB volume to a direct smb2 session for faster I/O. Uses Keychain creds. Returns OK or NeedsCredentials; a server it can't reach, a volume that's gone, or one that isn't an SMB mount comes back as an error. See cmdr://state volumes for each SMB share's connectionState.",
+      "description": "Upgrade an OS-mounted SMB volume to a direct smb2 session for faster I/O. Uses Keychain creds. Returns OK or NeedsCredentials; a server it can't reach, a volume that's gone, or one that isn't an SMB mount comes back as an error. Refused while a person keeps direct connections switched off. See cmdr://state volumes for each SMB share's connectionState.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1870,11 +1890,11 @@
         "properties": {
           "since": {
             "type": "integer",
-            "description": "Start time at or after this (Unix ms)."
+            "description": "Start time at or after this (Unix seconds, as startedAt is)."
           },
           "until": {
             "type": "integer",
-            "description": "Start time at or before this (Unix ms)."
+            "description": "Start time at or before this (Unix seconds, as startedAt is)."
           },
           "name": {
             "type": "string",
@@ -2165,7 +2185,7 @@
     },
     {
       "name": "inspect_file",
-      "description": "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, a spreadsheet's sheet names and rows (xlsx), an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files, PDFs, and spreadsheets; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
+      "description": "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, a spreadsheet's sheet names and rows (xlsx), an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files, PDFs, spreadsheets, and an archive's entry names; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2213,7 +2233,7 @@
               "query"
             ],
             "additionalProperties": false,
-            "description": "Search text files, PDFs, and spreadsheets; matching lines or rows replace the window."
+            "description": "Search text files, PDFs, spreadsheets, and an archive's entry names at any depth (nameMatches); matches replace the window or listing."
           },
           "pageStart": {
             "type": "integer",
@@ -2244,6 +2264,11 @@
               ]
             },
             "description": "Images and photoDates entries: keep only these EXIF keys (default: all on an image, the date alone on an entry)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Archive: entries or name matches to skip; resume with offset + returned."
           },
           "photoDates": {
             "type": "boolean",
@@ -2461,7 +2486,7 @@
     },
     {
       "name": "folder_importance",
-      "description": "Explain one folder's importance: scored (0-1 score, signal breakdown, and whether it is stale since the latest scan), floored to zero by design (with the reason), or unscored. Works offline.",
+      "description": "Explain one folder's importance: scored (0-1 score, why, and whether it is stale since the latest scan), floored to zero by design (with the reason), or unscored. Works offline.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3215,7 +3240,7 @@
     },
     {
       "name": "move_items",
-      "description": "Move up to 200 items (one volume) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves a taken name where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link. A folder holding protected entries (credentials, .env) moves only with the person's yes, and Cmdr's own data never moves: outcome.leftOut lists what stayed (null: unknown); tell the user. operations_rollback can undo it. dryRun plans only.",
+      "description": "Move up to 200 items (one volume) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves a taken name; keepBoth lands it as 'name (1)'. Never overwrites or follows a link. Protected entries (credentials, .env) move only with a yes, and never between volumes or on S3 (leavesBehind); Cmdr's own data never. outcome.leftOut lists what stayed (null: unknown); tell the user. operations_rollback can undo it. dryRun plans only.",
       "inputSchema": {
         "type": "object",
         "properties": {

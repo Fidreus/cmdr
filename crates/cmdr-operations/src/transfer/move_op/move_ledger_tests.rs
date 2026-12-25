@@ -3,11 +3,12 @@
 //! A `#[path]` child of `move_op`, like the other suites here, so it can reach
 //! `MoveTransaction` and `merge_move_directory` directly.
 
-use super::test_support::make_state;
+use super::test_support::{make_state, winding_down};
 use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::ledger::WrittenIdentity;
 use crate::testing::TestOperations;
+use std::fs;
 
 /// Every child a directory-into-directory merge renames is recorded with the
 /// identity it landed with.
@@ -48,6 +49,7 @@ fn a_merged_move_records_every_child_it_renamed() {
         &mut move_tx,
         &mut files_skipped,
         &mut None,
+        None,
         &LockedPlan::none(),
     )
     .expect("the merge should land");
@@ -135,7 +137,7 @@ fn reversing_a_move_drains_its_ledger() {
     let mut move_tx = MoveTransaction::new();
     move_tx.record(source.clone(), WrittenFile::local(landed.clone()));
 
-    move_tx.rollback();
+    move_tx.rollback(&winding_down(), |_| {});
 
     assert!(source.exists(), "the item came back");
     assert!(!landed.exists());

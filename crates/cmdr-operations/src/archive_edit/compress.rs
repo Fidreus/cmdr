@@ -13,7 +13,10 @@ use cmdr_fs::volume::Volume;
 
 /// Picks the concrete remote spelling that the overwrite warning referred to.
 /// One equivalent spelling is the target; several are ambiguous and refused.
-async fn archive_landing(parent: &dyn Volume, target: AppPathBuf) -> Result<(AppPathBuf, bool), WriteOperationError> {
+pub(super) async fn archive_landing(
+    parent: &dyn Volume,
+    target: AppPathBuf,
+) -> Result<(AppPathBuf, bool), WriteOperationError> {
     if parent.exists(&target).await {
         return Ok((target, true));
     }
@@ -138,7 +141,9 @@ impl crate::Operations {
                 let existed = self
                     .host()
                     .runtime()
-                    .spawn_blocking(move || probe_path.is_some_and(|path| std::fs::symlink_metadata(path).is_ok()))
+                    .spawn_blocking(move || {
+                        probe_path.is_some_and(|path| cmdr_fs::disk::symlink_metadata(path).is_ok())
+                    })
                     .await
                     .map_err(|error| WriteOperationError::IoError {
                         path: failed_path_text(&dest_zip_full_path),

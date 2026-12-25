@@ -584,6 +584,16 @@ var AllChecks = []CheckDefinition{
 		Run:         RunOSTestGateReason,
 	},
 	{
+		ID:          "desktop-rust-module-pairs",
+		Nickname:    "module-pairs",
+		DisplayName: "no new two-way module dependencies",
+		App:         AppDesktop,
+		Tech:        "🦀 Rust",
+		IsFast:      true,
+		Inputs:      inputs(rustAppTreeInputs, runnerDataInputs("module-pairs-allowlist.json")),
+		Run:         RunRustModulePairs,
+	},
+	{
 		ID:          "tools-module-boundary",
 		DisplayName: "the tool layer's boundary",
 		App:         AppDesktop,
@@ -926,13 +936,10 @@ var AllChecks = []CheckDefinition{
 		App:         AppDesktop,
 		Tech:        "🦀 Rust",
 		IsFast:      true,
-		// A source walk of the app crate: no cargo, no Docker, so it can stand in
-		// the fast lane in front of the integration lane it guards.
-		Inputs: inputs(
-			[]string{"apps/desktop/src-tauri/src/**"},
-			rustEmbeddedInputs,
-		),
-		Run: RunFixtureLaneCoverage,
+		// A source walk, narrowed to the app's crate and the write engine's: no cargo, no
+		// Docker, so it can stand in the fast lane in front of the integration lane it guards.
+		Inputs: rustScanInputs(KindApp),
+		Run:    RunFixtureLaneCoverage,
 	},
 	{
 		ID: "desktop-rust-clippy-linux",
@@ -1626,6 +1633,24 @@ var AllChecks = []CheckDefinition{
 		IsFast:      false,           // `go run` compiles the review tool
 		Inputs:      wholeRepoInputs, // the map's patterns name files anywhere in the repo
 		Run:         RunWebsiteTrustSources,
+	},
+	{
+		ID:          "website-setting-links-fresh",
+		Nickname:    "setting-links-fresh",
+		DisplayName: "setting link names match the registry",
+		App:         AppWebsite,
+		Tech:        "🚀 Astro",
+		IsFast:      true, // one short node script
+		Inputs: inputs([]string{
+			"apps/desktop/src/lib/settings/definitions/**",
+			"apps/desktop/src/lib/settings/settings-registry.ts",
+			"apps/desktop/src/lib/intl/messages/en/settings.json",
+			"apps/desktop/scripts/gen-setting-links*.ts",
+			"apps/desktop/scripts/gen-analytics-defaults-lib.ts",
+			"apps/desktop/package.json",
+			settingLinksFile,
+		}),
+		Run: RunWebsiteSettingLinksFresh,
 	},
 
 	// API server checks

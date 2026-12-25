@@ -16,13 +16,13 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::is_cmdr_scratch_name;
+use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{RenameWork, Volume};
 use cmdr_operation_log::types::Initiator;
 
-use super::interrupt::{Armed, Fired, Script, SideHooks};
+use super::interrupt::{Armed, Fired, Script, SideHooks, taken_name_bytes};
 use super::judge::{self, Tamper, Terminal};
-use super::personality::SideStack;
+use super::personality::{Backend, FROZEN_CLOCK, Pair, SideStack};
 use super::picks::{folders, pick_from, pick_sources, user_entries};
 use super::program::{InterruptKind, Preview, Program, Step, StepKind};
 use super::scripted_volume::{Call, CallHook, CallTrace, Side, Turnstile};
@@ -32,7 +32,7 @@ use crate::host::OperationEventSink;
 use crate::scan_cache::CachedScanResult;
 use crate::testing::TestOperations;
 use crate::transfer::volume::messages::NEVER_SETTLED;
-use crate::transfer::volume::{Judged, ProgramWatch, Snapshot, StepAct, Transfer, assert_step_was_safe};
+use crate::transfer::volume::{Judged, Node, ProgramWatch, Snapshot, StepAct, Transfer, assert_step_was_safe};
 use crate::types::{ScanPreviewPurpose, VolumeCopyConfig, WriteOperationConfig, WriteOperationError};
 
 /// How long a settle wait lasts in virtual time. Under the paused clock a
@@ -131,12 +131,7 @@ pub(crate) fn run_program(program: &Program) -> Ran {
 /// [`run_program`], with the world broken by hand after one step settles, so
 /// a cell can prove a clause fires on a real run.
 pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -> Ran {
-    // One program at a time in a process: the uuid count and the wall clock
-    // below are process-wide (a `cargo test` runs cells side by side).
-    let _alone = ONE_PROGRAM_AT_A_TIME.lock_ignore_poison();
-    // Two temps of one name list by their uuids: ordered, they list in mint
-    // order, and restarted, every run of this program mints the same names.
-    cmdr_fs::staging::restart_scratch_uuids_in_order();
+    let _alone = alone_with_ordered_names();
     // An archive edit dates the folder entries it adds by the wall clock, and
     // a nested archive's bytes carry them: frozen with the stores' clocks.
     // Thawed on the way out, a caught panic's included (the shrinker's).
@@ -146,15 +141,24 @@ pub(crate) fn run_program_tampered(program: &Program, tamper: Option<&Tamper>) -
             cmdr_fs::rt::freeze_wall_clock(None);
         }
     }
-    cmdr_fs::rt::freeze_wall_clock(Some(
-        std::time::UNIX_EPOCH + Duration::from_secs(super::personality::FROZEN_CLOCK),
-    ));
+    cmdr_fs::rt::freeze_wall_clock(Some(std::time::UNIX_EPOCH + Duration::from_secs(FROZEN_CLOCK)));
     let _thaw = Thaw;
     run_on_a_fresh_runtime(program, tamper)
 }
 
-/// Serializes [`run_program_tampered`] within a process.
+/// Serializes programs within a process.
 static ONE_PROGRAM_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+/// Holds every other program in this process off while the guard lives (the
+/// uuid count and the wall clock a run sets are process-wide, and a `cargo
+/// test` runs cells side by side), and restarts the scratch names: two temps of
+/// one name list by their uuids, so ordered they list in mint order, and
+/// restarted, every run of one program mints the same names.
+pub(super) fn alone_with_ordered_names() -> std::sync::MutexGuard<'static, ()> {
+    let alone = ONE_PROGRAM_AT_A_TIME.lock_ignore_poison();
+    cmdr_fs::staging::restart_scratch_uuids_in_order();
+    alone
+}
 
 /// The program on a fresh paused runtime of its own.
 fn run_on_a_fresh_runtime(program: &Program, tamper: Option<&Tamper>) -> Ran {
@@ -249,8 +253,12 @@ async fn run(
         };
         let first_call = trace.len();
         let held_before = held_by_a_person(&sides);
+        // Somebody else's file at a free name is judged only where the engine renames onto it: a
+        // move within one volume, but not on S3, where a folder and a file can share a name.
+        let takes_a_name = step.kind == StepKind::Move
+            && matches!(program.world.pair, Pair::Same(within) if within.backend() != Backend::S3);
         let interrupted = step.interrupt.kind != InterruptKind::None;
-        if interrupted {
+        if interrupted && (takes_a_name || step.interrupt.kind != InterruptKind::NameTaken) {
             let hooks = sides
                 .all()
                 .into_iter()
@@ -296,6 +304,14 @@ async fn run(
                             outage.become_reachable();
                         }
                         step_leniency.sessions_gone.push(sides.id(fired.side).to_owned());
+                    }
+                    if step.interrupt.kind == InterruptKind::NameTaken {
+                        // Somebody else's file, there before the engine wrote anything at the
+                        // name: the step owes it what it owes every file it found.
+                        let path = fired.planted.as_ref().expect("a taken name is planted");
+                        let bytes = taken_name_bytes(at);
+                        let modified = Some(FROZEN_CLOCK);
+                        before.insert(sides.id(fired.side), &path.wire(), Node::File { bytes, modified });
                     }
                     InterruptFate::Fired(fired)
                 }
@@ -376,7 +392,7 @@ impl StepContext<'_> {
         let policy = answers.as_ref().map_or(step.policy, |agent| agent.on_clash.policy());
         let skips_folder_merges = step.kind == StepKind::Move
             && answers.as_ref().is_some_and(|agent| agent.skips_folder_merges)
-            && self.renames(from, to, &sources).await;
+            && self.sides.id(from) == self.sides.id(to);
         let config = VolumeCopyConfig {
             progress_interval_ms: 0,
             conflict_resolution: policy,
@@ -414,23 +430,6 @@ impl StepContext<'_> {
             self.sides.get(to).volume.as_ref(),
         ));
         record
-    }
-
-    /// Whether a move of `sources` renames: one volume, and no pick whose rename copies
-    /// (`Volume::rename_work`). Any other move goes file by file and merges folders. Asked of the
-    /// store, so the question isn't in the trace.
-    async fn renames(&self, from: Side, to: Side, sources: &[AppPathBuf]) -> bool {
-        if self.sides.id(from) != self.sides.id(to) {
-            return false;
-        }
-        for source in sources {
-            match self.sides.get(from).store.rename_work(source).await {
-                Ok(RenameWork::CopyThenDelete) => return false,
-                Ok(_) => {}
-                Err(e) => panic!("the store can't say how {source:?} renames: {e:?}"),
-            }
-        }
-        true
     }
 
     /// A delete of the step's picks on its side.
@@ -702,7 +701,7 @@ async fn read_all(stack: &SideStack, path: &str) -> Vec<u8> {
 /// `text` with every uuid (8-4-4-4-12 hex) replaced by `<uuid N>`, N its
 /// first-seen ordinal in `seen`: scratch names, operation ids, and preview ids
 /// are fresh each run, and only their identity across one run is behavior.
-fn canonical(text: &str, seen: &mut Vec<String>) -> String {
+pub(super) fn canonical(text: &str, seen: &mut Vec<String>) -> String {
     const SHAPE: [usize; 5] = [8, 4, 4, 4, 12];
     const LEN: usize = 36;
     let bytes = text.as_bytes();

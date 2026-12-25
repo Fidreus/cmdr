@@ -205,8 +205,9 @@ export type ErrorActionKind = 'open_privacy_settings' | 'open_smb_encryption_set
  * Rendered, displayable error copy for `ErrorPane`. The backend ships a typed,
  * word-free `ListingError`; `lib/error-messages/listing-error.ts::renderListingError`
  * composes this shape (picking the words from the FE factories, escaping runtime
- * params inside them). `explanation` / `suggestion` are trusted markdown rendered
- * through `renderErrorMarkdown` → `snarkdown`.
+ * params inside them), and `FilePane` derives it, so it follows the language.
+ * `explanation` / `suggestion` are trusted markdown rendered through
+ * `renderErrorMarkdown` → `snarkdown`.
  */
 export interface FriendlyError {
   category: 'transient' | 'needs_action' | 'serious'
@@ -218,7 +219,7 @@ export interface FriendlyError {
   retryHint: boolean
   actionKind?: ErrorActionKind | null
   /** The typed listing reason this was rendered from, which "Send error report…" names.
-   *  Unset on one that came from anywhere else (a debug injection). */
+   *  Unset only on one built by hand (a test). */
   listingReason?: ListingErrorReason['reason']
   /** Set on a folder behind a link to another server nobody allowed: the pair the error
    *  screen's button asks about. */
@@ -266,6 +267,8 @@ export interface DirectoryDiffBatch {
   totalCount: number
   /** Hidden items revealing hidden files would add, counted only when `totalCount` is zero (the empty state's hint). */
   hiddenCount: number
+  /** Files the pane's archive holds that no pane can show; zero outside an archive. */
+  unlistedCount: number
   changes: DiffChange[]
   /** The column the rows are now ordered by, when this batch moved it (a re-read into a volume recording other dates). */
   effectiveSortBy: SortColumn | null
@@ -311,6 +314,7 @@ export type ConnectionState =
   | 'needs_sign_in'
   | 'needs_host_key_approval'
   | 'saved'
+  | 'switched_off'
 
 /**
  * What the registered backend for a volume can do, straight from Rust's
@@ -408,7 +412,7 @@ export interface VolumeInfo {
   pinned?: boolean | null
   /**
    * Where opening this place lands when that isn't `path`: a server place's saved start folder, as an app path.
-   * Absent or `null` lands at `path`. ❗ Minted in Rust (`server_volumes.rs`), ❌ never derived here, so the switcher
+   * Absent or `null` lands at `path`. ❗ Minted in Rust (`server_places.rs`), ❌ never derived here, so the switcher
    * and the pane read one spelling of it.
    */
   landingPath?: string | null

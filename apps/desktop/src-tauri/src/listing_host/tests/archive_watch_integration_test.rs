@@ -13,13 +13,14 @@
 //! No FSEvents timing lives in this file.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::host::listings::ListingHost;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::file_system::VolumeManager;
-use crate::file_system::volume::manager::get_volume_manager;
-use crate::listing_host::backends::AppListings;
+use crate::host_wiring::listing::backends::AppListings;
+use crate::volume_registry::VolumeManager;
+use crate::volume_registry::get_volume_manager;
 use cmdr_archive::ArchiveVolume;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::InMemoryVolume;
@@ -42,7 +43,7 @@ fn archive_volume(volume: &Arc<dyn Volume>) -> &ArchiveVolume {
 /// `ArchiveVolume` (the same instance the registry and future re-resolves see).
 /// A test build arms it with no OS stream (`cmdr-archive`'s `watch/DETAILS.md`).
 fn start_watch_on(volume: &Arc<dyn Volume>, parent_volume_id: &str) {
-    archive_volume(volume).start_content_watch(parent_volume_id, WatchCoverage::EveryWriter);
+    archive_volume(volume).start_content_watch(&test_volume_id(parent_volume_id), WatchCoverage::EveryWriter);
 }
 
 /// A temp directory with a `.zip` inside, cleaned up on drop. The zip lives in
@@ -91,7 +92,7 @@ async fn refresh_reflects_a_new_entry_and_leaves_outside_listings_alone() {
     let fixture = ArchiveFixture::new(&[stored("a.txt", b"a".to_vec())]);
     let volume_id = format!("test-vol-{}", uuid::Uuid::new_v4());
     get_volume_manager().register(
-        &volume_id,
+        &test_volume_id(&volume_id),
         Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
     );
 
@@ -122,7 +123,10 @@ async fn refresh_reflects_a_new_entry_and_leaves_outside_listings_alone() {
     // reliance on FSEvents timing).
     fixture.rewrite(&[stored("a.txt", b"a".to_vec()), stored("b.txt", b"bb".to_vec())]);
     AppListings
-        .refresh_archive_listings(&volume_id, &crate::test_support::native_app_path(&fixture.zip_path))
+        .refresh_archive_listings(
+            &test_volume_id(&volume_id),
+            &crate::test_support::native_app_path(&fixture.zip_path),
+        )
         .await;
 
     let mut inner = inner_listing.entry_names();
@@ -148,7 +152,7 @@ async fn a_truncated_midwrite_archive_keeps_the_previous_listing() {
     let fixture = ArchiveFixture::new(&[stored("a.txt", b"a".to_vec()), stored("b.txt", b"bb".to_vec())]);
     let volume_id = format!("test-vol-{}", uuid::Uuid::new_v4());
     get_volume_manager().register(
-        &volume_id,
+        &test_volume_id(&volume_id),
         Arc::new(InMemoryVolume::new("parent").with_local_fs_access()),
     );
     get_volume_manager()
@@ -169,7 +173,10 @@ async fn a_truncated_midwrite_archive_keeps_the_previous_listing() {
     // directory / EOCD yet — an unreadable archive.
     std::fs::write(&fixture.zip_path, b"PK\x03\x04half-written-no-central-directory").expect("truncate");
     AppListings
-        .refresh_archive_listings(&volume_id, &crate::test_support::native_app_path(&fixture.zip_path))
+        .refresh_archive_listings(
+            &test_volume_id(&volume_id),
+            &crate::test_support::native_app_path(&fixture.zip_path),
+        )
         .await;
 
     let mut names = listing.entry_names();
@@ -190,7 +197,10 @@ async fn a_truncated_midwrite_archive_keeps_the_previous_listing() {
 async fn lru_eviction_releases_the_archive_and_its_watch() {
     let base = tempfile::tempdir().expect("tempdir");
     let manager = VolumeManager::new();
-    manager.register("root", Arc::new(InMemoryVolume::new("root").with_local_fs_access()));
+    manager.register(
+        &test_volume_id("root"),
+        Arc::new(InMemoryVolume::new("root").with_local_fs_access()),
+    );
 
     // Resolve archive A, start its watch, and hold its Arc.
     let zip_a = base.path().join("a.zip");

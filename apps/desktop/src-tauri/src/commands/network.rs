@@ -10,6 +10,7 @@ use crate::network::os_mount_notice::FallbackNotice;
 use crate::network::smb_account_ladder;
 use crate::network::smb_connect_directly::{self, UpgradeResult};
 use crate::network::smb_direct_switch::{self, DirectConnectionSwitch};
+use crate::network::smb_in_app_only::WayIn;
 use crate::network::smb_share_parent::{self, ShareParent};
 use crate::network::smb_upgrade::register_smb_volume;
 
@@ -284,6 +285,12 @@ use crate::network::os_mount::{self, MountError, MountResult};
 /// use the OS mount (compatible). If smb2 connection fails, the volume falls
 /// through to a regular `LocalPosixVolume` (registered by the watcher).
 ///
+/// The exception is in-app-only mode (`network.smbInAppOnly`, decided by
+/// `smb_in_app_only::way_in`): no OS mount is made at
+/// all, the `MountResult` carries the share's `smb-in-app://…` root, and a
+/// refused dial is the whole answer (there is no kernel mount to fall back
+/// to). The credential ladder above wraps either door unchanged.
+///
 /// # Arguments
 /// * `server` - Server hostname or IP address
 /// * `share` - Name of the share to mount
@@ -330,17 +337,41 @@ pub async fn mount_network_share(
     // keep it from saving the old address again (`remember_mount_since`).
     let set_out = crate::network::connect_wiring::DialTicket::now();
     let (cancel, _filed) = crate::network::file_mount_attempt(attempt_id.as_deref());
+    // In-app-only ("Keep SMB shares inside Cmdr only"): this connect dials the
+    // direct smb2 session and makes NO system mount. The credential ladder
+    // below wraps the same closure either way, so a sheet's answer, the
+    // session credential, and the one stored read behave exactly as for a
+    // kernel mount; only what the closure DOES differs.
+    let names: Vec<&str> = std::iter::once(server.as_str()).chain(host_name.as_deref()).collect();
+    let in_app_only = match crate::network::smb_in_app_only::way_in(&names, &share, actual_port) {
+        WayIn::InAppOnly => true,
+        WayIn::SystemMount => false,
+        WayIn::SwitchedOff(scope) => return Err(MountError::DirectConnectionOff { server, share, scope }),
+    };
     let mount = |credentials: Option<SmbCredentials>| {
         let (username, password) = credentials.map(|c| (c.username, c.password)).unzip();
-        os_mount::mount_share(
-            server.clone(),
-            share.clone(),
-            username,
-            password,
-            actual_port,
-            timeout_ms,
-            &cancel,
-        )
+        let server = server.clone();
+        let share = share.clone();
+        let cancel = cancel.clone();
+        // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
+        Box::pin(async move {
+            if in_app_only {
+                crate::network::smb_in_app_only::register_smb_volume_in_app_only(
+                    &server,
+                    &share,
+                    username.as_deref(),
+                    password.as_deref(),
+                    actual_port,
+                )
+                .await
+                .map(|(_, root)| MountResult {
+                    mount_path: root,
+                    already_mounted: false,
+                })
+            } else {
+                os_mount::mount_share(server, share, username, password, actual_port, timeout_ms, &cancel).await
+            }
+        })
     };
     // No credentials from the frontend: the server's session credential, else its one
     // stored read (`network::share_list_sign_in`). Sent ones are a sheet's answer, which
@@ -374,16 +405,23 @@ pub async fn mount_network_share(
     // If this fails, the FSEvents watcher will register a LocalPosixVolume
     // as fallback (slower but still functional). Someone just asked for this
     // mount, so a fallback is worth telling them about.
-    register_smb_volume(
-        &server,
-        &share,
-        &result.mount_path,
-        username.as_deref(),
-        password.as_deref(),
-        actual_port,
-        FallbackNotice::Announce,
-    )
-    .await;
+    //
+    // In-app-only already registered its session as the mount itself: there
+    // is no kernel mount for a fallback to fall back to, and dialing again
+    // beside a synthetic root would only replace the volume just installed.
+    if !in_app_only {
+        // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
+        Box::pin(register_smb_volume(
+            &server,
+            &share,
+            &result.mount_path,
+            username.as_deref(),
+            password.as_deref(),
+            actual_port,
+            FallbackNotice::Announce,
+        ))
+        .await;
+    }
 
     crate::network::smb_saved_shares::remember_mount_since(
         crate::network::smb_saved_shares::MountedShare {
@@ -410,7 +448,8 @@ pub async fn mount_network_share(
 #[tauri::command]
 #[specta::specta]
 pub async fn upgrade_to_smb_volume(volume_id: String) -> UpgradeResult {
-    smb_connect_directly::connect_directly(&volume_id).await
+    // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
+    Box::pin(smb_connect_directly::connect_directly(&volume_id)).await
 }
 
 /// Whether the SMB share behind `volume_id` may use Cmdr's fast direct connection
@@ -423,12 +462,22 @@ pub async fn get_smb_direct_connection_enabled(volume_id: String) -> Option<bool
 }
 
 /// Switches the SMB share behind `volume_id` onto or off Cmdr's fast direct
-/// connection. Off on a direct share hands it back to the macOS mount now; on only
-/// saves, and the caller runs "Connect directly". See `network::smb_direct_switch`.
+/// connection. Off closes the share's direct connection now, whatever is running on it; on
+/// only saves, and the caller runs "Connect directly". See `network::smb_direct_switch`.
 #[tauri::command]
 #[specta::specta]
 pub async fn set_smb_direct_connection_enabled(volume_id: String, enabled: bool) -> DirectConnectionSwitch {
     smb_direct_switch::set_direct_connection_for(&volume_id, enabled).await
+}
+
+/// Lets a share connect directly again, by the names its refusal carried
+/// (`MountError::DirectConnectionOff`): the offer a share kept inside Cmdr only makes when
+/// it's opened while switched off. See `network::smb_direct_switch`.
+#[tauri::command]
+#[specta::specta]
+pub async fn allow_smb_direct_connection(server: String, share: String) {
+    // Saves to disk, so off the async workers.
+    let _ = tokio::task::spawn_blocking(move || smb_direct_switch::allow_direct_connection(&server, &share)).await;
 }
 
 /// Where `..` in the top folder of the SMB share behind `volume_id` leads (the server
@@ -468,7 +517,14 @@ pub async fn upgrade_to_smb_volume_with_credentials(
     password: Option<String>,
     remember_in_keychain: bool,
 ) -> UpgradeResult {
-    smb_connect_directly::connect_directly_with_credentials(&volume_id, username, password, remember_in_keychain).await
+    // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
+    Box::pin(smb_connect_directly::connect_directly_with_credentials(
+        &volume_id,
+        username,
+        password,
+        remember_in_keychain,
+    ))
+    .await
 }
 
 /// Does the system (login) keychain hold an SMB password another app (Finder) saved for
@@ -488,47 +544,18 @@ pub async fn system_has_saved_smb_password(volume_id: String) -> Result<bool, St
 #[tauri::command]
 #[specta::specta]
 pub async fn upgrade_to_smb_volume_using_saved_password(volume_id: String) -> UpgradeResult {
-    smb_connect_directly::connect_directly_with_system_saved_password(&volume_id).await
-}
-
-/// Proof that a person's action sent the call that reads the password macOS saved (the
-/// consent dialog it raises would be a surprise anywhere else). ❗ Its field is private to
-/// this module, so only the commands below can mint one: a background thread, a prefetch,
-/// an upgrade sweep, or a launch path has none to pass to
-/// `network::system_saved_password::read_once`.
-pub struct PersonAsked(());
-
-/// The account macOS saved a password under for `host`'s server, and whether that password
-/// may still be tried this run, for the share list's sign-in sheet: it pre-fills the
-/// username and decides whether to offer "Use the password macOS saved". Attributes only:
-/// ❌ never raises the consent dialog. `None` off macOS, or when nothing is saved.
-#[tauri::command]
-#[specta::specta]
-pub async fn system_saved_smb_account(
-    host: NetworkHost,
-) -> Option<crate::network::system_saved_password::SystemSavedAccount> {
-    crate::network::system_saved_password::account_for(&host).await
-}
-
-/// Lists `host`'s shares with the password macOS saved for its server, for a person who
-/// opened a share list that needs a sign-in Cmdr has none of its own for, or who pressed
-/// "Use the password macOS saved". Raises the consent dialog, at most once per server per
-/// run. `Ok(None)`: nothing to try (none saved, denied, or already asked).
-#[tauri::command]
-#[specta::specta]
-pub async fn list_shares_with_system_saved_password(
-    host: NetworkHost,
-    app_handle: tauri::AppHandle,
-) -> Result<Option<ShareListResult>, ShareListError> {
-    let asked = PersonAsked(());
-    crate::network::share_list_sign_in::list_with_system_saved_password(&app_handle, &asked, &host).await
+    // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
+    Box::pin(smb_connect_directly::connect_directly_with_system_saved_password(
+        &volume_id,
+    ))
+    .await
 }
 
 // --- Disconnect Command ---
 
-/// Unmounts all SMB shares mounted from `host`, answering the mount paths that went.
-/// Uses a 15s timeout because `statfs` on hung mounts can block indefinitely
-/// and `diskutil unmount` may wait for the OS to release the mount.
+/// Unmounts all SMB shares mounted from `host`, answering the mount paths that went and, on
+/// Linux, the shares that stayed and why. Bounded: 15 s for all of them on macOS and Windows, the
+/// eject's own deadlines per share on Linux.
 ///
 /// ❗ Takes the whole host, because what identifies its mounts is where it dials:
 /// every name it goes by (hostname, IP, the discovery name's host half), each on
@@ -536,20 +563,21 @@ pub async fn list_shares_with_system_saved_password(
 /// port would take another server's mounts on the same machine.
 #[tauri::command]
 #[specta::specta]
-pub async fn disconnect_network_host(host: NetworkHost) -> Vec<String> {
-    use cmdr_fs::deadline::blocking_with_timeout;
-    use std::time::Duration;
-
+pub async fn disconnect_network_host(host: NetworkHost) -> crate::volume_lifecycle::eject::ServerDisconnect {
     // Drop the cached share list so a later browse re-fetches fresh shares and
     // auth mode rather than serving a stale (up to 30 s TTL) entry for a host
     // the user just disconnected from.
     smb_client::invalidate_cache(&host.id);
 
     let targets = crate::network::server_identity::smb_servers_of(&host);
-    blocking_with_timeout(Duration::from_secs(15), vec![], move || {
-        os_mount::unmount_smb_shares_from_host(&targets)
-    })
-    .await
+    let in_app_ids = crate::network::smb_in_app_only::in_app_volume_ids_of(&targets);
+    let disconnected = crate::volume_lifecycle::eject::unmount_host_shares(targets).await;
+    // In-app-only shares of this host have no mount to unmount: their
+    // sessions are dropped the remote-place way.
+    for volume_id in &in_app_ids {
+        crate::network::smb_in_app_only::disconnect_volume(volume_id.as_str()).await;
+    }
+    disconnected
 }
 
 /// Whether a share from `host` is mounted, found the way [`disconnect_network_host`] finds what
@@ -565,22 +593,25 @@ pub async fn smb_host_has_mounts(host: NetworkHost) -> bool {
     use std::time::Duration;
 
     let targets = crate::network::server_identity::smb_servers_of(&host);
-    blocking_with_timeout(Duration::from_secs(2), false, move || {
-        !os_mount::smb_mounts_from_host(&targets).is_empty()
+    // An in-app-only share counts as connected too: the row's Disconnect
+    // must not vanish for a host whose shares were never system-mounted.
+    let in_app_connected = !crate::network::smb_in_app_only::in_app_volume_ids_of(&targets).is_empty();
+    blocking_with_timeout(Duration::from_secs(2), in_app_connected, move || {
+        in_app_connected || !os_mount::smb_mounts_from_host(&targets).is_empty()
     })
     .await
 }
 
 /// Disconnects a single SMB volume by tearing down its OS mount.
 ///
-/// Thin delegate to [`crate::file_system::volume::eject::disconnect_smb`]; the
+/// Thin delegate to [`crate::volume_lifecycle::eject::disconnect_smb`]; the
 /// typed `EjectError` IS the wire type, so it crosses unchanged. Called by the
 /// "Disconnect" button in the pane's reconnect view and the gave-up
 /// `VolumeUnreachableBanner`.
 #[tauri::command]
 #[specta::specta]
-pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), crate::file_system::volume::eject::EjectError> {
-    crate::file_system::volume::eject::disconnect_smb(&volume_id).await
+pub async fn disconnect_smb_volume(volume_id: String) -> Result<(), crate::volume_lifecycle::eject::EjectError> {
+    crate::volume_lifecycle::eject::disconnect_smb(&volume_id).await
 }
 
 // --- Manual Server Commands ---
@@ -656,7 +687,7 @@ pub fn set_smb_account_preference(host: NetworkHost, username: Option<String>, a
 #[specta::specta]
 pub fn note_network_action(app_handle: tauri::AppHandle) {
     manual_servers::load_manual_servers(&app_handle);
-    crate::file_system::upgrade_existing_smb_mounts();
+    crate::network::smb_launch_upgrade::upgrade_existing_smb_mounts();
 
     #[cfg(feature = "smb-e2e")]
     crate::network::virtual_smb_hosts::setup_virtual_smb_hosts(&app_handle);

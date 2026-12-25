@@ -15,10 +15,10 @@ line names. App paths (shipped, #1225): `crates/cmdr-fs/DETAILS.md` § "App path
 Each is worth landing even if Windows never ships. Together they're most of the port.
 
 1. **Platform seams, one shape everywhere.** `<feature>/platform/{mod,macos,linux,windows}.rs`, with `mod.rs` pinning
-   every exported signature (`const _: fn(&Path) -> Option<String> = imp::fetch_icon;`) so each arm must match, a
-   `compile_error!` for unknown targets, and a check that keeps platform cfgs inside seams. Kills six ad hoc dispatch
-   patterns, 63 IPC commands defined once per OS, and about 1,000 lines of hand-mirrored stubs; gives Linux compile-time
-   parity with macOS.
+   every exported signature (`docs/guides/platform-seams.md` § The shape) so each arm must match, a `compile_error!` for
+   unknown targets, and a check that keeps platform cfgs inside seams. Kills six ad hoc dispatch patterns, 63 IPC
+   commands defined once per OS, and about 1,000 lines of hand-mirrored stubs; gives Linux compile-time parity with
+   macOS.
 2. **Remote backends stop depending on OS-mount code.** Un-gating ADB, SFTP, WebDAV, S3, NFS, and saved servers from
    `any(macos, linux)` and putting the OS-mount half of `network/` behind its own seam is the biggest layering fix.
 3. **Typed OS-error classes at the volume boundary.** Classify once in `VolumeError::from_io_at`; consumers match a
@@ -99,9 +99,6 @@ owns its real body. Remove a line when its body lands.
   (#1375), and the DACL answer `NotApplicable`. Real: dates, and the read-only (a FILE's, as Locked) and hidden
   attributes as user flags a copy reads and puts back (`flags_of`, `add_flags`; #1352), the Locked a move asks about
   included (`removal_lock`, `clear_blockers`, #1331).
-- `cmdr_fs::mapped_file_faults` (`mapped_file_faults/platform/windows.rs`), task 47: recovers nothing, so a read of a
-  mapping whose disk left still crashes; Windows' answer is a vectored handler for `EXCEPTION_IN_PAGE_ERROR` beside the
-  crash reporter.
 - `cmdr_fs::durable` directory syncs, task 36: `File::open` on a folder fails on Windows (it needs backup semantics), so
   `DeviceBarriers`' pass logs and skips each noted folder, and `cmdr-operations`' `fsync_dir` returns the error, which
   fails a copy's flush. Files sync through `open_to_sync`, which opens for write on Windows.
@@ -110,9 +107,9 @@ owns its real body. Remove a line when its body lands.
   (dotted and dotless I, final sigma).
 - `cmdr_fs::validation::MAX_PATH_BYTES`: Windows borrows Linux's 4,096 bytes. Task 14 kept path length on the host's
   limit for every volume, so a per-destination limit has no task yet.
-- `memory_diagnostics` (`apps/desktop/src-tauri/src/commands/memory_diagnostics.rs`), task 13: macOS only, as on Linux,
-  since its snapshot is the Mach VM map and malloc zones. The footprint (`PrivateUsage`) and the CPU census (Toolhelp)
-  are real, so the watchdog, the RAM gauge, and `cpu_diagnostics` run on Windows.
+- `memory_diagnostics` (`apps/desktop/src-tauri/src/system_memory/platform/diagnostics.rs`), task 13: macOS only, as on
+  Linux, since its snapshot is the Mach VM map and malloc zones. The footprint (`PrivateUsage`) and the CPU census
+  (Toolhelp) are real, so the watchdog, the RAM gauge, and `cpu_diagnostics` run on Windows.
 - `cmdr-sftp` agent (`transport/platform/windows.rs`), task 46: asks the OpenSSH agent's pipe (or `SSH_AUTH_SOCK`),
   never Pageant.
 - `cmdr_local::LocalWindowsVolume` (`platform/local_windows.rs`), task 35: no ADS-backed xattrs (the contract doesn't
@@ -128,13 +125,15 @@ owns its real body. Remove a line when its body lands.
 - `cmdr_operations::local_disk` Windows arm (`local_disk/platform/windows.rs`), tasks 35 and 36: `set_mode` refuses as
   unsupported (a copied folder's mode narrowing is skipped), and there's no purgeable-space figure. Real: a copied link,
   as the same kind of link (`cmdr_local::LocalLink`, #1376; a symlink without Developer Mode refuses as
-  `LinksNeedDeveloperMode`), the write probe (`FILE_WRITE_DATA` open), free space (`GetDiskFreeSpaceExW`), the folder
-  volume (`LocalWindowsVolume`), and a read-only file as Locked (`is_locked_item`, `locked_against_removal`).
+  `LinksNeedDeveloperMode`), the write probe (a `FILE_WRITE_DATA` open plus the DACL), free space
+  (`GetDiskFreeSpaceExW`), the folder volume (`LocalWindowsVolume`), and a read-only file as Locked (`is_locked_item`,
+  `locked_against_removal`).
 - `cmdr_operations` local copy strategy on Windows (`transfer/copy_strategy.rs`), task 36: a file takes `CopyFileExW`
   (`transfer/windows_copy.rs`: streams, attributes, block clone, SMB offload; staged, cancellable, live progress), and
   the chunked loop only where the call answers "unsupported". Still stubbed: a FOLDER the copy creates gets no alternate
-  data streams or attributes beyond Hidden (`copy/folder_metadata.rs`), and a write through the volume engine
-  (`LocalWindowsVolume::write_from_stream`, the cross-volume routes) streams the main stream only.
+  data streams (it says so only onto a drive that can't hold any, #1841) or attributes beyond Hidden
+  (`copy/folder_metadata.rs`), and a write through the volume engine (`LocalWindowsVolume::write_from_stream`, the
+  cross-volume routes) streams the main stream only.
 - `cmdr_fs::file_identity` on Windows (`file_identity/platform/windows.rs`), tasks 35 and 36: the path readers are real
   (`FileId::at`, `same_node_at`, `device_at`, through a handle), but every `Metadata` reader (`FileId::of`, `device_of`,
   `link_count`) answers `None`, since stable std's `Metadata` carries no id, serial, or link count there. So a walk's
@@ -148,22 +147,20 @@ owns its real body. Remove a line when its body lands.
 - Tests ignored on Windows by issue: one `sqlite_util` deletion test (#1226). The app-path ignores (#1225) are gone with
   the typed app path. `cmdr-index`'s suite isn't green there yet: 158 of 1,911 fail, filed as #1232.
 - The drive table on Windows (`volumes/platform/windows/`), task 39a: read at startup, on each switcher refresh, and
-  whenever the drive watcher (`volumes/platform/windows/watcher/`) hears a drive come or go, which also lets go of a
-  drive's handles on Windows' removal query (`volumes/DETAILS.md` § "Windows: drive arrival and removal"). A mapped
-  share carries no `SmbMountInfo`, so only a share Cmdr maps itself upgrades to a direct session (on its mount, task
-  45); one Explorer mapped stays on the redirector. `live_volume_space`, `mount_identity_at`, and `network_mount_under`
-  answer nothing (task 35; the mount table they'd read is `cmdr_local::mounts`, real since 2026-11-21).
-- The app's eject on Windows (`file_system/volume/eject/platform/windows.rs`), task 39b: a stick, a hot-plug disk, a
-  disc, and a mounted VHD or ISO eject through `drive_flight` (`file_system/volume/DETAILS.md` § "Windows: the drive
-  flight"); a mapped drive offers no eject until task 45; a tool run (an SMB share's unmount, "Eject and save") answers
-  that no tool could start (`EjectError::Unexpected`); the holder scan is "couldn't tell"; an SMB Disconnect drops the
-  direct session, as on Linux. MTP, ADB, SFTP, and WebDAV ejects are every-OS code and work.
-- Code only the missing Windows arms will call is dead there, held by one crate-root
-  `cfg_attr(target_os = "windows", expect(dead_code))` in the app's `lib.rs` (plus `unused_imports` in the test build,
-  for imports only the macOS and Linux cells use): stored favorites in the switcher
-  (`favorites::target::{on_disk, FavoriteTarget::discovered}`: Windows lists three home folders and the root, never the
-  favorites store), and the native-crash conversion (`next_launch::to_iso8601`, `symbolicate`; task 47). `expect`, so
-  the build fails once nothing's dead and the line can go.
+  whenever the drive watcher (`volume_lifecycle/platform/windows/watcher/`) hears a drive come or go, which also lets go
+  of a drive's handles on Windows' removal query (`volume_lifecycle/DETAILS.md` § "Windows: drive arrival and removal").
+  A mapped share carries no `SmbMountInfo`, so only a share Cmdr maps itself upgrades to a direct session (on its mount,
+  task 45); one Explorer mapped stays on the redirector. `live_volume_space`, `mount_identity_at`, and
+  `network_mount_under` answer nothing (task 35; the mount table they'd read is `cmdr_local::mounts`, real since
+  2026-11-21).
+- The app's eject on Windows (`volume_lifecycle/eject/platform/windows.rs`), task 39b: a stick, a hot-plug disk, a disc,
+  and a mounted VHD or ISO eject through `drive_flight` (`volume_lifecycle/DETAILS.md` § "Windows: the drive flight"),
+  and a refusal names who holds the drive (§ "Windows: who holds the drive" there); a share's unmount takes its drive
+  letter away; an SMB Disconnect drops the direct session, as on Linux. MTP, ADB, SFTP, and WebDAV ejects are every-OS
+  code and work.
+- The app crate's Windows build warns about dead code like the other two: a function no Windows caller reaches fails the
+  lane. An item only another OS calls lives behind its `platform/` seam or carries its own item-level
+  `expect(dead_code)` with the reason. An import only the macOS and Linux test cells use is `#[cfg(unix)]`.
 - App tests on Windows: 31 test files are `#![cfg(unix)]` and 36 more gate their POSIX-only cells (and helpers) with
   `#[cfg(unix)]`, each for `LocalPosixVolume`, POSIX modes, inodes, `libc` errnos, or `std::os::unix`. Each un-gates as
   `LocalWindowsVolume` grows (task 35).
@@ -199,7 +196,7 @@ One line per task, with where its shape lives now. "Win" tasks were worth it wit
 16. [XS] Win. Done: `cmdr-http`'s `OsSystem` seam.
 17. [S] Win. Done: `cmdr-fs` metadata per OS in `metadata/platform/`.
 18. [M] Win. Done: one command per pinned seam for every command not tied to volumes.
-19. [S] Win. Done: the startup seam, `platform/startup/`.
+19. [S] Win. Done: the startup seam, `platform_startup/`.
 20. [M] Win. Done: one `volumes/` model (`apps/desktop/src-tauri/src/volumes/DETAILS.md`).
 21. [M] Win. Done: the remote backends and saved servers un-gated from `any(macos, linux)`.
 22. [M] Win. Done: `network/os_mount/`, the OS-mount half of `network/` behind its own seam.
@@ -288,9 +285,9 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
     the bytes the pid sits in), and the template isn't yet loaded in the Group Policy editor or Intune (task 55).
 39. [M] Windows. Drives: drive letters and labels, the device-arrival watcher (`CM_Register_Notification`), mapped and
     UNC drives, eject. Needs 20, 34. **Eject seam in place** (2026-11-18): eject is every-OS code, and what differs sits
-    in `file_system/volume/eject/platform/` (the tool, ejectability, whether an SMB disconnect unmounts). The Windows
-    arm is the stub in § "Windows build state"; the real one is `CM_Request_Device_EjectW` for a removable drive, the
-    Restart Manager for holders, and `WNetCancelConnection2W` once 45 makes OS SMB mounts.
+    in `volume_lifecycle/eject/platform/` (the tool, ejectability, whether an SMB disconnect unmounts). The Windows arm
+    is the stub in § "Windows build state"; the real one is `CM_Request_Device_EjectW` for a removable drive, the
+    open-handle table plus the Restart Manager for holders, and `WNetCancelConnection2W` once 45 makes OS SMB mounts.
 40. [S] Windows. System look: accent color, text scale, high contrast and transparency, UI language and formats, all
     live-updating (`UISettings`, `WM_SETTINGCHANGE`). Light/dark already arrives through WebView2. Needs 19, 23.
     - **Built** (2026-11-19), all through the existing channels, live from one settings window
@@ -358,7 +355,8 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
     (`apps/desktop/src-tauri/src/shell_open/`): NSIS registry verbs on folders, drives, and folder backgrounds (under
     "Show more options" on Windows 11), a second launch handing off to the running Cmdr over a named pipe, and a jump
     list of Go to path's recents plus two tasks; pure parts unit-tested on every host, real-machine checklist in
-    task 55. Left: the MSIX's verb, which needs a COM `IExplorerCommand` handler (also Windows 11's top-level menu).
+    task 55. The MSIX's verb, in Windows 11's top-level menu too, is a COM `IExplorerCommand` handler
+    (`crates/cmdr-explorer-command/`). Left: that entry for the NSIS install, which needs a signed sparse package.
 50. [S] Windows, later (D3 step 3). `cmdr-update-trust` Authenticode check (`WinVerifyTrust` plus a pinned signer) for
     the signed direct download's updater artifact. Needs 33, 51.
 51. [XS] Windows, David, later (D3 step 3). Azure Artifact Signing account and org validation for Rymdskottkärra AB,
@@ -456,7 +454,7 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
       - After quitting with a failure still shown, no button keeps a stale bar (pinned taskbar icon included).
       - On Linux (whenever a Linux desktop is at hand, Ubuntu Dock or KDE): the bar appears at all, which needs Tauri's
         `<package name>.desktop` to match the installed `.desktop` file's name.
-    - **"Open in Cmdr" and the jump list (from task 49)**: the 11-step checklist in
+    - **"Open in Cmdr" and the jump list (from task 49)**: the checklist in
       `apps/desktop/src-tauri/src/shell_open/DETAILS.md` § "Windows checklist".
     - **Group Policy (from task 38; the schema check and the registry reads are covered, these need a real policy
       store)**. On a machine where changing local policy is fine (a VM or a fresh test box, ❌ not mami while it's

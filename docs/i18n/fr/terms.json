@@ -143,7 +143,8 @@
     "chosen": "Autoriser",
     "confidence": "high",
     "exceptions": {
-      "servers.refusal.reservedPortRequired": "quotes Synology DSM’s French label for the NFS insecure option verbatim: « Permettre les connexions à partir des ports non privilégiés » (kb.synology.com/fr-fr, file_share_privilege_nfs)"
+      "servers.refusal.reservedPortRequired": "quotes Synology DSM’s French label for the NFS insecure option verbatim: « Permettre les connexions à partir des ports non privilégiés » (kb.synology.com/fr-fr, file_share_privilege_nfs)",
+      "operationLog.skipReason.movedCopyStays": "“Allowed to delete it” is the person's own right on the drive or server, not a grant they give, so the language's word for having a right."
     },
     "forms": "button Autoriser; allow all → Tout autoriser; settings label `Autoriser <objet>` (Autoriser l’IA dans le cloud); conjugated in prose (Autorisez-la dans Réglages > IA); Android’s own dialog button is Autoriser, quoted bare",
     "sources": "macOS Finder (\"Autoriser quand même\"); AOSP SystemUI usb_debugging_allow = Autoriser"
@@ -333,7 +334,11 @@
     "chosen": "Retour",
     "confidence": "high",
     "forms": "app buttons Retour, Back to X → Retour à X; the Go menu’s Back is Finder’s Précédent",
-    "sources": "macOS fr (Précédent, six hits, no bare Retour); catalog"
+    "sources": "macOS fr (Précédent, six hits, no bare Retour); catalog",
+    "exceptions": {
+      "errors.write.linkLeadsBack.title": "A link leading back to a folder (ramène à), not going back in history",
+      "errors.write.linkLeadsBack.message": "A link leading back to a folder (ramène à), not going back in history"
+    }
   },
   "background": {
     "avoid": [
@@ -645,7 +650,8 @@
     "confidence": "high",
     "exceptions": {
       "settings.mediaIndex.reclaim.alreadyCleared": "Index entries cleared are deleted from the index; supprimer, as in the sibling reclaim.couldNotDelete.",
-      "compare.entry.tooMany": "Clearing the pane's selection mirrors the shipped command Tout désélectionner (commands.selectionDeselectAll.label); « effacer la sélection » reads as erasing the selected files."
+      "compare.entry.tooMany": "Clearing the pane's selection mirrors the shipped command Tout désélectionner (commands.selectionDeselectAll.label); « effacer la sélection » reads as erasing the selected files.",
+      "fileExplorer.tagFilter.clear": "Unchecks the picked tags in the filter: Effacer les tags (or Retirer) reads as taking the tags off the files, so Décocher les tags. Tentative: settled from the catalog's décocher, the reference pile was absent."
     },
     "forms": "Clear jump → Effacer « Aller à » (the badge's own label; no French noun for a jump reads naturally)",
     "sources": "macOS; catalog"
@@ -767,7 +773,7 @@
     "sources": "macOS Finder (Finish Copying → Terminer la copie; LA33 « endommagée ou incomplète »)"
   },
   "compress": {
-    "accept": ["compression", "compressé", "compressez", "compresse"],
+    "accept": ["compression", "compressé", "compressez", "compresse", "compressait"],
     "avoid": [
       {
         "form": "Comprimer",
@@ -842,7 +848,7 @@
   },
   "direct-connection": {
     "chosen": "connexion directe",
-    "accept": ["se connecter directement", "connectez-vous directement", "connecté directement"],
+    "accept": ["se connecter directement", "connectez-vous directement", "connecté directement", "connexions directes"],
     "confidence": "high",
     "forms": "Asking for a direct connection to a share → Demande de connexion directe à un partage",
     "sources": "catalog (fileExplorer.pane.connectedDirectlyToast, settings.network.directSmbConnection.description)"
@@ -1183,7 +1189,11 @@
     "chosen": "Terminé",
     "confidence": "high",
     "forms": "status Terminé (masculine, agreeing with the implied operation); almost done → bientôt terminé",
-    "sources": "catalog (queue.row.status)"
+    "sources": "catalog (queue.row.status)",
+    "exceptions": {
+      "errors.write.directConnectionOff.message": "Prose, not a status: “What was already done stays done” → “Ce qui était déjà fait reste fait”.",
+      "errors.write.sourceNotRemoved.directConnectionOff": "Prose, not a status: “before the move was done” → “avant la fin du déplacement”."
+    }
   },
   "double-click": {
     "accept": ["double-cliqu"],
@@ -1198,10 +1208,7 @@
     "chosen": "téléchargement",
     "confidence": "high",
     "forms": "verb télécharger; Downloads folder → dossier Téléchargements; latest download → dernier téléchargement; téléchargement is Internet-only (fetching a file from a phone or server is récupération)",
-    "sources": "macOS (Téléchargements)",
-    "exceptions": {
-      "fileExplorer.dragOut.downloading": "The items come from a phone or a network server, not the internet: that is the fetch concept (récupérer, Récupération…), as this ruling's own forms say."
-    }
+    "sources": "macOS (Téléchargements)"
   },
   "drag": {
     "accept": ["glisser", "glissez", "glissé", "glissement", "glisser-déposer", "déposer"],
@@ -1222,7 +1229,11 @@
     "exceptions": {
       "settings.indexing.overriddenBadge": "The badge sits inside the Indexation section, so it drops du disque to stay three words: Désactivé avec l'indexation.",
       "settings.indexing.silencedDrives.label": "The prompts ask whether to index a drive; Demandes d'indexation names them without stacking disque.",
-      "commands.handler.openTerminalHere.commandPromptNetworkFolder": "Windows-only toast: names a drive the way Windows does (Map network drive), the ruling's windows form."
+      "commands.handler.openTerminalHere.commandPromptNetworkFolder": "Windows-only toast: names a drive the way Windows does (Map network drive), the ruling's windows form.",
+      "errors.eject.timedOut": "Its windows branch keeps the sentence Windows already showed, since only the Linux wording changed.",
+      "errors.mutation.trashBinRefused": "Windows-only message: names a drive the way Windows does, the ruling's windows form.",
+      "errors.write.trashRefused.message.binRefused": "Windows-only message: names a drive the way Windows does, the ruling's windows form.",
+      "errors.write.trashRefused.suggestion.binRefused": "Windows-only message: names a drive the way Windows does, the ruling's windows form."
     },
     "forms": "masculine (le disque, ce disque); network drive → disque réseau",
     "sources": "macOS Finder (Disque de démarrage, Disques externes)",
@@ -2182,6 +2193,7 @@
       "suggestedOps.approve.trash": "English-sense: moving to the trash is placer dans la corbeille.",
       "suggestedOps.reversible.moveBack": "Moving files back where they were is remettre à sa place, the put-back verb Finder uses (Remettre).",
       "transfer.trash": "English-sense: moving to the trash is placer dans la corbeille.",
+      "transfer.trashSplit": "English-sense: moving to the trash is placer dans la corbeille.",
       "stateRecovery.credentials.body": "a move to a new computer is changing machines (un passage à un nouveau PC/ordinateur), not moving files",
       "sync.review.trash": "the other branch is the trash action, so the move-to-trash ruling placer dans la corbeille wins over déplacer",
       "errors.write.trashRefused.message.cloudDriveRefused": "English-sense: moving to the trash is placer dans la corbeille.",
@@ -2407,7 +2419,8 @@
       "errors.write.cancelled.message.copy": "French names the action noun directly (La copie a été annulée); l'opération de copie would only pad it.",
       "errors.write.cancelled.message.delete": "French names the action noun directly (La suppression a été annulée).",
       "errors.write.cancelled.message.move": "French names the action noun directly (Le déplacement a été annulé).",
-      "errors.write.cancelled.message.trash": "French names the action noun directly (Le placement dans la corbeille a été annulé)."
+      "errors.write.cancelled.message.trash": "French names the action noun directly (Le placement dans la corbeille a été annulé).",
+      "errors.write.cancelled.message.compress": "French names the action noun directly (La compression a été annulée)."
     },
     "forms": "feminine (cette opération, Retrouvez-la); per-row aria family: Mettre cette opération en pause / Reprendre / Annuler / Sélectionner / Ignorer cette opération",
     "sources": "macOS Finder NE82 (« … une autre opération, telle que le déplacement ou la copie … »); MS terminology FRA"
@@ -2458,7 +2471,12 @@
     "chosen": "original",
     "confidence": "high",
     "forms": "the originals → les originaux",
-    "sources": "macOS Finder PE117 (…the original could not be deleted): l’original; catalog (errors.write.destinationNotFound.message.copy, errors.write.deviceDisconnected.sided.destination.copy)"
+    "sources": "macOS Finder PE117 (…the original could not be deleted): l’original; catalog (errors.write.destinationNotFound.message.copy, errors.write.deviceDisconnected.sided.destination.copy)",
+    "exceptions": {
+      "operationLog.skipReason.bothKept": "“Its original place” is the everyday phrase for where it was, not the original file.",
+      "operationLog.skipReason.movedCopyInUse": "“Its original place” is the everyday phrase for where it was, not the original file.",
+      "operationLog.skipReason.movedCopyStays": "“Its original place” is the everyday phrase for where it was, not the original file."
+    }
   },
   "outdated": {
     "accept": ["obsolescence"],
@@ -2866,7 +2884,16 @@
       "ai.secretError.removeBody": "windows branch: Credential Manager’s own button for an entry reads Supprimer",
       "compare.text.row.removed": "A diff's removed line: the line is gone from the text, which French diff tools write supprimé (git fr « supprimées », Double Commander); same word as operationLog.tree.statusRemoved.",
       "compare.text.notice.coarse": "A diff's removed block, paired with « ajouté »: French diff tools write supprimé (git fr); nothing on disk is involved, so the delete/remove line doesn't apply.",
-      "settings.sync.noTrashTarget.description": "“removes files” here deletes them (the sync’s removal), so the delete verb supprimer"
+      "settings.sync.noTrashTarget.description": "“removes files” here deletes them (the sync’s removal), so the delete verb supprimer",
+      "operationLog.skipReason.movedCopyStays": "Cmdr couldn't delete a file, so the delete verb, not taking an entry off a list.",
+      "errors.write.foldersMayBeLinks.message.notReachable": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)",
+      "errors.write.foldersMayBeLinks.message.serverTooOld": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)",
+      "errors.write.foldersMayBeLinks.message.signInNeeded": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)",
+      "errors.write.foldersMayBeLinks.message.switchedOff": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)",
+      "errors.write.linkLeadsBack.message": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)",
+      "errors.write.foldersMayBeLinks.sameFolder.suggestion": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)",
+      "errors.write.linkActsOnTarget.suggestion": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)",
+      "errors.write.linkLeadsBack.suggestion": "Removing means deleting files here, not taking an entry off a list, so the delete word (supprimer)"
     },
     "forms": "take off a list without deleting anything (a favorite, a folder from indexing, a tag, an attachment)",
     "sources": "catalog (Retirer la pièce jointe)"
@@ -3048,9 +3075,6 @@
     "accept": ["enregistre", "enregistré"],
     "chosen": "Enregistrer",
     "confidence": "high",
-    "exceptions": {
-      "search.coverage.walk.cancelled": "What the search read is kept (conservé); enregistrer would suggest a file."
-    },
     "forms": "saved as {name} → enregistré sous {name}; Saved (server state) → Enregistré",
     "sources": "macOS AppKit, pervasive (SavePanel, Document.json)"
   },
@@ -3568,7 +3592,8 @@
     "confidence": "high",
     "decision": "Menus natifs",
     "forms": "tag colors Rouge, Orange, Jaune, Vert, Bleu, Violet, Gris; row label Tags; Ajouter « {color} » / Retirer « {color} »",
-    "sources": "macOS Finder fr (Attribuer les tags …, Aucun tag, TG_COLOR_*)"
+    "sources": "macOS Finder fr (Attribuer les tags …, Aucun tag, TG_COLOR_*)",
+    "note": "Tentative (2026-12-24, settled from the catalog, the reference pile was absent): filter by tag → Filtrer par tag, singular like Filtrer par type; same words in menu.view.filterByTag, commands.paneFilterByTag.label, and fileExplorer.tagFilter.title. Any of N tags → Au moins un tag sur N (L’un des N reads as exactly one)."
   },
   "tail": {
     "accept": ["suivre"],
@@ -3806,7 +3831,7 @@
     "sources": "macOS (Moniteur inconnu, erreur inconnue); Nautilus/Thunar (Inconnu); catalog (ai.local.modelUnknown, fileOperations.transferProgress.sizeUnknown)"
   },
   "unlock": {
-    "accept": ["déverrouillez", "déverrouillé", "déverrouillage"],
+    "accept": ["déverrouillez", "déverrouillé", "déverrouillage", "déverrouille"],
     "chosen": "Déverrouiller",
     "confidence": "high",
     "forms": "unlock an archive → la déverrouiller (the feminine archive, never {name})",
@@ -3906,7 +3931,8 @@
   "username": {
     "chosen": "nom d’utilisateur",
     "confidence": "high",
-    "sources": "macOS Finder (Saisissez le nom d'utilisateur ou de groupe)"
+    "sources": "macOS Finder (Saisissez le nom d'utilisateur ou de groupe)",
+    "accept": ["noms d’utilisateur"]
   },
   "verbose": {
     "chosen": "détaillé",
@@ -4037,7 +4063,7 @@
     "accept": ["zip", "ZIP"],
     "chosen": "archive zip",
     "confidence": "high",
-    "forms": "prose → archive zip or the short masculine le zip / un zip / du zip (errors.write.archiveEntryNameRefused.title); the format NAME → Archive ZIP (Finder)",
+    "forms": "prose → archive zip or the short masculine le zip / un zip / du zip (errors.write.archiveDuplicateEntryName.title); the format NAME → Archive ZIP (Finder)",
     "sources": "macOS fr (Archive ZIP, Fichier ZIP, Format d’archive ZIP); catalog (le zip, un zip, du zip)"
   },
   "zoom": {
@@ -4782,5 +4808,29 @@
     "confidence": "tentative",
     "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Ce que Cmdr envoie",
     "note": "In a title a clause (ce que Cmdr envoie a changé); in a body the quoted heading, la liste « Ce que Cmdr envoie », because the list sits right below the notice."
+  },
+  "difference": {
+    "chosen": "différence",
+    "forms": "Afficher les différences…; Première différence",
+    "confidence": "high",
+    "sources": "DC fr (Différences de la ligne en cours), git fr; catalog compare.*, sync.mode.compareOnly.tooltip"
+  },
+  "metadata": {
+    "chosen": "métadonnées",
+    "confidence": "tentative",
+    "sources": "shipped catalog: errors.listing.attributeNotFound.explanation, settings.fileOperations.osJunkFiles.keywords (the reference pile wasn’t at hand)",
+    "forms": "plural, feminine: les métadonnées"
+  },
+  "alternate-data-stream": {
+    "chosen": "flux de données alternatif",
+    "confidence": "tentative",
+    "sources": "the wording Microsoft's NTFS documentation uses, unchecked: no reference pile on the machine that translated it",
+    "accept": ["flux de données alternatifs"]
+  },
+  "ssh-config": {
+    "chosen": "configuration SSH",
+    "confidence": "high",
+    "forms": "dans votre configuration SSH; proxy command → commande proxy (no pile hit; proxy plus the commande ruling)",
+    "sources": "Microsoft terminology: configuration file → fichier de configuration, SSH key → clé SSH"
   }
 }

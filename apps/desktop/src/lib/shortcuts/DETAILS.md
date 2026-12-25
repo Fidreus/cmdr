@@ -406,6 +406,9 @@ Drive file is what surfaced it, opening two browser tabs for one Enter.
 descendant — runs FIRST. That ordering is deliberate (a local handler that `stopPropagation`s deliberately outranks
 central dispatch), but it means a sloppy local match silently shadows or doubles a real shortcut.
 
+A handler that shares its keys with a text field asks `isTextCombo` (`text-combos.ts`) first, so a command someone bound
+to ⌘C or a bare letter leaves typing alone (the transfer dialog's operation keys).
+
 ❗ **A local branch that ACTS on a Tier 1 command calls `claimKey(e)`** (`claim-key.ts`), which is `preventDefault` +
 `stopPropagation` under one name. The pair is the claim, and every instance of this bug has been a branch carrying the
 first call without the second, so they're one call now. Two supports around it: `claim-key.ts`'s doc comment carries the
@@ -428,6 +431,8 @@ So local handlers don't test raw key flags; they ask the registry:
 - `eventMatchesCommand(event, commandId, { allowShift? })` — does this keypress match THIS command exactly? Right for a
   handler that knows its own scope, which is most of them: `Enter` is claimed by five different scopes, so the global
   winner-takes-all `lookupCommand` would hand a pane the volume chooser's command.
+- `eventMatchesDefaultKey(event, commandId)`: the same for the command's DEFAULT keys, ignoring a rebind. Only for the
+  OS's own key in a window the command doesn't belong to (Settings' row menu, on `file.contextMenu`'s).
 - `comboMatchesCommand(combo, commandId, …)` — the same test for an already-resolved combo, so a handler checking one
   keypress against several commands (the file list's ten cursor commands) resolves it once. ❗ Feed it
   `resolveKeyCombo(event)`, never a bare `formatKeyCombo(event)`: that skips the layout fallbacks below, so a `*`

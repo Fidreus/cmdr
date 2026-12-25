@@ -3,23 +3,31 @@
 //! write stages here (a PUT to a sibling, then a no-clobber MOVE);
 //! `write_from_stream_impl` has why.
 //!
-//! ❗ `Content-Length` is set from `size` rather than sending a body of unknown
-//! length. The size is always known here, so the header costs nothing and takes
-//! away every disagreement a proxy or a server configuration could have about a
-//! chunked request. (A real Nextcloud accepts a chunked PUT rather than
-//! answering 411; `DETAILS.md` § "What a real server answers" carries the
-//! observation and its date.) A source that yields a different byte count fails
-//! the write, which is reported honestly and what the PUT stored removed.
+//! ❗ `Content-Length` is set from the length whenever there is one: it costs
+//! nothing and takes away every disagreement a proxy or a server configuration
+//! could have about a chunked request. A source that yields a different byte
+//! count fails the write, which is reported honestly and what the PUT stored
+//! removed.
+//!
+//! ❗ **A source of unknown length goes without one**, to the source's own end,
+//! rather than being read twice, unless it ends within the first bytes
+//! (`read_ahead.rs`): then its length is known. Nothing on the wire then says how much was
+//! meant to arrive, so a source that fails has to ABORT the request (a clean
+//! end would store a prefix as the file), and the server is asked for the
+//! stored length afterwards. A server that won't have it answers
+//! `LengthRequired`. `unknown_length.rs`; `DETAILS.md` § "An upload of unknown
+//! length".
 //!
 //! ❗ **The body reads one piece AHEAD**, and that is not a buffering trick: it
-//! is what makes the sentence above true. hyper stops POLLING a body the moment
-//! `Content-Length` is satisfied, so a source that still had bytes at that
-//! moment is invisible unless it was asked before its answer was needed.
+//! is what holds a source to a known length. hyper stops POLLING a body the
+//! moment `Content-Length` is satisfied, so a source that still had bytes at
+//! that moment is invisible unless it was asked before its answer was needed.
 //! `DETAILS.md` § "Write staging" carries the two counters this costs and why
 //! they mean different things.
 //!
-//! On a Nextcloud, a file bigger than one chunk goes through its chunked
-//! upload instead (`chunked_upload.rs`), each chunk one of these same `PUT`s.
+//! On a Nextcloud, a file bigger than one chunk, or of unknown length, goes
+//! through its chunked upload instead (`chunked_upload.rs`), each chunk one of
+//! these same `PUT`s.
 //!
 //! ❗ **A pause the server outlasted re-runs the file** ([`PutFailure::CutByPause`]).
 //! The engine pauses by parking the source between pieces, which leaves the
@@ -30,10 +38,9 @@
 //! the first byte without spending an attempt. `DETAILS.md` § "Pause".
 
 use cmdr_fs::app_path::AppPath;
-use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 use bytes::Bytes;
 use cmdr_fs::error_detail::ErrorDetail;
@@ -41,30 +48,19 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{CarriedMetadata, ClassOutcome, MetadataClasses, MetadataReport};
 use cmdr_fs::pluralize::pluralize_grouped;
-use cmdr_fs::staging::temp_sibling_name;
-use cmdr_fs::volume::{ScanStop, StreamWritten, VolumeError, VolumeReadStream, WriteMode};
+use cmdr_fs::volume::{ScanStop, StreamLength, StreamWritten, VolumeError, VolumeId, VolumeReadStream, WriteMode};
 use log::debug;
 use reqwest::Method;
 use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use tokio_util::sync::CancellationToken;
 
 use super::WebdavVolume;
-use crate::errors::{Attempted, map_status, map_transport_error};
-use crate::transport::{MUTATION_BUDGET, WebdavClient, method};
+use super::new_file::Sibling;
+use super::read_ahead::read_ahead;
+use super::unknown_length::{LengthNeeded, OnSent, PROGRESS_TICK};
+use crate::errors::{Attempted, map_transport_error};
+use crate::transport::{MUTATION_BUDGET, REQUEST_BUDGET, WebdavClient};
 use cmdr_fs::volume::liveness::Liveness;
-
-/// How often the upload reports progress while the body is on its way.
-const PROGRESS_TICK: Duration = Duration::from_millis(200);
-
-/// A staging name nothing else will pick, beside the destination: its name
-/// plus the marker every backend's leftover sweep recognizes and a UUID,
-/// shortened to fit the server's name limit (`cmdr_fs::staging::names`).
-fn staging_sibling(remote: &str) -> String {
-    match remote.rsplit_once('/') {
-        Some((dir, name)) => format!("{dir}/{}", temp_sibling_name(name)),
-        None => temp_sibling_name(remote),
-    }
-}
 
 /// What the body stream counts, and ❗ these are two different numbers on
 /// purpose: the read-ahead means one piece can be out of the source but not yet
@@ -140,7 +136,15 @@ impl BodySource {
         if self.pause.is_stopping_or_paused() {
             self.counts.paused.store(true, Ordering::Relaxed);
         }
-        match self.stream.next_chunk().await {
+        let next = tokio::select! {
+            biased;
+            // The upload is over while the source still has it waiting: let go
+            // of the source now, ❌ not at its next piece (a pause or a slow
+            // decode away), which a chunked upload's next window waits for.
+            () = self.stop.cancelled() => return Err(std::io::Error::other("cancelled")),
+            next = self.stream.next_chunk() => next,
+        };
+        match next {
             None => {
                 self.counts.ended.store(true, Ordering::Relaxed);
                 self.pending = None;
@@ -265,6 +269,13 @@ impl UploadDates {
     }
 }
 
+/// A streaming `PUT` the server answered with a 2xx.
+pub(super) struct Put {
+    pub(super) response: reqwest::Response,
+    /// The bytes the source yielded, all of which the body carried.
+    pub(super) sent: u64,
+}
+
 /// Why a streaming `PUT` didn't land.
 pub(super) enum PutFailure {
     /// The upload failed, for the reason it carries.
@@ -286,7 +297,7 @@ impl PutFailure {
     /// Answering at once would have the retry start its new `PUT` straight
     /// into the pause, for the server to cut off again. A cancel while waiting
     /// is `Cancelled`, like any other.
-    pub(super) async fn settle(self, target: &str, volume_id: &str) -> VolumeError {
+    pub(super) async fn settle(self, target: &str, volume_id: &VolumeId) -> VolumeError {
         match self {
             Self::Refused(error) => error,
             Self::CutByPause(pause) => {
@@ -336,20 +347,20 @@ impl WebdavVolume {
     /// keeps.
     ///
     /// **`CreateNew` stages here**, on a `.cmdr-tmp-*` sibling MOVEd onto `dest`
-    /// with `Overwrite: F`, which the server refuses with 412 when the name is
-    /// taken: their file stays, only our temp goes, and a partial never touches
-    /// the name. A conditional `PUT` straight to `dest` couldn't promise the
-    /// second half: after one fails, nothing says whether what's at the name is
-    /// our partial or another writer's file. The transfer engine never asks for
-    /// it (it lands its own temp); it's here so the trait's contract holds for
-    /// any caller.
+    /// with `Overwrite: F` (`new_file.rs`), which the server refuses with 412 when
+    /// the name is taken: their file stays, only our temp goes, and a partial
+    /// never touches the name. A conditional `PUT` straight to `dest` couldn't
+    /// promise the second half: after one fails, nothing says whether what's at
+    /// the name is our partial or another writer's file. The transfer engine
+    /// asks for it only once its own landing `MOVE` was answered 501, and is
+    /// refused here before a byte goes up.
     pub(super) async fn write_from_stream_impl(
         &self,
         dest: &AppPath,
         mode: WriteMode,
-        size: u64,
+        length: StreamLength,
         stream: Box<dyn VolumeReadStream>,
-        on_progress: &(dyn Fn(u64, u64) -> ControlFlow<()> + Sync),
+        on_sent: OnSent<'_>,
     ) -> Result<StreamWritten, VolumeError> {
         let remote = self.to_remote_path(dest)?;
         let client = self.clone_client().await?;
@@ -359,85 +370,116 @@ impl WebdavVolume {
                     "WebdavVolume::write_from_stream: {remote}",
                     remote = LogPrivate::file_path(&remote)
                 );
-                self.put_streaming(&client, &remote, size, stream, on_progress).await
+                self.put_streaming(&client, &remote, length, stream, on_sent).await
             }
             WriteMode::CreateNew | WriteMode::CreateNewInFreshFolder => {
-                let temp = staging_sibling(&remote);
+                self.expect_free(&client, &remote).await?;
+                let temp = Sibling::of(&remote);
                 debug!(
                     "WebdavVolume::write_from_stream: {remote} via {temp}",
                     remote = LogPrivate::file_path(&remote),
-                    temp = LogPrivate::file_path(&temp)
+                    temp = LogPrivate::file_path(&temp.remote)
                 );
-                let written = self.put_streaming(&client, &temp, size, stream, on_progress).await?;
-                let request = client
-                    .request(method("MOVE"), client.url_for(&temp, false))
-                    .header("Destination", client.url_for(&remote, false).as_str())
-                    .header("Overwrite", "F")
-                    .timeout(MUTATION_BUDGET);
-                if let Err(e) = self.send(&client, request, &remote, Attempted::TakingAName).await {
-                    self.remove_best_effort(&temp).await;
-                    return Err(e);
-                }
+                let written = self
+                    .put_streaming(&client, &temp.remote, length, stream, on_sent)
+                    .await?;
+                self.land_new(&client, &temp, &remote).await?;
                 Ok(written)
             }
         }
     }
 
     /// Uploads `stream` to `target`, with progress and cancel: one streaming
-    /// `PUT`, or on a Nextcloud a file bigger than one chunk goes through its
-    /// chunked upload (`chunked_upload.rs`). Returns the bytes written and the
-    /// creation date the server refused, if it did; ❗ every failure removes
-    /// whatever the upload may have left at `target`, so the caller has
-    /// nothing to clean.
+    /// `PUT`, or on a Nextcloud a file bigger than one chunk, or of unknown
+    /// length, goes through its chunked upload (`chunked_upload.rs`). ❗ A source
+    /// of unknown length is read ahead first, with no request open: a small one
+    /// ends there, and is a small file like any other. Returns the
+    /// bytes written and the creation date the server refused, if it did; ❗ every
+    /// failure removes whatever the upload may have left at `target`, so the
+    /// caller has nothing to clean.
     async fn put_streaming(
         &self,
         client: &Arc<WebdavClient>,
         target: &str,
-        size: u64,
+        length: StreamLength,
         stream: Box<dyn VolumeReadStream>,
-        on_progress: &(dyn Fn(u64, u64) -> ControlFlow<()> + Sync),
+        on_sent: OnSent<'_>,
     ) -> Result<StreamWritten, VolumeError> {
         // Read before the stream moves into the body. A source knows its dates
         // from its open, so nothing is lost by asking before the first byte.
         let dates = UploadDates::read(&*stream, self.keeps_dates());
+        let (length, stream) = match length {
+            StreamLength::Known(_) => (length, stream),
+            StreamLength::Unknown => {
+                let reading = read_ahead(stream, self.upload_read_ahead());
+                self.ticking(reading, 0, on_sent).await??
+            }
+        };
+        // The server may have shown it needs lengths since the engine asked
+        // (another file's upload did): the same answer, before a byte goes out.
+        if length == StreamLength::Unknown && !self.takes_unknown_lengths() {
+            return Err(VolumeError::LengthRequired(target.to_string()));
+        }
         if let Some(uploads) = client.chunked_uploads()
-            && size > self.upload_chunk_size()
+            && length.known().is_none_or(|size| size > self.upload_chunk_size())
         {
             return self
-                .upload_in_chunks(client, uploads, target, size, stream, &dates, on_progress)
+                .upload_in_chunks(client, uploads, target, length, stream, &dates, on_sent)
                 .await;
         }
-        let request = dates.on(client.request(Method::PUT, client.url_for(target, false)));
-        match self
-            .stream_put(client, request, target, size, stream, on_progress)
-            .await
-        {
-            Ok(response) => Ok(dates.written(size, dates.judge(&response, target))),
-            Err(failure) => {
-                self.remove_best_effort(target).await;
-                Err(failure.settle(target, self.volume_id()).await)
-            }
-        }
+        self.put_whole(client, target, length, stream, &dates, on_sent).await
     }
 
-    /// One streaming `PUT` of exactly `size` bytes of `stream`: `request` is the
-    /// method and URL plus any headers of the caller's, and this adds the
-    /// length and the body. Progress goes to `on_progress` as `(sent, size)`
-    /// every tick and once at the end; a `Break` from it cancels.
+    /// The whole file as one streaming `PUT` to `target`, asked back for its
+    /// length when it went without one. Answers and cleans up as
+    /// [`Self::put_streaming`] does.
+    async fn put_whole(
+        &self,
+        client: &Arc<WebdavClient>,
+        target: &str,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        dates: &UploadDates,
+        on_sent: OnSent<'_>,
+    ) -> Result<StreamWritten, VolumeError> {
+        let request = dates.on(client.request(Method::PUT, client.url_for(target, false)));
+        let put = match self.stream_put(client, request, target, length, stream, on_sent).await {
+            Ok(put) => put,
+            Err(failure) => {
+                self.remove_best_effort(target).await;
+                return Err(failure.settle(target, self.volume_id()).await);
+            }
+        };
+        if length == StreamLength::Unknown
+            && let Err(e) = self.confirm_stored(client, target, put.sent, on_sent).await
+        {
+            self.remove_best_effort(target).await;
+            return Err(e);
+        }
+        Ok(dates.written(put.sent, dates.judge(&put.response, target)))
+    }
+
+    /// One streaming `PUT` of `stream`, of exactly `length` bytes when that's
+    /// known and to the stream's end when it isn't: `request` is the method and
+    /// URL plus any headers of the caller's, and this adds the length and the
+    /// body. Progress goes to `on_sent` every tick and once at the end; a `Break`
+    /// from it cancels.
     ///
-    /// `Ok` only for a 2xx after which the source had yielded exactly `size`
-    /// bytes. ❗ Cleans up nothing: what a failure leaves on the server is the
-    /// caller's, which knows what it was writing, and which then
-    /// [`settle`](PutFailure::settle)s the failure.
+    /// `Ok` only for a 2xx after which the source had yielded exactly the known
+    /// length, or had ended. ❗ For an unknown length that is ❌ not yet proof the
+    /// server kept it all: the caller confirms it (`confirm_stored`). ❗ Cleans up
+    /// nothing: what a failure leaves on the server is the caller's, which knows
+    /// what it was writing, and which then [`settle`](PutFailure::settle)s the
+    /// failure.
     pub(super) async fn stream_put(
         &self,
         client: &Arc<WebdavClient>,
         request: reqwest::RequestBuilder,
         target: &str,
-        size: u64,
+        length: StreamLength,
         stream: Box<dyn VolumeReadStream>,
-        on_progress: &(dyn Fn(u64, u64) -> ControlFlow<()> + Sync),
-    ) -> Result<reqwest::Response, PutFailure> {
+        on_sent: OnSent<'_>,
+    ) -> Result<Put, PutFailure> {
         let pause = stream.stop_signal();
         let counts = BodyCounts::new();
         let stop = CancellationToken::new();
@@ -482,10 +524,15 @@ impl WebdavVolume {
                 Some((Ok(Bytes::from(chunk)), source))
             },
         ));
-        let request = request
-            .header(CONTENT_LENGTH, size)
-            .header(CONTENT_TYPE, "application/octet-stream")
-            .body(body);
+        // With no length on it, HTTP/1.1 sends the body chunked and HTTP/2 in
+        // plain frames, and either marks its END: which is why a source that
+        // fails yields an `Err` above, ❌ never a quiet `None`.
+        let request = match length {
+            StreamLength::Known(size) => request.header(CONTENT_LENGTH, size),
+            StreamLength::Unknown => request,
+        }
+        .header(CONTENT_TYPE, "application/octet-stream")
+        .body(body);
 
         // The block scopes the in-flight request: leaving it drops the
         // request, which is what aborts a cancelled upload on the wire.
@@ -504,8 +551,9 @@ impl WebdavVolume {
                         // ❗ `handed`, and clamped: the bar tracks what went out,
                         // and an over-long source must not push it past 100% on
                         // its way to being refused.
-                        let sent = counts.handed.load(Ordering::Relaxed).min(size);
-                        if on_progress(sent, size).is_break() {
+                        let handed = counts.handed.load(Ordering::Relaxed);
+                        let sent = length.known().map_or(handed, |size| handed.min(size));
+                        if on_sent(sent).is_break() {
                             // ❗ Break out NOW rather than wait for the body to be
                             // polled again: a server that stalled mid-upload would
                             // otherwise hold the cancel until it asks for more.
@@ -522,6 +570,14 @@ impl WebdavVolume {
         let total = counts.fetched.load(Ordering::Relaxed);
         let refused = |error: VolumeError| Err(PutFailure::Refused(error));
         let paused = counts.paused.load(Ordering::Relaxed);
+        let unknown = length == StreamLength::Unknown;
+        let ended = counts.ended.load(Ordering::Relaxed);
+        if unknown && !ended && outcome.is_ok() {
+            // Answered before the body's end: the connection goes on sending it
+            // from behind the answer, and the source would be read to its end
+            // for nobody. This cuts it off.
+            stop.cancel();
+        }
         let response = match outcome {
             Ok(response) if response.status().is_success() => response,
             // ❗ A server that ran out of patience with a body a pause left
@@ -530,7 +586,9 @@ impl WebdavVolume {
             Ok(response) if paused && response.status() == reqwest::StatusCode::REQUEST_TIMEOUT => {
                 return Err(PutFailure::CutByPause(pause));
             }
-            Ok(response) => return refused(map_status(response.status(), target, Attempted::Reaching)),
+            Ok(response) => {
+                return refused(self.refused_upload(target, length, &response));
+            }
             Err(e) => {
                 if stop.is_cancelled() {
                     return refused(VolumeError::Cancelled(self.volume_id().to_string().into()));
@@ -538,7 +596,10 @@ impl WebdavVolume {
                 if let Some(source) = source_error.lock_ignore_poison().take() {
                     return refused(source);
                 }
-                if counts.ended.load(Ordering::Relaxed) && total != size {
+                if let StreamLength::Known(size) = length
+                    && ended
+                    && total != size
+                {
                     // ❗ A short source ends the request from OUR side (hyper's
                     // `NotEof`), which `reqwest` reports as a request error, the
                     // same predicate a dropped connection answers. ❌ Not the
@@ -549,10 +610,26 @@ impl WebdavVolume {
                 if paused && (e.is_request() || e.is_body()) {
                     return Err(PutFailure::CutByPause(pause));
                 }
+                // ❗ A server (or a proxy) that won't have a body of unknown
+                // length may drop the connection instead of saying so, or say so
+                // and close, which loses the answer when the close overtakes it.
+                // An outage wait would send one that's still there the same thing
+                // again. ❗ One that only closed an idle connection as this upload
+                // took it looks the same, so it's no more than a strike.
+                if unknown && !e.is_timeout() && !e.is_connect() && (e.is_request() || e.is_body()) {
+                    let answers = tokio::time::timeout(REQUEST_BUDGET, client.ping());
+                    match self.ticking(answers, total, on_sent).await {
+                        Ok(Ok(true)) => return refused(self.length_required(target, LengthNeeded::CutOff)),
+                        Ok(_) => {}
+                        Err(cancelled) => return refused(cancelled),
+                    }
+                }
                 return refused(map_transport_error(&e, self.volume_id(), target));
             }
         };
-        if total != size {
+        if let StreamLength::Known(size) = length
+            && total != size
+        {
             // ❗ hyper TRUNCATES a body longer than `Content-Length` and the
             // server happily stores the prefix, then answers 201 with nothing
             // wrong anywhere on the wire. Verified on hyper 1.10.1 (its HTTP/1
@@ -564,10 +641,16 @@ impl WebdavVolume {
             // truncated file.
             return refused(size_mismatch(target, total, size));
         }
-        if on_progress(total, size).is_break() {
+        if unknown && !ended {
+            return refused(match source_error.lock_ignore_poison().take() {
+                Some(source) => source,
+                None => self.length_required(target, LengthNeeded::AnsweredEarly),
+            });
+        }
+        if on_sent(total).is_break() {
             return refused(VolumeError::Cancelled(self.volume_id().to_string().into()));
         }
-        Ok(response)
+        Ok(Put { response, sent: total })
     }
 
     /// Removes what a failed write left at `remote`, and says nothing if that

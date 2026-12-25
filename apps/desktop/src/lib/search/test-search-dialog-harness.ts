@@ -127,7 +127,9 @@ export const prepareSearchIndexMock = vi.fn(
     Promise.resolve({ ready: true, entryCount: 1234 }),
 )
 
-export const translateSearchQueryMock = vi.fn(() => Promise.resolve({ display: {}, query: {} } as TranslateResult))
+export const translateSearchQueryMock = vi.fn(() =>
+  Promise.resolve({ display: {}, query: { tags: [] as string[] } } as TranslateResult),
+)
 
 export const addRecentSearchMock = vi.fn(() => Promise.resolve())
 
@@ -217,7 +219,7 @@ export function tauriCommandsMock(): Record<string, unknown> {
     mediaIndexSearchOcr: mediaSearchOcrMock,
     mediaIndexSearchSemantic: mediaSearchSemanticMock,
     mediaIndexVolumeState: mediaVolumeStateMock,
-    mediaIndexThumbnailToken: vi.fn(() => Promise.resolve(null)),
+    mediaIndexThumbnailToken: vi.fn(() => Promise.resolve({ type: 'noPicture' })),
     mediaIndexDropThumbnailTokens: vi.fn(() => Promise.resolve()),
   }
 }
@@ -308,6 +310,7 @@ export interface MountDialogOptions {
   onClose?: () => void
   onShowAllInMainWindow?: (snapshotId: string, options: { inPlace: boolean }) => void
   onNavigate?: (path: string) => void
+  onOpenFolder?: (path: string) => void
   searchVolume?: { volumeId: string; mountRoot: string; isNetwork: boolean }
   scopePresets?: { currentFolder: string | null; currentFolderUnavailableReason: string; volumeRoot: string }
 }
@@ -347,6 +350,7 @@ export async function mountDialog(opts: MountDialogOptions = {}): Promise<{ over
     target,
     props: {
       onNavigate: opts.onNavigate ?? ((): void => {}),
+      onOpenFolder: opts.onOpenFolder ?? ((): void => {}),
       onClose: opts.onClose ?? ((): void => {}),
       scopePresets: opts.scopePresets ?? {
         currentFolder: '/Users/test',

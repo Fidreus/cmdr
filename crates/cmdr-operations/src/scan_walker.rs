@@ -9,24 +9,26 @@
 //! one into a conflict preview.
 
 use crate::rt::Instant;
+use cmdr_fs::disk as fs;
 use std::collections::HashSet;
 use std::ffi::OsStr;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::apple_double::SidecarRule;
+use cmdr_fs::listed_once::{ListedOnce, is_out_of_reach, still_repeated};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_junk_files::OsJunkFiles;
 
 use super::state::FileInfo;
 use super::validation::is_symlink_loop;
+use cmdr_fs::dir_read::hidden_loops::{Entering, FolderFacts, LoopGuard, Place};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::file_identity::{DeviceId, NodeStat, device_of, first_sighting};
-use cmdr_fs::volume::CopyScanResult;
 use cmdr_fs::volume::host::listings::ListingHost;
+use cmdr_fs::volume::{CopyScanResult, VolumeId};
 /// Per-regular-file hook fired by the walk, receiving the file path and size (the `WalkContext::on_file` field).
 type OnFileHook<'a> = &'a dyn Fn(&Path, u64);
 
@@ -79,6 +81,15 @@ pub(super) struct WalkContext<'a, E> {
     pub(super) on_io_error: &'a dyn Fn(&Path, std::io::Error) -> E,
     pub(super) on_cancelled: &'a dyn Fn() -> E,
     pub(super) on_symlink_loop: &'a dyn Fn(&Path) -> E,
+    /// Told of each folder the walk leaves out because it leads back to one the
+    /// walk is already inside, on a mount that lists a link as a folder
+    /// (`cmdr_fs::dir_read::hidden_loops`). The caller owes it an answer: a transfer counts
+    /// it as skipped, and a delete refuses, since the link would stay behind.
+    pub(super) on_hidden_loop: &'a dyn Fn(&Path),
+    /// Told of each item the walk leaves out because no path reaches it
+    /// (`cmdr_fs::listed_once`), by the path its row spells, once per row. The caller owes it an
+    /// answer: the item stays, and the person hears so.
+    pub(super) on_out_of_reach: &'a dyn Fn(&Path),
     /// `Some` stops the walk at a directory another filesystem is mounted on
     /// (`mount_boundary::is_mount_boundary`), failing with this error for that
     /// mount point. A delete's walks set it, its preview's included: a delete
@@ -189,10 +200,9 @@ pub(super) fn walk_sources_with_per_path<E>(
             source.clone(),
             CopyScanResult {
                 file_count: files.len() - files_before,
-                // Descendants only. `Volume::scan_for_copy` excludes the
-                // top-level path from its own `dir_count`, and these results
-                // are read interchangeably with its.
-                dir_count: dirs.len() - dirs_before - usize::from(top_level_is_directory),
+                // The source itself included, as `Volume::scan_for_copy` counts
+                // it: these results are read interchangeably with its.
+                dir_count: dirs.len() - dirs_before,
                 total_bytes: *total_bytes - total_bytes_before,
                 // `seen_inodes` spans all sources (a hardlink crossing two
                 // selected roots counts once, matching the aggregate), so a
@@ -264,17 +274,18 @@ pub(super) fn walk_dir_recursive<E>(
         last_progress_time,
         visited,
         seen_inodes,
-        volume_id,
+        volume_id: volume_id.map(VolumeId::from_wire),
         ctx,
+        guard: LoopGuard::default(),
     };
     let mut inside: Vec<WalkedDir> = Vec::new();
-    if let Some(dir) = walk.visit(path)? {
+    if let Some(dir) = walk.visit(path, None)? {
         inside.push(dir);
     }
     while let Some(dir) = inside.last_mut() {
         match walk.next_child(dir)? {
             Some(child) => {
-                if let Some(child_dir) = walk.visit(&child)? {
+                if let Some(child_dir) = walk.visit(&child, dir.place.as_ref())? {
                     inside.push(child_dir);
                 }
             }
@@ -297,14 +308,17 @@ struct Walk<'w, 'c, E> {
     last_progress_time: &'w mut Instant,
     visited: &'w mut HashSet<PathBuf>,
     seen_inodes: &'w mut HashSet<u64>,
-    volume_id: Option<&'w str>,
+    volume_id: Option<VolumeId>,
     ctx: &'w WalkContext<'c, E>,
+    guard: LoopGuard,
 }
 
 /// A folder the walk is inside, and what is left of its entries.
 struct WalkedDir {
     path: PathBuf,
     device: Option<DeviceId>,
+    /// Where it sits, on a mount that may list a link as a folder.
+    place: Option<Place>,
     children: Children,
 }
 
@@ -343,7 +357,8 @@ impl<E> Walk<'_, '_, E> {
     /// What each path costs before anything below it: the cancel check, the
     /// `lstat`, and the record of a file or link. A folder passes its guards,
     /// is recorded, and comes back to be walked; its tick waits for its end.
-    fn visit(&mut self, path: &Path) -> Result<Option<WalkedDir>, E> {
+    /// `above` is where the folder listing it sits.
+    fn visit(&mut self, path: &Path, above: Option<&Place>) -> Result<Option<WalkedDir>, E> {
         let ctx = self.ctx;
         if (ctx.is_cancelled)() {
             return Err((ctx.on_cancelled)());
@@ -354,7 +369,16 @@ impl<E> Walk<'_, '_, E> {
 
         // The `lstat` with the node's id and link count, which the hardlink dedup keys on
         // (one open on Windows, where no `Metadata` carries them).
-        let stat = NodeStat::lstat(path).map_err(|e| (ctx.on_io_error)(path, e))?;
+        let stat = match NodeStat::lstat(path) {
+            Ok(stat) => stat,
+            // Its folder lists it and no lookup finds it, which no picked item is
+            // (`twin_names.rs`): left where it is, ❌ never the end of the walk.
+            Err(e) if path.parent() != Some(self.source_root) && is_out_of_reach(path, &e) => {
+                (ctx.on_out_of_reach)(path);
+                return Ok(None);
+            }
+            Err(e) => return Err((ctx.on_io_error)(path, e)),
+        };
         let metadata = stat.metadata();
         let device = device_of(metadata);
 
@@ -403,8 +427,17 @@ impl<E> Walk<'_, '_, E> {
             {
                 return Err(on_mount_boundary(path));
             }
+            // Off the `lstat` above: no call of its own on a local disk.
+            let place = match self.guard.enter(above, path, device, &FolderFacts::from(&stat)) {
+                Entering::Into(place) => place,
+                Entering::LoopsBack => {
+                    (ctx.on_hidden_loop)(path);
+                    return Ok(None);
+                }
+                Entering::TooDeep => return Err((ctx.on_symlink_loop)(path)),
+            };
 
-            if let Ok(canonical) = path.canonicalize() {
+            if let Ok(canonical) = fs::canonicalize(path) {
                 self.visited.insert(canonical);
             }
 
@@ -418,27 +451,54 @@ impl<E> Walk<'_, '_, E> {
             // key on (`from_native`, a name that isn't Unicode text with its escape).
             // A path it refuses has no pane listing, so it reads the disk: its native
             // path walks on, nothing is dropped.
-            let children = match self.volume_id.and_then(|vid| {
+            let children = match self.volume_id.as_ref().and_then(|vid| {
                 let app = AppPathBuf::from_native(path).ok()?;
                 ctx.listings.authoritative_listing(vid, &app)
             }) {
-                Some(cached) => Children::Cached(cached.into_iter()),
+                Some(mut cached) => {
+                    let mut rows = ListedOnce::default();
+                    let mut repeated = Vec::new();
+                    cached.retain(|entry| {
+                        let Ok(name) = cached_native_name(&entry.name.wire()) else {
+                            return true;
+                        };
+                        let repeats = rows.repeats(&name);
+                        // A sidecar goes with its owner, so it's no item of its own.
+                        if repeats && !is_left_out(ctx, path, device, &name, is_folder(entry)) {
+                            repeated.push(name);
+                        }
+                        !repeats
+                    });
+                    self.note_repeated(path, repeated);
+                    Children::Cached(cached.into_iter())
+                }
                 None => {
                     let entries = cmdr_fs::dir_read::read_dir(path).map_err(|e| (ctx.on_io_error)(path, e))?;
+                    let mut rows = ListedOnce::default();
+                    let mut repeated = Vec::new();
                     let kept: Vec<PathBuf> = entries
                         .flatten()
                         .filter(|entry| {
                             let is_directory = entry.file_type().is_ok_and(|kind| kind.is_dir());
                             !is_left_out(ctx, path, device, &entry.file_name(), is_directory)
                         })
+                        .filter(|entry| {
+                            let repeats = rows.repeats(entry.file_name_ref());
+                            if repeats {
+                                repeated.push(entry.file_name());
+                            }
+                            !repeats
+                        })
                         .map(|entry| entry.path())
                         .collect();
+                    self.note_repeated(path, repeated);
                     Children::Disk(kept.into_iter())
                 }
             };
             return Ok(Some(WalkedDir {
                 path: path.to_path_buf(),
                 device,
+                place,
                 children,
             }));
         } else {
@@ -446,6 +506,14 @@ impl<E> Walk<'_, '_, E> {
         }
         self.tick_after(path);
         Ok(None)
+    }
+
+    /// Tells the caller of the rows of `folder` that name an item no path reaches.
+    fn note_repeated(&self, folder: &Path, repeated: Vec<std::ffi::OsString>) {
+        for name in still_repeated(folder, repeated) {
+            // allowed-std-join: the local walk's native folder and a name its listing gave
+            (self.ctx.on_out_of_reach)(&folder.join(name));
+        }
     }
 
     /// The next entry of `dir` to visit; a cached file is recorded on the way.
@@ -462,18 +530,15 @@ impl<E> Walk<'_, '_, E> {
                     (ctx.park_while_paused)();
                     let native_name =
                         cached_native_name(&entry.name.wire()).map_err(|e| (ctx.on_io_error)(&dir.path, e))?;
-                    if is_left_out(
-                        ctx,
-                        &dir.path,
-                        dir.device,
-                        &native_name,
-                        entry.is_directory && !entry.is_symlink,
-                    ) {
+                    if is_left_out(ctx, &dir.path, dir.device, &native_name, is_folder(&entry)) {
                         continue;
                     }
                     // allowed-std-join: a local walk's native folder and the native name its cached row spells
                     let child_path = dir.path.join(&native_name);
-                    if entry.is_directory && !entry.is_symlink {
+                    // A row nothing could be read about may be one no lookup finds: visited, so its
+                    // own `lstat` settles it.
+                    let unread = entry.size.is_none() && !entry.is_symlink && !native_name.is_ascii();
+                    if is_folder(&entry) || unread {
                         return Ok(Some(child_path));
                     }
                     self.record_cached_file(&entry, child_path);
@@ -561,6 +626,11 @@ impl<E> Walk<'_, '_, E> {
             *self.last_progress_time = crate::rt::now();
         }
     }
+}
+
+/// Whether a cached row is a folder to walk, a link to one never being it.
+fn is_folder(entry: &FileEntry) -> bool {
+    entry.is_directory && !entry.is_symlink
 }
 
 /// Whether the walk leaves out `name`, listed in `dir`: an OS junk file the

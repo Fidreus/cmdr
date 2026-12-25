@@ -49,6 +49,13 @@ describe('throwIpcError', () => {
     expect((caught({ kind: 'sessionNotFound', sessionId: 'sess-1' }) as Error).message).toBe('sessionNotFound')
   })
 
+  it('reads a `code`-tagged family too, which is how license activation answers', () => {
+    const thrown = caught({ code: 'serverBusy', status: 503 })
+
+    expect((thrown as Error).message).toBe('serverBusy')
+    expect(thrown).toMatchObject({ code: 'serverBusy', status: 503 })
+  })
+
   it('prefers an explicit message over the tag when a value carries both', () => {
     expect((caught({ message: 'the store refused', type: 'other' }) as Error).message).toBe('the store refused')
   })

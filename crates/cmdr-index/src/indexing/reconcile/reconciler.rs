@@ -24,7 +24,7 @@
 //! [`subtree`] walks a subtree through those two, [`events`] turns one FSEvent into
 //! writes, and [`finish`] ends a full-rescan walk.
 
-use crate::indexing::paths::app_text::native_text;
+use crate::indexing::paths::app_text::{local_path, native_text};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -38,20 +38,23 @@ use std::time::Instant;
 #[cfg(test)]
 use std::time::Duration;
 
+use cmdr_fs::entry::TagRef;
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 
 use crate::indexing::IndexPathSpace;
 use crate::indexing::deletes;
 use crate::indexing::hold::VolumeWork;
+use crate::indexing::volume::ROOT_VOLUME_ID;
 use crate::indexing::watch::watcher::FsChangeEvent;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
 use cmdr_fs::firmlinks;
 use cmdr_fs::ignore_poison::IgnorePoison;
 // Only the test-only `new()` / `new_with_throttle_window` and the rescan tests
 // name the root volume id; production sites thread the real id through `new_for`.
-#[cfg(test)]
-use crate::ROOT_VOLUME_ID;
 use cmdr_fs::pluralize::pluralize;
+#[cfg(test)]
+use cmdr_fs::volume::root_volume_id;
 
 mod diff;
 mod dir_read;
@@ -76,10 +79,12 @@ pub(in crate::indexing) use subtree::{ReconcileSummary, reconcile_subtree};
 use dir_read::read_fs_children_via_read_dir;
 use events::origin_dir;
 
+use rescan::due::StillOwed;
 /// The shallow-anchor sweep window, re-exported for its out-of-module users:
 /// `manager::resume_or_scan` reseeds it from `meta` at index start,
 /// `scan_completion` restarts it whenever a full walk finishes, and `queries`
-/// reads the record for the volume status surface.
+/// reads the record (and the rescans still due) for the volume status surface.
+pub(in crate::indexing) use rescan::due::rescans_due;
 pub(in crate::indexing) use rescan::route::{
     SHALLOW_COALESCED_KEY, SHALLOW_RESCAN_MIN_INTERVAL, SHALLOW_SWEEP_AT_KEY, now_unix, record_sweep_completed,
     seed_from_meta, sweep_record,
@@ -124,6 +129,7 @@ pub(crate) struct PendingUpsert {
     modified_at: Option<u64>,
     inode: Option<u64>,
     nlink: Option<u64>,
+    tags: Option<Vec<TagRef>>,
 }
 
 // ── EventReconciler ──────────────────────────────────────────────────
@@ -154,6 +160,9 @@ pub struct EventReconciler {
     /// an empty set and drop nothing while a rescan is in flight. Also the seam
     /// the held-hourglass tier reads. `None` when no rescan runs.
     active_rescan_path: Arc<Mutex<Option<PathBuf>>>,
+    /// Ground in neither of the two above that still isn't caught up. Only a reader
+    /// outside the loop asks (`rescan/due.rs`). Shared with spawned rescan tasks.
+    still_owed: Arc<Mutex<StillOwed>>,
     /// Per-subtree rescan throttle (leading + trailing, cost-proportional window).
     /// Caps a hard-churning subtree to at most one reconcile per window, so a
     /// folder's size stays bounded-fresh without re-walking continuously. Shared with
@@ -174,7 +183,7 @@ pub struct EventReconciler {
     /// (and the completion emit) to THIS volume's `PendingSizes` tracker via
     /// `get_pending_sizes_for` — defaulting to the root-only handle would recreate
     /// the cross-volume bug the held tier fixes for clears.
-    volume_id: String,
+    volume_id: VolumeId,
     /// How a shallow/root-scale `MustScanSubDirs` anchor requests the visible
     /// scanner path. `Registry` in production (spawns `perform_registry_rescan`);
     /// tests inject `Disabled`/`Recording`. See [`ScanTrigger`] and [`rescan::route`].
@@ -229,12 +238,14 @@ struct RescanDrain {
     active: Arc<AtomicBool>,
     /// The path of the in-flight walk, for the removal-storm drop rule.
     active_path: Arc<Mutex<Option<PathBuf>>>,
+    /// What a finished or failed walk still owes a reader outside the loop.
+    still_owed: Arc<Mutex<StillOwed>>,
     /// The per-subtree throttle consulted at pick time and recorded on completion.
     throttle: Arc<Mutex<RescanThrottle>>,
     /// The volume's path space, so the walk resolves in the right one.
     space: IndexPathSpace,
     /// The volume this drain belongs to (routes the hourglass hold/release).
-    volume_id: String,
+    volume_id: VolumeId,
     /// The work the next walk is taken under: the reconciler's for the first walk,
     /// then each walk's own for the walk it hands the drain on to, so a walk thread
     /// never carries the live loop's share. Each walk takes a child, so tearing the
@@ -256,9 +267,9 @@ impl EventReconciler {
     #[cfg(test)]
     pub fn new() -> Self {
         let mut reconciler = Self::new_for(
-            ROOT_VOLUME_ID.to_string(),
+            root_volume_id(),
             IndexPathSpace::root(),
-            VolumeWork::for_test(ROOT_VOLUME_ID),
+            VolumeWork::for_test(&root_volume_id()),
         );
         reconciler.scan_trigger = ScanTrigger::Disabled;
         reconciler
@@ -268,13 +279,13 @@ impl EventReconciler {
     /// external drive passes its space so live/replay resolution strips the mount
     /// root, and its id so the rescan hourglass routes to its own tracker. `work` is
     /// the work of the loop it serves (`LiveLoop`), which it carries from here on.
-    pub(crate) fn new_for(volume_id: String, space: IndexPathSpace, work: VolumeWork) -> Self {
+    pub(crate) fn new_for(volume_id: VolumeId, space: IndexPathSpace, work: VolumeWork) -> Self {
         Self::with_space_and_throttle(volume_id, space, Throttle::new(resolve_downloads_prefix()), work)
     }
 
     /// Construct with a caller-supplied id + space + throttle (tests inject a short window).
     fn with_space_and_throttle(
-        volume_id: String,
+        volume_id: VolumeId,
         space: IndexPathSpace,
         throttle: LiveThrottle,
         work: VolumeWork,
@@ -286,6 +297,7 @@ impl EventReconciler {
             pending_rescans: Arc::new(Mutex::new(HashSet::new())),
             rescan_active: Arc::new(AtomicBool::new(false)),
             active_rescan_path: Arc::new(Mutex::new(None)),
+            still_owed: Arc::default(),
             rescan_throttle: Arc::new(Mutex::new(RescanThrottle::new())),
             throttle,
             space,
@@ -298,55 +310,54 @@ impl EventReconciler {
         }
     }
 
-    /// Send the deletes this batch gathered, but only if the drive is still listed.
-    ///
-    /// ⚠️ **The presence read comes AFTER the events were stat'd**, which is the whole
-    /// point: a drive that went away mid-batch makes every stat fail, and those
-    /// failures are indistinguishable from real removals. One read per batch, ❌ never
-    /// per event — a storm is tens of thousands of events and would be that many
-    /// mount-table reads.
-    ///
-    /// A batch it drops is not lost work: nothing was deleted, so the rows stay and
-    /// the index is marked for a rebuild through the delete generation instead.
+    /// Send the deletes this batch gathered, if the volume is still where its events were
+    /// stat'd. The gate and what each refusal means: [`deletes::send_event_batch`].
     pub(crate) fn flush_deletes(&mut self, writer: &IndexWriter) {
-        if self.pending_deletes.is_empty() {
-            return;
-        }
-        if !self.work.drive_is_listed() {
-            log::info!(
-                "Reconciler: '{}' stopped being listed, so {} went unsent rather than deleting rows against a drive that left",
-                self.volume_id,
-                pluralize(self.pending_deletes.len() as u64, "gathered delete"),
-            );
-            self.pending_deletes.clear();
-            // The batches already sent are the ones nothing can take back.
-            deletes::note_the_drive_left(self.work.volume_id(), writer);
-            return;
-        }
-        // A `Some(true)` here is also the presence half of the delete generation's reset.
-        deletes::drive_seen(self.work.volume_id());
-        for message in self.pending_deletes.drain(..) {
-            let _ = writer.send(message);
-        }
-        deletes::batch_sent(self.work.volume_id());
+        deletes::send_event_batch(
+            std::mem::take(&mut self.pending_deletes),
+            &self.work,
+            &self.space,
+            writer,
+        );
     }
 
     /// Tell this reconciler how much of its volume the loop behind it answers for.
     ///
     /// It decides the ground the reconciler may walk: never into a cover walk's
     /// in-flight ground (on any volume), and on a branch-watched one never outside
-    /// the covered branches. See `WatchScope::may_walk`.
+    /// the covered branches. See `WatchScope::may_walk`. It also makes this THE
+    /// volume's reconciler: its queue is the one `rescan::due` answers from.
     pub(crate) fn within(&mut self, scope: crate::indexing::watch::branches::WatchScope) -> &mut Self {
         self.scope = Some(scope);
+        rescan::due::publish(
+            &self.volume_id,
+            &self.pending_rescans,
+            &self.active_rescan_path,
+            &self.still_owed,
+        );
         self
     }
 
-    /// Whether this reconciler serves a volume watched branch by branch.
+    /// Whether this reconciler answers for only part of its volume, so a whole-volume
+    /// scan is work nobody asked for.
+    ///
+    /// ⚠️ A main disk whose set covers its root answers for all of it: that's what the
+    /// folder-by-folder first index leaves for the rest of the session
+    /// (`lifecycle/phases/completion.rs`, step 9), and a branch watch only runs while
+    /// indexing is on (`master::branch_watch_allowed`). Reading it as confined put `/`
+    /// on the throttled drain (#2020). The main disk is known by its volume id: on
+    /// Windows it's mount-rooted (`C:/`), so `is_boot_disk` doesn't name it. An
+    /// external drive stays confined: it's opt-in, and its sweep window is 45 seconds.
     fn is_branch_confined(&self) -> bool {
-        matches!(
-            self.scope,
-            Some(crate::indexing::watch::branches::WatchScope::Branches(_))
-        )
+        use crate::indexing::watch::branches::WatchScope;
+        match &self.scope {
+            Some(WatchScope::Branches(watch)) => {
+                let is_main_disk = self.space.is_boot_disk() || self.volume_id.as_str() == ROOT_VOLUME_ID;
+                let root = self.space.volume_root_string();
+                !(is_main_disk && local_path(&root).is_some_and(|root| watch.covers(&root)))
+            }
+            Some(WatchScope::WholeVolume(_)) | None => false,
+        }
     }
 
     /// Whether a rescan anchor is ground this reconciler may walk right now.
@@ -359,10 +370,10 @@ impl EventReconciler {
     #[cfg(test)]
     pub(crate) fn new_with_throttle_window(window: Duration) -> Self {
         let mut reconciler = Self::with_space_and_throttle(
-            ROOT_VOLUME_ID.to_string(),
+            root_volume_id(),
             IndexPathSpace::root(),
             Throttle::with_window(window, None),
-            VolumeWork::for_test(ROOT_VOLUME_ID),
+            VolumeWork::for_test(&root_volume_id()),
         );
         reconciler.scan_trigger = ScanTrigger::Disabled;
         reconciler
@@ -566,6 +577,7 @@ impl EventReconciler {
                 modified_at: upsert.modified_at,
                 inode: upsert.inode,
                 nlink: upsert.nlink,
+                tags: upsert.tags,
             });
             origins.extend(origin_dir(&path));
         }

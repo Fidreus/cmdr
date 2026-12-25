@@ -24,10 +24,20 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use crate::ignore_poison::IgnorePoison;
 use crate::index_host::index;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_index::store::IndexStore;
 use cmdr_index::{CoverageToken, ROOT_VOLUME_ID, ReadPool};
 
-use super::index::{SearchIndex, catch_up_search_index, load_search_index};
+use super::index::{SearchIndex, load_search_index};
+
+mod catch_up;
+pub(crate) use catch_up::{catch_up_volume, ensure_volume_in_step};
+
+mod live_arenas;
+use live_arenas::LiveArena;
+
+mod shown_beyond;
+pub(crate) use shown_beyond::{mark_shown_beyond, note_in_step, was_taken_over};
 
 mod weights;
 use weights::{load_weights, store_weights};
@@ -44,7 +54,7 @@ pub(crate) use weights::{start_importance_weight_subscriber, weights_for};
 static DATA_DIR: LazyLock<Mutex<Option<PathBuf>>> = LazyLock::new(|| Mutex::new(None));
 
 /// Where every `index-{volume_id}.db` lives: the drive-index dir the index was
-/// configured with (`crate::index_host::drive_index_dir`). Set and swapped beside
+/// configured with (`crate::config::drive_index_dir`). Set and swapped beside
 /// [`DATA_DIR`].
 static DRIVE_INDEX_DIR: LazyLock<Mutex<Option<PathBuf>>> = LazyLock::new(|| Mutex::new(None));
 
@@ -115,7 +125,7 @@ impl Drop for TestDataDirGuard {
     }
 }
 
-/// Drop one volume's arena and its walk mark after its database is forgotten.
+/// Drop one volume's arena, its mark, and what searches read of it, after its database is forgotten.
 ///
 /// The load gate makes the removal final: an arena load already in flight lands
 /// before this takes the map entry, rather than resurrecting stale rows after the
@@ -125,8 +135,8 @@ pub(crate) fn forget_volume(volume_id: &str) {
     let gate = load_gate(volume_id);
     let _gate_held = gate.lock_ignore_poison();
     SEARCH_INDICES.lock_ignore_poison().remove(volume_id);
-    // allowed-discarded-outcome: forgetting is unconditional; whether a walk mark existed changes no cleanup.
-    take_walked_behind(volume_id);
+    super::ground::forget_volume(volume_id);
+    shown_beyond::unmark(volume_id);
     log::debug!("Search index dropped for '{volume_id}'");
 }
 
@@ -134,6 +144,14 @@ pub(crate) fn forget_volume(volume_id: &str) {
 #[cfg(test)]
 pub(crate) fn forget_volume_for_test(volume_id: &str) {
     forget_volume(volume_id);
+}
+
+/// Put `volume` in the cache as it is, in the place of whatever is there.
+#[cfg(test)]
+pub(crate) fn put_back_for_test(volume_id: &str, volume: Arc<LoadedVolume>) {
+    SEARCH_INDICES
+        .lock_ignore_poison()
+        .insert(volume_id.to_string(), volume);
 }
 
 /// Every arena this process has built, so a test can pin how many one search pays
@@ -160,6 +178,8 @@ pub(crate) fn arenas_built_for_test() -> u64 {
 #[derive(Clone)]
 pub(crate) struct LoadedVolume {
     pub(crate) index: Arc<SearchIndex>,
+    /// Counts the arena as in memory. ❗ After `index`, so it goes once the arena has.
+    live: Arc<LiveArena>,
     pub(crate) pool: Arc<ReadPool>,
     /// The app path the index is rooted at, which rows hang off and scopes lose: a
     /// mount root (`/Volumes/testshare`, `D:/`), or [`boot_mount_root`] for `root`. A
@@ -176,7 +196,7 @@ pub(crate) struct LoadedVolume {
     /// BEFORE the rows were (so it can only under-claim), and again before each
     /// catch-up's. A coverage answer is
     /// honored only while its own token matches this one: an answer that calls a
-    /// subtree covered is a promise the arena holds its rows, and a walk that
+    /// subtree covered is a promise the arena holds its rows, and an index that
     /// wrote rows behind the arena breaks that promise silently
     /// (`docs/specs/unindexed-search-plan.md` Decision 12).
     pub(crate) coverage_token: CoverageToken,
@@ -194,6 +214,7 @@ impl LoadedVolume {
     pub(crate) fn for_test(index: SearchIndex, pool: ReadPool, mount_root: Option<String>) -> Self {
         Self {
             index: Arc::new(index),
+            live: LiveArena::new("outside-the-cache"),
             pool: Arc::new(pool),
             mount_root,
             generation: 0,
@@ -332,29 +353,39 @@ fn spawn_background_refresh(volume_id: &str) {
         return;
     }
     let volume_id = volume_id.to_string();
-    tauri::async_runtime::spawn_blocking(move || {
-        let Some(dirs) = SearchDirs::current() else { return };
-        // Same gate `ensure_volume` uses, so a refresh and a cold load can't read the
-        // same DB at once (a cold `ensure_volume` waiting here gets this arena).
-        let gate = load_gate(&volume_id);
-        let _gate_held = gate.lock_ignore_poison();
-        let cancel = Arc::new(AtomicBool::new(false));
-        LOADING.lock_ignore_poison().insert(volume_id.clone(), cancel.clone());
-        let outcome = load_volume_blocking(&volume_id, &dirs, &cancel);
-        LOADING.lock_ignore_poison().remove(&volume_id);
+    tauri::async_runtime::spawn_blocking(move || refresh_volume(&volume_id));
+}
 
-        match outcome {
-            VolumeLoad::Loaded(v) => {
-                let mut indices = SEARCH_INDICES.lock_ignore_poison();
-                if indices.contains_key(&volume_id) {
-                    indices.insert(volume_id.clone(), v);
-                    log::debug!("Search index refreshed in the background for '{volume_id}'");
-                }
+/// The rebuild itself, on the calling thread.
+fn refresh_volume(volume_id: &str) {
+    let Some(dirs) = SearchDirs::current() else { return };
+    // Same gate `ensure_volume` uses, so a refresh and a cold load can't read the
+    // same DB at once (a cold `ensure_volume` waiting here gets this arena).
+    let gate = load_gate(volume_id);
+    let _gate_held = gate.lock_ignore_poison();
+    // The rebuild is one more arena, so it takes its turn too. The next one is 30 s away.
+    if !live_arenas::wait_for_room(volume_id, live_arenas::PATIENCE) {
+        log::warn!("Search index of '{volume_id}' not refreshed, searches keep reading two arenas of it");
+        return;
+    }
+    let cancel = Arc::new(AtomicBool::new(false));
+    LOADING
+        .lock_ignore_poison()
+        .insert(volume_id.to_string(), cancel.clone());
+    let outcome = load_volume_blocking(volume_id, &dirs, &cancel);
+    LOADING.lock_ignore_poison().remove(volume_id);
+
+    match outcome {
+        VolumeLoad::Loaded(v) => {
+            let mut indices = SEARCH_INDICES.lock_ignore_poison();
+            if indices.contains_key(volume_id) {
+                indices.insert(volume_id.to_string(), v);
+                log::debug!("Search index refreshed in the background for '{volume_id}'");
             }
-            VolumeLoad::NotIndexed => {}
-            VolumeLoad::Failed(e) => log::debug!("Search index background refresh for '{volume_id}' stopped: {e}"),
         }
-    });
+        VolumeLoad::NotIndexed => {}
+        VolumeLoad::Failed(e) => log::debug!("Search index background refresh for '{volume_id}' stopped: {e}"),
+    }
 }
 
 /// Whether a volume has an index to load at all, without loading it: root's live
@@ -369,14 +400,14 @@ pub(crate) fn has_searchable_index(volume_id: &str) -> bool {
         return true;
     }
     if volume_id == ROOT_VOLUME_ID {
-        return index().read_pool(ROOT_VOLUME_ID).is_some();
+        return index().read_pool(&root_volume_id()).is_some();
     }
     SearchDirs::current().is_some_and(|dirs| dirs.index_db(volume_id).exists())
 }
 
 /// A non-root volume's mount root, needed to prefix its mount-relative index paths.
 ///
-/// The one root function's answer (`location::resolve::volume_root`), so search
+/// The one root function's answer (`cmdr_agent_tools::place::volume_root`), so search
 /// strips and prefixes the same root every agent tool checks a location against:
 /// the LIVE registry's root while the volume is mounted, else the persisted
 /// `volume_path` meta. Live first, because a remounted share (`/Volumes/testshare-1`)
@@ -397,7 +428,7 @@ fn read_mount_root(pool: &ReadPool, volume_id: &str) -> Option<String> {
         .flatten()
         .and_then(usable_mount_root);
     let live = registry_mount_root(volume_id);
-    crate::location::resolve::volume_root(crate::location::resolve::RootSources {
+    cmdr_agent_tools::place::volume_root(cmdr_agent_tools::place::RootSources {
         live: live.as_deref(),
         index_meta: recorded.as_deref(),
         saved: None,
@@ -410,7 +441,7 @@ fn read_mount_root(pool: &ReadPool, volume_id: &str) -> Option<String> {
 /// has when the volume has no arena to read the meta from — a drive nobody ever
 /// indexed still has a mount root, and the walk reports paths under it.
 pub(crate) fn registry_mount_root(volume_id: &str) -> Option<String> {
-    crate::file_system::volume::manager::get_volume_manager()
+    crate::volume_registry::get_volume_manager()
         .get(volume_id)
         .and_then(|v| crate::volumes::mount_text_of(v.root()))
         .and_then(usable_mount_root)
@@ -428,6 +459,16 @@ pub(crate) fn boot_mount_root() -> Option<String> {
     usable_mount_root(cmdr_fs::mount_layout::boot_volume_root())
 }
 
+/// Where a volume's paths hang off, whatever its index says: a loaded arena's own root, else the boot
+/// volume's or the live registry's.
+pub(crate) fn mount_root_of(volume_id: &str, loaded: Option<&LoadedVolume>) -> Option<String> {
+    match loaded {
+        Some(loaded) => loaded.mount_root.clone(),
+        None if volume_id == ROOT_VOLUME_ID => boot_mount_root(),
+        None => registry_mount_root(volume_id),
+    }
+}
+
 /// Load one volume's index synchronously (call inside `spawn_blocking`). Opens the
 /// read pool (root's from the live registry; a non-root volume's read-only straight
 /// from `index-{volume_id}.db` on disk), loads the arena, reads the mount root, and
@@ -440,12 +481,12 @@ fn load_volume_blocking(volume_id: &str, dirs: &SearchDirs, cancel: &AtomicBool)
     // older than it is rather than newer. Under-claiming costs a catch-up; the
     // other way round would serve a coverage answer the arena can't back.
     let read_started_at = std::time::Instant::now();
-    let coverage_token = index().coverage_token(volume_id);
+    let coverage_token = index().coverage_token(&VolumeId::from_wire(volume_id));
 
     let (pool, mount_root, generation) = if volume_id == ROOT_VOLUME_ID {
         // Root's pool is the live registry's; absent means the root scan hasn't
         // produced a searchable index yet (indexing off / first scan running).
-        match index().read_pool(ROOT_VOLUME_ID) {
+        match index().read_pool(&root_volume_id()) {
             Some(pool) => (pool, boot_mount_root(), index().search_generation()),
             None => return VolumeLoad::NotIndexed,
         }
@@ -478,92 +519,13 @@ fn load_volume_blocking(volume_id: &str, dirs: &SearchDirs, cancel: &AtomicBool)
 
     VolumeLoad::Loaded(Arc::new(LoadedVolume {
         index,
+        live: LiveArena::new(volume_id),
         pool,
         mount_root,
         generation,
         coverage_token,
         read_started_at,
     }))
-}
-
-// ── Arenas a walk left behind (Decision 12) ──────────────────────────
-
-/// Volumes a cover walk has written rows into since their arena was loaded.
-///
-/// Only a WALK marks one. Background indexing writes rows constantly on the boot
-/// disk, and rebuilding on that would put a multi-second pass in front of every
-/// search ([`get_loaded`] says why that was removed once already) — while the lag
-/// it would close is the ordinary index lag search has always had. A walk is
-/// different in kind: the same search that just showed those files live would
-/// prune them as "covered" on its next run and show FEWER results, with no
-/// signal. So the mark is narrow on purpose.
-static WALKED_BEHIND: LazyLock<Mutex<std::collections::HashSet<String>>> =
-    LazyLock::new(|| Mutex::new(std::collections::HashSet::new()));
-
-/// Record that a walk wrote rows into this volume's index, so the next query
-/// catches its arena up before pruning anything as covered.
-pub(crate) fn mark_walked_behind(volume_id: &str) {
-    WALKED_BEHIND.lock_ignore_poison().insert(volume_id.to_string());
-}
-
-/// Take the mark, if there is one. Taking it is the caller's promise to catch the
-/// arena up: a walk still running re-marks with its next batch, so a query that
-/// catches up mid-walk is behind by at most what landed since.
-pub(crate) fn take_walked_behind(volume_id: &str) -> bool {
-    WALKED_BEHIND.lock_ignore_poison().remove(volume_id)
-}
-
-/// Bring a volume's warm arena up to the rows its index holds now, synchronously.
-///
-/// For the one caller that must NOT be served a snapshot: a coverage answer whose
-/// covered half this arena predates, because a walk wrote rows behind it. Doing it
-/// here rather than in the background is the whole point — the answer is only
-/// true against an arena that holds every row it calls covered.
-///
-/// A catch-up appends the rows CREATED since the arena was read
-/// ([`catch_up_search_index`]), which is the half a coverage answer depends on:
-/// a few milliseconds and a few MB where a rebuild read every row again and held a
-/// second copy of the arena through its merge (`search/DETAILS.md` § "Decision 12").
-/// A volume that isn't warm any more loads cold, which is newer than any answer.
-///
-/// The caller drops its own handle to the arena first, or the catch-up has to copy
-/// it rather than extend it.
-pub(crate) fn catch_up_volume(volume_id: &str) -> VolumeLoad {
-    let epoch = CANCEL_EPOCH.load(Ordering::Relaxed);
-    let gate = load_gate(volume_id);
-    let gate_held = gate.lock_ignore_poison();
-    // Out of the map for the length of the catch-up, so the arena is ours to extend.
-    // Anyone who wants it meanwhile waits on the gate and gets the caught-up one.
-    let Some(stale) = SEARCH_INDICES.lock_ignore_poison().remove(volume_id) else {
-        drop(gate_held);
-        return ensure_volume(volume_id);
-    };
-
-    // Both taken BEFORE the rows, as a load's are (see `load_volume_blocking`).
-    let read_started_at = std::time::Instant::now();
-    let coverage_token = index().coverage_token(volume_id);
-    let mut volume = Arc::unwrap_or_clone(stale);
-    let appended = match catch_up_search_index(&mut volume.index, &volume.pool) {
-        Ok(rows) => rows,
-        Err(e) => return VolumeLoad::Failed(format!("catch up '{volume_id}': {e}")),
-    };
-    volume.coverage_token = coverage_token;
-    volume.read_started_at = read_started_at;
-    log::debug!(
-        "Search index caught up for '{volume_id}': {} created since it was read, took {:?}",
-        crate::pluralize::pluralize_with(appended as u64, "row", "rows"),
-        read_started_at.elapsed()
-    );
-
-    let volume = Arc::new(volume);
-    // Dropped while it caught up (the dialog closed): answer this search, but don't
-    // put back the RAM the drop just reclaimed.
-    if CANCEL_EPOCH.load(Ordering::Relaxed) == epoch {
-        SEARCH_INDICES
-            .lock_ignore_poison()
-            .insert(volume_id.to_string(), Arc::clone(&volume));
-    }
-    VolumeLoad::Loaded(volume)
 }
 
 /// Ensure a volume's index is loaded and return it (cache-aware). A warm entry
@@ -667,12 +629,14 @@ pub(crate) fn cancel_active_loads() {
     }
 }
 
-/// Drop every loaded arena, reclaiming their RAM, and clear the timers. Cancels any
-/// in-flight load first, so a background refresh can't finish afterwards and pull the
+/// Drop every loaded arena and everything searches read (`ground.rs`), reclaiming their RAM, and
+/// clear the timers. Cancels any in-flight load first, so a background refresh can't finish afterwards and pull the
 /// RAM straight back (it also declines to re-insert a dropped volume, belt and braces).
 pub(crate) fn drop_all_indices() {
     cancel_active_loads();
     SEARCH_INDICES.lock_ignore_poison().clear();
+    super::ground::forget_the_finished();
+    shown_beyond::unmark_all_but(super::ground::has_any);
     let mut timers = TIMERS.lock_ignore_poison();
     if let Some(h) = timers.idle.take() {
         h.abort();
@@ -747,6 +711,14 @@ fn idle_drop_deferred() -> bool {
     DIALOG_OPEN.load(Ordering::Relaxed) || AGENT_SEARCHES_IN_FLIGHT.load(Ordering::Relaxed) > 0
 }
 
+/// Arm the idle drop unless something still holds it off, which arms it itself. For a read that ended
+/// after the dialog closed or its agent was answered: the drop that came for them passed it over.
+pub(super) fn drop_when_idle() {
+    if !idle_drop_deferred() {
+        start_idle_timer();
+    }
+}
+
 /// Whether an idle timer is armed right now.
 #[cfg(test)]
 fn idle_timer_armed() -> bool {
@@ -790,5 +762,7 @@ fn now_secs() -> u64 {
         .as_secs()
 }
 
+#[cfg(test)]
+mod bench;
 #[cfg(test)]
 mod tests;

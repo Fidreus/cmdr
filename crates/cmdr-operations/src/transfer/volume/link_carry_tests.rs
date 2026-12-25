@@ -24,6 +24,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_local::LocalPosixVolume;
+use cmdr_operation_log::types::SkipReason;
 
 /// A remote that can hold a link (an SFTP server, to the engine).
 fn holds_links() -> Arc<InMemoryVolume> {
@@ -175,6 +176,14 @@ async fn a_selected_link_lands_as_the_link() {
     assert_eq!((last.files_done, last.files_total), (1, 1), "one leaf, done");
 }
 
+/// Why `source` was left out, as its `source_item_done` says.
+fn skip_reason(events: &CollectorEventSink, source: &str) -> Option<SkipReason> {
+    let done = events.source_items_done.lock_ignore_poison();
+    done.iter()
+        .rfind(|event| event.source_path == source)
+        .and_then(|event| event.skip_reason)
+}
+
 /// A source that holds a link it has no bytes for, on a destination with no links.
 fn answering_no_content(source: Arc<InMemoryVolume>, link: &str) -> Arc<FaultyVolume<InMemoryVolume>> {
     FaultyVolume::wrapping(source)
@@ -201,6 +210,7 @@ async fn a_selected_link_a_destination_cant_hold_is_a_counted_skip_not_a_failure
     assert!(result.is_ok(), "{result:?}");
     assert!(!dest.exists(app_path!("/alone")).await);
     assert_eq!(skipped(&events), 1);
+    assert_eq!(skip_reason(&events, "/alone"), Some(SkipReason::NoContent));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -223,6 +233,7 @@ async fn the_concurrent_driver_counts_a_selected_link_it_cant_land() {
     assert!(result.is_ok(), "{result:?}");
     assert!(dest.exists(app_path!("/a.txt")).await && dest.exists(app_path!("/b.txt")).await);
     assert_eq!(skipped(&events), 1);
+    assert_eq!(skip_reason(&events, "/alone"), Some(SkipReason::NoContent));
 }
 
 /// The bars finish: a skipped child counts toward the file total.
@@ -310,25 +321,73 @@ async fn a_destination_with_no_links_still_gets_what_a_local_link_points_at() {
     assert!(dest.exists(app_path!("/tree/link/a.txt")).await);
 }
 
-/// A link-capable backend on a filesystem with no links (exFAT under a local
-/// volume): the proof fails BEFORE any conflict is decided, so the older route
-/// runs whole, and the proof leaves nothing behind.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_destination_whose_filesystem_refuses_links_takes_the_older_route() {
-    let engine = TestOperations::new();
-    let dir = TestDir::new("link-carry-refused");
-    local_tree(&dir);
-    let dest = Arc::new(
+/// A stick (exFAT under a local volume): a link-capable backend on a filesystem with none.
+fn stick() -> Arc<InMemoryVolume> {
+    Arc::new(
         InMemoryVolume::new("exFAT")
             .with_space_info(10_000_000, 10_000_000)
             .with_links_refused(),
-    );
+    )
+}
+
+/// How many links the ending counts as left out for the drive, and nothing else.
+fn links_not_held(events: &CollectorEventSink) -> usize {
+    let complete = events.complete.lock_ignore_poison();
+    let counted: Vec<_> = complete[0].skip_reasons.iter().map(|c| (c.reason, c.count)).collect();
+    assert_eq!(counted, [(SkipReason::LinkNotHeld, complete[0].files_skipped)]);
+    complete[0].files_skipped
+}
+
+/// A drive that can't hold links gets everything but the links, on both drivers, nested and
+/// selected, ❌ never what they point at (#1843). The proof leaves nothing behind.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_destination_whose_filesystem_refuses_links_gets_everything_but_them() {
+    let all = [
+        PathBuf::from("/tree"),
+        PathBuf::from("/picked"),
+        PathBuf::from("/real/a.txt"),
+        PathBuf::from("/loose.txt"),
+    ];
+    for sources in [&all[..1], &all[..]] {
+        let engine = TestOperations::new();
+        let dir = TestDir::new("link-carry-refused");
+        local_tree(&dir);
+        symlink("real", dir.join("picked")).unwrap();
+        std::fs::write(dir.join("loose.txt"), b"loose").unwrap();
+        let dest = stick();
+        let (result, events) = copy(&engine, local_folder(&dir), sources, dest.clone()).await;
+
+        assert!(result.is_ok(), "{result:?}");
+        assert!(dest.exists(app_path!("/tree/keep.txt")).await);
+        assert!(!dest.exists(app_path!("/tree/link")).await && !dest.exists(app_path!("/picked")).await);
+        assert_eq!(links_not_held(&events), if sources.len() == 1 { 1 } else { 2 });
+        let last = events.progress.lock_ignore_poison().last().cloned().expect("progress");
+        assert_eq!(last.files_done, last.files_total, "the bars finish");
+        no_temps(&names_at(&*dest, "/").await);
+        no_temps(&names_at(&*dest, "/tree").await);
+    }
+}
+
+/// A folder refused for a reason of its own says nothing about links, so the copy meets that
+/// reason, ❌ never "this drive can't hold links".
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refusal_that_is_not_about_links_leaves_none_out() {
+    let engine = TestOperations::new();
+    let dir = TestDir::new("link-carry-denied");
+    local_tree(&dir);
+    let denied = VolumeError::PermissionDenied {
+        path: "/link".into(),
+        raw_os_error: Some(libc::EPERM),
+    };
+    let dest = FaultyVolume::wrapping(holds_links())
+        .failing_call(FaultyOp::CreateSymlink, 1, denied)
+        .arc();
     let (result, events) = copy(&engine, local_folder(&dir), &[PathBuf::from("/tree")], dest.clone()).await;
 
+    assert!(dest.fault_fired(FaultyOp::CreateSymlink));
     assert!(result.is_ok(), "{result:?}");
-    assert!(dest.exists(app_path!("/tree/link/a.txt")).await);
-    assert_eq!(skipped(&events), 0);
-    no_temps(&names_at(&*dest, "/").await);
+    assert!(dest.exists(app_path!("/tree/link/a.txt")).await, "the older route");
+    assert!(events.complete.lock_ignore_poison()[0].skip_reasons.is_empty());
 }
 
 /// A move's rule stands (#570): followed, and the sweep takes the link alone.
@@ -490,4 +549,29 @@ async fn a_rollback_removes_the_links_it_landed_and_only_those() {
         target_at(&dest, "/changed").await.as_deref(),
         Some(Path::new("someone else's"))
     );
+}
+
+/// A link in a folder, spelled as a link beside that folder would lead to the same place. One that
+/// never leaves the folder has no such spelling.
+#[test]
+fn a_nested_links_target_reads_from_beside_its_folder() {
+    for (target, levels, above) in [
+        ("../real", 0, Some("../real")),
+        ("../real", 1, Some("real")),
+        ("./../real/x", 1, Some("real/x")),
+        ("../../../real", 2, Some("../real")),
+        ("..", 1, Some(".")),
+        ("/full/path", 3, Some("/full/path")),
+        ("sibling", 1, None),
+        ("../sibling", 2, None),
+        (".", 1, None),
+    ] {
+        assert_eq!(
+            super::as_read_from_above(Path::new(target), levels)
+                .as_deref()
+                .and_then(Path::to_str),
+            above,
+            "{target} from {levels} down"
+        );
+    }
 }

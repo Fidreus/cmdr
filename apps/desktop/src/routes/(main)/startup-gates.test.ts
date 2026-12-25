@@ -157,7 +157,11 @@ beforeEach(() => {
   mocks.getMacosMajorVersion.mockResolvedValue(15)
   mocks.getLaunchDayCount.mockResolvedValue(9)
   mocks.getDockPinState.mockResolvedValue({ kind: 'offerable' })
-  mocks.getRevealHandlerState.mockResolvedValue({ state: { kind: 'notRegistered' }, blockedBy: null })
+  mocks.getRevealHandlerState.mockResolvedValue({
+    state: { kind: 'notRegistered' },
+    blockedBy: null,
+    installedByHomebrew: false,
+  })
   mocks.forceSave.mockResolvedValue(true)
   mocks.startIndexingAfterFdaDecision.mockResolvedValue(undefined)
   mocks.notifyOnboardingComplete.mockResolvedValue(undefined)
@@ -181,8 +185,8 @@ beforeEach(() => {
   withEveryCapability()
 })
 
-// `check_full_disk_access` answers a bare bool on every platform, so its wrapper rejects only when the IPC
-// bridge broke. Launch must not strand on a blank window over it, and only error-level logging tells anyone.
+// The wrapper rejects when the OS's permission service hangs or the IPC bridge broke. Launch must not strand on a
+// blank window over it, and only error-level logging tells anyone.
 describe('a full disk access probe that broke', () => {
   it('still shows the app at launch, reading it as granted, and logs it at error', async () => {
     mocks.checkFullDiskAccess.mockRejectedValue(new Error('IPC bridge gone'))
@@ -192,6 +196,17 @@ describe('a full disk access probe that broke', () => {
 
     expect(appShown).toBe(true)
     expect(mocks.error).toHaveBeenCalledOnce()
+  })
+
+  it('stores nothing on a guess: a declined grant stays declined, and nobody is marked onboarded', async () => {
+    mocks.checkFullDiskAccess.mockRejectedValue(new Error('timed out'))
+    settings('deny', false)
+
+    await resolveOnboardingMount(ctx)
+
+    expect(appShown).toBe(true)
+    expect(mocks.setSetting).not.toHaveBeenCalledWith('onboarding.fullDiskAccessChoice', 'allow')
+    expect(mocks.notifyOnboardingComplete).not.toHaveBeenCalled()
   })
 
   it('still opens the wizard from the menu, and logs it at error', async () => {
@@ -607,6 +622,7 @@ describe('maybeOfferRevealHandler', () => {
     mocks.getRevealHandlerState.mockResolvedValue({
       state: { kind: 'heldByOtherApp', bundleId: 'com.cocoatech.PathFinder', displayName: 'Path Finder' },
       blockedBy: null,
+      installedByHomebrew: false,
     })
 
     await maybeOfferRevealHandler(ctx)

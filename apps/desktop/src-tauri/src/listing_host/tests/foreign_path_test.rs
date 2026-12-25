@@ -63,7 +63,11 @@ impl Volume for SwappedMidListing {
         Box::pin(async move {
             let successor = self.successor.lock().expect("test lock").take();
             if let Some(successor) = successor {
-                crate::network::smb_upgrade::register_replacing_predecessor(&self.volume_id, successor).await;
+                crate::network::smb_upgrade::register_replacing_predecessor(
+                    &cmdr_fs::testing::test_volume_id(&self.volume_id),
+                    successor,
+                )
+                .await;
             }
             self.kernel.list_directory(path, on_progress).await
         })
@@ -93,11 +97,10 @@ impl Volume for SwappedMidListing {
 /// is gone, or the pane keeps the kernel's spelling on a byte-exact share.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelling() {
-    use crate::file_system::volume::manager::get_volume_manager;
     use crate::listing_host::listings;
     use crate::test_support::wait_until_async;
-    use cmdr_fs::testing::unique_test_id;
-    use cmdr_listing::testing::{TestListingGuard, read_to_end, request};
+    use crate::volume_registry::get_volume_manager;
+    use cmdr_listing::testing::{TestListingGuard, read_to_end, request, unique_listing_id};
 
     let volume_id = format!("respell-mid-listing-{}", uuid::Uuid::new_v4());
     let kernel = InMemoryVolume::new("Share");
@@ -118,8 +121,11 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
         volume_id: volume_id.clone(),
         successor: std::sync::Mutex::new(Some(std::sync::Arc::new(direct))),
     };
-    get_volume_manager().register(&volume_id, std::sync::Arc::new(swapped));
-    let listing = TestListingGuard::adopt(listings(), unique_test_id("respell-mid-listing"));
+    get_volume_manager().register(
+        &cmdr_fs::testing::test_volume_id(&volume_id),
+        std::sync::Arc::new(swapped),
+    );
+    let listing = TestListingGuard::adopt(listings(), unique_listing_id("respell-mid-listing"));
 
     read_to_end(listings(), &request(listing.id(), &volume_id, FOREIGN))
         .await
@@ -127,7 +133,7 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
     let respelled = || {
         listing
             .engine()
-            .location(&listing.listing_id())
+            .location(listing.id())
             .is_some_and(|(_, path)| &*path.wire() == STORED)
     };
     wait_until_async(

@@ -22,20 +22,30 @@
 //! even for its owner. A verified item whose removal is refused is cleared and
 //! retried once (`cmdr_fs::metadata::remove_file_clearing_blockers`); one this
 //! process can't clear (`schg`) is reported as [`SkipReason::Locked`].
+//!
+//! **What something else holds is tried again**: a few times on the spot
+//! ([`LocalRetries`]), and a file once more when every other one is done. Each try is the
+//! whole item, recheck first, ❌ never the bare removal: whoever held it may have saved over
+//! it, so a retry also needs the file as the last try saw it ([`LastTry`]). Still held ⇒ [`SkipReason::InUse`]. The waits are the history engine's
+//! (`cmdr_operation_log::rollback::InUseWaits`).
 
-use std::fs;
+use cmdr_fs::disk as fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{RemovalRefusal, remove_dir_clearing_blockers, remove_file_clearing_blockers};
 
-use cmdr_operation_log::rollback::{ItemResult, SkipTally, SnapshotVerdict, verify_snapshot};
+use cmdr_operation_log::rollback::{
+    InUseWaits, ItemResult, ItemsInUse, SkipTally, SnapshotVerdict, WaitPhase, verify_snapshot,
+};
 use cmdr_operation_log::types::SkipReason;
 
 #[cfg(test)]
 use super::ledger::CopyTransaction;
 use super::ledger::{WrittenFile, WrittenIdentity};
+use super::put_back::is_in_use;
+use super::state::WindDown;
 use super::types::{CancelRollback, CancelRollbackOutcome};
 
 /// What a reversal found at a path its ledger claims.
@@ -91,13 +101,25 @@ impl PresentRecheck {
 /// symlink that dangles has to be FOUND here, and `metadata` would follow it to
 /// its missing target and call the link absent.
 pub(crate) fn recheck_local(file: &WrittenFile) -> Recheck {
-    let live = match fs::symlink_metadata(&file.path) {
-        Ok(live) => live,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Recheck::AlreadyGone,
+    match stat_landed(&file.path) {
+        Ok(live) => recheck_stat(file, &live),
+        Err(decided) => decided,
+    }
+}
+
+/// What's at `path` now, or what a recheck says when that can't be read.
+fn stat_landed(path: &Path) -> Result<fs::Metadata, Recheck> {
+    fs::symlink_metadata(path).map_err(|e| match e.kind() {
+        io::ErrorKind::NotFound => Recheck::AlreadyGone,
+        _ if is_in_use(&e) => Recheck::Skip(SkipReason::InUse),
         // The stat itself refused (a permission change, a dead mount). Nothing
         // is provable, so fail safe.
-        Err(_) => return Recheck::Skip(SkipReason::UnverifiablePrecondition),
-    };
+        _ => Recheck::Skip(SkipReason::UnverifiablePrecondition),
+    })
+}
+
+/// [`recheck_local`] over the stat the caller holds.
+fn recheck_stat(file: &WrittenFile, live: &fs::Metadata) -> Recheck {
     match &file.identity {
         WrittenIdentity::Unverifiable => Recheck::Skip(SkipReason::UnverifiablePrecondition),
         WrittenIdentity::VolumeFile { .. } | WrittenIdentity::VolumeLink { .. } => {
@@ -109,14 +131,14 @@ pub(crate) fn recheck_local(file: &WrittenFile) -> Recheck {
             );
             Recheck::Skip(SkipReason::UnverifiablePrecondition)
         }
-        WrittenIdentity::LocalDir { node } => match WrittenIdentity::node_of_stat(&file.path, &live) {
+        WrittenIdentity::LocalDir { node } => match WrittenIdentity::node_of_stat(&file.path, live) {
             // A directory's own size shifts as children come and go, so the node
             // id is the whole check.
             Some(live_node) if live_node == *node => Recheck::Act,
             Some(_) => Recheck::Skip(SkipReason::Drift),
             None => Recheck::Skip(SkipReason::UnverifiablePrecondition),
         },
-        WrittenIdentity::LocalFile { size, node } => match WrittenIdentity::node_of_stat(&file.path, &live) {
+        WrittenIdentity::LocalFile { size, node } => match WrittenIdentity::node_of_stat(&file.path, live) {
             Some(live_node) if live_node != *node => Recheck::Skip(SkipReason::Drift),
             Some(_) => Recheck::of(verify_snapshot(Some(*size as i64), None, Some(live.len()), None)),
             None => Recheck::Skip(SkipReason::UnverifiablePrecondition),
@@ -163,12 +185,150 @@ pub(crate) fn recheck_volume_link(recorded: &Path, live_target: Option<&Path>) -
     }
 }
 
-/// Remove one local file this operation wrote, if it's still that file.
-pub(crate) fn remove_local_file(file: &WrittenFile) -> ItemResult {
-    match recheck_local(file) {
+/// When the last try saw a local file saved, which the next one has to find unchanged: an
+/// edit in place keeps the node, and can keep the size.
+///
+/// ❗ Two stats of the landed file, never the ledger's word against a stat: that's what makes a
+/// date sound here ([`WrittenIdentity`] says why the ledger holds none). In whole seconds, so
+/// a drive that rounds the date it was given can't pass for an edit.
+// DEFAULT-OK: no try yet, so there is nothing the next one has to match.
+#[derive(Debug, Default)]
+pub(crate) struct LastTry {
+    saw: Option<Option<i64>>,
+}
+
+impl LastTry {
+    /// Whether `live` is dated as the last try saw it, or there was none. Notes it for the next.
+    fn saw_the_same(&mut self, live: &fs::Metadata) -> bool {
+        let now = super::journal::mtime_secs(live);
+        self.saw.replace(now).is_none_or(|before| before == now)
+    }
+}
+
+/// What an I/O refusal comes to: held by something else, or not doable.
+pub(crate) fn refusal_reason(e: &io::Error) -> SkipReason {
+    if is_in_use(e) {
+        SkipReason::InUse
+    } else {
+        SkipReason::Failed
+    }
+}
+
+/// The two removals a local reversal makes. A seam, because no portable test can make the
+/// OS call a file busy; production is always [`OnDisk`].
+pub(crate) trait Removals {
+    /// Remove one file, or a link itself.
+    fn file(&self, path: &Path) -> Result<(), RemovalRefusal>;
+    /// Remove one empty directory.
+    fn dir(&self, path: &Path) -> Result<(), RemovalRefusal>;
+}
+
+/// The real removals, clearing what the copy carried over.
+pub(crate) struct OnDisk;
+
+impl Removals for OnDisk {
+    fn file(&self, path: &Path) -> Result<(), RemovalRefusal> {
+        remove_file_clearing_blockers(path)
+    }
+
+    fn dir(&self, path: &Path) -> Result<(), RemovalRefusal> {
+        remove_dir_clearing_blockers(path)
+    }
+}
+
+/// The tries a local reversal gives what something else holds. Blocks between them, so it
+/// belongs on the blocking thread these reversals run on.
+pub(crate) struct LocalRetries<'a> {
+    waits: InUseWaits<'a>,
+    wind_down: &'a WindDown,
+}
+
+impl<'a> LocalRetries<'a> {
+    /// `tell` hears what the reversal waits for, once that's worth saying
+    /// ([`WindDown::report_waiting`]).
+    pub(crate) fn telling(wind_down: &'a WindDown, tell: impl Fn(Option<ItemsInUse>) + Send + Sync + 'a) -> Self {
+        Self {
+            waits: InUseWaits::telling(tell),
+            wind_down,
+        }
+    }
+
+    /// Run `try_item` (the WHOLE item at `path`, its recheck included) until it's decided,
+    /// its tries are used up, or the person stops the reversal.
+    pub(crate) fn run(
+        &mut self,
+        phase: WaitPhase,
+        path: &Path,
+        mut try_item: impl FnMut() -> ItemResult,
+    ) -> ItemResult {
+        let stop = || self.wind_down.stop_requested();
+        let mut retries = 0;
+        loop {
+            let result = try_item();
+            let again = self
+                .waits
+                .block_again(phase, || shown_name(path), &result, &mut retries, &stop);
+            if !again {
+                return result;
+            }
+        }
+    }
+
+    /// Put an item that's still in use off until [`last_tries`](Self::last_tries).
+    pub(crate) fn set_aside(&mut self) {
+        self.waits.set_aside();
+    }
+
+    /// Give everything `held` its last try through `try_item`, after one short wait, and hand
+    /// each result to `decided`. `path_of` is where an item sits. Once the person stops the
+    /// reversal, the rest is decided as still in use without a try. Whether it ran to the end
+    /// without a stop.
+    pub(crate) fn last_tries<T>(
+        &mut self,
+        held: Vec<T>,
+        path_of: impl Fn(&T) -> &Path,
+        mut try_item: impl FnMut(&mut T) -> ItemResult,
+        mut decided: impl FnMut(ItemResult, &T),
+    ) -> bool {
+        let stop = || self.wind_down.stop_requested();
+        let Some(first) = held.first().map(|item| shown_name(path_of(item))) else {
+            return true;
+        };
+        let mut trying = self.waits.block_to_settle(first, &stop);
+        for mut item in held {
+            trying = trying && !stop();
+            let result = if trying {
+                try_item(&mut item)
+            } else {
+                ItemResult::Skipped(SkipReason::InUse)
+            };
+            decided(result, &item);
+        }
+        trying
+    }
+}
+
+/// What a person knows the item at `path` by.
+fn shown_name(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// Remove one local file this operation wrote, if it's still that file, and still as an
+/// earlier try saw it.
+pub(crate) fn remove_local_file(file: &WrittenFile, last_try: &mut LastTry, removals: &dyn Removals) -> ItemResult {
+    let recheck = match stat_landed(&file.path) {
+        Ok(live) => match recheck_stat(file, &live) {
+            Recheck::Act if !last_try.saw_the_same(&live) => Recheck::Skip(SkipReason::Drift),
+            decided => decided,
+        },
+        Err(decided) => decided,
+    };
+    match recheck {
         Recheck::AlreadyGone => ItemResult::Skipped(SkipReason::AlreadyGone),
         Recheck::Skip(reason) => ItemResult::Skipped(reason),
-        Recheck::Act => removal_result(remove_file_clearing_blockers(&file.path), &file.path),
+        Recheck::Act => removal_result(removals.file(&file.path), &file.path),
     }
 }
 
@@ -188,7 +348,7 @@ fn removal_result(removed: Result<(), RemovalRefusal>, path: &Path) -> ItemResul
         }
         Err(RemovalRefusal::Io(e)) => {
             log::warn!("reversal: couldn't remove {}: {e}", LogPrivate::file_path(path));
-            ItemResult::Skipped(SkipReason::Failed)
+            ItemResult::Skipped(refusal_reason(&e))
         }
     }
 }
@@ -206,13 +366,14 @@ fn removal_result(removed: Result<(), RemovalRefusal>, path: &Path) -> ItemResul
 /// the user's original. This one exists so the recheck rules can be exercised
 /// on a bare ledger without a sink.
 #[cfg(test)]
-pub(crate) fn reverse_copy_transaction(transaction: &mut CopyTransaction) -> ReversalTally {
+pub(crate) fn reverse_copy_transaction(transaction: &mut CopyTransaction) -> ReversalTally<PathBuf> {
     let mut tally = ReversalTally::default();
     while let Some(file) = transaction.pop_file() {
-        tally.record(remove_local_file(&file), &file.path);
+        let result = remove_local_file(&file, &mut LastTry::default(), &OnDisk);
+        tally.record(result, file.path);
     }
     for dir in transaction.created_dirs.iter().rev() {
-        tally.record(remove_local_dir_if_empty(dir), dir);
+        tally.record(remove_local_dir_if_empty(dir, &OnDisk), dir.clone());
     }
     // Last, once the names are free again: an entry a landing renamed out of the
     // way comes home. Deliberately not tallied — the person counted the items
@@ -229,22 +390,22 @@ pub(crate) fn reverse_copy_transaction(transaction: &mut CopyTransaction) -> Rev
 /// instead of a generic failure. A directory holding something the operation
 /// didn't write (a file the user dropped in, a neighbour a drifted sibling kept
 /// alive) stays, which is the whole point.
-pub(crate) fn remove_local_dir_if_empty(dir: &Path) -> ItemResult {
+pub(crate) fn remove_local_dir_if_empty(dir: &Path, removals: &dyn Removals) -> ItemResult {
     let mut entries = match cmdr_fs::dir_read::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return ItemResult::Skipped(SkipReason::AlreadyGone),
-        Err(_) => return ItemResult::Skipped(SkipReason::Failed),
+        Err(e) => return ItemResult::Skipped(refusal_reason(&e)),
     };
     if entries.next().is_some() {
         return ItemResult::Skipped(SkipReason::DirNotEmpty);
     }
-    match remove_dir_clearing_blockers(dir) {
+    match removals.dir(dir) {
         Ok(()) => ItemResult::Reversed,
         Err(RemovalRefusal::Io(e)) if e.kind() == io::ErrorKind::NotFound => {
             ItemResult::Skipped(SkipReason::AlreadyGone)
         }
         Err(RemovalRefusal::Locked) => ItemResult::Skipped(SkipReason::Locked),
-        Err(RemovalRefusal::Io(_)) => ItemResult::Skipped(SkipReason::Failed),
+        Err(RemovalRefusal::Io(e)) => ItemResult::Skipped(refusal_reason(&e)),
     }
 }
 
@@ -266,43 +427,63 @@ pub(crate) fn drained(files_at_cancel: usize, bytes_at_cancel: u64, processed: u
 
 /// What one reversal did, accumulated item by item.
 ///
-/// Mirrors the history engine's accumulator, minus the journal writes: an
-/// in-flight reversal has no rows to update, it reports on the
-/// `write-cancelled` event instead.
-// DEFAULT-OK: a tally nobody has recorded into is a reversal that has processed
-// nothing, which is exactly what every zero here says.
-#[derive(Debug, Default)]
-pub(crate) struct ReversalTally {
+/// Mirrors the history engine's accumulator, and reports twice: on the
+/// `write-cancelled` event ([`Self::into_cancel_rollback`]), and to the history, whose
+/// rows get each item's outcome when the operation is finalized ([`Self::take_decided`]).
+///
+/// `P` is how the reversal's ledger holds a path: the disk's own, or a volume's app path.
+#[derive(Debug)]
+pub(crate) struct ReversalTally<P> {
     reversed: u32,
     skipped: u32,
     skips: SkipTally,
     canceled: bool,
+    /// Every item decided so far, where it had landed. Off the ledger's entries as they're
+    /// popped, so a big copy's paths are never held twice.
+    decided: Vec<(P, ItemResult)>,
 }
 
-impl ReversalTally {
+/// A tally nobody has recorded into is a reversal that has processed nothing, which is
+/// exactly what every zero here says.
+impl<P> Default for ReversalTally<P> {
+    fn default() -> Self {
+        Self {
+            reversed: 0,
+            skipped: 0,
+            skips: SkipTally::default(),
+            canceled: false,
+            decided: Vec::new(),
+        }
+    }
+}
+
+impl ReversalTally<PathBuf> {
     /// Count one item. `path` is where the reversal found it, so a report can
     /// name the file rather than only the reason.
-    pub(crate) fn record(&mut self, result: ItemResult, path: &Path) {
-        self.record_named(result, || {
-            path.file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        });
+    pub(crate) fn record(&mut self, result: ItemResult, path: PathBuf) {
+        self.record_named(result, path, |path| shown_name(path));
     }
+}
 
-    /// [`Self::record`] for a caller holding the item at an app path (the volume reversal):
-    /// `example_name` is its leaf name as the progress row shows it, read only for a skip.
-    pub(crate) fn record_named(&mut self, result: ItemResult, example_name: impl FnOnce() -> String) {
-        match result {
-            ItemResult::Reversed => self.reversed += 1,
-            // The end state already held, so this counts as undone and is worth
-            // nothing to a user reading what got left behind.
-            ItemResult::Skipped(reason) if reason.counts_as_reversed() => self.reversed += 1,
-            ItemResult::Skipped(reason) => {
+impl<P> ReversalTally<P> {
+    /// [`ReversalTally::record`] for a caller holding the item at an app path (the volume
+    /// reversal): `example_name` is its leaf name as the progress row shows it, read only for a
+    /// skip.
+    pub(crate) fn record_named(&mut self, result: ItemResult, path: P, example_name: impl FnOnce(&P) -> String) {
+        // What counts as undone is worth nothing to a user reading what got left behind.
+        match result.on_the_original().1 {
+            None => self.reversed += 1,
+            Some(reason) => {
                 self.skipped += 1;
-                self.skips.record_named(reason, example_name());
+                self.skips.record_named(reason, example_name(&path));
             }
         }
+        self.decided.push((path, result));
+    }
+
+    /// Hands over what became of each item, for the history (`journal::record_own_rollback`).
+    pub(crate) fn take_decided(&mut self) -> Vec<(P, ItemResult)> {
+        std::mem::take(&mut self.decided)
     }
 
     /// The user stopped the reversal partway, so the ledger still claims files.
@@ -316,15 +497,15 @@ impl ReversalTally {
         self.reversed + self.skipped
     }
 
-    /// Fold into the payload the `write-cancelled` event carries.
+    /// How the reversal ended.
     ///
     /// The three outcomes mirror `cmdr_operation_log::rollback::resolve_final_state`:
     /// a stop before the reversal reached a single item undid nothing; a stop
     /// after it did, or a full pass that skipped something, is partial; a full
     /// pass with no skips is the complete undo (vacuously so for an empty
     /// ledger, which is honest — everything this operation wrote is gone).
-    pub(crate) fn into_cancel_rollback(self) -> CancelRollback {
-        let outcome = if self.canceled {
+    pub(crate) fn outcome(&self) -> CancelRollbackOutcome {
+        if self.canceled {
             if self.processed() == 0 {
                 CancelRollbackOutcome::NotRolledBack
             } else {
@@ -334,9 +515,13 @@ impl ReversalTally {
             CancelRollbackOutcome::RolledBack
         } else {
             CancelRollbackOutcome::PartiallyRolledBack
-        };
+        }
+    }
+
+    /// Fold into the payload the `write-cancelled` event carries.
+    pub(crate) fn into_cancel_rollback(self) -> CancelRollback {
         CancelRollback {
-            outcome,
+            outcome: self.outcome(),
             reversed: self.reversed,
             skips: self.skips.into_breakdowns(),
             // The abandoned-write sweep runs OUTSIDE the ledger walk, so its
@@ -349,6 +534,7 @@ impl ReversalTally {
             // A displaced-original restore runs outside this tally. Its caller
             // attaches any fallback names after the ledger walk.
             recovered: Vec::new(),
+            may_be_deleted: None,
         }
     }
 }

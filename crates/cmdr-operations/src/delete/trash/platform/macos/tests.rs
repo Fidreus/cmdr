@@ -2,6 +2,7 @@
 
 use super::*;
 use cmdr_fs::testing::TestDir;
+use std::fs;
 
 fn test_dir(name: &str) -> TestDir {
     TestDir::new(name)
@@ -73,9 +74,8 @@ fn a_foreign_cloud_drive_file_still_reaches_the_trash() {
     let Some(path) = std::env::var_os("CMDR_TRASH_FOREIGN_CLOUD_FILE").map(PathBuf::from) else {
         return;
     };
-    let in_trash = move_to_trash_with(&path, FinderFallback::Off, &NoPersonWait)
-        .expect("a fallback route takes it")
-        .expect("the route says where it landed");
+    let in_trash = move_to_trash_with(&path, FinderFallback::Off, &NoPersonWait).expect("a fallback route takes it");
+    let in_trash = in_trash.path().expect("the route says where it landed");
     assert!(in_trash.exists(), "it's in the trash");
     assert!(!path.exists(), "it left the cloud drive");
 }

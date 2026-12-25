@@ -50,6 +50,16 @@ pub enum MutationError {
         /// Whether it IS the home folder or holds it.
         relation: HomeFolderRelation,
     },
+    /// The item is a link on a mounted share, and a rename there takes away what it leads to
+    /// (`WriteOperationError::LinkOnMount`). Refused before anything changes.
+    LinkOnMount {
+        /// The link.
+        path: String,
+        /// The share, as its volume shows it.
+        share: String,
+        /// What keeps the direct connection from being used.
+        why: crate::types::LinkDoubt,
+    },
     /// The containing folder refuses writes, so the rename can't land.
     ParentNotWritable {
         /// The folder, so the message can name it.
@@ -92,6 +102,19 @@ pub enum MutationError {
     /// Something already holds that name.
     AlreadyExists {
         /// The name the user asked for, which is what the message quotes.
+        name: String,
+    },
+    /// The folder lists two items under the source's one name, and a lookup reaches one of them,
+    /// whichever row was picked (`twin_names.rs`). Refused before anything changes.
+    SharesItsName {
+        /// The name both show.
+        name: String,
+    },
+    /// The folder already holds an item under that name, stored in a form no lookup reaches from here
+    /// (`twin_names.rs`). ❗ Not [`AlreadyExists`](Self::AlreadyExists): nothing here can replace or
+    /// delete that item. Refused before anything changes.
+    NameOutOfReach {
+        /// The name that was asked for.
         name: String,
     },
     /// This volume has no Trash to move anything into (a network mount, a FAT
@@ -159,6 +182,10 @@ impl ErrorLogText for MutationError {
                 write!(out, "the home folder stays ({relation:?}): ")?;
                 out.value(LogPrivate::path(path))
             }
+            Self::LinkOnMount { path, why, .. } => {
+                write!(out, "a link its mount acts through ({why:?}): ")?;
+                out.value(LogPrivate::path(path))
+            }
             Self::ParentNotWritable { path } => {
                 out.write_str("parent not writable: ")?;
                 out.value(LogPrivate::dir_path(path))
@@ -183,6 +210,14 @@ impl ErrorLogText for MutationError {
             }
             Self::AlreadyExists { name } => {
                 out.write_str("already exists: ")?;
+                out.value(LogPrivate::name(name))
+            }
+            Self::SharesItsName { name } => {
+                out.write_str("two items are listed as: ")?;
+                out.value(LogPrivate::name(name))
+            }
+            Self::NameOutOfReach { name } => {
+                out.write_str("taken by an item no lookup reaches: ")?;
                 out.value(LogPrivate::name(name))
             }
             Self::TrashNotSupported => out.write_str("this platform has no Trash"),

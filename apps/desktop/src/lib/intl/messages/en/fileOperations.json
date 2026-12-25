@@ -6,7 +6,8 @@
   },
   "fileOperations.button.close": "Close",
   "@fileOperations.button.close": {
-    "description": "Replaces Cancel in the new-folder and new-file dialogs while a slow create is still running: it closes the dialog but does NOT stop the create, which is why it isn't 'Cancel'. Short control label."
+    "description": "Replaces Cancel in the new-folder and new-file dialogs while a slow create is still running: it closes the dialog but does NOT stop the create, which is why it isn't 'Cancel'. Short control label.",
+    "screenshot": "change-attributes-exfat.png"
   },
   "fileOperations.button.ok": "OK",
   "@fileOperations.button.ok": {
@@ -33,11 +34,14 @@
   },
   "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {The Recycle Bin is turned off in Settings.} linuxGnome {The trash is turned off in Preferences.} linuxKde {The trash is turned off in Configure Cmdr.} other {The trash is turned off in Settings.}}",
   "@fileOperations.delete.trashTurnedOffWarningStrong": {
-    "description": "Bold first half of the warning banner at the top of the delete dialog, followed by fileOperations.delete.trashTurnedOffWarningRest. Shown when the person turned off “Use the trash” in Settings (settings.fileOperations.useTrash.label), so Delete removes the items for good instead of moving them to the trash. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name). “Settings” is Cmdr’s own Settings window, called Preferences on GNOME (linuxGnome) and Configure Cmdr on KDE (linuxKde)."
+    "description": "Bold first half of the warning banner at the top of the delete dialog, followed by fileOperations.delete.trashTurnedOffWarningRest. Shown when the person turned off “Use the trash” in Settings (settings.fileOperations.useTrash.label), so Delete removes the items for good instead of moving them to the trash. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name). “Settings” is Cmdr’s own Settings window, called Preferences on GNOME (linuxGnome) and Configure Cmdr on KDE (linuxKde).",
+    "screenshot": "delete-confirmation-trash-turned-off.png",
+    "screenshotLinux": "linux/delete-confirmation-trash-turned-off.png"
   },
   "fileOperations.delete.trashTurnedOffWarningRest": "This delete is permanent: you can’t undo it or get the files back.",
   "@fileOperations.delete.trashTurnedOffWarningRest": {
-    "description": "Second half of the warning banner in the delete dialog, following fileOperations.delete.trashTurnedOffWarningStrong. A strong warning before the person confirms: once deleted, nothing restores the files, neither the trash nor Cmdr’s Undo. “undo” is the same word as Cmdr’s Undo button."
+    "description": "Second half of the warning banner in the delete dialog, following fileOperations.delete.trashTurnedOffWarningStrong. A strong warning before the person confirms: once deleted, nothing restores the files, neither the trash nor Cmdr’s Undo. “undo” is the same word as Cmdr’s Undo button.",
+    "screenshot": "delete-confirmation-trash-turned-off.png"
   },
   "fileOperations.delete.s3VersionsKeptEnabled": "This bucket keeps versions, so the deleted files stay stored (and billed) as older versions until you remove them in your provider’s console.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
@@ -97,15 +101,15 @@
   "@fileOperations.trash.undoing": {
     "description": "Replaces the toast while an undo is running, after the user pressed Undo on the trash toast. Putting files back can take a while on a slow or busy drive, so this is a progress state, not a result. Sentence case; the character at the end is an ellipsis. The files come back OUT of the Trash, so use the same verb as fileOperations.trash.undone."
   },
-  "fileOperations.trash.undone": "Put back {countText} {count, plural, one {file} other {files}}.",
+  "fileOperations.trash.undone": "Put back {countText} {count, plural, one {item} other {items}}.",
   "@fileOperations.trash.undone": {
-    "description": "Result toast when an undo put every trashed item back where it came from. This is restoring from the trash (Finder’s \"Put Back\", the Recycle Bin’s \"Restore\"): the items come back OUT of the trash to their old folder, a different action from putting a file's old NAME back (askCmdr.renameUndo.undone), so use the verb your language uses for restoring from the trash. Sentence case.",
+    "description": "Result toast when an undo put every trashed item (files and folders alike) back where it came from. This is restoring from the trash (Finder’s \"Put Back\", the Recycle Bin’s \"Restore\"): the items come back OUT of the trash to their old folder, a different action from putting a file's old NAME back (askCmdr.renameUndo.undone), so use the verb your language uses for restoring from the trash. Sentence case.",
     "placeholders": {
       "countText": "how many items came back, formatted for display (e.g. 1,234)",
       "count": "the same number (drives the singular/plural form of the noun)"
     }
   },
-  "fileOperations.trash.undonePartial": "{platform, select, windows {Put back {restoredText} {restored, plural, one {file} other {files}}; {skippedText} {skipped, plural, one {item} other {items}} stayed in the Recycle Bin.} other {Put back {restoredText} {restored, plural, one {file} other {files}}; {skippedText} {skipped, plural, one {item} other {items}} stayed in the trash.}}",
+  "fileOperations.trash.undonePartial": "{platform, select, windows {Put back {restoredText} {restored, plural, one {item} other {items}}; {skippedText} {skipped, plural, one {item} other {items}} stayed in the Recycle Bin.} other {Put back {restoredText} {restored, plural, one {item} other {items}}; {skippedText} {skipped, plural, one {item} other {items}} stayed in the trash.}}",
   "@fileOperations.trash.undonePartial": {
     "description": "Result toast when an undo could only put SOME items back. Cmdr never overwrites while undoing, so an item whose old spot is taken again, or that changed since, is deliberately left where it is. Say this as a considered choice, not as something going wrong. Sentence case. “Put back” is restoring from the trash; use the same verb as fileOperations.trash.undone. In each branch, name that OS’s trash the way it does: the Trash on macOS and Linux, the Recycle Bin on Windows.",
     "placeholders": {
@@ -132,6 +136,14 @@
     "placeholders": {
       "countText": "how many items were no longer in the trash, formatted for display (e.g. 12)",
       "count": "the same number (drives the singular/plural form of the noun and verb)"
+    }
+  },
+  "fileOperations.trash.mayBeGone": "{count, plural, one {Windows didn’t say where it put {names}, so it may be deleted for good. Look in the Recycle Bin.} other {Windows didn’t say where it put {names}, so they may be deleted for good. Look in the Recycle Bin.}}",
+  "@fileOperations.trash.mayBeGone": {
+    "description": "Warning toast when a move to the Recycle Bin ends and Windows reported items as done without saying where in the bin they are. They're gone from their folder, and they may be in the bin or deleted for good; Cmdr can't tell. Calm and factual: nothing Cmdr could stop, and the user should look. Only Windows shows it. Sentence case.",
+    "placeholders": {
+      "names": "the items' own names as a list in the user's language, e.g. “a.txt, b.txt, and c.txt”. Uncontrolled text, so keep the sentence readable whatever lands here, and never translate it",
+      "count": "how many items (drives the singular/plural form)"
     }
   },
   "fileOperations.trash.noTrashHere": "{platform, select, windows {This drive doesn’t have a Recycle Bin.} other {This drive doesn’t keep a trash.}}",
@@ -224,6 +236,16 @@
     },
     "screenshot": "delete-confirmation-trash-many.png"
   },
+  "fileOperations.delete.filesPart": "{countText} {count, plural, one {file} other {files}}",
+  "@fileOperations.delete.filesPart": {
+    "description": "The files part of the delete-dialog count phrase when Cmdr itself asks about the originals of an archive it just made, so nothing is selected any more: \"Delete 2 files and 1 folder\". Same place and same grammatical case as fileOperations.delete.selectedFilesPart, without \"selected\".",
+    "placeholders": {
+      "countText": "how many files (plain number, not grouped)",
+      "count": "the same number of files (drives the singular/plural noun)"
+    },
+    "screenshot": "delete-confirm.png",
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
+  },
   "fileOperations.delete.foldersPart": "{countText} {count, plural, one {folder} other {folders}}",
   "@fileOperations.delete.foldersPart": {
     "description": "The folders part of the delete-dialog count phrase, e.g. '1 folder' or '2 folders'. Combined with the files part by fileOperations.shared.andJoin, and the joined phrase is the object of the dialog title's verb (“Delete 2 folders and 1 file?”), so use the case that object takes.",
@@ -232,6 +254,16 @@
       "count": "the same number of folders (drives the singular/plural noun)"
     },
     "screenshot": "delete-confirmation-trash-many.png"
+  },
+  "fileOperations.delete.nowInArchive": "{count, plural, one {It’s} other {They’re}} in “{archiveName}” now.",
+  "@fileOperations.delete.nowInArchive": {
+    "description": "First line of the delete dialog when Cmdr asks before deleting the originals of an archive it just made (the user chose \"Move into the archive\"). The dialog can open minutes later, so this reminds the user why it's asking. \"It\" / \"They\" are the files and folders the title counts (\"Delete 1 file and 1 folder\").",
+    "placeholders": {
+      "archiveName": "the name of the archive, e.g. holiday.zip (a name, not a path)",
+      "count": "how many files and folders the title counts, together (decides singular or plural)"
+    },
+    "screenshot": "delete-confirm.png",
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
   },
   "fileOperations.delete.symlinkNoticeSingle": "{platform, select, windows {This item is a link. Only the link will be deleted, not what it points to.} other {This item is a symlink. Only the link will be deleted, not its target.}}",
   "@fileOperations.delete.symlinkNoticeSingle": {
@@ -515,6 +547,19 @@
   "@fileOperations.transferDialog.compressLevelCaption": {
     "description": "Caption under the compression-level slider shown in the Compress mode of the transfer dialog. Explains the tradeoff: a higher level packs a smaller archive (zip or 7z) but is slower. \"zip\" and \"7z\" are file formats; do not translate them."
   },
+  "fileOperations.transferDialog.compressMove.toggle": "Move into the archive",
+  "@fileOperations.transferDialog.compressMove.toggle": {
+    "description": "Label of a checkbox in the Compress mode of the transfer dialog, in the \"To\" card under the \"skip system clutter files\" checkbox. Unticked (the default), compressing COPIES the selected files into the new archive and leaves them where they are. Ticked, it MOVES them: the originals are removed once the archive is written and checked. \"Move\" here matches the app's Move operation (F6), as opposed to Copy.",
+    "screenshot": "transfer-confirmation-compress.png"
+  },
+  "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {Once the archive is written and checked, the originals go to the Recycle Bin.} other {Once the archive is written and checked, the originals go to the trash.}}",
+  "@fileOperations.transferDialog.compressMove.captionTrash": {
+    "description": "Caption under the \"Move into the archive\" checkbox in the Compress mode of the transfer dialog, shown when the selected files sit where a trash exists. Says when and where the originals go: only after the new archive (zip or 7z) has been fully written and read back, into the system trash (\"Recycle Bin\" on Windows), where they can still be restored."
+  },
+  "fileOperations.transferDialog.compressMove.captionDelete": "Once the archive is written and checked, Cmdr asks before deleting the originals for good.",
+  "@fileOperations.transferDialog.compressMove.captionDelete": {
+    "description": "Caption under the \"Move into the archive\" checkbox in the Compress mode of the transfer dialog, shown when the selected files sit where there is no trash (a network share, a phone), or when the person turned the trash off in Settings. After the new archive is fully written and read back, Cmdr opens its usual delete confirmation, because deleting there is permanent. \"for good\" means permanently, with no trash to restore from."
+  },
   "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "description": "Label of the checkbox in the Compress mode of the transfer dialog. Ticking it reveals two password fields, and the new archive (zip or 7z) is then encrypted so it opens only with that password. Off by default. \"zip\" and \"7z\" are file formats; do not translate them."
@@ -545,7 +590,8 @@
   },
   "fileOperations.transferDialog.compressOptions.toggle": "Options",
   "@fileOperations.transferDialog.compressOptions.toggle": {
-    "description": "Link-styled disclosure toggle in the Compress mode of the transfer dialog. It folds out the archive options (format, compression level, and password protection), which are folded away by default to keep the dialog short. Short, a noun."
+    "description": "Link-styled disclosure toggle in the Compress mode of the transfer dialog. It folds out the archive options (format, compression level, and password protection), which are folded away by default to keep the dialog short. Short, a noun.",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
   "@fileOperations.transferDialog.compressOptions.summary": {
@@ -554,7 +600,8 @@
       "format": "the archive format, “zip” or “7z” (a file format, not translated)",
       "level": "the compression level, a number from 1 to 9",
       "protected": "“yes” when a password will protect the archive, otherwise “no”"
-    }
+    },
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
   "@fileOperations.transferDialog.compressOptions.heldOpen": {
@@ -571,7 +618,8 @@
   },
   "fileOperations.transferDialog.estimatedSize": "Estimated size",
   "@fileOperations.transferDialog.estimatedSize": {
-    "description": "Label next to an approximate compressed-size figure shown in the Compress mode of the transfer dialog, e.g. \"Estimated size ~ 42 MB\". Keep it short. \"zip\" is a file format; do not translate it."
+    "description": "Label next to an approximate compressed-size figure shown in the Compress mode of the transfer dialog, e.g. \"Estimated size ~ 42 MB\". Keep it short. \"zip\" is a file format; do not translate it.",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
   "@fileOperations.transferDialog.estimatedSizeUpTo": {
@@ -585,7 +633,8 @@
   "fileOperations.transferDialog.estimatedSizeTooltip": "A rough guess at the packed zip. The real size may differ.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
     "description": "Tooltip on the \"Estimated size\" label in the Compress dialog, clarifying the number is a quick approximation and the real packed size may differ. \"zip\" is a file format; do not translate it.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.s3Cost.line": "About {amount} at {provider} list prices",
   "@fileOperations.s3Cost.line": {
@@ -620,9 +669,12 @@
   "@fileOperations.transferDialog.scanRetry": {
     "description": "Button beside the message about a size scan that couldn't finish. Starts the scan over. Short control label."
   },
-  "fileOperations.transferDialog.sourceNoLongerConnected": "The phone or server holding these files isn’t connected anymore, so Cmdr can’t copy from it.",
+  "fileOperations.transferDialog.sourceNoLongerConnected": "{platform, select, windows {The drive, phone, or server holding these files isn’t connected anymore, so Cmdr can’t copy from it.} other {The drive, phone, or server holding these files isn’t connected anymore, so Cmdr can’t copy from it.}}",
   "@fileOperations.transferDialog.sourceNoLongerConnected": {
-    "description": "Shown in the copy or move dialog, in place of the file and size counts' usual notice, when the phone or server the selected files live on is no longer connected (typically a phone unplugged while its search results were still on screen). There's no 'Try again' button and the confirm button is disabled, because neither can help until the device or server is back. Says 'copy' even in the move dialog, since reading the files is the part that can't happen."
+    "description": "Shown in the copy or move dialog, in place of the file and size counts' usual notice, when the drive, phone, or server the selected files live on is no longer connected (typically a USB drive or phone unplugged while its files were still on screen). By then Cmdr can't tell which of the three it was, so the sentence names them all. There's no 'Try again' button and the confirm button is disabled, because neither can help until the drive, phone, or server is back. Says 'copy' even in the move dialog, since reading the files is the part that can't happen.",
+    "identicalBranches": {
+      "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), so Windows needs its own branch to translate."
+    }
   },
   "fileOperations.transferDialog.conflictsUnknown": "We couldn’t check what’s already at the destination. You’ll be asked about anything that clashes.",
   "@fileOperations.transferDialog.conflictsUnknown": {
@@ -836,7 +888,8 @@
   },
   "fileOperations.transferDialog.confirmCompress": "Compress",
   "@fileOperations.transferDialog.confirmCompress": {
-    "description": "Primary confirm button in the transfer dialog when the operation is compress (create a new zip from the selected files). Control label."
+    "description": "Primary confirm button in the transfer dialog when the operation is compress (create a new zip from the selected files). Control label.",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.scanPhase.fromLabel": "From:",
   "@fileOperations.scanPhase.fromLabel": {
@@ -866,6 +919,14 @@
       "count": "the folder count (drives the singular/plural noun)"
     },
     "screenshot": "conflict-dialog.png"
+  },
+  "fileOperations.scanPhase.checkingFiles": "Checking the files: {doneText} of {totalText}",
+  "@fileOperations.scanPhase.checkingFiles": {
+    "description": "Label over the running count in the progress dialog and the operation queue while a compress reads the list of files a second time, just before it starts. The user saw them counted in the confirmation dialog a moment ago, so this says that Cmdr checks them again, and how far along that is. There is a progress bar under it. Used only when the total is known.",
+    "placeholders": {
+      "doneText": "how many files are checked so far, already formatted, such as “120,000”",
+      "totalText": "how many files there are in all, already formatted, such as “600,000”"
+    }
   },
   "fileOperations.transferProgress.scanTitleCopy": "Verifying before copy…",
   "@fileOperations.transferProgress.scanTitleCopy": {
@@ -929,6 +990,12 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
+  "fileOperations.transferProgress.scanTitleArchiveEdit": "Verifying before editing the archive…",
+  "@fileOperations.transferProgress.scanTitleArchiveEdit": {
+    "description": "Progress-dialog title while looking over the files before changing a zip (copying or moving files into it, for example), seen when the dialog is opened from the queue. The operation's row in the queue calls it \"Editing archive\"; \"archive\" means a zip file. Keep the trailing ellipsis.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
   "fileOperations.transferProgress.scanTitleDelete": "Counting items to delete…",
   "@fileOperations.transferProgress.scanTitleDelete": {
     "description": "Progress-dialog title while counting items before a permanent delete. Keep the trailing ellipsis.",
@@ -955,7 +1022,7 @@
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars.",
     "visibility": "tooltip"
   },
-  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "Rollback has nothing to undo here. Cmdr rewrites the archive in one go at the end, so Cancel leaves it exactly as it was.",
+  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "Rollback has nothing to undo here. Cmdr rewrites the archive in one go at the end. Until then, Cancel leaves it exactly as it was.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": {
     "description": "Tooltip on the switched-off Rollback button while copying or moving files INTO a ZIP archive. 'Rollback' means undoing the operation so far. Two jobs: (a) there's nothing for Rollback to undo, (b) why, and what Cancel does instead: Cmdr only writes the changed archive once, at the very end, so pressing Cancel before then leaves the archive untouched. 'Cancel' is that button's own label (fileOperations.button.cancel), so use the same word you translated it with. 'Cmdr' is the app name and stays as it is.",
     "screenshot": "transfer-dialog.png",
@@ -1028,6 +1095,12 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string is its title while the dialog is showing a rollback launched from the operation history, rather than a copy or a move."
   },
+  "fileOperations.transferProgress.titleReversalCheckingOriginals": "Checking that the originals are still there…",
+  "@fileOperations.transferProgress.titleReversalCheckingOriginals": {
+    "description": "Progress-dialog title while UNDOING a finished compress, during its first step. Undoing it deletes the archive, so the app first checks that every file and folder that went into it is still where it was, unchanged. On a slow server this can take minutes. Nothing is being deleted yet, so the title must not sound like it. \"The originals\" are those files and folders. A bar under it counts the checked items out of all of them, so the title carries no number. Once the check is over, the title turns to fileOperations.transferProgress.titleReversalDeleting. Keep the trailing ellipsis, like its sibling titles.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string is its title while the dialog is showing a rollback launched from the operation history, rather than a copy or a move."
+  },
   "fileOperations.transferProgress.titleReversalRestoringTags": "{count, plural, =0 {Putting the old tags back} one {Putting the old tags back on {countText} file} other {Putting the old tags back on {countText} files}}…",
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "description": "Progress-dialog title while UNDOING a finished change to macOS Finder color tags the user asked to roll back from their operation history: each file gets back the tags it had before, and nothing moves or is deleted. The bar under it fills forwards, like every other bar in the app. The =0 branch covers the first frames, before the count is known. Keep the trailing ellipsis. It must agree with the confirmation the user answered a moment earlier (fileOperations.rollbackConfirm.bodyUndoByRestoringTags).",
@@ -1073,9 +1146,9 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. The files it moved so far stay where they landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to the Recycle Bin. The files it moved so far stay in the Recycle Bin, and the rest are where they were.} attributes {You’ve canceled this change. The items it changed so far keep their new attributes, and the rest are as they were.} other {You’ve canceled this operation.}}} other {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. The files it moved so far stay where they landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to trash. The files it moved so far stay in the trash, and the rest are where they were.} attributes {You’ve canceled this change. The items it changed so far keep their new attributes, and the rest are as they were.} other {You’ve canceled this operation.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. Anything it already moved stays where it landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to the Recycle Bin. The files it moved so far stay in the Recycle Bin, and the rest are where they were.} attributes {You’ve canceled this change. The items it changed so far keep their new attributes, and the rest are as they were.} other {You’ve canceled this operation.}}} other {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. Anything it already moved stays where it landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to trash. The files it moved so far stay in the trash, and the rest are where they were.} attributes {You’ve canceled this change. The items it changed so far keep their new attributes, and the rest are as they were.} other {You’ve canceled this operation.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "description": "Body of the alert that appears over the progress dialog once an operation the user canceled has fully stopped. Says what happened to the files already handled, so the user knows nothing was undone. The screenshot shows the macOS wording.",
+    "description": "Body of the alert that appears over the progress dialog once an operation the user canceled has fully stopped. Says what happened to the files already handled, so the user knows nothing was undone. The move sentence has to hold when nothing had moved yet too (a move between disks copies everything first, and a cancel then throws that away), so it never says that some files moved. The screenshot shows the macOS wording.",
     "placeholders": {
       "type": "the operation that was canceled: copy, move, compress, delete, trash, sync (synchronize folders), or attributes (Change attributes: permissions and attributes)"
     },
@@ -1114,6 +1187,24 @@
     "description": "Shown while a copy or move is on hold because a network drive or server it uses dropped off the network (a router restart, a NAS waking up, Wi-Fi switching). Cmdr reconnects to it on its own and carries on where it stopped as soon as it's back; if it isn't back within a few minutes, the copy stops and says why. The person can cancel at any time. Replaces the time-left text under the progress bars, and also appears under the running counts while the operation is still counting files. Appears on both surfaces that show a running transfer: the copy/move progress dialog and the rows of the operation queue window. Keep it short. \"Come back\" means the drive is reachable again, not that someone returns it. The ellipsis says the wait is ongoing.",
     "placeholders": {
       "volume": "the name of the network drive or server, as the volume list shows it (for example Testnas)"
+    },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.waitingForItemInUse": "Waiting for {name}, which is in use…",
+  "@fileOperations.transferProgress.waitingForItemInUse": {
+    "description": "Shown for a few seconds at most while Cmdr undoes a copy or a move and something else holds one of the files or folders: another app has it open, or a server is still closing it. Cmdr gives it a moment, then tries again on its own; nothing went wrong, so keep it calm. Replaces the line under the progress bars, in the progress dialog and in the rows of the operation queue window. If the item is still in use after that, the undo leaves it where it is and says so in fileOperations.cancelRollback.reason.inUse.named, so use the same words for \"in use\". Keep it short. The ellipsis says the wait is ongoing.",
+    "placeholders": {
+      "name": "the name of the file or folder that is in use (for example photo-005.bin); any text, and a long one is shortened in the middle"
+    },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.waitingForItemsInUse": "{count, plural, one {Waiting for {countText} item that’s in use…} other {Waiting for {countText} items that are in use…}}",
+  "@fileOperations.transferProgress.waitingForItemsInUse": {
+    "description": "Same line as fileOperations.transferProgress.waitingForItemInUse, once the undo has met more than one file or folder in use, so it counts them rather than showing one name after another. \"Items\" because each can be a file or a folder. The count can go back to one. Keep it short, and calm: nothing went wrong.",
+    "placeholders": {
+      "countText": "how many files and folders are in use right now, already formatted for display (e.g. 3)"
     },
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
@@ -1483,6 +1574,56 @@
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars.",
     "visibility": "tooltip"
   },
+  "fileOperations.transferProgress.compareRunning": "Comparing contents…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "description": "Status under the size and date rows of the “File already exists” step in the copy/move dialog, next to a small progress bar, while Cmdr reads the existing and the incoming file to see whether they hold exactly the same data. It starts on its own; nobody asked for it. Also what a screen reader says for the bar. Its result replaces it: fileOperations.transferProgress.compareSame, compareDiffers, or compareUnreadable. Keep the ellipsis.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.compareSame": "Same contents",
+  "@fileOperations.transferProgress.compareSame": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a check mark: the existing and the incoming file hold exactly the same data, and Cmdr found no difference in their tags or other metadata. When it did, fileOperations.transferProgress.compareSameExceptTags or compareSameExceptMetadata shows instead. A calm statement about the two files, not a command. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.compareSameExceptTags": "Same contents, different tags",
+  "@fileOperations.transferProgress.compareSameExceptTags": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after an info icon: the existing and the incoming file hold exactly the same data, but not the same Finder tags (the colored, named tags a person puts on a file), so skipping leaves the incoming file’s tags behind. Starts with the words of fileOperations.transferProgress.compareSame, and is about the same length. A calm statement about the two files, not a warning. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.compareSameExceptMetadata": "Same contents, different metadata",
+  "@fileOperations.transferProgress.compareSameExceptMetadata": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after an info icon: the existing and the incoming file hold exactly the same data, but something kept beside the data differs: a Finder comment, a custom icon, or information an app attached to the file. The tags may differ too. When only the tags differ, fileOperations.transferProgress.compareSameExceptTags shows instead; keep the two phrased alike. Starts with the words of fileOperations.transferProgress.compareSame. A calm statement about the two files, not a warning. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.compareDiffers": "Different contents",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a “not equal” sign: the existing and the incoming file hold different data, although they’re the same size. A calm statement about the two files, not a warning. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {Couldn’t read the incoming file.} other {Couldn’t read the existing file.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, when Cmdr couldn’t read one of the two files, so it can’t say whether they hold the same data. A “Try again” link (fileOperations.transferProgress.compareRetry) follows it, and every button still works. Call the two files what the rows above call them (fileOperations.transferProgress.newLabel, fileOperations.transferProgress.existingLabel).",
+    "placeholders": {
+      "side": "which file couldn’t be read: “source” for the incoming one (being copied or moved in), anything else for the existing one (already at the destination)"
+    },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.compareRetry": "Try again",
+  "@fileOperations.transferProgress.compareRetry": {
+    "description": "Link after “Couldn’t read the incoming file.” or “Couldn’t read the existing file.” (fileOperations.transferProgress.compareUnreadable) in the “File already exists” step of the copy/move dialog: compares the two files again.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.showDifferences": "Show differences…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "description": "Button above the answers in the “File already exists” step of the copy/move dialog. Opens the existing and the incoming file side by side in the Compare by content window (commands.fileCompareByContent.label). It doesn’t answer the question; this step stays open. Short control label, a verb plus what it shows; keep the ellipsis.",
+    "screenshot": "conflict-dialog.png"
+  },
   "fileOperations.transferProgress.conflictSkip": "Skip",
   "@fileOperations.transferProgress.conflictSkip": {
     "description": "Conflict button: leave this one clashing item untouched. Short control label.",
@@ -1643,7 +1784,7 @@
   },
   "fileOperations.lockedSources.moreItems": "{count, plural, one {and {countText} more} other {and {countText} more}}",
   "@fileOperations.lockedSources.moreItems": {
-    "description": "Last line of the short list of Locked item names in the fileOperations.lockedSources.title prompt, when more items are Locked than the list shows. Lowercase on purpose: it continues the list above it.",
+    "description": "Last line of the short list of Locked item names in the fileOperations.lockedSources.title prompt, when more items are Locked than the list shows. The toast fileExplorer.openSelection.stayedClosed ends its lists of filenames with it too. Lowercase on purpose: it continues the list above it.",
     "placeholders": {
       "countText": "how many more items are Locked beyond the listed names, ready to drop into the sentence (for example 17)",
       "count": "the same number, used only to pick singular or plural"
@@ -1663,6 +1804,55 @@
   "fileOperations.lockedSources.heldToast": "{platform, select, windows {A move has a question for you about read-only items. You’ll see it as soon as the open dialog closes.} other {A move has a question for you about locked items. You’ll see it as soon as the open dialog closes.}}",
   "@fileOperations.lockedSources.heldToast": {
     "description": "Quiet toast shown when a move needs to ask the fileOperations.lockedSources.title question, but the user is in another dialog right now. The question waits and appears by itself the moment that dialog closes, so the user doesn't need to do anything; the toast only says why it isn't up yet. \"Locked\" is the macOS Finder setting that stops a file from being changed or deleted. On Windows the same question asks about read-only FILES (File Explorer’s “Read-only” checkbox in a file’s Properties; a read-only folder never counts), so the windows branch says “read-only”, in the word Windows uses for that checkbox in your language."
+  },
+  "fileOperations.unopenableArchive.title": "Make this archive anyway?",
+  "@fileOperations.unopenableArchive.title": {
+    "description": "Title of a question that appears after the user starts a compress (making a zip or a 7z) and Cmdr finds that the archive would be too big for Cmdr itself to open later. Another app may well open it, so the user decides. It nearly always appears before anything is compressed, and rarely partway through. The button that says yes is fileOperations.unopenableArchive.makeAnyway: keep the two consistent."
+  },
+  "fileOperations.unopenableArchive.message": "Cmdr wouldn’t be able to open this archive afterwards, though other apps might.",
+  "@fileOperations.unopenableArchive.message": {
+    "description": "First sentence of the fileOperations.unopenableArchive.title question: what would happen if the user goes on. “Afterwards” means once the archive is made. “Other apps might” is a maybe, not a promise: Cmdr doesn’t know what other archive apps can do. One of fileOperations.unopenableArchive.items, .pathBytes, or .listMemory follows right after it and says why. “Archive” covers both a zip and a 7z."
+  },
+  "fileOperations.unopenableArchive.items": "It would hold {maxText} items or more, folders included.",
+  "@fileOperations.unopenableArchive.items": {
+    "description": "Second sentence of the fileOperations.unopenableArchive.title question, right after fileOperations.unopenableArchive.message: “it” is the archive. Says why Cmdr couldn’t open it: Cmdr opens archives with fewer items than this. “Items” covers files and folders.",
+    "placeholders": {
+      "maxText": "the number of items from which on Cmdr can’t open an archive, already formatted, such as “2,000,000”"
+    }
+  },
+  "fileOperations.unopenableArchive.pathBytes": "The paths in it (folders and names) would add up to more than about {maxText}.",
+  "@fileOperations.unopenableArchive.pathBytes": {
+    "description": "Second sentence of the fileOperations.unopenableArchive.title question, right after fileOperations.unopenableArchive.message: “it” is the archive. Says why Cmdr couldn’t open it. A path is an item’s name with the folders it’s in, and an archive stores one for each item; the text of all of them together is what adds up. “About”, because the size is rounded.",
+    "placeholders": {
+      "maxText": "a rounded size with its unit, such as “268 MB”"
+    }
+  },
+  "fileOperations.unopenableArchive.listMemory": "Listing what’s in this 7z would take more than about {maxText} of memory.",
+  "@fileOperations.unopenableArchive.listMemory": {
+    "description": "Second sentence of the fileOperations.unopenableArchive.title question, right after fileOperations.unopenableArchive.message. Says why Cmdr couldn’t open the archive: only a 7z has this limit, on the memory (RAM) it takes to read its list of files. “7z” is a file format; do not translate it. “About”, because the size is rounded.",
+    "placeholders": {
+      "maxText": "a rounded size with its unit, such as “1 GB”"
+    }
+  },
+  "fileOperations.unopenableArchive.zipOpens": "Cmdr could open a zip of the same items.",
+  "@fileOperations.unopenableArchive.zipOpens": {
+    "description": "Another line of the fileOperations.unopenableArchive.title question, shown only for a 7z whose files would fit in a zip that Cmdr can open. It explains the button fileOperations.unopenableArchive.makeZip. “zip” is a file format; do not translate it."
+  },
+  "fileOperations.unopenableArchive.originalsStay": "If you make it anyway, the originals stay where they are. Cmdr only removes them once it has read the whole archive back.",
+  "@fileOperations.unopenableArchive.originalsStay": {
+    "description": "Another line of the fileOperations.unopenableArchive.title question, shown only when the user had ticked fileOperations.transferDialog.compressMove.toggle, which removes the original files once the archive is made. Here they would not be removed: Cmdr removes them only after checking the archive by reading it back in full, and it can’t read this one. “Make it anyway” is the button fileOperations.unopenableArchive.makeAnyway: use the same verb. “Originals” is the word fileOperations.transferDialog.compressMove.captionDelete uses."
+  },
+  "fileOperations.unopenableArchive.makeZip": "Make a zip",
+  "@fileOperations.unopenableArchive.makeZip": {
+    "description": "Main button of the fileOperations.unopenableArchive.title question, shown only when fileOperations.unopenableArchive.zipOpens is. Compresses the same items into a zip in the same folder, instead of the 7z the user asked for. Short button label; a verb phrase. “zip” is a file format; do not translate it."
+  },
+  "fileOperations.unopenableArchive.makeAnyway": "Make it anyway",
+  "@fileOperations.unopenableArchive.makeAnyway": {
+    "description": "Button of the fileOperations.unopenableArchive.title question that goes on and makes the archive, though Cmdr won’t be able to open it. “It” is the archive. Its neighbor is a plain Cancel. Short button label; a verb phrase."
+  },
+  "fileOperations.unopenableArchive.heldToast": "A compress has a question for you about its archive. You’ll see it as soon as the open dialog closes.",
+  "@fileOperations.unopenableArchive.heldToast": {
+    "description": "Quiet toast shown when a compress running in the background needs to ask the fileOperations.unopenableArchive.title question, but the user is in another dialog right now. The question waits and appears by itself the moment that dialog closes, so the user doesn’t need to do anything; the toast only says why it isn’t up yet. Its sibling is fileOperations.lockedSources.heldToast: word the second sentence the same way."
   },
   "fileOperations.transferProgress.progressBytes": "Bytes",
   "@fileOperations.transferProgress.progressBytes": {
@@ -1890,6 +2080,18 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
+  "fileOperations.compressMove.keptLeftOut": "The originals stayed where they were: {countText} {count, plural, one {item} other {items}} couldn’t go into the archive.",
+  "@fileOperations.compressMove.keptLeftOut": {
+    "description": "Warning toast after a compress the user asked to \"Move into the archive\". The archive was made, but some items (links, special files) can't be stored in an archive and were left out, so Cmdr removed NONE of the originals: removing them would lose what the archive doesn't hold. {countText} is the formatted number of items left out; {count} only picks the plural."
+  },
+  "fileOperations.compressMove.keptNotConfirmed": "The originals stayed where they were: Cmdr couldn’t confirm the archive is safely on the disk.",
+  "@fileOperations.compressMove.keptNotConfirmed": {
+    "description": "Warning toast after a compress the user asked to \"Move into the archive\". Cmdr removed none of the originals, because it couldn't be sure the archive holding their copies is there: it was deleted, moved, or changed while Cmdr was asking about the originals (for example, the user undid the compress), its drive is gone, or the disk didn't confirm it is durably saved."
+  },
+  "fileOperations.compressMove.keptCannotOpen": "The originals stayed where they were: Cmdr can’t open the archive to check that everything is in it.",
+  "@fileOperations.compressMove.keptCannotOpen": {
+    "description": "Warning toast after a compress the user asked to \"Move into the archive\", when the archive is too big for Cmdr to open and the user had it made anyway (fileOperations.unopenableArchive.makeAnyway). Cmdr removes originals only after checking the archive, so it removed none of them. Starts like its siblings fileOperations.compressMove.keptLeftOut and fileOperations.compressMove.keptNotConfirmed."
+  },
   "fileOperations.backgroundStart.background": "Background",
   "@fileOperations.backgroundStart.background": {
     "description": "Button in the copy, move, compress, and move-to-trash confirmation dialogs, beside the main confirm button. It confirms AND starts the operation out of sight, with no progress window, so the user can keep working. Shown when nothing else is running; with other operations running it reads as fileOperations.backgroundStart.queue instead. The word is a verb here, the thing you do to the operation, not the noun for a background. Short control label; must fit the same button as \"Queue\".",
@@ -1981,7 +2183,8 @@
   },
   "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "This gives the items the attributes they had before. Cmdr skips any item whose attributes changed since, so a few may keep the ones they have now.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
-    "description": "Body of the Rollback confirmation when the user undoes a FINISHED change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) on files and folders. Nothing moves and nothing is deleted; only the attributes change back, so keep the tone calm. Second sentence: Cmdr leaves alone every item whose attributes someone changed after the operation, so the reversal can come out partial. Keep it parallel with the sibling copy, move, rename, and tag wordings."
+    "description": "Body of the Rollback confirmation when the user undoes a FINISHED change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) on files and folders. Nothing moves and nothing is deleted; only the attributes change back, so keep the tone calm. Second sentence: Cmdr leaves alone every item whose attributes someone changed after the operation, so the reversal can come out partial. Keep it parallel with the sibling copy, move, rename, and tag wordings.",
+    "screenshot": "rollback-confirmation-undoByRestoringAttributes.png"
   },
   "fileOperations.rollbackConfirm.leaveAsIs": "Leave it as is",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
@@ -2078,9 +2281,9 @@
       "count": "the same number of items (drives the singular/plural form of the noun)"
     }
   },
-  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr stopped while removing the originals, but everything it moved is already at the destination and stays there. {count, plural, one {One original is still where it was.} other {{countText} originals are still where they were.}}",
+  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr stopped before all the originals were gone. Everything it moved is at the destination and stays there. {count, plural, one {One original is still in place, in whole or in part.} other {{countText} originals are still in place, in whole or in part.}}",
   "@fileOperations.cancelRollback.moveAlreadyLanded": {
-    "description": "Toast shown when the user stops a move between two different drives while Cmdr is on its last step: removing the originals, after every file has already arrived at the other drive. Two sentences with three jobs, and the order is the point, because it goes from what happened to why it is fine. (a) Cmdr was part-way through removing the originals when it stopped, so some of them are already gone: say this plainly, since the user needs to know it, but it must not read as a warning, because nothing went wrong. (b) The files themselves are whole at the other drive and are staying there: carrying them back would mean copying everything across the drives a second time, which Cmdr will not do, so this is a settled fact and never a promise to undo anything. (c) How many originals are still sitting in the folder the move started from. The ones already removed are not coming back, and no part of this may suggest otherwise. \"Original\" means the copy in the folder the move started from, as opposed to the one that has now arrived at the other drive; the app calls this phase \"Removing the originals…\" (fileOperations.transferProgress.titleRemovingOriginals), so use the same word for it as that key does. It covers both files and folders, and it counts the items the user picked, so one selected folder is one original however much is inside it. The second sentence sits inside the plural because the singular reads better without the number at all (\"One original\", not \"1 original\"); write each branch to read naturally in your language, and drop {countText} from any branch that doesn’t want it. Never use the words \"error\" or \"failed\". Sentence case.",
+    "description": "Toast shown when the user stops a move between two different drives, or into an existing zip. Such a move copies first and only then removes the originals, a batch at a time, so the user may stop it while it's still copying or while it's removing: never say which, and never that everything has arrived. The destination is that drive or that zip, so nothing here may suggest that the zip is as it was before. Three sentences, and the order is the point, because it goes from what happened to why it is fine. (a) Cmdr stopped before all the originals were gone, so some of them may already be: say this plainly, since the user needs to know it, but it must not read as a warning, because nothing went wrong. (b) What it did move is whole at the destination and is staying there: carrying them back would mean copying everything across the drives a second time, which Cmdr will not do, so this is a settled fact and never a promise to undo anything. (c) How many originals are still sitting in the folder the move started from, the ones Cmdr never got to included. The ones already removed are not coming back, and no part of this may suggest otherwise. \"Original\" means the copy in the folder the move started from, as opposed to the one that has now arrived at the destination; the app calls this phase \"Removing the originals…\" (fileOperations.transferProgress.titleRemovingOriginals), so use the same word for it as that key does. It covers both files and folders, and it counts the items the user picked, so one selected folder is one original however much is inside it. \"In whole or in part\" is there because Cmdr can stop halfway through a folder: some of what was in it is gone, and the rest is still there. The last sentence sits inside the plural because the singular reads better without the number at all (\"One original\", not \"1 original\"); write each branch to read naturally in your language, and drop {countText} from any branch that doesn’t want it. Never use the words \"error\" or \"failed\". Sentence case.",
     "placeholders": {
       "countText": "how many originals are still in the folder the move started from, already formatted for display (e.g. 1,234)",
       "count": "the same number of originals (drives the singular/plural form of the noun)"
@@ -2088,9 +2291,17 @@
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr skips anything it isn’t sure about, so these stayed where they are:",
   "@fileOperations.cancelRollback.leftBehind": {
-    "description": "Middle line of the toast after a cancelled copy or move whose undo left things behind. It sets the expectation BEFORE the reasons, so the user reads the leftovers as care rather than as something going wrong: Cmdr refuses to remove or move anything it can’t match against what it wrote. The lines under it (fileOperations.cancelRollback.reason.*) each name one reason and are shown as a bulleted list, which is why this line ends in a colon. It opens with the same verb as the Rollback confirmations (fileOperations.rollbackConfirm.body and its bodyUndo* siblings), which say Cmdr skips anything it isn’t sure about; keep the two matched in your language too. Sentence case.",
+    "description": "Middle line of the toast after a cancelled copy or move whose undo left things behind. It sets the expectation BEFORE the reasons, so the user reads the leftovers as care rather than as something going wrong: Cmdr refuses to remove or move anything it can’t match against what it wrote. The lines under it (fileOperations.cancelRollback.reason.*) each name one reason and are shown as a bulleted list, which is why this line ends in a colon. It opens with the same verb as the Rollback confirmations (fileOperations.rollbackConfirm.body and its bodyUndo* siblings), which say Cmdr skips anything it isn’t sure about; keep the two matched in your language too. When Cmdr was turned down on any of them instead (in use, locked, no drive), fileOperations.cancelRollback.stayed takes this line’s place. Sentence case.",
     "screenshot": "toast-transfer-complete.png",
     "screenshotNote": "This shows a different toast in the same corner of the window; your string is one of the lines inside a toast like it."
+  },
+  "fileOperations.cancelRollback.stayed": "These stayed where they are:",
+  "@fileOperations.cancelRollback.stayed": {
+    "description": "The plain version of fileOperations.cancelRollback.leftBehind, shown in its place when Cmdr tried to undo at least one item and was turned down: something else was using it, it’s locked, or its drive is gone or read-only. Cmdr wasn’t unsure about those, so this line gives no reason of its own; the bulleted list under it does, which is why it ends in a colon. “These” are files and folders the cancelled copy or move had already put in place, and one item may be all there is. Sentence case."
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "To try again later, roll back this operation from the operation log.",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "description": "Line under the bulleted reasons in the toast after a cancelled copy or move, when something was in use or its drive didn’t let Cmdr undo it, and rolling the operation back once more can still work. It tells the user where: the operation log dialog (operationLog.dialog.title) lists this operation with a button to roll it back. Use the words your language uses for that dialog and that button (operationLog.dialog.rollBack). Always shown inside running text, so the dialog’s name takes the form it has in a sentence. Sentence case."
   },
   "fileOperations.cancelRollback.recoveredOriginal": "Cmdr kept the original from {path} at {keptAt}.",
   "@fileOperations.cancelRollback.recoveredOriginal": {
@@ -2098,6 +2309,30 @@
     "placeholders": {
       "path": "the original entry’s full old path, e.g. /Volumes/Photos/Scans. Uncontrolled text of any length, in any script, so keep the sentence readable whatever lands here, and never translate it",
       "keptAt": "the full path where Cmdr kept that original, e.g. /Volumes/Photos/Scans (recovered). Uncontrolled text of any length, in any script, so keep the sentence readable whatever lands here, and never translate it"
+    }
+  },
+  "fileOperations.cancelRollback.recoveredOriginalInUse": "The original from {path} was in use, maybe by another app, so Cmdr kept it at {keptAt}. Cmdr puts it back by itself, at the latest the next time it starts.",
+  "@fileOperations.cancelRollback.recoveredOriginalInUse": {
+    "description": "Like fileOperations.cancelRollback.recoveredOriginal, for an original that couldn't go back to its name because something still held it (another app had it open, or the system was busy with it) after several tries. Cmdr can't tell who, hence “maybe”. It waits under a temporary name, and Cmdr moves it back automatically at its next launch or earlier. “It starts” is Cmdr starting. Sentence case.",
+    "placeholders": {
+      "path": "the original’s full old path, e.g. /Volumes/Photos/a.jpg. Uncontrolled text, never translate it",
+      "keptAt": "the full path where the original is now, a temporary name. Uncontrolled text, never translate it"
+    }
+  },
+  "fileOperations.replacement.unfinished": "{path} is back, because its replacement wasn’t finished. The part of the folder that had arrived is now at {keptAt}.",
+  "@fileOperations.replacement.unfinished": {
+    "description": "One line in the toast after a synchronize run that ended or was cancelled partway. The run was replacing a FILE with a FOLDER of the same name, and not all of the folder arrived, so Cmdr put the old file back under its own name and moved the part of the folder that had arrived to a name ending in ‘ (unfinished)’. Two facts, in this order: the old item is there under its name, and where the rest is. Name both full paths. Calm and matter-of-fact: nothing was lost, and nothing is asked of the person. The ‘(unfinished)’ in the path is always English. Never use the words \"error\" or \"failed\". Sentence case.",
+    "placeholders": {
+      "path": "the old file’s full path, which it has again, e.g. /Volumes/Photos/Scans. Uncontrolled text of any length, in any script, so keep the sentence readable whatever lands here, and never translate it",
+      "keptAt": "the full path where that part of the folder is, e.g. /Volumes/Photos/Scans (unfinished). Uncontrolled text of any length, in any script, so keep the sentence readable whatever lands here, and never translate it"
+    }
+  },
+  "fileOperations.replacement.leftOver": "{path} is replaced. What stayed of the old one is now at {keptAt}.",
+  "@fileOperations.replacement.leftOver": {
+    "description": "One line in the toast after a synchronize run, finished or stopped, that replaced a file with a folder of the same name or a folder with a file. The new item is complete and has the name. Something of the old one wasn’t removed: usually a file that turned up in the old folder after the person had reviewed the plan, a file the drive wouldn’t let go of, or everything that was left when the person pressed Cancel. Cmdr keeps it under a name ending in ‘ (recovered)’. Name both full paths. Calm and matter-of-fact: nothing was lost. The ‘(recovered)’ in the path is always English. Never use the words \"error\" or \"failed\". Sentence case.",
+    "placeholders": {
+      "path": "the full path the old item had and the new one has now, e.g. /Volumes/Photos/Scans. Uncontrolled text of any length, in any script, so keep the sentence readable whatever lands here, and never translate it",
+      "keptAt": "the full path where the rest of the old item is, e.g. /Volumes/Photos/Scans (recovered). Uncontrolled text of any length, in any script, so keep the sentence readable whatever lands here, and never translate it"
     }
   },
   "fileOperations.cancelRollback.reason.drift.named": "Left {name} alone: it changed after Cmdr put it there.",
@@ -2190,6 +2425,21 @@
       "count": "the same number of items (drives the singular/plural form of the noun)"
     }
   },
+  "fileOperations.cancelRollback.reason.inUse.named": "Left {name} where it is: it’s in use, maybe by another app.",
+  "@fileOperations.cancelRollback.reason.inUse.named": {
+    "description": "One line in the bulleted list of what a cancelled copy or move’s undo left behind. This version is used when the reason applies to exactly ONE item, so the line names it. This reason: something else is using the item right now (another app has it open, or the server or system is still busy with it), and it still was after Cmdr tried several times over a few seconds. Cmdr can’t tell who is using it, hence “maybe”; nothing is wrong with the drive. The item stays where the copy or move put it. Sentence case.",
+    "placeholders": {
+      "name": "the item’s own name as it is on disk right now, e.g. invoice-2026.pdf. Uncontrolled text of any length, in any script, so keep the sentence readable whatever lands here, and never translate it."
+    }
+  },
+  "fileOperations.cancelRollback.reason.inUse.counted": "{count, plural, one {Left {countText} item where it is: it’s in use, maybe by another app.} other {Left {countText} items where they are: they’re in use, maybe by another app.}}",
+  "@fileOperations.cancelRollback.reason.inUse.counted": {
+    "description": "The same line as fileOperations.cancelRollback.reason.inUse.named, used when the reason applies to two or more items, so it counts them instead of naming one. Two keys rather than one plural, because naming versus counting is a display choice your language’s plural categories can’t express. Sentence case.",
+    "placeholders": {
+      "countText": "how many items this reason applies to, already formatted for display (e.g. 1,234). Two or more in English, but keep the one branch: Russian and Ukrainian “one” also covers 21, 31, and so on",
+      "count": "the same number of items (drives the singular/plural form of the noun)"
+    }
+  },
   "fileOperations.cancelRollback.stagedLeftover.named": "Couldn’t remove {name}, an unfinished copy left at the destination. It’s safe to delete, and Cmdr tries again the next time it connects there.",
   "@fileOperations.cancelRollback.stagedLeftover.named": {
     "description": "Last line of the toast after a cancelled copy or move, when Cmdr’s own half-written working file is still sitting at the destination because the drive or server answered and wouldn’t let Cmdr take it away (usually a file a stopped write still holds open). This version is used when there is exactly ONE, so the line names it. What {name} holds is a scratch name Cmdr invented, like holiday.jpg.cmdr-tmp-4d1f9c, and naming it is the point: it is what the user would look for at the destination. This is NOT one of the deliberate choices the fileOperations.cancelRollback.reason.* lines describe: those are Cmdr protecting the user’s files, this is Cmdr’s own leftover that it couldn’t clear yet, so it reads as a straight account rather than as care. The second sentence carries two claims that must both stay true. (a) Deleting it by hand loses nothing, because the file it was copying is still whole at the source. (b) Cmdr asks once more a few seconds later on its own, and after that the next time it connects to that drive or server (a reconnect, or the next launch), so say \"the next time it connects\", never a time. Stay conversational and never use the words \"error\" or \"failed\". Sentence case.",
@@ -2265,6 +2515,39 @@
       "keptName": "the name Cmdr kept the file under, e.g. notes (recovered).txt. Uncontrolled text, never translate it."
     }
   },
+  "fileOperations.leftovers.replacementUndone": "Cmdr put {name} back on {volumeName}, because its replacement wasn’t finished. The part of the folder that had arrived is now {keptName}.",
+  "@fileOperations.leftovers.replacementUndone": {
+    "description": "Info toast shown when Cmdr starts up, or a drive or server is reconnected, and Cmdr finds a synchronize run that was cut off (by a quit, a crash, or a lost connection) while it was replacing a FILE with a FOLDER of the same name. Cmdr put the old file back under its own name and moved the part of the folder that had arrived to a name ending in ‘ (unfinished)’ beside it. Nothing is asked of the person and nothing was lost. Matter-of-fact and reassuring; never use the words \"error\" or \"failed\". Sentence case.",
+    "placeholders": {
+      "name": "the old file’s own name, e.g. Scans. Uncontrolled text, never translate it.",
+      "volumeName": "the drive or server as it names itself, e.g. Testnas. Uncontrolled text, never translate it.",
+      "keptName": "the name that part of the folder has now, e.g. Scans (unfinished). The ‘(unfinished)’ part is always English. Uncontrolled text, never translate it."
+    }
+  },
+  "fileOperations.leftovers.originalKept": "Something else has the name {name} on {volumeName} now, so Cmdr kept what was there before as {keptName}.",
+  "@fileOperations.leftovers.originalKept": {
+    "description": "Info toast shown when Cmdr starts up, or a drive or server is reconnected, and Cmdr finds a file or folder it had moved out of the way to replace it when a quit, a crash, or a lost connection cut that off. Its name is taken: usually by the finished replacement, sometimes by something that turned up since. So Cmdr keeps the old one, or what’s left of it, beside it under a name ending in ‘ (recovered)’. Both the old one and what has the name now can be a file or a folder, so use words that fit both. Nothing is asked of the person and nothing was lost. Matter-of-fact and reassuring; never use the words \"error\" or \"failed\". Sentence case.",
+    "placeholders": {
+      "name": "the name both had, which something else has now, e.g. Scans. Uncontrolled text, never translate it.",
+      "volumeName": "the drive or server as it names itself, e.g. Testnas. Uncontrolled text, never translate it.",
+      "keptName": "the name the old file or folder has now, e.g. Scans (recovered). The ‘(recovered)’ part is always English. Uncontrolled text, never translate it."
+    }
+  },
+  "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} is back as {nameNow}, after a rename that stopped partway had left it hidden.",
+  "@fileOperations.leftovers.renamedItemHasNewName": {
+    "description": "Info toast, shown when Cmdr starts or a drive is reconnected. Earlier, a rename of several files or folders at once (or undoing one) was cut off in the middle, because Cmdr quit unexpectedly or the drive went away. For a moment, one file or folder has a hidden name of Cmdr’s own while two items swap names, and it was stuck there. Cmdr has now given it a normal name again, but not the one it had: that name belongs to another item by now, so it has the name the rename was giving it, or its old name with “ (recovered)” added. Nothing was lost and nothing is asked of the person: this tells them which item it is and what to look for. The item can be a file or a folder, so don’t say which. Calm and matter-of-fact; never use the words \"error\" or \"failed\". Its sibling fileOperations.leftovers.renamedItemIsBack is for an item that got its own name back; keep the two matched. Sentence case.",
+    "placeholders": {
+      "nameBefore": "the name the file or folder had before it was hidden, e.g. IMG_1.JPG or Photos. Uncontrolled text, never translate it.",
+      "nameNow": "the name it has now, e.g. beach.jpg or Photos (recovered). Uncontrolled text, never translate it."
+    }
+  },
+  "fileOperations.leftovers.renamedItemIsBack": "{name} is back under its own name, after a rename that stopped partway had left it hidden.",
+  "@fileOperations.leftovers.renamedItemIsBack": {
+    "description": "Info toast, shown when Cmdr starts or a drive is reconnected. Earlier, a rename of several files or folders at once (or undoing one) was cut off in the middle, because Cmdr quit unexpectedly or the drive went away. For a moment, one file or folder has a hidden name of Cmdr’s own while two items swap names or a name changes only its upper and lower case, and it was stuck there. Cmdr has now put it back under the name it had. Nothing was lost and nothing is asked of the person: this tells them which item it is. The item can be a file or a folder, so don’t say which. Calm and matter-of-fact; never use the words \"error\" or \"failed\". Its sibling fileOperations.leftovers.renamedItemHasNewName is for an item that has another name now; keep the two matched. Sentence case.",
+    "placeholders": {
+      "name": "the name of the file or folder, e.g. IMG_1.JPG or Photos. Uncontrolled text, never translate it."
+    }
+  },
   "fileOperations.leftovers.stagingFolderKept": "Cmdr found files from an unfinished move on {volumeName} and left them in place, in a hidden folder named {folderName}.",
   "@fileOperations.leftovers.stagingFolderKept": {
     "description": "Info toast shown when a drive is reconnected (or Cmdr starts up) and Cmdr finds the working folder of a move that never finished, with files still inside it. Cmdr deliberately leaves every one of them where it is, because they can be the person’s only copy: the move may already have removed the originals. Nothing is asked of the person and nothing is at risk — this exists so files they might be missing have a findable home. {folderName} is a hidden folder, so say so: they need to turn on hidden files to see it. Never suggest deleting it. Reassuring and matter-of-fact; never use the words \"error\" or \"failed\". Sentence case.",
@@ -2300,6 +2583,18 @@
   "@fileOperations.errorDialog.copyAnyway": {
     "description": "Button on the \"destination may not have enough space\" dialog that starts the same copy again without the free-space check. The space figure is only an estimate, so the user may go ahead; the copy stops if the destination really fills up. Short control label.",
     "screenshot": "transfer-error-insufficient_space.png"
+  },
+  "fileOperations.errorDialog.turnOnDirectConnection": "Turn on direct connection",
+  "@fileOperations.errorDialog.turnOnDirectConnection": {
+    "description": "Button on the dialog that refuses to delete, move, or synchronize folders on a network share while its direct connection is off. It turns the direct connection on for that share and connects. Use the same words for \"direct connection\" as fileExplorer.navigation.connectDirectly. Short control label."
+  },
+  "fileOperations.errorDialog.connectDirectly": "Connect directly",
+  "@fileOperations.errorDialog.connectDirectly": {
+    "description": "Button on the warning that folders on a network share may be links to other folders. It connects Cmdr straight to the share's server, asking for a password if it needs one, so Cmdr can tell. Use the same words as fileExplorer.navigation.connectDirectly. Short control label."
+  },
+  "fileOperations.errorDialog.goOnAnyway": "Go on anyway",
+  "@fileOperations.errorDialog.goOnAnyway": {
+    "description": "Button on the warning that folders on a network share may be links to other folders. It starts the same delete, move, or synchronization knowing that. Short control label."
   },
   "fileOperations.errorDialog.close": "Close",
   "@fileOperations.errorDialog.close": {
@@ -2391,7 +2686,8 @@
   "fileOperations.resticPassword.remember": "{platform, select, macos {Remember in Keychain} windows {Remember password} linuxKde {Remember in KDE Wallet} other {Remember in keyring}}",
   "@fileOperations.resticPassword.remember": {
     "description": "Checkbox label in the backup-password dialog, checked by default. When checked, Cmdr saves the password in the system’s password store so it doesn’t ask again next time. Each branch uses that OS’s own words in your language: the Keychain on macOS, \"Remember password\" on Windows (its checkboxes don’t name Credential Manager), the keyring on Linux. The screenshot shows the macOS wording. The `linuxKde` branch names KDE’s password store, KDE Wallet: use the name KDE’s own translation gives it in your language.",
-    "screenshot": "archive-password-repo-first-attempt.png"
+    "screenshot": "archive-password-repo-first-attempt.png",
+    "screenshotLinux": "linux/archive-password-repo-first-attempt.png"
   },
   "fileOperations.resticPassword.checking": "Checking the password…",
   "@fileOperations.resticPassword.checking": {
@@ -2551,6 +2847,14 @@
       "countText": "the same count, formatted (e.g. 1,204)",
       "alsoLinux": "\"yes\" when Linux is affected too (a USB drive), anything else when only Windows is",
       "example": "one of the affected names, as it is, like \"12:30 notes.txt\""
+    }
+  },
+  "fileOperations.transferDialog.streamsLeftBehind": "{verb, select, move {This drive can’t store the extra data some apps keep with files (alternate data streams), like with “{example}”. A move loses it.} other {This drive can’t store the extra data some apps keep with files (alternate data streams), like with “{example}”. The copies won’t have it.}}",
+  "@fileOperations.transferDialog.streamsLeftBehind": {
+    "description": "WARNING line in the copy/move dialog, shown before anything is copied or moved, only on Windows, when the destination is a drive that holds file contents alone (a FAT or exFAT USB stick) and at least one of the items has an alternate data stream: a Windows feature that lets an app keep its own hidden data beside a file. The transfer still goes ahead, and the files themselves arrive whole; only that extra data doesn’t. The move branch is the serious one: the originals go, so the extra data is gone too. “alternate data streams” is the technical name for the people who know it: use Microsoft’s own term in your language, in the parentheses.",
+    "placeholders": {
+      "verb": "\"move\" for a move; anything else is a copy",
+      "example": "the name of one of the items that has such data, as it is, like \"report.docx\"; there may be more"
     }
   },
   "fileOperations.transferTree.treeLabel": "Files in this transfer",
@@ -2785,7 +3089,8 @@
   },
   "fileOperations.attributes.title": "Change attributes",
   "@fileOperations.attributes.title": {
-    "description": "Title of the Change attributes dialog, where the user changes permissions (read, write, execute for owner, group, and others), macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive on the selected files and folders. Same name as the menu command that opens it. 'Attributes' is the umbrella word for all of these, as in Total Commander's 'Change attributes'."
+    "description": "Title of the Change attributes dialog, where the user changes permissions (read, write, execute for owner, group, and others), macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive on the selected files and folders. Same name as the menu command that opens it. 'Attributes' is the umbrella word for all of these, as in Total Commander's 'Change attributes'.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {file} other {files}}",
   "@fileOperations.attributes.subtitleFiles": {
@@ -2793,7 +3098,8 @@
     "placeholders": {
       "countText": "number of files, ready to drop into the sentence (e.g. 1,234)",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-linux-mode-only.png"
   },
   "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {folder} other {folders}}",
   "@fileOperations.attributes.subtitleFolders": {
@@ -2801,7 +3107,8 @@
     "placeholders": {
       "countText": "number of folders, ready to drop into the sentence (e.g. 1,234)",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-smb-folders-only.png"
   },
   "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {file} other {files}} and {foldersText} {folders, plural, one {folder} other {folders}}",
   "@fileOperations.attributes.subtitleBoth": {
@@ -2811,7 +3118,8 @@
       "files": "the same number of files (decides singular or plural)",
       "foldersText": "number of folders, ready to drop into the sentence",
       "folders": "the same number of folders (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.ownerAndGroup": "Owner: {owner} · Group: {group}",
   "@fileOperations.attributes.ownerAndGroup": {
@@ -2819,7 +3127,8 @@
     "placeholders": {
       "owner": "the owner's user name, or the word for mixed or unknown",
       "group": "the group's name, or the word for mixed or unknown"
-    }
+    },
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.nameMixed": "mixed",
   "@fileOperations.attributes.nameMixed": {
@@ -2831,31 +3140,38 @@
   },
   "fileOperations.attributes.permissions": "Permissions",
   "@fileOperations.attributes.permissions": {
-    "description": "Section label above the permissions grid in the Change attributes dialog: who (owner, group, others) can read, write, and execute the items."
+    "description": "Section label above the permissions grid in the Change attributes dialog: who (owner, group, others) can read, write, and execute the items.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.read": "Read",
   "@fileOperations.attributes.read": {
-    "description": "Column heading in the permissions grid: permission to read a file (or list a folder). Short, one word if possible."
+    "description": "Column heading in the permissions grid: permission to read a file (or list a folder). Short, one word if possible.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.write": "Write",
   "@fileOperations.attributes.write": {
-    "description": "Column heading in the permissions grid: permission to change a file (or add and remove items in a folder). Short, one word if possible."
+    "description": "Column heading in the permissions grid: permission to change a file (or add and remove items in a folder). Short, one word if possible.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.execute": "Execute",
   "@fileOperations.attributes.execute": {
-    "description": "Column heading in the permissions grid: permission to run a file as a program (or open a folder). Short, one word if possible."
+    "description": "Column heading in the permissions grid: permission to run a file as a program (or open a folder). Short, one word if possible.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.owner": "Owner",
   "@fileOperations.attributes.owner": {
-    "description": "Row heading in the permissions grid: the user who owns the item (POSIX 'user')."
+    "description": "Row heading in the permissions grid: the user who owns the item (POSIX 'user').",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.group": "Group",
   "@fileOperations.attributes.group": {
-    "description": "Row heading in the permissions grid: the members of the item's group (POSIX 'group')."
+    "description": "Row heading in the permissions grid: the members of the item's group (POSIX 'group').",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.others": "Others",
   "@fileOperations.attributes.others": {
-    "description": "Row heading in the permissions grid: everyone else on the computer (POSIX 'others')."
+    "description": "Row heading in the permissions grid: everyone else on the computer (POSIX 'others').",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.boxLabel": "{who}: {permission}",
   "@fileOperations.attributes.boxLabel": {
@@ -2863,87 +3179,110 @@
     "placeholders": {
       "who": "the row heading (Owner, Group, Others)",
       "permission": "the column heading (Read, Write, Execute)"
-    }
+    },
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.octal": "Octal",
   "@fileOperations.attributes.octal": {
-    "description": "Label of the text field holding the permissions as an octal number (like 755), the way the chmod command takes them. Technical term: keep it short."
+    "description": "Label of the text field holding the permissions as an octal number (like 755), the way the chmod command takes them. Technical term: keep it short.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.special": "Special bits",
   "@fileOperations.attributes.special": {
-    "description": "Button that shows or hides three rarely used permission bits (setuid, setgid, sticky) under the permissions grid."
+    "description": "Button that shows or hides three rarely used permission bits (setuid, setgid, sticky) under the permissions grid.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.setuid": "Setuid",
   "@fileOperations.attributes.setuid": {
-    "description": "Checkbox for the POSIX setuid bit (a program runs as its owner). Technical term from chmod: usually kept as is."
+    "description": "Checkbox for the POSIX setuid bit (a program runs as its owner). Technical term from chmod: usually kept as is.",
+    "screenshot": "change-attributes-specials.png"
   },
   "fileOperations.attributes.setgid": "Setgid",
   "@fileOperations.attributes.setgid": {
-    "description": "Checkbox for the POSIX setgid bit (a program runs as its group; new items in a folder take its group). Technical term from chmod: usually kept as is."
+    "description": "Checkbox for the POSIX setgid bit (a program runs as its group; new items in a folder take its group). Technical term from chmod: usually kept as is.",
+    "screenshot": "change-attributes-specials.png"
   },
   "fileOperations.attributes.sticky": "Sticky",
   "@fileOperations.attributes.sticky": {
-    "description": "Checkbox for the POSIX sticky bit (in a shared folder, only an item's owner can delete it). Technical term from chmod."
+    "description": "Checkbox for the POSIX sticky bit (in a shared folder, only an item's owner can delete it). Technical term from chmod.",
+    "screenshot": "change-attributes-specials.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileOperations.attributes.flags": "Flags",
   "@fileOperations.attributes.flags": {
-    "description": "Section label above the macOS Locked and Hidden checkboxes in the Change attributes dialog (the same Locked as Finder's Get Info, and Hidden as in hidden from Finder)."
+    "description": "Section label above the macOS Locked and Hidden checkboxes in the Change attributes dialog (the same Locked as Finder's Get Info, and Hidden as in hidden from Finder).",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.locked": "Locked",
   "@fileOperations.attributes.locked": {
-    "description": "Checkbox: the macOS Locked flag, the same as Finder's Get Info 'Locked' (the item can't be changed, renamed, or trashed while it's on). Use the word your language's Finder uses."
+    "description": "Checkbox: the macOS Locked flag, the same as Finder's Get Info 'Locked' (the item can't be changed, renamed, or trashed while it's on). Use the word your language's Finder uses.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.hidden": "Hidden",
   "@fileOperations.attributes.hidden": {
-    "description": "Checkbox: the item is hidden from Finder and from Cmdr's listing while hidden files are off (macOS's hidden flag, or the Windows Hidden attribute)."
+    "description": "Checkbox: the item is hidden from Finder and from Cmdr's listing while hidden files are off (macOS's hidden flag, or the Windows Hidden attribute).",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.dosAttributes": "Attributes",
   "@fileOperations.attributes.dosAttributes": {
-    "description": "Section label above the Windows-style attributes (Read-only, Hidden, System, Archive) in the Change attributes dialog, shown on Windows drives and on network shares."
+    "description": "Section label above the Windows-style attributes (Read-only, Hidden, System, Archive) in the Change attributes dialog, shown on Windows drives and on network shares.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.readOnly": "Read-only",
   "@fileOperations.attributes.readOnly": {
-    "description": "Checkbox: the Windows Read-only attribute on files, as in File Explorer's Properties. Use the word your language's Windows uses."
+    "description": "Checkbox: the Windows Read-only attribute on files, as in File Explorer's Properties. Use the word your language's Windows uses.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.system": "System",
   "@fileOperations.attributes.system": {
-    "description": "Checkbox: the Windows System attribute (marks a file the system uses). Use the word your language's Windows uses."
+    "description": "Checkbox: the Windows System attribute (marks a file the system uses). Use the word your language's Windows uses.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.archive": "Archive",
   "@fileOperations.attributes.archive": {
-    "description": "Checkbox: the Windows Archive attribute (marks a file changed since the last backup). Use the word your language's Windows uses."
+    "description": "Checkbox: the Windows Archive attribute (marks a file changed since the last backup). Use the word your language's Windows uses.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.readOnlyNoFiles": "Read-only applies to files, and only folders are selected.",
   "@fileOperations.attributes.readOnlyNoFiles": {
-    "description": "Explains why the Read-only checkbox is switched off: on a folder, Windows uses that attribute for something else, so Cmdr sets it on files only, and the selection holds only folders."
+    "description": "Explains why the Read-only checkbox is switched off: on a folder, Windows uses that attribute for something else, so Cmdr sets it on files only, and the selection holds only folders.",
+    "screenshot": "change-attributes-smb-folders-only.png"
   },
   "fileOperations.attributes.readOnlyFilesOnly": "Read-only changes on files only. Folders keep theirs.",
   "@fileOperations.attributes.readOnlyFilesOnly": {
-    "description": "Note under the Read-only checkbox when the selection holds both files and folders: the change reaches the files, and each folder keeps its own Read-only setting (on a folder, Windows uses it for something else)."
+    "description": "Note under the Read-only checkbox when the selection holds both files and folders: the change reaches the files, and each folder keeps its own Read-only setting (on a folder, Windows uses it for something else).",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.inside": "Also change what’s inside",
   "@fileOperations.attributes.inside": {
-    "description": "Checkbox: apply the same change to everything inside the selected folders, all the way down (recursively). The segmented control next to it picks files, folders, or both."
+    "description": "Checkbox: apply the same change to everything inside the selected folders, all the way down (recursively). The segmented control next to it picks files, folders, or both.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.insideWhich": "Which items inside",
   "@fileOperations.attributes.insideWhich": {
-    "description": "Screen-reader name of the segmented control next to 'Also change what's inside': which items inside the folders take the change."
+    "description": "Screen-reader name of the segmented control next to 'Also change what's inside': which items inside the folders take the change.",
+    "screenshot": "change-attributes-mixed.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileOperations.attributes.insideFiles": "Files",
   "@fileOperations.attributes.insideFiles": {
-    "description": "Segment: inside the selected folders, change only the files. Short."
+    "description": "Segment: inside the selected folders, change only the files. Short.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.insideFolders": "Folders",
   "@fileOperations.attributes.insideFolders": {
-    "description": "Segment: inside the selected folders, change only the folders. Short."
+    "description": "Segment: inside the selected folders, change only the folders. Short.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.insideBoth": "Both",
   "@fileOperations.attributes.insideBoth": {
-    "description": "Segment: inside the selected folders, change both files and folders. Short."
+    "description": "Segment: inside the selected folders, change both files and folders. Short.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.smartExecute": "Set Execute only on folders and on files that already have it",
   "@fileOperations.attributes.smartExecute": {
-    "description": "Checkbox (chmod's capital X): when the change turns Execute on, it lands on every folder (so it can be opened) but only on files that are already executable, so documents don't become programs. Turning Execute off still applies everywhere."
+    "description": "Checkbox (chmod's capital X): when the change turns Execute on, it lands on every folder (so it can be opened) but only on files that are already executable, so documents don't become programs. Turning Execute off still applies everywhere.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.lockOutCaution": "A folder without Read and Execute for its owner locks you out of what’s inside. You can undo the change from the operation history.",
   "@fileOperations.attributes.lockOutCaution": {
@@ -2963,7 +3302,8 @@
     "placeholders": {
       "countText": "number of links, ready to drop into the sentence",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.leftOut": "{count, plural, one {{countText} item is on a drive where Cmdr can’t change attributes, so it stays as it is.} other {{countText} items are on a drive where Cmdr can’t change attributes, so they stay as they are.}}",
   "@fileOperations.attributes.leftOut": {
@@ -2971,7 +3311,8 @@
     "placeholders": {
       "countText": "number of such items, ready to drop into the sentence",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-left-out.png"
   },
   "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr couldn’t read {countText} item, so it stays as it is.} other {Cmdr couldn’t read {countText} items, so they stay as they are.}}",
   "@fileOperations.attributes.unreadable": {
@@ -2983,23 +3324,30 @@
   },
   "fileOperations.attributes.accessList": "Some of these have an access list, which Cmdr leaves as it is.",
   "@fileOperations.attributes.accessList": {
-    "description": "Note in the Change attributes dialog when some selected items carry an access control list (macOS ACL: extra per-user permissions, as in Finder's Get Info 'Sharing & Permissions'). Cmdr shows and changes the basic permissions only."
+    "description": "Note in the Change attributes dialog when some selected items carry an access control list (macOS ACL: extra per-user permissions, as in Finder's Get Info 'Sharing & Permissions'). Cmdr shows and changes the basic permissions only.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.systemLocked": "Some of these are locked by the system, and only an administrator can unlock them.",
   "@fileOperations.attributes.systemLocked": {
-    "description": "Note in the Change attributes dialog when some selected items wear a system-level lock (macOS 'schg' / 'sappnd' flags) that only an administrator can clear, so the change may skip them."
+    "description": "Note in the Change attributes dialog when some selected items wear a system-level lock (macOS 'schg' / 'sappnd' flags) that only an administrator can clear, so the change may skip them.",
+    "screenshot": "change-attributes-left-out.png"
   },
   "fileOperations.attributes.reading": "Reading the attributes…",
   "@fileOperations.attributes.reading": {
-    "description": "Shown with a spinner in the Change attributes dialog while Cmdr reads the selected items' current permissions and attributes. Keep the ellipsis."
+    "description": "Shown with a spinner in the Change attributes dialog while Cmdr reads the selected items' current permissions and attributes. Keep the ellipsis.",
+    "screenshot": "change-attributes-one-file.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "This drive’s format doesn’t keep permissions, so there’s nothing to change here.",
   "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
-    "description": "Shown in the Change attributes dialog instead of the controls when the items sit on a drive formatted with a file system that keeps no permissions (FAT or exFAT, common on USB sticks and SD cards)."
+    "description": "Shown in the Change attributes dialog instead of the controls when the items sit on a drive formatted with a file system that keeps no permissions (FAT or exFAT, common on USB sticks and SD cards).",
+    "screenshot": "change-attributes-exfat.png"
   },
   "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {This share is connected through macOS. Connect to the server in Cmdr to change attributes here.} windows {This share is connected through Windows. Connect to the server in Cmdr to change attributes here.} other {This share is connected through the system. Connect to the server in Cmdr to change attributes here.}}",
   "@fileOperations.attributes.unavailable.throughOsMount": {
-    "description": "Shown in the Change attributes dialog instead of the controls when the items are on a network share the operating system mounted (not one Cmdr connected to itself). Connecting to the server from inside Cmdr makes the attributes changeable. The macos branch names macOS, the windows branch Windows, the other branch the system in general."
+    "description": "Shown in the Change attributes dialog instead of the controls when the items are on a network share the operating system mounted (not one Cmdr connected to itself). Connecting to the server from inside Cmdr makes the attributes changeable. The macos branch names macOS, the windows branch Windows, the other branch the system in general.",
+    "screenshot": "change-attributes-os-mount.png",
+    "screenshotLinux": "linux/change-attributes-os-mount.png"
   },
   "fileOperations.attributes.unavailable.readOnlyVolume": "This drive is read-only, so nothing here can change.",
   "@fileOperations.attributes.unavailable.readOnlyVolume": {
@@ -3015,11 +3363,13 @@
   },
   "fileOperations.attributes.onlyLinks": "These are all links, and Cmdr never changes a link or what it points to.",
   "@fileOperations.attributes.onlyLinks": {
-    "description": "Shown in the Change attributes dialog instead of the controls when every selected item is a symbolic link, so there's nothing to change."
+    "description": "Shown in the Change attributes dialog instead of the controls when every selected item is a symbolic link, so there's nothing to change.",
+    "screenshot": "change-attributes-only-links.png"
   },
   "fileOperations.attributes.failed.timedOut": "Reading these items took too long. Try again with fewer items, or check the connection.",
   "@fileOperations.attributes.failed.timedOut": {
-    "description": "Shown in the Change attributes dialog when reading the selected items' current attributes didn't finish in time (a slow network drive, or a very large selection)."
+    "description": "Shown in the Change attributes dialog when reading the selected items' current attributes didn't finish in time (a slow network drive, or a very large selection).",
+    "screenshot": "change-attributes-timed-out.png"
   },
   "fileOperations.attributes.failed.volumeGone": "This drive isn’t available anymore.",
   "@fileOperations.attributes.failed.volumeGone": {
@@ -3039,6 +3389,7 @@
   },
   "fileOperations.attributes.change": "Change",
   "@fileOperations.attributes.change": {
-    "description": "The Change attributes dialog's confirm button: applies the changed permissions and attributes. A verb."
+    "description": "The Change attributes dialog's confirm button: applies the changed permissions and attributes. A verb.",
+    "screenshot": "change-attributes-one-file.png"
   }
 }

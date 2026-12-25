@@ -167,6 +167,11 @@ async fn the_identity_from_accept_reaches_every_call_of_a_connection() {
             .await;
             lines.next_line().await.expect("read").expect("a reply per call");
         }
+        send(json!({
+            "jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": {"uri": "cmdr://state"},
+        }))
+        .await;
+        lines.next_line().await.expect("read").expect("a reply per read");
         stop.cancel();
         let _ = serving.await;
     }
@@ -174,7 +179,11 @@ async fn the_identity_from_accept_reaches_every_call_of_a_connection() {
     assert_ne!(ids[0], ids[2]);
 
     let seen = crate::mcp::handler::tests::seen();
-    assert_eq!(seen.len(), 9, "three calls on each of three connections");
+    assert_eq!(
+        seen.len(),
+        12,
+        "three calls and a `resources/read` on each of three connections"
+    );
     for (index, (caller, agent)) in seen.iter().enumerate() {
         assert_eq!(
             *caller,
@@ -183,8 +192,8 @@ async fn the_identity_from_accept_reaches_every_call_of_a_connection() {
             }
         );
         let agent = agent.as_ref().expect("every call carries the agent from accept");
-        assert_eq!(agent.id, ids[index / 3], "call {index}");
-        let declared = ["Name One", "Name Two", "Name One"][index / 3];
+        assert_eq!(agent.id, ids[index / 4], "call {index}");
+        let declared = ["Name One", "Name Two", "Name One"][index / 4];
         assert_eq!(
             agent.label.client_name.as_ref().map(cmdr_grants::ClientName::as_str),
             Some(declared)
@@ -318,8 +327,8 @@ async fn the_start_door_refuses_under_the_policy() {
     assert!(!cmdr_cli::address::socket_path(data.path()).exists());
 }
 
-/// A policy that arrives while the socket listens stops it through `apply_change`, and a change that
-/// leaves access alone doesn't. Deleting the stop call from `apply_change` fails this.
+/// A policy that arrives while the socket listens stops it through `policy_effects`, and a change
+/// that leaves access alone doesn't. Deleting the stop call from `policy_effects` fails this.
 #[tokio::test]
 async fn a_policy_change_stops_a_listening_socket_and_a_quiet_one_leaves_it() {
     use crate::managed_policy::ManagedPolicy;

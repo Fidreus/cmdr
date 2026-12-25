@@ -37,7 +37,7 @@ pub(crate) fn of_listing(rows: &[LocationInfo], timed_out: bool) -> Vec<Favorite
 fn from_listing(rows: &[LocationInfo]) -> Vec<FavoriteSummary> {
     rows.iter()
         .filter(|row| row.category == LocationCategory::Favorite)
-        .map(|row| summary_of_row(&row.id, &row.name, &row.path, row.favorite_target.as_ref()))
+        .map(|row| summary_of_row(row.id.as_str(), &row.name, &row.path, row.favorite_target.as_ref()))
         .collect()
 }
 
@@ -106,7 +106,7 @@ pub(crate) fn build_favorites_yaml(favorites: &[FavoriteSummary]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::favorites::target::UnpluggedKind;
+    use cmdr_fs::volume::{DeviceBackend, UnpluggedKind};
 
     fn target(volume_id: &str, reach: FavoriteReach) -> FavoriteTarget {
         FavoriteTarget {
@@ -149,7 +149,7 @@ mod tests {
             ),
             (
                 FavoriteReach::AccessOff {
-                    backend: crate::favorites::target::DeviceBackend::Adb,
+                    backend: DeviceBackend::Adb,
                 },
                 "access_off",
             ),

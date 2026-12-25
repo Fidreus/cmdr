@@ -3,7 +3,10 @@
 use super::*;
 use crate::host::testing::FakeVolumes;
 use crate::host::{EngineEvents, InstantMutationFact, OperationErrorReport};
-use crate::types::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
+use crate::types::{
+    LeftoversKeptEvent, OperationsChanged, RenamedItemBack, WriteConflictCompareProgressEvent,
+    WriteConflictComparedEvent, WriteProgressEvent,
+};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::Initiator;
@@ -35,11 +38,14 @@ impl EngineEvents for GatedQueueEvents {
     fn volumes_busy_changed(&self, _volume_ids: Vec<String>) {}
     fn transfer_started(&self, _volume_ids: &[String]) {}
     fn transfer_finished(&self, _volume_ids: &[String]) {}
+    fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
     fn error_report(&self, _report: OperationErrorReport) {}
     fn scan_wait_progress(&self, _event: WriteProgressEvent) {}
+    fn conflict_compare_progress(&self, _event: WriteConflictCompareProgressEvent) {}
+    fn conflict_compared(&self, _event: WriteConflictComparedEvent) {}
 }
 
 /// The last queue snapshot the host hears is the current one, however two

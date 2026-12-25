@@ -18,9 +18,9 @@ use super::content_kind::ViewerContentKind;
 use super::media::MediaSource;
 use super::media_protocol::serve_volume;
 use super::media_volume::{MEDIA_ON_VOLUME_MAX_BYTES, MediaLoad, MediaLoadStage};
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_system::volume::{ListingProgress, Volume, VolumeError, VolumeRandomReader};
 use crate::file_viewer::app_viewer as viewer;
+use crate::volume_registry::get_volume_manager;
 
 /// `ftypheic`: the bytes the issue was about. Nothing in the app decodes them.
 fn a_heic(len: usize) -> Vec<u8> {
@@ -218,7 +218,7 @@ fn a_volume_claiming(
         reads,
         counters: Arc::clone(&counters),
     });
-    get_volume_manager().register(id, volume as Arc<dyn Volume>);
+    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), volume as Arc<dyn Volume>);
     (file.wire().into_owned(), bytes, counters)
 }
 /// The reported bug (getcmdr/cmdr-reports#91): a HEIC on a share opened as text.

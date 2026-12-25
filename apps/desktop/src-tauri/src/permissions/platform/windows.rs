@@ -1,6 +1,11 @@
 //! Windows: no Full Disk Access grant and no settings deep links yet, so every answer is the
 //! "nothing is withheld" default the other non-macOS platforms give.
 
+/// `true`: Windows has no such grant to lack.
+pub(crate) fn answer_without_asking() -> Option<bool> {
+    Some(true)
+}
+
 /// `true`: Windows has no app-wide file-access grant to lack.
 pub(crate) fn check_full_disk_access() -> bool {
     true

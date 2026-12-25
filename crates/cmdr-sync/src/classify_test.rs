@@ -6,7 +6,7 @@ use crate::model::{
     CompareBy, CompareOptions, ContentOutcome, NameFilter, NodeKind, PlanAction, SyncMode, SyncNode, SyncSide, Verdict,
 };
 use crate::plan::plan;
-use crate::test_trees::{d, entry, f, hiding, link, locked, row_at, tree, unreadable_root, verdicts};
+use crate::test_trees::{d, entry, f, hiding, link, locked, row_at, tree, unreached, unreadable_root, verdicts};
 
 use Verdict::{ContentPending, Differs, Equal, LeftNewer, LeftOnly, RightNewer, RightOnly, TypeConflict, Unknown};
 
@@ -65,6 +65,38 @@ fn names_pair_exactly_first_then_by_a_fold_unique_on_both_sides() {
 fn a_name_listed_twice_pairs_once() {
     assert_eq!(pair_names(&["a", "a"], &["a"]), [(Some(0), Some(0)), (Some(1), None)]);
     assert_eq!(pair_names(&[], &["x"]), [(None, Some(0))]);
+}
+
+/// A share and a Linux disk spell a name holding a plane-16 code point as text each their own
+/// way (#1244). It's one name, so it pairs: unpaired, a mirror would copy the left's over the
+/// right's and then delete it as an extra. A raw byte (`x\u{10FEFF}`) is no text, so it's alone.
+#[test]
+fn a_name_each_side_spells_in_its_own_alphabet_pairs() {
+    use cmdr_fs::app_path::{AppNameBuf, Namer};
+    let spelled = |text: &str, namer| {
+        let name = AppNameBuf::from_native_text(text, namer).expect("a plain name");
+        name.wire().into_owned()
+    };
+    let (bytes, units) = (
+        spelled("Caf\u{e9}\u{10FEFF}", Namer::Bytes),
+        spelled("Caf\u{e9}\u{10FEFF}", Namer::Units),
+    );
+    assert_ne!(bytes, units);
+    assert_eq!(
+        pair_names(&["a", &bytes], &[&units]),
+        [(Some(0), None), (Some(1), Some(0))]
+    );
+    assert_eq!(
+        pair_names(&[&units], &["a", &bytes]),
+        [(Some(0), Some(1)), (None, Some(0))]
+    );
+    // And through the fold, as any other name: decomposed on one side.
+    let decomposed = spelled("cafe\u{301}\u{10FEFF}", Namer::Units);
+    assert_eq!(pair_names(&[&bytes], &[&decomposed]), [(Some(0), Some(0))]);
+    assert_eq!(
+        pair_names(&["x\u{10FEFF}"], &[&units]),
+        [(Some(0), None), (None, Some(0))]
+    );
 }
 
 // ── One pair ─────────────────────────────────────────────────────────
@@ -269,6 +301,68 @@ fn a_type_conflict_whose_folder_held_entries_the_walk_left_out_is_unknown() {
             ("deep/inner", Unknown),
         ])
     );
+}
+
+/// Two rows of one name on a mounted share: the file its name opens pairs, in any Unicode form, and
+/// the other is a row of its own that no plan acts on.
+#[test]
+fn an_item_no_path_reaches_pairs_with_nothing_and_is_never_deleted() {
+    let row = "cafe\u{301}.txt";
+    let share = tree(vec![d(
+        "old",
+        vec![f(row, 1, 1), unreached(f(row, 1, 1)), f("plain", 1, 1)],
+    )]);
+    for other_form in [row, "caf\u{e9}.txt"] {
+        let there = tree(vec![d("old", vec![f(other_form, 1, 1), f("plain", 1, 1)])]);
+        let mut pairs = classify(&there, &share, &CompareOptions::default());
+        assert_eq!(
+            verdicts(&pairs, &there, &share),
+            owned(&[
+                ("old", Equal),
+                (&format!("old/{other_form}"), Equal),
+                ("old/plain", Equal),
+                (&format!("old/{row}"), Unknown),
+            ])
+        );
+        plan(&mut pairs, SyncMode::MirrorRight);
+        let writes = |action| !matches!(action, PlanAction::Nothing | PlanAction::Undecided | PlanAction::Skip);
+        assert!(
+            !pairs.iter().any(|(_, row)| writes(row.action)),
+            "a mirror leaves both files alone"
+        );
+    }
+}
+
+/// The other side's file of that name may be the copy of the one no path reaches, so a mirror can't
+/// tell it's extra: both stay.
+#[test]
+fn the_other_sides_copy_of_an_item_no_path_reaches_is_never_deleted() {
+    let row = "cafe\u{301}.txt";
+    let writes = |action| !matches!(action, PlanAction::Nothing | PlanAction::Undecided | PlanAction::Skip);
+    // Alone under its name, beside the one its name opens, and against a folder.
+    let cases = [
+        (vec![unreached(f(row, 1, 1))], vec![f("caf\u{e9}.txt", 1, 1)]),
+        (
+            vec![f(row, 1, 1), unreached(f(row, 1, 1))],
+            vec![f(row, 1, 1), f("caf\u{e9}.txt", 1, 1)],
+        ),
+        (
+            vec![unreached(f(row, 1, 1))],
+            vec![f(row, 1, 1), f("caf\u{e9}.txt", 1, 1)],
+        ),
+        (vec![unreached(f(row, 1, 1))], vec![d(row, vec![f("inside", 1, 1)])]),
+    ];
+    for (at, (share, there)) in cases.into_iter().enumerate() {
+        let (share, there) = (tree(share), tree(there));
+        for (left, right) in [(&share, &there), (&there, &share)] {
+            for mode in [SyncMode::BothWays, SyncMode::MirrorRight] {
+                let mut pairs = classify(left, right, &CompareOptions::default());
+                plan(&mut pairs, mode);
+                let written: Vec<_> = pairs.iter().filter(|(_, row)| writes(row.action)).collect();
+                assert!(written.is_empty(), "case {at}, {mode:?}: {written:?}");
+            }
+        }
+    }
 }
 
 #[test]

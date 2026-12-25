@@ -17,6 +17,7 @@ import { answeringDialogOpen, operationStartIsBlocked, refuseOpening } from './o
 import { readCursorRow, readPressedRows, type PressedRows } from '../listing/pressed-rows'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
+import { isPersonAtKeyboard, type PendingPressKeys, type WaitingPress } from './pending-press-keys'
 import type { OpenChangeAttributesDialogArgs } from '../types'
 
 const log = getAppLogger('fileExplorer')
@@ -26,15 +27,26 @@ type DialogState = ReturnType<typeof createDialogState>
 export async function openChangeAttributesDialog(
   access: PaneAccess,
   dialogs: DialogState,
+  pendingPressKeys: PendingPressKeys,
   args: OpenChangeAttributesDialogArgs,
 ): Promise<void> {
-  await answeringDialogOpen(args.mcpRequestId, () => showChangeAttributesDialog(access, dialogs, args))
+  await answeringDialogOpen(args.mcpRequestId, () =>
+    pendingPressKeys.run({ byPerson: isPersonAtKeyboard(args) }, (waiting) =>
+      showChangeAttributesDialog(access, dialogs, args, waiting),
+    ),
+  )
+}
+
+/** Whether a press about one item (`cursorPath`) still found that item, and it alone. */
+function isStillAbout(cursorPath: string | undefined, paths: string[]): boolean {
+  return cursorPath === undefined || (paths.length === 1 && paths[0] === cursorPath)
 }
 
 async function showChangeAttributesDialog(
   access: PaneAccess,
   dialogs: DialogState,
   { pane, prefill, mcpRequestId, initiator, guard, cursorPath }: OpenChangeAttributesDialogArgs,
+  waiting: WaitingPress,
 ): Promise<boolean> {
   if (operationStartIsBlocked(mcpRequestId)) return false
   const sourcePane = pane ?? access.getFocusedPane()
@@ -51,6 +63,7 @@ async function showChangeAttributesDialog(
   const listingId = sourcePaneRef?.getListingId()
   if (!sourcePaneRef || !listingId) return false
   const includeHidden = access.getShowHiddenFiles()
+  const { isCalledOff } = waiting
   let pressed
   try {
     // Paths and counts only: no entry is shown here, so no preview is read.
@@ -58,19 +71,20 @@ async function showChangeAttributesDialog(
       getDeleteSelection(listingId, includeHidden, backendRows, expectedSequence, 0)
     pressed =
       cursorPath === undefined
-        ? await readPressedRows(sourcePaneRef, read, { cursorFallback: true, mcpRequestId })
-        : await readCursorRow(sourcePaneRef, read, { mcpRequestId })
+        ? await readPressedRows(sourcePaneRef, read, { cursorFallback: true, mcpRequestId, isCalledOff })
+        : await readCursorRow(sourcePaneRef, read, { mcpRequestId, isCalledOff })
   } catch (error) {
     log.warn('openChangeAttributesDialog: reading the selection threw, bailing. error={error}', { error })
     return false
   }
   if (pressed.kind !== 'read' || pressed.value.paths.length === 0) return false
   const { paths, fileCount, folderCount } = pressed.value
-  if (cursorPath !== undefined && (paths.length !== 1 || paths[0] !== cursorPath)) {
+  if (!isStillAbout(cursorPath, paths)) {
     // The row under the cursor isn't the item the press was about any more (a watcher moved it).
     log.warn('openChangeAttributesDialog: the cursor row is no longer the item the press named, bailing')
     return false
   }
+  if (!waiting.goOn()) return false
   dialogs.showChangeAttributes({
     sourcePaneSide: sourcePane,
     read: overviewReadForPress(

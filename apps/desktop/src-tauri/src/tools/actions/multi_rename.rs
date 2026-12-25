@@ -5,7 +5,7 @@
 //!   `MultiRenameSpec`'s own, so a field the sheet gains is a schema line here, not a mapping.
 //!   Unset, a knob takes the sheet's blank value (`[N]` / `[E]`, nothing replaced, case as is).
 //! - **The files are the pane's, resolved the way every pane tool does it**
-//!   (`resolve_pane_target_paths`): `names`, else the selection, else the cursor item.
+//!   (`pane_target_paths`): `names`, else the selection, else the cursor item.
 //! - **The preview is the sheet's own** (`multi_rename::plan::preview_names`), against the
 //!   folder's entries as the pane's listing holds them, so a row's status here is the status
 //!   the sheet would show. A dry run pages it with `start` / `limit`.
@@ -17,6 +17,7 @@
 //!   user approves or rejects it there; the bridge renames on approval, with its live drift
 //!   check. Rows that aren't ready are left out and counted.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -25,24 +26,30 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Runtime};
 
-use super::{ToolError, ToolResult, fit_to_result_budget, resolve_pane_target_paths, target_pane_state};
+use super::{ToolError, ToolResult, fit_to_result_budget, flush_pane_state, pane_target_paths, target_pane_state};
 use crate::agent::AgentDb;
 use crate::agent::store::proposals::{GroupIntent, NewGroup, NewRename, NewSweep, OpSnapshot};
-use crate::commands::wire_path::read_on_volume;
 use crate::ignore_poison::IgnorePoison;
-use crate::multi_rename::app_host::{app_multi_rename, volume_loader};
+use crate::multi_rename::app_host::app_multi_rename;
 use crate::multi_rename::media::{FileJob, Loader, MediaRead, SessionMedia};
 use crate::multi_rename::plan::{Compiled, MultiRenameSpec, NameEdits, NoMedia, PreviewRow, RowStatus, preview_names};
 use crate::security_log::ContentTool;
 use crate::tools::policy::{CallFacts, Caller, Refusal, ToolCtx, Verdict, admit, note_content_read};
+use crate::tools::read::inspect::Held;
 use crate::tools::refusal_tokens;
 use crate::tools::registry::Access;
+use crate::tools::resources::granted::GrantedViews;
 use crate::tools::sensitive::{GateStop, Protected, classify, note_refusal, path_gate_within, refuse_private_key_text};
+use crate::wire_path::read_on_volume;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::NameRules;
 use cmdr_media_meta::{MediaFacts, ReadError};
 use cmdr_operation_log::types::Initiator;
+
+use granted::{in_an_order_that_tells_nothing, loader_for, without_facts_outside, without_what_links_lead_to};
+
+mod granted;
 
 /// Rows a dry run returns when the caller doesn't say.
 const DEFAULT_LIMIT: usize = 50;
@@ -410,11 +417,17 @@ fn media_fields_admitted(caller: Caller) -> Result<(), ToolError> {
 /// file-derived text (`tag.comment`, `tag.title`, EXIF) and `Propose` runs on wakes too.
 /// It runs here, on the read's own blocking thread, never on the dispatch task. A refusal is
 /// `NotSupported` so that a folder of refused files isn't read as a dying volume.
-fn gated(loader: Loader, refused: &RefusedReads) -> Loader {
+///
+/// A caller that doesn't read through links (`ToolCtx::reads_through_links`) gets nothing off one, asked at
+/// the read itself: the listing may still show the file a link has replaced since.
+fn gated(loader: Loader, refused: &RefusedReads, reads_through_links: bool) -> Loader {
     let inner = loader.reader;
     let refused = refused.clone();
     Loader {
         reader: Arc::new(move |job: &FileJob| {
+            if !reads_through_links && is_a_link(&job.path) {
+                return Err(ReadError::NotSupported);
+            }
             // The file's app path, joined typed under the session folder by the media engine.
             match path_gate_within(&job.path.to_text(), GATE_BUDGET) {
                 Ok(()) => match inner(job) {
@@ -434,6 +447,12 @@ fn gated(loader: Loader, refused: &RefusedReads) -> Loader {
         }),
         ..loader
     }
+}
+
+/// Whether `path` is a link on this computer's disks. A server's links are its own.
+fn is_a_link(path: &AppPath) -> bool {
+    crate::app_text::native(&path.to_text())
+        .is_some_and(|native| cmdr_fs::disk::symlink_metadata(native).is_ok_and(|meta| meta.file_type().is_symlink()))
 }
 
 /// Whether any text a file's media facts carry holds a private key's armor. Every text field: a
@@ -549,15 +568,20 @@ fn preview(
 
 pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
     let request = parse_request(params)?;
-    let (_pane, state) = target_pane_state(app, params)?;
+    // Freshly pushed, and refused when the pane can't pair its selection with its rows: a proposal
+    // built on an older push would rename files nobody selected.
+    let (pane, _) = target_pane_state(app, params)?;
+    flush_pane_state(app, &pane).await?;
+    let (_, state) = target_pane_state(app, &json!({ "pane": pane }))?;
     let volume_id = state
         .volume_id
         .clone()
         .ok_or_else(|| ToolError::internal("The pane's volume isn't available yet"))?;
-    let paths = resolve_pane_target_paths(&state, request.names.as_deref())?;
+    ctx.refuse_if_the_pane_moved(&state.path, &[])?;
+    let paths = pane_target_paths(app, &pane, &state, request.names.as_deref()).await?;
     let folder = read_on_volume(&state.path)
         .map_err(|why| ToolError::internal(format!("The pane's folder isn't a place Cmdr can name: {why}")))?;
-    let names: Vec<String> = paths
+    let mut names: Vec<String> = paths
         .iter()
         .map(|p| {
             read_on_volume(p)
@@ -567,18 +591,47 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
         })
         .collect::<Result<_, _>>()?;
     let siblings = crate::listing_host::listings()
-        .cached_entries(&volume_id, &folder)
+        .cached_entries(&VolumeId::from_wire(volume_id.as_str()), &folder)
         .ok_or_else(|| ToolError::internal("The pane's listing isn't available yet"))?;
+    let siblings = match ctx.reads_through_links() {
+        true => siblings,
+        false => without_what_links_lead_to(siblings),
+    };
+    let granted = match ctx.scope() {
+        Some(scope) => {
+            let views = GrantedViews::open(app, ctx, scope).await?;
+            let place = views.folder_of(&state).await?;
+            if request.names.is_none() && views.order_tells(&state, &place) {
+                names =
+                    in_an_order_that_tells_nothing(names, &siblings, |name| views.leaves_out_facts_of(&place, name));
+            }
+            Some((
+                Held::of(scope),
+                without_facts_outside(&siblings, |name| views.is_inside(&place, name)),
+            ))
+        }
+        None => None,
+    };
+    let shown = granted.as_ref().map_or(&siblings, |(_, shown)| shown);
     let compiled = compile(&request.spec)?;
     let refused = RefusedReads::default();
     let media = if compiled.uses_media() {
-        media_fields_admitted(ctx.caller)?;
-        let open = app_multi_rename().media_over(&volume_id, &folder);
+        media_fields_admitted(ctx.caller())?;
+        // What a person's open sheet read went through links.
+        let open = match ctx.reads_through_links() {
+            true => app_multi_rename().media_over(&volume_id, &folder),
+            false => Vec::new(),
+        };
         // No one watches this read's progress: the call's answer is its end.
         let runtime = tokio::runtime::Handle::current();
-        let loader = gated(volume_loader(volume_id.clone(), Arc::new(|_| {}), &runtime), &refused);
-        let media = read_media(&folder, &names, &siblings, &open, loader, MAX_MEDIA_READS).await?;
-        note_content_read(ctx.caller, "multi_rename", Access::ReadContents);
+        let held = granted.as_ref().map(|(held, _)| held);
+        let loader = gated(
+            loader_for(held, &folder, volume_id.clone(), &runtime),
+            &refused,
+            ctx.reads_through_links(),
+        );
+        let media = read_media(&folder, &names, shown, &open, loader, MAX_MEDIA_READS).await?;
+        note_content_read(ctx.caller(), "multi_rename", Access::ReadContents);
         Some(media)
     } else {
         None
@@ -600,9 +653,10 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     };
     // A mask and a regex per row: off the async worker for a big folder.
     let (rows, siblings) = tokio::task::spawn_blocking({
-        let folder = folder.clone();
+        let (folder, shown) = (folder.clone(), granted.map(|(_, shown)| shown));
         move || {
-            let rows = preview(&compiled, &folder, rules, &names, &siblings, media.as_ref());
+            let shown = shown.as_ref().unwrap_or(&siblings);
+            let rows = preview(&compiled, &folder, rules, &names, shown, media.as_ref());
             (rows, siblings)
         }
     })
@@ -624,7 +678,7 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
         &rows,
         &siblings,
         request.rationale.clone(),
-        ctx.caller.initiator(),
+        ctx.caller().initiator(),
     ) {
         Ok(group) => group,
         Err(ProposalRefusal::NothingReady) => {

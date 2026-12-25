@@ -16,8 +16,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use cmdr_fs::app_path::PathFlavor;
 use cmdr_search::query::{parse_scope, parse_size};
-use cmdr_search::run::{AnswerEnding, LiveAnswer, SearchRunError};
+use cmdr_search::run::{AnswerEnding, CoverageKind, LiveAnswer, SearchRunError};
 use cmdr_search::translate::iso_date_to_timestamp;
 use cmdr_search::{PatternType, SearchQuery, SearchSort};
 use schemars::JsonSchema;
@@ -25,11 +26,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure};
-use crate::host::{Host, LiveSearch, LiveSearchError};
+use crate::host::{GrantedGround, Host, IndexVolumeFact, LiveSearch, LiveSearchError};
 use crate::json::{self, wire};
 use crate::place::LocationMissResult;
+use crate::read::missed::MissedChanges;
 use crate::tool::{Failure, Tool, WireRefusal};
 
+mod granted;
 mod placement;
 mod result;
 
@@ -98,6 +101,8 @@ pub(crate) struct SearchRequest {
     /// Filter by type. Omit for both.
     #[serde(rename = "type")]
     pub(crate) kind: Option<TypeToken>,
+    /// Finder tags by name (for example "Red"): a match carries any of them. Mac drives only.
+    pub(crate) tags: Option<Vec<String>>,
     /// Scope string: comma-separated paths, ! for excludes (for example, "~/projects, !node_modules"). A search covers ONE volume, so every include path must be on the same drive; omit to search the boot volume.
     pub(crate) scope: Option<String>,
     /// From list_volumes: search its whole root, or the scope's paths on it. Works when not connected, from its index.
@@ -137,6 +142,8 @@ pub(crate) enum SearchRefusal {
     },
     /// The scope names paths on more than one volume.
     ScopeSpansVolumes { volume_ids: Vec<String> },
+    /// Under a grant: the place the call names is outside it, or the volume is, or nobody has one of that id.
+    OutsideGrant { field: &'static str, path: String },
     /// The engine refuses the query (an invalid pattern, or one that narrows nothing while ground
     /// still needs walking); `detail` is its sentence.
     QueryRefused {
@@ -157,6 +164,10 @@ impl WireRefusal for SearchRefusal {
                 "A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one."
                     .to_string()
             }
+            // The path door's own sentence.
+            Self::OutsideGrant { field, path } => {
+                format!("At {field}, '{path}' is outside the places you've been given, so Cmdr didn't look there.")
+            }
         }
     }
 
@@ -173,6 +184,10 @@ impl WireRefusal for SearchRefusal {
             },
             Self::ScopeSpansVolumes {
                 volume_ids: vec!["root".to_string(), "test-volume".to_string()],
+            },
+            Self::OutsideGrant {
+                field: "/volumeId",
+                path: "test-volume".to_string(),
             },
             Self::QueryRefused {
                 detail: "Invalid pattern".to_string(),
@@ -208,7 +223,7 @@ impl Tool for SearchTool {
     type Answer = SearchAnswer;
     type Refusal = SearchRefusal;
 
-    async fn run(host: &Host, _call: &CallCtx, request: SearchRequest) -> Result<SearchAnswer, Failure<SearchRefusal>> {
+    async fn run(host: &Host, call: &CallCtx, request: SearchRequest) -> Result<SearchAnswer, Failure<SearchRefusal>> {
         let seam = Arc::clone(host.live_search().ok_or(Failure::Unavailable("liveSearch"))?);
         let calendar = Calendar(host.days_arc());
 
@@ -220,7 +235,7 @@ impl Tool for SearchTool {
         // Parse scope if provided (routing to the owning volume happens in the host's run).
         let (include_paths, exclude_dir_names) = match request.scope.as_deref() {
             Some(scope) => {
-                let parsed = parse_scope(scope, seam.home_dir().as_deref());
+                let parsed = parse_scope(scope, seam.home_dir().as_deref(), PathFlavor::HOST);
                 (
                     (!parsed.include_paths.is_empty()).then_some(parsed.include_paths),
                     (!parsed.exclude_patterns.is_empty()).then_some(parsed.exclude_patterns),
@@ -232,7 +247,9 @@ impl Tool for SearchTool {
         // Placed only when the call names a place: the unscoped boot-disk search reads no volume
         // facts.
         let volume_id = request.volume_id.as_deref().filter(|id| !id.is_empty());
-        let placement = if volume_id.is_some() || include_paths.is_some() {
+        let placement = if let Some(ground) = &call.scope {
+            granted::place_inside(host, ground.as_ref(), volume_id, include_paths).await?
+        } else if volume_id.is_some() || include_paths.is_some() {
             let facts = host.volume_facts().await.ok_or(Failure::Unavailable("volumeFacts"))?;
             match place(&facts, volume_id, include_paths) {
                 Ok(placement) => placement,
@@ -260,6 +277,7 @@ impl Tool for SearchTool {
             include_paths: placement.include_paths,
             exclude_dir_names,
             include_path_ids: None,
+            tags: request.tags.unwrap_or_default(),
             count_only: request.count_only.unwrap_or(false),
             limit: row_limit(request.limit),
             case_sensitive: request.case_sensitive,
@@ -271,15 +289,25 @@ impl Tool for SearchTool {
             },
         };
 
-        let live = run_live(
+        let Searched {
+            answer: live,
+            missed,
+            not_indexed,
+        } = run_live(
             host,
             &seam,
             query,
             placement.on_index,
             wait_budget(request.max_wait_seconds),
+            call.scope.clone(),
         )
         .await?;
-        let shaping = shaping_of(host, &live);
+        // An offline index's own note says the whole of it predates whatever changed since.
+        let missed = missed.filter(|_| placement.offline.is_none());
+        let shaping = Shaping {
+            not_indexed,
+            ..shaping_of(host, &live, missed)
+        };
         Ok(SearchAnswer::Found(Box::new(Found {
             live,
             system_dirs_excluded: request.exclude_system_dirs != Some(false),
@@ -338,13 +366,22 @@ pub fn wait_budget(requested_seconds: Option<u64>) -> Duration {
         .clamp(Duration::from_secs(1), AGENT_WAIT_MAX)
 }
 
+/// A search's answer, with why the index may have missed changes on the ground it covered.
+pub struct Searched {
+    /// What the run found.
+    pub answer: LiveAnswer,
+    missed: Option<MissedChanges>,
+    /// Under a grant, the folders inside it that no index covers; `None` for any other caller.
+    not_indexed: Option<Vec<String>>,
+}
+
 /// One search run over its one target volume, waiting up to `budget` for the answer, as
 /// `ai_search` takes it: the SAME run `search` makes, routed by the query's scope.
-pub async fn run_search(host: &Host, query: SearchQuery, budget: Duration) -> Result<LiveAnswer, ToolFailure> {
+pub async fn run_search(host: &Host, query: SearchQuery, budget: Duration) -> Result<Searched, ToolFailure> {
     let seam = host
         .live_search()
         .ok_or_else(|| ToolFailure::unavailable("liveSearch"))?;
-    run_live(host, seam, query, None, budget)
+    run_live(host, seam, query, None, budget, None)
         .await
         .map_err(json::tool_failure)
 }
@@ -354,7 +391,7 @@ pub async fn run_search(host: &Host, query: SearchQuery, budget: Duration) -> Re
 /// before it reads the rows) and its caveat, which leads the notes.
 pub fn shape_ai_search(
     host: &Host,
-    answer: LiveAnswer,
+    searched: Searched,
     system_dirs_excluded: bool,
     caveat: Option<&str>,
     interpreted_query: String,
@@ -362,7 +399,8 @@ pub fn shape_ai_search(
     // The answer is already in hand, but a host with no live search answers "unavailable" like `search`.
     host.live_search()
         .ok_or_else(|| ToolFailure::unavailable("liveSearch"))?;
-    let shaping = shaping_of(host, &answer);
+    let Searched { answer, missed, .. } = searched;
+    let shaping = shaping_of(host, &answer, missed);
     let mut search = shape_answer(answer, system_dirs_excluded, &shaping, host.max_result_tokens());
     // It says the query may not be the one the caller meant, which every other note is
     // downstream of.
@@ -404,7 +442,8 @@ fn date_param(
 }
 
 /// Run a search over its one target volume and wait for the answer, on the runtime's blocking
-/// pool. `on_index` is the index a placement already chose; `None` routes by the scope.
+/// pool. `on_index` is the index a placement already chose; `None` routes by the scope. With `ground`, the places
+/// a grant opens, the answer keeps to those.
 ///
 /// A run that couldn't run at all is the caller's problem to fix, so it comes back as a refusal
 /// rather than as an empty list with a note. Branch on the typed cause: a query the walk refuses
@@ -415,11 +454,42 @@ async fn run_live(
     query: SearchQuery,
     on_index: Option<String>,
     budget: Duration,
-) -> Result<LiveAnswer, Failure<SearchRefusal>> {
+    ground: Option<Arc<dyn GrantedGround>>,
+) -> Result<Searched, Failure<SearchRefusal>> {
     let seam = Arc::clone(seam);
-    let answer = host
+    let index = host.index_reads().cloned();
+    let (answer, missed, not_indexed) = host
         .runtime()
-        .spawn_blocking(move || seam.run(query, on_index.as_deref(), budget))
+        .spawn_blocking(move || {
+            // What the index may have missed is judged on the ground asked about, `None` for the
+            // whole volume.
+            let asked = query.include_paths.clone().filter(|paths| !paths.is_empty());
+            let standing = |volume_id: &str| -> Option<IndexVolumeFact> {
+                let standing = index.as_ref()?.volume_status(volume_id);
+                Some(match &ground {
+                    Some(ground) => granted::standing_inside(ground.as_ref(), standing),
+                    None => standing,
+                })
+            };
+            let missed_on = |volume_id: &str| standing(volume_id)?.missed_on(asked.as_deref());
+            // Before the run too: a rescan that ends during it doesn't vouch for the rows it had read.
+            let before = seam
+                .volume_of(&query, on_index.as_deref())
+                .and_then(|volume_id| missed_on(&volume_id));
+            let (answer, not_indexed) = match ground.clone() {
+                Some(ground) => {
+                    let (answer, folders) = seam.run_within(query, on_index.as_deref(), budget, ground)?;
+                    (answer, Some(folders))
+                }
+                None => (seam.run(query, on_index.as_deref(), budget)?, None),
+            };
+            let missed = if walked_whole(&answer) {
+                None
+            } else {
+                before.or_else(|| missed_on(&answer.target_volume_id))
+            };
+            Ok((answer, missed, not_indexed))
+        })
         .await
         .map_err(|e| Failure::internal(format!("Search couldn't run: {e}")))?
         .map_err(|error| match error {
@@ -437,13 +507,23 @@ async fn run_live(
             SearchRunError::IndexUnreadable => Failure::Internal(message.clone()),
         });
     }
-    Ok(answer)
+    Ok(Searched {
+        answer,
+        missed,
+        not_indexed,
+    })
+}
+
+/// Whether the answer was walked off the drive whole. It rests on no index then, so nothing was
+/// missed however the index stands.
+fn walked_whole(answer: &LiveAnswer) -> bool {
+    matches!(&answer.ending, AnswerEnding::Settled(coverage) if coverage.kind == CoverageKind::Live)
 }
 
 /// The host facts an answer is spoken with. Full Disk Access is asked only when a refusal needs
 /// the advice, and a host that supplies no such fact can't promise a grant would help, so it
 /// offers none.
-fn shaping_of(host: &Host, live: &LiveAnswer) -> Shaping {
+fn shaping_of(host: &Host, live: &LiveAnswer, missed: Option<MissedChanges>) -> Shaping {
     let refused_by_privacy =
         matches!(&live.ending, AnswerEnding::Settled(coverage) if !coverage.permission_denied.is_empty());
     Shaping {
@@ -452,6 +532,8 @@ fn shaping_of(host: &Host, live: &LiveAnswer) -> Shaping {
             && host
                 .disk_access()
                 .is_some_and(|access| !access.holds_full_disk_access()),
+        missed,
+        not_indexed: None,
     }
 }
 

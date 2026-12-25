@@ -27,6 +27,28 @@ async fn test_scan_for_copy_counts_a_nested_link_as_one_entry_without_following_
     assert_eq!(scan.total_bytes, 4, "the file's bytes alone");
 }
 
+/// A SELECTED link whose target is gone is one entry too, beside whatever else was picked, and
+/// what isn't there at all still fails the scan (#2287).
+#[tokio::test]
+async fn test_scan_for_copy_counts_a_selected_broken_link_as_one_entry() {
+    use cmdr_fs::volume::ScanBoundary;
+
+    let test_dir = TestDir::new("scan_broken_link");
+    std::fs::write(test_dir.join("a.txt"), b"abc").unwrap();
+    cmdr_fs::testing::symlink("no/such/target", test_dir.join("gone")).unwrap();
+    let volume = LocalPosixVolume::local_folder("Test", test_dir.to_path_buf(), VolumeHost::detached());
+    let picked = [app_path!("/gone").to_owned(), app_path!("/a.txt").to_owned()];
+
+    let boundary = ScanBoundary::new(None);
+    let batch = volume
+        .scan_for_copy_batch_with_boundary(&picked, &boundary)
+        .await
+        .unwrap();
+
+    assert_eq!((batch.aggregate.file_count, batch.aggregate.total_bytes), (2, 3));
+    assert!(volume.scan_for_copy(app_path!("/nope")).await.is_err());
+}
+
 /// A filesystem that can't hold a link (the error `exFAT` answers with) reads as
 /// exactly that, and a missing folder as the plain failure it is.
 #[tokio::test]
@@ -41,6 +63,31 @@ async fn test_read_link_target_of_something_missing_is_not_found() {
         volume.create_symlink(app_path!("/nope/link"), Path::new("t")).await,
         Err(VolumeError::NotFound(_))
     ));
+}
+
+/// A target no link on this disk holds is "can't hold it", so one hostile link in an archive is a
+/// skipped item and never the end of the copy: an empty one, one with a NUL, and one longer than
+/// the disk stores. The last is told apart from a link whose OWN path is too long.
+#[tokio::test]
+async fn test_create_symlink_says_a_target_this_disk_refuses_is_not_supported() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let test_dir = TestDir::new("refused_targets");
+    let volume = LocalPosixVolume::local_folder("Test", test_dir.to_path_buf(), VolumeHost::detached());
+    let too_long = vec![b'a'; 100_000];
+    for target in [b"".as_slice(), b"a\0b", &too_long] {
+        let target = Path::new(std::ffi::OsStr::from_bytes(target));
+        let made = volume.create_symlink(app_path!("/link"), target).await;
+        assert!(matches!(made, Err(VolumeError::NotSupported)), "{made:?}");
+        assert!(test_dir.join("link").symlink_metadata().is_err(), "nothing lands");
+    }
+
+    let long_name = app_path::AppPathBuf::from_native(Path::new(&format!("/{}", "n".repeat(300)))).unwrap();
+    let made = volume.create_symlink(&long_name, Path::new("t")).await;
+    assert!(
+        made.is_err() && !matches!(made, Err(VolumeError::NotSupported)),
+        "the link's own name is what's too long: {made:?}"
+    );
 }
 
 /// What `<path>/..` names: the cells of `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"

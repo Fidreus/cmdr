@@ -9,6 +9,7 @@
      * Renders only. The tree, its tri-state, and its counts are the backend's
      * (`operation-tree-source.svelte.ts`); the words are `operation-tree-labels.ts`.
      */
+    import { untrack } from 'svelte'
     import ColumnList from '#lib/ui/ColumnList.svelte'
     import {
         columnListProps,
@@ -36,11 +37,13 @@
         source: OperationTreeSource
         /** The operation's kind, which words what a rollback did to a row. */
         kind: OpKind
+        /** Windows may have deleted some of a trash's items for good, so those rows say so. */
+        mayBeDeletedForGood?: boolean
         /** ← on a top-level row: focus goes back to the operation list. */
         onLeave?: () => void
     }
 
-    const { source, kind, onLeave }: Props = $props()
+    const { source, kind, mayBeDeletedForGood = false, onLeave }: Props = $props()
 
     const uid = $props.id()
     let list: ColumnListApi | undefined = $state()
@@ -55,7 +58,7 @@
             expanded: row.expandable ? row.expanded : undefined,
             setSize: row.setSize,
             posInSet: row.posInSet,
-            describedBy: treeRowTips(row, kind).length > 0 ? tipId(row) : undefined,
+            describedBy: treeRowTips(row, kind, mayBeDeletedForGood).length > 0 ? tipId(row) : undefined,
         }
     }
 
@@ -128,9 +131,21 @@
     }
 
     const cursorRow = $derived(source.rows.getRow(source.cursorIndex))
-    const cursorTips = $derived(cursorRow === undefined ? [] : treeRowTips(cursorRow, kind))
+    const cursorTips = $derived(cursorRow === undefined ? [] : treeRowTips(cursorRow, kind, mayBeDeletedForGood))
+    const cursorStory = $derived(cursorTips.join(' '))
     const allBox = $derived(source.allCheckbox)
     const blank = $derived(source.blank)
+
+    let storyEl: HTMLElement | undefined = $state()
+    let storyHeight = 0
+
+    /** A story that grew past its two lines took height from the list, which can hide the very row it tells about. */
+    $effect(() => {
+        const height = cursorStory === '' ? 0 : (storyEl?.offsetHeight ?? 0)
+        const grew = height > storyHeight
+        storyHeight = height
+        if (grew) list?.scrollIndexIntoView(untrack(() => source.cursorIndex))
+    })
 
     const columns: ColumnListColumn<OperationTreeRow>[] = $derived([
         {
@@ -144,7 +159,8 @@
         {
             id: 'size',
             label: tString('operationLog.tree.columnSize'),
-            width: { kind: 'fixed', px: 90 },
+            // A folder's count in the longer languages: "20.000 Dateien".
+            width: { kind: 'fixed', px: 120 },
             align: 'end',
             tone: 'secondary',
             cell: sizeCell,
@@ -230,7 +246,7 @@
 
 {#snippet statusCell({ row }: { row: OperationTreeRow })}
     {@const status = treeRowStatus(row, kind)}
-    {@const tips = treeRowTips(row, kind)}
+    {@const tips = treeRowTips(row, kind, mayBeDeletedForGood)}
     <span class="status" data-tone={status?.tone}>
         {#if status?.tone === 'rolledBack'}<Icon name="rotate-ccw" size={12} aria-hidden="true" />{/if}
         {#if status?.tone === 'skipped'}<Icon name="circle-alert" size={12} aria-hidden="true" />{/if}
@@ -260,7 +276,9 @@
         />
         <!-- The cursor row's story, for the eye. A screen reader hears the same words as the
              row's description, so this line stays out of the accessibility tree. -->
-        <p class="tree-tip type-caption" aria-hidden="true">{cursorTips.join(' ')}</p>
+        <p class="tree-tip type-caption" aria-hidden="true" bind:this={storyEl}>
+            <span class="tree-tip-text">{cursorStory}</span>
+        </p>
     {:else}
         <div class="tree-blank type-description">
             {#if blank.kind === 'backfilling' && source.backfillSlow && blank.total > 0}
@@ -388,15 +406,19 @@
         color: var(--color-text-secondary);
     }
 
-    /* One line, always: the cursor moving onto a row with a story doesn't push the bar down. */
+    /* Room for two lines, always: the cursor moving onto a row with a story doesn't push the bar down.
+       A longer one grows the line, never cut: its end is often the point ("so Cmdr kept it"), and
+       nothing else shows it. */
     .tree-tip {
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-md);
-        min-height: calc(var(--font-size-sm) * var(--font-line-height-normal));
         border-top: 1px solid var(--color-border-subtle);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    }
+
+    .tree-tip-text {
+        display: block;
+        min-height: calc(2 * 1lh);
+        overflow-wrap: anywhere;
     }
 
     .tree-blank {

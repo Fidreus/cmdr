@@ -7,6 +7,7 @@ use std::sync::Arc;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::Volume;
 
+use super::super::super::in_flight_temps::ParkedItems;
 use super::super::super::scope::OpScope;
 use super::{BulkRenameOutcome, BulkRenameRow};
 use cmdr_operation_log::types::{EntryType, ItemOutcome};
@@ -23,11 +24,24 @@ pub(super) struct BulkRenameRecorder {
     /// The batch's scope, whose journal every row lands in.
     scope: Arc<OpScope>,
     volume_id: String,
+    /// The items a rotation has under a private name right now.
+    parked: ParkedItems,
 }
 
 impl BulkRenameRecorder {
     pub(super) fn new(scope: Arc<OpScope>, volume_id: String) -> Self {
-        Self { scope, volume_id }
+        let parked = ParkedItems::of(&scope);
+        Self {
+            scope,
+            volume_id,
+            parked,
+        }
+    }
+
+    /// The items a rotation has under a private name right now. ❗ Each is written down there
+    /// before it moves.
+    pub(super) fn parked(&self) -> &ParkedItems {
+        &self.parked
     }
 
     /// Announces both ends of a hop before the rename that makes it, as the host's
@@ -48,19 +62,19 @@ impl BulkRenameRecorder {
     /// One completed filesystem hop, recorded the moment it lands, each end split by the
     /// app path (a POSIX volume's `a\b.txt` is one name on Windows too, #1381).
     ///
-    /// A rotation's temp hop is a hop like any other and gets its own row, so a crash
-    /// mid-rotation leaves the file findable by name and reversible in the ordinary
-    /// reverse-order replay. That is why a two-file swap journals three rows.
+    /// A rotation's temp hop is a hop like any other and gets its own row, so the
+    /// ordinary reverse-order replay can undo it. That is why a two-file swap journals
+    /// three rows.
     ///
-    /// ❌ Never track a rotation temp in `in_flight_temps` instead. That ledger's
-    /// next-launch sweep DELETES what it holds, which is right for the half-written
-    /// `.cmdr-tmp-*` partials it exists for and catastrophic here: a rotation temp
-    /// holds a COMPLETE user file under a private name, so sweeping it destroys data.
+    /// ❗ The rows don't bring an item back after a crash: they wait in memory until the
+    /// batch ends, and a crash takes them all. [`Self::parked`]'s record does. ❌ Never track
+    /// a rotation temp as an `ItemKind::Temp`: the next launch's sweep DELETES those, and a
+    /// rotation temp holds a COMPLETE user file.
     pub(super) fn record_hop(&self, row: &BulkRenameRow, from: &AppPath, to: &AppPath) {
         let (size, mtime) = row.expected_fingerprint.journal_snapshot();
         super::super::super::journal::record_volume_leaf(
             &self.scope,
-            EntryType::File,
+            entry_type_of(row),
             &self.volume_id,
             from,
             Some((&self.volume_id, to)),
@@ -86,7 +100,7 @@ impl BulkRenameRecorder {
             let (size, mtime) = row.expected_fingerprint.journal_snapshot();
             super::super::super::journal::record_volume_leaf(
                 &self.scope,
-                EntryType::File,
+                entry_type_of(row),
                 &self.volume_id,
                 &row.source,
                 // The destination it was MEANT to reach, so the log can say what was
@@ -99,5 +113,16 @@ impl BulkRenameRecorder {
                 item_outcome,
             );
         }
+    }
+}
+
+/// What a row's item is, from the preflight's stat. ❗ A folder journals as one: it has no size
+/// or date to be held to, so undo reads a folder recorded as a file as one it can't verify and
+/// leaves it under its new name.
+fn entry_type_of(row: &BulkRenameRow) -> EntryType {
+    if row.expected_fingerprint.is_directory() {
+        EntryType::Dir
+    } else {
+        EntryType::File
     }
 }

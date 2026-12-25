@@ -40,15 +40,21 @@ mod cab_codec;
 mod cab_header;
 mod cache;
 mod compressed;
+mod count;
 mod damage;
 mod error;
 mod extract;
+mod fits;
 mod format;
 mod index;
 mod lha;
 mod lha_codec;
 mod lha_header;
+mod link_target;
+mod links;
 mod name;
+mod name_decode;
+mod name_detect;
 mod name_encoding;
 mod rar;
 mod raw;
@@ -57,6 +63,12 @@ mod sevenz;
 mod sidecars;
 mod source;
 mod tar;
+mod tar_input;
+mod tar_links;
+mod tar_member;
+mod tar_pax;
+mod tar_sparse;
+mod unlisted;
 mod zip;
 mod zip_times;
 
@@ -65,13 +77,29 @@ mod apple_double_index_test;
 #[cfg(test)]
 mod archive_test;
 #[cfg(test)]
+mod ends_early_test;
+#[cfg(test)]
 mod gated_source;
 #[cfg(test)]
 mod multiformat_test;
 #[cfg(test)]
+mod name_lists;
+#[cfg(test)]
+mod name_memory_test;
+#[cfg(test)]
 mod sequential_producers_test;
 #[cfg(test)]
+mod sevenz_memory_test;
+#[cfg(test)]
 mod stream_position_test;
+#[cfg(test)]
+mod tar_encodings_test;
+#[cfg(test)]
+mod tar_fixtures;
+#[cfg(test)]
+mod tar_names_test;
+#[cfg(test)]
+mod unlisted_test;
 #[cfg(test)]
 mod zip_codec_test;
 #[cfg(test)]
@@ -94,12 +122,16 @@ pub(crate) use rar::test_builder as rar_test_builder;
 pub(crate) use rar::damage_member as damage_rar_member;
 
 pub use cache::ArchiveIndexCache;
+pub(crate) use count::count_entries;
 pub use error::ArchiveError;
 pub use extract::{ExtractStep, SubtreeExtractReader, SubtreeMember};
 pub use format::{ArchiveFormat, TarCodec, format_for_name, format_for_path};
 pub use index::{ArchiveIndex, ArchiveNode};
 pub(crate) use lha_header::starts_an_lha_header;
+pub(crate) use links::HeaderTarget;
+pub use links::LinkPointsAt;
 pub use name::{QuarantineReason, SanitizedName, sanitize_entry_name};
+pub(crate) use name::{cleaned_entry_name, renamed_entry_name};
 pub use reader::ArchiveEntryReader;
 pub use source::{ArchiveByteSource, BytesSource, DEFAULT_TAIL_CACHE_LEN, LocalFileSource, TailCachedSource};
-pub(crate) use zip::{shown_entry_paths, shown_names_with_header_offsets};
+pub(crate) use zip::{ZipListing, names_a_folder, zip_listing, zip_names};

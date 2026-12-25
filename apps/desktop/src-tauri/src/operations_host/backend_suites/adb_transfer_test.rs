@@ -34,9 +34,9 @@ use super::network_transfer_test_support::{
 use crate::adb::device_provider::apply_device_list;
 use crate::adb::test_support::{a_listed_phone, dial, dials_seen, phone, retire_phone};
 use crate::commands::file_system::scan_volume_for_conflicts;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::operations_host::app_engine;
 use crate::test_support::TestDir;
+use crate::volume_registry::get_volume_manager;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_local::LocalPosixVolume;
 use cmdr_operation_log::types::Initiator;
@@ -121,7 +121,7 @@ pub(super) fn registered_local(what: &str) -> RegisteredLocal {
     let dir = TestDir::new(what);
     let volume_id = format!("adb-transfer-local-{}", uuid::Uuid::new_v4());
     get_volume_manager().register(
-        &volume_id,
+        &cmdr_fs::testing::test_volume_id(&volume_id),
         Arc::new(LocalPosixVolume::local_folder(
             "Local",
             &*dir,
@@ -420,7 +420,7 @@ async fn recorded_phone(serial: &str, tree: FakeTree) -> RecordedPhone {
     let volume_id = volume.volume_id().to_string();
     let volume: Arc<dyn Volume> = volume;
     assert!(
-        get_volume_manager().register_if_absent(&volume_id, Arc::clone(&volume)),
+        get_volume_manager().register_if_absent(&cmdr_fs::testing::test_volume_id(&volume_id), Arc::clone(&volume)),
         "precondition: nothing else holds {volume_id}"
     );
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
@@ -675,7 +675,7 @@ async fn undialed_phone(serial: &str, tree: FakeTree) -> UndialedPhone {
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
     UndialedPhone {
         fake,
-        volume_id,
+        volume_id: volume_id.into_unswept(),
         sdcard,
     }
 }

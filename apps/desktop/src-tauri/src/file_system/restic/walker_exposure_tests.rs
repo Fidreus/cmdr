@@ -9,6 +9,7 @@
 //! reader lists through `Volume`, which doesn't hold it.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -160,7 +161,8 @@ async fn the_copy_scan_counts_only_what_is_on_disk() {
         .expect("scanning the repo succeeds");
 
     let (mut dirs, mut files) = (0usize, 0usize);
-    for entry in cmdr_fs::dir_read::walk(&repo).min_depth(1) {
+    // The scanned repo folder itself counts too (`CopyScanResult::dir_count`).
+    for entry in cmdr_fs::dir_read::walk(&repo) {
         let entry = entry.expect("walks");
         if entry.file_type().is_dir() {
             dirs += 1;
@@ -196,7 +198,10 @@ async fn the_listing_oracle_declines_a_decorated_repo_listing() {
 
     assert!(
         crate::listing_host::listings()
-            .authoritative_listing(crate::file_system::volume::DEFAULT_VOLUME_ID, &app(&repo))
+            .authoritative_listing(
+                &test_volume_id(crate::file_system::volume::DEFAULT_VOLUME_ID),
+                &app(&repo)
+            )
             .is_none()
     );
 }
@@ -211,7 +216,7 @@ async fn the_listing_oracle_declines_an_unrouted_path_under_the_row() {
     let volume_id = "walker-oracle-unrouted";
     // A parent whose watch covers every writer: the coverage that WOULD vouch
     // for a real folder's cached listing.
-    let _volume = crate::file_system::volume::manager::test_support::TestVolumeRegistration::install(
+    let _volume = crate::volume_registry::test_support::TestVolumeRegistration::install(
         volume_id,
         Arc::new(cmdr_listing::testing::WatchCoverageVolume::new(
             "Disk",
@@ -231,7 +236,7 @@ async fn the_listing_oracle_declines_an_unrouted_path_under_the_row() {
 
     assert!(
         crate::listing_host::listings()
-            .authoritative_listing(volume_id, &app(&inside))
+            .authoritative_listing(&test_volume_id(volume_id), &app(&inside))
             .is_none(),
         "an unconfirmed view path is never answered from the cache"
     );

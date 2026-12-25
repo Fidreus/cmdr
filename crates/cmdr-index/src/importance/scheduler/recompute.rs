@@ -12,6 +12,7 @@
 
 use std::collections::HashMap;
 
+use cmdr_fs::volume::VolumeId;
 use tokio_util::sync::CancellationToken;
 
 #[cfg(any(test, feature = "tooling"))]
@@ -217,7 +218,7 @@ pub fn recompute_index_to_db(
     // A dev tool measuring a database file has no volume behind it, so no stop signal.
     let never = CancellationToken::new();
     // A measurement points at a boot-disk index (the tool's whole use so far).
-    let space = PathSpace::new(home, crate::importance::classify::Disk::Boot);
+    let space = PathSpace::new(home, crate::importance::classify::Disk::boot());
     let mut folders = walk_index_folders(&conn, space, &never).map_err(|e| e.to_string())?;
     // Read the footprint while the walk's output is still the only thing resident,
     // so the number is the walk's cost rather than the whole pass's.
@@ -311,7 +312,7 @@ pub fn measure_last_used_sample(
 
     let conn = IndexStore::open_read_connection(index_db).map_err(|e| e.to_string())?;
     let never = CancellationToken::new();
-    let space = PathSpace::new(home, crate::importance::classify::Disk::Boot);
+    let space = PathSpace::new(home, crate::importance::classify::Disk::boot());
     let mut folders = walk_index_folders(&conn, space, &never).map_err(|e| e.to_string())?;
     let total = folders.len();
     let home_prefix = format!("{}/", home.trim_end_matches('/'));
@@ -328,7 +329,7 @@ pub fn measure_last_used_sample(
         let floored = paths.iter().filter(|p| floors_by_path(p, space)).count();
         let queried = paths.len();
         let started = std::time::Instant::now();
-        let dated = crate::importance::last_used::sample_last_used(crate::ROOT_VOLUME_ID, &paths, cap);
+        let dated = crate::importance::last_used::sample_last_used(&cmdr_fs::volume::root_volume_id(), &paths, cap);
         let elapsed = started.elapsed();
         out.push(SampleCost {
             queried,
@@ -355,7 +356,7 @@ fn footprint_growth(before: Option<u64>) -> Option<u64> {
 /// Read the volume's visits file into a path→count map for the recompute pass. A
 /// missing or unopenable DB yields an empty map (the visit signal is absent, not
 /// an error).
-pub(super) fn load_visits(data_dir: &std::path::Path, volume_id: &str) -> HashMap<String, u32> {
+pub(super) fn load_visits(data_dir: &std::path::Path, volume_id: &VolumeId) -> HashMap<String, u32> {
     crate::importance::store::wait_for_background_split();
     let db_path = visits_db_path(data_dir, volume_id);
     let mut out = HashMap::new();
@@ -429,7 +430,7 @@ pub(super) fn dedupe_nested_origins(origins: &[String], demoted: &std::collectio
 /// from the result has no stored row.
 pub(super) fn load_previous_markers(
     data_dir: &std::path::Path,
-    volume_id: &str,
+    volume_id: &VolumeId,
     origins: &[String],
 ) -> HashMap<String, Option<u8>> {
     let db_path = importance_db_path(data_dir, volume_id);
@@ -462,7 +463,7 @@ pub(super) struct ScoringInputs<'a> {
 /// The inputs to an incremental rescore, bundled like [`RecomputeInputs`].
 pub(super) struct IncrementalInputs<'a> {
     /// The volume being rescored, so the Spotlight sample can find its folders on disk.
-    pub(super) volume_id: &'a str,
+    pub(super) volume_id: &'a VolumeId,
     pub(super) writer: &'a ImportanceWriter,
     pub(super) weights: &'a Weights,
     pub(super) space: PathSpace<'a>,

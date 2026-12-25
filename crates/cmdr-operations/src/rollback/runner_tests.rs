@@ -15,6 +15,7 @@ fn the_throttle_holds_frames_back_but_never_the_one_that_lands_on_the_total() {
     let reversal = Reversal::emitting_every(&engine, "progress-throttle", Duration::from_secs(600));
     let runner = reversal.runner();
     let report = |files_done: u64| RollbackProgress {
+        checking_originals: false,
         files_done,
         files_total: 3,
         bytes_done: files_done,
@@ -36,6 +37,54 @@ fn the_throttle_holds_frames_back_but_never_the_one_that_lands_on_the_total() {
     assert_eq!(frames.len(), 2, "the frame that reaches the total ignores the throttle");
     assert_eq!(frames[1].files_done, 3);
     assert_eq!(frames[1].phase, WriteOperationPhase::RollingBack);
+}
+
+/// The check of a compress's originals goes through the same throttle, ❌ never one event per
+/// file. What the throttle never holds back is a frame that changes what's counted, or that
+/// starts the count over.
+#[test]
+fn a_check_of_the_originals_is_throttled_but_its_start_restart_and_end_go_out() {
+    use WriteOperationPhase::{CheckingOriginals, RollingBack};
+
+    let engine = TestOperations::new();
+    let reversal = Reversal::emitting_every(&engine, "check-throttle", Duration::from_secs(600));
+    let runner = reversal.runner();
+    let report = |checking_originals, files_done: u64, files_total: u64| {
+        runner.report_progress(RollbackProgress {
+            checking_originals,
+            files_done,
+            files_total,
+            bytes_done: 0,
+            bytes_total: 0,
+            current_name: None,
+        });
+    };
+
+    report(false, 0, 1);
+    for checked in 0..400 {
+        report(true, checked, 1_000);
+    }
+    // A pause ended: the check starts over.
+    for checked in 0..=1_000 {
+        report(true, checked, 1_000);
+    }
+    report(false, 1, 1);
+
+    let frames: Vec<_> = reversal
+        .frames()
+        .iter()
+        .map(|frame| (frame.phase, frame.files_done, frame.files_total))
+        .collect();
+    assert_eq!(
+        frames,
+        [
+            (RollingBack, 0, 1),
+            (CheckingOriginals, 0, 1_000),
+            (CheckingOriginals, 0, 1_000),
+            (CheckingOriginals, 1_000, 1_000),
+            (RollingBack, 1, 1),
+        ]
+    );
 }
 
 /// ❗ Undoing a move on an object store, where a big file's rename is a copy
@@ -68,6 +117,8 @@ async fn a_same_volume_restore_that_renames_by_copy_goes_back_by_copy() {
             to_path: app_path!("/home/big.mov"),
             same_volume: true,
             force: false,
+            is_directory: false,
+            moved_copy_may_wait: false,
         })
         .await
         .expect("the restore lands");
@@ -150,4 +201,60 @@ async fn the_attributes_act_lands_the_target_and_refuses_another_node() {
         Some(0o600),
         "untouched"
     );
+}
+
+/// ❗ An item that was held never went under its private name, so nothing is left for the leftover
+/// sweep. The sweep runs beside the next undo, which hides the same item under the same name: it
+/// gave it a name back in the middle of that, and the undo then took it for gone. One that did go,
+/// or may have, is still the sweep's.
+#[tokio::test]
+async fn only_an_item_that_may_be_hidden_is_left_to_the_sweep() {
+    use crate::transfer::volume::held_volume::{HeldVolume, busy_error};
+    use cmdr_fs::volume::{InMemoryVolume, Volume};
+
+    let before = app_path!("/b");
+    let private = app_path!("/.cmdr-bulk-rename-1");
+    let home = app_path!("/a");
+    for (label, refusal, left) in [
+        ("held", Some(busy_error()), 0),
+        ("cut off", Some(VolumeError::ConnectionTimeout("no answer".into())), 1),
+        ("moved", None, 1),
+    ] {
+        // Knowing no volume by that id, so what's left to the sweep waits for one.
+        let engine = TestOperations::new();
+        let inner = Arc::new(InMemoryVolume::new("Drive"));
+        inner.create_file(before, b"a").await.unwrap();
+        let mut drive = HeldVolume::over(&inner);
+        if let Some(refusal) = refusal {
+            drive = drive.holding("/b", 1, refusal);
+        }
+        let volume: Arc<dyn Volume> = Arc::new(drive);
+        let reversal = Reversal::on(&engine, "hidden");
+        let runner = reversal.runner();
+
+        let item = HiddenItem {
+            volume_id: "drive",
+            volume: &volume,
+            private,
+            before,
+            home,
+        };
+        assert!(runner.about_to_hide(item).await, "{label}: it's written down");
+        let _ = runner
+            .perform(InverseAct::Restore {
+                from: &volume,
+                from_path: before,
+                to: &volume,
+                to_path: private,
+                same_volume: true,
+                force: false,
+                is_directory: false,
+                moved_copy_may_wait: false,
+            })
+            .await;
+        runner.hidden.release();
+
+        let ledger = engine.stores().ledger();
+        assert_eq!(ledger.pending_paths().len(), left, "{label}");
+    }
 }

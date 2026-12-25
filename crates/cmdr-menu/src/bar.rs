@@ -46,8 +46,8 @@ use crate::ids::{
     EDIT_PASTE_MOVE_ID, EDIT_UNDO_ID, ENTER_LICENSE_KEY_ID, FAVORITES_ADD_ID, FAVORITES_OPEN_ID,
     FILE_COMPARE_BY_CONTENT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DELETE_PERMANENTLY_ID,
     FILE_DUPLICATE_ID, FILE_MENU_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, FILE_VIEW_ID,
-    FILE_VIEW_IN_APP_ID, GET_INFO_ID, GO_BACK_ID, GO_FORWARD_ID, GO_HOME_ID, GO_LATEST_DOWNLOAD_ID, GO_MENU_ID,
-    GO_PARENT_ID, GO_ROOT_ID, GO_TO_PATH_ID, HELP_ACCESSIBILITY_ID, HELP_DEBUG_LOG_ID, HELP_MENU_ID,
+    FILE_VIEW_IN_APP_ID, FILTER_BY_TAG_ID, GET_INFO_ID, GO_BACK_ID, GO_FORWARD_ID, GO_HOME_ID, GO_LATEST_DOWNLOAD_ID,
+    GO_MENU_ID, GO_PARENT_ID, GO_ROOT_ID, GO_TO_PATH_ID, HELP_ACCESSIBILITY_ID, HELP_DEBUG_LOG_ID, HELP_MENU_ID,
     HELP_SEND_ERROR_REPORT_ID, HELP_SEND_FEEDBACK_ID, HELP_SHORTCUTS_ID, HELP_WHATS_NEW_ID, INVERT_SELECTION_ID,
     MULTI_RENAME_ID, NEW_TAB_ID, NEXT_TAB_ID, OPEN_ID, OPEN_ONBOARDING_ID, OPEN_TERMINAL_HERE_ID, OPERATION_LOG_ID,
     PIN_TAB_MENU_ID, PREV_TAB_ID, QUEUE_SHOW_ID, QUICK_FIND_ID, QUICK_LOOK_ID, QUIT_ID, RENAME_ID,
@@ -92,6 +92,10 @@ pub const COPY_PATH_ACCELERATOR: Accelerator = split("Cmd+Alt+C", "Ctrl+Shift+C"
 /// words, so this crate never chooses text by `Platform`.
 pub const SHOW_IN_FILE_MANAGER_KEY: &str = "menu.file.showInFileManager";
 pub const SHOW_IN_FILE_MANAGER_ACCELERATOR: Accelerator = split("Alt+Cmd+O", "Ctrl+Shift+E", "Ctrl+Shift+E");
+
+/// The key beside Quit in the menu bar item's own menu (a tray icon on Windows and Linux), a
+/// reminder of the app's shortcut. Nothing off macOS, where `app.quit` has no key (#2158).
+pub const TRAY_QUIT_ACCELERATOR: Accelerator = macos("Cmd+Q");
 
 /// The display-only shortcut `MENU_BAR` gives `menu_id` on `platform`, if any.
 ///
@@ -597,6 +601,7 @@ pub const MENU_BAR: &[BarMenu] = &[
                     ),
                 ],
             ),
+            macos_only(item(FILTER_BY_TAG_ID, "menu.view.filterByTag", NONE)),
             // Each preset writes `appearance.textSize` through the command-execute event, and Zoom
             // in / out move it by 10 percentage points. GTK intercepts these two, so Windows and
             // Linux show them and leave them to keydown dispatch.

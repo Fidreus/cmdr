@@ -299,10 +299,17 @@ describe("an adopted view's outcomes touch no pane", () => {
       topLevelSkipped: null,
       refused: null,
       metadataLeftBehind: null,
+      mayBeDeleted: null,
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
       attributeSkips: null,
+      leftOut: null,
+      skipReasons: [],
+      outOfReach: null,
+      askedAboutArchive: null,
+      keptAside: [],
+      unlistedInArchive: 0,
     })
 
     expect(rightPane.spies.clearSelection).not.toHaveBeenCalled()
@@ -330,10 +337,17 @@ describe("an adopted view's outcomes touch no pane", () => {
       topLevelSkipped: null,
       refused: null,
       metadataLeftBehind: null,
+      mayBeDeleted: null,
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
       attributeSkips: null,
+      leftOut: null,
+      skipReasons: [],
+      outOfReach: null,
+      askedAboutArchive: null,
+      keptAside: [],
+      unlistedInArchive: 0,
     })
 
     dialogs.startTransferProgress(moveProps())
@@ -345,10 +359,17 @@ describe("an adopted view's outcomes touch no pane", () => {
       topLevelSkipped: null,
       refused: null,
       metadataLeftBehind: null,
+      mayBeDeleted: null,
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
       attributeSkips: null,
+      leftOut: null,
+      skipReasons: [],
+      outOfReach: null,
+      askedAboutArchive: null,
+      keptAside: [],
+      unlistedInArchive: 0,
     })
 
     expect(removeEntryFromAllSnapshots).not.toHaveBeenCalled()
@@ -412,10 +433,17 @@ describe('a view whose pane has moved on since the operation was born', () => {
       topLevelSkipped: null,
       refused: null,
       metadataLeftBehind: null,
+      mayBeDeleted: null,
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
       attributeSkips: null,
+      leftOut: null,
+      skipReasons: [],
+      outOfReach: null,
+      askedAboutArchive: null,
+      keptAside: [],
+      unlistedInArchive: 0,
     })
 
     expect(refreshListing).toHaveBeenCalled()
@@ -436,10 +464,17 @@ describe('a view whose pane has moved on since the operation was born', () => {
       topLevelSkipped: null,
       refused: null,
       metadataLeftBehind: null,
+      mayBeDeleted: null,
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
       attributeSkips: null,
+      leftOut: null,
+      skipReasons: [],
+      outOfReach: null,
+      askedAboutArchive: null,
+      keptAside: [],
+      unlistedInArchive: 0,
     })
 
     expect(rightPane.spies.clearSelection).toHaveBeenCalled()

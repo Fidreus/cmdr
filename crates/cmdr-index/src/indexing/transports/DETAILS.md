@@ -19,14 +19,15 @@ direct one is an `SmbVolume` returning `Some(Direct)`. `ensure_direct_smb` there
 outright (❗ SFTP, WebDAV, and a dialed phone report a healthy `connection_state()` too, and walking an `sftp://` root
 over smb2 is what the kind check prevents), then: `Direct` → index now; anything else on an `SmbVolume` → refuse
 (reconnect first); a `Local` volume on an `smbfs` mount → trigger/await the host's `ensure_direct_smb` (the app's
-"Connect directly" upgrade), then re-check.
+"Connect directly" upgrade, unless a person switched direct connections off: `DirectConnectionOff`), then re-check.
 
 Every refusal is a TYPED `DriveIndexRefusal` (`NotConnected` / `NotIndexable` / `UpgradeFailed` / `CredentialsNeeded` /
-`Disconnected` / `IndexingDisabled`) that crosses IPC as a snake_case tag, never a message substring. It's
-transport-neutral (`handle/refusal.rs`): a phone that isn't connected answers `NotConnected` too. FDA-independent: SMB
-paths aren't TCC-protected, so `start_indexing_for_smb` never routes through `should_auto_start_indexing`. Volume access
-goes through the host seam (`host::volumes::current()`, a `LazyLock`, no `AppHandle` needed). `smb_volume_id_for_path`
-probes the mount (`get_smb_mount_info`) and keys by `(server, port, share)`.
+`DirectConnectionOff` / `Disconnected` / `IndexingDisabled`) that crosses IPC as a snake_case tag, never a message
+substring. It's transport-neutral (`handle/refusal.rs`): a phone that isn't connected answers `NotConnected` too.
+FDA-independent: SMB paths aren't TCC-protected, so `start_indexing_for_smb` never routes through
+`should_auto_start_indexing`. Volume access goes through the host seam (`host::volumes::current()`, a `LazyLock`, no
+`AppHandle` needed). `smb_volume_id_for_path` probes the mount (`get_smb_mount_info`) and keys by
+`(server, port, share)`.
 
 ### Auto-resume on (re)connect (`smb/index.rs`)
 
@@ -314,25 +315,25 @@ re-enable reconciles in place). Idempotent, so overlapping hooks are safe. All t
 their own disconnect paths, and stopping them here would fight that. It answers once the index has LET GO of the drive,
 not once the stop was asked: a stop landing while the index is still starting, or while a scan start or another teardown
 holds its manager, returns with the watcher still up (`../lifecycle/DETAILS.md` § "When a volume has been let go"). The
-hooks themselves live in `file_system/volume/eject/mod.rs` and `volumes/platform/lifecycle.rs`.
+hooks themselves live in `volume_lifecycle/eject/mod.rs` and `volume_lifecycle/platform/lifecycle.rs`.
 
-- **Cmdr's own eject (`file_system/volume/eject/mod.rs`) — the reliable wedge-safe point.** For a
+- **Cmdr's own eject (`volume_lifecycle/eject/mod.rs`) — the reliable wedge-safe point.** For a
   `DiskutilUnmount`/`DiskutilEject`, the eject releases the volume through the app's drive-release gate (so a start
   still probing the drive is waited for too), and ONLY THEN runs `diskutil`, and only when the stop answered that
   nothing holds the drive: `StillReleasing` (its wait, bounded by the eject's 15 s index-stop deadline, ran out) and a
   panicked stop both leave it mounted. This is the one path where Cmdr controls the timing, so it's the guaranteed
   protection. ❗ A `diskutil eject` takes the whole PHYSICAL disk down, so on macOS it stops EVERY indexed volume of
   that disk under the one deadline, not just the one asked about: a sibling partition or APFS volume would otherwise
-  meet the unmount with its watcher still up, which is this very wedge (`file_system/volume/DETAILS.md` § "Eject").
+  meet the unmount with its watcher still up, which is this very wedge (`volume_lifecycle/DETAILS.md` § "Eject").
   SMB/MTP keep their own teardown and their offline-browsable Stale index across an eject, so the eject-stop is a no-op
   for them.
-- **The DiskArbitration unmount approver (`volumes/platform/macos/unmount_approver/`) — the reliable point for an
-  unmount Cmdr didn't start.** DA asks Cmdr's own approval session before every DA-mediated unmount (Finder, `diskutil`,
-  `hdiutil`, `NSWorkspace`, another app) and WAITS for the answer, so the stop finishes while the filesystem is still
-  healthy. It stops every indexed volume of the whole disk in the first ask, dissents while anything is still letting
-  go, and hands back what it stopped once DA goes idle with the drive still mounted. Bounds: DA ignores a dissent under
-  force, and it never sees a raw `/sbin/umount`. `apps/desktop/src-tauri/src/volumes/DETAILS.md` § "The unmount
-  approver".
+- **The DiskArbitration unmount approver (`volume_lifecycle/platform/macos/unmount_approver/`) — the reliable point for
+  an unmount Cmdr didn't start.** DA asks Cmdr's own approval session before every DA-mediated unmount (Finder,
+  `diskutil`, `hdiutil`, `NSWorkspace`, another app) and WAITS for the answer, so the stop finishes while the filesystem
+  is still healthy. It stops every indexed volume of the whole disk in the first ask, dissents while anything is still
+  letting go, and hands back what it stopped once DA goes idle with the drive still mounted. Bounds: DA ignores a
+  dissent under force, and it never sees a raw `/sbin/umount`. `apps/desktop/src-tauri/src/volume_lifecycle/DETAILS.md`
+  § "The unmount approver".
 - **`NSWorkspaceWillUnmountNotification` — the best-effort FALLBACK, installed only when the approver can't be.** The
   earliest hook AppKit offers, but RACY (the OS doesn't wait for our observer). Runs off-main, and logs a `warn` when
   the index was still letting go of the drive as the OS unmounted it: the line to look for after a hung unmount. ❌
@@ -340,9 +341,10 @@ hooks themselves live in `file_system/volume/eject/mod.rs` and `volumes/platform
 - **`NSWorkspaceDidUnmountNotification` — CLEANUP only, and only without the approver.** By the time it fires the volume
   is gone, so it can't prevent a wedge; it releases the now-dangling watcher + handles for a volume that unmounted
   without going through Cmdr's eject. With the approver installed it stands down, because the approver's cause machine
-  already stops a drive that went away AND knows why it went (`volumes/platform/macos/unmount_approver/causes.rs`); two
-  hooks would race the same stop. It stays the whole post-unmount cleanup on a Mac where the approver couldn't install,
-  which is also the only place the `WillUnmount` fallback runs.
+  already stops a drive that went away AND knows why it went
+  (`volume_lifecycle/platform/macos/unmount_approver/causes.rs`); two hooks would race the same stop. It stays the whole
+  post-unmount cleanup on a Mac where the approver couldn't install, which is also the only place the `WillUnmount`
+  fallback runs.
 
 The DidUnmount/WillUnmount handlers do NOT flip freshness to Stale: for a physically removed drive the volume row leaves
 the picker, so a `Fresh→Stale` transition would pop the one-time stale dialog about a drive that's simply gone.

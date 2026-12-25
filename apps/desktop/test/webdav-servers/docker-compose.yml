@@ -54,8 +54,8 @@ services:
     ports: ['${WEBDAV_BIND_ADDR:-127.0.0.1}:${WEBDAV_FIXTURE_APACHE_PORT:-13480}:80']
 
   # Digest ONLY, realm `cmdr`: the same export behind a server that offers no
-  # Basic scheme at all. Its job is proving the client answers a typed refusal
-  # rather than looping or sending the password in the clear anyway.
+  # Basic scheme at all. `mod_auth_digest` checks the hash, the request target it
+  # covers, and the nonce, so it's what says the client's Digest answers are right.
   webdav-fixture-digest:
     <<: *fixture
     environment:
@@ -89,7 +89,7 @@ services:
   # silence, where a real one waits about a minute (nginx's
   # `client_body_timeout`, Apache's `Timeout`). A paused upload stalls its PUT
   # body, so this is the server a pause outlasts in seconds
-  # (`apps/desktop/src-tauri/src/operations_host/backend_suites/webdav_pause_test.rs`).
+  # (`crates/cmdr-operations/tests/backend_suites/webdav_pause_test.rs`).
   webdav-fixture-impatient:
     <<: *fixture
     environment:

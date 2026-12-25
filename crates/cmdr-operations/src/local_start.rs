@@ -14,14 +14,19 @@ use std::time::Duration;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::LaneKey;
+use cmdr_operation_log::rollback::ItemResult;
 use cmdr_operation_log::types::Initiator;
 
 use super::delete::already_gone::{self, AlreadyGoneSink};
 use super::delete::delete_files_with_progress_inner;
+use super::delete::packed_trash;
 use super::delete::trash::trash_files_with_progress;
+use super::ending_said::EndingSaid;
 use super::host::{OperationVolumes, SinkDecorator};
 use super::manager::{self, OperationDescriptor, OperationSummaryText};
 use super::preflight::{Preflight, read_sources, refuse_missing};
+use super::refused_destination::refuse_unholdable_destination;
+use super::reversal::{OnDisk, remove_local_dir_if_empty};
 use super::source_binding::{ExpectedSources, retain_bound_sources, retain_bound_sources_with_sizes};
 use super::state::{WriteOperationState, WriteSettledGuard};
 use super::transfer::copy::copy_files_with_progress_inner;
@@ -187,8 +192,9 @@ impl Operations {
                 let op_id_for_blocking = op_id.to_string();
                 let completed = Arc::new(AtomicUsize::new(0));
                 let errored = Arc::new(AtomicBool::new(false));
+                let (events_heard, ending) = EndingSaid::over(Arc::clone(&events));
                 let events_for_handler: Arc<dyn OperationEventSink> = Arc::new(CompletionTally {
-                    inner: Arc::clone(&events),
+                    inner: events_heard,
                     done: Arc::clone(&completed),
                     errored: Arc::clone(&errored),
                 });
@@ -224,7 +230,8 @@ impl Operations {
                 match result {
                     Ok(Ok(())) => {} // Handler already emitted write-complete or write-cancelled
                     Ok(Err(ref e)) if matches!(e, WriteOperationError::Cancelled { .. }) => {
-                        // Handler already emitted write-cancelled
+                        // The handler emitted write-cancelled, or stopped while it still prepared.
+                        ending.say_cancelled(op_id.as_str(), operation_type);
                     }
                     Ok(Err(_)) if errored.load(Ordering::Relaxed) => {
                         // Handler already emitted write-error (trash, copy): one per failure.
@@ -326,15 +333,17 @@ impl Operations {
             config.os_junk_files,
             config.answers.clone(),
             move |events, op_id, state| {
-                let Some(sources) = retain_bound_sources(
+                state.note_hidden_links_accepted(config.accept_hidden_links);
+                let sources = match retain_bound_sources(
                     &*events,
                     &op_id,
                     WriteOperationType::Copy,
                     &state,
                     expected_sources.as_ref(),
                     sources,
-                ) else {
-                    return Ok(());
+                ) {
+                    Ok(sources) => sources,
+                    Err(ended) => return ended.outcome(),
                 };
                 // The one read of each source (`preflight.rs`): cancellable, and reporting.
                 let mut preflight = Preflight::new(&*events, &op_id, WriteOperationType::Copy, &state, sources.len());
@@ -346,11 +355,17 @@ impl Operations {
                 // existing ancestor.
                 validate_destination_not_inside_sources(&entries, &destination)?;
                 drop(entries);
+                refuse_unholdable_destination(&state.destination_names, &destination)?;
                 // Create the destination folder (and any missing ancestors) when it
                 // doesn't exist, so a copy into a brand-new folder just works.
-                ensure_destination_dir(&destination)?;
+                let made = ensure_destination_dir(&destination)?;
                 validate_destination_writable(&destination)?;
-                copy_files_with_progress_inner(&*events, &op_id, &state, &sources, &destination, &config)
+                let ended = copy_files_with_progress_inner(&*events, &op_id, &state, &sources, &destination, &config);
+                // A cancelled copy that landed nothing leaves no folder it made for it either.
+                if matches!(ended, Err(WriteOperationError::Cancelled { .. })) {
+                    take_back_empty(&made);
+                }
+                ended
             },
         )
         .await
@@ -413,15 +428,17 @@ impl Operations {
                 config.answers.clone(),
                 move |events, op_id, state| {
                     op_clock.lap("admission, the preview wait, and the journal row");
-                    let Some(sources) = retain_bound_sources(
+                    state.note_hidden_links_accepted(config.accept_hidden_links);
+                    let sources = match retain_bound_sources(
                         &*events,
                         &op_id,
                         WriteOperationType::Move,
                         &state,
                         expected_sources.as_ref(),
                         sources,
-                    ) else {
-                        return Ok(());
+                    ) {
+                        Ok(sources) => sources,
+                        Err(ended) => return ended.outcome(),
                     };
                     op_clock.lap("the source binding");
                     // The one read of each source (`preflight.rs`), with what only a move asks
@@ -437,6 +454,7 @@ impl Operations {
                     // the dest may not exist yet, and the guard resolves it via its nearest
                     // existing ancestor.
                     validate_destination_not_inside_sources(gathered.iter().map(|source| &source.entry), &destination)?;
+                    refuse_unholdable_destination(&state.destination_names, &destination)?;
                     // Create the destination folder (and any missing ancestors) when it
                     // doesn't exist, so a move into a brand-new folder just works.
                     ensure_destination_dir(&destination)?;
@@ -514,16 +532,16 @@ impl Operations {
                 OsJunkFiles::Include,
                 config.answers.clone(),
                 move |events, op_id, state| {
+                    state.note_hidden_links_accepted(config.accept_hidden_links);
                     // The one read of each source (`preflight.rs`): cancellable, and reporting.
                     let mut preflight =
                         Preflight::new(&*events, &op_id, WriteOperationType::Delete, &state, sources.len());
                     let entries = read_sources(&sources, Some(&mut preflight))?;
                     // An item that's already gone is done (`delete/already_gone.rs`).
-                    let split = already_gone::split_local(&*events, &op_id, &sources, &entries);
-                    if split.kept.is_empty()
-                        && let Some(gone) = split.already_gone
-                    {
-                        already_gone::complete_all_gone(&*events, &op_id, WriteOperationType::Delete, gone);
+                    let split = already_gone::split_local(&state, &*events, &op_id, &sources, &entries);
+                    if split.kept.is_empty() && !sources.is_empty() {
+                        let gone = split.already_gone;
+                        already_gone::complete_all_gone(&state, &*events, &op_id, WriteOperationType::Delete, gone);
                         return Ok(());
                     }
                     // One still there that can't be read refuses the batch, before anything goes.
@@ -531,15 +549,16 @@ impl Operations {
                     drop(entries);
                     let sources = split.select(&sources);
                     let events = AlreadyGoneSink::new(&*events, split.already_gone);
-                    let Some(sources) = retain_bound_sources(
+                    let sources = match retain_bound_sources(
                         &events,
                         &op_id,
                         WriteOperationType::Delete,
                         &state,
                         expected_sources.as_ref(),
                         sources,
-                    ) else {
-                        return Ok(());
+                    ) {
+                        Ok(sources) => sources,
+                        Err(ended) => return ended.outcome(),
                     };
                     delete_files_with_progress_inner(&events, &op_id, &state, &sources, &config)
                 },
@@ -587,11 +606,10 @@ impl Operations {
                 let mut preflight = Preflight::new(&*events, &op_id, WriteOperationType::Trash, &state, sources.len());
                 let entries = read_sources(&sources, Some(&mut preflight))?;
                 // An item that's already gone is done (`delete/already_gone.rs`).
-                let split = already_gone::split_local(&*events, &op_id, &sources, &entries);
-                if split.kept.is_empty()
-                    && let Some(gone) = split.already_gone
-                {
-                    already_gone::complete_all_gone(&*events, &op_id, WriteOperationType::Trash, gone);
+                let split = already_gone::split_local(&state, &*events, &op_id, &sources, &entries);
+                if split.kept.is_empty() && !sources.is_empty() {
+                    let gone = split.already_gone;
+                    already_gone::complete_all_gone(&state, &*events, &op_id, WriteOperationType::Trash, gone);
                     return Ok(());
                 }
                 // One still there that can't be read refuses the batch, before anything goes.
@@ -600,7 +618,7 @@ impl Operations {
                 let sources = split.select(&sources);
                 let item_sizes = item_sizes.map(|sizes| split.select(&sizes));
                 let events = AlreadyGoneSink::new(&*events, split.already_gone);
-                let Some((sources, item_sizes)) = retain_bound_sources_with_sizes(
+                let (sources, item_sizes) = match retain_bound_sources_with_sizes(
                     &events,
                     &op_id,
                     WriteOperationType::Trash,
@@ -608,8 +626,9 @@ impl Operations {
                     expected_sources.as_ref(),
                     sources,
                     item_sizes,
-                ) else {
-                    return Ok(());
+                ) {
+                    Ok(kept) => kept,
+                    Err(ended) => return ended.outcome(),
                 };
                 // An agent's trash takes every folder whole, like a rename: it walks them first and
                 // refuses on a protected entry the person's yes didn't cover, before anything goes
@@ -623,10 +642,24 @@ impl Operations {
                         return Err(carried.refusal());
                     }
                 }
+                // The originals of a compress: only what's still as it was packed goes
+                // (`delete/packed_trash.rs`).
+                if let Some(packed_by) = &config.packed_by {
+                    return packed_trash::trash_originals(&events, &op_id, &state, sources, packed_by, finder);
+                }
                 trash_files_with_progress(&events, &op_id, &state, &sources, item_sizes.as_deref(), finder)
             },
         )
         .await
+    }
+}
+
+/// Removes `levels` (deepest first) up to the first one that holds something.
+fn take_back_empty(levels: &[PathBuf]) {
+    for level in levels {
+        if !matches!(remove_local_dir_if_empty(level, &OnDisk), ItemResult::Reversed) {
+            return;
+        }
     }
 }
 

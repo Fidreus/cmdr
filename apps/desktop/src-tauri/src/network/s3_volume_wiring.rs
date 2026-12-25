@@ -9,6 +9,7 @@
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::VolumeId;
 use cmdr_s3::volume::BucketVersioning;
 use cmdr_s3::{S3ConnectError, S3ConnectionParams, S3Volume, UnattendedReconnect};
 
@@ -26,7 +27,7 @@ pub enum S3Connection {
     /// A live volume, registered under `volume_id`.
     Connected {
         /// The id every listing and tab is filed under.
-        volume_id: String,
+        volume_id: VolumeId,
     },
     /// The server named the keys as wrong (`SignatureDoesNotMatch`,
     /// `InvalidAccessKeyId`).
@@ -76,7 +77,7 @@ pub fn cancel_connect(attempt_id: &str) -> bool {
 
 /// Calls off every connect dialing `place`, for a move that took it to a new
 /// address (`server_move.rs`). Answers how many were running.
-pub fn cancel_dials_to(place: &str) -> usize {
+pub fn cancel_dials_to(place: &VolumeId) -> usize {
     ATTEMPTS.cancel_dials_to(place)
 }
 
@@ -206,7 +207,7 @@ pub async fn save_without_connecting(place: KnownS3Place, display_name: &str) ->
         // validated there first.
         return SavedServerOutcome::Unreachable;
     };
-    on_live_volume(&volume_id, |live| live.set_auto_reconnect(place.auto_reconnect));
+    on_live_volume(volume_id.as_str(), |live| live.set_auto_reconnect(place.auto_reconnect));
     s3_known_places::adopt_typed_name(&place, display_name);
     s3_known_places::remember(place);
     SavedServerOutcome::Saved
@@ -225,7 +226,7 @@ pub fn apply_auto_reconnect(volume_id: &str, on: bool) -> bool {
 /// Whether an unattended reconnect can actually happen for a mounted volume.
 /// `None` when nothing S3 is registered under that id.
 pub async fn unattended_reconnect(volume_id: &str) -> Option<UnattendedReconnect> {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let volume = manager.get(volume_id)?;
     let s3 = volume.as_any().downcast_ref::<S3Volume>()?;
     Some(s3.unattended_reconnect().await)
@@ -234,7 +235,7 @@ pub async fn unattended_reconnect(volume_id: &str) -> Option<UnattendedReconnect
 /// The versioning state of the bucket `path` is in, `None` when nothing S3 is
 /// registered under that id or the volume doesn't know (`S3Volume::bucket_versioning`).
 pub async fn bucket_versioning(volume_id: &str, path: &AppPath) -> Option<BucketVersioning> {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let volume = manager.get(volume_id)?;
     let s3 = volume.as_any().downcast_ref::<S3Volume>()?;
     s3.bucket_versioning(path).await
@@ -243,7 +244,7 @@ pub async fn bucket_versioning(volume_id: &str, path: &AppPath) -> Option<Bucket
 /// Drops an S3 volume's client and takes it out of the registry, answering
 /// whether there was one.
 pub async fn disconnect(volume_id: &str) -> bool {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     let Some(volume) = manager.get(volume_id) else {
         return false;
     };
@@ -261,7 +262,7 @@ pub async fn disconnect(volume_id: &str) -> bool {
 /// Runs `act` on the registered `S3Volume` under `volume_id`, if that's what
 /// is there. Typed rather than a guess at the id's shape.
 fn on_live_volume(volume_id: &str, act: impl FnOnce(&S3Volume)) {
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     if let Some(live) = manager.get(volume_id)
         && let Some(s3) = live.as_any().downcast_ref::<S3Volume>()
     {

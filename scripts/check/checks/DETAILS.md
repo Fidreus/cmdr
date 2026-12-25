@@ -18,13 +18,13 @@ recipe for adding one is § "Adding a new check". Only the layout rules live her
   `{app}-{name}-{part}.go`, each with its own test file: `desktop-rust-cfg-gate-manifest.go` reads the manifests.
 - **An allowlist is a sibling JSON named `<check>-allowlist.json`**, and it's NEVER hand-edited: the owning check
   shrink-wraps it on local runs, so you run the check and commit its rewrite (§ "Allowlist consent"). The shared
-  staleness policy, and why it lives inside each check rather than a meta-check, is § "Allowlist shrink-wrap". Nineteen
-  exist today; `a11y-coverage-allowlist.json` and `ui-primitive-coverage-allowlist.json` are the two with no § of their
-  own (both are exempt-with-reason lists whose checks FAIL on a dead or redundant entry rather than auto-removing it).
-  `macos-availability-selectors.json` is a sibling JSON that isn't an allowlist: it's the SDK's own answer, cached so
-  the Linux CI lanes can enforce it (§ "macOS availability"). Neither is `third-party-vendored.json`, the hand-kept
-  credit list `third-party-notices` merges into its outputs; its loader and validator live in `third-party-vendored.go`
-  (§ "Vendored credits").
+  staleness policy, and why it lives inside each check rather than a meta-check, is § "Allowlist shrink-wrap".
+  Twenty-one exist today; `a11y-coverage-allowlist.json` and `ui-primitive-coverage-allowlist.json` are the two with no
+  § of their own (both are exempt-with-reason lists whose checks FAIL on a dead or redundant entry rather than
+  auto-removing it). `macos-availability-selectors.json` is a sibling JSON that isn't an allowlist: it's the SDK's own
+  answer, cached so the Linux CI lanes can enforce it (§ "macOS availability"). Neither is `third-party-vendored.json`,
+  the hand-kept credit list `third-party-notices` merges into its outputs; its loader and validator live in
+  `third-party-vendored.go` (§ "Vendored credits").
 - **Not every file here is a registry check.** `e2e-durations.go` is embedded in the two E2E checks (§ "E2E test
   duration flagger" has the why), `docs_graph.go` is a shared library behind both `docs-reachable` and the
   `--docs-graph` renderer in `../docs_graph_render.go`, and three files carve the Playwright lane into stages so
@@ -883,6 +883,13 @@ looks the same for both. ❌ Don't infer it from `next` against the newest entry
 after any no-change release. `scripts/release.sh` runs `--promote <version>` as part of the version bump, so the normal
 path can't drift.
 
+## Setting link names
+
+`website-setting-links-fresh` (`IsFast`, an **error**) keeps `apps/website/src/lib/setting-links.generated.json`, the
+names the website's `/go/settings/` page shows, equal to the desktop settings registry. It shares `regenerateFile` with
+`analytics-settings-defaults`: outside `--ci` the rewrite stays in the tree, in `--ci` drift fails. It runs in the light
+lane because the edit that makes it stale is in `apps/desktop/`, which the website lane's filter doesn't watch.
+
 ## Resident doc budget
 
 `resident-doc-budget` (warn-only, `IsFast`) caps the unconditionally-resident agent-doc bundle: the repo-root
@@ -1045,12 +1052,13 @@ input that reaches the check, plus a recorded change that breaks it. Ordinary ex
 
 **A property** is a fuzz target (`fuzz:<target>`, read from `fuzz/Cargo.toml`'s `[[bin]]` tables), a Kani proof
 (`kani:<crate>/<module path>::<fn>`, every `#[kani::proof]` in a library crate's `src/`, found by
-`desktop-rust-kani.go`'s `findKaniProofs`), or an interleaving test (`shuttle:<fn name>`, every `fn shuttle_*` in a
-`shuttleCrates` member, § "Interleaving tests (Shuttle)"). The Kani name is everything `cargo kani --harness … --exact`
-needs, because the mirror has no `.git` to rediscover proofs from. A new family is a `propertyKind` in its own
-`property-mutants-<kind>.go`, listed in `propertyKinds`: how to list its properties, check its own record fields,
-install its tools, and build and run one catcher in a tree. `property-mutants-fuzz.go` is the model;
-`property-mutants-kani.go` is the one with no input.
+`desktop-rust-kani.go`'s `findKaniProofs`), an interleaving test (`shuttle:<fn name>`, every `fn shuttle_*` in a
+`shuttleCrates` member, § "Interleaving tests (Shuttle)"), or a replayed seed list (`replay:<suite>`, `replaySuites` in
+`property-mutants-replay.go`: a harness's committed programs under one judge, for one that's no fuzz target). The Kani
+name is everything `cargo kani --harness … --exact` needs, because the mirror has no `.git` to rediscover proofs from. A
+new family is a `propertyKind` in its own `property-mutants-<kind>.go`, listed in `propertyKinds`: how to list its
+properties, check its own record fields, install its tools, and build and run one catcher in a tree.
+`property-mutants-fuzz.go` is the model; `property-mutants-kani.go` is the one with no input.
 
 **A record** sits beside its property in a `*.mutants.json` (fuzz: `fuzz/fuzz_targets/<target>.mutants.json`):
 
@@ -1076,6 +1084,7 @@ install its tools, and build and run one catcher in a tree. `property-mutants-fu
   deleted.
 - A shuttle record sits beside its tests (`<tests file>.mutants.json`), takes no `input` (the test is the input), and
   its catcher is that one test, run as the lane runs it.
+- A replay record's `input` names the one seed that catches it, a test in the suite's `file`.
 - `input` (fuzz only; a Kani record refuses one, since a proof covers every input up to its bound): the input that
   reaches the property, and it must be in the target's corpus: a seed in `fuzz/seeds/<target>/`, or one too big to
   commit raw, gzipped in `fuzz/large-seeds/<target>/` (the check decompresses it first). So every fuzz run starts from
@@ -1184,6 +1193,17 @@ raising one needs David's OK (§ "Allowlist consent"). Zero isn't the target eve
 exists only on macOS (Quick Look, the Services menu) is a fair entry, and counting it keeps each new one a deliberate
 call rather than a habit.
 
+**Signature pins**: it also refuses, strict with no allowlist, every `const _` but an `assert!` in a `platform/mod.rs`
+of the app. rustc counts what one names as used, so `dead_code` stays quiet about a seam function nothing calls (#1481);
+the pins belong in `fn _signatures()`. A `const _` anywhere else passes: there the use can be the point
+(`file_system/watcher/release.rs` keeps Windows' doors built on macOS and Linux).
+
+**Decision**: this check carries it rather than one of its own. **Why**: it's the same convention over the same files.
+
+**Decision**: the crates' seams stay out. **Why**: their 44 facades hold 188 such pins, and they hide little. Dropping
+every one surfaced two documented stubs, `carries_xattr` on Windows and `network_generation` on Linux (clippy for both
+targets, 2026-12-23); a crate's `pub` functions never warn either way.
+
 ## OS-gated tests say why
 
 `desktop-rust-os-test-gate-reason` (`IsFast`, app and crates) holds test code to `docs/testing.md` § "A test runs on
@@ -1250,8 +1270,9 @@ Who may change an allowlist, and when. The short form is in `AGENTS.md` § Hard 
   when that's a genuine architectural win, bump otherwise. Every entry carries a `reason` for that call, or
   `TODO: <why it should be split, and how>` when the bump shouldn't stay; the commit says which.
 - **Every other allowlist needs David's explicit consent to loosen**: a new entry, a raised number, a new `exempt`. That
-  covers `module-cycles`, the coverage allowlist, the E2E duration allowlist, and the error-level `docs-reachable` /
-  `desktop-i18n-doc-citations` (connect the orphan, or repoint the citation).
+  covers `module-cycles`, `module-pairs` (following a module's rename there isn't loosening), the coverage allowlist,
+  the E2E duration allowlist, and the error-level `docs-reachable` / `desktop-i18n-doc-citations` (connect the orphan,
+  or repoint the citation).
 - **Three carve-outs**: an i18n `decisionsBytes` budget rises when new rulings need room (distill first);
   `invariant-density` is mothballed (no lane runs it, its allowlist is hand-bumpable); an `index-crate-isolation`
   ceiling rises when the lead agent (the session that spawned the work, or a solo session) judges the wider surface
@@ -1332,11 +1353,19 @@ built by tmp-dir + atomic rename, so sharing is the point and a torn read is str
 copies would cost 170 MB each and buy nothing. Each `stacklease` lease dir is machine-wide for the same kind of reason.
 
 Reports, logs, and recordings deliberately OUTLIVE their run (they're what a post-mortem reads), so age collects them
-instead: `sweepStaleCheckArtifacts` runs at the start of both E2E lanes and of `svelte-tests`, and removes run-scoped
-leftovers older than a week. The patterns are narrow on purpose — `tmp-sweep.go` must never match
+instead: `sweepStaleCheckArtifacts` runs at the start of both E2E lanes, `svelte-tests`, and `rust-tests`, and removes
+run-scoped leftovers older than a week. The patterns are narrow on purpose — `tmp-sweep.go` must never match
 `cmdr-e2e-fixtures-cache` or a hand-made `cmdr-e2e-data-<name>`, and `TestE2EArtifactIsSweepable` pins both directions.
 It covers the Vitest lanes' saved transcripts (`cmdr-vitest-<pid>-<random>.log`) too, which is why the name says "check"
-rather than "E2E".
+rather than "E2E", and, as a backstop for killed runs, the scratch that tests normally remove themselves. ❌ No pattern
+over every `TestDir`: `cmdr_<label>_<random>` is also the shape of a person's `cmdr_photos_backup`. For the same reason
+a named label whose last six characters read as a word or a date stays, and so does anything another account owns.
+
+New leaks are `temp-leftovers.go`'s: in CI, `rust-tests` and `svelte-tests` list the temp folder before and after a
+passing run and warn about test scratch that appeared. Only on a CI machine the job has to itself: on a laptop another
+worktree's live fixtures look the same, and so do another job's on the M1, whose four slots run as one user. ❌ Don't
+give a run a private `TMPDIR` instead: the longer path pushes Unix socket fixtures past the OS's limit (108 bytes on
+Linux, 104 on macOS; `app-death.test.ts` fails with `EINVAL`, 2026-12-23).
 
 `TestPlanShardsSharesNothingBetweenConcurrentRuns` pins the whole rule against two plans from different pids that share
 a timestamp.
@@ -2284,6 +2313,65 @@ crates, holding **16 tangles** at 14 homes.
 - `cmdr-archive`: `read` at 4 (`extract, index, sevenz, tar`). `cmdr-fs`: `volume` at 2 (`friendly_error, types`), from
   a raw component of 8. `cmdr-smb`: **none** — its raw five-module component is all parent ↔ child.
 
+## Two-way module pairs
+
+`desktop-rust-module-pairs` (`IsFast`, app tree only) stops two top-level modules of the app crate from starting to use
+each other. Two modules in such a pair can't be put in layers, understood apart, or moved to a crate without the other.
+The pairs that already exist sit in `module-pairs-allowlist.json`; anything else fails, and the message lists every
+reference on the thinner side, which is the one to cut.
+
+`pnpm check --module-map` prints the whole map: per module, what it uses and what uses it, with reference counts, then
+the pairs, then the circles. It's the raw material for choosing the app crate's layers (#2051), and it proposes none.
+
+**Decision: a source scan, not `module-cycles`' graph.** Why: `module-cycles` works on the finest modules, where `a::x`
+using `b::y` and `b::z` using `a::w` is no circle, so it reports no tangle in the app crate while dozens of pairs exist.
+Its tool also needs an install and about a minute, sees one platform at a time, and draws no edge for an inline
+`crate::a::f()` (§ "The six traps", 6). The scan takes about 0.4 s cold on a four-core Linux VM and 0.2 s on an M1 Max
+(1,373 files, 2026-12-23).
+
+**What counts as a use** (`desktop-rust-module-pairs-graph.go`): any path that starts at the crate root, whether spelled
+`crate::`, `$crate::`, or enough `super::`s, in a `use`, inline, in a `{…}` group, or in an attribute string
+(`#[serde(with = "crate::a::wire")]`). Two kinds of name live at the root while a module defines them, and count for
+that module: a `#[macro_export]` macro (`log_error!`) and whatever `lib.rs` re-exports (`pub use b::Thing;`). `lib.rs`
+isn't a module, so what it wires up is no edge.
+
+So a first `log_error!` in a module that `logging` uses (`settings`, `config`, …) is a new pair, while `log-error-macro`
+refuses `log::error!` there. Return the failure to a caller above and log it there, the way the extracted crates do.
+
+**Test-only code is out.** Tests reach across modules on purpose. The scan follows the `mod` tree from `lib.rs`, so a
+`#[cfg(test)] mod` takes its whole subtree out; inside a file, whatever a test-only gate decorates is skipped, down to a
+single `use` or field. The gate decides, never the file name, and `any(test, …)` counts as production.
+
+**Platform-only and feature-gated code is in**, for every platform on every host. Why: evaluating an OS cfg would give
+macOS and Linux different lists, and a pair that only macOS compiles ties the two modules just the same. The price is
+that a pair can have one direction on macOS and the other on Linux. The E2E features count for the same reason, and cost
+nothing: leaving `playwright-e2e`, `virtual-mtp`, and `smb-e2e` code out gives the same list (2026-12-23).
+
+**Decision: the list holds names, not counts, and no `reason` per entry.** Why: names, so a new pair can't take a cut
+one's place; no counts, since they move with ordinary work; no reasons, since nothing may be added, so the `$comment`
+says it once for all. Adding one needs David's OK (§ "Allowlist consent").
+
+**A pair that's gone**: a green local run drops it, and CI warns, as with every self-shrinking list here (§ "Allowlist
+shrink-wrap"). A failing run leaves the list alone, because of renames.
+
+**Renaming a module that's in a pair** makes the pair look new. The failure names the module that's gone; rename it in
+the list by hand, which needs no OK, since the list doesn't grow.
+
+**Refreshing the list** after a merge: run `pnpm check module-pairs`. ❌ Don't rebuild the list from the map, which
+would accept whatever your branch added. A pair it reports as new is your branch's to cut, unless `main` has it too
+(`pnpm check --module-map` there): then it slipped past a `main` that didn't run this check yet, so add it, and say in
+the commit where it came from.
+
+**What the scan can't follow fails the run**: a `mod` line whose file can't be found, a glob or an alias of the crate
+root (`use crate::*`, `use crate as app`, `use super::*` in a top-level module's own file), and a glob over a module in
+`lib.rs`. **Why**: a hole in the map would read as pairs gone, and a local run would drop them from the list.
+
+**Blind spots**, all absent from the app crate on 2026-12-23: a path a macro assembles from pieces, a plain
+`macro_rules!` that a `#[macro_use] mod` in `lib.rs` hands to later modules, code pulled in with `include!`, and, inside
+a test-gated field's value, a bare `<` comparison (it reads as an opening generic, so the gate runs on to the block's
+end). The whole map was compared that day with one from `syn`, a real Rust parser: the same 3,805 lines, no more and no
+fewer.
+
 ## Fixture lane coverage
 
 `desktop-fixture-lane-coverage` (`IsFast`, error-level) stops a Docker-gated test from sitting in the tree looking like
@@ -2291,16 +2379,16 @@ coverage while nothing ever runs it.
 
 One table, `laneFixtures` (`fixture-lane-coverage.go`), drives both the lane's selection expression
 (`fixtureIntegrationFilter`, which `desktop-rust-integration-tests` calls) and this guard. Each entry names the
-infrastructure identifiers an `#[ignore]` reason uses, the test-name prefix the lane selects that fixture's app-crate
-cells by, and the backend crate whose whole ignored surface is Docker cells. SMB is `smb_integration_` +
-{`smb-servers/start.sh`, `smb-consumer`} + `cmdr-smb`; SFTP is `sftp_integration_` + {`sftp-servers/start.sh`,
-`sftp-fixture`} + `cmdr-sftp`.
+infrastructure identifiers an `#[ignore]` reason uses, the test-name prefix the lane selects that fixture's cells by in
+the write engine's crate and the app's, and the backend crate whose whole ignored surface is Docker cells. SMB is
+`smb_integration_` + {`smb-servers/start.sh`, `smb-consumer`} + `cmdr-smb`; SFTP is `sftp_integration_` +
+{`sftp-servers/start.sh`, `sftp-fixture`} + `cmdr-sftp`.
 
 The package half needs no guard: a new cell in the crate is selected whatever it's called, and an `#[ignore]`d test
 there that ISN'T a Docker cell would run in the lane and go red rather than go quiet. The name half is the exposed one.
-In the app crate the NAME is the only signal available, because `smb_soak_copy_loop` and the concurrency bench are
-`#[ignore]`d there too and neither belongs in a gating lane. So a cell named anything else compiles, reviews clean, and
-executes nowhere but by hand.
+In the write engine's crate and the app's the NAME is the only signal available, because `smb_soak_copy_loop` and the
+concurrency bench are `#[ignore]`d too and neither belongs in a gating lane. So a cell named anything else compiles,
+reviews clean, and executes nowhere but by hand.
 
 `smb_scan_uses_oracle_on_hit_skips_stat_pipeline` did exactly that for its whole life, and it was the sole caller of
 `SmbVolume::detach_session_for_test`, the one public-surface widening the `cmdr-smb` extraction sanctioned. A sanctioned
@@ -2332,11 +2420,13 @@ ahead of its cells.
 The opt-in lane for real-macOS-OS pins, named for what most of them need. `desktop-rust-disk-images` (nickname
 `disk-images`, `desktop-rust-disk-images.go`) runs the `#[ignore]`d tests that attach real synthetic APFS and HFS+
 images through `cmdr_fs::testing::disk_images` (`crates/cmdr-fs/DETAILS.md` § "`testing::disk_images`"): the harness's
-own `real_images` tests, the eject pins, the index's presence and vanish pins, the transfer's real-detach pins, the
-delete's nested-mount pins, the unmount approver's pins, and the mapped-file fault recovery's (a file and a repo's pack
-read after a forced detach), and the local lister's parity cells (a mount point's parent, the field fixture on HFS+).
-One cell attaches no image: the index's real-journal rename pin (`cold_drive_tests::moves::real_journal`), here because
-a real `fseventsd` replay is too slow under load for the default lane.
+own `real_images` tests, the eject pins, the index's presence and vanish pins, the transfer's real-detach pins and its
+moves, undos, and look-alike names between a drive that tells capitals apart and one that doesn't, the delete's
+nested-mount pins, the sync's overwrites under a respelled name, the unmount approver's pins, and the mapped-file fault
+recovery's (a file and a repo's pack read after a forced detach), and the local lister's parity cells (a mount point's
+parent, the field fixture on HFS+). One cell attaches no image: the index's real-journal rename pin
+(`cold_drive_tests::moves::real_journal`), here because a real `fseventsd` replay is too slow under load for the default
+lane.
 
 - **How to run it**: `pnpm check disk-images`, or any `pnpm check --include-slow` on a Mac. It's `IsSlow` because every
   test attaches and detaches disk images, which no default run should do. 11 tests took 48 s (macOS 26.6.2, 2026-09-14);
@@ -2408,9 +2498,16 @@ the break report: `docs/tooling/ci.md` § Windows lane.
 `ScannerMemberKinds`, and an undeclared check ID is an error rather than an empty list (an empty list reads as "scanned
 nothing" and passes). Anything narrower than every first-party member carries a `Why`. The narrowings today:
 
+A member's roots are its `src/` AND its `tests/` (`RustSrcRoots`; `cfg-gate` walks both too). The write engine's server
+suites are 17,000 lines in a `tests/` target, and rules written for tests (no sleeps, no shared temp folders, a reason
+on every OS gate) have to reach them there.
+
 - **`desktop-rust-log-error-macro`** is `AppTreeOnly`. `log_error!` is a crate-root `macro_rules!` no separate crate can
   invoke, so pointing it at `crates/` would make every diagnostic `log::error!` there a hard failure with no legal
   alternative. Crates raise errors as typed values the app re-raises.
+- **`desktop-fixture-lane-coverage`** declares `KindApp` and then narrows further, to the app and `cmdr-operations`
+  (`fixtureCellRoots`): only their Docker cells are selected by name. It fails when the engine's suites aren't where it
+  looks.
 - **`desktop-rust-mtp-dropping-timeout`** and **`desktop-rust-mtp-no-transport-reset`** declare `KindApp` and then
   narrow further, to the TWO trees the MTP subsystem spans: all of `crates/cmdr-mtp/src/` plus the app's `src/mtp/`.
   Both rules are about a PTP transaction on the wire, and both trees issue mtp-rs calls. The decision entries for the
@@ -2603,12 +2700,13 @@ Checks by app and tech:
   yet declared for Windows, natively on a Windows host or for `CMDR_WINDOWS_BREAKS_TARGET` elsewhere, written to
   `summary.md` and `errors.md`; it never fails on a break; `docs/tooling/ci.md` § Windows lane), tools-module-boundary
   (`mcp` imports no `agent`, `tools` imports no `mcp`, and `tools` imports only the `agent` modules on its list),
-  rustfmt, clippy, finder-extension-compile (macOS only: both slices of the Swift Finder extension through
-  `build.sh compile`, in the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly; clippy with
-  `cmdr/mimalloc` in a private target dir, so the global-allocator path macOS doesn't ship can't rot),
-  clippy-e2e-features (slow, local: `-p cmdr` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target
-  dir, the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over
-  every first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the
+  module-pairs (no two top-level modules of the app crate start using each other, on a shrink-only list of the pairs
+  that do; § "Two-way module pairs"), rustfmt, clippy, finder-extension-compile (macOS only: both slices of the Swift
+  Finder extension through `build.sh compile`, in the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI
+  nightly; clippy with `cmdr/mimalloc` in a private target dir, so the global-allocator path macOS doesn't ship can't
+  rot), clippy-e2e-features (slow, local: `-p cmdr` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private
+  target dir, the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items`
+  over every first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the
   check too; the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there; a
   branch-scoped run documents its own crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete,
   cargo-udeps (CI-only), fuzz (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60,
@@ -2642,43 +2740,43 @@ Checks by app and tech:
   `format!` join; the sound gate is the type's, plus the `clippy.toml` ban on the text exits. Also zero tolerance: OS
   text (`to_str()`, `to_string_lossy()`, `.display()`) handed on one line to a door that takes app spelling. The one
   budget left is `stdJoin`, a shrink-only per-file ratchet, now empty (so any new site fails), that counts, in the
-  production code of cmdr-operations and `operations_host/` (every line outside the ONE item a `#[cfg(test)]` /
-  `#[cfg(all(test, ...))]` gates: a gated `use` or helper `fn` hides nothing below it), each `with_file_name(`,
-  `set_file_name(`, `Path::join(` / `PathBuf::join(` call form, `.push(x)` onto a path-shaped binding (`*_path`,
-  `*_dir`, `*_root`, `*_folder`, `dir`, `root`, `dest`, ..., not a tuple argument), and each `.join(x)` that no `Result`
-  handler (`?`, `.ok()`, `.map_err(`, `.expect(`, `.unwrap`, `.is_ok()`/`.is_err()`) follows, as a typed `AppPath` /
-  `ListedFolder` join does, minus a separator-literal string join, since on Windows `/share` joined with a name reads as
-  one name in `/` on a POSIX volume; a native local join opts out with `// allowed-std-join: <reason>` (an unused one
-  fails). ❗ It can't see a path built as text (`PathBuf::from(format!("{dir}/{name}"))`), a `components()` rebuild, a
-  `.push(` onto a `PathBuf` with another name (`path`, `p`), a join split from its `Result` handler by a `let`, or an
-  `extend` of names; `crates/cmdr-fs/DETAILS.md` § "App paths"), app-path-native-crossing (counts, per production Rust
-  file, each call of an app-path native door: `.to_native(`, `.to_native_plain(`, `.to_native_row(`, `.native_if_any(`,
-  `from_native(`, `from_native_row(`; not `from_native_os`, `from_native_units`, `from_native_text`, or
-  `from_native_unicode`, which are other doors; test files, `/testing/`, `test_support`, comments, and
-  `crates/cmdr-fs/src/app_path/`, where the doors are defined, are skipped. The app path crosses to the OS only at named
-  doors, so a new crossing is a reviewed decision: `app-path-native-crossing-allowlist.json` is a strict shrink-wrapping
-  ratchet (a local run lowers an entry to the current count and drops a file at zero; CI only reports), a file over its
-  count fails naming the sites, and raising or adding one needs David's OK, `§ "Allowlist consent"`. No opt-out
-  directive; cross at an existing door instead), platform-cfg-placement (negated OS cfgs, and OS cfgs outside a
-  `platform/` seam, on a per-file ratchet; § "Platform cfg placement"), os-test-gate-reason (an OS-gated test file or
-  test module with no reason comment, on a shrink-only allowlist; § "OS-gated tests say why"), log-private-values (an
-  unmarked path, name, or identity in a log macro, strict with no allowlist, and a marked value made into a `String`; §
-  "The log-private-values check"), test-sleep (flags a fixed `thread::sleep` / `tokio::time::sleep` in test code, where
-  a condition-based `wait_until` belongs; opt out a genuine sleep-is-the-subject site with
-  `// allowed-test-sleep: <reason>`), fixed-temp-dir (flags a test fixture built on `std::env::temp_dir()`, where every
-  process on the machine shares the path and two suite runs delete each other's live fixtures; the sanctioned fixture is
-  `crate::test_support::TestDir`, and a site where the temp root is load bearing opts out with
-  `// allowed-fixed-temp-dir: <reason>`), no-hand-rolled-fixture (bans a struct literal of `CachedScanResult` /
-  `SourceHint` / `VolumePreflight` / `WrittenFile` in test code, so a fixture can only be one of the shapes a named
-  constructor actually builds; it ships with ZERO findings on purpose and is a regression fence rather than a finder —
-  the shapes are already clean, and the point is that the next test author can't undo that by copy-pasting an old
-  literal), derive-default-justified (every `#[derive(..., Default, ...)]` under `file_system/`, `cmdr-fs`,
-  `cmdr-local`, `cmdr-operations`, and the IPC twins of `cmdr-fs` file types listed in `deriveDefaultTrees` carries a
-  `// DEFAULT-OK: <why>` line, because a zero value on a fact-carrying type isn't "no information", it's a claim about
-  the disk that nobody made; it and probe-unwrap fail when a governed member scans no file, `minScannedPerGovernedRoot`,
-  so a tree moving out from under them reads red), probe-unwrap-justified (flags `\.is_directory(…).await.unwrap_or(…)`
-  in production `file_system/`, `cmdr-local`, and `cmdr-operations` code, where a probe that COULDN'T answer gets
-  collapsed into a confident "no" and picks the branch that deletes; opt out with
+  production code of cmdr-operations, `operations_host/`, and `host_wiring/operations/` (every line outside the ONE item
+  a `#[cfg(test)]` / `#[cfg(all(test, ...))]` gates: a gated `use` or helper `fn` hides nothing below it), each
+  `with_file_name(`, `set_file_name(`, `Path::join(` / `PathBuf::join(` call form, `.push(x)` onto a path-shaped binding
+  (`*_path`, `*_dir`, `*_root`, `*_folder`, `dir`, `root`, `dest`, ..., not a tuple argument), and each `.join(x)` that
+  no `Result` handler (`?`, `.ok()`, `.map_err(`, `.expect(`, `.unwrap`, `.is_ok()`/`.is_err()`) follows, as a typed
+  `AppPath` / `ListedFolder` join does, minus a separator-literal string join, since on Windows `/share` joined with a
+  name reads as one name in `/` on a POSIX volume; a native local join opts out with `// allowed-std-join: <reason>` (an
+  unused one fails). ❗ It can't see a path built as text (`PathBuf::from(format!("{dir}/{name}"))`), a `components()`
+  rebuild, a `.push(` onto a `PathBuf` with another name (`path`, `p`), a join split from its `Result` handler by a
+  `let`, or an `extend` of names; `crates/cmdr-fs/DETAILS.md` § "App paths"), app-path-native-crossing (counts, per
+  production Rust file, each call of an app-path native door: `.to_native(`, `.to_native_plain(`,
+  `.to_native_reported(`, `.to_native_row(`, `.native_if_any(`, `from_native(`, `from_native_row(`; not
+  `from_native_os`, `from_native_units`, `from_native_text`, or `from_native_unicode`, which are other doors; test
+  files, `/testing/`, `test_support`, comments, and `crates/cmdr-fs/src/app_path/`, where the doors are defined, are
+  skipped. The app path crosses to the OS only at named doors, so a new crossing is a reviewed decision:
+  `app-path-native-crossing-allowlist.json` is a strict shrink-wrapping ratchet (a local run lowers an entry to the
+  current count and drops a file at zero; CI only reports), a file over its count fails naming the sites, and raising or
+  adding one needs David's OK, `§ "Allowlist consent"`. No opt-out directive; cross at an existing door instead),
+  platform-cfg-placement (negated OS cfgs, and OS cfgs outside a `platform/` seam, on a per-file ratchet; § "Platform
+  cfg placement"), os-test-gate-reason (an OS-gated test file or test module with no reason comment, on a shrink-only
+  allowlist; § "OS-gated tests say why"), log-private-values (an unmarked path, name, or identity in a log macro, strict
+  with no allowlist, and a marked value made into a `String`; § "The log-private-values check"), test-sleep (flags a
+  fixed `thread::sleep` / `tokio::time::sleep` in test code, where a condition-based `wait_until` belongs; opt out a
+  genuine sleep-is-the-subject site with `// allowed-test-sleep: <reason>`), fixed-temp-dir (flags a test fixture built
+  on `std::env::temp_dir()`, where every process on the machine shares the path and two suite runs delete each other's
+  live fixtures; the sanctioned fixture is `crate::test_support::TestDir`, and a site where the temp root is load
+  bearing opts out with `// allowed-fixed-temp-dir: <reason>`), no-hand-rolled-fixture (bans a struct literal of
+  `CachedScanResult` / `SourceHint` / `VolumePreflight` / `WrittenFile` in test code, so a fixture can only be one of
+  the shapes a named constructor actually builds; it ships with ZERO findings on purpose and is a regression fence
+  rather than a finder — the shapes are already clean, and the point is that the next test author can't undo that by
+  copy-pasting an old literal), derive-default-justified (every `#[derive(..., Default, ...)]` under `file_system/`,
+  `cmdr-fs`, `cmdr-local`, `cmdr-operations`, and the IPC twins of `cmdr-fs` file types listed in `deriveDefaultTrees`
+  carries a `// DEFAULT-OK: <why>` line, because a zero value on a fact-carrying type isn't "no information", it's a
+  claim about the disk that nobody made; it and probe-unwrap fail when a governed member scans no file,
+  `minScannedPerGovernedRoot`, so a tree moving out from under them reads red), probe-unwrap-justified (flags
+  `\.is_directory(…).await.unwrap_or(…)` in production `file_system/`, `cmdr-local`, and `cmdr-operations` code, where a
+  probe that COULDN'T answer gets collapsed into a confident "no" and picks the branch that deletes; opt out with
   `// allowed-probe-unwrap: <why the guess is truthful>`), discarded-outcome (a function that returns NOTHING while
   dropping a typed answer from the free function it delegates to; three of these shipped before it existed, and each
   ended as an IPC command or MCP tool inventing a success. `Result` and `Option` returns are deliberately out of scope:
@@ -2713,21 +2811,22 @@ Checks by app and tech:
   `managed_policy/policies.json`; locally it regenerates, in `--ci` drift fails; runs in the light lane), module-cycles
   (slow, fails, and in CI on the macOS job; strongly-connected module components per crate with parent-child hubs
   collapsed, on a per-home ratchet, behind a pinned `cargo-modules` that a mismatched box skips rather than mis-measures
-  — see § "Rust module cycles"), fixture-lane-coverage (a Docker-gated cell in the app crate whose name the integration
-  lane's filter won't select never runs anywhere, so it's a finding; one cell lived its whole life that way, and it was
-  the sole caller of the crate extraction's one sanctioned public-surface widening — see § "Fixture lane coverage"),
-  tests, integration-tests (Docker network fixtures), disk-images (slow, macOS only, not in CI; the real-image tests on
-  synthetic APFS and HFS+ disk images, see § "The disk-image lane"), clippy-linux (slow, not in CI; CI's clippy and
-  rustdoc commands against the Linux target, run from a Mac in Docker), tests-linux (slow), clippy-windows (slow, not in
-  CI; the Windows lane's clippy for the mingw target, run from a Mac in Docker; all three in § "The Linux Docker lanes
-  share an image and a build cache")
+  — see § "Rust module cycles"), fixture-lane-coverage (a Docker-gated cell in the app's crate or the write engine's
+  whose name the integration lane's filter won't select never runs anywhere, so it's a finding; one cell lived its whole
+  life that way, and it was the sole caller of the crate extraction's one sanctioned public-surface widening — see §
+  "Fixture lane coverage"), tests, integration-tests (Docker network fixtures), disk-images (slow, macOS only, not in
+  CI; the real-image tests on synthetic APFS and HFS+ disk images, see § "The disk-image lane"), clippy-linux (slow, not
+  in CI; CI's clippy and rustdoc commands against the Linux target, run from a Mac in Docker), tests-linux (slow),
+  clippy-windows (slow, not in CI; the Windows lane's clippy for the mingw target, run from a Mac in Docker; all three
+  in § "The Linux Docker lanes share an image and a build cache")
 
 Four of those scanners share one region tracker, `rustTestModState` / `advanceTestModRegion`
 (`desktop-rust-test-sleep.go`), in opposite polarities: test-sleep and fixed-temp-dir scan ONLY inside an inline test
 module, derive-default and probe-unwrap scan only OUTSIDE one. It arms on both test-gating `cfg` forms (`#[cfg(test)]`
 and the `#[cfg(any(test, feature = "testing"))]` the `cmdr-fs` host stubs need), which `isTestGatedCfg` decides and
-`TestTestModRegion_ArmsOnBothTestGatedCfgForms` pins. A tracker that only knew the literal form would read six test
-doubles as production code.
+`TestTestModRegion_ArmsOnBothTestGatedCfgForms` pins. A gate covers only the next item (`rust-pending-test-gate.go`,
+which lock-poison and mtp-dropping-timeout share), so `#[cfg(test)] mod foo_test;` doesn't hide the production `mod x {`
+below it. A tracker that only knew the literal form would read six test doubles as production code.
 
 - **Crates / Rust**: workspace-member-coverage (every workspace member is reachable by the cargo lanes and the source
   scanners, and every Rust check has declared which of the two it is), index-crate-isolation (no guarded crate, each one
@@ -2756,23 +2855,24 @@ doubles as production code.
   dialogs gallery, and every row names a registered id), btn-restyle, typography (hand-rolled `font-size` /
   `font-weight` / `--color-text-*` in a component, which takes a `.type-*` class instead; opt-out
   `/* allowed-typography: <reason> */`), focus-ring (a component's own `outline` ring, or `outline: none` with no
-  replacement indicator; opt-out `/* allowed-focus-ring: <reason> */`), bare-poll, key-cancelable (every E2E
-  `KeyboardEvent` init is `cancelable`, itself or through `keyEventInit`; #1426), ipc-unused (every `tauri-commands`
-  wrapper and `commands.*` binding has a caller; § "IPC dead code"), e2e-stale-selector (ERROR; a Playwright selector
-  naming a class or `data-*` attribute that appears nowhere in `apps/desktop/src`, see § "E2E stale selectors"),
-  svelte-check (tsrs via `--tsgo`; § "svelte-check runs on TS 7 with a TS 6 backstop"), svelte-check-ts6 (CI-only TS 6
-  backstop), svelte-tests-related (named only, not in CI: `vitest related` over what the branch changed against
-  `origin/main`, committed or not, for an agent to run beside `--fast`; the full `svelte-tests` stays the gate),
-  import-cycles, jscpd (the frontend clone list, TypeScript and Svelte), message-keys-fresh (regenerate-and-diff
-  `keys.gen.ts` from the message catalogs), message-key-naming (the `area.feature.leaf` shape + known-area first
-  segment), message-keys-unused (catalog keys never referenced in `src/` or `src-tauri/src/`; error-level, with a closed
-  dynamic-prefix allowlist for runtime-built keys; one Aho-Corasick pass per file, so both message-key lanes are fast),
-  message-screenshots-fresh (ERROR on a structural break: a representative rule reaching no catalog key, or a rule or
-  `@key.screenshot` naming an image the committed capture report lacks; warns on stale couplings and on a rule every key
-  of which has its own capture; runs the coupler's `--check` and maps its exit code, reads no PNGs; a warn prints the
-  coupler's one-line summary, which also counts report keys the catalogs dropped, and saves the lists as `Details`. Not
-  an auto-fixer on purpose: `pnpm i18n:couple` is deterministic, but after a key rename it would clear the renamed key's
-  still-truthful screenshot, which the warn exists to spare until the next capture), i18n-catalogs
+  replacement indicator, a glow alone included; opt-out `/* allowed-focus-ring: <reason> */`; or a focus cue in the raw
+  `--color-accent`, `.css` files too, no opt-out), bare-poll, key-cancelable (every E2E `KeyboardEvent` init is
+  `cancelable`, itself or through `keyEventInit`; #1426), ipc-unused (every `tauri-commands` wrapper and `commands.*`
+  binding has a caller; § "IPC dead code"), e2e-stale-selector (ERROR; a Playwright selector naming a class or `data-*`
+  attribute that appears nowhere in `apps/desktop/src`, see § "E2E stale selectors"), svelte-check (tsrs via `--tsgo`; §
+  "svelte-check runs on TS 7 with a TS 6 backstop"), svelte-check-ts6 (CI-only TS 6 backstop), svelte-tests-related
+  (named only, not in CI: `vitest related` over what the branch changed against `origin/main`, committed or not, for an
+  agent to run beside `--fast`; the full `svelte-tests` stays the gate), import-cycles, jscpd (the frontend clone list,
+  TypeScript and Svelte), message-keys-fresh (regenerate-and-diff `keys.gen.ts` from the message catalogs),
+  message-key-naming (the `area.feature.leaf` shape + known-area first segment), message-keys-unused (catalog keys never
+  referenced in `src/` or `src-tauri/src/`; error-level, with a closed dynamic-prefix allowlist for runtime-built keys;
+  one Aho-Corasick pass per file, so both message-key lanes are fast), message-screenshots-fresh (ERROR on a structural
+  break: a representative rule reaching no catalog key, or a rule or `@key.screenshot` naming an image the committed
+  capture report lacks, or a tracked screenshot file holding a private address; warns on stale couplings and on a rule
+  every key of which has its own capture; runs the coupler's `--check` and maps its exit code, reads no PNGs; a warn
+  prints the coupler's one-line summary, which also counts report keys the catalogs dropped, and saves the lists as
+  `Details`. Not an auto-fixer on purpose: `pnpm i18n:couple` is deterministic, but after a key rename it would clear
+  the renamed key's still-truthful screenshot, which the warn exists to spare until the next capture), i18n-catalogs
   (`desktop-i18n-catalogs`, `IsFast`, ~8 s single-pass Node run of `apps/desktop/scripts/i18n-check-catalogs.ts` over
   one shared catalog/AST/termbase load; runs in the light lane's `i18n` gated section because `docs/i18n/**` sits
   outside the `svelte` filter, combining all 12 catalog checks: `parity` [ERROR on `{placeholder}`/`<tag>` or raw
@@ -2824,6 +2924,7 @@ doubles as production code.
   generates Astro's gitignored `types.d.ts` and `website-eslint` depends on it: the type-aware rules read
   `astro:content` through it, and on an unsynced tree every blog-post field is `any`, so the `no-unsafe-*` rules bury
   the run in ~90 false positives. `website-eslint` refuses to run when the file is missing rather than report those.
+- **Website / settings**: setting-links-fresh (§ "Setting link names").
 - **Website / Docker**: docker-build (Slow checks only), docker-install-context (`--fast`, in the website lane: every
   file the image's `pnpm install` reads, the root manifests plus each `patchedDependencies` file, passes `.dockerignore`
   and is copied before `RUN pnpm install`, since pnpm refuses an install with a named patch missing even under a

@@ -8,6 +8,7 @@ use crate::indexing::paths::app_text::native_name;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use cmdr_fs::finder_tags;
 use cmdr_fs::log_private::LogPrivate;
 use rusqlite::Connection;
 
@@ -18,7 +19,7 @@ use crate::indexing::scanner;
 use crate::indexing::store::IndexStore;
 use crate::indexing::watch::watcher::FsChangeEvent;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
-use cmdr_fs::file_identity::NodeStat;
+use cmdr_fs::dir_read::lstat_listed;
 
 use super::dir_read::child_is_absent;
 use super::escalation::resolve_escalation_anchor;
@@ -298,7 +299,7 @@ fn handle_removal(
 ) -> Option<Vec<String>> {
     // Check if the path actually exists on disk before deleting from the DB.
     // `normalized` is the absolute FS path, so this stat is correct on any volume.
-    match Path::new(normalized).symlink_metadata() {
+    match cmdr_fs::dir_read::as_listed(Path::new(normalized)).symlink_metadata() {
         Ok(_) => {
             // Path still exists, so treat as a modification, not a removal (throttled
             // like any other in-place rewrite). Deletes themselves are never throttled.
@@ -388,7 +389,7 @@ fn handle_creation_or_modification(
 ) -> Option<Vec<String>> {
     // Stat the file to get current metadata. `normalized` is the absolute FS path.
     let path = Path::new(normalized);
-    let stat = match NodeStat::lstat(path) {
+    let stat = match lstat_listed(path) {
         Ok(m) => m,
         // We never got to look at it: ❌ not evidence that it went away.
         Err(e) if !child_is_absent(&e) => return Some(origins.clone()),
@@ -410,6 +411,14 @@ fn handle_creation_or_modification(
             return Some(origins.clone());
         }
     };
+
+    // The volume's own root has no parent and no name here, so the lookups below would
+    // take it for a new folder called `""`: a nameless row, and a walk of the whole
+    // volume queued on the throttled drain, under which the live loop drops removals
+    // (#2020). What's IN the root reports its own events.
+    if normalized == space.volume_root_string() {
+        return Some(origins.clone());
+    }
 
     // Resolve parent path to integer ID (mount-strip for a mount-rooted drive).
     let parent_id = match space.resolve_abs(conn, parent_path) {
@@ -453,6 +462,8 @@ fn handle_creation_or_modification(
     // On a volume without stable inodes (FAT/exFAT) store `inode: None`, so a
     // reused inode can never let the live rename pre-pass false-match a move.
     let inode = space.trust_inode(snap.inode);
+    // The event may be nothing but a tag change, and nothing else would tell.
+    let tags = finder_tags::try_read_tags(path).ok();
 
     // Live-path throttle: a regular file rewritten in place may be suppressed so
     // rapid rewrites collapse to ≤1 index write per THROTTLE_WINDOW. Only files
@@ -470,6 +481,7 @@ fn handle_creation_or_modification(
                 modified_at: snap.modified_at,
                 inode,
                 nlink: snap.nlink,
+                tags: tags.clone(),
             };
             matches!(
                 t.on_change(normalized, snap.logical_size.unwrap_or(0), payload, Instant::now()),
@@ -506,6 +518,7 @@ fn handle_creation_or_modification(
         modified_at: snap.modified_at,
         inode,
         nlink: snap.nlink,
+        tags,
     });
 
     // UpsertEntryV2 auto-propagates deltas in the writer, so no separate

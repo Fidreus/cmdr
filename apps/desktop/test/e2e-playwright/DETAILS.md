@@ -412,6 +412,9 @@ Only the layout facts that none of those carry live here:
   metadata…" with `set_test_tag_read_delay` (`docs/testing.md` § "E2E env-var hooks"), never a sleep.
   `column-attributes-smb` is the Linux Docker lane's: it reaches the guest share the way a person adding a server by its
   IP does and reads DOS letters off a read-only, hidden file the spec puts there with `smbclient`.
+- **`settings-links.spec.ts` starts at the backend's door for a `cmdr://settings/…` link** (`e2e_open_settings_link`),
+  and remembers which rows flashed with a `MutationObserver`: a flash lasts about a second, so polling for the class
+  alone can look too late.
 - **`helpers/` submodules may depend on `core.ts`, never on each other.** The single exception is `app-lifecycle` →
   `navigation`. `helpers.ts` is the flat re-export specs import from (`from './helpers.js'`), so a spec never reaches
   into `helpers/` directly.
@@ -509,15 +512,18 @@ the capture walks, one test per step.
 - **What's left out, and why.** A step carrying `notStagedInLane` says why: `mtp-browse` needs the virtual MTP device,
   which the non-MTP shards don't register, and `gallery-dialogs` never fails on staging (an unopenable state is a
   documented skip). The license and FDA passes each need an app launched with their own mock env, and a shard launches
-  its app once. Linux skips the whole spec: the capture runs on macOS only, and its staging branches on the platform
-  (the FDA onboarding step, the Shift glyph, the Quick Look hint).
+  its app once. Linux skips the whole spec: its capture (`pnpm i18n:shots:linux`) walks the same steps, so the macOS
+  lane proves them for both, and a second staging took about 50 s of every landing (2026-12-23). The one Linux-only
+  step, GNOME's main menu (`main-menus`), is proven by the capture alone, since the lane's desktop isn't GNOME.
+- **A step whose surfaces a system's app doesn't have** says so in `absentOn`, and `MAIN_PASS_STEPS` leaves it out
+  there.
 - **A surface whose trigger is a backend state no fixture produces stubs that one IPC answer**
   (`i18n-capture-ipc-stub.ts`: a server wanting an account, Finder's Automation refusal, an S3 price, a slot with no
   provider). A webview can't replace Tauri's `invoke`, so the `playwright-e2e` backend holds the stub, and the
   frontend's real code renders the answer. Restore from a `finally`: the app is shared. A server's share list is a
   backend listing, no IPC call of its own, so its stub is the pseudo-command `share_list_listing`
-  (`src-tauri/src/commands/e2e.rs`): the `network` volume refuses a person's listing with it before any host lookup or
-  dial.
+  (`src-tauri/src/test_mode/stubbed_ipc.rs`): the `network` volume refuses a person's listing with it before any host
+  lookup or dial.
 - **A step leaves the shared app as it found it**: overlays and windows closed, toasts dismissed, synthetic events
   ended, stubs restored, and the favorite, preset, and policy it added removed. The spec's `afterEach` drains operations
   and restores the fixture tree. Checked by running `archive-editing.spec.ts` straight after it on the same app
@@ -1576,12 +1582,17 @@ has (turn indexing off for the drive, then forget its index): `search-walk-groun
 behind it.
 
 **Gotcha**: a search spec inherits the PREVIOUS spec's search state, scope chip included. **Why**: the search state
-survives the dialog's unmount by design (`⌘N` is the only sanctioned reset), and the shard runs the specs
-alphabetically, so `search-open-in-pane.spec.ts` scoping itself to "this volume" left `search-recent.spec.ts` searching
-the whole boot drive: the run sat in "Working out what's already indexed…" against the root volume's index instead of
-the fixture tree, 0.5 s on an idle machine and past its 5 s wait on a busy one. A spec that cares what it searches names
-its own scope (`open_search_dialog`'s `scope` parameter, or `resetSearchDialog`'s `⌘N`) rather than trusting what it
-finds.
+survives the dialog's unmount by design (`⌘N` is the only sanctioned reset), so a spec that scoped itself to the whole
+volume once left the next one searching the whole boot drive, past its 5 s wait on a busy machine. A spec that cares
+what it searches names its own scope (`open_search_dialog`'s `scope` parameter, or `resetSearchDialog`'s `⌘N`) rather
+than trusting what it finds.
+
+**Gotcha**: a search over the fixture root or the volume can walk live even with a fresh index, and promoting it leaves
+a "Still searching" notice behind. **Why**: a folder made while the app runs is listed only 30 s later
+(`NEW_SUBTREE_SETTLE_DELAY` in `cmdr-index`), so any earlier spec's new folder is unlisted ground in that scope
+(`operation-queue.spec.ts` right before `search-open-in-pane.spec.ts` failed it on Linux, 2026-12-23). A spec that wants
+an index-served search scopes it to `left/` after `ensureLocalIndexAnswers`, and calls `waitForFinishedResults`
+(`search-helpers.ts`) before "Show all in main window". ❌ Rows on screen don't mean the run is over.
 
 **Gotcha**: The clipboard is mocked, not real. **Why**: E2E builds compile with the `playwright-e2e` Cargo feature,
 which swaps the real `NSPasteboard` interop for an in-process mock store
@@ -1594,6 +1605,11 @@ needs to go through the existing clipboard IPC commands (paste-side IPCs read fr
 fns under the E2E feature, NOT as Tauri commands; if a future spec needs to read the mock state from TS, add a thin
 `#[tauri::command]` wrapper gated on the same `playwright-e2e` feature so the prod surface stays unchanged. See
 `apps/desktop/src-tauri/src/clipboard/CLAUDE.md`.
+
+Text Cmdr copies through `copy_to_clipboard` lands in the same mock on macOS, and `read_clipboard_text` reads it back;
+on Linux both use the container's own X clipboard, so a spec can assert a copied text on either
+(`settings-links.spec.ts`). ❗ The viewer copies with `navigator.clipboard.writeText`, which no mock covers, so on macOS
+its copy specs replace what the developer had copied.
 
 **Gotcha**: External opens are recorded, not launched. **Why**: same `playwright-e2e` feature swap. The two commands
 that hand a path to an external launcher, `open_path` (default-app open: Enter / double-click / `open_under_cursor`) and

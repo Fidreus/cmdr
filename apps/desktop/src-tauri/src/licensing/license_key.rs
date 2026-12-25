@@ -81,8 +81,8 @@ pub async fn verify_license_async(input: &str) -> Result<VerifyResult, LicenseAc
 /// Verify a license key, store it in the secret store, and cache its info in memory.
 /// `app_status::commit_license` calls this, then seeds the cached status. On `Err`, nothing was
 /// stored.
-pub(super) fn store_license(
-    app: &tauri::AppHandle,
+pub(super) fn store_license<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
     license_key: &str,
     short_code: Option<&str>,
 ) -> Result<LicenseInfo, LicenseActivationError> {
@@ -129,7 +129,7 @@ pub(super) fn store_license(
 
 /// Get stored license info, if any. Returns a cached result after the first successful
 /// verification.
-pub fn get_license_info(app: &tauri::AppHandle) -> Option<LicenseInfo> {
+pub fn get_license_info<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<LicenseInfo> {
     // Fast path: return cached info if available
     if let Some(info) = LICENSE_CACHE.lock_ignore_poison().clone() {
         return Some(info);

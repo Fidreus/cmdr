@@ -27,19 +27,26 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Weak};
+use std::time::Duration;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::log_error::LogError;
-use cmdr_fs::volume::{DirectoryRead, VolumeError};
+use cmdr_fs::volume::{DirectoryRead, VolumeError, VolumeId};
 
 use super::Inner;
 use super::listing_id::ListingId;
+use super::look_alike::RereadPace;
 use super::patch_log::Recheck;
 use super::pipeline::{OverlayRows, Prepared, ReadBy};
 use super::read_generation::ReadGeneration;
 use super::settle::Settled;
-use super::sorting::sort_entries;
+use super::sorting::{TagReads, sort_entries};
+use super::tag_rows::carry_tags;
+use crate::rt::time;
+
+/// How long a re-read for a look-alike waits after each failure before the next try.
+const LOOK_ALIKE_RETRIES: [Duration; 3] = [Duration::from_secs(2), Duration::from_secs(5), Duration::ZERO];
 
 /// Whether a re-read's failure says the folder itself isn't there any more: deleted
 /// (`NotFound`), or a file now where the folder was (`ENOTDIR`, typed or by errno).
@@ -75,7 +82,7 @@ pub enum RefreshOutcome {
 #[derive(Debug)]
 pub struct ReadTicket {
     id: ListingId,
-    volume_id: String,
+    volume_id: VolumeId,
     path: AppPathBuf,
     read: ReadInFlight,
 }
@@ -88,7 +95,7 @@ pub struct ReadTicket {
 #[derive(Debug)]
 pub(crate) struct ReadInFlight {
     engine: Weak<Inner>,
-    listing_ids: Vec<String>,
+    listing_ids: Vec<ListingId>,
     generation: ReadGeneration,
 }
 
@@ -100,7 +107,7 @@ impl ReadInFlight {
 
     /// When this read started for `listing_id`, if it was in flight there:
     /// a listing opened after the read began isn't covered by it.
-    pub(crate) fn generation_for(&self, listing_id: &str) -> Option<ReadGeneration> {
+    pub(crate) fn generation_for(&self, listing_id: &ListingId) -> Option<ReadGeneration> {
         self.listing_ids
             .iter()
             .any(|id| id == listing_id)
@@ -136,14 +143,17 @@ impl Inner {
     /// meanwhile get noted for its landing (`patch_log.rs`). Under the cache
     /// write lock, the lock every patch stamps under, so a patch is either
     /// before this read or noted.
-    pub(crate) fn start_read<'a>(self: &Arc<Self>, listing_ids: impl IntoIterator<Item = &'a str>) -> ReadInFlight {
+    pub(crate) fn start_read<'a>(
+        self: &Arc<Self>,
+        listing_ids: impl IntoIterator<Item = &'a ListingId>,
+    ) -> ReadInFlight {
         let mut cache = self.write_cache();
         let generation = self.next_read_generation();
         let mut started = Vec::new();
         for listing_id in listing_ids {
             if let Some((listing, _)) = cache.get_mut(listing_id) {
                 listing.reads_in_flight += 1;
-                started.push(listing_id.to_owned());
+                started.push(listing_id.clone());
             }
         }
         ReadInFlight {
@@ -155,7 +165,7 @@ impl Inner {
 
     /// Ends a read [`Self::start_read`] started, landed or not. A listing with
     /// no read left in flight forgets its patches: nothing can undo them now.
-    fn end_read(&self, listing_ids: &[String]) {
+    fn end_read(&self, listing_ids: &[ListingId]) {
         let mut cache = self.write_cache();
         for listing_id in listing_ids {
             if let Some((listing, _)) = cache.get_mut(listing_id) {
@@ -174,7 +184,7 @@ impl Inner {
     }
 
     pub(crate) async fn refresh(self: &Arc<Self>, id: &ListingId) -> RefreshOutcome {
-        let Some((volume_id, path)) = self.get_listing_volume_id_and_path(id.as_str()) else {
+        let Some((volume_id, path)) = self.get_listing_volume_id_and_path(id) else {
             return RefreshOutcome::ListingGone;
         };
 
@@ -186,7 +196,7 @@ impl Inner {
             return RefreshOutcome::NoVolume;
         };
 
-        let read = self.start_read([id.as_str()]);
+        let read = self.start_read([id]);
         // A re-read comes because someone thinks the cache is stale, so it asks the
         // volume's refresh listing, which reads past a lag the plain one tolerates
         // (`Volume::list_directory_for_refresh`).
@@ -211,29 +221,29 @@ impl Inner {
             routed: is_routed,
         };
         let prepared = self.prepare(read_by, &volume_id, &path, entries).await;
-        let (outcome, recheck) = self.update_listing_entries(id.as_str(), prepared, read.generation());
+        let (outcome, recheck) = self.update_listing_entries(id, prepared, read.generation());
         // Awaited, so a ⌘R or E2E's watcher flush returns with the patches settled.
-        self.settle_patches(id.as_str(), recheck).await;
+        self.settle_patches(id, recheck).await;
         outcome
     }
 
     /// A backend's own re-read of `parent_path` on `volume_id`, begun before it
     /// reads: a read in flight on every listing showing the directory now, for
     /// the `Replaced` it hands back to land with (`caching.rs`).
-    pub(crate) fn begin_directory_read(self: &Arc<Self>, volume_id: &str, parent_path: &AppPath) -> DirectoryRead {
+    pub(crate) fn begin_directory_read(self: &Arc<Self>, volume_id: &VolumeId, parent_path: &AppPath) -> DirectoryRead {
         let listings = self.find_listings_for_path_on_volume(Some(volume_id), parent_path);
-        DirectoryRead::new(self.start_read(listings.iter().map(String::as_str)))
+        DirectoryRead::new(self.start_read(&listings))
     }
 
     pub(crate) fn begin_read(self: &Arc<Self>, id: &ListingId) -> Option<ReadTicket> {
-        let (volume_id, path) = self.get_listing_volume_id_and_path(id.as_str())?;
+        let (volume_id, path) = self.get_listing_volume_id_and_path(id)?;
         Some(ReadTicket {
             id: id.clone(),
             volume_id,
             path,
             // Taken here, before the host reads, so it dates the read rather
             // than the hand-over.
-            read: self.start_read([id.as_str()]),
+            read: self.start_read([id]),
         })
     }
 
@@ -249,8 +259,8 @@ impl Inner {
             read,
         } = ticket;
         let prepared = self.prepare(ReadBy::StdFs, &volume_id, &path, entries).await;
-        let (outcome, recheck) = self.update_listing_entries(id.as_str(), prepared, read.generation());
-        match self.settle_patches(id.as_str(), recheck).await {
+        let (outcome, recheck) = self.update_listing_entries(&id, prepared, read.generation());
+        match self.settle_patches(&id, recheck).await {
             Settled::Done => outcome,
             // Too much changed to check one by one, and nothing serves the
             // volume to re-read through: the host reads again.
@@ -268,14 +278,17 @@ impl Inner {
     /// A volume re-read also refreshes the dates the listing's volume records,
     /// BEFORE the sort, so a backend swap that gains or loses a date re-sorts
     /// into the new effective column here, and the batch says so.
+    ///
+    /// The re-read's rows carry no Finder tags: they keep the ones the listing knew, BEFORE
+    /// the sort, and while tags are wanted they're read again (`tag_rows.rs`).
     pub(crate) fn update_listing_entries(
-        &self,
-        listing_id: &str,
+        self: &Arc<Self>,
+        listing_id: &ListingId,
         prepared: Prepared,
         generation: ReadGeneration,
     ) -> (RefreshOutcome, Recheck) {
         let indexed = prepared.indexed();
-        let (entries, overlay_rows, dates, tags) = prepared.into_parts();
+        let (entries, overlay_rows, facts) = prepared.into_parts();
         // Both resolved before the lock: each asks the host.
         let visibility = self.scratch_visibility();
         let collator = self.collator();
@@ -294,8 +307,12 @@ impl Inner {
         let recheck = listing.patch_log.landing(generation);
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        let effective_moved = listing.set_listed_dates(dates, tags);
+        let effective_moved = listing.set_listed_facts(facts);
         let mut entries = entries;
+        if listing.tag_reads() == TagReads::Readable {
+            carry_tags(listing.entries(), &mut entries);
+        }
+        listing.queue_reread_tags(&entries);
         sort_entries(&collator, &mut entries, listing.effective());
         let changes = listing.replace_entries(entries, visibility);
         if let OverlayRows::Recounted(count) = overlay_rows {
@@ -303,6 +320,7 @@ impl Inner {
         }
         listing.publish_changes_and_sort(&publish, listing_id, changes, effective_moved);
         drop(cache);
+        self.read_queued_tags(listing_id);
 
         // The pipeline enriched these rows before the read landed; an index event
         // that came in between asked about the rows this replaced, and its answer is
@@ -316,8 +334,8 @@ impl Inner {
         (RefreshOutcome::Landed, recheck)
     }
 
-    pub(crate) fn observe_children(&self, id: &ListingId, children: Vec<(PathBuf, Option<FileEntry>)>) {
-        let listing_id = id.as_str();
+    pub(crate) fn observe_children(self: &Arc<Self>, id: &ListingId, children: Vec<(PathBuf, Option<FileEntry>)>) {
+        let listing_id = id;
         let Some((volume_id, _)) = self.get_listing_volume_id_and_path(listing_id) else {
             return;
         };
@@ -327,15 +345,16 @@ impl Inner {
         let mut modifies: Vec<FileEntry> = Vec::new();
         let read_in_flight = self.listing_tracks_patches(listing_id);
         for (path, stat) in children {
-            let in_cache = self.has_entry(listing_id, &crate::mutate::row_text_of(&path));
+            let row_text = crate::mutate::row_text_of(&path);
+            let in_cache = self.has_entry(listing_id, &row_text);
             match (in_cache, stat) {
                 (true, Some(entry)) => modifies.push(entry),
                 (true, None) => removes.push(path),
                 // Gone from disk and not in the listing: nothing to do, unless a
                 // read in flight may have seen the child. Then it goes through
                 // the remove, which moves no row but notes the name for that
-                // read's landing.
-                (false, None) if read_in_flight => removes.push(path),
+                // read's landing. Or a row holds it under another Unicode spelling.
+                (false, None) if read_in_flight || self.has_look_alike(listing_id, &row_text) => removes.push(path),
                 (false, None) => {}
                 (false, Some(entry)) => adds.push(entry),
             }
@@ -373,8 +392,52 @@ impl Inner {
         }
     }
 
+    /// Reads `listing_id`'s folder again soon, because a change named a file that looks like a
+    /// row's in another Unicode spelling and only the folder can say whether they're one
+    /// (`look_alike.rs`). Until it lands, the pane shows what it showed: no row merged and none
+    /// doubled. A read that fails is tried again a few times, since the change it stands for
+    /// isn't in the listing yet.
+    pub(crate) fn reread_for_look_alike(self: &Arc<Self>, listing_id: &ListingId) {
+        let claimed = {
+            let mut cache = self.write_cache();
+            cache
+                .get_mut(listing_id)
+                .and_then(|(listing, _)| listing.look_alike_pace.claim(time::now()))
+        };
+        let Some(wait) = claimed else {
+            return;
+        };
+        // A strong handle: the re-read ends.
+        let (engine, id) = (Arc::clone(self), listing_id.clone());
+        self.runtime.spawn(async move {
+            let mut wait = Some(wait);
+            while let Some(rest) = wait {
+                time::sleep(rest).await;
+                engine.pace_look_alikes(&id, |pace| pace.start());
+                let started = time::now();
+                for retry_in in LOOK_ALIKE_RETRIES {
+                    if engine.refresh(&id).await != RefreshOutcome::Skipped {
+                        break;
+                    }
+                    time::sleep(retry_in).await;
+                }
+                // `None` too once the listing is closed, which ends this.
+                let ended = time::now();
+                wait = engine
+                    .pace_look_alikes(&id, |pace| pace.finish(ended, ended - started))
+                    .flatten();
+            }
+        });
+    }
+
+    fn pace_look_alikes<T>(&self, id: &ListingId, change: impl FnOnce(&mut RereadPace) -> T) -> Option<T> {
+        let mut cache = self.write_cache();
+        let (listing, _) = cache.get_mut(id)?;
+        Some(change(&mut listing.look_alike_pace))
+    }
+
     /// Whether a read of `listing_id` is in flight, so its patches get noted.
-    fn listing_tracks_patches(&self, listing_id: &str) -> bool {
+    fn listing_tracks_patches(&self, listing_id: &ListingId) -> bool {
         let cache = self.cache.read_ignore_poison();
         cache.get(listing_id).is_some_and(|listing| listing.tracks_patches())
     }

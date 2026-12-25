@@ -2,6 +2,7 @@
 //! difference.
 
 use super::*;
+use cmdr_fs::os_error::OsErrorClass;
 use std::fs;
 use std::path::PathBuf;
 
@@ -14,7 +15,7 @@ fn a_file_still_as_the_copy_wrote_it_is_removed() {
     fs::write(&file, b"0123456789").unwrap();
     let recorded = WrittenFile::local(file.clone());
 
-    let result = remove_local_file(&recorded);
+    let result = remove_local_file(&recorded, &mut LastTry::default(), &OnDisk);
 
     assert!(matches!(result, ItemResult::Reversed));
     assert!(!file.exists());
@@ -34,7 +35,7 @@ fn a_same_size_replacement_is_left_alone() {
     fs::write(&incoming, b"after!").unwrap();
     fs::rename(&incoming, &file).unwrap();
 
-    let result = remove_local_file(&recorded);
+    let result = remove_local_file(&recorded, &mut LastTry::default(), &OnDisk);
 
     assert!(matches!(result, ItemResult::Skipped(SkipReason::Drift)));
     assert!(file.exists(), "somebody else's file must survive");
@@ -51,7 +52,7 @@ fn a_file_edited_in_place_is_left_alone() {
     fs::write(&file, b"one line\nand another\n").unwrap();
 
     assert!(matches!(
-        remove_local_file(&recorded),
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
         ItemResult::Skipped(SkipReason::Drift)
     ));
     assert!(file.exists());
@@ -67,8 +68,11 @@ fn a_file_already_gone_counts_as_done_rather_than_a_skip() {
     let recorded = WrittenFile::local(file.clone());
     fs::remove_file(&file).unwrap();
 
-    let mut tally = ReversalTally::default();
-    tally.record(remove_local_file(&recorded), &file);
+    let mut tally = ReversalTally::<PathBuf>::default();
+    tally.record(
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+        file.clone(),
+    );
     let report = tally.into_cancel_rollback();
 
     assert_eq!(report.reversed, 1, "the desired end state already held");
@@ -86,7 +90,7 @@ fn an_entry_with_no_identity_is_left_alone() {
     fs::write(&file, b"whose is this?").unwrap();
     let recorded = WrittenFile::local_stat(file.clone(), None);
 
-    let result = remove_local_file(&recorded);
+    let result = remove_local_file(&recorded, &mut LastTry::default(), &OnDisk);
 
     assert!(matches!(
         result,
@@ -107,7 +111,10 @@ fn a_copied_symlink_that_dangles_is_still_recognized() {
     let recorded = WrittenFile::local(link.clone());
 
     assert_eq!(recheck_local(&recorded), Recheck::Act);
-    assert!(matches!(remove_local_file(&recorded), ItemResult::Reversed));
+    assert!(matches!(
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+        ItemResult::Reversed
+    ));
 }
 
 /// A directory this copy created that somebody has since put a file into stays,
@@ -120,13 +127,13 @@ fn a_created_directory_someone_put_a_file_into_stays() {
     fs::write(dir.join("theirs.txt"), b"mine now").unwrap();
 
     assert!(matches!(
-        remove_local_dir_if_empty(&dir),
+        remove_local_dir_if_empty(&dir, &OnDisk),
         ItemResult::Skipped(SkipReason::DirNotEmpty)
     ));
     assert!(dir.exists());
 
     fs::remove_file(dir.join("theirs.txt")).unwrap();
-    assert!(matches!(remove_local_dir_if_empty(&dir), ItemResult::Reversed));
+    assert!(matches!(remove_local_dir_if_empty(&dir, &OnDisk), ItemResult::Reversed));
     assert!(!dir.exists());
 }
 
@@ -157,20 +164,20 @@ fn a_volume_file_the_backend_now_reports_at_another_size_is_left_alone() {
 fn the_reported_outcome_follows_what_the_reversal_managed() {
     let path = PathBuf::from("/a/one.txt");
 
-    let empty = ReversalTally::default().into_cancel_rollback();
+    let empty = ReversalTally::<PathBuf>::default().into_cancel_rollback();
     assert_eq!(
         empty.outcome,
         CancelRollbackOutcome::RolledBack,
         "an empty ledger is vacuously fully reversed"
     );
 
-    let mut full = ReversalTally::default();
-    full.record(ItemResult::Reversed, &path);
+    let mut full = ReversalTally::<PathBuf>::default();
+    full.record(ItemResult::Reversed, path.clone());
     assert_eq!(full.into_cancel_rollback().outcome, CancelRollbackOutcome::RolledBack);
 
-    let mut with_a_skip = ReversalTally::default();
-    with_a_skip.record(ItemResult::Reversed, &path);
-    with_a_skip.record(ItemResult::Skipped(SkipReason::Drift), &path);
+    let mut with_a_skip = ReversalTally::<PathBuf>::default();
+    with_a_skip.record(ItemResult::Reversed, path.clone());
+    with_a_skip.record(ItemResult::Skipped(SkipReason::Drift), path.clone());
     let report = with_a_skip.into_cancel_rollback();
     assert_eq!(report.outcome, CancelRollbackOutcome::PartiallyRolledBack);
     assert_eq!(report.reversed, 1);
@@ -178,7 +185,7 @@ fn the_reported_outcome_follows_what_the_reversal_managed() {
     assert_eq!(report.skips[0].count, 1);
     assert_eq!(report.skips[0].example_name, "one.txt");
 
-    let mut stopped_at_once = ReversalTally::default();
+    let mut stopped_at_once = ReversalTally::<PathBuf>::default();
     stopped_at_once.mark_canceled();
     assert_eq!(
         stopped_at_once.into_cancel_rollback().outcome,
@@ -186,8 +193,8 @@ fn the_reported_outcome_follows_what_the_reversal_managed() {
         "a reversal stopped before it reached an item undid nothing"
     );
 
-    let mut stopped_partway = ReversalTally::default();
-    stopped_partway.record(ItemResult::Reversed, &path);
+    let mut stopped_partway = ReversalTally::<PathBuf>::default();
+    stopped_partway.record(ItemResult::Reversed, path.clone());
     stopped_partway.mark_canceled();
     assert_eq!(
         stopped_partway.into_cancel_rollback().outcome,
@@ -214,12 +221,59 @@ fn a_locked_or_deny_delete_copy_is_cleared_and_removed() {
     for file in [&locked, &acl] {
         let recorded = WrittenFile::local(file.clone());
         assert!(
-            matches!(remove_local_file(&recorded), ItemResult::Reversed),
+            matches!(
+                remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+                ItemResult::Reversed
+            ),
             "{}",
             file.display()
         );
         assert!(!file.exists());
     }
-    assert!(matches!(remove_local_dir_if_empty(&dir), ItemResult::Reversed));
+    assert!(matches!(remove_local_dir_if_empty(&dir, &OnDisk), ItemResult::Reversed));
     assert!(!dir.exists());
+}
+
+/// Windows' sharing and lock violations are "in use", like `EBUSY`.
+#[cfg(windows)]
+#[test]
+fn a_sharing_violation_is_in_use() {
+    for code in [32, 33, 170] {
+        assert_eq!(refusal_reason(&io::Error::from_raw_os_error(code)), SkipReason::InUse);
+    }
+}
+
+/// An open handle that shares nothing keeps a real removal out on Windows; the file goes
+/// once it closes.
+#[cfg(windows)]
+#[test]
+fn a_file_another_app_has_open_is_in_use_until_it_closes() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("open.txt");
+    fs::write(&path, b"copied").unwrap();
+    let recorded = WrittenFile::local(path.clone());
+
+    let holder = fs::OpenOptions::new().read(true).share_mode(1).open(&path).unwrap();
+    assert!(matches!(
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+        ItemResult::Skipped(SkipReason::InUse)
+    ));
+    assert!(path.exists());
+
+    drop(holder);
+    assert!(matches!(
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+        ItemResult::Reversed
+    ));
+}
+
+#[test]
+fn only_a_held_item_reads_as_in_use() {
+    let busy = OsErrorClass::Busy.host_code().unwrap();
+    assert_eq!(refusal_reason(&io::Error::from_raw_os_error(busy)), SkipReason::InUse);
+    assert_eq!(
+        refusal_reason(&io::ErrorKind::PermissionDenied.into()),
+        SkipReason::Failed
+    );
 }

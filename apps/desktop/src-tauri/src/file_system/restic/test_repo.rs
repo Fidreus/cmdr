@@ -18,7 +18,7 @@ use cmdr_local::LocalPosixVolume;
 use cmdr_operations::forward_volume_methods;
 use cmdr_restic::test_fixtures::FixtureRepo;
 
-use crate::file_system::volume::manager::get_volume_manager;
+use crate::volume_registry::get_volume_manager;
 
 /// The fixture repo's password.
 pub(crate) const PASSWORD: &str = "restic-e2e";
@@ -100,7 +100,7 @@ pub(crate) async fn backed_up_drive(tag: &str, files: &[SourceFile], no_bytes: &
     let gate = Arc::new(ReadGate::default());
     let volume_id = cmdr_fs::testing::unique_test_id(tag);
     get_volume_manager().register(
-        &volume_id,
+        &cmdr_fs::testing::test_volume_id(&volume_id),
         Arc::new(GatedDrive {
             inner: local,
             gate: Arc::clone(&gate),

@@ -108,6 +108,10 @@
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
   },
+  "operationLog.tree.statusBothKept": "Allebei bewaard",
+  "@operationLog.tree.statusBothKept": {
+    "sourceHash": "74d3f81"
+  },
   "operationLog.tree.statusUnfinished": "Niet voltooid",
   "@operationLog.tree.statusUnfinished": {
     "sourceHash": "59ea57b"
@@ -152,6 +156,10 @@
   "operationLog.tree.otherEndTo": "Naar {path}",
   "@operationLog.tree.otherEndTo": {
     "sourceHash": "ea4bf38"
+  },
+  "operationLog.tree.mayBeDeletedForGood": "Windows heeft niet doorgegeven waar dit onderdeel terecht is gekomen, dus misschien is het definitief verwijderd. Kijk in de prullenbak.",
+  "@operationLog.tree.mayBeDeletedForGood": {
+    "sourceHash": "fd27422"
   },
   "operationLog.tree.backfilling": "Onderdelen van deze bewerking lezen…",
   "@operationLog.tree.backfilling": {
@@ -226,6 +234,30 @@
   "@operationLog.skipReason.targetChanged": {
     "sourceHash": "33b427d"
   },
+  "operationLog.skipReason.nameRefused": "Cmdr heeft dit onderdeel overgeslagen vanwege een naam die de bestemming niet kan opslaan.",
+  "@operationLog.skipReason.nameRefused": {
+    "sourceHash": "df3c0c5"
+  },
+  "operationLog.skipReason.noContent": "Cmdr heeft dit onderdeel overgeslagen vanwege een symbolische koppeling of een speciaal bestand zonder inhoud om te kopiëren.",
+  "@operationLog.skipReason.noContent": {
+    "sourceHash": "47499fd"
+  },
+  "operationLog.skipReason.alsoPicked": "Cmdr heeft dit onderdeel overgeslagen omdat het een ander onderdeel zou vervangen dat je hebt gekozen.",
+  "@operationLog.skipReason.alsoPicked": {
+    "sourceHash": "c9afd9a"
+  },
+  "operationLog.skipReason.linkToDestination": "Cmdr heeft dit onderdeel overgeslagen omdat het een symbolische koppeling is naar wat het zou vervangen.",
+  "@operationLog.skipReason.linkToDestination": {
+    "sourceHash": "5430ec4"
+  },
+  "operationLog.skipReason.brokenLink": "Cmdr heeft dit onderdeel overgeslagen vanwege een verbroken symbolische koppeling.",
+  "@operationLog.skipReason.brokenLink": {
+    "sourceHash": "38a162d"
+  },
+  "operationLog.skipReason.linkNotHeld": "Cmdr heeft dit onderdeel overgeslagen omdat de bestemming geen koppelingen kan bewaren.",
+  "@operationLog.skipReason.linkNotHeld": {
+    "sourceHash": "4c3466d"
+  },
   "operationLog.skipReason.alreadyGone": "Dit onderdeel was al terug zoals het was.",
   "@operationLog.skipReason.alreadyGone": {
     "sourceHash": "71176d1"
@@ -234,9 +266,17 @@
   "@operationLog.skipReason.vanished": {
     "sourceHash": "a715fb0"
   },
-  "operationLog.skipReason.originalGone": "Het origineel is weg, dus Cmdr heeft deze kopie behouden in plaats van de enige die nog over is te verwijderen.",
+  "operationLog.skipReason.originalGone": "Het origineel is weg of is gewijzigd sinds het kopiëren. Misschien is deze kopie de enige die nog over is, dus Cmdr heeft die behouden.",
   "@operationLog.skipReason.originalGone": {
-    "sourceHash": "014fcaa"
+    "sourceHash": "998d671"
+  },
+  "operationLog.skipReason.archiveOriginalGone": "{path} is weg of is gewijzigd sinds Cmdr dit archief heeft gemaakt. Misschien bevat dit archief de enige kopie, dus Cmdr heeft het behouden.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr kon niet bevestigen dat alles wat in dit archief is gezet nog ongewijzigd op zijn plek staat, dus Cmdr heeft het archief behouden.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
   },
   "operationLog.skipReason.failed": "Cmdr kon dit onderdeel niet terugdraaien. Het logbestand heeft de details.",
   "@operationLog.skipReason.failed": {
@@ -245,6 +285,22 @@
   "operationLog.skipReason.locked": "Dit onderdeel is zo beveiligd dat alleen een beheerder het kan verwijderen, dus Cmdr heeft het laten staan.",
   "@operationLog.skipReason.locked": {
     "sourceHash": "39e4c78"
+  },
+  "operationLog.skipReason.inUse": "Dit onderdeel was in gebruik, misschien door een andere app, dus Cmdr heeft het laten staan.",
+  "@operationLog.skipReason.inUse": {
+    "sourceHash": "1840a6f"
+  },
+  "operationLog.skipReason.movedCopyInUse": "Dit onderdeel staat weer op zijn originele plek, maar de verplaatste kopie was in gebruik, dus die staat er ook nog. Sluit de app die de kopie gebruikt en draai daarna de rest terug.",
+  "@operationLog.skipReason.movedCopyInUse": {
+    "sourceHash": "70c1adf"
+  },
+  "operationLog.skipReason.movedCopyStays": "Dit onderdeel staat weer op zijn originele plek, maar Cmdr kon de verplaatste kopie niet verwijderen, dus die staat er ook nog. Controleer of je de kopie mag verwijderen en draai daarna de rest terug.",
+  "@operationLog.skipReason.movedCopyStays": {
+    "sourceHash": "e61173a"
+  },
+  "operationLog.skipReason.bothKept": "Dit onderdeel staat weer op zijn originele plek, en de verplaatste kopie staat er ook nog. Een van de twee is sindsdien gewijzigd, of Cmdr kon het niet controleren, dus Cmdr heeft ze allebei bewaard. Verwijder degene die je niet nodig hebt.",
+  "@operationLog.skipReason.bothKept": {
+    "sourceHash": "7afd3cf"
   },
   "operationLog.skipReason.unreadablePath": "Cmdr kon uit het bewerkingenlogboek niet precies opmaken waar dit onderdeel staat, dus heeft het dit ongemoeid gelaten.",
   "@operationLog.skipReason.unreadablePath": {
@@ -301,6 +357,14 @@
   "operationLog.summary.archiveEdit": "Een archief bewerkt",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
+  },
+  "operationLog.summary.archiveEditCanceled": "Archiefbewerking geannuleerd",
+  "@operationLog.summary.archiveEditCanceled": {
+    "sourceHash": "9dd1217"
+  },
+  "operationLog.summary.archiveEditStopped": "Archiefbewerking niet voltooid",
+  "@operationLog.summary.archiveEditStopped": {
+    "sourceHash": "f21f13f"
   },
   "operationLog.summary.archiveExtract": "Een archief uitgepakt",
   "@operationLog.summary.archiveExtract": {
@@ -362,6 +426,14 @@
   "operationLog.rollback.partiallyRolledBack": "Gedeeltelijk teruggedraaid",
   "@operationLog.rollback.partiallyRolledBack": {
     "sourceHash": "ea54c83"
+  },
+  "operationLog.rollback.nothingRolledBack": "Niets teruggedraaid",
+  "@operationLog.rollback.nothingRolledBack": {
+    "sourceHash": "91905e5"
+  },
+  "operationLog.rollback.nothingRolledBackNotice": "Cmdr heeft alles overgeslagen waar het niet zeker van was, dus er is niets teruggedraaid. Bij opnieuw terugdraaien gaat Cmdr er nog een keer overheen en slaat het alles over waar het nog steeds niet zeker van is.",
+  "@operationLog.rollback.nothingRolledBackNotice": {
+    "sourceHash": "1b27f6e"
   },
   "operationLog.rollback.partiallyRolledBackNotice": "Cmdr heeft teruggedraaid wat het kon en de rest gelaten zoals die was. Bij het terugdraaien van de rest gaat Cmdr er nog een keer overheen en slaat het alles over waar het nog steeds niet zeker van is.",
   "@operationLog.rollback.partiallyRolledBackNotice": {
@@ -450,6 +522,10 @@
   "operationLog.rollback.refusalTrashLocationUnknown": "{platform, select, windows {Windows heeft niet doorgegeven waar in de prullenbak deze onderdelen terecht zijn gekomen, dus Cmdr kan ze niet terugzetten. Je kunt ze wel zelf herstellen vanuit de prullenbak.} other {Het systeem heeft niet doorgegeven waar in de prullenmand deze onderdelen terecht zijn gekomen, dus Cmdr kan ze niet terugzetten. Je kunt ze wel zelf herstellen vanuit de prullenmand.}}",
   "@operationLog.rollback.refusalTrashLocationUnknown": {
     "sourceHash": "aaeec90"
+  },
+  "operationLog.rollback.refusalMayBeDeletedForGood": "Windows heeft van een deel van deze onderdelen niet doorgegeven waar ze terecht zijn gekomen. Misschien zijn ze definitief verwijderd, en Cmdr kan ze niet terugzetten. Kijk in de prullenbak.",
+  "@operationLog.rollback.refusalMayBeDeletedForGood": {
+    "sourceHash": "b1c56b7"
   },
   "operationLog.rollback.refusalVolumeUnavailable": "Sluit de schijf aan die deze bewerking gebruikte en probeer het opnieuw.",
   "@operationLog.rollback.refusalVolumeUnavailable": {

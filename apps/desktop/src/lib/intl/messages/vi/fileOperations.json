@@ -76,13 +76,13 @@
   "@fileOperations.trash.undoing": {
     "sourceHash": "3272a7a"
   },
-  "fileOperations.trash.undone": "Đã đưa trở lại {countText} {count, plural, other {tệp}}.",
+  "fileOperations.trash.undone": "Đã đưa trở lại {countText} {count, plural, other {mục}}.",
   "@fileOperations.trash.undone": {
-    "sourceHash": "a76ffee"
+    "sourceHash": "6a4f80c"
   },
-  "fileOperations.trash.undonePartial": "{platform, select, windows {Đã đưa trở lại {restoredText} {restored, plural, other {tệp}}; {skippedText} {skipped, plural, other {mục}} vẫn ở trong Thùng rác.} other {Đã đưa trở lại {restoredText} {restored, plural, other {tệp}}; {skippedText} {skipped, plural, other {mục}} vẫn ở trong thùng rác.}}",
+  "fileOperations.trash.undonePartial": "{platform, select, windows {Đã đưa trở lại {restoredText} {restored, plural, other {mục}}; {skippedText} {skipped, plural, other {mục}} vẫn ở trong Thùng rác.} other {Đã đưa trở lại {restoredText} {restored, plural, other {mục}}; {skippedText} {skipped, plural, other {mục}} vẫn ở trong thùng rác.}}",
   "@fileOperations.trash.undonePartial": {
-    "sourceHash": "820579a"
+    "sourceHash": "e4555ee"
   },
   "fileOperations.trash.undoUnavailable": "Không có gì để đưa trở lại. Có thể các mục này đã được đưa trở lại, hoặc ổ đĩa của chúng chưa được kết nối.",
   "@fileOperations.trash.undoUnavailable": {
@@ -95,6 +95,10 @@
   "fileOperations.trash.undoPartlyGone": "{platform, select, windows {{countText} {count, plural, other {mục}} không còn ở trong Thùng rác nữa.} other {{countText} {count, plural, other {mục}} không còn ở trong thùng rác nữa.}}",
   "@fileOperations.trash.undoPartlyGone": {
     "sourceHash": "acece5b"
+  },
+  "fileOperations.trash.mayBeGone": "{count, plural, other {Windows không cho biết đã đặt {names} ở đâu, nên có thể đã bị xóa vĩnh viễn. Hãy xem trong Thùng rác.}}",
+  "@fileOperations.trash.mayBeGone": {
+    "sourceHash": "a97eeb1"
   },
   "fileOperations.trash.noTrashHere": "{platform, select, windows {Ổ đĩa này không có Thùng rác.} other {Ổ đĩa này không có thùng rác.}}",
   "@fileOperations.trash.noTrashHere": {
@@ -152,9 +156,17 @@
   "@fileOperations.delete.selectedFilesPart": {
     "sourceHash": "c444d06"
   },
+  "fileOperations.delete.filesPart": "{countText} {count, plural, other {tệp}}",
+  "@fileOperations.delete.filesPart": {
+    "sourceHash": "76ef0a6"
+  },
   "fileOperations.delete.foldersPart": "{countText} {count, plural, other {thư mục}}",
   "@fileOperations.delete.foldersPart": {
     "sourceHash": "9bd56b2"
+  },
+  "fileOperations.delete.nowInArchive": "{count, plural, other {Giờ đã nằm trong}} “{archiveName}”.",
+  "@fileOperations.delete.nowInArchive": {
+    "sourceHash": "0d99ef6"
   },
   "fileOperations.delete.symlinkNoticeSingle": "{platform, select, windows {Mục này là một liên kết. Chỉ liên kết bị xóa, không phải nơi nó trỏ tới.} other {Mục này là một liên kết mềm. Chỉ liên kết bị xóa, không phải đích của nó.}}",
   "@fileOperations.delete.symlinkNoticeSingle": {
@@ -344,6 +356,18 @@
   "@fileOperations.transferDialog.compressLevelCaption": {
     "sourceHash": "fe2e981"
   },
+  "fileOperations.transferDialog.compressMove.toggle": "Di chuyển vào tệp nén",
+  "@fileOperations.transferDialog.compressMove.toggle": {
+    "sourceHash": "464a63d"
+  },
+  "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {Khi tệp nén đã được ghi và kiểm tra xong, các bản gốc sẽ được chuyển vào Thùng rác.} other {Khi tệp nén đã được ghi và kiểm tra xong, các bản gốc sẽ được chuyển vào thùng rác.}}",
+  "@fileOperations.transferDialog.compressMove.captionTrash": {
+    "sourceHash": "29cfe11"
+  },
+  "fileOperations.transferDialog.compressMove.captionDelete": "Khi tệp nén đã được ghi và kiểm tra xong, Cmdr sẽ hỏi trước khi xóa vĩnh viễn các bản gốc.",
+  "@fileOperations.transferDialog.compressMove.captionDelete": {
+    "sourceHash": "c250d98"
+  },
   "fileOperations.transferDialog.compressPassword.toggle": "Bảo vệ bằng mật khẩu",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
@@ -432,9 +456,9 @@
   "@fileOperations.transferDialog.scanRetry": {
     "sourceHash": "d8b8392"
   },
-  "fileOperations.transferDialog.sourceNoLongerConnected": "Điện thoại hoặc máy chủ chứa các tệp này không còn kết nối nữa, nên Cmdr không thể sao chép từ đó.",
+  "fileOperations.transferDialog.sourceNoLongerConnected": "{platform, select, windows {Ổ đĩa, điện thoại hoặc máy chủ chứa các tệp này không còn kết nối nữa, nên Cmdr không thể sao chép từ đó.} other {Ổ đĩa, điện thoại hoặc máy chủ chứa các tệp này không còn kết nối nữa, nên Cmdr không thể sao chép từ đó.}}",
   "@fileOperations.transferDialog.sourceNoLongerConnected": {
-    "sourceHash": "4741405"
+    "sourceHash": "367918d"
   },
   "fileOperations.transferDialog.conflictsUnknown": "Chúng tôi không kiểm tra được những gì đã có ở đích. Bạn sẽ được hỏi về mọi mục trùng tên.",
   "@fileOperations.transferDialog.conflictsUnknown": {
@@ -584,6 +608,10 @@
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
   },
+  "fileOperations.scanPhase.checkingFiles": "Đang kiểm tra các tệp: {doneText} trên {totalText}",
+  "@fileOperations.scanPhase.checkingFiles": {
+    "sourceHash": "d311e46"
+  },
   "fileOperations.transferProgress.scanTitleCopy": "Đang xác minh trước khi sao chép…",
   "@fileOperations.transferProgress.scanTitleCopy": {
     "sourceHash": "f641ae3"
@@ -620,6 +648,10 @@
   "@fileOperations.transferProgress.scanTitleCompress": {
     "sourceHash": "c610c90"
   },
+  "fileOperations.transferProgress.scanTitleArchiveEdit": "Đang xác minh trước khi chỉnh sửa tệp nén…",
+  "@fileOperations.transferProgress.scanTitleArchiveEdit": {
+    "sourceHash": "2594022"
+  },
   "fileOperations.transferProgress.scanTitleDelete": "Đang đếm các mục cần xóa…",
   "@fileOperations.transferProgress.scanTitleDelete": {
     "sourceHash": "d64adf2"
@@ -636,9 +668,9 @@
   "@fileOperations.transferProgress.rollbackUnavailableSameVolumeTooltip": {
     "sourceHash": "a182b8a"
   },
-  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "Ở đây không có gì để hoàn tác. Cmdr ghi lại tệp nén một lần duy nhất vào lúc cuối, nên Hủy sẽ giữ tệp nén y nguyên như cũ.",
+  "fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": "Ở đây không có gì để hoàn tác. Cmdr ghi lại tệp nén một lần duy nhất vào lúc cuối. Cho đến lúc đó, Hủy sẽ giữ tệp nén y nguyên như cũ.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveRewriteTooltip": {
-    "sourceHash": "1705cab"
+    "sourceHash": "b2eaf88"
   },
   "fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": "Ở đây không có gì để hoàn tác. Cmdr chỉ xóa các mục này khỏi tệp nén sau khi đã giải nén hết, nên Hủy sẽ giữ tệp nén như cũ. Những gì đã giải nén vẫn nằm ở đích dưới dạng bản sao.",
   "@fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip": {
@@ -676,6 +708,10 @@
   "@fileOperations.transferProgress.titleReversalDeleting": {
     "sourceHash": "587f4a3"
   },
+  "fileOperations.transferProgress.titleReversalCheckingOriginals": "Đang kiểm tra xem các bản gốc có còn ở đó không…",
+  "@fileOperations.transferProgress.titleReversalCheckingOriginals": {
+    "sourceHash": "b59198e"
+  },
   "fileOperations.transferProgress.titleReversalRestoringTags": "{count, plural, =0 {Đang đặt lại thẻ cũ} other {Đang đặt lại thẻ cũ cho {countText} tệp}}…",
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
@@ -696,9 +732,9 @@
   "@fileOperations.transferProgress.canceledAlertTitle": {
     "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Các tệp đã di chuyển đến giờ vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} sync {Bạn đã hủy thao tác đồng bộ hóa này. Những thay đổi đã thực hiện đến giờ vẫn giữ nguyên.} trash {Bạn đã hủy thao tác chuyển vào Thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong Thùng rác và các tệp còn lại vẫn ở chỗ cũ.} attributes {Bạn đã hủy thao tác thay đổi thuộc tính này. Các mục đã thay đổi đến giờ vẫn giữ thuộc tính mới và các mục còn lại vẫn như cũ.} other {Bạn đã hủy thao tác này.}}} other {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Các tệp đã di chuyển đến giờ vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} sync {Bạn đã hủy thao tác đồng bộ hóa này. Những thay đổi đã thực hiện đến giờ vẫn giữ nguyên.} trash {Bạn đã hủy thao tác chuyển vào thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong thùng rác và các tệp còn lại vẫn ở chỗ cũ.} attributes {Bạn đã hủy thao tác thay đổi thuộc tính này. Các mục đã thay đổi đến giờ vẫn giữ thuộc tính mới và các mục còn lại vẫn như cũ.} other {Bạn đã hủy thao tác này.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Mục nào đã di chuyển thì vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} sync {Bạn đã hủy thao tác đồng bộ hóa này. Những thay đổi đã thực hiện đến giờ vẫn giữ nguyên.} trash {Bạn đã hủy thao tác chuyển vào Thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong Thùng rác và các tệp còn lại vẫn ở chỗ cũ.} attributes {Bạn đã hủy thao tác thay đổi thuộc tính này. Các mục đã thay đổi đến giờ vẫn giữ thuộc tính mới và các mục còn lại vẫn như cũ.} other {Bạn đã hủy thao tác này.}}} other {{type, select, copy {Bạn đã hủy thao tác sao chép này. Các tệp đã sao chép đến giờ vẫn nằm nguyên tại chỗ.} move {Bạn đã hủy thao tác di chuyển này. Mục nào đã di chuyển thì vẫn nằm ở nơi đã chuyển tới.} compress {Bạn đã hủy thao tác nén này.} delete {Bạn đã hủy thao tác xóa này. Các tệp đã xóa đến giờ không còn nữa và các tệp còn lại vẫn còn nguyên.} sync {Bạn đã hủy thao tác đồng bộ hóa này. Những thay đổi đã thực hiện đến giờ vẫn giữ nguyên.} trash {Bạn đã hủy thao tác chuyển vào thùng rác này. Các tệp đã chuyển đến giờ vẫn nằm trong thùng rác và các tệp còn lại vẫn ở chỗ cũ.} attributes {Bạn đã hủy thao tác thay đổi thuộc tính này. Các mục đã thay đổi đến giờ vẫn giữ thuộc tính mới và các mục còn lại vẫn như cũ.} other {Bạn đã hủy thao tác này.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "035cac8"
+    "sourceHash": "0ecb048"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Đang hủy… (đang dọn dẹp)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -719,6 +755,14 @@
   "fileOperations.transferProgress.waitingForVolume": "Đang chờ {volume} kết nối lại…",
   "@fileOperations.transferProgress.waitingForVolume": {
     "sourceHash": "41d20d0"
+  },
+  "fileOperations.transferProgress.waitingForItemInUse": "Đang chờ: {name} đang được sử dụng…",
+  "@fileOperations.transferProgress.waitingForItemInUse": {
+    "sourceHash": "02e71db"
+  },
+  "fileOperations.transferProgress.waitingForItemsInUse": "Đang chờ: {countText} {count, plural, other {mục}} đang được sử dụng…",
+  "@fileOperations.transferProgress.waitingForItemsInUse": {
+    "sourceHash": "a4fb2c6"
   },
   "fileOperations.transferProgress.outgrewCount": "Tìm thấy nhiều hơn số đếm ban đầu",
   "@fileOperations.transferProgress.outgrewCount": {
@@ -936,6 +980,38 @@
   "@fileOperations.transferProgress.smallerDisabledTooltip": {
     "sourceHash": "ad5025c"
   },
+  "fileOperations.transferProgress.compareRunning": "Đang so sánh nội dung…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "sourceHash": "3024406"
+  },
+  "fileOperations.transferProgress.compareSame": "Nội dung giống nhau",
+  "@fileOperations.transferProgress.compareSame": {
+    "sourceHash": "1eef65f"
+  },
+  "fileOperations.transferProgress.compareSameExceptTags": "Nội dung giống nhau, thẻ khác nhau",
+  "@fileOperations.transferProgress.compareSameExceptTags": {
+    "sourceHash": "793268e"
+  },
+  "fileOperations.transferProgress.compareSameExceptMetadata": "Nội dung giống nhau, siêu dữ liệu khác nhau",
+  "@fileOperations.transferProgress.compareSameExceptMetadata": {
+    "sourceHash": "519221c"
+  },
+  "fileOperations.transferProgress.compareDiffers": "Nội dung khác nhau",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "sourceHash": "cac993a"
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {Không đọc được tệp đưa vào.} other {Không đọc được tệp hiện có.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "17cc873"
+  },
+  "fileOperations.transferProgress.compareRetry": "Thử lại",
+  "@fileOperations.transferProgress.compareRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileOperations.transferProgress.showDifferences": "Hiển thị khác biệt…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "sourceHash": "371679d"
+  },
   "fileOperations.transferProgress.conflictSkip": "Bỏ qua",
   "@fileOperations.transferProgress.conflictSkip": {
     "sourceHash": "28d0359"
@@ -1051,6 +1127,46 @@
   "fileOperations.lockedSources.heldToast": "{platform, select, windows {Một lần di chuyển có câu hỏi cho bạn về các mục chỉ đọc. Bạn sẽ thấy câu hỏi ngay khi hộp thoại đang mở đóng lại.} other {Một lần di chuyển có câu hỏi cho bạn về các mục bị khóa. Bạn sẽ thấy câu hỏi ngay khi hộp thoại đang mở đóng lại.}}",
   "@fileOperations.lockedSources.heldToast": {
     "sourceHash": "4764e05"
+  },
+  "fileOperations.unopenableArchive.title": "Vẫn tạo tệp nén này?",
+  "@fileOperations.unopenableArchive.title": {
+    "sourceHash": "68d1fbf"
+  },
+  "fileOperations.unopenableArchive.message": "Cmdr sẽ không mở được tệp nén này sau khi tạo, nhưng ứng dụng khác có thể mở được.",
+  "@fileOperations.unopenableArchive.message": {
+    "sourceHash": "fae8aea"
+  },
+  "fileOperations.unopenableArchive.items": "Tệp nén sẽ chứa từ {maxText} mục trở lên, tính cả thư mục.",
+  "@fileOperations.unopenableArchive.items": {
+    "sourceHash": "4d03bf8"
+  },
+  "fileOperations.unopenableArchive.pathBytes": "Các đường dẫn trong đó (thư mục và tên) cộng lại sẽ vượt quá khoảng {maxText}.",
+  "@fileOperations.unopenableArchive.pathBytes": {
+    "sourceHash": "9302347"
+  },
+  "fileOperations.unopenableArchive.listMemory": "Để liệt kê nội dung của tệp 7z này sẽ cần hơn khoảng {maxText} bộ nhớ.",
+  "@fileOperations.unopenableArchive.listMemory": {
+    "sourceHash": "6bf6405"
+  },
+  "fileOperations.unopenableArchive.zipOpens": "Cmdr mở được tệp zip chứa cùng các mục này.",
+  "@fileOperations.unopenableArchive.zipOpens": {
+    "sourceHash": "551cd38"
+  },
+  "fileOperations.unopenableArchive.originalsStay": "Nếu bạn vẫn tạo, các bản gốc sẽ nằm nguyên chỗ cũ. Cmdr chỉ xóa chúng sau khi đã đọc lại toàn bộ tệp nén.",
+  "@fileOperations.unopenableArchive.originalsStay": {
+    "sourceHash": "63b102f"
+  },
+  "fileOperations.unopenableArchive.makeZip": "Tạo tệp zip",
+  "@fileOperations.unopenableArchive.makeZip": {
+    "sourceHash": "fe7f06b"
+  },
+  "fileOperations.unopenableArchive.makeAnyway": "Vẫn tạo",
+  "@fileOperations.unopenableArchive.makeAnyway": {
+    "sourceHash": "6031cab"
+  },
+  "fileOperations.unopenableArchive.heldToast": "Một lần nén có câu hỏi cho bạn về tệp nén của nó. Bạn sẽ thấy câu hỏi ngay khi hộp thoại đang mở đóng lại.",
+  "@fileOperations.unopenableArchive.heldToast": {
+    "sourceHash": "d995e22"
   },
   "fileOperations.transferProgress.progressBytes": "Byte",
   "@fileOperations.transferProgress.progressBytes": {
@@ -1176,6 +1292,18 @@
   "fileOperations.transferProgress.backgroundedToast": "Vẫn đang chạy ở chế độ nền.",
   "@fileOperations.transferProgress.backgroundedToast": {
     "sourceHash": "b898845"
+  },
+  "fileOperations.compressMove.keptLeftOut": "Các bản gốc vẫn nằm nguyên chỗ cũ: {count, plural, other {{countText} mục không thể đưa vào tệp nén.}}",
+  "@fileOperations.compressMove.keptLeftOut": {
+    "sourceHash": "15cc416"
+  },
+  "fileOperations.compressMove.keptNotConfirmed": "Các bản gốc vẫn nằm nguyên chỗ cũ: Cmdr chưa xác nhận được là tệp nén đã nằm an toàn trên ổ đĩa.",
+  "@fileOperations.compressMove.keptNotConfirmed": {
+    "sourceHash": "f1358e4"
+  },
+  "fileOperations.compressMove.keptCannotOpen": "Các bản gốc vẫn nằm nguyên chỗ cũ: Cmdr không mở được tệp nén để kiểm tra xem đã đủ mọi thứ chưa.",
+  "@fileOperations.compressMove.keptCannotOpen": {
+    "sourceHash": "924c3d0"
   },
   "fileOperations.backgroundStart.background": "Chạy nền",
   "@fileOperations.backgroundStart.background": {
@@ -1317,17 +1445,37 @@
   "@fileOperations.cancelRollback.stoppedMovingBack": {
     "sourceHash": "f536342"
   },
-  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr đã dừng giữa lúc xóa các bản gốc, nhưng mọi thứ Cmdr đã di chuyển đều đã ở đích và sẽ ở lại đó. {count, plural, other {{countText} bản gốc vẫn nằm ở chỗ cũ.}}",
+  "fileOperations.cancelRollback.moveAlreadyLanded": "Cmdr đã dừng trước khi xóa hết các bản gốc. Mọi thứ Cmdr đã di chuyển đều đã ở đích và sẽ ở lại đó. {count, plural, other {{countText} bản gốc vẫn nằm ở chỗ cũ, toàn bộ hoặc một phần.}}",
   "@fileOperations.cancelRollback.moveAlreadyLanded": {
-    "sourceHash": "88dcf83"
+    "sourceHash": "fb35f64"
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr bỏ qua những gì nó không chắc chắn, nên những mục sau vẫn ở nguyên chỗ:",
   "@fileOperations.cancelRollback.leftBehind": {
     "sourceHash": "bab6eb4"
   },
+  "fileOperations.cancelRollback.stayed": "Những mục sau vẫn ở nguyên chỗ:",
+  "@fileOperations.cancelRollback.stayed": {
+    "sourceHash": "f59f5f5"
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "Để thử lại sau, hãy hoàn tác thao tác này trong nhật ký thao tác.",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "sourceHash": "19d5b7a"
+  },
   "fileOperations.cancelRollback.recoveredOriginal": "Cmdr đã giữ bản gốc từ {path} tại {keptAt}.",
   "@fileOperations.cancelRollback.recoveredOriginal": {
     "sourceHash": "f0df327"
+  },
+  "fileOperations.cancelRollback.recoveredOriginalInUse": "Bản gốc từ {path} đang được sử dụng, có thể bởi một ứng dụng khác, nên Cmdr đã giữ nó tại {keptAt}. Cmdr sẽ tự đặt nó về chỗ cũ, muộn nhất là vào lần khởi động tiếp theo.",
+  "@fileOperations.cancelRollback.recoveredOriginalInUse": {
+    "sourceHash": "dff7b99"
+  },
+  "fileOperations.replacement.unfinished": "{path} đã trở lại chỗ cũ, vì việc thay thế chưa hoàn tất. Phần đã sao chép được của thư mục giờ nằm ở {keptAt}.",
+  "@fileOperations.replacement.unfinished": {
+    "sourceHash": "ce40176"
+  },
+  "fileOperations.replacement.leftOver": "{path} đã được thay thế. Phần còn lại của mục cũ giờ nằm ở {keptAt}.",
+  "@fileOperations.replacement.leftOver": {
+    "sourceHash": "bbc6909"
   },
   "fileOperations.cancelRollback.reason.drift.named": "Giữ nguyên {name}: mục này đã thay đổi sau khi Cmdr đưa nó tới đó.",
   "@fileOperations.cancelRollback.reason.drift.named": {
@@ -1377,6 +1525,14 @@
   "@fileOperations.cancelRollback.reason.locked.counted": {
     "sourceHash": "17d44dd"
   },
+  "fileOperations.cancelRollback.reason.inUse.named": "Giữ nguyên {name}: mục này đang được sử dụng, có thể bởi một ứng dụng khác.",
+  "@fileOperations.cancelRollback.reason.inUse.named": {
+    "sourceHash": "051d3be"
+  },
+  "fileOperations.cancelRollback.reason.inUse.counted": "Giữ nguyên {countText} {count, plural, other {mục}}: chúng đang được sử dụng, có thể bởi một ứng dụng khác.",
+  "@fileOperations.cancelRollback.reason.inUse.counted": {
+    "sourceHash": "ab4b685"
+  },
   "fileOperations.cancelRollback.stagedLeftover.named": "Không xóa được {name}, một bản sao chưa hoàn chỉnh còn lại ở đích. Bạn có thể xóa nó mà không mất gì, và Cmdr sẽ thử lại vào lần kết nối tới đó tiếp theo.",
   "@fileOperations.cancelRollback.stagedLeftover.named": {
     "sourceHash": "dbf80b7"
@@ -1413,6 +1569,22 @@
   "@fileOperations.leftovers.unfinishedLandingKept": {
     "sourceHash": "92ebd0a"
   },
+  "fileOperations.leftovers.replacementUndone": "Cmdr đã đưa trở lại {name} trên {volumeName}, vì việc thay thế chưa hoàn tất. Phần đã sao chép được của thư mục giờ có tên {keptName}.",
+  "@fileOperations.leftovers.replacementUndone": {
+    "sourceHash": "f635ae0"
+  },
+  "fileOperations.leftovers.originalKept": "Một mục khác giờ mang tên {name} trên {volumeName}, nên Cmdr giữ mục có trước đó với tên {keptName}.",
+  "@fileOperations.leftovers.originalKept": {
+    "sourceHash": "01adbc3"
+  },
+  "fileOperations.leftovers.renamedItemHasNewName": "{nameBefore} đã trở lại với tên {nameNow}, sau khi một lần đổi tên dừng giữa chừng khiến mục này bị ẩn.",
+  "@fileOperations.leftovers.renamedItemHasNewName": {
+    "sourceHash": "ff92e50"
+  },
+  "fileOperations.leftovers.renamedItemIsBack": "{name} đã trở lại với đúng tên của nó, sau khi một lần đổi tên dừng giữa chừng khiến mục này bị ẩn.",
+  "@fileOperations.leftovers.renamedItemIsBack": {
+    "sourceHash": "ab14c93"
+  },
   "fileOperations.leftovers.stagingFolderKept": "Cmdr tìm thấy các tệp từ một lần di chuyển chưa hoàn tất trên {volumeName} và giữ nguyên chúng ở đó, trong một thư mục ẩn có tên {folderName}.",
   "@fileOperations.leftovers.stagingFolderKept": {
     "sourceHash": "fd848b8"
@@ -1440,6 +1612,18 @@
   "fileOperations.errorDialog.copyAnyway": "Vẫn sao chép",
   "@fileOperations.errorDialog.copyAnyway": {
     "sourceHash": "f794181"
+  },
+  "fileOperations.errorDialog.turnOnDirectConnection": "Bật kết nối trực tiếp",
+  "@fileOperations.errorDialog.turnOnDirectConnection": {
+    "sourceHash": "2cf6e6e"
+  },
+  "fileOperations.errorDialog.connectDirectly": "Kết nối trực tiếp",
+  "@fileOperations.errorDialog.connectDirectly": {
+    "sourceHash": "367540b"
+  },
+  "fileOperations.errorDialog.goOnAnyway": "Vẫn tiếp tục",
+  "@fileOperations.errorDialog.goOnAnyway": {
+    "sourceHash": "3e04b07"
   },
   "fileOperations.errorDialog.close": "Đóng",
   "@fileOperations.errorDialog.close": {
@@ -1588,6 +1772,10 @@
   "fileOperations.transferDialog.namePortability": "{count, plural, other {{alsoLinux, select, yes {Tại đích, {countText} tên sẽ không dùng được trên Windows hoặc Linux, ví dụ “{example}”} other {Tại đích, {countText} tên sẽ không dùng được trên Windows, ví dụ “{example}”}}}}",
   "@fileOperations.transferDialog.namePortability": {
     "sourceHash": "e8c7d0f"
+  },
+  "fileOperations.transferDialog.streamsLeftBehind": "{verb, select, move {Ổ đĩa này không lưu được dữ liệu bổ sung mà một số ứng dụng lưu kèm tệp (luồng dữ liệu thay thế), ví dụ ở “{example}”. Khi di chuyển, dữ liệu đó sẽ mất.} other {Ổ đĩa này không lưu được dữ liệu bổ sung mà một số ứng dụng lưu kèm tệp (luồng dữ liệu thay thế), ví dụ ở “{example}”. Các bản sao sẽ không có dữ liệu đó.}}",
+  "@fileOperations.transferDialog.streamsLeftBehind": {
+    "sourceHash": "74138f5"
   },
   "fileOperations.transferTree.treeLabel": "Tệp trong lần truyền này",
   "@fileOperations.transferTree.treeLabel": {

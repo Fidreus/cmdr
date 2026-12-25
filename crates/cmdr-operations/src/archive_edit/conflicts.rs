@@ -155,15 +155,23 @@ fn prompt_archive_conflict(
             .zip(crate::wire_paths::engine_app(src_path).ok())
             .is_some_and(|(destination, source)| is_look_alike_clash_at(&source, destination)),
         refused_name: None,
+        compare_volumes: None,
+        comparing: false,
     });
 
     let conflict_id = event.conflict_id;
+    if state.withdraw_question_if_stopped() {
+        return Err(EditError::Cancelled);
+    }
+    // Both edges of the wait, over the planning walk's own tick (`copy_into_plan.rs`).
+    state.announce_human_wait(events);
     events.emit_conflict(event);
 
     // Blocking recv: the planner runs on the blocking pool (like the local-FS Stop
     // path), so parking this thread on the oneshot is correct. A dropped sender
     // (cancel) returns `Err` → `Cancelled`.
     let response = rx.blocking_recv().map_err(|_| EditError::Cancelled)?;
+    state.announce_human_wait(events);
     // Answered, so every surface showing this clash can take it down — including
     // the ones that answered nothing. Only on `Ok`: a cancel leaves no answer,
     // and the operation going away is what clears the prompt there.
@@ -206,7 +214,7 @@ fn destination_in_archive(archive_path: &Path, inner: &str) -> ArchiveDestinatio
 }
 
 fn local_facts(path: &Path, is_directory: bool) -> (Option<u64>, Option<i64>) {
-    let meta = std::fs::metadata(path).ok();
+    let meta = cmdr_fs::disk::metadata(path).ok();
     let size = meta.as_ref().filter(|_| !is_directory).map(std::fs::Metadata::len);
     let modified = meta
         .as_ref()
@@ -285,3 +293,7 @@ pub(super) fn find_unique_inner(inner: &str, index: &ArchiveIndex, is_planned: i
     // Astronomically unlikely; fall back to a uuid suffix so we never loop forever.
     format!("{stem} ({}){ext}", Uuid::new_v4())
 }
+
+#[cfg(test)]
+#[path = "prompt_cancel_tests.rs"]
+mod prompt_cancel_tests;

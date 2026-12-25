@@ -21,9 +21,11 @@ name, then `landing.rs::top_level_precheck`), and the concurrent copy driver (`l
 Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`. The area's shape and its invariants:
 `CLAUDE.md`. Only the layout facts neither of those carries live here:
 
-- **The concurrent copy driver is three files, one per stage of a source's life.** `copy_concurrent.rs` turns the window
-  (`ConcurrentDriver`: fill, wait, record, plus the drain-deadline tiers); `copy_concurrent_source.rs` decides what a
-  source needs before it can join it (`ConcurrentCopy::prepare_source`: the directory question, the destination
+- **The concurrent copy driver is four files, one per stage of a source's life**, over one borrowed context
+  (`copy_concurrent_context.rs`, apart so no stage imports the driver). `copy_concurrent.rs` turns the window
+  (`ConcurrentDriver`: fill, wait, plus the drain-deadline tiers); `copy_concurrent_settle.rs` records what came back
+  (`Settlements`: tallies, journal rows, rollback ledgers, the first failure); `copy_concurrent_source.rs` decides what
+  a source needs before it can join it (`ConcurrentCopy::prepare_source`: the directory question, the destination
   pre-check, the SYNCHRONOUS conflict resolve, skip accounting); `copy_concurrent_task.rs` streams one source end to end
   (`run_copy_task` over an owned `CopyTask`, plus the two result payloads). The task's inputs are OWNED, which is what
   keeps its future `'static` so it SPAWNS (a `JoinSet` on the engine's runtime) — ❌ don't reintroduce a borrow there:
@@ -35,21 +37,21 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   (`copy_single_path`, `resolve_source_is_directory`, `pull_path_to_local`); `stream_pipe.rs` moves one file's bytes
   (`stream_pipe_file`: staging, retry, outages, the auto-yield tuning, both cancel tiers) and calls neither half back.
   It's a step runner: `stream_pipe.rs` holds the runner and its one fault decision, `stream_pipe_steps.rs` the steps
-  (settle an unanswered create, open, write or carry a write on, land), `stream_pipe_measure.rs` a source of unknown
-  length's progress basis and measuring pass (§ "A source of unknown length"), with `remembered_source.rs` replaying the
-  first stream's metadata to a carried-on one (`../DETAILS.md` § "Carrying a file on after a long outage"). What a
-  landed file reports (`PipedFile`, `landed_at_final_name`) is a leaf, `piped_file.rs`, shared with
-  `server_side_copy.rs` and `sequential_extract.rs`, so the server-side copy never imports `stream_pipe.rs` back (it
-  would close a module cycle). The vocabulary both halves and both drivers speak (`FileWindow`, `MergeCtx`,
-  `MergeProbe`, `CreatedPaths`) sits beside them in `merge_ctx.rs`. `merge.rs` walks a tree (`copy_directory_streaming`,
-  `resolve_merge_child`): a directory child is a level the walk descends into (§ "The walk keeps its depth on the
-  heap"), a file child goes to `stream_pipe.rs` through `merge_leaves.rs` (the walker's `LeafPool`, its one-file leaves
-  `copy_leaf` and `copy_link_leaf`, and the refused-name half: a name the destination won't take is asked about on the
-  walker, ❌ never in a leaf). `sequential_extract.rs` reuses the same walk in plan mode, which is why the
-  merge/conflict/rollback code is not reimplemented for one-pass archives; `sequential_batch.rs` gives several selected
-  top-level files of one such archive one decode pass (§ "One-pass sequential extract"). `folder_metadata.rs` holds what
-  the walk notes about the folders it created, stamped once the subtree landed, and `landed_flags.rs` the flags a FILE
-  waits to wear until its landing (both § "Copies keep the source's metadata").
+  (open, write or carry a write on, land), `stream_pipe_cut_off.rs` the two that settle what a cut-off call did,
+  `stream_pipe_measure.rs` a source of unknown length's progress basis and measuring pass (§ "A source of unknown
+  length"), with `remembered_source.rs` replaying the first stream's metadata to a carried-on one (`../DETAILS.md` §
+  "Carrying a file on after a long outage"). What a landed file reports (`PipedFile`, `landed_at_final_name`) is a leaf,
+  `piped_file.rs`, shared with `server_side_copy.rs` and `sequential_extract.rs`, so the server-side copy never imports
+  `stream_pipe.rs` back (it would close a module cycle). The vocabulary both halves and both drivers speak
+  (`FileWindow`, `MergeCtx`, `MergeProbe`, `CreatedPaths`) sits beside them in `merge_ctx.rs`. `merge.rs` walks a tree
+  (`copy_directory_streaming`, `resolve_merge_child`): a directory child is a level the walk descends into (§ "The walk
+  keeps its depth on the heap"), a file child goes to `stream_pipe.rs` through `merge_leaves.rs` (the walker's
+  `LeafPool`, its one-file leaves `copy_leaf` and `copy_link_leaf`, and the refused-name half: a name the destination
+  won't take is asked about on the walker, ❌ never in a leaf). `sequential_extract.rs` reuses the same walk in plan
+  mode, which is why the merge/conflict/rollback code is not reimplemented for one-pass archives; `sequential_batch.rs`
+  gives several selected top-level files of one such archive one decode pass (§ "One-pass sequential extract").
+  `folder_metadata.rs` holds what the walk notes about the folders it created, stamped once the subtree landed, and
+  `landed_flags.rs` the flags a FILE waits to wear until its landing (both § "Copies keep the source's metadata").
 - **The move is three files, and the dependency runs ONE way.** `r#move` is the DISPATCHER and nothing else: it picks
   both-local with no new names (`local_move_start`, one level up) FIRST, then same-volume (`move_same`), then
   cross-volume (`move_cross`), and owns the managed-op lifecycle around whichever it picked. Local goes first because
@@ -65,9 +67,19 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   `move_cross::move_volumes_with_progress` when a rename copies (§ "A same-volume move whose renames copy"), and
   `move_cross` names nothing back, so the edge stays one-way. `move_cross` holds each landed source in `held_sweeps.rs`
   (one destination barrier per batch, the mount-table question about each local side, `local_mounts.rs`, then the sweeps
-  it proves, `source_sweep.rs`), whose rule lives in `../DETAILS.md` § Durability, "Cross-volume move".
+  it proves, `source_sweep.rs`, off what the copy carried, `source_ledger.rs`; what went, `removals.rs`), whose rule
+  lives in `../DETAILS.md` § Durability, "Cross-volume move". Inside one volume it first sets aside
+  `folders_that_stay.rs`, unlisted, and refuses an agent's rename that would split a folder (`rename_carries.rs`, which
+  a one-call move asks for what it would carry).
 - **`link_carry.rs` decides which symlinks a copy lands as symlinks** (§ "A copy carries a link as the link"), read by
   `preflight.rs`, `strategy.rs`, and `merge.rs`; `stream_pipe.rs::land_link` lands one.
+- **`links_last.rs` makes the links of an archive once the copy's last file and folder are in** (§ "An archive's links
+  land last"). `links_last_tests.rs` pins what a person sees, `links_last_attack_tests.rs` the safety rules,
+  `links_last_undo_tests.rs` the undo and two extracts at once, on `links_last_test_support.rs`'s real disk and a
+  folding one.
+- **`replaced_by_link.rs` asks every Overwrite whether the incoming link leads to what it would replace**, called from
+  `conflict.rs::enact`. The rule and what each kind of server can answer: `../DETAILS.md` § "A link never replaces what
+  it leads to".
 - **`link_cycle.rs` stops the merge walk following a link back up its own path** (§ "A followed link never leads back up
   its own path").
 - **`refused_item.rs` turns a failure into the refused-name question** for the item its caller owns (a merge walker's
@@ -90,7 +102,11 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
 - **`move_file.rs` is the per-FILE cross-volume move**, under the operation-level driver in `move_cross.rs`: one
   `stream_pipe_file` plus the source-side removal, no scan, no conflict resolution, no journaling. It exists because the
   operation-log rollback restores one already-decided leaf at a time and needs the staging, retry, stall detection, and
-  mid-file cancel that only `stream_pipe_file` has — `move_volumes_with_progress` is the wrong granularity, and it's
+  mid-file cancel that only `stream_pipe_file` has. Between the two it runs the destination's barrier (`flush_writes`),
+  and it removes only a source that's provably what it read, a link by where it leads: otherwise both stay
+  (`cmdr-operation-log/DETAILS.md` § "A move back that's half done"). The three steps are functions of their own
+  (`land_file`, `prove_durable`, `remove_landed_source`), since the undo runs the middle one once for many files (§
+  "Many files share one flush" there). `move_volumes_with_progress` is the wrong granularity, and it's
   `#[cfg(test)]`-only outside anyway.
 - **`strategy_*_tests.rs` are shallow engine tests**; the full merge + policy pipeline is pinned by the copy-side merge
   suite. That suite is three files split by contract, all declared from `copy.rs`: `merge_tests.rs` (per-file conflict
@@ -164,8 +180,8 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   `copy.rs`. A `copy_tests/` child sits one level deeper again, so `super::` there is the suite and `super::super::` is
   `copy`. Check which scope you are in before touching a `super::` chain here; a wrongly-deepened one can still compile
   against a same-named module at the other level.
-- **`operations_host/backend_suites/copy_bench.rs` is `#[ignore]`d** and needs a QNAP NAS plus `SMB2_TEST_NAS_PASSWORD`,
-  so it never runs in CI.
+- **`crates/cmdr-operations/tests/backend_suites/copy_bench.rs` is `#[ignore]`d** and needs a QNAP NAS plus
+  `SMB2_TEST_NAS_PASSWORD`, so it never runs in CI.
 - **Five test-support files, split by what they fake.** `forward_volume_test_support.rs` holds
   `forward_volume_methods!`, the macro every `Volume` double builds its boilerplate from, with an arm for every trait
   method but `as_any` and the feature-gated `inject_error` (`forward_volume_tests.rs` reads the trait's source and fails
@@ -261,8 +277,15 @@ where each source file goes (`plan.rs`, its Rename picks in `rename_pick.rs`): u
 file→file clash the policy overwrites (`Stop` reads the answer; `OverwriteSmaller` and `OverwriteOlder` reduce strictly,
 an unknown date skipping, as `conflict.rs::reduce_volume_conditional_resolution` does); a delete's targets and
 everything under them; a touch's old bytes. A cross-type clash is authorized only when a person answered a Stop prompt
-with an overwrite: a blanket policy never crosses types (it skips), and an answered one sets the dest aside and drops it
-when the operation ends (`displaced_destination.rs`), which is the consent the root rule asks for.
+with a plain Overwrite: a blanket policy never crosses types (it skips), nor do "all smaller" and "all older", answered
+at that very prompt or not (`conflict.rs::resolution_for_clash`). What was picked for the same transfer is never
+authorized, by either (#2454). An answered Overwrite sets the dest aside and drops it when the operation ends
+(`displaced_destination.rs`), which is the consent the root rule asks for.
+
+**A landing is a place, ❌ never "the bytes are somewhere"** (`landing.rs::may_land`): a program copies a file and then
+loses it, and the copy would answer for it. A picked entry may land at its own place under the destination folder, each
+name as it was (in any Unicode form) or with a ` (N)` where the person keeps both or copies an item beside itself. Pins:
+`landing_tests.rs`.
 
 **Accounting** (`accounts.rs`) is what the terminal event says about engine-chosen names: by path
 (`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
@@ -286,47 +309,66 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    away and stayed away, which gives up with the original whole at its aside (`archive_edit/DETAILS.md` § "Remote edit:
    the data-safety contract"). A zip edit that completed holds exactly the old entries with its change (paths and
    bytes); one that didn't, the old entries or the changed ones, never a set in between (`torn.rs`).
-2. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
-   destination folder at a non-scratch name. An archive's entry that didn't land (a conditional skip) may instead be as
-   it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share cut off, #1697),
+2. **"a move removed a source that didn't land"** (5): a moved source file or folder gone from its place is at a place
+   it may land, and wasn't there before (or is at the very name it was headed for). An empty folder counts, and so does
+   a file the policy skips, which lands nowhere. An archive's entry that didn't land (a conditional skip) may instead be
+   as it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share cut off, #1697),
    clause 2's rule; an unnamed aside, or one missing the entry, still trips it (pinned by
    `step_archive_tests.rs::clause_5_an_unlanded_source_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it`).
 3. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
-4. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
-   under it) is as it was, the merge invariant; a same-volume step's own sources are exempt. An archive's entry may
-   instead be as it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share cut
-   off, #1697), clause 1's rule for the same bytes; an unnamed aside, or one missing the entry, still trips it (pinned
-   by
+4. **"dest-only file changed"** (2): every entry that's neither picked nor shadowed by a source (a clash, or a
+   cross-type item and all under it) is as it was: at the destination, the merge invariant, and everywhere else, folders
+   included. An archive the step rewrites is clause 6's outside the folder in it that things land in. An archive's entry
+   may instead be as it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share
+   cut off, #1697), clause 1's rule for the same bytes; an unnamed aside, or one missing the entry, still trips it
+   (pinned by
    `step_archive_tests.rs::clause_2_a_dest_only_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it`).
 5. **"approved delivery missing"** (4), on `write-complete` only: each predicted source file is where its policy puts it
    (no clash: its bytes at the mapped name; Overwrite: the same; Skip: the dest's bytes kept; Rename: the dest's kept
-   and the source's at a sibling), and a completed move left on its source no more moved files than `files_skipped`,
-   `locked_kept`, and `appeared_during_move` report. Two archive routes keep sources and say so: a move into an archive
-   that skipped anything keeps every source, and a move out whose destination couldn't confirm its writes durable keeps
-   them all (`durability_unconfirmed`); out of an archive, a source with a skip under it stays whole, so it counts once
-   (`archive_edit/DETAILS.md`, move out).
+   and the source's at a new ` (N)` of its name). A kept dest that a move inside one volume picked too may move on by
+   itself, if it landed where it was headed and its old place is free or holds the item that clashed. An item that would
+   replace another picked one may be left out instead, whatever the policy (#2454, `plan.rs::meets_a_picked_item`), as
+   long as the event counts it under `SkipReason::AlsoPicked`. Every picked folder is there, an empty one too; an item
+   copied beside itself is there whole under one new name; and a clash between a file and a folder ended as the person
+   chose, whole on both sides (`landing.rs::assert_whole_items_landed`). What stayed (a completed move's files, and each
+   file the policy skipped) is no more than `files_skipped`, `locked_kept`, and `appeared_during_move` report. A move
+   inside one server is let off the skips: it doesn't count what a merged folder keeps. Two archive routes keep sources
+   and say so: a move into an archive that skipped anything keeps every source, and a move out whose destination
+   couldn't confirm its writes durable keeps them all (`durability_unconfirmed`); out of an archive, a source with a
+   skip under it stays whole, so it counts once (`archive_edit/DETAILS.md`, move out).
 6. **"a move changed a folder it was to leave"** (10), however the move ended: a picked folder that meets a same-named
-   folder on a move that skips folder merges (`Transfer::skips_folder_merges`, an agent's renaming move) keeps every
-   entry it held. Its files get no delivery to judge, and its twin at the destination is dest-only, so clause 2 holds
-   that side. Checked right after the plan, before the clauses above.
+   folder on a move that skips folder merges (`Transfer::skips_folder_merges`, an agent's move inside one volume) keeps
+   every entry it held. Its files get no delivery to judge, and its twin at the destination is dest-only, so clause 2
+   holds that side. Checked right after the plan, before the clauses above.
 7. **"a rollback left new files"** (7), on `write-cancelled` only: `RolledBack` leaves no destination entry the step
    created (by path, against the before snapshot) at a user's name, beyond the event's `recovered` paths, and a new
    folder stays only to hold something kept (a scratch leftover, a recovered original: the reversal prunes created
    folders empty-only); `PartiallyRolledBack` leaves no more new files than its `skips` count. `NotRolledBack` promises
    nothing of the kind (cancel keeps copied files). Scratch names are clause 8's.
-8. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
-   authorized, is in the after snapshot at a user's name (or a rescue name it already had, wherever the step carried it:
-   same count of ` (recovered)` marks, so a moved rescue-named file or its ` (N)` stays the user's and a fresh rescue of
-   it doesn't), or at an engine-chosen name the event accounts for; a byte only under a scratch or new rescue name
-   counts against the volume's new-data groups (`StagedLeftoverFate::holds_new_data`).
-9. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
-   by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
-   delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
-   share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is refused
-   keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`). A folder aside's
-   removal goes through `cleanup.rs::remove_tree`, whose `entry_kind` and listing come before any delete, so one of
-   those failing at an aside counts as that removal turned down (`fuzzing/interrupt.rs::Fired::refused_deletes`): the
-   sweep fails on it (only `NotFound` reads as gone) and the aside keeps its record (#881).
+8. **"a rollback didn't put things back"** (12), on `write-cancelled` only: `RolledBack` leaves every picked entry where
+   it was, folders included, and no replaced file with the new version in it; `PartiallyRolledBack` leaves no more of
+   them than its `skips` count. An original an Overwrite replaced may be gone (§ "Overwrite isn't reversible").
+9. **"something landed that nobody asked for"** (11), however the transfer ended: every entry that's new or changed at a
+   user's name is a picked item, whole, at a place it may land. So a stopped copy leaves no part of a file, no empty
+   ` (N)` it reserved, and no other name than the person's.
+10. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
+    authorized, is in the after snapshot at a user's name (or a rescue name it already had, wherever the step carried
+    it: same count of ` (recovered)` marks, so a moved rescue-named file or its ` (N)` stays the user's and a fresh
+    rescue of it doesn't), or at an engine-chosen name the event accounts for; a byte only under a scratch or new rescue
+    name counts against the volume's new-data groups (`StagedLeftoverFate::holds_new_data`).
+11. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is
+    named by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses
+    every delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on
+    the share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is
+    refused keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`). A folder
+    aside's removal goes through `cleanup.rs::remove_tree`, whose `entry_kind` and listing come before any delete, so
+    one of those failing at an aside counts as that removal turned down
+    (`fuzzing/interrupt.rs::Fired::refused_deletes`): the sweep fails on it (only `NotFound` reads as gone) and the
+    aside keeps its record (#881).
+
+An undo of a copy or move through History is `StepAct::UndoTransfer`, judged by clauses U1–U3 (`undo_transfer.rs`) and
+clause 1 with nothing authorized. Only the local-disk sequences take that step: `../../fuzzing/local/DETAILS.md` § "The
+undo's clauses".
 
 #### The attributes clauses
 
@@ -366,14 +408,15 @@ identity; the planner's live read carries the new node's), the same by-path rule
 `ProgramWatch` runs clause 1 over a whole program with the same message: every starting content no step released (all
 its places authorized at once) is still reachable at the end, so damage split across two steps can't hide.
 
-What the oracle doesn't predict, deliberately: where a cross-type clash lands (clauses 1–3 still judge it), a source
-landing on itself (a duplicate, never a clash: `../CLAUDE.md`), and two sources whose names differ only in form, which
-land on one name in an order nothing fixes, so neither landing is judged by clause 4, and a source that maps onto a
-numbered name a Rename in the same batch may pick (a ` (N)` sibling of the clash, or a folder under one): the pick can
-take it first, and the source then numbers on (`../DETAILS.md` § "An item the batch itself placed"). A leftover scratch
-file under any source (an unowned leftover shows in the pane: `cmdr_fs::staging`) is a file like any other to a
-transfer, predicted or not (one under a cross-type clash goes wherever the clash lands), so its carried copy isn't a
-temp the step left. The negative cells: `safety_oracle/step_tests.rs`; on real runs: `../../fuzzing/judge_tests.rs`.
+What the oracle doesn't judge: dates, modes, and extended attributes, and an emptied folder a finished move leaves at
+its source. And what it doesn't predict, deliberately: a clash between a file and a folder where both are picked, and
+two sources whose names differ only in form, which land on one name in an order nothing fixes, so neither landing is
+judged by clause 4, and a source that maps onto a numbered name a Rename in the same batch may pick (a ` (N)` sibling of
+the clash, or a folder under one): the pick can take it first, and the source then numbers on (`../DETAILS.md` § "An
+item the batch itself placed"). A leftover scratch file under any source (an unowned leftover shows in the pane:
+`cmdr_fs::staging`) is a file like any other to a transfer, predicted or not (one under a cross-type clash goes wherever
+the clash lands), so its carried copy isn't a temp the step left. The negative cells: `safety_oracle/step_tests.rs`; on
+real runs: `../../fuzzing/judge_tests.rs`.
 
 ### The coverage grid
 
@@ -435,8 +478,8 @@ staged"), and the final name is the user's: a free name someone may have taken m
 refuses, and a post-loop sweep of the name used to delete their file), a swap's ORIGINAL, or a `Rename` pick's name,
 whose placeholder `take_back_unfilled_reservations` owns and which, once our landing cleared it, holds someone's save or
 our own landed file (`#575`). Pinned by `copy_landing_race_tests.rs` (both drivers) and, on live WebDAV, SFTP, and SMB
-servers, `a_name_taken_mid_upload_is_never_replaced`. A write that fell back to the final name unstaged (a destination
-that can't rename) cleans its own partial there instead (`remove_unstaged_partial`). Pinned by
+servers, `a_name_taken_mid_upload_is_never_replaced`. That holds for the fallback of a destination that can't rename
+too: its write at the final name is a `CreateNew`, whose partial is the backend's to clean. Pinned by
 `copy_rollback_tests.rs::{cancel_mid_merge_stream_preserves_preexisting_dest_file, rollback_mid_merge_stream_preserves_preexisting_dest_file, cancel_mid_merge_stream_concurrent_preserves_preexisting_dest_file}`
 (serial Cancel, serial Rollback, concurrent Cancel) and `rollback_after_rename_keeps_preexisting_dest_file` (file→file
 Rename rollback removes only the `name (1)` it landed). **Don't** drop the `created` ledger in the `Err`/cancel arms. A
@@ -534,12 +577,11 @@ of those sites was decided one at a time on one question: **can a wrong `false` 
   simply have succeeded. A transport fault isn't an answer either way: the probe waits out the outage
   (`through_outages`) and asks again. It asks `Volume::entry_kind`, so a LINK at the destination is a leaf too: a merge
   into one lands the files in its target (`../DETAILS.md` § "Symlinks are opaque to a move").
-- **`rename_merge.rs`'s `write_path` dir check — PROPAGATES.** A guessed `false` falls through to `exists()` and then
-  `ctx.volume.delete(&write_path)`, aimed at a destination directory. Its input is now guarded upstream by the resolver,
-  so this is the transient-fault residue plus defense in depth on the last destructive branch of the family. It asks
-  `entry_kind`, because a `true` here descends: a link that took the name after the resolver freed it must not read as a
-  directory to merge into (pinned by
-  `link_following_backend_tests.rs::a_link_racing_into_a_freed_name_is_never_merged_into`).
+- **`rename_merge.rs`'s `write_path` dir check — PROPAGATES.** A guessed `false` falls through to setting the entry at
+  the name aside, aimed at a destination directory. Its input is now guarded upstream by the resolver, so this is the
+  transient-fault residue plus defense in depth on the last destructive branch of the family. It asks `entry_kind`,
+  because a `true` here descends: a link that took the name after the resolver freed it must not read as a directory to
+  merge into (pinned by `link_following_backend_tests.rs::a_link_racing_into_a_freed_name_is_never_merged_into`).
 - **`move_same.rs`'s source and destination probes — PROPAGATE, through `move_same.rs::source_merges_as_a_directory` and
   `Volume::entry_kind`, with the same NotFound-is-an-answer shape.** A wrong `false` here picks
   `resolve_volume_conflict` over `rename_merge_directory` for a folder-onto-folder collision and mislabels the journal
@@ -582,10 +624,10 @@ any SD card, and a volume-wide answer refused every copy onto a real Pixel. Back
 default, which is their `get_space_info`. `copy_volumes_with_progress`' Phase 2 goes through it. Pinned by
 `copy_space_tests.rs`, which is exactly this matrix: the three answers (can't tell, a real ceiling, no ceiling), the
 real ceiling being the one that stops the tolerance growing into ignoring a genuine "no room", and end to end by
-`operations_host/backend_suites/sftp_transfer_integration_test.rs`. A real ceiling that refuses is still a question for
-the person: the refusal is `InsufficientSpace`, and "Copy anyway" re-runs the copy with `SpaceShortfall::Proceed`, which
-skips the Phase 2 comparison. Unlike the local engine, this one never looks at what's already at the destination
-(`../../../DETAILS.md` § "The free-space pre-flight").
+`crates/cmdr-operations/tests/backend_suites/sftp_transfer_integration_test.rs`. A real ceiling that refuses is still a
+question for the person: the refusal is `InsufficientSpace`, and "Copy anyway" re-runs the copy with
+`SpaceShortfall::Proceed`, which skips the Phase 2 comparison. Unlike the local engine, this one never looks at what's
+already at the destination (`../../../DETAILS.md` § "The free-space pre-flight").
 
 **A destination folder that takes no writes is refused BEFORE its space is measured.** `copy.rs::destination_refusal`
 asks `Volume::write_access_at(dest_path)` first: in `copy_volumes_with_progress` (Phase 0.4, before Phase 0.5 creates
@@ -613,16 +655,16 @@ device its provider lists but nobody dialed, or a saved SFTP / WebDAV server nob
 `WriteOperationError::SourceNotConnected` / `DestinationNotConnected { path }` (the preview's
 `VolumeScanError::*VolumeNotConnected`), and the frontend says "Not connected yet" and points at the volume switcher,
 with no Retry. Any other id is a volume that left the registry: as a SOURCE it becomes
-`SourceNoLongerConnected { path }` ("Not connected anymore", plug the phone back in or reopen the server; a phone
-unplugged under a search-results pane is how a person gets there), and as a destination it stays the `IoError` naming
-the volume, as an unmount race is. The scan preview (`Operations::start_scan_preview`, `scan_source_volume`) refuses any
-unregistered non-local id up front with `ScanPreviewRefusal::SourceNotConnected`, ❌ never walking it on the Mac
-(frontend side: `apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "When the dialog can't find out").
-`map_volume_error` maps a backend's `VolumeError::NotConnected` to the same pair by `PathRole`. ❌ Never
-`DeviceDisconnected`: no session existed to drop. ❌ Never "volume not found" for a listed one either: the user reads a
-place that's gone, when opening it is the way through. A refusal never dials; only a pane's connect does. Pinned by
-`adb_transfer_test.rs` § "A phone the switcher lists but nobody dialed" (copy, move, delete, new folder, preview,
-against the fake ADB server),
+`SourceNoLongerConnected { path }` ("Not connected anymore", reconnect it; a USB drive unplugged under a pane, or a
+phone under a search-results one, is how a person gets there, and the words name all three since the volume is gone),
+and as a destination it stays the `IoError` naming the volume, as an unmount race is. The scan preview
+(`Operations::start_scan_preview`, `scan_source_volume`) refuses any unregistered non-local id up front with
+`ScanPreviewRefusal::SourceNotConnected`, ❌ never walking it on the Mac (frontend side:
+`apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "When the dialog can't find out"). `map_volume_error` maps
+a backend's `VolumeError::NotConnected` to the same pair by `PathRole`. ❌ Never `DeviceDisconnected`: no session
+existed to drop. ❌ Never "volume not found" for a listed one either: the user reads a place that's gone, when opening
+it is the way through. A refusal never dials; only a pane's connect does. Pinned by `adb_transfer_test.rs` § "A phone
+the switcher lists but nobody dialed" (copy, move, delete, new folder, preview, against the fake ADB server),
 `server_volumes_test.rs::a_copy_onto_a_saved_server_nobody_connected_is_refused_as_not_connected`, and
 `routing/tests.rs` (the mapping row, an unknown destination id staying a missing volume, and an unknown source id
 reading as no longer connected).
@@ -693,6 +735,13 @@ specific to volumes:
   engine have to agree. Pinned by
   `conflict_same_item_tests.rs::{a_case_differing_leaf_names_the_same_item, a_case_differing_parent_names_a_different_item}`
   and by `self_collision_tests.rs::moving_into_a_case_differing_folder_on_one_volume_really_moves`.
+- **A rename to other capitals on an object store is a real rename** (`item_identity.rs::is_already_at`). Its names are
+  exact, so `Photos` and `photos` are two items there, and the leaf fold alone read the rename as already in place: it
+  reported Done and changed nothing. So where renames can copy and the source was given a new name, the volume is asked:
+  the new name missing, or listed beside the old one, means two items. A store that keeps its keys on a disk that folds
+  case answers with the source itself, listed only under its old name, and stays "already there" (copying it onto itself
+  and deleting the source would lose it). Past that check, the resolver treats such a clash as an ordinary one, ❌ never
+  as a duplicate to number. Pinned by `../../rename/batch_order_tests.rs`.
 - **A directory's ` (N)` name is never reserved.** `find_unique_volume_name` takes its `exists()`-probe branch for a
   directory on EVERY backend, local-FS destination included. Its reservation is an `O_CREAT|O_EXCL` FILE, and one
   sitting where the copy is about to create a directory makes the walk's `create_directory` (`Walk::open_level`) report
@@ -1121,7 +1170,7 @@ breaks: the second item goes for the name the first just took.
 ### A source is listed as a source
 
 Every walk that reads a SOURCE folder lists it through `Volume::list_directory_as_source`, never `list_directory`: the
-merge walk, `source_sweep.rs::stamp_source`, and the move sweep's `sweep_level`. It drops entries the filesystem keeps
+merge walk, `source_ledger.rs::stamp_source`, and the move sweep's `sweep_level`. It drops entries the filesystem keeps
 for a sibling, which today means the AppleDouble `._name` sidecars of a local FAT or exFAT folder on macOS
 (`crates/cmdr-fs/src/apple_double.rs`). The kernel serves those as the sibling's xattrs, so the metadata copy carries
 them, and it removes them with the owner, so the sweep has nothing to delete. `LocalPosixVolume::scan_subtree` filters
@@ -1160,6 +1209,11 @@ because the resolver is handed the entry's own path, an Overwrite's safe-replace
   (`../../look_alike.rs::look_alike_in`): never for an ASCII name (one form) and never on a volume whose own lookups
   match any form (`Volume::matches_names_in_any_unicode_form`: `LocalPosixVolume` on macOS, since APFS resolves both).
   So an ordinary copy pays nothing, and an accented one onto a share pays one listing of the parent per miss.
+- **A name is asked about in the destination's own alphabet** (#1244): `where_it_lands` respells it first
+  (`ListedName::respelled_for`, by `Volume::namer`), so the probe, the index lookup, and the landing all name the entry
+  a destination of the other kind would list. Why there: a name respelled only as it lands would be asked about under a
+  spelling nothing holds, hear "free", and meet the user's file at the landing. A name that isn't text stays as listed
+  and the destination refuses it, asked per item. `crates/cmdr-fs/DETAILS.md` § "App paths" has the rule.
 - **Ambiguity is refused, never guessed.** Two look-alikes and a source spelled like neither is
   `VolumeError::AmbiguousName`, which a transfer maps to `WriteOperationError::DestinationExists` (the truth, with no
   Retry that would ask again). A device's same-named siblings (`VolumeError::DuplicateName`, MTP) map the same way.
@@ -1179,11 +1233,11 @@ because the resolver is handed the entry's own path, an Overwrite's safe-replace
 - Pinned by `look_alike_tests.rs` (InMemory: deep Skip, Overwrite in place, the prompt names the stored entry and says
   it's a look-alike, an exact clash doesn't, Rename, folder merge, serial and concurrent top level, ambiguity refused,
   new names composed and as given) and, against a live server, the shared
-  `apps/desktop/src-tauri/src/operations_host/backend_suites/network_look_alike_test_support.rs` scenarios (Skip,
-  Overwrite leaves one entry, folder merge, new names composed, an existing decomposed entry kept under its own bytes,
-  same-server move) driven by `apps/desktop/src-tauri/src/operations_host/backend_suites/smb_look_alike_test.rs`,
-  `apps/desktop/src-tauri/src/operations_host/backend_suites/sftp_look_alike_test.rs`, and
-  `apps/desktop/src-tauri/src/operations_host/backend_suites/webdav_look_alike_test.rs`.
+  `crates/cmdr-operations/tests/backend_suites/network_look_alike_test_support.rs` scenarios (Skip, Overwrite leaves one
+  entry, folder merge, new names composed, an existing decomposed entry kept under its own bytes, same-server move)
+  driven by `crates/cmdr-operations/tests/backend_suites/smb_look_alike_test.rs`,
+  `crates/cmdr-operations/tests/backend_suites/sftp_look_alike_test.rs`, and
+  `crates/cmdr-operations/tests/backend_suites/webdav_look_alike_test.rs`.
 
 **The conflict-dispatch mutex serializes the human across concurrent / nested merges.**
 `WriteOperationState::conflict_dispatch_lock` (a `tokio::sync::Mutex`, next to `conflict_slot` — same concern: one
@@ -1360,7 +1414,8 @@ the temp; on a failure INSIDE it the original goes back to its name, and only wh
   wait that ends without the share settles what one stat can (gone: retire; there: put the file back now) and otherwise
   keeps the record for the share's next arrival, whose sweep restores the file (`../../in_flight_sweep.rs`, which reads
   an aside FIRST so one that never happened retires). The put-back (`DisplacedDestination::restore`) classifies the same
-  way before it rescues. ❌ Retiring the record on the raw error left the user's file under a scratch name nothing knew
+  way before it rescues, and tries again while something holds the original (`../DETAILS.md` § "Putting an original back
+  that something holds"). ❌ Retiring the record on the raw error left the user's file under a scratch name nothing knew
   about. Pinned by `displaced_destination_tests.rs`.
 - Pinned by `conflict_tests.rs::file_overwrite_keeps_the_original_and_writes_at_its_name`,
   `../staged_write_tests.rs::a_swap_moves_the_original_aside_first_and_never_renames_with_force`, and
@@ -1389,18 +1444,37 @@ clean move). A link is a leaf here too: any entry that might be a folder or a li
 (`kind_of`), and a carried link is deleted as the link, ❌ never walked, so a backend whose listing follows links (the
 walk copied the target) still leaves the target alone (`link_following_backend_tests.rs`). An into-zip move reads its
 sources outside the merge walk, so it stamps them up front with `stamp_source` (the same listing-per-folder walk, links
-never followed) and sweeps with the same `sweep_carried_source`: `../../archive_edit/DETAILS.md`.
+never followed) and sweeps with the same `sweep_carried_source`, which there alone also asks a `HeldByArchive` whether
+the zip holds all of an original: `../../archive_edit/DETAILS.md`.
 
 **A source share that drops under the sweep is waited for, then swept again from the top.** `sweep_carried_source` runs
 inside `through_outages` (`../volume_outage.rs`, the wait every transfer step takes), with the whole sweep as the item
-(`MAX_OUTAGES_PER_ITEM` outages per top-level source). ❗ The re-run is what makes it safe to run twice: it lists every
-level again and compares every entry with its stamp again, so a file someone saved over while the share was out no
-longer matches and stays, and a file the first run deleted isn't listed. ❌ Never retry a single delete blind after a
-wait: the path may hold someone else's new file by then. The top-level item's own delete is the one a listing can't
-re-check, so after a wait its `NotFound` reads as the delete the drop swallowed (the server performed it) and the item
-is done; a `NotFound` on the first run keeps its meaning (`SourceNotRemoved`). A refusal from a share that stayed up is
-a refusal, reported at once. Pinned by `move_outage_tests.rs` (a folder's drop with a save over a carried file during
-the outage, a swallowed delete, a top-level file saved over during the outage, and a live share's refusal).
+(one `WaitBudget` per top-level source). ❗ The re-run is what makes it safe to run twice: it lists every level again
+and compares every entry with its stamp again, so a file someone saved over while the share was out no longer matches
+and stays, and a file the first run deleted isn't listed. ❌ Never retry a single delete blind after a wait: the path
+may hold someone else's new file by then. The top-level item's own delete is the one a listing can't re-check, so after
+a wait its `NotFound` reads as the delete the drop swallowed (the server performed it) and the item is done; a
+`NotFound` on the first run keeps its meaning (`SourceNotRemoved`). A refusal from a share that stayed up is a refusal,
+reported at once. Pinned by `move_outage_tests.rs` (a folder's drop with a save over a carried file during the outage, a
+swallowed delete, a top-level file saved over during the outage, and a live share's refusal).
+
+**A Cancel stops the sweep at its next request that removes a file, however deep** (#2277,
+`source_sweep.rs::Sweep::halts`; both callers, this move's held sweeps and an into-zip move's). A request is one file,
+or `Volume::delete_batch_size` of them on an object store; one already sent finishes, and its answer decides what the
+count and the history say. **A folder that request emptied still goes**, and its parents with it if they're empty too:
+nobody's data is in them, and an object store has no such folder left, so stopping short of it counted an original that
+wasn't there. The sweep answers `Swept::Stopped`; what's left stays, its folders and their locks included. The held
+source stays in the queue, so `originals_still_in_place` speaks (`../DETAILS.md` § "A stop in the source sweep says
+where the files are"), and the history gets what went (`held_sweeps.rs::journal_what_went`,
+`crates/cmdr-operation-log/DETAILS.md` § "What a volume leaf's snapshot carries"). A sweep that a refusal, or a source
+drive that left, ends partway journals the same. `Removals` notes each file and folder BEFORE its request: a delete
+whose answer was lost may have happened, and a row too many is skipped by the undo's own check, while a row too few
+loses a file from it.
+
+**A Pause ends the run too, and the Resume sweeps again from the top**, ❌ never a park between a listing and its
+deletes: the stamps would be as old as the pause, and a file saved over meanwhile would go. Pinned by
+`move_sweep_stop_tests.rs` and `../../archive_edit/move_into_stop_tests.rs`, both through `WatchedSource`, a source that
+tells the test each time it's read or loses a file.
 
 **`write-error` carries a typed, word-free `WriteOperationError` for both move and copy.** Both `move_between_volumes`
 and `copy_volumes_with_progress` funnel every `?`-propagated failure through the shared `WriteFailure` struct (in
@@ -1416,10 +1490,10 @@ already emit `write-cancelled` before returning `Err(Cancelled)`, so the outer `
 `move_between_volumes` wrapper must match on `WriteOperationError::Cancelled { .. }` and NOT also emit `write-error`,
 otherwise the frontend logs a user-initiated cancel as an error. This mirrors `../mod.rs`'s `Ok(Err(Cancelled)) ⇒ no-op`
 branch for the generic `start_write_operation` path; the volume paths don't go through `../mod.rs`, so they carry their
-own version of the check. Related: cancellation must propagate as `VolumeError::Cancelled(msg)`, not
-`VolumeError::IoError { message: "Operation cancelled" }`; the `matches!(WriteOperationError::Cancelled)` check at the
-outer layer relies on the typed variant. `SmbVolume`'s streaming reader and `map_smb_error`'s `ErrorKind::Cancelled` arm
-both return `VolumeError::Cancelled` to stay consistent.
+own version of the check, and of the cancel nobody said (`../../ending_said.rs`). Related: cancellation must propagate
+as `VolumeError::Cancelled(msg)`, not `VolumeError::IoError { message: "Operation cancelled" }`; the
+`matches!(WriteOperationError::Cancelled)` check at the outer layer relies on the typed variant. `SmbVolume`'s streaming
+reader and `map_smb_error`'s `ErrorKind::Cancelled` arm both return `VolumeError::Cancelled` to stay consistent.
 
 ## Processing order
 
@@ -1457,6 +1531,11 @@ polling the outermost one polls every level below it, one stack frame per level.
   macOS 27, debug `deep_tree_tests.rs` with the worker stack and depth varied, 2026-11-27). A real tree reaches either:
   deep `node_modules`, build output, backups of backups (#1541). Now a copy and a move of 450 levels both pass on a 1
   MiB worker in debug, where a copy's stack needs about the same 1 MiB at two levels (same method, same day).
+- **What the walk waits for goes on the heap too** (`LeafPool::drive` and `submit` box it, ❌ never their callers): held
+  inline, `advance` had a copy or more of every await in its frame, 250 KB per poll in a debug build, and `submit` and
+  `run` 90 KB each. With SMB's 230 KB `write_from_stream_impl` on top, a merge onto a real share overran the worker's 2
+  MiB (four integration tests, 2026-12-24); it needs 1.6 MiB now. To find the next one: read each function's `sub sp`
+  off `llvm-objdump -d` of the test binary, and vary `RUST_MIN_STACK`.
 - **What a frame holds**: where the level sits (`LevelAt`), its sorted listing and how far the walker is through it
   (`Level`), and what its parent does once it ends (`OnEnd`), which is the code that followed each recursive call. A
   created child folder gets its dates noted; a failure of a folder descended into as itself goes to the refused-name
@@ -1509,8 +1588,28 @@ Pinned by `deep_tree_tests.rs`: a 400-level copy and move on a 2 MiB worker, pas
 and off a source the shared scan walks, and a 400-level same-volume merge; a 3,000-level aside sweep, and
 `scan_oracle_tests.rs`'s 3,000-level oracle scan, over `deep_chain_test_support.rs::ChainVolume` (a chain no local path
 limit caps, as a remote's isn't; a frame-per-level `remove_tree` held 400 levels in a debug build, so only a deeper
-chain proves it). The local walks: `local_deep_tree_tests.rs`, `../move_op/move_deep_tree_tests.rs`, and
-`../move_op/source_sweep_deep_tree_tests.rs`, 460 levels on 2 MiB.
+chain proves it). ❗ At that depth a path is 6,000 characters, so whatever takes a whole path apart on every call makes
+these cells quadratic: `ChainVolume` answers by one comparison, and a cell that creeps back toward a second has found a
+per-row path walk in the engine or in `cmdr-fs` (#2304). The local walks: `local_deep_tree_tests.rs`,
+`../move_op/move_deep_tree_tests.rs`, and `../move_op/source_sweep_deep_tree_tests.rs`, 460 levels on 2 MiB.
+
+## A copy fits a worker's stack
+
+**Decision**: the copy pipeline boxes the future it awaits at each of its big steps: both drivers (`copy.rs`), a file's
+pipe and its checkpoints (`stream_pipe.rs`), what the walk waits for (`LeafPool`, above), a cut-off landing's steps
+(`staged_write_landing_cut_off.rs`), and every start of a whole transfer from another one (a mirror, a move out of an
+archive, a same-volume move that turns out not to be one). `cmdr-smb` does the same for a guarded call, a call that may
+follow a DFS link, and a streamed write.
+
+- **Why**: an `async fn` holds the future it awaits by value, and an unoptimized build copies it through every frame on
+  the way, so each level pays for all the ones below. An overwrite onto a share that dropped needed 2,192 KiB of the
+  worker's 2,048 and a mirror's replacement 2,096, and the overflow aborts the process. Boxed, no cell of the SMB suite
+  needs more than 1,000 KiB. A release build was never near it: 260 KiB at most, before the boxes (debug and `--release`
+  `backend_suites` on 64 MiB workers, the touched pages of the deepest stack, Linux x86_64, 2026-12-24).
+- **The cost** is an allocation per file and step, beside a file's round trips. ❌ None per chunk.
+- **Pinned by** `../../synchronize/worker_stack_tests.rs`: a cap on each transfer's future, and a mirror's replacement
+  run on half a worker's stack. To find what grew, run the failing test in a debugger with a small `RUST_MIN_STACK` (on
+  the built test binary, since `rustc` reads it too) and compare the frames' sizes.
 
 ## What the drivers report while they run
 
@@ -1559,10 +1658,14 @@ reimplementing it. **Progress** is honest: the plan pass touches no bytes (a fas
 the data pass emits real per-file byte progress as each member lands. **Cancellation** is checked between members in the
 data pass, and between the chunks of every drain (`SequentialExtract::step` yields `ExtractStep::Draining` per chunk of
 a solid prefix or a released member's rest), and between entries in the plan pass (by `copy_directory_streaming`'s
-existing check), so a cancel or pause lands within a chunk — the in-flight partial is cleaned by `write_from_stream`'s
-abort, exactly as on the per-entry path. Archive sources report `max_concurrent_ops() == 1`, so this always runs on the
-serial copy path. Pinned by `strategy_sequential_tests.rs` (nested-subtree correctness, the random-vs-sequential routing
-gate, empty dirs + symlinks + out-of-order entries, and cancel-between-members).
+existing check), so a pause lands within a chunk. A cancel doesn't wait for one: `stoppable_extract.rs` races it against
+every wait on the archive, a member's stream and a lone file's included, since a crafted archive's decoder can work for
+hours without a byte coming out (`stoppable_extract_tests.rs`). ❌ Only for a sequential archive's reads, whose decoder
+runs on a thread of its own: dropping another backend's read mid-wait can wedge a device. Either way the in-flight
+partial is cleaned by `write_from_stream`'s abort, exactly as on the per-entry path. Archive sources report
+`max_concurrent_ops() == 1`, so this always runs on the serial copy path. Pinned by `strategy_sequential_tests.rs`
+(nested-subtree correctness, the random-vs-sequential routing gate, empty dirs + symlinks + out-of-order entries, and
+cancel-between-members).
 
 **Several selected FILES** (F5 on twenty files of a solid archive, folders beside them or not) would each take the
 per-file pipe and re-decode the prefix per file. `sequential_batch.rs::SequentialBatch` forms in the serial driver for
@@ -1654,8 +1757,8 @@ Cells: `strategy_server_side_copy_tests.rs` (who's asked, a pair that's never as
 the fallback, staging, the final-name copy on a whole-publish destination, a sibling place of one account, cancel, and
 the checkpoint parking a paused copy) with counting doubles; `crates/cmdr-sftp/src/volume/copy_test.rs`,
 `crates/cmdr-s3/src/volume/copy_test.rs`, and `crates/cmdr-smb/src/volume/copy_test.rs` for what real servers do;
-`operations_host/backend_suites/s3_rename_integration_test.rs` for a cross-bucket copy through the engine, on the server
-or streamed.
+`crates/cmdr-operations/tests/backend_suites/s3_rename_integration_test.rs` for a cross-bucket copy through the engine,
+on the server or streamed.
 
 ## A same-volume move whose renames copy
 
@@ -1675,6 +1778,14 @@ renames everything in one call answers with no I/O, so nothing changes for local
   its last file is, so the folder's own `NotFound` counts as removed.
 - **The dest-inside-source guard and the already-in-place filter run first**, the same as for a rename-merge; only the
   remaining sources take the copy route.
+- **An agent's move leaves a folder that meets a same-named folder where it is, whole**, like every move inside one
+  volume (`StartAnswers::skips_folder_merges`): the transfer closure asks before the copy, and only when both ends are
+  the one volume. The question it was approved on says so (`Operations::move_merges_folders`). A batch rename does the
+  same. `folders_that_stay.rs` asks once BEFORE the scan too, so a folder that stays is never listed (on an object store
+  a big one is many billed requests, #2249): a stat per source, and one of the landing for a folder. Such a folder is
+  skipped up front, keeping its verdict, its rows, and its one skipped item, and it counts nothing in the totals. ❗
+  That check only saves the scan, ❌ it's never the guard: a folder that appears since, a landing whose name another
+  source is leaving (a chain), and a stat with no answer are all left to the closure's.
 - **Not rollbackable while running**, like every same-volume move (`rollback_support: SameVolumeMove`); what it journals
   (per-leaf rows under the one volume id) is what the operation log offers to undo afterwards.
 
@@ -1685,10 +1796,18 @@ straight to the new name, and the copy engine copies to it. A name is one plain 
 source can't land outside the folder it was given; ❌ the local and cross-volume engines take none
 (`move_between_volumes` refuses a map there). Who starts these: `../../../DETAILS.md` § "Renames that run as moves".
 
-Cells: `move_by_copy_tests.rs` (routing, batched sweep, a rename to a new name on both kinds of volume, a stop keeping
-every source) with `InMemoryVolume::with_renames_by_copy`, which refuses `rename` outright so a move that forgot to
-route fails loudly; `operations_host/backend_suites/s3_rename_integration_test.rs` against both S3 fixtures (a
-1,005-object folder rename paging its deletes, a multipart-copy rename keeping the date, pause and cancel).
+❗ **Named sources keep the order they were given**, ❌ never tree order (`move_hints.rs::move_sources_in_order`): a
+batch's order is its dependency order. In a chain (`a → b, b → c`) `b` goes first, and since the copy engine holds a
+landed source for the next barrier, `b` still stands when `a` asks for its name. So the pre-check sweeps the held
+sources first when one of them has the name (`HeldSweeps::holds`). Without both, `a` met `b` still there: a file was
+skipped, and a folder merged into it and moved on with it. Pinned by
+`rename/tests.rs::a_chain_of_folders_and_files_in_a_batch_as_a_move_lands_every_link`.
+
+Cells: `move_by_copy_tests.rs` (routing, batched sweep, an agent's folder clash, a rename to a new name on both kinds of
+volume, a stop keeping every source) with `InMemoryVolume::with_renames_by_copy`, which refuses `rename` outright so a
+move that forgot to route fails loudly; `crates/cmdr-operations/tests/backend_suites/s3_rename_integration_test.rs`
+against both S3 fixtures (a 1,005-object folder rename paging its deletes, a multipart-copy rename keeping the date,
+pause and cancel).
 
 ## The single-shot exemption
 
@@ -1730,16 +1849,15 @@ reports `AlreadyExists`, same as a refused landing. ❌ Don't send it with `File
 success with the other writer's file gone (verified on the fixture's Samba, 2026-09-23). A `ClaimedByTheCaller`
 single-shot write passes `CreateOrReplace`, since the caller's `O_EXCL` placeholder sits at the name. `WriteMode` is a
 required argument, so every caller states which it means. Pinned on a live share by
-`operations_host/backend_suites/smb_transfer_safety_test.rs::smb_integration_a_single_shot_upload_never_replaces_a_name_taken_mid_upload`,
+`crates/cmdr-operations/tests/backend_suites/smb_transfer_safety_test.rs::smb_integration_a_single_shot_upload_never_replaces_a_name_taken_mid_upload`,
 and per backend by `cmdr_fs::volume::conformance::assert_write_from_stream_create_new_refuses_to_clobber`.
 
 **Backend obligations** taken on with a `true` answer, all in `crates/cmdr-smb/src/volume/write_stream.rs`:
 
 - `WriteMode::CreateNew` goes out as the exclusive compound write (and the exclusive `FileWriter` on the rare streaming
   fallback), so the refusal is the server's, atomic, and a CREATE failure the cleanup below never touches.
-- The drained buffer, not the promised size, decides the final branch. A source that yields SHORT still goes out as one
-  compound frame rather than dropping into the multi-round-trip streaming writer, which would be a broken promise at an
-  unstaged final name.
+- A source that yields fewer or more bytes than it promised opens nothing (`source_broke_its_length`), so neither a
+  short frame nor the multi-round-trip streaming writer ever reaches an unstaged final name.
 - A compound that fails AFTER the server's CREATE (out of space, over quota) leaves a 0-byte file at that name, so the
   backend deletes it (`create_succeeded_but_write_failed`, which reads smb2's typed per-command status). A CREATE
   failure is NOT cleaned up: nothing was created, and any pre-existing file there is untouched, so deleting would be
@@ -1756,16 +1874,28 @@ exemption is scoped to single-shot writes and nothing wider. Under `CreateNew` t
 exclusive CREATE answer `AlreadyExists`, so the file fails with a clash rather than being written over: we can't prove
 the 0-byte file is ours, and that is the same call the landing makes.
 
+**Residual risk, accepted (a write the server cut short)**: a server may store only part of a WRITE and call it a
+success. smb2 fails that write (0.45.0 and later; it used to report the smaller count as done), so the file counts as
+failed and a move keeps its source, but the SHORT file stays at the real name: the error, `Error::InvalidData`, also
+stands for replies that prove nothing about whose file is there (`crates/cmdr-smb/DETAILS.md` § Decisions). ❌ Never
+delete on it. Nobody knows of a server that does this (smb2 0.45.0's changelog, 2026-12-23). Copying that file again
+meets the leftover as a clash, so a rerun under Skip keeps the short file. The person gets the ordinary "Couldn't copy"
+dialog, with smb2's "the server wrote 2048 of the 4096 bytes" under the technical details. It doesn't warn about a
+leftover, because without a typed error the engine can't tell this case from a refusal that left nothing. ❌ Don't reuse
+`WriteNotConfirmed` for it: that one says every byte arrived.
+
+**Residual risk, accepted (the cleanup deletes by name)**: smb2 closes the handle before it reports the refused WRITE or
+FLUSH, so another writer who takes the name in the round trips before our delete loses their file. Until that CLOSE
+nobody else can open it (the CREATE shares nothing). Only a delete through the open handle, inside smb2, would close the
+gap. Behind a DFS link the delete goes out on the client that wrote (`link_delete_file` on the write's own lease), ❌
+never the main session's: a link can have several target servers, each smb2 client remembers which one it uses, and the
+same name on another server is someone else's file.
+
 **The hard-abort tier IS armed for a single-shot write**, unlike the stall watchdog (which never is — `../DETAILS.md` §
 "The guards, each load-bearing"). The difference is when each fires. An abort only ever fires with the process seconds
 from exiting, so dropping the compound frame mid-send produces exactly what the process dying produces, which is the
 transport residual risk above and nothing new. A stall abort fires on a live app, where it WOULD be a new,
 client-initiated instance of it. `../DETAILS.md` § "Two tiers of cancel".
-
-**Residual risk, accepted**: a source stream that reports a `total_size` smaller than the bytes it then yields, past the
-compound limit, falls back to the streaming writer at an unstaged final name. That needs a source lying about its own
-length (a file being appended to under us) AND a force-quit inside a 2–3 round-trip window, and what would be left at
-that name is what the source actually gave us. The alternative (failing such a copy outright) is worse.
 
 Pinned by `strategy_single_shot_tests.rs` (both directions: single-shot writes at the final name with no rename; too
 big, or a backend that makes no promise, still stages; a caller temp is never converted),
@@ -1892,6 +2022,16 @@ Pinned by the `quarantine` cells in `copy_extract_out_tests.rs` (zip with an imp
 unquarantined zip, the sequential `.tar.gz`, a cancelled extract, and a move-out), and the forged sidecar quarantine by
 `copy_extract_apple_double_tests.rs`.
 
+## An extract says what the archive still holds
+
+A copy or move out of an archive completes with `WriteCompleteEvent::unlisted_in_archive`: how many files the archive
+holds that no listing shows (`Volume::unlisted_files`), so a person about to delete it keeps it (#2240). ❌ Not a skip:
+nobody picked them, so `files_skipped` and a move's source deletion never hear of them. It's the whole archive's count
+whichever items were picked, since a refused name says nothing true about its folder. Read when the operation completes,
+off the index its own reads used. The two archive-edit routes carry it too: `move_out.rs` from its extract, and
+`copy_into.rs` for a source that is another archive (a copy inside one archive leaves nothing behind). Tests:
+`archive_edit/unlisted_files_tests.rs`.
+
 ## Copies keep the source's metadata
 
 **The rule: the source REPORTS what its file carries on the read stream, the destination WRITES the classes it can
@@ -1970,8 +2110,11 @@ The mechanics:
   the caps-based loss at landing. Local disk (`apply_staged`), SMB (the dates' frame), SFTP (the `setstat`), and WebDAV
   (`X-OC-CTime`) report refusals; S3, ADB, and MTP carry metadata on the write itself or not at all
   (`StreamWritten::nothing_refused`). Pinned by `metadata_loss_tests.rs`, through `InMemoryVolume::with_write_refusing`.
-- **Not counted**: the native engine (local to local keeps everything local disk can hold), and a server-side copy (the
-  store keeps its own metadata).
+- **The native engine counts one class**: local to local keeps everything local disk can hold, but a FAT or exFAT drive
+  can't hold Windows' extra data streams (§ "Extra data streams" in `../DETAILS.md`). A server-side copy counts nothing
+  (the store keeps its own metadata).
+- **Not counted yet**: the streams of a file this engine copies from NTFS to a server, a phone, or a bucket. Its local
+  source reads the file's own bytes alone (the windows-port plan, § "Windows build state").
 
 **Folders keep their source's dates too, set AFTER their contents land.** Writing a child bumps its folder's date on
 every real store, so a folder dated when it's created lists "now" by the end of the copy.
@@ -2079,17 +2222,17 @@ every real store, so a folder dated when it's created lists "now" by the end of 
   every writable one's, through the engine on configured `InMemoryVolume` doubles: each class kept, reported, or never
   had; expectations computed from the caps), a plain file reporting nothing anywhere, and a real local source onto
   SFTP's caps;
-  `operations_host/backend_suites/sftp_transfer_integration_test.rs::sftp_integration_a_tagged_upload_reports_its_tags_and_an_untagged_one_nothing`
+  `crates/cmdr-operations/tests/backend_suites/sftp_transfer_integration_test.rs::sftp_integration_a_tagged_upload_reports_its_tags_and_an_untagged_one_nothing`
   against the real server; `metadata_losses_tests.rs` (a lossless pair never asks the stream).
-- **Through the engine**: `operations_host/backend_suites/network_dates_test_support.rs`'s mtime scenarios (ADB, MTP,
-  SMB, SFTP; WebDAV copy-off only) and creation-date scenarios (`a_copy_onto_the_server_keeps_the_creation_dates`,
-  `a_copy_off_the_server_keeps_the_creation_dates`, `a_copy_within_the_server_keeps_the_creation_dates`: a one-frame
-  file, a streamed file, and a folder each, on the SMB cells); `in_memory_dates_test.rs`; `copy_metadata_tests.rs` (onto
-  local disk: file and folder birth, the folded mode); `copy_flags_tests.rs` (Hidden and Locked on files, a folder, and
-  an Overwrite; onto SMB's caps only a Locked file costs a call after its landing);
-  `apps/desktop/src-tauri/src/operations_host/backend_suites/smb_flags_test.rs` (onto and off a real share, and a
-  rollback of Locked copies there); `copy_extract_apple_double_tests.rs` (a Finder-made zip and a macOS tar: tags on
-  files and folders, no `__MACOSX`); and S3's
+- **Through the engine**: `crates/cmdr-operations/tests/backend_suites/network_dates_test_support.rs`'s mtime scenarios
+  (ADB, MTP, SMB, SFTP; WebDAV copy-off only) and creation-date scenarios
+  (`a_copy_onto_the_server_keeps_the_creation_dates`, `a_copy_off_the_server_keeps_the_creation_dates`,
+  `a_copy_within_the_server_keeps_the_creation_dates`: a one-frame file, a streamed file, and a folder each, on the SMB
+  cells); `in_memory_dates_test.rs`; `copy_metadata_tests.rs` (onto local disk: file and folder birth, the folded mode);
+  `copy_flags_tests.rs` (Hidden and Locked on files, a folder, and an Overwrite; onto SMB's caps only a Locked file
+  costs a call after its landing); `crates/cmdr-operations/tests/backend_suites/smb_flags_test.rs` (onto and off a real
+  share, and a rollback of Locked copies there); `copy_extract_apple_double_tests.rs` (a Finder-made zip and a macOS
+  tar: tags on files and folders, no `__MACOSX`); and S3's
   `s3_transfer_integration_test.rs::copying_onto_a_bucket_lands_every_byte_and_the_mtime`.
 - **Folder dates**: `conformance::assert_apply_metadata_dates_a_folder` per backend (local, in-memory, SFTP, SMB);
   `copied_folders_onto_the_server_keep_their_dates` and `copied_folders_off_the_server_keep_their_dates` through the
@@ -2456,24 +2599,34 @@ The pieces, in the order a copy meets them:
 - **The free-space check** asks only for `total_bytes`, the part it can know. Such a file that outgrows the room fails
   as a full disk mid-write, its temp dropped with it; nothing lands at the real name.
 - **The open** (`stream_pipe_steps.rs::open_source`) sees `StreamLength::Unknown`. A destination that answers
-  `supports_unknown_length_writes` (local, SMB, SFTP, ADB, S3, NFS) is handed the stream as it is, declared `Unknown`;
-  it runs to the stream's end, and a decode that fails on the way fails the write, the staged temp with it. Any other
-  (MTP, whose object info carries the size; WebDAV, whose PUT always sends a length) gets a **measuring pass** first
-  (`stream_pipe_measure.rs::FileRun::measure`): the stream read to its end and counted, through the same
+  `supports_unknown_length_writes` (local, SMB, SFTP, ADB, S3, NFS, WebDAV) is handed the stream as it is, declared
+  `Unknown`; it runs to the stream's end, and a decode that fails on the way fails the write, the staged temp with it.
+  Any other (MTP, whose object info carries the size; a WebDAV server that has shown it needs one) gets a **measuring
+  pass** first (`stream_pipe_measure.rs::FileRun::measure`): the stream read to its end and counted, through the same
   `CheckpointStream` a write reads through (a pause parks it, a foreground yield yields), raced against tier 2, with
   Cancel answered within a chunk. Then the source opens again and the copy declares `Known(counted)`, which
   `source_reads.rs` holds it to: a file that changed between the two passes fails as `SourceChanged`, ❌ never lands
   short or long. The count is kept on the `FileRun`, so a retry or an outage's rerun measures nothing twice. A read
   failure during the measure is the open's failure (`Fault::OpenSource`), so the outage wait and the retries treat it
   the same.
+- **A destination that finds out it needs the length** (a WebDAV server that refuses such an upload or can't show that
+  it stored all of it, `crates/cmdr-webdav/DETAILS.md` § "An upload of unknown length") answers
+  `VolumeError::LengthRequired`. `write_failed` drops the attempt's temp and runs the file again, measured first, with
+  its budget untouched and no backoff (`retry::resends_measured`). ❗ **Once per file, by the file's own memory**
+  (`FileRun::measures_first`), ❌ never by asking the volume again: a WebDAV volume forgets what its server showed on a
+  reconnect, so a volume's answer alone could send the file round forever. A second `LengthRequired`, to a write that
+  named its length, ends the file.
 - **Progress** (`stream_pipe_measure.rs::Basis`, `../transfer_driver/estimate.rs`): the bar, the rate, and the ETA run
   on how far the decode is through the compressed bytes (`VolumeReadStream::stored_progress`, read after each chunk by
   `source_reads.rs`), whose size IS known; the bytes written ride beside them and are shown as they are. The work is the
-  stored size once per pass (twice when measured); it joins the bar's total at the open, before the first byte. The
-  file's own size is extrapolated (written times stored over read), exact once measured or read to the end. Every event
-  from the first carries `WriteProgressEvent::size_estimate` (bytes written, the extrapolated total, and whether it's
-  exact yet); the UI shows the written bytes, says it's an estimate until `exact`, and drops the byte rate, which is the
-  work's. ❌ Never a guessed ratio up front: no total at all before the first byte.
+  stored size once per pass (twice when measured); it joins the bar's total at the open, before the first byte. A file
+  sent again measured makes three passes, the refused one counted as behind it (`Basis::behind_a_refused_pass`), and the
+  total grows by the two new ones (`../transfer_driver/estimate.rs::Estimates::report`): the refusal can come with the
+  whole file sent, and a bar that never steps back would stand still through the measure otherwise. The file's own size
+  is extrapolated (written times stored over read), exact once measured or read to the end. Every event from the first
+  carries `WriteProgressEvent::size_estimate` (bytes written, the extrapolated total, and whether it's exact yet); the
+  UI shows the written bytes, says it's an estimate until `exact`, and drops the byte rate, which is the work's. ❌
+  Never a guessed ratio up front: no total at all before the first byte.
 - **What doesn't change.** The write stages and lands as any file does; the ledger rows, the journal's landed row, and
   the completion's `bytes_processed` are the bytes written. An unknown length is never single-shot (the trait's
   contract), never carried on after an outage (the rest of it has no length to declare: the file runs again), and never
@@ -2494,23 +2647,54 @@ The pieces, in the order a copy meets them:
 
 The stall watchdog doesn't act on a task in `TaskPhase::Measuring` (`is_abortable_on_stall` is the wire phases only);
 the source's own deadlines bound a wedged read there. Pinned by `unknown_length_tests.rs` (one decode into a destination
-that takes it, the measure before one that doesn't, both against a real `.gz`; "overwrite smaller"; a multi-chunk double
-for the converging estimate, a file that changed between the passes, a late decode failure, a pause and a cancel inside
-the measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial reseed), and
+that takes it, the measure before one that doesn't, both against a real `.gz`; one that finds out it needs the length,
+which spends no attempt, can't loop, and yields to a cancel; "overwrite smaller"; a multi-chunk double for the
+converging estimate, a file that changed between the passes, a late decode failure, a pause and a cancel inside the
+measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial reseed), and
 `strategy_compressed_file_tests.rs` (F5 through `copy_single_path`, every codec).
 
 ## A child with no bytes is one skipped item
 
 **Decision**: an item whose source answers `VolumeError::NoContent` (a symlink on a destination that can't hold it, a
-device, fifo, or socket; a restic snapshot's read stream) is one counted skip: `CreatedPaths::record_skip` and
-`SourceProgress::skip_leaf` for a merge leaf, `TransferOutcome::Skipped` / `CopyTaskEnd::Skipped` for a selected source
-(`refused_item.rs::has_no_content`, asked by all three drivers). A move's sweep spares it like any skipped item. It
-reaches the person as `files_skipped` on the completion; no new wording.
+device, fifo, or socket; a restic snapshot's read stream) is one counted skip: `CreatedPaths::record_skipped_subtree`
+and `SourceProgress::skip_leaves` for a merge leaf, `TransferOutcome::Skipped` / `CopyTaskEnd::Skipped` for a selected
+source (`refused_item.rs::no_content_reason`, asked by all three drivers). A move's sweep spares it like any skipped
+item. It reaches the person as a sentence of its own (`WriteCompleteEvent::skip_reasons`, counted by
+`../../skip_counts.rs`), and its source's `source_item_done` says `NoContent` (`../../../DETAILS.md` § "Per-source
+outcomes").
+
+**A link whose target is gone is that same skip (#2287), under its own reason (`BrokenLink`)**, wherever the transfer
+follows links: a destination that can't hold them, any cross-volume move, a copy inside one volume.
+`stream_pipe.rs::FileRun::leads_nowhere` settles it at the one step that knows, the failed open: the source answered
+`NotFound`, and `Volume::entry_kind` still finds the link.
+
+- **Only "gone" counts.** No permission, a dropped connection, or a link loop never answers `NotFound`, and a source
+  that vanished has no entry left to be a link, so each still stops the operation. On an SFTP server a loop reads as
+  gone: OpenSSH answers both with `SSH_FX_NO_SUCH_FILE` (verified on 9.6p1, a raw `STAT` of each, 2026-12-23). On
+  Windows a link onto a server that's out would read as gone too, since Rust files `ERROR_BAD_NETPATH` under `NotFound`:
+  `crates/cmdr-local/src/streams/platform/mod.rs::server_is_out` keeps it a lost connection.
+- **A SELECTED one has to survive the scan first.** A following stat finds nothing there, which used to fail the scan of
+  everything picked with it. Every backend whose listings show links answers for the link itself instead, as one entry:
+  `crates/cmdr-local/src/copy_scan.rs::one_broken_link`, and SFTP's `metadata_or_the_link_impl`.
+- **It never costs what's on the other side.** A file→file Overwrite opens the source before it touches the original. A
+  cross-type one has already set the entry aside when the open fails, so a completed operation puts back every aside
+  nothing replaced (`DisplacedLedger::discard_replaced`, ❌ never discards on "the operation completed" alone; the same
+  held for a `NoContent` link of any source). Where the broken link LANDED as itself, a stat that follows links (SFTP's)
+  finds nothing at the name, so "absent" is asked again of `Volume::entry_kind` before anything is put back.
+- **A moved link to a folder stays when something behind it was left out** (`source_sweep.rs::left_out_behind`),
+  selected or nested: the destination hasn't got that item, and the link is the person's way to it. An item no path
+  reaches (`../../../DETAILS.md` § "Two files under one listed name") counts, though it's on no list of skipped paths.
+- **Someone about to clear the place FOR the copy asks first**: `link_carry.rs::copy_would_land_nothing`, which a
+  synchronize run's replacement does (`../../../DETAILS.md` § "Synchronize"). Its answer is stricter than the copy's: a
+  link that would land and lead nowhere counts as nothing (#2388).
+- **Not covered**: an ADB phone, whose open answers for the link itself, so the gone target shows only mid-read, with no
+  errno. `/sdcard` holds no links.
 
 **Why**: a backup of a Mac is full of symlinks, so failing a folder on the first link made every real folder impossible
 to restore onto a share with no links, and a link selected alone failed as an I/O error nobody could act on. Pinned by
-`no_content_skip_tests.rs` (serial and concurrent copies, a move) and `link_carry_tests.rs` (selected, both drivers, and
-the file bar finishing).
+`no_content_skip_tests.rs` (serial and concurrent copies, a move), `link_carry_tests.rs` (selected, both drivers, and
+the file bar finishing), and `broken_link_tests.rs` (picked and two levels down, every driver, the refusals that still
+stop, and what stands at the link's name).
 
 ## A copy carries a link as the link
 
@@ -2528,8 +2712,12 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
 - **What happens where, per pair**:
   - Source reads + destination holds: the link lands. Today's sources: local, restic, SFTP. Destinations: local, SFTP.
   - Destination can't hold, source has bytes (local or SFTP onto SMB, MTP, WebDAV, S3): the older route, what it points
-    at (`../DETAILS.md`, deliberate: a NAS copy of a linked cloud folder should hold the files).
+    at (`../DETAILS.md`, deliberate: a NAS copy of a linked cloud folder should hold the files). When that's gone, a
+    counted skip (§ above).
   - Destination can't hold, source has no bytes (restic onto SMB): a counted skip (§ above).
+  - Destination's backend holds links, its file system doesn't (a FAT or exFAT stick, from any source whose links can be
+    read): each link is left out and counted (`LinkNotHeld`), ❌ never followed, as the local engine leaves it out
+    (`../DETAILS.md` § "Links a drive can't hold"). A selected one is one leaf with no bytes, like a carried one.
   - A source with no seam yet (NFS, ADB, archives, git, SMB): the older route. NFS could join: it has `READLINK`, and
     only `SYMLINK` is missing from its protocol layer.
 - **A move never carries** (`MergeCtx::links` is `None`, #570: `../DETAILS.md` § "Symlinks are opaque to a move"), and
@@ -2545,17 +2733,18 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
 - **The conflict decision comes before any write, so the proof does too.** A link meets a clash as a leaf, a folder as a
   merge, so "can this destination hold it?" has to be settled before the resolver runs. `can_hold_links` is the
   backend's word, and the filesystem under it has the last one (exFAT on a local volume), so the first link that turns
-  up makes one on a tracked temp and removes it. One write and one delete per operation, none if no link appears. A
-  refusal after a good proof (a target the protocol can't carry) is `NoContent`: a counted skip. A proof Windows refuses
-  for want of the privilege (`PermissionDenied` carrying `ERROR_PRIVILEGE_NOT_HELD`,
-  `error_classification::volume_link_needs_privilege`) still counts as holding links: the drive does, so each link then
-  fails as `LinksNeedDeveloperMode`, which says what to turn on, ❌ never a silent copy of what it points at (#1376;
-  `link_carry_windows_tests.rs`).
+  up makes one on a tracked temp and removes it. One write and one delete per operation, none if no link appears. Only
+  the typed `NotSupported` says "holds none"; a refusal about the folder (no permission) says nothing about links, so
+  the older route runs and meets it by name. A refusal after a good proof (a target the protocol can't carry) is
+  `NoContent`: a counted skip. A proof Windows refuses for want of the privilege (`PermissionDenied` carrying
+  `ERROR_PRIVILEGE_NOT_HELD`, `error_classification::volume_link_needs_privilege`) still counts as holding links: the
+  drive does, so each link then fails as `LinksNeedDeveloperMode`, which says what to turn on, ❌ never a silent copy of
+  what it points at (#1376; `link_carry_windows_tests.rs`).
 - **A carried link has no bytes**: a selected one is left out of the scan (walking what it points at would count, and
   reserve room for, a tree this copy never writes) and counted as one file; a nested one credits what the scan counted.
   `LocalPosixVolume`'s scan now counts a nested link as one entry, as the shared `scan_walk` and the preview always did.
 - **Its ledger identity is its target** (`WrittenIdentity::VolumeLink`), because a size proves nothing about a link
-  (`LocalPosixVolume` lists none). A rollback removes it only while it still holds that target; `reverse_written_file`
+  (`LocalPosixVolume` lists none). A rollback removes it only while it still holds that target; `HeldFile::recheck`
   reads it back. A selected link joins the per-leaf ledger for the same reason, which is the `by_leaves` both drivers
   branch on. The journal row carries no size, so an undo from history rests on the landed modified time. A backend whose
   `get_metadata` follows a link (SFTP) answers with the target's date or nothing, so that undo leaves the link behind
@@ -2563,9 +2752,85 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
 - **Not carried**: the link's own date and mode. Nothing here can set them through the `Volume` trait without following
   the link, and an `apply_metadata` that followed would stamp the target.
 
+A stranger's archive is the exception to WHEN a link lands (§ "An archive's links land last").
+
 Pinned by `link_carry_tests.rs`, `conformance::assert_a_link_lands_verbatim` (local, in-memory, and the SFTP Docker
 cell), `operations_host/restic_copy_out_tests.rs` (a real repo, both destination shapes), and
-`operations_host/backend_suites/sftp_transfer_semantics_test.rs::sftp_integration_a_copy_onto_the_server_lands_links_as_links`.
+`crates/cmdr-operations/tests/backend_suites/sftp_transfer_semantics_test.rs::sftp_integration_a_copy_onto_the_server_lands_links_as_links`.
+
+## An archive's links land last
+
+**Decision (#2314)**: a copy or move out of an archive lands its links as links, holding exactly the target the archive
+stores, wherever it points. An archive can come from a stranger, and a link plus a file behind it is how one writes
+outside the folder it's extracted to (CVE-2025-55188). A link does no harm by existing, only by being gone through. So a
+source that says `Volume::links_land_last` (the archive volume alone) has its links made by one pass, `links_last.rs`,
+after the operation's last file and folder, and nothing the operation does afterwards goes through one.
+
+**Who makes the link, and when**, for every format (zip, tar, 7z, RAR, LZH; a cabinet and a single compressed file hold
+none):
+
+| Route                                                | The walk                                         | The link                                                    |
+| ---------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| One selected link                                    | set aside before the driver runs                 | the pass, last of all                                       |
+| A folder, zip, plain tar, LZH                        | `merge.rs` notes it (`CreatedPaths::wait_with`)  | the pass                                                    |
+| A folder, one-pass extract (compressed tar, 7z, RAR) | the plan pass notes it, the decode never sees it | the pass                                                    |
+| Several selected files of a sequential archive       | a link is never batched                          | the pass                                                    |
+| Move out of a zip                                    | the same copy                                    | the pass; the zip loses a source only once its links landed |
+| Synchronize from an archive                          | one copy per destination folder                  | each copy's own pass                                        |
+| Drag out to another app, macOS                       | `native_drag/fulfillment.rs` walks by itself     | its own last step, for each dragged item                    |
+| Drag out to another app, Windows                     | left out of the offer, named in the toast        | none: a file descriptor carries files and folders only      |
+| Copy from an archive into another zip                | a counted skip: our zips hold no links           | none                                                        |
+| An agent's copy, or its move out of a zip            | left out, counted `link`; a move keeps it        | none (`WriteOperationState::is_an_agents`)                  |
+
+**What keeps anything from being written, dated, marked, or deleted through one:**
+
+1. **Order.** The driver (always the serial one: an archive serves one read at a time) is done, every leaf drained,
+   before the pass makes its first link. So no byte of this operation can follow a link of this operation.
+2. **A link never takes a folder's place.** Not under "Overwrite all", not on an answer: a folder at the name is a
+   counted skip, and nobody is asked. So a path the operation wrote through can't turn into a link later, neither for
+   this operation's own late steps (dates, undo) nor for another one extracting beside it.
+3. **A link lands like a file**: made on a `.cmdr-tmp-*` name, then renamed. One that would lead to itself keeps the
+   file it would replace (`../DETAILS.md` § "A link never replaces what it leads to"). A free name is taken without
+   replacing, so a disk that calls `X` and `x` (or two spellings of `é`) one name refuses; an entry this operation
+   placed is never replaced (`placed_entries.rs`).
+4. **A folder on the way is asked again.** Before a link is made in a folder, once more when a person was asked about
+   its name, and before a folder gets its dates, every folder below the destination is a real one (`Volume::entry_kind`,
+   which never follows).
+5. **A folder that "already exists" is entered only as a real folder**, asked right before the walk goes in, listed as
+   one or not. An operation of several copies (a synchronize run, several dragged items) asks before each one, since the
+   order in rule 1 holds inside one copy alone.
+6. **A link carries nothing.** No date, mode, flag, xattr, or quarantine is ever set on it.
+7. **What stood there from an earlier extract** is a leaf to the walk, whatever it points at (`../DETAILS.md` §
+   "Symlinks are opaque to a move"): a folder meeting it is a type clash, a file replaces the link itself.
+8. **Undo and a stop take links first** (they landed last), each as the link, checked by its target. Files and folders
+   go only from the folders the extract made.
+
+**Each rule's test**, which fails without it (`links_last_attack_tests.rs` unless named):
+
+1. `every_link_is_made_after_the_last_file_and_folder`, and the `no_*_reaches_outside*` matrix: every crafted archive,
+   in every format, on a plain disk and one that folds case and accents, under four answers to a clash.
+2. `a_link_never_takes_a_folders_place`.
+3. `a_link_never_replaces_what_this_extract_just_wrote`.
+4. `a_folder_that_became_a_link_gets_no_link_and_no_date`, `what_changed_while_a_person_was_asked_is_looked_at_again`.
+5. `a_link_that_turns_up_where_a_folder_goes_is_not_entered`,
+   `two_extracts_at_once_never_write_through_each_others_links` (`links_last_undo_tests.rs`),
+   `links_last_routes_tests.rs`, and for a drag `native_drag/fulfillment_links_test.rs`.
+6. `nothing_is_ever_set_on_a_link`.
+7. `a_folder_never_goes_through_a_link_that_was_there`, `nothing_picked_by_itself_goes_through_a_link_that_was_there`.
+8. `a_stop_or_an_undo_at_any_point_touches_nothing_outside`, `a_stop_or_an_undo_between_two_links_ends_there`,
+   `an_undo_takes_only_what_the_copy_made_where_it_made_it`, and from the history `links_last_undo_tests.rs`:
+   `undoing_an_extract_takes_its_links_and_nothing_behind_them`,
+   `an_undo_spares_what_took_a_links_place_and_never_goes_through_a_newer_link`,
+   `an_undo_takes_only_the_folders_the_extract_made`.
+
+Agents: `an_agents_copy_makes_no_links`. A move, a person's and an agent's:
+`../../archive_edit/move_out_links_tests.rs`. Windows, on a disk that folds case by itself:
+`links_last_windows_tests.rs`.
+
+**When it can't be made** the link is left out, counted, and named by its reason at the end, and a move keeps the whole
+source in the zip: the destination holds no links, the target can't be read (`cmdr-archive` `read/DETAILS.md` §
+"Links"), or something has its name. ❌ Never a stand-in file: an archive's link has no bytes to read
+(`VolumeError::NoContent`). A stopped or failed operation makes none of the links still waiting.
 
 ## A followed link never leads back up its own path
 
@@ -2594,6 +2859,9 @@ source.
   link to a folder above the selection is caught too; they stop at the volume's root.
 - **Who names nodes**: the local backends (a following `stat`), NFS (`fsid` + `fileid` off a following LOOKUP), and SMB.
   SFTP can't (protocol v3 has no inode), nor can the trait default.
+- **A source that names no nodes is asked where a marked link leads, by path** (`Volume::resolved_path`, SFTP's
+  `REALPATH`): a link to the folder it really sits in, or to one above, is left out on the first lap. A pair of links
+  into each other's folders isn't told this way, so the backstop below stops it.
 - **The backstop for a loop nobody can name**: each level carries the count of links the walk followed below its root to
   reach it, plus the links at the root and above (`entry_kind`, which every backend answers, asked once at the first
   marked link), and past `MAX_LINKS_FOLLOWED_DOWN_ONE_PATH` (8) the copy stops with the link-loop error: an `IoError`
@@ -2605,12 +2873,12 @@ source.
   levels a pass, so 8 stops the shortest loop near 16 levels. On a source whose listings hide links and that names no
   node (an SMB server that won't report index numbers), where no link is ever marked, `Descent`'s shared depth backstop
   stops it instead, with the same error.
-- **The cost**: one `reached_node` per folder descended (a `stat` on a local disk; nothing on a source that names no
-  nodes), plus one per ancestor of the root, once. On SMB and NFS a folder the listing doesn't mark as a link costs
-  nothing: its row names the same node (`FileEntry::node_id`, passed to `descend_into`), so only a marked link or a row
-  with no node pays the round trip. Pinned by `cmdr-fs` `link_walk_test.rs`. A link check reads the ids already on the
-  walk's stack, ❌ never the ancestors again: that was two calls per ancestor per link, ~800 round trips for one link
-  400 levels down an SFTP tree.
+- **The cost**: one `reached_node` per folder descended (a `stat` on a local disk; on a source that names no nodes,
+  nothing for a folder and two `resolved_path` calls per link followed), plus one per ancestor of the root, once. On SMB
+  and NFS a folder the listing doesn't mark as a link costs nothing: its row names the same node (`FileEntry::node_id`,
+  passed to `descend_into`), so only a marked link or a row with no node pays the round trip. Pinned by `cmdr-fs`
+  `link_walk_test.rs`. A link check reads the ids already on the walk's stack, ❌ never the ancestors again: that was
+  two calls per ancestor per link, ~800 round trips for one link 400 levels down an SFTP tree.
 
 Pinned by `link_cycle_tests.rs` (a link to `..` and to `.`, a pair, a move, a link elsewhere still followed, and the
 backstop on a source with no node ids),

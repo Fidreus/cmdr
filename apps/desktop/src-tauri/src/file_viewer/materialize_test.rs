@@ -1,6 +1,7 @@
 //! Tests for preview-in-zip temp-extraction (`materialize`).
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};
 use std::io::Write as _;
 use std::path::Path;
@@ -9,8 +10,8 @@ use std::sync::{Arc, Mutex};
 
 use super::ViewerError;
 use super::materialize::{
-    PREVIEW_CAP_BYTES, extract_if_routed_with, init_materialize_dir, is_orphan_temp_name, materialize_cancellable_in,
-    materialize_for_viewer_with, reap_orphan_temps,
+    PREVIEW_CAP_BYTES, StreamedMember, extract_if_routed_with, init_materialize_dir, is_orphan_temp_name,
+    materialize_cancellable_in, materialize_for_viewer_with, reap_orphan_temps, stream_member_to_temp_in,
 };
 use super::volume_error::map_volume_error;
 use crate::file_system::volume::RoutedKind;
@@ -26,12 +27,12 @@ static SERIAL: Mutex<()> = Mutex::new(());
 /// Rooted at the scratch folder's filesystem root (`/`, or its drive on Windows), as the
 /// real `root` volume is.
 fn ensure_root_volume() {
-    use crate::file_system::volume::manager::get_volume_manager;
+    use crate::volume_registry::get_volume_manager;
     use cmdr_local::LocalVolume;
     let scratch = cmdr_fs::testing::scratch_root();
     let fs_root = scratch.ancestors().last().expect("an absolute path has a root");
     get_volume_manager().register_if_absent(
-        "root",
+        &test_volume_id("root"),
         Arc::new(LocalVolume::local_folder(
             "Test root",
             fs_root,
@@ -251,8 +252,8 @@ fn image_in_zip_opens_as_media_and_its_temp_goes_after_close() {
 /// returns that file's app path. `InMemoryVolume` answers `paths_are_os_visible()`
 /// `false` by default; the assert keeps the fixture honest about it.
 fn a_volume_the_os_cant_open(id: &str, content: &[u8]) -> String {
-    use crate::file_system::volume::manager::get_volume_manager;
     use crate::file_system::volume::{InMemoryVolume, Volume as _};
+    use crate::volume_registry::get_volume_manager;
 
     let root = format!("mtp://{id}/1");
     let volume = InMemoryVolume::new("Phone").with_root(&root);
@@ -265,7 +266,7 @@ fn a_volume_the_os_cant_open(id: &str, content: &[u8]) -> String {
         !volume.paths_are_os_visible(),
         "the fixture must model a volume the OS can't open"
     );
-    get_volume_manager().register(id, Arc::new(volume));
+    get_volume_manager().register(&test_volume_id(id), Arc::new(volume));
     path
 }
 
@@ -437,8 +438,8 @@ impl crate::file_system::volume::Volume for SlowPhone {
 /// Registers a [`SlowPhone`] under `id` holding one `PHONE_FILE_LEN`-byte `big.log`,
 /// and returns that file's path with the phone's two counters.
 fn a_slow_phone(id: &str) -> (String, Arc<AtomicUsize>, Arc<AtomicBool>) {
-    use crate::file_system::volume::manager::get_volume_manager;
     use crate::file_system::volume::{InMemoryVolume, Volume as _};
+    use crate::volume_registry::get_volume_manager;
 
     let root = format!("mtp://{id}/1");
     let inner = InMemoryVolume::new("Phone")
@@ -453,7 +454,7 @@ fn a_slow_phone(id: &str) -> (String, Arc<AtomicUsize>, Arc<AtomicBool>) {
     let chunks_served = Arc::new(AtomicUsize::new(0));
     let stream_dropped = Arc::new(AtomicBool::new(false));
     get_volume_manager().register(
-        id,
+        &test_volume_id(id),
         Arc::new(SlowPhone {
             inner,
             chunks_served: Arc::clone(&chunks_served),
@@ -509,6 +510,76 @@ fn an_inspection_cancel_stops_the_pull_and_removes_its_partial_temp() {
         "the stream is dropped, so no further chunk can be read"
     );
     assert!(temps_in(&extract).is_empty(), "the partial temp must be removed");
+}
+
+/// A file of a crafted archive: its decoder hands out one chunk, then works on and on
+/// without another. Whoever asked for it gives up at that moment.
+struct QuietMember {
+    given_up: Arc<AtomicBool>,
+    read: u64,
+    dropped: Arc<AtomicBool>,
+}
+
+impl Drop for QuietMember {
+    fn drop(&mut self) {
+        self.dropped.store(true, Ordering::SeqCst);
+    }
+}
+
+impl crate::file_system::volume::VolumeReadStream for QuietMember {
+    fn next_chunk(
+        &mut self,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
+        Box::pin(async move {
+            if self.read > 0 {
+                self.given_up.store(true, Ordering::SeqCst);
+                std::future::pending::<()>().await;
+            }
+            self.read = 4;
+            Some(Ok(b"text".to_vec()))
+        })
+    }
+
+    fn total_size(&self) -> crate::file_system::volume::StreamLength {
+        crate::file_system::volume::StreamLength::Known(1000)
+    }
+
+    fn bytes_read(&self) -> u64 {
+        self.read
+    }
+
+    fn modified_at(&self) -> Option<std::time::SystemTime> {
+        None
+    }
+}
+
+/// Giving up on a file in an archive stops the wait for its next chunk too, or a crafted
+/// one would keep its decoder, a thread, and all their memory for hours after. It hangs
+/// (and the test runner's time limit fails it) if the pull only looks between chunks.
+#[test]
+fn giving_up_on_a_quiet_archive_stops_its_decoder_and_leaves_no_temp() {
+    let dir = crate::test_support::TestDir::new("viewer_pull_quiet");
+    let (given_up, dropped) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+    let stream = Box::new(QuietMember {
+        given_up: Arc::clone(&given_up),
+        read: 0,
+        dropped: Arc::clone(&dropped),
+    });
+    let member = StreamedMember {
+        entry_path: &app_path_of_wire("/bundle.rar/notes.txt"),
+        name: "notes.txt",
+        size: 1000,
+    };
+    let pull = stream_member_to_temp_in(stream, member, &dir, PREVIEW_CAP_BYTES, &given_up);
+    let outcome = tauri::async_runtime::block_on(pull);
+
+    assert!(matches!(outcome, Err(ViewerError::Cancelled)), "{outcome:?}");
+    assert!(
+        dropped.load(Ordering::SeqCst),
+        "the stream is dropped, which stops the decoder"
+    );
+    let left = cmdr_fs::dir_read::read_dir(&dir).expect("read the temp dir").count();
+    assert_eq!(left, 0, "no temp");
 }
 
 /// Closing the viewer window mid-pull stops the pull at the source: it reads no
@@ -888,12 +959,9 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
     let src = tempfile::tempdir().expect("src dir");
     let zip = src.path().join(archive_name);
     std::fs::write(&zip, zip_bytes).expect("write the locked zip");
-    let inner = zip.join("secret.txt");
-    let inner = inner.to_str().expect("utf8 path");
+    let inner = app_path_of_native(&zip.join("secret.txt"));
 
-    let first = viewer()
-        .open_session(&app_path_of_wire(inner), "root")
-        .expect_err("no password yet");
+    let first = viewer().open_session(&inner, "root").expect_err("no password yet");
     assert!(
         matches!(
             first,
@@ -905,10 +973,8 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
         "got {first:?}"
     );
 
-    unlock_archive_at(inner, "not the password");
-    let wrong = viewer()
-        .open_session(&app_path_of_wire(inner), "root")
-        .expect_err("a wrong password");
+    unlock_archive_at(&inner.wire(), "not the password");
+    let wrong = viewer().open_session(&inner, "root").expect_err("a wrong password");
     assert!(
         matches!(
             wrong,
@@ -921,9 +987,9 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
     );
     assert!(temps_in(extract.path()).is_empty(), "a refused pull leaves no temp");
 
-    unlock_archive_at(inner, password);
+    unlock_archive_at(&inner.wire(), password);
     let opened = viewer()
-        .open_session(&app_path_of_wire(inner), "root")
+        .open_session(&inner, "root")
         .expect("the right password opens it");
     assert_eq!(opened.file_name, "secret.txt");
     let temps = temps_in(extract.path());
@@ -936,7 +1002,6 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
     viewer().close_session(&opened.session_id).expect("close");
 }
 
-#[cfg(unix)] // Windows: the cell spells a relative wire path, #1899
 #[test]
 fn an_aes_zip_entry_asks_for_its_password_and_opens_once_given() {
     use cmdr_archive::test_fixtures::{CryptoFixtureFile, build_aes_zip};
@@ -956,7 +1021,6 @@ fn an_aes_zip_entry_asks_for_its_password_and_opens_once_given() {
 
 /// ZipCrypto's one-byte check can let a wrong password through to the stream, where the
 /// CRC catches it mid-pull: that still reads as a wrong attempt, not a damaged archive.
-#[cfg(unix)] // Windows: the cell spells a relative wire path, #1899
 #[test]
 fn a_zipcrypto_entry_asks_for_its_password_and_opens_once_given() {
     use cmdr_archive::test_fixtures::{CryptoFixtureFile, build_zipcrypto_zip};

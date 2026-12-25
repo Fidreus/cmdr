@@ -78,6 +78,7 @@ function opRow(opId: string): OperationRow {
     notRollbackableReason: null,
     rollsBackOpId: null,
     inverseOpId: null,
+    nothingRolledBack: false,
     sourceVolumeId: 'root',
     destVolumeId: null,
     startedAt: 1_700_000_000,
@@ -87,6 +88,7 @@ function opRow(opId: string): OperationRow {
     bytesTotal: 0,
     searchCoverage: 'full',
     searchCoverageReason: null,
+    agent: null,
     devSummary: null,
   }
 }
@@ -106,10 +108,10 @@ function folderCopy(selection: RollbackSelection | null): OperationTreeView {
   )
 }
 
-/** Mount over `entries` without waiting for any tree. */
-async function mountList(entries: OperationRow[]): Promise<HTMLElement> {
+/** Mount over `entries` without waiting for any tree. `loading`: the first page is still on its way. */
+async function mountList(entries: OperationRow[], { loading = false } = {}): Promise<HTMLElement> {
   operationLogState.entries = entries
-  operationLogState.loading = false
+  operationLogState.loading = loading
   operationLogState.loadError = false
   operationLogState.hasMore = false
   operationLogState.open = true
@@ -189,6 +191,82 @@ beforeEach(() => {
 })
 
 afterEach(() => {})
+
+/** The dialog's Close button, a stop someone can reach while the first page still loads. */
+function footerButton(): HTMLElement {
+  const button = document.querySelector<HTMLElement>('.modal-footer-actions button')
+  if (button === null) throw new Error('no footer button')
+  return button
+}
+
+/** Past `ModalDialog`'s own opening focus, which waits a tick. */
+async function settleOpeningFocus(): Promise<void> {
+  await vi.waitFor(() => {
+    expect(document.activeElement?.closest('.modal-overlay')).not.toBeNull()
+  })
+  await tick()
+}
+
+describe('opening', () => {
+  it('puts focus on the operation list, so the arrow keys work at once', async () => {
+    await mountList([opRow('op-1'), opRow('op-2')])
+    await settleOpeningFocus()
+    expect(document.activeElement).toBe(opList())
+
+    press(opList(), 'ArrowDown')
+    await tick()
+    expect(opList().querySelector('[aria-selected="true"] [data-op-id]')?.getAttribute('data-op-id')).toBe('op-2')
+
+    press(opList(), 'Escape')
+    expect(operationLogState.open).toBe(false)
+  })
+
+  it('leaves focus on the dialog when there are no operations, and Escape closes it', async () => {
+    await mountList([])
+    await settleOpeningFocus()
+    const overlay = document.querySelector<HTMLElement>('.modal-overlay')
+    if (overlay === null) throw new Error('no dialog')
+    expect(document.activeElement).toBe(overlay)
+
+    press(overlay, 'Escape')
+    expect(operationLogState.open).toBe(false)
+  })
+
+  it('moves focus to the list once a slow load brings the operations', async () => {
+    await mountList([], { loading: true })
+    await settleOpeningFocus()
+    expect(document.activeElement).toBe(document.querySelector('.modal-overlay'))
+
+    operationLogState.entries = [opRow('op-1')]
+    operationLogState.loading = false
+    await tick()
+    expect(document.activeElement).toBe(opList())
+  })
+
+  it('leaves focus where someone moved it during a slow load', async () => {
+    await mountList([], { loading: true })
+    await settleOpeningFocus()
+    footerButton().focus()
+
+    operationLogState.entries = [opRow('op-1')]
+    operationLogState.loading = false
+    await tick()
+    expect(opList()).not.toBeNull()
+    expect(document.activeElement).toBe(footerButton())
+  })
+
+  it('takes focus once: a list that grows later leaves it alone', async () => {
+    await mountList([opRow('op-1')])
+    await settleOpeningFocus()
+    expect(document.activeElement).toBe(opList())
+    const overlay = document.querySelector<HTMLElement>('.modal-overlay')
+    overlay?.focus()
+
+    operationLogState.entries = [...operationLogState.entries, opRow('op-2')]
+    await tick()
+    expect(document.activeElement).toBe(overlay)
+  })
+})
 
 describe('the operation list', () => {
   it('goes into the picked operation’s items on → and on Enter', async () => {
@@ -383,5 +461,41 @@ describe('anywhere in the dialog', () => {
     }
     expect(ipc.rollbackOperation).not.toHaveBeenCalled()
     expect(operationLogState.open).toBe(true)
+  })
+})
+
+describe('a long story under the tree', () => {
+  it('keeps the cursor row in view when the story takes height from the list', async () => {
+    ipc.getOperationLogTree.mockImplementation(() =>
+      Promise.resolve(
+        treeView([fileRow(1, { label: 'a.txt' }), fileRow(2, { outcome: 'skipped', skipReason: 'bothKept' })], {
+          tally: tally({ selected: 1, selectable: 1 }),
+        }),
+      ),
+    )
+    // jsdom has no layout: a story is as tall as it is long.
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('tree-tip') ? this.textContent.trim().length : 0
+    })
+    onTestFinished(() => {
+      height.mockRestore()
+    })
+    await mountWithTree([opRow('op-1')])
+    treeGrid().focus()
+    // Whether the story was already up when the row was asked into view: a reveal before that is one too early.
+    const revealedWithStory: boolean[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      if (this.getAttribute('data-index') !== '1') return
+      revealedWithStory.push(document.querySelector('.tree-tip')?.textContent.trim() !== '')
+    }
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    })
+
+    press(treeGrid(), 'ArrowDown')
+    await tick()
+    expect(revealedWithStory).toContain(true)
   })
 })

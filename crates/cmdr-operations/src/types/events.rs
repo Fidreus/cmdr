@@ -19,8 +19,9 @@ use serde::{Deserialize, Serialize};
 use cmdr_operation_log::rollback::SkipBreakdown;
 
 use super::{
-    AttributeSkips, ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers,
-    TransferActivity, TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
+    AskedAboutArchive, AttributeSkips, CompareVolumes, ConflictId, KnownSize, LeftOutOfArchive, MayBeDeletedItems,
+    OperationSnapshot, OutOfReach, ProgressAxis, RecoveredOriginal, SkipReasonCount, StagedLeftovers, TopLevelSkipped,
+    TransferActivity, TrashRefusedItems, WriteOperationError, WriteOperationPhase, WriteOperationType,
 };
 
 // ============================================================================
@@ -83,6 +84,11 @@ pub struct WriteProgressEvent {
     /// Pairs with `expected_files_total`. See its doc.
     #[serde(default)]
     pub expected_bytes_total: Option<u64>,
+    /// The operation reads again what the confirmation dialog counted, and
+    /// `expected_files_total` is that count, so the UI says it's checking the
+    /// files rather than finding them.
+    #[serde(default)]
+    pub counted_before: bool,
     /// Live in-flight count + stall classification, from the transfer probe —
     /// or, for an operation that keeps no in-flight table (local copy, delete,
     /// trash), just the wait on a person. `None` means the operation is moving
@@ -173,6 +179,10 @@ pub struct WriteCompleteEvent {
     /// about it. See [`TrashRefusedItems`].
     #[serde(default)]
     pub refused: Option<TrashRefusedItems>,
+    /// What a trash reported done that may be deleted for good. `None`, the ordinary
+    /// case, means nothing. See [`MayBeDeletedItems`].
+    #[serde(default)]
+    pub may_be_deleted: Option<MayBeDeletedItems>,
     /// What the destination couldn't store of the sources' metadata (creation
     /// dates on a server without them, Finder tags on a phone), counted only
     /// where a source item had something worth keeping. `None`, the ordinary
@@ -202,27 +212,83 @@ pub struct WriteCompleteEvent {
     /// nothing. See [`AttributeSkips`].
     #[serde(default)]
     pub attribute_skips: Option<AttributeSkips>,
+    /// What a compress left out of its new archive. `None`, the ordinary case and every other
+    /// operation's, means it packed everything. See [`LeftOutOfArchive`].
+    #[serde(default)]
+    pub left_out: Option<LeftOutOfArchive>,
+    /// Why items were left out, counted per typed reason, for a copy, move, or
+    /// synchronize run: a link with no contents to copy, a name the destination
+    /// can't store. The rest of `files_skipped` had no reason of its own, which
+    /// for a copy or move is a file that already existed. Empty, the ordinary
+    /// case, means no reason came up.
+    #[serde(default)]
+    pub skip_reasons: Vec<SkipReasonCount>,
+    /// What stayed behind because no path on this computer reaches it. `None`, the ordinary case,
+    /// means everything was in reach. See [`OutOfReach`].
+    #[serde(default)]
+    pub out_of_reach: Option<OutOfReach>,
+    /// What came of a compress that asked about an archive Cmdr couldn't open. `None`, the
+    /// ordinary case and every other operation's, means it never asked. See [`AskedAboutArchive`].
+    #[serde(default)]
+    pub asked_about_archive: Option<AskedAboutArchive>,
+    /// The entries a synchronize run kept under another name while it replaced a file with a
+    /// folder or a folder with a file: what turned up in an old folder since the review, and
+    /// what had landed of a replacement that wasn't complete. Empty, the ordinary case and every
+    /// other operation's, means it kept none.
+    #[serde(default)]
+    pub kept_aside: Vec<RecoveredOriginal>,
+    /// How many files the archive a copy, a move, or a synchronize run read from holds that no listing shows,
+    /// so they didn't come along: their names aren't safe to put in a folder, or another entry has
+    /// their place. Zero, the ordinary case, says nothing. Counted for the whole archive, whichever
+    /// items were picked: a refused name says nothing true about the folder it belongs to.
+    #[serde(default)]
+    pub unlisted_in_archive: usize,
 }
 
 impl WriteCompleteEvent {
     /// The completion of an operation that skipped every one of its `skipped`
     /// top-level sources before touching anything: nothing was written, so
-    /// `bytes_processed` is zero and `files_skipped` is the whole batch.
+    /// `bytes_processed` is zero and `files_skipped` is the whole batch. A copy's
+    /// or move's `files_processed` counts what was skipped too (its toast
+    /// subtracts); every other operation's counts what it did, so nothing.
     pub fn all_skipped(operation_id: &str, operation_type: WriteOperationType, skipped: usize) -> Self {
+        let processed = match operation_type {
+            WriteOperationType::Copy | WriteOperationType::Move => skipped,
+            _ => 0,
+        };
+        Self::counted(operation_id, operation_type, processed, skipped, 0)
+    }
+
+    /// A completion with its counts and nothing more to say, for a caller that adds
+    /// only what its engine can report.
+    pub(crate) fn counted(
+        operation_id: &str,
+        operation_type: WriteOperationType,
+        files_processed: usize,
+        files_skipped: usize,
+        bytes_processed: u64,
+    ) -> Self {
         Self {
             operation_id: operation_id.to_string(),
             operation_type,
-            files_processed: 0,
-            files_skipped: skipped,
-            bytes_processed: 0,
+            files_processed,
+            files_skipped,
+            bytes_processed,
             appeared_during_move: None,
             top_level_skipped: None,
             refused: None,
+            may_be_deleted: None,
             metadata_left_behind: None,
             durability_unconfirmed: None,
             locked_kept: None,
             already_gone: None,
             attribute_skips: None,
+            left_out: None,
+            skip_reasons: Vec::new(),
+            out_of_reach: None,
+            asked_about_archive: None,
+            kept_aside: Vec::new(),
+            unlisted_in_archive: 0,
         }
     }
 }
@@ -282,33 +348,9 @@ pub enum LostMetadataClass {
     ExtendedAttributes,
     /// A folder's modification date.
     FolderDates,
-}
-
-/// The top-level items a batch trash could not take, when the rest of the batch
-/// went through.
-///
-/// ❗ Not a skip, and ❌ never folded into `files_skipped`: a skip is something
-/// the user or a policy CHOSE, while this is the OS turning an item down and the
-/// item still sitting in the pane afterwards. A batch where EVERY item was
-/// refused is a `WriteOperationError::TrashRefused` instead and never reaches a
-/// completion event; this variant exists for the mixed ending, which would
-/// otherwise read as a clean success and say nothing about what stayed.
-///
-/// Typed, never a sentence: the FE words this in ten locales.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct TrashRefusedItems {
-    /// How many top-level items stayed exactly where they were.
-    pub item_count: u32,
-    /// The reason that opens the most doors for the user, picked by the same
-    /// `strongest_refusal` the all-refused error reports.
-    pub reason: TrashRefusalKind,
-    /// The refused items Finder may still take, as wire paths: the same list
-    /// `WriteOperationError::TrashRefused::finder_may_trash` carries. Paths, ❌ not
-    /// the batch's sources: what the trash DID take is gone, and asking Finder
-    /// about it would read as "already gone".
-    #[serde(default)]
-    pub finder_may_trash: Vec<String>,
+    /// Windows' alternate data streams: what another app keeps beside a file's or folder's own
+    /// bytes. The download mark (`Zone.Identifier`) never counts.
+    AlternateStreams,
 }
 
 /// The top-level items a delete or trash found already gone when it started:
@@ -332,27 +374,6 @@ pub struct AlreadyGone {
     pub name: Option<String>,
 }
 
-/// The top-level items an operation landed nothing for, split the way the
-/// user's SELECTION is.
-///
-/// ❗ Not derivable from `files_skipped`, and the summary breaks if you try.
-/// `files_skipped` counts LEAVES, nested ones included, while the FE's phrase
-/// ("Copied 2 files and 1 folder") is about the things the user picked. The FE
-/// used to subtract the one from the other, which held only while every skip
-/// was a top-level file: once a folder's child could be skipped, a Skip-All
-/// over `readme.txt` + `docs/` reported "Copied 1 folder, skipped 3 files" and
-/// lost the top-level file that did copy. So the engine reports both, and each
-/// count is subtracted from its own kind.
-///
-/// A folder counts here only when NOTHING under it landed. One refused child
-/// leaves its folder `Done`, because the folder did partly arrive.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct TopLevelSkipped {
-    pub files: usize,
-    pub folders: usize,
-}
-
 /// What a move's source sweep left in place because the move didn't carry it:
 /// items that turned up in a source folder after the scan counted it (a
 /// download finishing, a sync client landing a file), and originals someone
@@ -370,6 +391,23 @@ pub struct AppearedDuringMove {
     /// How many originals changed after their copy started and stayed behind.
     /// The destination holds the version the copy read.
     pub changed_count: u32,
+    /// How many originals stayed because nothing could show whether they
+    /// changed (a phone that reports no dates). Only the delete of a compress's
+    /// originals counts these; a move leaves it 0.
+    pub unproven_count: u32,
+    /// How many originals stayed because they wear something the archive doesn't hold: Finder
+    /// tags, a comment, a custom icon, a resource fork, being hidden or locked, or Windows'
+    /// alternate data streams. Counted by the delete of a compress's originals and by a move into
+    /// a zip.
+    pub not_held_count: u32,
+    /// How many originals a move left where they were because the destination's drive can't store
+    /// their alternate data streams, and the person confirmed without having been told
+    /// (`VolumeCopyConfig::warned_of_lost_streams`). Their contents did arrive.
+    pub streams_kept_count: u32,
+    /// Only the delete of a compress's originals sets it: the archive they went into wasn't
+    /// found as that compress made it (deleted, replaced, or its drive gone), so every one of
+    /// them stayed.
+    pub archive_unconfirmed: bool,
     /// The name (not the path) of the source folder holding them, for the
     /// sentence: a folder source's own name, a file source's parent's. When
     /// several sources kept something, the first one's.
@@ -399,6 +437,10 @@ pub struct WriteErrorEvent {
     /// before it unregisters. `None` when nothing was measured yet, or for a
     /// refusal that happened before any work started.
     pub progress_at_stop: Option<ProgressAtStop>,
+    /// What a synchronize run had already trashed that may be deleted for good, as
+    /// `WriteCompleteEvent::may_be_deleted` says for one that ran through.
+    #[serde(default)]
+    pub may_be_deleted: Option<MayBeDeletedItems>,
 }
 
 /// What an operation had done at the moment it stopped, so the copy can say how
@@ -538,23 +580,26 @@ pub enum CancelRollbackOutcome {
 /// reversal ran here and none can: the bytes are across a filesystem boundary,
 /// so carrying them home would be a second full transfer the user never asked
 /// for. `NotRolledBack` says that truthfully and says all it can. What it can't
-/// say is that the move ALREADY LANDED — every source's copy is at the
-/// destination and durable, some originals are gone for good, and the ones
-/// counted here are duplicates of files that now live somewhere else. Without
+/// say is that some of the move ALREADY LANDED — what it moved is at the
+/// destination and durable, some originals are gone for good, and at least one
+/// counted here is a duplicate of files that now live somewhere else. Without
 /// this the readout stays silent on all of it, which is the one reading a user
 /// who pressed Rollback must not be left with.
 ///
-/// Set by the two moves that copy before they delete: the local cross-FS
+/// Set by the three moves that copy before they delete: the local cross-FS
 /// move's phase-4 source sweep (`transfer/move_op/cross_fs.rs`), once the whole
-/// copy is at the destination and durable, and the cross-volume move
-/// (`transfer/volume/held_sweeps.rs`), for the landed sources whose originals
-/// were still waiting for the destination's barrier.
+/// copy is at the destination and durable, the cross-volume move
+/// (`transfer/volume/held_sweeps.rs`), once it kept a landed original, which it
+/// can while it still copies, and a move into a zip (`archive_edit/copy_into.rs`), once
+/// the zip holds everything.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct OriginalsStillInPlace {
     /// Top-level items — the ones the user picked, files and folders alike, and
-    /// the same unit the sweep's own progress counts in. Never zero: the sweep
-    /// reads the intent at the top of each item, so a stop always leaves at
+    /// the same unit the sweep's own progress counts in. Everything that isn't
+    /// gone, items the move never got to included. A folder the stop caught
+    /// halfway counts as one: part of it is still in place. Never zero: the sweep
+    /// asks about a stop right before a file goes, so a stop always leaves at
     /// least the item it was about to take.
     pub count: u32,
 }
@@ -584,8 +629,9 @@ pub struct CancelRollback {
     /// answers only for the ledger. It's the READOUT's job never to call that
     /// combination clean (`src/lib/file-operations/transfer/cancel-rollback-toast.ts`).
     pub staged_leftovers: Vec<StagedLeftovers>,
-    /// The originals a landed cross-FS move was still clearing when it stopped.
-    /// `None` everywhere else, which is every other operation Cmdr can cancel.
+    /// The originals a landed cross-FS move, or a move into a zip that's already
+    /// written, was still clearing when it stopped. `None` everywhere else, which
+    /// is every other operation Cmdr can cancel.
     ///
     /// Independent of `outcome` for the reason [`OriginalsStillInPlace`] gives,
     /// and the READOUT owes it a line even though `outcome` is `NotRolledBack`
@@ -596,6 +642,10 @@ pub struct CancelRollback {
     /// remove everything it wrote and still have to put an original beside a
     /// name another writer occupied.
     pub recovered: Vec<RecoveredOriginal>,
+    /// What a stopped trash had already reported done that may be deleted for good, as
+    /// `WriteCompleteEvent::may_be_deleted` says for one that ran through.
+    #[serde(default)]
+    pub may_be_deleted: Option<MayBeDeletedItems>,
 }
 
 impl CancelRollback {
@@ -608,6 +658,7 @@ impl CancelRollback {
             staged_leftovers: Vec::new(),
             originals_still_in_place: None,
             recovered: Vec::new(),
+            may_be_deleted: None,
         }
     }
 
@@ -627,6 +678,13 @@ impl CancelRollback {
         self
     }
 
+    /// Name what a stopped trash may have deleted for good.
+    #[must_use]
+    pub fn with_may_be_deleted(mut self, items: Option<MayBeDeletedItems>) -> Self {
+        self.may_be_deleted = items;
+        self
+    }
+
     /// Name originals that had to keep another name, so the cancellation
     /// summary can point the user at them.
     #[must_use]
@@ -634,51 +692,6 @@ impl CancelRollback {
         self.recovered = recovered;
         self
     }
-}
-
-/// A drive or server came back carrying something an unfinished transfer left,
-/// and Cmdr kept it rather than finish or remove it ([`KeptLeftover`] says
-/// what, and where).
-///
-/// ❗ Belongs to NO operation, and carries no id: the transfer that left it
-/// ended in an earlier session, or before the drive was unplugged. It's the
-/// leftover sweep speaking (`crates/cmdr-operations/src/in_flight_sweep.rs`), which is
-/// also why the drive's name rides along rather than being looked up — by the
-/// time anything could look, the operation is long gone.
-///
-/// Nothing is asked of the person and nothing of theirs is at risk; this exists
-/// so what was kept has a findable home. Fires once per thing the sweep keeps,
-/// never per launch: the record retires the moment it's settled.
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct LeftoversKeptEvent {
-    /// The drive's or server's display name, as the registry has it right now.
-    pub volume_name: String,
-    /// What was kept.
-    pub kept: KeptLeftover,
-}
-
-/// What a [`LeftoversKeptEvent`] kept.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub enum KeptLeftover {
-    /// A move's staging folder with files still in it, left exactly where it
-    /// is: they can be the only copy, the move may already have removed the
-    /// originals.
-    StagingFolder {
-        /// The folder's own name (`.cmdr-staging-<op>`), which is what the
-        /// person would look for with hidden files shown.
-        folder_name: String,
-    },
-    /// A landing whose temp isn't the size it was recorded at, so nothing
-    /// proves it holds the file it was on its way to be: kept under a
-    /// ` (recovered)` name beside where it belongs, ❌ never landed or removed.
-    UnfinishedLanding {
-        /// The name the file was on its way to (`notes.txt`).
-        file_name: String,
-        /// The name it's kept under now (`notes (recovered).txt`).
-        kept_name: String,
-    },
 }
 
 /// Typed `operations-changed` Tauri event carrying the thin registry snapshot
@@ -816,6 +829,16 @@ pub struct WriteConflictEvent {
     /// `refused_name.rs`.
     #[serde(default)]
     pub refused_name: Option<RefusedNameReason>,
+    /// The volumes the two files are on, for opening them in the compare window.
+    /// `Some` only for two plain files it can open: never for a folder or a link
+    /// on either side, an archive edit, or a refused name.
+    #[serde(default)]
+    pub compare_volumes: Option<CompareVolumes>,
+    /// `true` when the engine compares the two files byte for byte by itself
+    /// while the person decides: both on a local disk, with the same size. Its
+    /// verdict arrives as `write-conflict-compared`.
+    #[serde(default)]
+    pub comparing: bool,
 }
 
 /// Why a destination refused an item's name, for a
@@ -1077,6 +1100,8 @@ mod write_conflict_event_serde_tests {
             destination_is_directory: true,
             destination_is_look_alike: false,
             refused_name: None,
+            compare_volumes: None,
+            comparing: false,
         }
     }
 

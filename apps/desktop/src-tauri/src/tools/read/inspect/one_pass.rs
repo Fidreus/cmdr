@@ -28,11 +28,13 @@ use cmdr_fs::archive_format::{ArchiveFormat, NameVerdict, archive_boundary_candi
 use super::Ask;
 use super::archive::{self, ArchiveRoute};
 use super::runner::{Deliver, MemberRead, Passes};
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_system::volume::{ExtractStep, SequentialExtract, Volume, VolumeError};
-use crate::file_viewer::materialize::{PREVIEW_CAP_BYTES, StreamedMember, materialize_dir, stream_member_to_temp_in};
+use crate::file_viewer::materialize::{
+    PREVIEW_CAP_BYTES, StreamedMember, materialize_dir, stream_member_to_temp_in, unless_stopped,
+};
 use crate::tools::is_virtual_path;
 use crate::tools::sensitive;
+use crate::volume_registry::get_volume_manager;
 
 /// Opens the one-pass extract over a group's wanted members, as a value so a test can count
 /// the opens. Production: [`open_sequential`].
@@ -145,10 +147,11 @@ pub(super) fn run_pass(paths: &[String], ask: &Ask, cancel: &AtomicBool, deliver
         if cancel.load(Ordering::Relaxed) {
             return;
         }
-        let file = match tauri::async_runtime::block_on(extract.step()) {
-            Ok(ExtractStep::File(file)) => file,
-            Ok(ExtractStep::Draining) => continue,
-            Ok(ExtractStep::Done) | Err(_) => return,
+        let step = unless_stopped(extract.step(), || cancel.load(Ordering::Relaxed));
+        let file = match tauri::async_runtime::block_on(step) {
+            Some(Ok(ExtractStep::File(file))) => file,
+            Some(Ok(ExtractStep::Draining)) => continue,
+            Some(Ok(ExtractStep::Done) | Err(_)) | None => return,
         };
         // A yield the plan didn't ask for can't be skipped without draining it; the
         // members left read alone.
@@ -224,8 +227,8 @@ fn extractable(path: &str, cap: u64) -> Option<(ArchiveRoute, ArchiveNode)> {
     if owning_volume.is_none() && is_virtual_path(path) {
         return None;
     }
-    let volume_id = owning_volume.unwrap_or_else(|| "root".to_string());
-    let route = archive::resolve_archive(path, &volume_id)?;
+    let volume_id = owning_volume.unwrap_or_else(cmdr_fs::volume::root_volume_id);
+    let route = archive::resolve_archive(path, volume_id.as_str())?;
     let archive = route.archive()?;
     if !archive.extraction_is_sequential(&route.entry) {
         return None;

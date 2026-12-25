@@ -14,11 +14,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::{AcceptedEdit, ConnectedPlace, PlaceEdit, check};
-use crate::file_system::volume::manager::VolumeManager;
-use crate::file_system::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
 use crate::network::saved_server_fields::SavedServerOutcome;
 use crate::volume_broadcast::{self, RootChangeKind, VolumeRootChanged};
+use crate::volume_registry::VolumeManager;
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
 
 const PREFIX: &str = "sftp://test_user_1@testnas.local:22";
 
@@ -132,16 +132,17 @@ impl Volume for DeadSession {
 
 fn place(id: &str, live: &Arc<dyn Volume>, saved_start_folder: Option<&str>) -> ConnectedPlace {
     ConnectedPlace {
-        volume_id: id.to_string(),
+        volume_id: cmdr_fs::testing::test_volume_id(id),
         live: Arc::clone(live),
         app_prefix: PREFIX.to_string(),
         saved_start_folder: saved_start_folder.map(str::to_string),
+        home: None,
     }
 }
 
 fn registered(id: &str, live: &Arc<dyn Volume>) -> VolumeManager {
     let manager = VolumeManager::new();
-    manager.register(id, Arc::clone(live));
+    manager.register(&cmdr_fs::testing::test_volume_id(id), Arc::clone(live));
     manager
 }
 
@@ -284,6 +285,30 @@ async fn a_start_folder_alone_moves_the_landing_and_keeps_the_instance() {
     );
 }
 
+/// On SFTP a place with no start folder lands in the account's home, so clearing one moves
+/// the landing there, and a root that doesn't hold home lands on itself.
+#[tokio::test]
+async fn with_a_home_folder_no_start_folder_lands_there() {
+    let live = server_at("Testnas", "/srv/data");
+    let place = ConnectedPlace {
+        home: Some("/srv/data/photos".to_string()),
+        ..place("sftp-edit-home", &live, Some("/srv/data/tmp"))
+    };
+    for (root, landing) in [("/srv/data", "/srv/data/photos"), ("/srv/data/tmp", "/srv/data/tmp")] {
+        let edit = PlaceEdit {
+            label: "Testnas",
+            remote_root: root,
+            start_folder: None,
+        };
+        let accepted = check(&place, &edit, over_the_same_server, BUDGET)
+            .await
+            .expect("accepted");
+        let change = accepted.root_changed.expect("the landing moved");
+        assert_eq!(change.old_landing, app("/srv/data/tmp"));
+        assert_eq!(change.new_landing, app(landing));
+    }
+}
+
 /// The old landing is the saved start folder, and clearing it lands the place
 /// back on its root.
 #[tokio::test]
@@ -385,7 +410,7 @@ async fn a_place_that_reconnected_before_the_install_keeps_its_fresh_connection(
         .await
         .unwrap_or_else(|refusal| panic!("the server has /srv/data, refused with {refusal:?}"));
     let fresh = server_at("test_user_1@testnas.local", "/srv/data/tmp");
-    manager.register(id, Arc::clone(&fresh));
+    manager.register(&cmdr_fs::testing::test_volume_id(id), Arc::clone(&fresh));
     accepted.install(&manager);
 
     assert!(

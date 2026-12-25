@@ -243,7 +243,7 @@ impl MtpConnectionManager {
                 .listings()
                 .volumes_with_open_listings(&device_id)
                 .iter()
-                .filter_map(|volume_id| cmdr_fs::volume::mtp_ids::storage_id_of_volume(volume_id))
+                .filter_map(cmdr_fs::volume::mtp_ids::storage_id_of_volume)
                 .collect();
             storage_ids.sort_unstable();
             storage_ids.dedup();
@@ -703,7 +703,7 @@ mod device_tests {
         // A pane on `/Documents`, watched: that is what makes the loop refresh
         // this directory instead of falling back to the whole device.
         let listings =
-            Arc::new(RecordingListings::new().with_authoritative_listing(&volume_id, &documents, Vec::new()));
+            Arc::new(RecordingListings::new().with_authoritative_listing(volume_id.as_str(), &documents, Vec::new()));
         let manager = MtpConnectionManager::new(
             VolumeHost::builder()
                 .listings(Arc::clone(&listings) as Arc<dyn cmdr_fs::volume::host::listings::ListingHost>)
@@ -751,7 +751,8 @@ mod device_tests {
             "one re-read for one changed directory, ❌ never one report per entry"
         );
         assert_eq!(
-            replacements[0].0, volume_id,
+            replacements[0].0,
+            volume_id.as_str(),
             "the report must name the storage's volume, not the device"
         );
 

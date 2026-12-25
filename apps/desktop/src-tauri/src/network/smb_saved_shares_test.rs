@@ -107,7 +107,10 @@ fn a_favorited_share_row_is_an_unpinned_place_the_mount_described() {
     assert_eq!(row.last_connection_mode, ConnectionMode::Credentials);
     assert_eq!(row.volume_id.as_deref(), Some("smb-testshare-1"));
     assert_eq!(row.mount_path.as_deref(), Some("/Volumes/testshare"));
-    assert_eq!(known_shares::place_id(&row), "smb-testshare-1");
+    assert_eq!(
+        known_shares::place_id(&row),
+        cmdr_fs::testing::test_volume_id("smb-testshare-1")
+    );
 
     let guest = favorited_share_row("testnas.local", 445, "public", None, "/Volumes/public", "smb-public-1");
     assert_eq!(guest.port, None, "445 is the default and isn't written");
@@ -156,4 +159,68 @@ async fn a_saved_share_reads_the_store_once_hit_or_miss() {
         None,
         "the one read was spent on the miss"
     );
+}
+
+// -- an in-app-only dial that lands after its place moved --
+
+/// A volume shaped like a registered in-app-only share: SMB backend, synthetic root.
+fn registered_in_app_volume(volume_id: &str, root: &str) {
+    use cmdr_fs::volume::{BackendKind, InMemoryVolume};
+
+    crate::volume_registry::get_volume_manager().register(
+        &cmdr_fs::testing::test_volume_id(volume_id),
+        std::sync::Arc::new(
+            InMemoryVolume::new("MovedShare")
+                .with_root(root)
+                .with_backend_kind(BackendKind::Smb),
+        ),
+    );
+}
+
+/// ❗ The dial to the old address set out before the move and landed after it: its
+/// session is let go, ❌ not left registered as a connected share nobody asked for.
+#[tokio::test]
+async fn an_in_app_dial_that_lands_after_its_place_moved_lets_its_session_go() {
+    let (place, volume_id) = ("in-app-moved-place", "in-app-moved-volume");
+    registered_in_app_volume(volume_id, "smb-in-app://testnas.local:445/MovedShare");
+    let (_cancel, attempt) = ATTEMPTS.register_dialing(
+        "in-app-moved-attempt",
+        vec![cmdr_fs::testing::test_volume_id(place)],
+        DialTicket::now(),
+    );
+
+    let mut moving = crate::network::connect_wiring::start_move().await;
+    moving.moved_away(MovablePlace::Volume(cmdr_fs::testing::test_volume_id(place)));
+    drop(moving);
+
+    assert!(
+        land_in_app_only(&attempt, &cmdr_fs::testing::test_volume_id(volume_id))
+            .await
+            .is_none()
+    );
+    assert!(
+        crate::volume_registry::get_volume_manager().get(volume_id).is_none(),
+        "the refused landing unregisters the session it dialed"
+    );
+}
+
+/// The other side of the same check: a dial whose place stayed put lands, and its
+/// session stays registered.
+#[tokio::test]
+async fn an_in_app_dial_whose_place_stayed_put_keeps_its_session() {
+    let (place, volume_id) = ("in-app-steady-place", "in-app-steady-volume");
+    registered_in_app_volume(volume_id, "smb-in-app://testnas.local:445/SteadyShare");
+    let (_cancel, attempt) = ATTEMPTS.register_dialing(
+        "in-app-steady-attempt",
+        vec![cmdr_fs::testing::test_volume_id(place)],
+        DialTicket::now(),
+    );
+
+    let landing = land_in_app_only(&attempt, &cmdr_fs::testing::test_volume_id(volume_id)).await;
+    let manager = crate::volume_registry::get_volume_manager();
+    let still_registered = manager.get(volume_id).is_some();
+    drop(landing);
+    manager.unregister(volume_id);
+
+    assert!(still_registered, "a landed dial's session is not touched");
 }

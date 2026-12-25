@@ -18,21 +18,28 @@
 //! name (`Testnas._smb._tcp.local`) is keyed by its `.local` hostname, which the
 //! Servers list pairs with the discovered host of that name.
 
+use std::net::IpAddr;
 use std::path::Path;
+use std::time::Duration;
 
 use log::info;
 
 use super::{
     MANUAL_SERVERS_FILENAME, ManualServerEntry, generate_server_id, get_store_lock, read_store_from_path,
-    write_store_to_path,
+    try_write_store_to_path,
 };
 use crate::network::NetworkHost;
 use crate::network::known_shares::KnownNetworkShare;
 use crate::network::server_identity::SmbServer;
+use crate::network::server_list_file::UnsavedReason;
 use crate::volumes::SmbMountInfo;
 
 /// SMB's port when a share-history row names none.
 const SMB_PORT: u16 = 445;
+
+/// The pauses before each new try at a save that didn't land. The person did nothing here, so no
+/// notice: a save that never lands waits for the next mount or launch.
+const SAVE_RETRY_PAUSES: [Duration; 2] = [Duration::from_millis(100), Duration::from_secs(1)];
 
 /// Saves the server of every SMB share mounted now that no store knows yet, and tells
 /// the Servers list when one was. Runs at launch and on every mount event.
@@ -49,16 +56,27 @@ pub fn remember_mounted_servers() {
     if mounts.is_empty() {
         return;
     }
+    let hosts = crate::network::fresh_discovered_hosts();
     let to_save = servers_to_save(
         &mounts,
         &read_store_from_path(&path).servers,
         &crate::network::known_shares::get_all_known_shares(),
-        &crate::network::fresh_discovered_hosts(),
+        &hosts,
     );
     if to_save.is_empty() {
         return;
     }
-    let saved = save_at_path(&path, &to_save);
+    let mut saved = save_at_path(&path, &to_save, &hosts);
+    for pause in SAVE_RETRY_PAUSES {
+        if saved.is_ok() {
+            break;
+        }
+        std::thread::sleep(pause);
+        saved = save_at_path(&path, &to_save, &hosts);
+    }
+    let Ok(saved) = saved else {
+        return; // Logged by the save.
+    };
     if saved > 0 {
         info!("Saved {saved} SMB server(s) a share was mounted from, so they stay in the Servers list");
         crate::volume_broadcast::emit_volumes_changed();
@@ -76,10 +94,10 @@ pub(super) fn servers_to_save(
     let mut to_save: Vec<SmbServer> = Vec::new();
     for info in mounts {
         let server = keyed_server(info);
-        let id = generate_server_id(server.host(), server.port());
-        let saved = entries
-            .iter()
-            .any(|entry| entry.id == id || SmbServer::new(&entry.address, entry.port).is(&server, hosts));
+        if is_local_fixture_or_tunnel(&server) {
+            continue;
+        }
+        let saved = is_saved(&server, entries, hosts);
         let in_history = known
             .iter()
             .any(|row| history_names(row).iter().any(|named| named.is(&server, hosts)));
@@ -89,6 +107,23 @@ pub(super) fn servers_to_save(
         }
     }
     to_save
+}
+
+/// Whether `server` is on this same machine, off SMB's own port: a test fixture or a tunnel, which a
+/// mount alone doesn't make a server to keep (#2416). Adding it, or opening it in Cmdr, still does.
+fn is_local_fixture_or_tunnel(server: &SmbServer) -> bool {
+    let host = server.host().trim_start_matches('[').trim_end_matches(']');
+    let on_this_machine =
+        host.eq_ignore_ascii_case("localhost") || host.parse::<IpAddr>().is_ok_and(|address| address.is_loopback());
+    on_this_machine && server.port() != SMB_PORT
+}
+
+/// Whether an entry already is `server`, under any name discovery pairs it with.
+fn is_saved(server: &SmbServer, entries: &[ManualServerEntry], hosts: &[NetworkHost]) -> bool {
+    let id = generate_server_id(server.host(), server.port());
+    entries
+        .iter()
+        .any(|entry| entry.id == id || SmbServer::new(&entry.address, entry.port).is(server, hosts))
 }
 
 /// The server a mount is from, spelled the way it's saved: the mount's own spelling,
@@ -111,19 +146,19 @@ fn history_names(row: &KnownNetworkShare) -> Vec<SmbServer> {
     names
 }
 
-/// Writes an entry for each of `servers` the store at `path` doesn't hold yet (by id,
-/// under the lock), and answers how many it wrote.
-pub(super) fn save_at_path(path: &Path, servers: &[SmbServer]) -> usize {
+/// Writes an entry for each of `servers` the store at `path` doesn't hold yet, and answers how
+/// many it wrote. ❗ Asked again under the lock, and as [`servers_to_save`] asks it: several passes
+/// can run at once, and another may have saved the same server by another of its names meanwhile.
+pub(super) fn save_at_path(path: &Path, servers: &[SmbServer], hosts: &[NetworkHost]) -> Result<usize, UnsavedReason> {
     let _guard = get_store_lock().lock().unwrap_or_else(|e| e.into_inner());
     let mut store = read_store_from_path(path);
     let mut wrote = 0;
     for server in servers {
-        let id = generate_server_id(server.host(), server.port());
-        if store.servers.iter().any(|entry| entry.id == id) {
+        if is_saved(server, &store.servers, hosts) {
             continue;
         }
         store.servers.push(ManualServerEntry {
-            id,
+            id: generate_server_id(server.host(), server.port()),
             display_name: String::new(),
             address: server.host().to_string(),
             port: server.port(),
@@ -135,9 +170,9 @@ pub(super) fn save_at_path(path: &Path, servers: &[SmbServer]) -> usize {
         wrote += 1;
     }
     if wrote > 0 {
-        write_store_to_path(path, &store);
+        try_write_store_to_path(path, &store)?;
     }
-    wrote
+    Ok(wrote)
 }
 
 #[cfg(test)]

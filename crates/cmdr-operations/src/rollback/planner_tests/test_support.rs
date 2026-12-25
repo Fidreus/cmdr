@@ -8,14 +8,18 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
+use tokio::runtime::Handle;
 
+use crate::OperationsBuilder;
 use crate::host::testing::FakeVolumes;
 use crate::host::testing::SettablePacing;
 use crate::rollback::Reversal;
 use crate::testing::TestOperations;
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::OperationLog;
+use cmdr_operation_log::capture::{OperationJournal, WriterJournal};
 use cmdr_operation_log::query::{RollbackSelection, SelectionBase, SelectionToggle};
 use cmdr_operation_log::rollback::*;
 use cmdr_operation_log::store::{
@@ -30,6 +34,9 @@ use cmdr_operation_log::writer::{FinalizeOperation, JournalItem, OpenOperation, 
 /// A fixed mtime pinned onto seeded files so the recorded snapshot and the live
 /// entry agree (verify → Match).
 pub(super) const MT: u64 = 1_700_000_000;
+
+/// When a [`Rig::seed`]ed operation started: after its files were last saved, as any copy does.
+pub(super) const SEEDED_AT: u64 = MT + 3_600;
 
 // ── Harness ──────────────────────────────────────────────────────────────────
 
@@ -47,13 +54,24 @@ pub(super) struct Rig {
 
 impl Rig {
     pub(super) fn new() -> Self {
+        Self::with(|builder| builder)
+    }
+
+    /// One whose engine spawns on the test's own runtime, for a cell on paused time in which an
+    /// undo reads files: spawned elsewhere, a read never ends before its stall limit is up.
+    pub(super) fn on_this_runtime() -> Self {
+        let host = VolumeHost::builder().runtime(Handle::current()).build();
+        Self::with(|builder| builder.volume_host(host))
+    }
+
+    fn with(configure: impl FnOnce(OperationsBuilder) -> OperationsBuilder) -> Self {
         let dir = tempfile::tempdir().expect("tempdir");
         let db = operation_log_db_path(dir.path());
         let writer = OperationLogWriter::spawn(&db).expect("spawn writer");
         let pacing = Arc::new(SettablePacing::default());
         let engine_pacing = Arc::clone(&pacing);
         Rig {
-            engine: TestOperations::with(|builder| builder.pacing(engine_pacing)),
+            engine: TestOperations::with(|builder| configure(builder.pacing(engine_pacing))),
             pacing,
             writer,
             vm: FakeVolumes::default(),
@@ -93,7 +111,7 @@ impl Rig {
         state: RollbackState,
         items: Vec<JournalItem>,
     ) {
-        self.seed_at(op_id, kind, src_vol, dst_vol, state, 100, items);
+        self.seed_at(op_id, kind, src_vol, dst_vol, state, SEEDED_AT as i64, items);
     }
 
     /// [`Self::seed`] with an explicit `started_at`, for the multi-batch ordering
@@ -113,6 +131,7 @@ impl Rig {
             .open_operation(OpenOperation {
                 op_id: OperationId::from_wire(op_id),
                 kind,
+                archive_subkind: None,
                 initiator: Initiator::User,
                 source_volume_id: Some(src_vol.to_string()),
                 dest_volume_id: dst_vol.map(str::to_string),
@@ -137,13 +156,25 @@ impl Rig {
                 archive_subkind: None,
                 search_coverage: SearchCoverage::Full,
                 search_coverage_reason: None,
-                ended_at: 200,
+                ended_at: started_at + 100,
                 item_count: None,
                 items_done: n,
                 bytes_total: 0,
                 dev_summary: None,
             })
             .expect("finalize");
+        self.writer.flush_blocking().expect("flush");
+    }
+
+    /// Record what the compress `op_id` packed, all of it: `originals`' source sides, with
+    /// their sizes and dates.
+    pub(super) fn record_packed(&self, op_id: &str, originals: Vec<JournalItem>) {
+        self.record_some_packed(op_id, originals.len() as u64, originals);
+    }
+
+    /// [`Self::record_packed`] for `originals` out of `total` in all.
+    pub(super) fn record_some_packed(&self, op_id: &str, total: u64, originals: Vec<JournalItem>) {
+        WriterJournal::new(self.writer.clone()).record_originals(&OperationId::from_wire(op_id), total, originals);
         self.writer.flush_blocking().expect("flush");
     }
 
@@ -161,11 +192,12 @@ impl Rig {
             .open_operation(OpenOperation {
                 op_id: OperationId::from_wire(op_id),
                 kind,
+                archive_subkind: None,
                 initiator: Initiator::User,
                 source_volume_id: Some(src_vol.to_string()),
                 dest_volume_id: dst_vol.map(str::to_string),
                 item_count: items.len() as u64,
-                started_at: 100,
+                started_at: SEEDED_AT as i64,
                 rolls_back_op_id: None,
                 execution_status: ExecutionStatus::Running,
             })
@@ -189,7 +221,7 @@ impl Rig {
     }
 
     /// Put every copied file's ORIGINAL back where the seeded rows say it was copied
-    /// from, at the recorded size, on its registered source volume. Undoing a copy
+    /// from, at the recorded size and date, on its registered source volume. Undoing a copy
     /// removes it only while its original is still there, so a copy cell that wants
     /// its copies gone seeds the originals too; one that tests the original being
     /// gone leaves this out (`copy_original_tests.rs`).
@@ -214,6 +246,7 @@ impl Rig {
                 .create_file(source, &vec![b'o'; size])
                 .await
                 .expect("the original");
+            date_original(&*volume, source, unit.source_mtime.or(unit.mtime));
         }
     }
 
@@ -247,6 +280,25 @@ impl Rig {
         )
         .await
     }
+}
+
+/// Dates the original at `path` as its row does. Without it the file is as new as the test,
+/// which reads as saved again since the copy.
+fn date_original(volume: &dyn Volume, path: &AppPath, recorded: Option<i64>) {
+    let Some(secs) = recorded.and_then(|secs| u64::try_from(secs).ok()) else {
+        return;
+    };
+    if let Some(memory) = volume.as_any().downcast_ref::<InMemoryVolume>() {
+        memory.set_modified_at(path, Some(secs));
+        return;
+    }
+    assert!(volume.local_path().is_some(), "an original in memory or on the disk");
+    std::fs::File::options()
+        .write(true)
+        .open(path.wire().as_ref())
+        .expect("open to date")
+        .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs))
+        .expect("date the original");
 }
 
 impl Rig {
@@ -361,6 +413,7 @@ pub(super) fn folder_unit(seq: i64, vol: &str, src: &str, dst: &str) -> JournalI
         dest_identity: None,
         tags: None,
         attributes: None,
+        source_mtime: None,
     }
 }
 
@@ -377,6 +430,7 @@ pub(super) fn blank_op_row() -> OperationRow {
         not_rollbackable_reason: None,
         rolls_back_op_id: None,
         inverse_op_id: None,
+        nothing_rolled_back: false,
         source_volume_id: Some("v".to_string()),
         dest_volume_id: Some("v".to_string()),
         started_at: 0,
@@ -386,6 +440,7 @@ pub(super) fn blank_op_row() -> OperationRow {
         bytes_total: 0,
         search_coverage: SearchCoverage::Full,
         search_coverage_reason: None,
+        agent: None,
         dev_summary: None,
     }
 }
@@ -420,6 +475,7 @@ pub(super) fn file_unit(seq: i64, src_vol: &str, src: &str, dst_vol: &str, dst: 
         dest_identity: None,
         tags: None,
         attributes: None,
+        source_mtime: None,
     }
 }
 
@@ -443,6 +499,7 @@ pub(super) fn dir_unit(seq: i64, vol: &str, path: &str) -> JournalItem {
         dest_identity: None,
         tags: None,
         attributes: None,
+        source_mtime: None,
     }
 }
 

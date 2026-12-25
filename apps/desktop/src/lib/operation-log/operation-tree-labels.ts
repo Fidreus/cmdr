@@ -71,6 +71,12 @@ function rolledBackWord(kind: OpKind): string {
   }
 }
 
+/** A held-back row's word. "Skipped" would hide that the file is home where only its moved copy stayed. */
+function skippedWord(reason: SkipReason | null): string {
+  const isHome = reason === 'bothKept' || reason === 'movedCopyInUse' || reason === 'movedCopyStays'
+  return tString(isHome ? 'operationLog.tree.statusBothKept' : 'operationLog.tree.statusSkipped')
+}
+
 /**
  * The status cell, or `null` when the row has nothing worth saying. It speaks only when
  * it matters: rolled back, skipped, didn't finish, and on a folder, how much under it
@@ -82,7 +88,7 @@ export function treeRowStatus(row: OperationTreeRow, kind: OpKind): TreeRowStatu
     case 'rolledBack':
       return { word: rolledBackWord(kind), tone: 'rolledBack' }
     case 'skipped':
-      return { word: tString('operationLog.tree.statusSkipped'), tone: 'skipped' }
+      return { word: skippedWord(row.skipReason), tone: 'skipped' }
     case 'failed':
       return { word: tString('operationLog.tree.statusUnfinished'), tone: 'unfinished' }
     case 'done':
@@ -121,12 +127,17 @@ function folderRollup(tally: TreeTally): TreeRowStatus | null {
  * and it's every row's accessible description, so a keyboard or screen-reader user
  * hears what a pointer user would hover for. Empty when there's nothing to add.
  */
-export function treeRowTips(row: OperationTreeRow, kind: OpKind): string[] {
+export function treeRowTips(row: OperationTreeRow, kind: OpKind, mayBeDeletedForGood = false): string[] {
   const tips: string[] = []
   if (row.role === 'contents') tips.push(tString('operationLog.tree.comesBackWithFolder'))
-  if (row.skipReason !== null) tips.push(tString(skipReasonNotice(row.skipReason)))
+  if (row.skipReason !== null) tips.push(skipReasonText(row, row.skipReason, kind))
   else if (row.outcome === 'skipped') tips.push(tString('operationLog.tree.operationSkipped'))
   if (row.outcome === 'failed') tips.push(tString('operationLog.tree.operationUnfinished'))
+  // Windows said it recycled this one and named no place for it (`mayBeDeletedForGood` is the
+  // operation's own reason for offering no undo).
+  if (mayBeDeletedForGood && row.outcome === 'done' && row.role !== 'contents' && row.otherEnd === null) {
+    tips.push(tString('operationLog.tree.mayBeDeletedForGood'))
+  }
   if (row.unexpandable !== null) tips.push(tString(unexpandableNotice(row.unexpandable)))
   if (row.otherEnd !== null) {
     const path = displayPath(row.otherEnd)
@@ -140,35 +151,57 @@ export function treeRowTips(row: OperationTreeRow, kind: OpKind): string[] {
 }
 
 /**
+ * Why a rollback held this row back. A compress's archive has sentences of its own: it was
+ * kept for what it packed, so "the original is gone" would leave the reader looking for one
+ * file among thousands, and "couldn't check this" would seem to be about the archive.
+ */
+function skipReasonText(row: OperationTreeRow, reason: SkipReason, kind: OpKind): string {
+  if (kind === 'archiveEdit') {
+    if (reason === 'originalGone' && row.heldByOriginal !== null) {
+      return tString('operationLog.skipReason.archiveOriginalGone', {
+        path: pathParam(displayPath(row.heldByOriginal)),
+      })
+    }
+    // `originalGone` with no name: the log couldn't say which, and this holds either way.
+    if (reason === 'originalGone' || reason === 'unverifiablePrecondition') {
+      return tString('operationLog.skipReason.archiveUnverifiable')
+    }
+  }
+  return tString(skipReasonNotice(reason))
+}
+
+/** The sentence per reason a rollback held an item back for. Exhaustive, so a new reason has to bring one. */
+const SKIP_REASON_NOTICES: Record<SkipReason, MessageKey> = {
+  unverifiablePrecondition: 'operationLog.skipReason.unverifiablePrecondition',
+  drift: 'operationLog.skipReason.drift',
+  restoreTargetOccupied: 'operationLog.skipReason.restoreTargetOccupied',
+  dirNotEmpty: 'operationLog.skipReason.dirNotEmpty',
+  alreadyGone: 'operationLog.skipReason.alreadyGone',
+  vanished: 'operationLog.skipReason.vanished',
+  originalGone: 'operationLog.skipReason.originalGone',
+  failed: 'operationLog.skipReason.failed',
+  locked: 'operationLog.skipReason.locked',
+  inUse: 'operationLog.skipReason.inUse',
+  movedCopyInUse: 'operationLog.skipReason.movedCopyInUse',
+  movedCopyStays: 'operationLog.skipReason.movedCopyStays',
+  bothKept: 'operationLog.skipReason.bothKept',
+  unreadablePath: 'operationLog.skipReason.unreadablePath',
+  targetChanged: 'operationLog.skipReason.targetChanged',
+  nameRefused: 'operationLog.skipReason.nameRefused',
+  noContent: 'operationLog.skipReason.noContent',
+  brokenLink: 'operationLog.skipReason.brokenLink',
+  linkNotHeld: 'operationLog.skipReason.linkNotHeld',
+  linkToDestination: 'operationLog.skipReason.linkToDestination',
+  alsoPicked: 'operationLog.skipReason.alsoPicked',
+}
+
+/**
  * Why a rollback held this item back, one sentence per reason. ❌ Never "error" or
  * "failed": every one of these is Cmdr declining to touch something it couldn't
  * vouch for, which is the feature working.
  */
 export function skipReasonNotice(reason: SkipReason): MessageKey {
-  switch (reason) {
-    case 'unverifiablePrecondition':
-      return 'operationLog.skipReason.unverifiablePrecondition'
-    case 'drift':
-      return 'operationLog.skipReason.drift'
-    case 'restoreTargetOccupied':
-      return 'operationLog.skipReason.restoreTargetOccupied'
-    case 'dirNotEmpty':
-      return 'operationLog.skipReason.dirNotEmpty'
-    case 'alreadyGone':
-      return 'operationLog.skipReason.alreadyGone'
-    case 'vanished':
-      return 'operationLog.skipReason.vanished'
-    case 'originalGone':
-      return 'operationLog.skipReason.originalGone'
-    case 'failed':
-      return 'operationLog.skipReason.failed'
-    case 'locked':
-      return 'operationLog.skipReason.locked'
-    case 'unreadablePath':
-      return 'operationLog.skipReason.unreadablePath'
-    case 'targetChanged':
-      return 'operationLog.skipReason.targetChanged'
-  }
+  return SKIP_REASON_NOTICES[reason]
 }
 
 /**

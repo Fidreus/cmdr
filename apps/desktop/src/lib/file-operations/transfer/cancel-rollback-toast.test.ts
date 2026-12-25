@@ -1,10 +1,14 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import { raiseCancelRollbackToast, readCancelRollback } from './cancel-rollback-toast'
+import { whenOperationSettled } from '../settled-operations'
+import { getOperationLogDetail } from '#lib/tauri-commands/index.js'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
 import { addToast } from '#lib/ui/toast/index.js'
-import type { CancelRollback, SkipBreakdown, SkipReason, StagedLeftovers } from '#lib/ipc/bindings.js'
+import type { CancelRollback, RollbackState, SkipBreakdown, SkipReason, StagedLeftovers } from '#lib/ipc/bindings.js'
 
 vi.mock('#lib/ui/toast/index.js', () => ({ addToast: vi.fn() }))
+vi.mock('../settled-operations', () => ({ whenOperationSettled: vi.fn() }))
+vi.mock('#lib/tauri-commands/index.js', () => ({ getOperationLogDetail: vi.fn() }))
 
 // The readout resolves its wording through `t()` (catalog + ICU), which reads the
 // active locale. Pin en-US so these are golden assertions on the shipped English.
@@ -45,6 +49,22 @@ describe('readCancelRollback', () => {
     it('says nothing when the transfer had written nothing to undo', () => {
       // A clean reversal over an empty ledger. "Removed 0 items" is noise.
       expect(readCancelRollback(rollback({ outcome: 'rolledBack', reversed: 0 }), 'copy')).toBeNull()
+    })
+  })
+
+  describe('a synchronize run stopped while it replaced a file with a folder (#2350)', () => {
+    it('says the old entry is back and where the rest is, though no reversal ran', () => {
+      const recovered: CancelRollback['recovered'] = [
+        { path: '/nas/photos', keptAt: '/nas/photos (unfinished)', reason: 'replacementUnfinished' },
+        { path: '/nas/notes', keptAt: '/nas/notes (recovered)', reason: 'leftOfReplaced' },
+      ]
+      const readout = readCancelRollback(rollback({ recovered }), 'sync')
+      expect(readout?.headline).toBeNull()
+      expect(readout?.level).toBe('info')
+      expect(readout?.recovered).toEqual([
+        '/nas/photos is back, because its replacement wasn’t finished. The part of the folder that had arrived is now at /nas/photos (unfinished).',
+        '/nas/notes is replaced. What stayed of the old one is now at /nas/notes (recovered).',
+      ])
     })
   })
 
@@ -124,6 +144,18 @@ describe('readCancelRollback', () => {
         level: 'info',
       })
     })
+
+    it.each<SkipReason>(['inUse', 'locked', 'failed'])(
+      'doesn’t put it down to Cmdr being unsure when an item was refused (%s)',
+      (reason) => {
+        // Regression: a file another app held was introduced as one Cmdr wasn't sure about.
+        const readout = readCancelRollback(
+          rollback({ outcome: 'partiallyRolledBack', reversed: 9, skips: [skip('drift', 1), skip(reason, 1)] }),
+          'copy',
+        )
+        expect(readout?.leftBehind).toBe('These stayed where they are:')
+      },
+    )
 
     it('never claims completeness the way the clean wording does', () => {
       // "the 9 items Cmdr had written" would say the destination is clear.
@@ -206,6 +238,20 @@ describe('readCancelRollback', () => {
       expect(refused?.reasons).toContain('Couldn’t undo report.pdf. Its drive may be disconnected or read-only.')
     })
 
+    it('says an item in use is in use, and never blames the drive', () => {
+      const one = readCancelRollback(
+        rollback({ outcome: 'partiallyRolledBack', reversed: 10, skips: [skip('inUse', 1, 'café.jpg')] }),
+        'copy',
+      )
+      expect(one?.reasons).toEqual(['Left café.jpg where it is: it’s in use, maybe by another app.'])
+      expect(one?.level).toBe('warn')
+      const several = readCancelRollback(
+        rollback({ outcome: 'partiallyRolledBack', reversed: 10, skips: [skip('inUse', 1234)] }),
+        'copy',
+      )
+      expect(several?.reasons).toEqual(['Left 1,234 items where they are: they’re in use, maybe by another app.'])
+    })
+
     it('never uses the words error or failed in front of a person', () => {
       const readout = readCancelRollback(
         rollback({ outcome: 'partiallyRolledBack', reversed: 1, skips: [skip('failed', 7)] }),
@@ -242,6 +288,8 @@ describe('readCancelRollback', () => {
         'restoreTargetOccupied',
         'dirNotEmpty',
         'failed',
+        'locked',
+        'inUse',
       ]
       for (const reason of reasons) {
         const readout = readCancelRollback(
@@ -431,6 +479,20 @@ describe('readCancelRollback', () => {
       })
     })
 
+    it('says that an original still in use goes back by itself', () => {
+      const readout = readCancelRollback(
+        rollback({
+          outcome: 'notRolledBack',
+          recovered: [{ path: '/dst/a.txt', keptAt: '/dst/a.txt.cmdr-temp-1', reason: 'inUse' }],
+        }),
+        'copy',
+      )
+
+      expect(readout?.recovered).toEqual([
+        'The original from /dst/a.txt was in use, maybe by another app, so Cmdr kept it at /dst/a.txt.cmdr-temp-1. Cmdr puts it back by itself, at the latest the next time it starts.',
+      ])
+    })
+
     it('prevents a completed rollback from reading as a clean success', () => {
       const readout = readCancelRollback(
         rollback({
@@ -447,9 +509,8 @@ describe('readCancelRollback', () => {
     })
   })
 
-  describe('a cross-filesystem move stopped while it was clearing the originals', () => {
-    // The whole copy is at the destination and durable by the time this phase
-    // starts, so there is no undo to run and none to report. Staying silent
+  describe('a move that copies first, stopped before all its originals were gone', () => {
+    // What it moved is at the destination and durable, so there is no undo to run and none to report. Staying silent
     // would leave a user who pressed Rollback thinking nothing had happened,
     // while some of their originals were already gone for good.
     const landed = { count: 200 }
@@ -458,8 +519,8 @@ describe('readCancelRollback', () => {
       const readout = readCancelRollback(rollback({ originalsStillInPlace: landed }), 'move')
       expect(readout).toEqual({
         headline:
-          'Cmdr stopped while removing the originals, but everything it moved is already at the destination ' +
-          'and stays there. 200 originals are still where they were.',
+          'Cmdr stopped before all the originals were gone. Everything it moved is at the destination ' +
+          'and stays there. 200 originals are still in place, in whole or in part.',
         leftBehind: null,
         reasons: [],
         recovered: [],
@@ -471,17 +532,25 @@ describe('readCancelRollback', () => {
     it('speaks of a single original in the singular, with no number', () => {
       const readout = readCancelRollback(rollback({ originalsStillInPlace: { count: 1 } }), 'move')
       expect(readout?.headline).toBe(
-        'Cmdr stopped while removing the originals, but everything it moved is already at the destination ' +
-          'and stays there. One original is still where it was.',
+        'Cmdr stopped before all the originals were gone. Everything it moved is at the destination ' +
+          'and stays there. One original is still in place, in whole or in part.',
       )
     })
 
-    it('says plainly that a removal was under way, so the user knows some originals went', () => {
+    it('says plainly that originals were going, so the user knows some may be gone', () => {
       // The count alone would leave that to inference. The user needs to read
-      // it, without the line turning into a warning about something wrong.
+      // it, without the line turning into a warning about something wrong, and
+      // without a claim about WHEN it stopped: a move between volumes removes
+      // originals in batches while it still copies.
       const readout = readCancelRollback(rollback({ originalsStillInPlace: landed }), 'move')
-      expect(readout?.headline).toContain('removing the originals')
+      expect(readout?.headline).toContain('before all the originals were gone')
+      expect(readout?.headline).not.toContain('while')
       expect(readout?.level).toBe('info')
+    })
+
+    it('says the same for a move into a zip, which holds everything by then (#2277)', () => {
+      const report = rollback({ originalsStillInPlace: landed })
+      expect(readCancelRollback(report, 'archive_edit')).toEqual(readCancelRollback(report, 'move'))
     })
 
     it('groups the thousands, like every other count the toast prints', () => {
@@ -530,7 +599,12 @@ describe('raiseCancelRollbackToast', () => {
   })
 
   function timeoutOf(partial: Partial<CancelRollback>): number | undefined {
-    raiseCancelRollbackToast(rollback(partial), 'copy')
+    raiseCancelRollbackToast({
+      operationId: 'op-1',
+      operationType: 'copy',
+      filesProcessed: 0,
+      rollback: rollback(partial),
+    })
     return vi.mocked(addToast).mock.calls[0]?.[1]?.timeoutMs
   }
 
@@ -548,5 +622,79 @@ describe('raiseCancelRollbackToast', () => {
       { fate: 'refused', count: 1, exampleName: 'a.cmdr-tmp-1', volumeName: 'Testnas' },
     ]
     expect(timeoutOf({ outcome: 'rolledBack', reversed: 3, stagedLeftovers })).toBe(12000)
+  })
+})
+
+describe('the way to try again', () => {
+  const HINT = 'To try again later, roll back this operation from the operation log.'
+
+  beforeEach(() => {
+    vi.mocked(addToast).mockClear()
+    vi.mocked(whenOperationSettled).mockReset().mockResolvedValue(true)
+    vi.mocked(getOperationLogDetail).mockReset()
+    // What the log knows after a rollback that left something.
+    logSays('partiallyRolledBack')
+  })
+
+  function logSays(rollbackState: RollbackState): void {
+    vi.mocked(getOperationLogDetail).mockResolvedValue({ operation: { rollbackState } } as never)
+  }
+
+  /** The line the raised toast ends up showing. */
+  function hintFor(...reasons: SkipReason[]): Promise<string | null> {
+    raiseCancelRollbackToast({
+      operationId: 'op-1',
+      operationType: 'copy',
+      filesProcessed: 0,
+      rollback: rollback({
+        outcome: 'partiallyRolledBack',
+        reversed: 1,
+        skips: reasons.map((reason) => skip(reason, 1)),
+      }),
+    })
+    const props = vi.mocked(addToast).mock.calls[0]?.[1]?.props as { tryAgain: Promise<string | null> }
+    return props.tryAgain
+  }
+
+  it.each<SkipReason>(['inUse', 'failed'])('is offered for what may pass (%s)', async (reason) => {
+    expect(await hintFor(reason)).toBe(HINT)
+  })
+
+  it.each<RollbackState>(['partiallyRolledBack', 'rollbackable'])(
+    'is offered while the log can (%s)',
+    async (state) => {
+      logSays(state)
+      expect(await hintFor('inUse')).toBe(HINT)
+    },
+  )
+
+  it.each<RollbackState>(['rolledBack', 'rollingBack', 'notRollbackable'])(
+    'isn’t offered when the log can’t (%s)',
+    async (state) => {
+      logSays(state)
+      expect(await hintFor('inUse')).toBeNull()
+    },
+  )
+
+  it('isn’t offered when another try would end the same way', async () => {
+    expect(await hintFor('drift', 'locked', 'dirNotEmpty')).toBeNull()
+    expect(getOperationLogDetail).not.toHaveBeenCalled()
+  })
+
+  it('isn’t offered when nothing recorded the operation', async () => {
+    vi.mocked(getOperationLogDetail).mockResolvedValue(null)
+    expect(await hintFor('inUse')).toBeNull()
+  })
+
+  it('isn’t offered when the log can’t be read', async () => {
+    vi.mocked(getOperationLogDetail).mockRejectedValue(new Error('no log'))
+    expect(await hintFor('inUse')).toBeNull()
+  })
+
+  it('reads the log only once the operation has settled', async () => {
+    // Until then the row still says the operation runs.
+    vi.mocked(whenOperationSettled).mockResolvedValue(false)
+    expect(await hintFor('inUse')).toBeNull()
+    expect(getOperationLogDetail).not.toHaveBeenCalled()
   })
 })

@@ -306,6 +306,7 @@ const CONNECTION_KEYS: Record<ConnectOutcome, MessageKey | null> = {
   needsApproval: 'askCmdr.tool.outcome.connection.needsApproval',
   rejected: 'askCmdr.tool.outcome.connection.rejected',
   unreachable: 'askCmdr.tool.outcome.connection.unreachable',
+  directConnectionOff: 'askCmdr.tool.outcome.connection.directConnectionOff',
   notSaved: 'askCmdr.tool.outcome.connection.notSaved',
   cancelled: 'askCmdr.tool.outcome.connection.cancelled',
 }
@@ -455,6 +456,7 @@ const ERROR_KEYS: Record<AskCmdrErrorKind, MessageKey> = {
   noCloudConsent: 'askCmdr.error.noCloudConsent',
   managedByOrganization: 'askCmdr.error.managedByOrganization',
   localWindowTooSmall: 'askCmdr.error.localWindowTooSmall',
+  aboutCardGone: 'askCmdr.error.aboutCardGone',
   unavailable: 'askCmdr.error.unavailable',
   timeout: 'askCmdr.error.timeout',
   authFailed: 'askCmdr.error.authFailed',
@@ -514,6 +516,11 @@ export function evidenceSourceLabel(source: RenameEvidenceSource): string {
   return tString(EVIDENCE_KEYS[source])
 }
 
+const BOTH_NAMES: { named: MessageKey; counted: MessageKey } = {
+  named: 'askCmdr.renameUndo.skipReason.bothNames.named',
+  counted: 'askCmdr.renameUndo.skipReason.bothNames.counted',
+}
+
 /**
  * Per reason an undo can leave a file alone: the line that NAMES the one file it applies
  * to, and the line that COUNTS them when it applies to several. Two keys rather than one
@@ -552,14 +559,30 @@ const SKIP_REASON_KEYS: Record<SkipReason, { named: MessageKey; counted: Message
     named: 'askCmdr.renameUndo.skipReason.vanished.named',
     counted: 'askCmdr.renameUndo.skipReason.vanished.counted',
   },
+  inUse: {
+    named: 'askCmdr.renameUndo.skipReason.inUse.named',
+    counted: 'askCmdr.renameUndo.skipReason.inUse.counted',
+  },
+  // On a store that renames by copying (S3), the old name can be back while the new one stays.
+  movedCopyInUse: BOTH_NAMES,
+  movedCopyStays: BOTH_NAMES,
+  bothKept: BOTH_NAMES,
   // Only a REMOVAL meets a lock it can't clear, and a rename's undo renames back.
   locked: null,
-  // Only undoing a COPY checks an original, and a rename's undo renames back.
+  // Only undoing a copy or a compress checks an original, and a rename's undo renames back.
   originalGone: null,
   // A damaged journal row, which no rename this chat made writes; the undo dialog names it.
   unreadablePath: null,
   // Only a synchronize run checks its targets, and no rename an Ask Cmdr chat made is one.
   targetChanged: null,
+  // Only a transfer meets a destination that refuses a name, never a rename's undo.
+  nameRefused: null,
+  // Only a transfer copies contents; a rename's undo renames back.
+  noContent: null,
+  brokenLink: null,
+  linkNotHeld: null,
+  linkToDestination: null,
+  alsoPicked: null,
   alreadyGone: null,
 }
 

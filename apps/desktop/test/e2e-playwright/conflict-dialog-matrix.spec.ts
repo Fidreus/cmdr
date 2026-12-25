@@ -41,6 +41,10 @@
  *   (file→folder-first → normal spread is NOT reachable E2E; see the long note
  *    above that describe block. Covered by BE unit tests instead.)
  *
+ * What helps decide (answers nothing):
+ *   "two local files of one size read “…” with nobody asking"  same bytes, different bytes
+ *   "“Show differences…” opens the existing file left …"       the compare window
+ *
  * Axis 3 — cross-type Overwrite atomicity smoke (no .cmdr-temp survivors):
  *   "folder→file Overwrite leaves no temp artifacts"
  *   "file→folder Overwrite leaves no temp artifacts"
@@ -48,11 +52,14 @@
 
 import fs from 'fs'
 import path from 'path'
+import type { TauriPage } from '@srsholmes/tauri-playwright'
 import { test, expect } from './fixtures.js'
 import { restoreFixtureTree } from '../e2e-shared/fixture-manifest.js'
 import { recreateFixtures } from '../e2e-shared/fixtures.js'
 import { waitBudget } from './wait-budget.js'
 import {
+  clickButtonByText,
+  closeScopedWindow,
   dispatchMenuCommand,
   ensureAppReady,
   expectAndDismissToast,
@@ -154,6 +161,7 @@ const CONFLICT_BUTTON_KEYS = [
   'conflictOverwriteFoldersWithFiles',
   'conflictCancel',
   'conflictRollback',
+  'showDifferences',
 ].map((key) => `fileOperations.transferProgress.${key}`)
 
 /** The longest clash-button label any shipped catalog has. */
@@ -205,8 +213,9 @@ test.describe('Clash prompt layout', () => {
     await startCopyAskForEach(tauriPage, ['doc.txt'])
 
     const before = await measureButtonGrid(tauriPage)
-    // The eight answers, then Cancel and Rollback: a copy offers both ways out, as big as the answers.
-    expect(before.widths).toHaveLength(10)
+    // Show differences, the eight answers, then Cancel and Rollback: a copy offers both ways out, and
+    // all three groups are the same size.
+    expect(before.widths).toHaveLength(11)
     expect(new Set(before.widths).size).toBe(1)
     expect(new Set(before.heights).size).toBe(1)
 
@@ -228,6 +237,63 @@ test.describe('Clash prompt layout', () => {
 
     await resolveConflict(tauriPage, 'Skip')
     await finishCopy(tauriPage, 'Copy complete: file already at the target, not copied.')
+  })
+})
+
+// ── What helps decide: the comparison, and the compare window ────────────────
+
+test.describe('Clash prompt: what helps decide', () => {
+  for (const [dest, verdict, text] of [
+    ['same bytes', 'same', 'Same contents'],
+    ['SAME BYTES', 'differs', 'Different contents'],
+  ] as const) {
+    test(`two local files of one size read “${text}” with nobody asking`, async ({ tauriPage }) => {
+      const fixtureRoot = getFixtureRoot()
+      clearFixtureDirs(fixtureRoot)
+      writeFile(fixtureRoot, 'left/doc.txt', 'same bytes')
+      writeFile(fixtureRoot, 'right/doc.txt', dest)
+      await ensureAppReady(tauriPage, { leftPane: expectedLeftPaneEntries(fixtureRoot) })
+      await startCopyAskForEach(tauriPage, ['doc.txt'])
+
+      const line = `.conflict-section [data-compare="${verdict}"]`
+      await tauriPage.waitForSelector(line, waitBudget(5000))
+      expect(await tauriPage.textContent(line)).toContain(text)
+
+      await resolveConflict(tauriPage, 'Skip')
+      await finishCopy(tauriPage, 'Copy complete: file already at the target, not copied.')
+      expect(readFile(fixtureRoot, 'right/doc.txt')).toBe(dest)
+    })
+  }
+
+  test('“Show differences…” opens the existing file left and the new one right, and the prompt stays', async ({
+    tauriPage,
+  }) => {
+    const fixtureRoot = getFixtureRoot()
+    createFileOverFileFixture(fixtureRoot, 'doc.txt')
+    await ensureAppReady(tauriPage, { leftPane: expectedLeftPaneEntries(fixtureRoot) })
+    await startCopyAskForEach(tauriPage, ['doc.txt'])
+
+    await clickButtonByText(tauriPage, '.conflict-choices button', 'Show differences…')
+    const mainPage = tauriPage as TauriPage
+    const compare = await mainPage.waitForWindow((w) => w.label.startsWith('compare-'), {
+      timeout: waitBudget(10000),
+    })
+    const label = compare.targetWindow
+    if (!label) throw new Error('Scoped compare page has no targetWindow label')
+    try {
+      await compare.waitForSelector('.compare-window[data-window-ready="loaded"]', waitBudget(15000))
+      const sides = await compare.evaluate<(string | null)[]>(
+        `['left', 'right'].map(function(side){ return new URLSearchParams(location.search).get(side); })`,
+      )
+      expect(sides).toEqual([path.join(fixtureRoot, 'right', 'doc.txt'), path.join(fixtureRoot, 'left', 'doc.txt')])
+      expect((await waitForConflict(tauriPage)).filename).toBe('doc.txt')
+    } finally {
+      await closeScopedWindow(mainPage, mainPage, label)
+    }
+
+    await resolveConflict(tauriPage, 'Overwrite')
+    await finishCopy(tauriPage, 'Copied 1 file.')
+    expect(readFile(fixtureRoot, 'right/doc.txt')).toBe('source-doc.txt')
   })
 })
 

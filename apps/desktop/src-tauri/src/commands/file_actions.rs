@@ -7,12 +7,12 @@
 mod platform;
 
 use tauri::{AppHandle, Runtime};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 use tokio::time::Duration;
 
 use crate::file_system::default_app::OpenPathError;
 use crate::file_system::get_info::GetInfoError;
 use crate::file_system::google_drive::DriveItemLinks;
+use crate::file_system::open_selection::OpenSelectionReport;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::file_system::terminal::{OpenTerminalError, OpenTerminalOutcome, TerminalAppList};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -38,11 +38,6 @@ const OPEN_TERMINAL_TIMEOUT: Duration = Duration::from_secs(5);
 /// mount.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 const TEXT_EDITORS_TIMEOUT: Duration = Duration::from_secs(2);
-
-/// The default-app name is a LaunchServices lookup plus a name read, no file I/O. The
-/// toast is worth a short wait at most, so it words the nameless variant past this.
-#[cfg(target_os = "macos")]
-const DEFAULT_APP_NAME_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// Reveals a file in the OS's file manager: Finder on macOS, File Explorer with the item selected
 /// on Windows, the default file manager (its parent folder) on Linux. Answers a typed
@@ -178,10 +173,20 @@ pub async fn view_in_app(
     volume_id: Option<String>,
     listing_id: Option<String>,
 ) -> Result<ViewInAppOutcome, OpenPathError> {
+    let listing_id = listing_id.map(cmdr_listing::ListingId::from_wire);
     crate::file_system::view_in_app::view_in_app(path, volume_id, move |path, app_path| {
-        platform::launch_view_copy(&app, path, app_path, listing_id.as_deref().unwrap_or_default())
+        platform::launch_view_copy(&app, path, app_path, listing_id.as_ref())
     })
     .await
+}
+
+/// Opens several files of one pane, each app started once with its files, in the order sent.
+/// Backs Enter on a selection with "Open all selected files" on. The answer names every
+/// file that stayed closed, and why (`file_system::open_selection`).
+#[tauri::command]
+#[specta::specta]
+pub async fn open_selection(paths: Vec<String>, volume_id: Option<String>) -> OpenSelectionReport {
+    crate::file_system::open_selection::open_selection(paths, volume_id).await
 }
 
 /// E2E: the paths `open_path` recorded (oldest first), so a spec can assert that
@@ -279,34 +284,14 @@ pub fn terminal_app_display_name(app_choice: String) -> Option<String> {
 #[specta::specta]
 #[cfg(target_os = "macos")]
 pub async fn default_app_name(path: String, ignore_rules: bool) -> Option<String> {
-    use crate::file_system::open_rules::{RuleOpen, RuleRole, host::rule_open_for};
-
-    blocking_with_timeout_flag(DEFAULT_APP_NAME_TIMEOUT, None, move || {
-        let rule = if ignore_rules {
-            RuleOpen::NoRule
-        } else {
-            rule_open_for(&path, RuleRole::Open)
-        };
-        let app_path = match rule {
-            RuleOpen::App(app_path) => app_path,
-            RuleOpen::Missing { .. } => return None,
-            RuleOpen::NoRule => {
-                let native = crate::commands::wire_path::native(&path).ok()?;
-                let ext = native.extension()?.to_str()?.to_owned();
-                crate::macos_icons::default_app_path_for_extension(&ext)?
-            }
-        };
-        Some(crate::file_system::open_with::read_app_display_name(&app_path))
-    })
-    .await
-    .data
+    crate::file_system::open_with::default_app_name(path, ignore_rules).await
 }
 
 /// Copy text to clipboard
 #[tauri::command]
 #[specta::specta]
 pub fn copy_to_clipboard<R: Runtime>(app: AppHandle<R>, text: String) -> Result<(), String> {
-    app.clipboard().write_text(text).map_err(|e| e.to_string())
+    crate::clipboard::platform::write_text(&app, text)
 }
 
 /// The Google Drive web URLs for an item, or `None` when the path isn't one we can

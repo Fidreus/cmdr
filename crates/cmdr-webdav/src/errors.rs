@@ -7,10 +7,10 @@
 //! `reqwest::Error`'s typed predicates, or the `rustls::Error` under it.
 
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::VolumeError;
 use cmdr_fs::volume::tls::{CertificatePrompt, CertificatePromptKind};
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use log::debug;
-use reqwest::StatusCode;
+use reqwest::{Response, StatusCode};
 
 use crate::tls_trust::{TlsRefusal, tls_refusal};
 
@@ -30,12 +30,14 @@ pub enum WebdavConnectError {
     /// The certificate was refused for a reason no pin answers: revoked,
     /// malformed, or badly signed. ❌ Not approvable.
     CertificateRejected,
-    /// The server refused the stored secret. Retrying with the same one can
+    /// The server refused the stored secret, over Basic or Digest. Retrying with the same one can
     /// only fail again, and on some servers it locks the account.
     AuthenticationRejected,
-    /// The server challenged with no scheme this backend speaks (a Digest-only
-    /// server). ❗ Its own variant rather than `AuthenticationRejected`: the
-    /// secret was never offered, so nothing about it is known to be wrong.
+    /// The server takes no sign-in this backend speaks: it refused Basic naming
+    /// only others (NTLM, Negotiate), or wants a Digest form `digest.rs` can't
+    /// answer. ❗ Its own variant
+    /// rather than `AuthenticationRejected`: nothing about the secret is known to
+    /// be wrong.
     AuthMethodUnsupported,
     /// The store held nothing to offer, so nothing was tried.
     NeedsCredentials,
@@ -60,19 +62,46 @@ pub enum WebdavConnectError {
 pub(crate) enum Attempted {
     /// Reading or removing something that should be there.
     Reaching,
-    /// Taking a name nothing was supposed to hold: `create_file`'s
-    /// `If-None-Match: *`, `create_directory`'s MKCOL, and a no-clobber MOVE's
-    /// `Overwrite: F`. Owes `AlreadyExists`.
+    /// Taking a name nothing was supposed to hold: `create_directory`'s MKCOL, and
+    /// a new file's PUT under `If-None-Match: *`. Owes `AlreadyExists`.
     TakingAName,
+    /// The same by a MOVE with `Overwrite: F`. Its 412 is the taken name; ❗ its
+    /// 405 is a server without MOVE (nginx, when `dav_methods` leaves it out),
+    /// where MKCOL's says the name is taken.
+    MovingToAFreeName,
 }
 
-/// Turns a non-success status into the `Volume` vocabulary, for an operation on
-/// `path`.
+/// Marks a 401 that turned down the Digest nonce and not the account, which
+/// `transport/sign_in.rs` puts on the answer when it can't sign the request again itself.
+#[derive(Clone, Copy)]
+pub(crate) struct NonceRanOut;
+
+/// Whether `response` carries [`NonceRanOut`].
+fn nonce_ran_out(response: &Response) -> bool {
+    response.extensions().get::<NonceRanOut>().is_some()
+}
+
+/// Turns a non-success answer into the `Volume` vocabulary, for an operation on
+/// `path`: by its status, ❗ except a 401 marked [`NonceRanOut`]. That one says the
+/// account is fine, so it's a fault the engine tries again (`DETAILS.md` §
+/// "Digest"), ❌ never `PermissionDenied`.
+pub(crate) fn map_refusal(response: &Response, path: &str, attempted: Attempted) -> VolumeError {
+    if nonce_ran_out(response) {
+        debug!(
+            "WebDAV path={path:?}: backend=webdav, error_kind=digest_nonce_ran_out",
+            path = LogPrivate::path(path)
+        );
+        return VolumeError::ConnectionTimeout(path.to_string().into());
+    }
+    map_status(response.status(), path, attempted)
+}
+
+/// The status table behind [`map_refusal`].
 ///
 /// ❗ **`path` is not context, it's the payload.** `NotFound` and
 /// `PermissionDenied` are DEFINED to carry the path, and the transfer layer
 /// renders it as the name of the file the user is missing.
-pub(crate) fn map_status(status: StatusCode, path: &str, attempted: Attempted) -> VolumeError {
+fn map_status(status: StatusCode, path: &str, attempted: Attempted) -> VolumeError {
     match status {
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
             debug!(
@@ -95,7 +124,7 @@ pub(crate) fn map_status(status: StatusCode, path: &str, attempted: Attempted) -
         // means the server doesn't do the method.
         StatusCode::METHOD_NOT_ALLOWED => match attempted {
             Attempted::TakingAName => VolumeError::AlreadyExists(path.to_string()),
-            Attempted::Reaching => VolumeError::NotSupported,
+            Attempted::Reaching | Attempted::MovingToAFreeName => VolumeError::NotSupported,
         },
         // A missing ancestor, on MKCOL, PUT, MOVE, and COPY alike (RFC 4918
         // § 9.3.1, § 9.8.5, § 9.9.4).
@@ -103,7 +132,7 @@ pub(crate) fn map_status(status: StatusCode, path: &str, attempted: Attempted) -
         // The precondition this backend sets is always "nothing is there":
         // `If-None-Match: *` or `Overwrite: F`.
         StatusCode::PRECONDITION_FAILED => match attempted {
-            Attempted::TakingAName => VolumeError::AlreadyExists(path.to_string()),
+            Attempted::TakingAName | Attempted::MovingToAFreeName => VolumeError::AlreadyExists(path.to_string()),
             Attempted::Reaching => VolumeError::IoError {
                 message: format!("HTTP {status}").into(),
                 raw_os_error: None,
@@ -130,13 +159,21 @@ pub(crate) fn map_status(status: StatusCode, path: &str, attempted: Attempted) -
     }
 }
 
+/// [`map_status`] for a cell that says what a bare status comes to, with no answer
+/// in hand. ❗ Tests only: shipped code has the answer, and owes it to
+/// [`map_refusal`], or a nonce that ran out reads as "no permission".
+#[cfg(test)]
+pub(crate) fn map_bare_status(status: StatusCode, path: &str, attempted: Attempted) -> VolumeError {
+    map_status(status, path, attempted)
+}
+
 /// Turns a `reqwest` failure (no status came back) into the `Volume`
 /// vocabulary, by its typed predicates.
 ///
 /// A connection that couldn't be made or was cut mid-flight is the volume
 /// being gone, which is what starts the reconnect loop; a timeout is its own
 /// variant so the transfer layer can retry rather than remount.
-pub(crate) fn map_transport_error(err: &reqwest::Error, volume_id: &str, path: &str) -> VolumeError {
+pub(crate) fn map_transport_error(err: &reqwest::Error, volume_id: &VolumeId, path: &str) -> VolumeError {
     if err.is_timeout() {
         return VolumeError::ConnectionTimeout(path.to_string().into());
     }

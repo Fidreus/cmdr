@@ -27,6 +27,7 @@ use jiff::tz::TimeZone;
 use super::error::ArchiveError;
 use super::lha_codec;
 use super::lha_header::{self, Header, HeaderError, Method, Mtime, Step, crc16_update};
+use super::link_target::LinkTarget;
 use super::name_encoding::ByteEncoding;
 use super::raw::{MAX_TREE_NODES, RawEntry};
 use super::reader::{ArchiveEntryReader, pump_read};
@@ -46,11 +47,11 @@ pub(super) struct LhaMember {
 
 /// The LHA entry store: each file's read handle by its sanitized inner path.
 pub(super) struct LhaStore {
-    members: HashMap<String, LhaMember>,
+    members: HashMap<Arc<str>, LhaMember>,
 }
 
 impl LhaStore {
-    pub(super) fn new(members: HashMap<String, LhaMember>) -> Self {
+    pub(super) fn new(members: HashMap<Arc<str>, LhaMember>) -> Self {
         Self { members }
     }
 
@@ -89,8 +90,9 @@ impl LhaStore {
 
 /// Parses an LZH into the format-neutral entry list: one hop per header, no
 /// decoding. DOS times read as the machine's local wall clock, as the writer
-/// wrote them.
-pub(super) fn parse(source: &dyn ArchiveByteSource) -> Result<Vec<(RawEntry, LhaMember)>, ArchiveError> {
+/// wrote them. Also says whether the file stops before the zero byte an LZH ends in, so more
+/// members may have followed.
+pub(super) fn parse(source: &dyn ArchiveByteSource) -> Result<(Vec<(RawEntry, LhaMember)>, bool), ArchiveError> {
     parse_in(source, &TimeZone::system())
 }
 
@@ -99,11 +101,12 @@ pub(super) fn parse(source: &dyn ArchiveByteSource) -> Result<Vec<(RawEntry, Lha
 pub(super) fn parse_in(
     source: &dyn ArchiveByteSource,
     zone: &TimeZone,
-) -> Result<Vec<(RawEntry, LhaMember)>, ArchiveError> {
+) -> Result<(Vec<(RawEntry, LhaMember)>, bool), ArchiveError> {
     let size = source.size();
     let mut window = ReadWindow::new(source, HEADER_WINDOW);
     let mut headers: Vec<(Header, u64)> = Vec::new();
     let mut offset = 0u64;
+    let mut ends_early = false;
     while let Some(header) = next_header(&mut window, offset, headers.is_empty())? {
         let data_offset = offset
             .checked_add(header.len)
@@ -113,24 +116,24 @@ pub(super) fn parse_in(
             .ok_or_else(|| ArchiveError::Corrupt("LHA member size overflows".to_string()))?;
         headers.push((header, data_offset));
         if headers.len() > MAX_TREE_NODES {
-            return Err(ArchiveError::TooLarge(format!(
-                "LHA exceeds the {MAX_TREE_NODES}-entry limit"
-            )));
+            return Err(ArchiveError::TooManyItems { max: MAX_TREE_NODES });
         }
         // A member whose bytes run past the file's end is the last one there is:
         // it lists, and its read fails as truncated, so a cut-off download still
         // shows what it holds.
         if next >= size {
+            ends_early = true;
             break;
         }
         offset = next;
     }
 
     let names = NameDecoder::for_archive(headers.iter().map(|(header, _)| header));
-    Ok(headers
+    let entries = headers
         .into_iter()
         .map(|(header, data_offset)| entry(header, data_offset, &names, zone))
-        .collect())
+        .collect();
+    Ok((entries, ends_early))
 }
 
 /// The header at `offset`, or `None` at the archive's end. `first` says whether
@@ -175,11 +178,17 @@ fn entry(header: Header, data_offset: u64, names: &NameDecoder, zone: &TimeZone)
     let file_type = header.unix_mode.map(|mode| mode & S_IFMT);
     let is_symlink = file_type == Some(S_IFLNK);
     let mut name = names.path(&header);
-    // A link records its target after a `|` in its own name (`link|../target`);
-    // the target isn't anything a listing needs.
-    if is_symlink && let Some(bar) = name.find('|') {
+    // A link records its target after a `|` in its own name (`link|../target`).
+    let link = is_symlink.then(|| {
+        let Some(bar) = name.find('|') else {
+            return LinkTarget::Unreadable;
+        };
+        // LHa for UNIX spells a level 0 header's separators `\`, the target's too, and
+        // reads every `\` back as one.
+        let target = LinkTarget::of_text(&name[bar + 1..].replace('\\', "/"));
         name.truncate(bar);
-    }
+        target
+    });
     // `-lhd-` is a folder; so is a stored member with a folder name and no file
     // name, which some writers make for an empty folder.
     let is_dir = !is_symlink
@@ -200,7 +209,7 @@ fn entry(header: Header, data_offset: u64, names: &NameDecoder, zone: &TimeZone)
     let raw = RawEntry {
         name,
         is_dir,
-        is_symlink,
+        link,
         size: Some(size),
         compressed_size: header.compressed_size,
         modified,
@@ -210,7 +219,7 @@ fn entry(header: Header, data_offset: u64, names: &NameDecoder, zone: &TimeZone)
         // sticky never travel out of an untrusted archive.
         mode: header.unix_mode.map(|mode| mode & 0o777).filter(|mode| *mode != 0),
         xattrs: Vec::new(),
-        sidecar_bytes: None,
+        sidecar_xattrs: None,
     };
     let member = LhaMember {
         data_offset,
@@ -266,8 +275,13 @@ impl NameDecoder {
             Some(units) => utf16_text(units),
             None => bytes_encoding.decode(&sep_ff(&header.file_name)),
         };
-        // The sanitizer collapses a doubled separator and drops a trailing one.
-        if dir.is_empty() { file } else { format!("{dir}/{file}") }
+        // A link's target runs across the split (`link|../`, then `target`), so the
+        // separator is never doubled: the sanitizer would mend a name, not a target.
+        if dir.is_empty() || dir.ends_with('/') {
+            format!("{dir}{file}")
+        } else {
+            format!("{dir}/{file}")
+        }
     }
 }
 

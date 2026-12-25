@@ -32,6 +32,7 @@ fn make_file_info(path: &str, source_root: &str) -> FileInfo {
 /// per-source accounting is what's under test, not the callbacks.
 fn plain_walk_context<'a>() -> WalkContext<'a, String> {
     WalkContext {
+        on_out_of_reach: &|_| {},
         listings: &PANE_ORDER_LISTINGS,
         // Nothing owns these walks, so there is nothing to park on.
         protected: None,
@@ -41,6 +42,7 @@ fn plain_walk_context<'a>() -> WalkContext<'a, String> {
         on_io_error: &|_, e| e.to_string(),
         on_cancelled: &|| "Cancelled".to_string(),
         on_symlink_loop: &|path| format!("Symlink loop detected: {}", path.display()),
+        on_hidden_loop: &|_| {},
         on_mount_boundary: None,
         on_progress: &|_, _, _, _, _| {},
         on_file: None,
@@ -110,8 +112,8 @@ fn walk_reports_type_and_totals_per_top_level_source() {
     assert_eq!(album_path, &sources[1]);
     assert!(album.top_level_is_directory);
     assert_eq!(album.file_count, 2);
-    // Descendants only: `inner`, never `album` itself.
-    assert_eq!(album.dir_count, 1);
+    // `album` itself and `inner`, as `Volume::scan_for_copy` counts them.
+    assert_eq!(album.dir_count, 2);
     assert_eq!(album.total_bytes, 10);
 }
 
@@ -228,6 +230,7 @@ fn run_walker_with_sources(sources: &[PathBuf]) -> WalkOutcome {
     let mut seen_inodes = HashSet::new();
     let captured = std::cell::RefCell::new(Vec::new());
     let ctx = WalkContext::<'_, String> {
+        on_out_of_reach: &|_| {},
         listings: &PANE_ORDER_LISTINGS,
         protected: None,
         park_while_paused: &|| {},
@@ -236,6 +239,7 @@ fn run_walker_with_sources(sources: &[PathBuf]) -> WalkOutcome {
         on_io_error: &|p, e| format!("io: {} {}", p.display(), e),
         on_cancelled: &|| "cancelled".to_string(),
         on_symlink_loop: &|p| format!("loop: {}", p.display()),
+        on_hidden_loop: &|_| {},
         on_mount_boundary: None,
         on_progress: &|_, _, _, cur_file, cur_dir| {
             captured.borrow_mut().push((cur_file, cur_dir));
@@ -518,6 +522,7 @@ mod online_only_tally {
             seen: &seen,
         };
         let ctx = WalkContext {
+            on_out_of_reach: &|_| {},
             listings: &PANE_ORDER_LISTINGS,
             online_only: Some(&watch),
             ..plain_walk_context()

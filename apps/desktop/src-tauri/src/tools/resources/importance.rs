@@ -4,8 +4,8 @@
 //! stores outlive their volume's mount, so an agent can ask which folders matter on
 //! an unmounted drive (the importance subsystem's headline). Four query modes:
 //!
-//! - `?path=<abs-path>` — one folder's `WeightLookup`: Scored (score + the `explain`
-//!   signal breakdown), Floored (with the floor reason), or Unscored.
+//! - `?path=<abs-path>` — one folder's `WeightLookup`: Scored (score and why, as a
+//!   ranked row says it), Floored (with the floor reason), or Unscored.
 //! - `?top=<n>&volume=<id>` — the top-N folders by score (volume optional ⇒ all
 //!   scored volumes, merged).
 //! - `?threshold=<f>` — folders scoring at or above `f`, row count capped with a
@@ -25,16 +25,25 @@
 
 use std::path::Path;
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_index::importance::read::scored_volume_ids;
 use cmdr_index::importance::{
     Explanation, FloorReason, FolderSignals, ImportanceIndex, PathClass, ScoredWeight, SignalKind, SignalSet,
     WeightLookup, Weights, explain,
 };
+use cmdr_index::{IndexVolumeKind, ROOT_VOLUME_ID};
 
 use crate::go_to_path::AppHost;
+use crate::location::resolve::VolumeFacts;
 use crate::tools::ToolError;
 use crate::tools::agent_path::read_path;
 use cmdr_fs::pluralize::grouped;
+
+mod fold;
+pub(in crate::tools) mod granted;
+mod places;
+pub(crate) use fold::collapse_descendants;
+use places::{BootDisk, on_another_disk};
 
 /// A parsed `cmdr://importance` query.
 pub(crate) type Query = std::collections::HashMap<String, String>;
@@ -52,10 +61,13 @@ const TOP_N_MAX: usize = 500;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum PathImportance {
     /// The folder has a stored weight on `volume_id`, with its `explain` breakdown.
+    /// ❌ An agent gets `why`, never `explanation`, whose arithmetic gives the visit
+    /// count away ([`signal_reason`]).
     Scored {
-        volume_id: String,
+        volume_id: VolumeId,
         weight: ScoredWeight,
         explanation: Option<Explanation>,
+        why: String,
     },
     /// The folder floors by its path (no row), with the reason why.
     Floored { reason: FloorReason },
@@ -68,10 +80,10 @@ pub(crate) enum PathImportance {
 /// descendants were folded into it.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct RankedFolder {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub path: String,
     pub score: f64,
-    /// Its strongest signals in reading order, like `projectRoot, changed today, 6 visits`.
+    /// Its strongest signals in reading order, like `projectRoot, changed today, holds projects`.
     /// Filled once the list is final, so a folded-away row never pays for it.
     pub why: String,
     /// Descendants within the read window folded into this row ([`collapse_descendants`]).
@@ -114,7 +126,7 @@ const MAX_FOLD_WINDOW: usize = 20_000;
 /// One volume's line in the no-query overview.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct VolumeOverview {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// `local` / `smb`, or `None` for an offline volume whose kind isn't registered.
     pub kind: Option<&'static str>,
     pub generation: u64,
@@ -128,17 +140,30 @@ pub(crate) struct VolumeOverview {
 ///
 /// Shared with the wake loop's importance cache, which opens the same indexes for
 /// the same reason and must not fork the mask.
-pub(crate) fn available_for(volume_id: &str) -> SignalSet {
+pub(crate) fn available_for(volume_id: &VolumeId) -> SignalSet {
     crate::index_host::index()
         .volume_kind(volume_id)
         .and_then(cmdr_index::importance::signal_availability)
         .unwrap_or_else(SignalSet::all)
 }
 
+/// The kind whose floor rules read a folder with no row on `volume_id`'s store: a drive's or a
+/// share's own top-level `Library` or `tmp` is the user's, never the OS's. The boot disk is
+/// the one volume with a fixed id, so an offline volume (kind unregistered) is some other
+/// disk.
+pub(crate) fn floor_kind(volume_id: &VolumeId) -> IndexVolumeKind {
+    let unregistered = match volume_id.as_str() {
+        ROOT_VOLUME_ID => IndexVolumeKind::Local,
+        _ => IndexVolumeKind::LocalExternal,
+    };
+    crate::index_host::index()
+        .volume_kind(volume_id)
+        .unwrap_or(unregistered)
+}
+
 /// The kind token for a volume, or `None` when it isn't a registered index
 /// (offline). Never string-matches the id — routes through the typed `volume_kind`.
-fn kind_token(volume_id: &str) -> Option<&'static str> {
-    use cmdr_index::IndexVolumeKind;
+fn kind_token(volume_id: &VolumeId) -> Option<&'static str> {
     crate::index_host::index().volume_kind(volume_id).map(|k| match k {
         IndexVolumeKind::Local => "local",
         IndexVolumeKind::LocalExternal => "external",
@@ -148,22 +173,27 @@ fn kind_token(volume_id: &str) -> Option<&'static str> {
     })
 }
 
-/// Look one folder up across every scored volume: the first volume with a stored
-/// row wins (absolute paths are volume-distinct, so at most one matches). With no
+/// Look up a folder that [`on_another_disk`] didn't place: the boot disk's, or one spelled
+/// as a store keeps it (a share's `/documents`, connected or not).
+///
+/// It asks every scored volume: the first volume with a stored
+/// row wins (absolute paths are volume-distinct, so at most one matches). `path` is an
+/// app path, read in each store's spelling ([`BootDisk`]). With no
 /// stored row anywhere, the floored-vs-unscored classification is volume-independent
 /// (path + home), so it derives once against the root index (whose DB may be
 /// absent — the read guard handles that).
-pub(crate) fn snapshot_path(data_dir: &Path, path: &str, now_secs: u64) -> PathImportance {
+pub(crate) fn snapshot_path(data_dir: &Path, boot: &BootDisk, path: &str, now_secs: u64) -> PathImportance {
     for volume_id in scored_volume_ids(data_dir) {
-        let found = snapshot_path_on(data_dir, &volume_id, path, now_secs);
+        let in_store = boot.store_path_on(volume_id.as_str(), path);
+        let found = snapshot_path_on(data_dir, &volume_id, &in_store, now_secs);
         if matches!(found, PathImportance::Scored { .. }) {
             return found;
         }
     }
 
     // No stored row on any volume: derive floored vs unscored from the path alone.
-    let index = ImportanceIndex::open(data_dir, cmdr_index::ROOT_VOLUME_ID, SignalSet::all());
-    match index.lookup(path) {
+    let index = ImportanceIndex::open(data_dir, &root_volume_id(), SignalSet::all());
+    match index.lookup(&boot.store_path_on(ROOT_VOLUME_ID, path)) {
         Ok(WeightLookup::Floored(reason)) => PathImportance::Floored { reason },
         _ => PathImportance::Unscored,
     }
@@ -172,14 +202,21 @@ pub(crate) fn snapshot_path(data_dir: &Path, path: &str, now_secs: u64) -> PathI
 /// One folder's importance on ONE volume's store, `path` in that store's own path
 /// space (volume-relative, absolute only on the boot disk). Reads no other store,
 /// so a share's `/documents` never answers for another share's.
-pub(crate) fn snapshot_path_on(data_dir: &Path, volume_id: &str, path: &str, now_secs: u64) -> PathImportance {
-    let index = ImportanceIndex::open(data_dir, volume_id, available_for(volume_id));
+pub(crate) fn snapshot_path_on(data_dir: &Path, volume_id: &VolumeId, path: &str, now_secs: u64) -> PathImportance {
+    let index = ImportanceIndex::open(data_dir, volume_id, available_for(volume_id)).with_kind(floor_kind(volume_id));
     match index.lookup(path) {
-        Ok(WeightLookup::Scored(weight)) => PathImportance::Scored {
-            volume_id: volume_id.to_string(),
-            weight,
-            explanation: index.explain(path, now_secs).ok().flatten(),
-        },
+        Ok(WeightLookup::Scored(weight)) => {
+            let explanation = index.explain(path, now_secs).ok().flatten();
+            PathImportance::Scored {
+                volume_id: volume_id.clone(),
+                why: explanation
+                    .as_ref()
+                    .map(|explanation| why_text(&weight.signals, explanation, now_secs))
+                    .unwrap_or_default(),
+                weight,
+                explanation,
+            }
+        }
         Ok(WeightLookup::Floored(reason)) => PathImportance::Floored { reason },
         Ok(WeightLookup::Unscored) | Err(_) => PathImportance::Unscored,
     }
@@ -188,20 +225,29 @@ pub(crate) fn snapshot_path_on(data_dir: &Path, volume_id: &str, path: &str, now
 /// The scored volumes to read for a ranked query: the one named `volume`, or all of
 /// them (only those in `among`, when given). Returns an honest error when a named
 /// volume has no importance data.
-fn ranked_volumes(data_dir: &Path, scope: RankedScope<'_>) -> Result<Vec<String>, String> {
+fn ranked_volumes(data_dir: &Path, scope: RankedScope<'_>) -> Result<Vec<VolumeId>, String> {
     let all = scored_volume_ids(data_dir);
     match scope.volume {
-        Some(v) if all.iter().any(|id| id == v) => Ok(vec![v.to_string()]),
-        Some(v) => Err(format!("No importance data for volume '{v}'.")),
+        Some(v) => match all.into_iter().find(|id| id.as_str() == v) {
+            Some(id) => Ok(vec![id]),
+            None => Err(no_data_for(v)),
+        },
         None => Ok(all
             .into_iter()
-            .filter(|id| scope.among.is_none_or(|among| among.contains(id)))
+            .filter(|id| scope.among.is_none_or(|among| among.iter().any(|a| a == id.as_str())))
             .collect()),
     }
 }
 
+fn no_data_for(volume_id: &str) -> String {
+    format!("No importance data for volume '{volume_id}'.")
+}
+
+/// Which of a store's rows a caller hears about, by volume and the row's own path.
+type Keep<'a> = &'a dyn Fn(&VolumeId, &str) -> bool;
+
 /// Read up to `fetch` rows per requested volume (at or under `scope.under`, at or
-/// above `threshold`), shape each into a [`RankedFolder`] (with no `why` yet), and
+/// above `threshold`, among the ones `keep` keeps), shape each into a [`RankedFolder`] (with no `why` yet), and
 /// merge them highest score first (ties by path for determinism). The `bool` says
 /// whether some volume had more rows than `fetch`, so a caller can tell its window was
 /// cut.
@@ -211,12 +257,15 @@ fn read_ranked(
     under: &str,
     fetch: usize,
     threshold: Option<f64>,
+    keep: Option<Keep<'_>>,
 ) -> Result<(Vec<RankedFolder>, bool), String> {
     let mut window_cut = false;
     let mut folders = Vec::new();
     for volume_id in ranked_volumes(data_dir, scope)? {
         let index = ImportanceIndex::open(data_dir, &volume_id, available_for(&volume_id));
-        let weights = index.top_under(fetch + 1, threshold, under).unwrap_or_default();
+        let weights = first_kept(fetch + 1, &volume_id, keep, |n| {
+            index.top_under(n, threshold, under).unwrap_or_default()
+        });
         window_cut |= weights.len() > fetch;
         folders.extend(weights.into_iter().take(fetch).map(|w| RankedFolder {
             volume_id: volume_id.clone(),
@@ -236,21 +285,47 @@ fn read_ranked(
     Ok((folders, window_cut))
 }
 
+/// The first `n` rows `keep` keeps, `read(n)` being the first `n` of all. It reads on past the ones left out, so
+/// they take no room and don't show in what comes back: under a grant, how many there are is what's outside.
+fn first_kept(
+    n: usize,
+    volume_id: &VolumeId,
+    keep: Option<Keep<'_>>,
+    read: impl Fn(usize) -> Vec<ScoredWeight>,
+) -> Vec<ScoredWeight> {
+    let (mut kept, mut judged, mut window) = (Vec::new(), 0, n);
+    loop {
+        let rows = read(window);
+        let was_all = rows.len() < window;
+        let new = rows.into_iter().skip(judged);
+        kept.extend(new.filter(|row| keep.is_none_or(|keep| keep(volume_id, &row.path))));
+        if was_all || kept.len() >= n {
+            kept.truncate(n);
+            return kept;
+        }
+        judged = window;
+        window = window.saturating_mul(COLLAPSE_OVERFETCH);
+    }
+}
+
 /// Read, fold, and grow the window until folding leaves MORE than `keep` rows, the
 /// volume runs out, or the window reaches [`MAX_FOLD_WINDOW`]. Returns the folded
 /// list (untruncated, `why` still empty) and whether the last window was cut.
+///
+/// With `only`, the rows a grant leaves out go before anything folds them in or counts them ([`first_kept`]).
 fn read_folded(
     data_dir: &Path,
     scope: RankedScope<'_>,
     keep: usize,
     threshold: Option<f64>,
+    only: Option<Keep<'_>>,
 ) -> Result<(Vec<RankedFolder>, bool), String> {
-    // The home folder's app path, which the ranked rows are spelled in (Windows sets no `HOME`).
-    let home = cmdr_fs::tilde::home_folder().unwrap_or_default();
+    // As the ranked rows spell it: they come straight from the store.
+    let home = BootDisk::here().home_in_store();
     let under = scope.under;
     let mut fetch = (keep * COLLAPSE_OVERFETCH).clamp(1, MAX_FOLD_WINDOW);
     loop {
-        let (ranked, window_cut) = read_ranked(data_dir, scope, under.unwrap_or(""), fetch, threshold)?;
+        let (ranked, window_cut) = read_ranked(data_dir, scope, under.unwrap_or(""), fetch, threshold, only)?;
         let folders = collapse_descendants(ranked, under, &home);
         if folders.len() > keep || !window_cut || fetch == MAX_FOLD_WINDOW {
             return Ok((folders, window_cut));
@@ -269,58 +344,6 @@ fn annotate_why(folders: &mut [RankedFolder], now_secs: u64) {
     }
 }
 
-/// Fold near-duplicate descendants into the folder above them, over a list ranked
-/// highest first. A row folds into a kept ancestor (same volume) unless it scores at
-/// least [`CLEARLY_HIGHER`] above it; the ancestor's `folded` counts it (plus whatever
-/// had folded into it). Rows keep their ranked order.
-///
-/// Some folders never absorb, so their children keep their own rows: the `under`
-/// folder the caller asked about (listing its children is what asking means), and
-/// `$HOME`, its ancestors, and a volume root, which would otherwise swallow
-/// `Documents` and friends into one generic row. Their children's own descendants
-/// still fold into them.
-pub(crate) fn collapse_descendants(ranked: Vec<RankedFolder>, under: Option<&str>, home: &str) -> Vec<RankedFolder> {
-    let anchor = under.map(|u| u.trim_end_matches('/'));
-    let home = home.trim_end_matches('/');
-    let absorbs = |folder: &RankedFolder| {
-        let path = folder.path.trim_end_matches('/');
-        !path.is_empty()
-            && anchor.is_none_or(|a| !path.eq_ignore_ascii_case(a))
-            && !(home == path || is_strictly_under(home, path))
-    };
-    let mut kept: Vec<RankedFolder> = Vec::new();
-    for mut row in ranked {
-        // A kept ancestor ranks at or above this row, so this row can't be clearly higher.
-        if let Some(ancestor) = kept
-            .iter_mut()
-            .find(|k| k.volume_id == row.volume_id && absorbs(k) && is_strictly_under(&row.path, &k.path))
-        {
-            ancestor.folded += 1 + row.folded;
-            continue;
-        }
-        // Kept descendants that ranked above this row only by a hair fold into it.
-        if absorbs(&row) {
-            kept.retain(|k| {
-                let near_duplicate = k.volume_id == row.volume_id
-                    && is_strictly_under(&k.path, &row.path)
-                    && k.score < row.score + CLEARLY_HIGHER;
-                if near_duplicate {
-                    row.folded += 1 + k.folded;
-                }
-                !near_duplicate
-            });
-        }
-        kept.push(row);
-    }
-    kept
-}
-
-/// Whether `path` sits strictly below `ancestor` (`/` is everything's ancestor).
-fn is_strictly_under(path: &str, ancestor: &str) -> bool {
-    path.strip_prefix(ancestor.trim_end_matches('/'))
-        .is_some_and(|rest| rest.starts_with('/') && rest.len() > 1)
-}
-
 /// The top `n` folders by score across the requested scope, near-duplicates folded.
 pub(crate) fn snapshot_top(
     data_dir: &Path,
@@ -328,22 +351,46 @@ pub(crate) fn snapshot_top(
     scope: RankedScope<'_>,
     now_secs: u64,
 ) -> Result<Vec<RankedFolder>, String> {
+    snapshot_top_of(data_dir, n, scope, now_secs, None)
+}
+
+/// [`snapshot_top`] over the rows `only` keeps.
+fn snapshot_top_of(
+    data_dir: &Path,
+    n: usize,
+    scope: RankedScope<'_>,
+    now_secs: u64,
+    only: Option<Keep<'_>>,
+) -> Result<Vec<RankedFolder>, String> {
     let n = n.min(TOP_N_MAX);
-    let (mut folders, _) = read_folded(data_dir, scope, n, None)?;
+    let (mut folders, _) = read_folded(data_dir, scope, n, None, only)?;
     folders.truncate(n);
     annotate_why(&mut folders, now_secs);
     Ok(folders)
 }
 
-/// Folders scoring at or above `threshold` across the requested scope, near-duplicates
-/// folded, capped. Returns the (capped) list and whether more existed than the cap.
+/// Folders whose [`agent_score`] is at or above `threshold` across the requested scope,
+/// near-duplicates folded, capped. Returns the (capped) list and whether more existed than the cap.
 pub(crate) fn snapshot_threshold(
     data_dir: &Path,
     threshold: f64,
     scope: RankedScope<'_>,
     now_secs: u64,
 ) -> Result<(Vec<RankedFolder>, bool), String> {
-    let (mut folders, window_cut) = read_folded(data_dir, scope, THRESHOLD_ROW_CAP, Some(threshold))?;
+    snapshot_threshold_of(data_dir, threshold, scope, now_secs, None)
+}
+
+/// [`snapshot_threshold`] over the rows `only` keeps.
+fn snapshot_threshold_of(
+    data_dir: &Path,
+    threshold: f64,
+    scope: RankedScope<'_>,
+    now_secs: u64,
+    only: Option<Keep<'_>>,
+) -> Result<(Vec<RankedFolder>, bool), String> {
+    // The next score up that an agent can read, and the lowest exact one that rounds to it.
+    let reads_as = (threshold * 10.0 - 1e-9).ceil() / 10.0;
+    let (mut folders, window_cut) = read_folded(data_dir, scope, THRESHOLD_ROW_CAP, Some(reads_as - 0.05), only)?;
     let truncated = window_cut || folders.len() > THRESHOLD_ROW_CAP;
     folders.truncate(THRESHOLD_ROW_CAP);
     annotate_why(&mut folders, now_secs);
@@ -351,7 +398,7 @@ pub(crate) fn snapshot_threshold(
 }
 
 /// A folder's strongest signals as a terse phrase list, the ones that actually added
-/// points, strongest first: `projectRoot, changed today, 6 visits`. At most three.
+/// points, strongest first: `projectRoot, changed today, holds projects`. At most three.
 pub(crate) fn why_text(signals: &FolderSignals, explanation: &Explanation, now_secs: u64) -> String {
     const MAX_REASONS: usize = 3;
     let mut contributions: Vec<_> = explanation
@@ -373,7 +420,9 @@ pub(crate) fn why_text(signals: &FolderSignals, explanation: &Explanation, now_s
 }
 
 /// One signal's reason in a few words, or `None` when it says nothing useful (the
-/// constant visibility term, a neutral path class).
+/// constant visibility term, a neutral path class) or says how often or how recently
+/// the person opened the folder, which no agent gets: `docs/security.md`
+/// § Folder-importance visit signal.
 fn signal_reason(signal: SignalKind, signals: &FolderSignals, now_secs: u64) -> Option<String> {
     match signal {
         SignalKind::PathClass => match signals.path_class {
@@ -386,10 +435,7 @@ fn signal_reason(signal: SignalKind, signals: &FolderSignals, now_secs: u64) -> 
             _ => Some("holds projects".to_string()),
         },
         SignalKind::MtimeRecency => signals.mtime_secs.map(|t| format!("changed {}", age(now_secs, t))),
-        SignalKind::VisitActivity => signals
-            .visit_count
-            .map(|n| crate::pluralize::pluralize(u64::from(n), "visit")),
-        SignalKind::LastUsed => signals.last_used_secs.map(|t| format!("opened {}", age(now_secs, t))),
+        SignalKind::VisitActivity | SignalKind::LastUsed => None,
         SignalKind::ExtensionDiversity => Some(format!(
             "{}, {}",
             crate::pluralize::pluralize(u64::from(signals.file_count), "file"),
@@ -427,23 +473,19 @@ pub(crate) fn snapshot_overview(data_dir: &Path) -> Vec<VolumeOverview> {
 
 // ── Builders (pure over the snapshot + injected clock) ───────────────────────
 
-/// Format a `0.0..=1.0` score to three decimals.
-fn format_score(score: f64) -> String {
-    format!("{score:.3}")
+/// A score as an agent gets it, to one decimal, in a view and in a tool's answer alike.
+///
+/// ❗ Never finer. Up to ten visits add a hundredth each, and an agent can read everything else the score is
+/// made of, so a second decimal is the count (`docs/security.md` § Folder-importance visit signal). The
+/// rows' order still goes by the exact score. A threshold compares with THIS ([`snapshot_threshold`]):
+/// against the exact one, a caller finds it digit by digit.
+pub(crate) fn agent_score(score: f64) -> f64 {
+    (score * 10.0).round() / 10.0
 }
 
-/// The camelCase label for a signal, matching the JSON serialization agents see
-/// elsewhere.
-fn signal_label(signal: SignalKind) -> &'static str {
-    match signal {
-        SignalKind::ExtensionDiversity => "extensionDiversity",
-        SignalKind::MtimeRecency => "mtimeRecency",
-        SignalKind::ProjectMarker => "projectMarker",
-        SignalKind::PathClass => "pathClass",
-        SignalKind::Visibility => "visibility",
-        SignalKind::VisitActivity => "visitActivity",
-        SignalKind::LastUsed => "lastUsed",
-    }
+/// [`agent_score`], spoken.
+fn format_score(score: f64) -> String {
+    format!("{:.1}", agent_score(score))
 }
 
 /// The camelCase label for a floor reason.
@@ -472,25 +514,14 @@ pub(crate) fn build_path_text(raw_path: &str, snapshot: &PathImportance) -> Stri
     let mut lines = vec![format!("path: {raw_path}")];
     match snapshot {
         PathImportance::Scored {
-            volume_id,
-            weight,
-            explanation,
+            volume_id, weight, why, ..
         } => {
             lines.push("status: scored".to_string());
             lines.push(format!("volume: {volume_id}"));
             lines.push(format!("score: {}", format_score(weight.score.value())));
             lines.push(format!("generation: {}", weight.as_of_generation));
-            if let Some(explanation) = explanation {
-                lines.push("signals:".to_string());
-                for c in &explanation.contributions {
-                    lines.push(format!(
-                        "  - {}: weight {:.3}, raw {:.3}, +{:.3}",
-                        signal_label(c.signal),
-                        c.weight,
-                        c.raw,
-                        c.contribution
-                    ));
-                }
+            if !why.is_empty() {
+                lines.push(format!("why: {why}"));
             }
         }
         PathImportance::Floored { reason } => {
@@ -548,21 +579,26 @@ pub(crate) fn build_ranked_text(header: &str, folders: &[RankedFolder], truncate
     lines.join("\n")
 }
 
-/// Build the no-query overview: the usage summary plus a per-volume roster. Written
-/// so an agent's first blind read teaches it the query syntax.
-pub(crate) fn build_overview_text(volumes: &[VolumeOverview]) -> String {
-    let mut lines = vec![
+/// The query syntax the no-query overview leads with.
+fn overview_usage() -> Vec<String> {
+    vec![
         "cmdr://importance — folder-importance scores (which folders matter), offline-capable.".to_string(),
         String::new(),
         "Query modes:".to_string(),
-        "  ?path=<abs-path>        one folder's score + signal breakdown, or why it floors (~ expands)".to_string(),
+        "  ?path=<abs-path>        one folder's score and why, or why it floors (~ expands)".to_string(),
         "  ?top=<n>&volume=<id>    the top-N folders by score (volume optional ⇒ all scored volumes)".to_string(),
         "  ?threshold=<f>          folders scoring at or above f (0.0-1.0), capped".to_string(),
         "  &under=<path>           with top or threshold: only folders at or below path; its children get own rows"
             .to_string(),
         "Near-duplicate descendants fold into the folder above them ([+N folded]).".to_string(),
         String::new(),
-    ];
+    ]
+}
+
+/// Build the no-query overview: the usage summary plus a per-volume roster. Written
+/// so an agent's first blind read teaches it the query syntax.
+pub(crate) fn build_overview_text(volumes: &[VolumeOverview]) -> String {
+    let mut lines = overview_usage();
 
     if volumes.is_empty() {
         lines.push(
@@ -595,6 +631,34 @@ fn scope_label(scope: RankedScope<'_>) -> String {
     format!("{volume}{under}")
 }
 
+/// `?top=`'s number, or what the view says instead.
+fn parse_top(top: &str) -> Result<usize, String> {
+    top.parse()
+        .map_err(|_| format!("Invalid `top` value '{top}': expected a whole number, for example `?top=20`."))
+}
+
+/// `?threshold=`'s number, or what the view says instead.
+fn parse_threshold(threshold: &str) -> Result<f64, String> {
+    threshold.parse().map_err(|_| {
+        format!("Invalid `threshold` value '{threshold}': expected a number 0.0-1.0, for example `?threshold=0.5`.")
+    })
+}
+
+fn top_header(n: usize, scope: &str) -> String {
+    format!(
+        "Top {} by importance{scope}:",
+        crate::pluralize::pluralize(n as u64, "folder")
+    )
+}
+
+fn threshold_header(value: f64, scope: &str) -> String {
+    format!("Folders scoring at or above {value}{scope}:")
+}
+
+fn threshold_note() -> String {
+    format!("Showing the top {THRESHOLD_ROW_CAP}; more folders match. Raise the threshold to narrow the list.")
+}
+
 /// `cmdr://importance`'s query, parsed, with `path` and `under` read through the agent's path door
 /// (`tools/agent_path.rs`), as `folder_importance` and `important_folders` read theirs: `~`
 /// expands, a `..` is the volume's answer, and a refusal is the same typed tool error, naming
@@ -613,7 +677,7 @@ pub(crate) async fn typed_query(query: Option<&str>, host: &AppHost) -> Result<Q
     let mut q = super::parse_query(query);
     let on_other_store = q
         .get("volume")
-        .is_some_and(|volume| !volume.is_empty() && volume != cmdr_index::ROOT_VOLUME_ID);
+        .is_some_and(|volume| !volume.is_empty() && volume != ROOT_VOLUME_ID);
     for key in ["path", "under"] {
         if let Some(text) = q.get(key).filter(|text| !text.is_empty()).cloned() {
             let typed = if key == "under" && on_other_store {
@@ -627,53 +691,73 @@ pub(crate) async fn typed_query(query: Option<&str>, host: &AppHost) -> Result<Q
     Ok(q)
 }
 
-/// Render the mode `q` asks for ([`typed_query`]'s answer). `now_secs` is injected so the
-/// `?path=` recency breakdown is deterministic under test.
-pub(crate) fn build_importance_resource(data_dir: &Path, q: &Query, now_secs: u64) -> String {
+/// Render the mode `q` asks for ([`typed_query`]'s answer). `facts` place a path on a connected
+/// drive or share ([`on_another_disk`]). `now_secs` is injected so the `?path=` recency breakdown is deterministic under test.
+pub(crate) fn build_importance_resource(data_dir: &Path, facts: &VolumeFacts, q: &Query, now_secs: u64) -> String {
+    build_on(&BootDisk::here(), data_dir, facts, q, now_secs)
+}
+
+/// [`build_importance_resource`] on an explicit boot disk, so every OS tests a `C:/` one.
+fn build_on(boot: &BootDisk, data_dir: &Path, facts: &VolumeFacts, q: &Query, now_secs: u64) -> String {
     if let Some(path) = q.get("path") {
-        let snapshot = snapshot_path(data_dir, path, now_secs);
+        let snapshot = match on_another_disk(data_dir, facts, path) {
+            Some(place) => snapshot_path_on(data_dir, &place.volume_id, &place.in_store, now_secs),
+            None => snapshot_path(data_dir, boot, path, now_secs),
+        };
         return build_path_text(path, &snapshot);
     }
 
-    let ranked_scope = RankedScope {
+    // The scope as asked, which the header repeats, and the same one as the stores spell it.
+    let asked = RankedScope {
         volume: q.get("volume").map(String::as_str),
         under: q.get("under").map(String::as_str),
         among: None,
     };
+    // `under` with a `volume` is that store's own path already ([`typed_query`]).
+    let elsewhere = asked
+        .under
+        .filter(|_| asked.volume.is_none())
+        .and_then(|under| on_another_disk(data_dir, facts, under));
+    let (volume, under) = match elsewhere {
+        Some(place) => (Some(place.volume_id.into_unswept()), Some(place.in_store)),
+        None => boot.store_scope(asked.volume, asked.under),
+    };
+    let in_store = RankedScope {
+        volume: volume.as_deref(),
+        under: under.as_deref(),
+        among: None,
+    };
+    let as_the_app_names_them = |mut folders: Vec<RankedFolder>| {
+        for folder in &mut folders {
+            folder.path = boot.app_path_of(folder.volume_id.as_str(), &folder.path);
+        }
+        folders
+    };
 
     if let Some(top) = q.get("top") {
-        let Ok(n) = top.parse::<usize>() else {
-            return format!("Invalid `top` value '{top}': expected a whole number, for example `?top=20`.");
+        let n = match parse_top(top) {
+            Ok(n) => n,
+            Err(refused) => return refused,
         };
-        return match snapshot_top(data_dir, n, ranked_scope, now_secs) {
+        return match snapshot_top(data_dir, n, in_store, now_secs) {
             Ok(folders) => {
-                let scope = scope_label(ranked_scope);
-                let header = format!(
-                    "Top {} by importance{scope}:",
-                    crate::pluralize::pluralize(n as u64, "folder")
-                );
-                build_ranked_text(&header, &folders, None)
+                let folders = as_the_app_names_them(folders);
+                build_ranked_text(&top_header(n, &scope_label(asked)), &folders, None)
             }
             Err(msg) => msg,
         };
     }
 
     if let Some(threshold) = q.get("threshold") {
-        let Ok(value) = threshold.parse::<f64>() else {
-            return format!(
-                "Invalid `threshold` value '{threshold}': expected a number 0.0-1.0, for example `?threshold=0.5`."
-            );
+        let value = match parse_threshold(threshold) {
+            Ok(value) => value,
+            Err(refused) => return refused,
         };
-        return match snapshot_threshold(data_dir, value, ranked_scope, now_secs) {
+        return match snapshot_threshold(data_dir, value, in_store, now_secs) {
             Ok((folders, truncated)) => {
-                let scope = scope_label(ranked_scope);
-                let header = format!("Folders scoring at or above {}{scope}:", format_score(value));
-                let note = truncated.then(|| {
-                    format!(
-                        "Showing the top {THRESHOLD_ROW_CAP}; more folders match. Raise the threshold to narrow the list."
-                    )
-                });
-                build_ranked_text(&header, &folders, note.as_deref())
+                let folders = as_the_app_names_them(folders);
+                let header = threshold_header(value, &scope_label(asked));
+                build_ranked_text(&header, &folders, truncated.then(threshold_note).as_deref())
             }
             Err(msg) => msg,
         };

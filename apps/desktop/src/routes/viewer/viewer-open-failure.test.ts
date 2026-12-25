@@ -38,6 +38,7 @@ describe('handleOpenFailure log level', () => {
     { kind: 'io', message: 'Input/output error (os error 5)' },
     { kind: 'permissionDenied', refusal: 'filePermissions' },
     { kind: 'deviceDisconnected' },
+    { kind: 'directConnectionOff' },
     // cmdr-reports#110: a file someone has open on a share.
     { kind: 'fileInUse' },
   ]
@@ -121,6 +122,23 @@ describe('handleOpenFailure copy', () => {
     })
   })
 
+  // #2239: it read as a kind of archive Cmdr doesn't know, or a damaged one.
+  it('says an archive is too large, with no Retry', () => {
+    expect(copyFor({ kind: 'archive', failure: 'tooLarge', message: 'too many items' })).toEqual({
+      message:
+        'This file is in an archive that’s too large for Cmdr to read. The archive itself may be fine: try opening it with another app.',
+      canRetry: false,
+    })
+  })
+
+  // #2314: it read as a damaged archive.
+  it('says a link in an archive is a link, with no Retry', () => {
+    expect(copyFor({ kind: 'archive', failure: 'link', message: 'no bytes' })).toEqual({
+      message: 'This is a link, so there’s nothing in it to show. Open what it points to instead.',
+      canRetry: false,
+    })
+  })
+
   // cmdr-reports#110: an SMB sharing violation read as "Couldn't read this file".
   it('says a file in use is open somewhere else, and offers Retry for once it is closed', () => {
     expect(copyFor({ kind: 'fileInUse' })).toEqual({ message: tString('errors.volume.fileInUse'), canRetry: true })
@@ -168,6 +186,7 @@ describe('handleMediaLoadFailure', () => {
     [{ kind: 'notFound', path: '/gone.png' }, 'viewer.error.notFound', false],
     [{ kind: 'permissionDenied', refusal: 'server' }, 'viewer.error.permissionDenied.server', false],
     [{ kind: 'deviceDisconnected' }, 'viewer.error.deviceDisconnected', true],
+    [{ kind: 'directConnectionOff' }, 'viewer.error.directConnectionOff', true],
     [{ kind: 'io', message: 'Input/output error' }, 'viewer.error.readFailed', true],
   ] as const)('shows %o as the open would', (failure, key, canRetry) => {
     const { log, asLogger } = fakeLog()

@@ -27,8 +27,14 @@
  * `CHECK_EXIT_WARN` for stale couplings or a representative rule every key of
  * which has its own capture, `CHECK_EXIT_ERROR` for a structural break (a rule
  * that reaches no catalog key, or a rule or catalog screenshot naming an image
- * the report doesn't have). `desktop-message-screenshots-fresh` maps those
+ * the report doesn't have, or a tracked screenshot file holding a private-looking
+ * address: `screenshot-privacy.ts`). `desktop-message-screenshots-fresh` maps those
  * codes; any other non-zero code means the script itself failed.
+ *
+ * A system beside macOS (Linux: `capture-platforms.ts`) has a report, pictures, and
+ * a twin field of its own (`@key.screenshotLinux`). The same run couples those after
+ * the macOS pass, from their own tracked inputs, so neither set can move the other
+ * (`supplement-coupling.ts`).
  *
  * The `@key` metadata (including `screenshot` and `screenshotNote`) is stripped
  * by the runtime and by `gen-message-keys.ts`, so this never changes rendered
@@ -65,6 +71,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { type RepresentativeMapping, REPRESENTATIVE_SCREENSHOTS } from './representative-screenshots.ts'
 import { type OcrText, refreshOcrText } from './screenshot-ocr.ts'
+import { findPrivateTextInFiles } from './screenshot-privacy.ts'
 import {
   type CaptureReport,
   type ShowsVerdict,
@@ -78,6 +85,8 @@ import {
   placeKeys,
 } from './screenshot-placement.ts'
 import { setTwinField } from './catalog-twin-field.ts'
+import { SUPPLEMENT_PLATFORMS } from './capture-platforms.ts'
+import { coupleSupplementPlatform } from './supplement-coupling-files.ts'
 import {
   buildCoverageReport,
   buildSurfaceReview,
@@ -195,6 +204,8 @@ export type StructuralFinding =
   | { kind: 'redundantRule'; prefix: string; keys: number }
   /** A `@key.visibility` that isn't one of `VISIBILITIES`. */
   | { kind: 'invalidVisibility'; key: string; value: string }
+  /** A tracked screenshot file with an address in it that isn't one of our samples. Never carries the value. */
+  | { kind: 'privateText'; file: string; line: number; what: string }
 
 /** `--check` exit code when the worst finding only warns (stale couplings, a redundant rule). */
 export const CHECK_EXIT_WARN = 20
@@ -452,7 +463,7 @@ function clearUncoupledTwins(
  * key → the `@key.screenshot` its twin carries now, for the structural findings.
  * @param messagesDir absolute path to `messages/en`
  */
-function readCatalogs(messagesDir: string): {
+export function readCatalogs(messagesDir: string): {
   keysByArea: Map<string, string[]>
   screenshotByKey: Map<string, string>
   english: Record<string, string>
@@ -585,6 +596,8 @@ function describeFinding(finding: StructuralFinding): string {
       return `${finding.key} names ${finding.screenshot}, which \`capture-report.json\` doesn't have; run \`pnpm i18n:couple\``
     case 'invalidVisibility':
       return `${finding.key} has \`visibility\` ${finding.value}, which isn't one of ${VISIBILITIES.map((v) => `"${v}"`).join(', ')}; fix it in its \`@key\` twin`
+    case 'privateText':
+      return `${finding.file}:${String(finding.line)} holds ${finding.what} that isn't one of our samples, and this repo is public; replace it with a sample from \`screenshot-privacy.ts\``
     case 'redundantRule':
       return `representative rule \`${finding.prefix}\` stands in for nothing: all ${String(finding.keys)} key(s) it reaches have their own capture; consider deleting it`
   }
@@ -668,12 +681,22 @@ function main() {
     removedKeys,
   } = coupleAllFiles(byFile, messagesDir, checkOnly)
 
+  // The other systems' own pictures, after the macOS pass wrote its twins.
+  const supplements = SUPPLEMENT_PLATFORMS.map((platform) =>
+    coupleSupplementPlatform(platform, messagesRoot, { english, visibility }, checkOnly),
+  )
+
   if (checkOnly) {
+    staleForCheck.push(...supplements.flatMap(({ stale }) => stale))
     // Read against the catalogs as committed: a screenshot the report lacks is a
     // break for as long as a twin still names it.
     const findings = [
       ...findStructuralProblems(report, allKeys, screenshotByKey, REPRESENTATIVE_SCREENSHOTS, shows),
+      ...supplements
+        .flatMap((supplement) => supplement.unknownScreenshots)
+        .map((unknown): StructuralFinding => ({ kind: 'unknownScreenshot', ...unknown })),
       ...invalidVisibility,
+      ...findPrivateTextInFiles(screenshotsDir).map((found): StructuralFinding => ({ kind: 'privateText', ...found })),
     ]
     // Removed keys ride along in the summary but never raise the exit code on
     // their own: only a fresh capture clears them, and that's an E2E run.
@@ -749,7 +772,8 @@ function main() {
   // but the coverage report is rendered from scratch and its reflowed prose and
   // padded tables are oxfmt's call, not ours; without this the next `pnpm check`
   // fails on a file nobody hand-edited.
-  const toFormat = [...changedFiles, coveragePath, ocrPath]
+  const supplementFiles = supplements.flatMap((supplement) => supplement.changedFiles)
+  const toFormat = [...new Set([...changedFiles, coveragePath, ocrPath, ...supplementFiles])]
   const res = spawnSync('pnpm', ['exec', 'oxfmt', ...toFormat], { cwd: desktopDir, stdio: 'inherit' })
   if (res.status !== 0) {
     console.warn('oxfmt did not exit cleanly; run `pnpm exec oxfmt` on the changed files manually.')

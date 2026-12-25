@@ -349,9 +349,9 @@ function resetSmbSuiteDir(host: string, port: number, share: string): void {
   }
   const cmd = [
     `cd ${SMB_E2E_SUITE_DIR}`,
-    // Best-effort cleanup: list+delete every file. Subdirectories aren't
-    // currently created here, but if they ever are this needs to be made
-    // recursive (smbclient `dir` + `rmdir` per entry).
+    // Best-effort cleanup: list, then delete every file and folder. A folder left in would show up as
+    // one more item in the specs that compare this whole dir (`sync-smb`), run after run, since a
+    // local fixture container outlives the run.
     'ls',
   ].join(';')
   try {
@@ -359,7 +359,7 @@ function resetSmbSuiteDir(host: string, port: number, share: string): void {
       encoding: 'utf-8',
       timeout: 15_000,
     })
-    // Parse the ls output and delete real files (ignore '.' / '..' and DR-flagged dir entries).
+    // Parse the ls output (ignore '.' / '..'). `del` takes files only, `deltree` a folder and all in it.
     const entries: string[] = []
     for (const line of out.split('\n')) {
       const m = line.match(/^\s+(\S.*?)\s+([ADHRS]+)\s+\d+\s+/)
@@ -367,18 +367,17 @@ function resetSmbSuiteDir(host: string, port: number, share: string): void {
       const name = m[1].trim()
       const flags = m[2]
       if (name === '.' || name === '..') continue
-      if (flags.includes('D')) continue // skip dirs (none expected today)
-      entries.push(name)
+      entries.push(`${flags.includes('D') ? 'deltree' : 'del'} "${name}"`)
     }
     if (entries.length > 0) {
-      const delCmd = ['cd ' + SMB_E2E_SUITE_DIR, ...entries.map((n) => `del ${n}`)].join(';')
+      const delCmd = ['cd ' + SMB_E2E_SUITE_DIR, ...entries].join(';')
       execSync(`smbclient '//${host}/${share}' -N -p ${String(port)} -c '${delCmd}'`, {
         encoding: 'utf-8',
         timeout: 15_000,
       })
     }
     console.log(
-      `SMB suite dir reset: //${host}/${share}/${SMB_E2E_SUITE_DIR} (cleared ${String(entries.length)} file(s))`,
+      `SMB suite dir reset: //${host}/${share}/${SMB_E2E_SUITE_DIR} (cleared ${String(entries.length)} item(s))`,
     )
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
@@ -480,13 +479,16 @@ export function smbWriteFile(host: string, port: number, share: string, remoteNa
 
 /**
  * Runs `smbclient` commands (`mkdir dir`, `deltree dir`) on the guest share, straight on the server like
- * {@link smbWriteFile}. Throws when `smbclient` reports a failure.
+ * {@link smbWriteFile}, and answers what it printed. Throws when `smbclient` reports a failure.
  */
-export function smbGuestCommands(commands: string): void {
-  execSync(`smbclient '//${SMB_GUEST_HOST}/${SMB_GUEST_SHARE}' -N -p ${String(SMB_GUEST_PORT)} -c '${commands}'`, {
-    encoding: 'utf-8',
-    timeout: 15_000,
-  })
+export function smbGuestCommands(commands: string): string {
+  return execSync(
+    `smbclient '//${SMB_GUEST_HOST}/${SMB_GUEST_SHARE}' -N -p ${String(SMB_GUEST_PORT)} -c '${commands}'`,
+    {
+      encoding: 'utf-8',
+      timeout: 15_000,
+    },
+  )
 }
 
 // Allow running directly: npx tsx apps/desktop/test/e2e-shared/smb-fixtures.ts

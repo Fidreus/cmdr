@@ -36,7 +36,7 @@ use std::time::{Duration, Instant};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{DirectoryChange, ListingWatch, SelfHandle, WatchCoverage};
+use cmdr_fs::volume::{DirectoryChange, ListingWatch, SelfHandle, VolumeId, WatchCoverage};
 use log::{debug, info, warn};
 use smb2::SmbClient;
 use tokio::sync::oneshot;
@@ -199,7 +199,11 @@ impl SmbVolume {
             };
             // The app's runtime, never `tokio::spawn`: the listing engine may
             // ask from a thread with no reactor.
-            inner.host.runtime().spawn(run_link_watch(link, cancel_rx));
+            let switched_off = inner.switched_off.clone();
+            inner
+                .host
+                .runtime()
+                .spawn(switched_off.run_until_cancelled_owned(run_link_watch(link, cancel_rx)));
         }
         Some(ListingWatch::new(hold))
     }
@@ -209,7 +213,7 @@ impl SmbVolume {
 struct WatchedLink {
     share: SelfHandle<SmbVolumeInner>,
     host: VolumeHost,
-    volume_id: String,
+    volume_id: VolumeId,
     mount_path: Arc<RwLock<PathBuf>>,
     params: Arc<tokio::sync::RwLock<SmbConnectionParams>>,
     label: String,

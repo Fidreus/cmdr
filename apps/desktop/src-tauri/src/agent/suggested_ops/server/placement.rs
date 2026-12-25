@@ -46,7 +46,7 @@ impl SavedServers {
     /// a typed address: the stores normalize (a WebDAV URL gains its trailing slash).
     pub(crate) fn place_add(&self, draft: &ServerDraft) -> Result<PlacedAdd, AddClash> {
         if draft.protocol == DraftProtocol::Smb {
-            // An SMB host is its address AND port (`saved_servers/DETAILS.md` § SMB hosts).
+            // An SMB host is its address AND port (`network/DETAILS.md` § SMB hosts in the listing).
             let (host, port) = (
                 draft.host.as_deref().unwrap_or_default(),
                 draft.port.unwrap_or(SMB_PORT),
@@ -87,18 +87,23 @@ impl SavedServers {
             DraftProtocol::Nfs => {
                 let server = cmdr_nfs::NfsServer::new(draft.host.as_deref().unwrap_or_default(), draft.port);
                 let own_row = crate::network::nfs_known_places::server_id(&server);
-                (target_of(draft).ok_or(AddClash::Unkeyable)?, Some(own_row))
+                (
+                    target_of(draft).ok_or(AddClash::Unkeyable)?,
+                    Some(own_row.into_unswept()),
+                )
             }
             _ => (target_of(draft).ok_or(AddClash::Unkeyable)?, None),
         };
         let id = place_id(target.clone()).ok_or(AddClash::Unkeyable)?;
-        if self.place(&id).is_some() {
-            return Err(AddClash::AlreadySaved { server_id: id });
+        if self.place(id.as_str()).is_some() {
+            return Err(AddClash::AlreadySaved {
+                server_id: id.into_unswept(),
+            });
         }
         Ok(PlacedAdd {
             own_row,
             target: Some(target),
-            place_id: Some(id),
+            place_id: Some(id.into_unswept()),
         })
     }
 
@@ -146,9 +151,9 @@ fn text(value: &Option<String>) -> String {
 }
 
 /// The store entry an SFTP, WebDAV, or NFS add saves: the draft, plus the add form's defaults
-/// for the switches it can't carry ("Reconnect automatically" on, no key file), except the SSH
+/// for the switches it can't carry ("Reconnect automatically" on), except the SSH
 /// agent, which stays OFF: on, the first connect would offer every key in the user's agent to
-/// a host the AI picked. The user turns it on in the edit server sheet. `None` for an NFS draft with no
+/// a host the AI picked. The key file is the user's SSH config's own for this host, or none. The user turns the agent on in the edit server sheet. `None` for an NFS draft with no
 /// identity, which the form never saves, and for the two protocols keyed elsewhere (SMB by
 /// host, S3 by account).
 fn target_of(draft: &ServerDraft) -> Option<ServerTarget> {
@@ -160,7 +165,7 @@ fn target_of(draft: &ServerDraft) -> Option<ServerTarget> {
             username: text(&draft.username),
             remote_root: text(&draft.remote_root),
             start_folder: draft.start_folder.clone(),
-            key_file: None,
+            key_file: draft.key_file.clone(),
             use_agent: false,
             auto_reconnect: true,
         },

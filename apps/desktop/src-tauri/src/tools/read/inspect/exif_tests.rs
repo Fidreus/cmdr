@@ -14,9 +14,9 @@ use ::exif::{Field, In, Rational, Tag, Value};
 use super::exif::{ExifField, ExifFields, exif_facts};
 use super::tests::assert_text_only;
 use super::*;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_viewer::materialize::{PREVIEW_CAP_BYTES, extract_if_routed_with};
 use crate::test_support::TestDir;
+use crate::volume_registry::get_volume_manager;
 use cmdr_archive::test_fixtures::{build_zip, stored};
 use cmdr_local::LocalVolume;
 
@@ -257,6 +257,8 @@ fn an_image_row_keeps_only_the_fields_the_call_named() {
             photo_dates: false,
         },
         sheet: None,
+        offset: 0,
+        held: None,
     };
     let row = inspect_path_asking(
         &crate::test_support::native_app_path(&jpeg).wire(),
@@ -389,7 +391,7 @@ fn a_broken_or_truncated_exif_block_is_an_image_row_with_no_exif_key() {
 #[test]
 fn an_image_inside_a_zip_carries_its_exif() {
     get_volume_manager().register_if_absent(
-        "root",
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(LocalVolume::local_folder("Test root", "/", crate::volume_host::host())),
     );
     let dir = TestDir::new("inspect_exif_zip");

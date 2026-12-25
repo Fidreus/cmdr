@@ -66,6 +66,8 @@ impl Operations {
         state.sources_gone.abandon();
         // ...and a move asking about its Locked items.
         state.locked_sources.abandon();
+        // ...and a compress asking about an archive Cmdr couldn't open.
+        state.unopenable_archive.abandon();
         // Cancellation wins over pause: wake a paused, parked op so it observes
         // the non-Running intent and bails. Leaves the paused flag set (the op
         // is going away regardless).
@@ -209,6 +211,17 @@ impl Operations {
             "resolve_write_conflict: op={operation_id} clash={conflict_id:?} {resolution:?} apply_to_all={apply_to_all} -> {outcome:?}"
         );
         outcome
+    }
+
+    /// Compares the two files of the clash `operation_id` is parked on again, after
+    /// the engine's own comparison couldn't read one of them. `true` when it started:
+    /// its progress and verdict then arrive through `EngineEvents`. `false` when
+    /// there's nothing to compare again: the clash is over, or it was never compared,
+    /// or its verdict is final.
+    pub fn retry_conflict_compare(&self, operation_id: &OperationId, conflict_id: ConflictId) -> bool {
+        self.registry()
+            .get(operation_id)
+            .is_some_and(|state| super::super::conflict_compare::start(&state, operation_id.as_str(), conflict_id))
     }
 
     /// The clash `operation_id` is parked on right now, or `None` when it isn't

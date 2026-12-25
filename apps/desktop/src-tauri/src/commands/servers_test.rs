@@ -1,11 +1,12 @@
 //! The protocol-agnostic server commands: what they map, what they move, and the
-//! calls they refuse. What the listing lists: `saved_servers/listing_test.rs`.
+//! calls they refuse. What the listing lists: `network/saved_listing/listing_test.rs`.
 
 use super::*;
+use crate::network::server_connect_outcome::SftpHostKeyIdentity;
 use crate::network::sftp_volume_wiring::SftpConnection;
 use crate::network::webdav_volume_wiring::WebdavConnection;
-use crate::saved_servers::outcome::SftpHostKeyIdentity;
 use crate::saved_servers::test_fixtures::{find, listing_of as saved_servers_of, sftp_entry, share_row, webdav_entry};
+use cmdr_sftp::auth::{AcceptedMethods, SignInReason, SignInRefusal};
 
 /// A self-signed NAS's first-contact certificate prompt.
 fn certificate_prompt() -> cmdr_fs::volume::tls::CertificatePrompt {
@@ -34,7 +35,7 @@ fn every_sftp_outcome_maps_to_its_superset_twin() {
     let cases = [
         (
             SftpConnection::Connected {
-                volume_id: "sftp-x".to_string(),
+                volume_id: cmdr_fs::testing::test_volume_id("sftp-x"),
             },
             ServerConnectOutcome::Connected {
                 volume_id: "sftp-x".to_string(),
@@ -54,11 +55,6 @@ fn every_sftp_outcome_maps_to_its_superset_twin() {
                 fingerprint: "SHA256:def".to_string(),
             }),
         ),
-        (
-            SftpConnection::AuthenticationRejected,
-            ServerConnectOutcome::AuthenticationRejected,
-        ),
-        (SftpConnection::NeedsCredentials, ServerConnectOutcome::NeedsCredentials),
         (SftpConnection::TimedOut, ServerConnectOutcome::TimedOut),
         (SftpConnection::Unreachable, ServerConnectOutcome::Unreachable),
         (SftpConnection::Cancelled, ServerConnectOutcome::Cancelled),
@@ -68,17 +64,42 @@ fn every_sftp_outcome_maps_to_its_superset_twin() {
     }
 }
 
+/// A refused SFTP sign-in crosses with what the server takes, and one Cmdr speaks no
+/// method of never puts a password box up.
+#[test]
+fn a_refused_sftp_sign_in_carries_the_form_to_ask_with() {
+    let refused = |public_key| {
+        outcome_from_sftp(SftpConnection::SignInRefused(SignInRefusal {
+            accepts: AcceptedMethods {
+                public_key,
+                ..AcceptedMethods::default()
+            },
+            reason: SignInReason::NothingOffered,
+            spent_an_attempt: false,
+        }))
+    };
+    assert_eq!(
+        serde_json::to_value(refused(true)).unwrap(),
+        serde_json::json!({
+            "outcome": "needs_ssh_sign_in",
+            "shape": { "kind": "ssh", "ask": "keys", "passwordAccepted": false },
+            "reason": "nothing_offered",
+        })
+    );
+    assert!(matches!(refused(false), ServerConnectOutcome::AuthMethodUnsupported));
+}
+
 /// Every WebDAV outcome lands on its superset twin.
 ///
 /// ❗ `AuthMethodUnsupported` stays itself rather than collapsing into
-/// `AuthenticationRejected`: a Digest-only server never saw the password, so
+/// `AuthenticationRejected`: an NTLM-only server never judged the password, so
 /// "check your password" is the wrong fix to offer.
 #[test]
 fn every_webdav_outcome_maps_to_its_superset_twin_including_the_unsupported_scheme() {
     let cases = [
         (
             WebdavConnection::Connected {
-                volume_id: "webdav-x".to_string(),
+                volume_id: cmdr_fs::testing::test_volume_id("webdav-x"),
             },
             ServerConnectOutcome::Connected {
                 volume_id: "webdav-x".to_string(),
@@ -135,14 +156,14 @@ fn pinning_a_place_round_trips_and_republishes_the_volume_list() {
     };
 
     let before = crate::volume_broadcast::volumes_changed_requests();
-    assert!(set_place_pinned_inner(&volume_id, false));
+    assert!(set_place_pinned_inner(volume_id.as_str(), false));
     assert!(!pinned_now(), "the unpin reached the store");
     assert!(
         crate::volume_broadcast::volumes_changed_requests() > before,
         "❗ the switcher only learns a row left it from a `volumes-changed`"
     );
 
-    assert!(set_place_pinned_inner(&volume_id, true));
+    assert!(set_place_pinned_inner(volume_id.as_str(), true));
     assert!(pinned_now(), "and back");
 }
 
@@ -168,7 +189,7 @@ fn switching_reconnect_automatically_on_an_sftp_place_round_trips_through_the_li
     assert_eq!(listed().auto_reconnect, Some(true));
 
     let before = crate::volume_broadcast::volumes_changed_requests();
-    assert!(set_place_auto_reconnect_inner(&volume_id, false));
+    assert!(set_place_auto_reconnect_inner(volume_id.as_str(), false));
     assert_eq!(listed().auto_reconnect, Some(false), "the switch reached the store");
     assert!(!listed().pinned, "and left the pin where it was");
     assert!(
@@ -176,7 +197,7 @@ fn switching_reconnect_automatically_on_an_sftp_place_round_trips_through_the_li
         "❗ the Servers list re-lists on `volumes-changed`, so an open one repaints"
     );
 
-    assert!(set_place_auto_reconnect_inner(&volume_id, true));
+    assert!(set_place_auto_reconnect_inner(volume_id.as_str(), true));
     assert_eq!(listed().auto_reconnect, Some(true), "and back");
 }
 
@@ -189,7 +210,7 @@ fn switching_reconnect_automatically_on_a_webdav_place_round_trips_through_the_l
     let volume_id = cmdr_fs::volume::webdav_volume_id(host, 8080, "test_user_1");
     let listed = || find(&saved_servers_of(Vec::new()), &format!("{host} over dav")).clone();
 
-    assert!(set_place_auto_reconnect_inner(&volume_id, false));
+    assert!(set_place_auto_reconnect_inner(volume_id.as_str(), false));
     assert_eq!(listed().auto_reconnect, Some(false));
     assert!(listed().pinned, "the pin stays put");
 }
@@ -213,6 +234,7 @@ async fn connecting_a_place_nothing_saved_is_a_typed_refusal() {
         "attempt".to_string(),
         None,
         None,
+        None,
     )
     .await
     .expect_err("an unsaved id has nothing to dial");
@@ -229,13 +251,13 @@ async fn connecting_a_place_that_is_already_registered_is_refused() {
     sftp_known_servers::remember(sftp_entry(host, true));
     let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
 
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     manager.register(
         &volume_id,
         std::sync::Arc::new(cmdr_fs::volume::InMemoryVolume::new("stand-in")),
     );
 
-    let refusal = connect_saved_place(volume_id.clone(), "attempt".to_string(), None, None)
+    let refusal = connect_saved_place(volume_id.to_string(), "attempt".to_string(), None, None, None)
         .await
         .expect_err("a registered volume is mended, never re-dialed");
     assert!(matches!(refusal, SavedPlaceRefusal::AlreadyConnected { .. }));
@@ -264,14 +286,14 @@ async fn forgetting_a_server_tells_the_panes_before_it_takes_the_row_away() {
     let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
 
     let before = crate::volume_broadcast::volumes_changed_requests();
-    assert!(forget_server(volume_id.clone()).await, "the entry was there");
+    assert!(forget_server(volume_id.to_string()).await, "the entry was there");
 
     assert!(
         !sftp_known_servers::all().iter().any(|e| e.host == host),
         "the entry left the store"
     );
     let (gone_id, gone_at) = crate::volume_broadcast::last_volume_gone().expect("the panes were told");
-    assert_eq!(gone_id, volume_id);
+    assert_eq!(gone_id, volume_id.as_str());
     assert_eq!(
         gone_at, before,
         "❗ the gone event went out BEFORE anything asked for a republish"
@@ -294,18 +316,18 @@ async fn forgetting_a_server_frees_its_picker_letter() {
     let host = "192.0.2.75";
     sftp_known_servers::remember(sftp_entry(host, true));
     let volume_id = cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1");
-    crate::favorites::store::set_volume_shortcut(&volume_id, Some("Q"));
+    crate::favorites::store::set_volume_shortcut(volume_id.as_str(), Some("Q"));
     assert_eq!(
         crate::favorites::store::row_shortcuts()
-            .get(&volume_id)
+            .get(volume_id.as_str())
             .map(String::as_str),
         Some("Q")
     );
 
-    assert!(forget_server(volume_id.clone()).await, "the entry was there");
+    assert!(forget_server(volume_id.to_string()).await, "the entry was there");
 
     assert_eq!(
-        crate::favorites::store::row_shortcuts().get(&volume_id),
+        crate::favorites::store::row_shortcuts().get(volume_id.as_str()),
         None,
         "the letter left with the server"
     );
@@ -350,15 +372,18 @@ async fn disconnecting_a_connected_place_tells_the_panes_and_keeps_it_saved() {
         cmdr_sftp::auth::AuthRungUsed::Agent,
         cmdr_fs::volume::host::VolumeHost::detached(),
     );
-    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let manager = crate::volume_registry::get_volume_manager();
     manager.register(&volume_id, std::sync::Arc::new(volume));
 
-    assert!(disconnect_place(volume_id.clone()).await, "there was a session to drop");
+    assert!(
+        disconnect_place(volume_id.to_string()).await,
+        "there was a session to drop"
+    );
 
     let (gone_id, _) = crate::volume_broadcast::last_volume_gone().expect("❗ the panes were told");
-    assert_eq!(gone_id, volume_id);
+    assert_eq!(gone_id, volume_id.as_str());
     assert!(manager.get(&volume_id).is_none(), "the volume left the registry");
-    let place = crate::server_volumes::server_places()
+    let place = server_places::server_places()
         .into_iter()
         .find(|place| place.id == volume_id)
         .expect("❗ a disconnect never forgets the place");
@@ -380,7 +405,7 @@ async fn disconnecting_a_place_that_has_no_session_announces_nothing() {
 
     let before = crate::volume_broadcast::last_volume_gone();
     assert!(
-        !disconnect_place(volume_id).await,
+        !disconnect_place(volume_id.into_unswept()).await,
         "a saved-but-not-connected place has no session to drop"
     );
     assert_eq!(
@@ -436,8 +461,8 @@ async fn saving_a_start_folder_outside_the_root_is_refused_and_writes_nothing() 
     assert_eq!(stored.start_folder, None);
 }
 
-/// The start folder is stored normalized, and the root itself stores as none,
-/// so one landing has one spelling.
+/// The start folder is stored normalized, and the root itself stays: on SFTP an empty
+/// one opens the account's home folder.
 #[tokio::test]
 async fn saving_a_start_folder_under_the_root_stores_it_normalized() {
     let host = "192.0.2.62";
@@ -451,6 +476,10 @@ async fn saving_a_start_folder_under_the_root_stores_it_normalized() {
 
     let at_root = update_saved_server(sftp_target(host, 2222, "test_user_1", Some("/srv/data")), None).await;
     assert_eq!(at_root, SavedServerOutcome::Saved);
+    assert_eq!(stored().start_folder.as_deref(), Some("/srv/data"));
+
+    let emptied = update_saved_server(sftp_target(host, 2222, "test_user_1", None), None).await;
+    assert_eq!(emptied, SavedServerOutcome::Saved);
     assert_eq!(stored().start_folder, None);
 }
 
@@ -517,6 +546,7 @@ async fn connecting_with_a_start_folder_outside_the_root_is_refused_before_diali
         sftp_target("127.0.0.1", 1, username, Some("/srv")),
         "start-folder-refusal-sftp".to_string(),
         None,
+        None,
     )
     .await;
     assert!(
@@ -532,6 +562,7 @@ async fn connecting_with_a_start_folder_outside_the_root_is_refused_before_diali
     let webdav = connect_server(
         webdav_target(url, username, Some("/Documents")),
         "start-folder-refusal-webdav".to_string(),
+        None,
         None,
     )
     .await;
@@ -553,6 +584,7 @@ async fn connecting_a_webdav_target_with_a_non_http_url_answers_invalid_url_with
     let outcome = connect_server(
         webdav_target(url, username, None),
         "invalid-url-attempt".to_string(),
+        None,
         None,
     )
     .await;

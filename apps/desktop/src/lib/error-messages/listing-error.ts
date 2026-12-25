@@ -75,14 +75,17 @@ const REFUSALS: ReadonlySet<ListingErrorReason['reason']> = new Set([
   'linkNeedsConsent',
   // Cmdr's own "Always require SMB encryption" turned the share away, as asked.
   'smbEncryptionRequired',
+  // Someone switched direct connections off: what they asked for.
+  'smbDirectConnectionOff',
   // The server didn't confirm the negotiation, or its share wants encryption the connection
   // couldn't agree on: the server's answer, not a bug in Cmdr (#1000).
   'smbNegotiationInvalid',
   'smbEncryptionUnavailable',
   // A server's share list wants an account: a normal step, the pane's sign-in.
   'shareListSignIn',
-  // Not refusals but known limits (the nesting depth, the room to unpack): a report would only
-  // say what the screen does.
+  // Not refusals but known limits (the nesting depth, the room to unpack, the memory for one
+  // archive): a report would only say what the screen does.
+  'archiveTooLarge',
   'nestedArchive',
   'nestedArchiveTooLarge',
   // A multi-part archive missing a part: the screen names it; a report would add nothing.

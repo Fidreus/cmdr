@@ -678,7 +678,10 @@ user who turns the toast back on mid-wake silently misses the one it was about t
 to avoid is the per-folder `lookup`. `importance.rs` caches it for 60 s behind a bounded map —
 folders repeat heavily across batches, and a stale weight only misprices one wake. Opened with
 `available_for(&volume_id)`, ❌ not `SignalSet::all()`, because a network volume degrades its
-signal set. `WeightLookup` maps to `FolderImportance` variant for variant, never through
+signal set. The tap names folders in full (`/Volumes/backup/projects`, `C:/Users/…`) and a store keeps them below
+its volume's root, so `read_importance` strips that root first (`location/store_path.rs`); without it every folder
+on an external drive or on Windows read as `Unknown`. `with_kind` then keeps a drive's own `Library` or `tmp` from
+flooring as the OS's. `WeightLookup` maps to `FolderImportance` variant for variant, never through
 `score()` (the `CLAUDE.md` must-know says what that collapse would cost).
 
 ## The window is the APP's, not the crate's
@@ -709,6 +712,25 @@ to think declines without leaving an empty conversation behind. The concrete `Ag
 `AppHandleDispatcher` are built only once the conversation id exists: evidence scope is what stops
 a claim in one thread being backed by facts delivered to another, and the wrong scope makes
 `ImageFactsLedger` refuse every content-citing proposal.
+
+### The person's own rules
+
+A wake and the follow-up after a rejected sweep both carry the user's `CMDR.md` in the system string, read fresh for
+each turn by the reader a rail turn uses, with the same 64 KB cap and the same note where it's cut
+(`../chat/DETAILS.md` § Which `CMDR.md`, and how much of it). So an edit holds from the next turn on.
+
+**Decision: rules that are there and can't be read stop the turn.**
+**Why**: nobody watches these turns, so one that runs without "never touch ~/Work" has nobody to catch it. It declines
+where the slot resolves, before a thread opens: the wake keeps its rows and looks again five minutes later
+(`DECLINED_WAKE_BACKOFF`), so a short hiccup costs one round; a follow-up reports `followup_unavailable` and is dropped,
+like any other it can't run. No file at all means no rules, and the turn runs. ❌ Never warn or report `unavailable` on
+each of those rounds: a file can stay unreadable for weeks, so both come once when it begins and one line when it ends
+(`lasting.rs`).
+
+⚠️ **The writer thread asks, so the read is bounded** (`read_cmdr_md_unattended`, two seconds, on a thread of its own):
+`CMDR.md` can be a link into a drive that stopped answering, or a cloud file that has to download first. No answer in
+time is unreadable, and while that read is still out no second one starts: the download it began goes on, so the next
+round finds the file.
 
 **The sink** is a plain `UnboundedSender<AgentChatEvent>` the wake thread drains itself, through
 `stream::forward_to_windows` — the same projection a rail send uses, so the two can't drift. What

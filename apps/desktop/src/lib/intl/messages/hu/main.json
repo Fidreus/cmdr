@@ -147,6 +147,14 @@
   "@main.revealNotShown.notInFolder": {
     "sourceHash": "295785f"
   },
+  "main.refusedProxy.variable": "A Cmdr nem kapcsolódott, mert nem tudja használni az ebben a környezeti változóban lévő proxycímet: {variable}. A felhő-AI, a frissítések, valamint a WebDAV- és S3-szerverek lehet, hogy nem működnek, amíg ki nem javítod vagy el nem távolítod a változót. Utána indítsd újra a Cmdrt.",
+  "@main.refusedProxy.variable": {
+    "sourceHash": "a45697f"
+  },
+  "main.refusedProxy.systemSettings": "{platform, select, macos {A Cmdr nem kapcsolódott, mert nem tudja használni az itt beállított proxyt: {systemSettings} > Hálózat. A felhő-AI, a frissítések, valamint a WebDAV- és S3-szerverek lehet, hogy nem működnek, amíg ki nem javítod vagy el nem távolítod a proxyt.} windows {A Cmdr nem kapcsolódott, mert nem tudja használni az itt beállított proxyt: Gépház > Hálózat és internet. A felhő-AI, a frissítések, valamint a WebDAV- és S3-szerverek lehet, hogy nem működnek, amíg ki nem javítod vagy el nem távolítod a proxyt.} other {A Cmdr nem kapcsolódott, mert nem tudja használni a rendszered hálózati beállításaiban megadott proxyt. A felhő-AI, a frissítések, valamint a WebDAV- és S3-szerverek lehet, hogy nem működnek, amíg ki nem javítod vagy el nem távolítod a proxyt.}}",
+  "@main.refusedProxy.systemSettings": {
+    "sourceHash": "70fd7f0"
+  },
   "main.revealTabsDropped": "{opened, plural, one {# mappa megnyitva} other {# mappa megnyitva}}. Még {dropped} nem fért el, mert egy panelen legfeljebb {limit} lap lehet.",
   "@main.revealTabsDropped": {
     "sourceHash": "ef684aa"
@@ -287,13 +295,13 @@
   "@main.backgroundClose.title": {
     "sourceHash": "392c177"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Az átvitelek és az indexelés folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a menüsorban. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a ⌘Q billentyűkombinációt.} windows {Az átvitelek és az indexelés folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára az értesítési területen. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a Ctrl+Q billentyűkombinációt.} other {Az átvitelek és az indexelés folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a rendszertálcán. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a Ctrl+Q billentyűkombinációt.}}",
+  "main.backgroundClose.body": "{platform, select, macos {Az átvitelek és az indexelés folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a menüsorban. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a ⌘Q billentyűkombinációt.} windows {Az átvitelek és az indexelés folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára az értesítési területen. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet.} other {Az átvitelek és az indexelés folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a rendszertálcán. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet.}}",
   "@main.backgroundClose.body": {
-    "sourceHash": "7883cc6"
+    "sourceHash": "77e1ed1"
   },
-  "main.backgroundClose.bodyAgents": "{platform, select, macos {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a menüsorban. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a ⌘Q billentyűkombinációt.} windows {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára az értesítési területen. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a Ctrl+Q billentyűkombinációt.} other {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a rendszertálcán. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a Ctrl+Q billentyűkombinációt.}}",
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a menüsorban. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a ⌘Q billentyűkombinációt.} windows {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára az értesítési területen. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet.} other {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a rendszertálcán. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet.}}",
   "@main.backgroundClose.bodyAgents": {
-    "sourceHash": "17d4812"
+    "sourceHash": "5b78706"
   },
   "main.backgroundClose.gotIt": "Értem",
   "@main.backgroundClose.gotIt": {

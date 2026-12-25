@@ -11,7 +11,7 @@
       "id": "search",
       "name": "Search",
       "status": "beta",
-      "note": "Filters, regex, and recent searches over any folder: an indexed one answers in well under a second, an unindexed one gets walked live with results arriving as they are found; one search covers one drive, and the AI query translation still misreads some prompts."
+      "note": "Filters, regex, and recent searches over any folder: an indexed one answers in well under a second, an unindexed one gets walked live with results arriving as they are found; finds files by Finder tag too, and ⌘⇧F searches the current folder for what you typed in the pane; one search covers one drive, and the AI query translation still misreads some prompts."
     },
     {
       "id": "select-files",
@@ -29,7 +29,7 @@
       "id": "archives",
       "name": "Archives",
       "status": "stable",
-      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones. Also open RAR (alpha), LZH, .cab, and comic book archives, single .gz, .xz, and .zst files, plus .app, .xlsx, .docx, .pptx, e-book, iOS app, and Python wheel files, self-extracting RAR installers, and archives inside archives up to four levels deep."
+      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones, and move files into an archive in one go. Also open RAR (alpha), LZH, .cab, and comic book archives, single .gz, .xz, and .zst files, plus .app, .xlsx, .docx, .pptx, e-book, iOS app, and Python wheel files, self-extracting RAR installers, and archives inside archives up to four levels deep. You choose which extensions open like a folder."
     },
     {
       "id": "operation-log",
@@ -48,7 +48,7 @@
       "id": "ask-cmdr",
       "name": "Ask Cmdr",
       "status": "beta",
-      "note": "Chat with an AI agent about your files. It can find them, look inside them (text, PDFs, photos, archives, etc., even on phones and servers), sees your past operations, knows your important folders, can connect a NAS you saved, and can proactively suggest move/rename/delete/unzip actions, which you can review and approve/reject. Fully optional (you can use Cmdr as just a regular file manager!). It can browse and tag on its own, but anything that changes, opens, or deletes files waits for your yes, and it can't read keys, passwords, or browser data. Can use an on-device model for complete privacy, and nothing reaches a cloud AI until you allow it."
+      "note": "Chat with an AI agent about your files. It can find them, look inside them (text, PDFs, spreadsheets, photos, archives, etc., even on phones and servers), sees your past operations, knows your important folders, can connect a NAS you saved, and can proactively suggest move/rename/delete/unzip actions, which you can review and approve/reject. Fully optional (you can use Cmdr as just a regular file manager!). An activity window lists what it read, suggested, and changed. It can browse and tag on its own, but anything that changes, opens, or deletes files waits for your yes, and it can't read keys, passwords, or browser data. Can use an on-device model for complete privacy, and nothing reaches a cloud AI until you allow it."
     },
     {
       "id": "network-drives",
@@ -72,7 +72,7 @@
       "id": "sftp",
       "name": "SFTP servers",
       "status": "stable",
-      "note": "Save an SFTP server once and open it from the volume switcher, with a root and start folder, free space, SSH host-key checks, key files, and passwords in your Keychain."
+      "note": "Save an SFTP server once and open it from the volume switcher, with a root and start folder, free space, SSH host-key checks, SSH keys, key files, names from your SSH config, and passwords in your Keychain."
     },
     {
       "id": "webdav",
@@ -133,7 +133,7 @@
       "id": "file-explorer",
       "name": "Dual-pane file explorer",
       "status": "stable",
-      "note": "Two panes, virtual scrolling through 100k+ files, live file watching, and Quick Look. The heart of the app."
+      "note": "Two panes, virtual scrolling through 100k+ files, live file watching, Quick Look, Finder tag editing and filtering, and columns you can resize, reorder, and hide per tab. The heart of the app."
     },
     {
       "id": "file-operations",

@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Tệp nén này quá lớn để duyệt",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "Tệp nén này chứa quá nhiều mục, hoặc cần quá nhiều bộ nhớ để đọc, nên Cmdr đã dừng lại trước khi làm chậm máy tính của bạn. Bản thân tệp nén có thể vẫn ổn.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Hãy thử mở nó bằng ứng dụng khác, hoặc giải nén nó vào một thư mục rồi duyệt thư mục đó.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Tệp nén này bị lồng quá sâu",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -781,7 +793,7 @@
   },
   "errors.listing.nestedArchiveTooLarge.title": "Tệp nén này quá lớn để mở ở đây",
   "@errors.listing.nestedArchiveTooLarge.title": {
-    "sourceHash": "fa7fea1"
+    "sourceHash": "c5468b2"
   },
   "errors.listing.nestedArchiveTooLarge.explanation": "Tệp nén này nằm trong một tệp nén khác nên Cmdr giải nén nó trước khi hiển thị nội dung bên trong, và nó lớn hơn phần dung lượng mà Cmdr dành riêng cho việc này trên ổ đĩa của bạn.",
   "@errors.listing.nestedArchiveTooLarge.explanation": {
@@ -1213,6 +1225,10 @@
   "@errors.write.sourceNotFound.title": {
     "sourceHash": "eff005a"
   },
+  "errors.write.sourceNotFound.message.other": "Một tệp hoặc thư mục cần dùng không còn tồn tại.",
+  "@errors.write.sourceNotFound.message.other": {
+    "sourceHash": "7b25a2e"
+  },
   "errors.write.sourceNotFound.message.copy": "Tệp hoặc thư mục bạn muốn sao chép không còn tồn tại.",
   "@errors.write.sourceNotFound.message.copy": {
     "sourceHash": "e572507"
@@ -1233,6 +1249,10 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceNotFound.message.compress": "Tệp hoặc thư mục bạn muốn nén không còn tồn tại.",
+  "@errors.write.sourceNotFound.message.compress": {
+    "sourceHash": "67d6e31"
+  },
   "errors.write.sourceAlreadyAtDestination.title": "Đã di chuyển rồi",
   "@errors.write.sourceAlreadyAtDestination.title": {
     "sourceHash": "4c7fd36"
@@ -1249,6 +1269,10 @@
   "@errors.write.destinationNotFound.title": {
     "sourceHash": "ae77ee8"
   },
+  "errors.write.destinationNotFound.message.other": "Thư mục đích không còn tồn tại, nên không có chỗ để đặt tệp của bạn.",
+  "@errors.write.destinationNotFound.message.other": {
+    "sourceHash": "2fec4c2"
+  },
   "errors.write.destinationNotFound.message.copy": "Thư mục bạn đang sao chép tới không còn tồn tại, nên không có chỗ để đặt tệp của bạn. Các bản gốc vẫn nguyên vẹn.",
   "@errors.write.destinationNotFound.message.copy": {
     "sourceHash": "b747547"
@@ -1260,6 +1284,10 @@
   "errors.write.destinationNotFound.suggestion": "Có thể nó đã được đổi tên hoặc xóa, hoặc ổ đĩa đã ngắt kết nối. Hãy chọn đích khác, hoặc mở lại thư mục rồi thử lại.",
   "@errors.write.destinationNotFound.suggestion": {
     "sourceHash": "2e99059"
+  },
+  "errors.write.destinationNotFound.message.compress": "Thư mục bạn đang lưu tệp nén vào không còn tồn tại, nên không có chỗ để đặt tệp nén. Các bản gốc vẫn nguyên vẹn.",
+  "@errors.write.destinationNotFound.message.compress": {
+    "sourceHash": "debf3e7"
   },
   "errors.write.destinationNotAFolder.title": "Có một tệp đang chắn chỗ",
   "@errors.write.destinationNotAFolder.title": {
@@ -1293,25 +1321,33 @@
   "@errors.write.noLongerConnected.title": {
     "sourceHash": "3974fa0"
   },
-  "errors.write.noLongerConnected.message": "Điện thoại hoặc máy chủ chứa các tệp này không còn kết nối nữa, nên chưa có gì thay đổi.",
+  "errors.write.noLongerConnected.message": "{platform, select, windows {Ổ đĩa, điện thoại hoặc máy chủ chứa các tệp này không còn kết nối nữa, nên chưa có gì thay đổi.} other {Ổ đĩa, điện thoại hoặc máy chủ chứa các tệp này không còn kết nối nữa, nên chưa có gì thay đổi.}}",
   "@errors.write.noLongerConnected.message": {
-    "sourceHash": "d0827c4"
+    "sourceHash": "f67b682"
   },
-  "errors.write.noLongerConnected.suggestion": "Hãy cắm lại điện thoại hoặc mở máy chủ từ bộ chọn ổ đĩa, rồi thử lại.",
+  "errors.write.noLongerConnected.suggestion": "{platform, select, windows {Hãy kết nối lại ổ đĩa, điện thoại hoặc máy chủ, rồi thử lại.} other {Hãy kết nối lại ổ đĩa, điện thoại hoặc máy chủ, rồi thử lại.}}",
   "@errors.write.noLongerConnected.suggestion": {
-    "sourceHash": "850ecdb"
+    "sourceHash": "c5f768d"
   },
-  "errors.write.destinationExists.title": "Tệp đã tồn tại",
+  "errors.write.destinationExists.title": "Tên đã được dùng",
   "@errors.write.destinationExists.title": {
-    "sourceHash": "ae71a9a"
+    "sourceHash": "58e9841"
   },
-  "errors.write.destinationExists.message": "Đã có một tệp trùng tên này tại đích.",
-  "@errors.write.destinationExists.message": {
-    "sourceHash": "cdcfb7b"
+  "errors.write.destinationExists.message.copy": "Đã có thứ gì đó ở “{path}”. Cmdr không động đến nó, và các bản gốc của bạn vẫn nguyên vẹn.",
+  "@errors.write.destinationExists.message.copy": {
+    "sourceHash": "81ae718"
   },
-  "errors.write.destinationExists.suggestion": "Chọn một tên hoặc vị trí khác, hoặc xóa tệp hiện có trước.",
+  "errors.write.destinationExists.message.move": "Đã có thứ gì đó ở “{path}”. Cmdr không động đến nó, và những gì chưa di chuyển vẫn ở chỗ cũ.",
+  "@errors.write.destinationExists.message.move": {
+    "sourceHash": "5acabfd"
+  },
+  "errors.write.destinationExists.message.other": "Đã có thứ gì đó ở “{path}”, và Cmdr không động đến nó.",
+  "@errors.write.destinationExists.message.other": {
+    "sourceHash": "f69fe8b"
+  },
+  "errors.write.destinationExists.suggestion": "Hãy thử lại, hoặc chọn một tên hoặc vị trí khác.",
   "@errors.write.destinationExists.suggestion": {
-    "sourceHash": "37d7702"
+    "sourceHash": "b608b3a"
   },
   "errors.write.destinationInsideSource.title.copy": "Không thể sao chép một thư mục vào chính nó",
   "@errors.write.destinationInsideSource.title.copy": {
@@ -1337,6 +1373,94 @@
   "@errors.write.destinationInsideSource.suggestion.move": {
     "sourceHash": "ab985a6"
   },
+  "errors.write.destinationInsideSource.title.compress": "Không thể lưu tệp nén vào thư mục đang được nén",
+  "@errors.write.destinationInsideSource.title.compress": {
+    "sourceHash": "e8c2cd9"
+  },
+  "errors.write.destinationInsideSource.message.compress": "Bạn đang cố lưu tệp nén vào một trong các thư mục bạn đang nén.",
+  "@errors.write.destinationInsideSource.message.compress": {
+    "sourceHash": "e623b7c"
+  },
+  "errors.write.destinationInsideSource.suggestion.compress": "Chọn một đích nằm ngoài thư mục bạn đang nén.",
+  "@errors.write.destinationInsideSource.suggestion.compress": {
+    "sourceHash": "f8a0d49"
+  },
+  "errors.write.foldersMayBeLinks.title": "Các thư mục ở đây có thể là liên kết đến thư mục khác",
+  "@errors.write.foldersMayBeLinks.title": {
+    "sourceHash": "86a8a6a"
+  },
+  "errors.write.foldersMayBeLinks.message.switchedOff": "Mục chia sẻ “{share}” hiển thị liên kết đến thư mục khác như thư mục thông thường, và chỉ máy chủ của mục này mới phân biệt được. Cmdr không thể hỏi máy chủ khi kết nối trực tiếp đang tắt, nên đã dừng trước khi xóa bất cứ thứ gì.",
+  "@errors.write.foldersMayBeLinks.message.switchedOff": {
+    "sourceHash": "39c8194"
+  },
+  "errors.write.foldersMayBeLinks.message.serverTooOld": "Mục chia sẻ “{share}” hiển thị liên kết đến thư mục khác như thư mục thông thường, và máy chủ của mục này quá cũ để phân biệt được. Nếu một thư mục bạn chọn là liên kết hoặc có chứa liên kết, việc tiếp tục cũng sẽ xóa các tệp mà liên kết đó dẫn đến.",
+  "@errors.write.foldersMayBeLinks.message.serverTooOld": {
+    "sourceHash": "4386791"
+  },
+  "errors.write.foldersMayBeLinks.message.signInNeeded": "Mục chia sẻ “{share}” hiển thị liên kết đến thư mục khác như thư mục thông thường, và Cmdr cần thông tin đăng nhập trước khi có thể hỏi máy chủ đâu là liên kết. Nếu một thư mục bạn chọn là liên kết hoặc có chứa liên kết, việc tiếp tục cũng sẽ xóa các tệp mà liên kết đó dẫn đến.",
+  "@errors.write.foldersMayBeLinks.message.signInNeeded": {
+    "sourceHash": "5aaab75"
+  },
+  "errors.write.foldersMayBeLinks.message.notReachable": "Mục chia sẻ “{share}” hiển thị liên kết đến thư mục khác như thư mục thông thường, và Cmdr không kết nối trực tiếp được tới máy chủ để hỏi đâu là liên kết. Nếu một thư mục bạn chọn là liên kết hoặc có chứa liên kết, việc tiếp tục cũng sẽ xóa các tệp mà liên kết đó dẫn đến.",
+  "@errors.write.foldersMayBeLinks.message.notReachable": {
+    "sourceHash": "2686d8e"
+  },
+  "errors.write.foldersMayBeLinks.suggestion.switchedOffForShare": "Hãy bật kết nối trực tiếp cho mục chia sẻ này, rồi Cmdr sẽ đưa bạn trở lại đúng câu hỏi này.",
+  "@errors.write.foldersMayBeLinks.suggestion.switchedOffForShare": {
+    "sourceHash": "34a0782"
+  },
+  "errors.write.foldersMayBeLinks.suggestion.switchedOffForAll": "Kết nối trực tiếp đang tắt cho mọi mục chia sẻ. Bạn có thể bật riêng cho mục chia sẻ này, rồi Cmdr sẽ đưa bạn trở lại đúng câu hỏi này.",
+  "@errors.write.foldersMayBeLinks.suggestion.switchedOffForAll": {
+    "sourceHash": "af80c2b"
+  },
+  "errors.write.foldersMayBeLinks.suggestion.goOn": "Chỉ tiếp tục nếu bạn biết chắc trong đó không có liên kết nào.",
+  "@errors.write.foldersMayBeLinks.suggestion.goOn": {
+    "sourceHash": "98a4d8f"
+  },
+  "errors.write.foldersMayBeLinks.sameFolder.title": "Hai thư mục này là một",
+  "@errors.write.foldersMayBeLinks.sameFolder.title": {
+    "sourceHash": "4ad19a4"
+  },
+  "errors.write.foldersMayBeLinks.sameFolder.message": "“{name}” và “{other}” là cùng một thư mục trên máy chủ: một trong hai là liên kết đến thư mục kia, và Cmdr không phân biệt được. Nếu tiếp tục, các tệp sẽ biến mất khỏi cả hai.",
+  "@errors.write.foldersMayBeLinks.sameFolder.message": {
+    "sourceHash": "4a2ef74"
+  },
+  "errors.write.foldersMayBeLinks.sameFolder.suggestion": "Để giữ lại các tệp, hãy hủy rồi xóa liên kết ngay trên máy chủ.",
+  "@errors.write.foldersMayBeLinks.sameFolder.suggestion": {
+    "sourceHash": "31ec06b"
+  },
+  "errors.write.linkOnMount.title": "Cmdr đã giữ nguyên một liên kết",
+  "@errors.write.linkOnMount.title": {
+    "sourceHash": "62226d1"
+  },
+  "errors.write.linkOnMount.message": "“{name}” là một liên kết trên mục chia sẻ “{share}”. Khi không có kết nối trực tiếp, mọi thay đổi sẽ tác động đến tệp hoặc thư mục mà liên kết dẫn đến, nên Cmdr đã giữ nguyên cả hai.",
+  "@errors.write.linkOnMount.message": {
+    "sourceHash": "32907c8"
+  },
+  "errors.write.linkOnMount.suggestion": "Hãy kết nối trực tiếp với mục chia sẻ rồi thử lại, hoặc thay đổi liên kết ngay trên máy chủ.",
+  "@errors.write.linkOnMount.suggestion": {
+    "sourceHash": "42e5e53"
+  },
+  "errors.write.linkActsOnTarget.message": "“{name}” là một liên kết mà chỉ chính máy chủ mới thay đổi được. Mọi thao tác của Cmdr với liên kết này sẽ tác động đến tệp hoặc thư mục mà nó dẫn đến, nên Cmdr đã giữ nguyên cả hai.",
+  "@errors.write.linkActsOnTarget.message": {
+    "sourceHash": "325cc91"
+  },
+  "errors.write.linkActsOnTarget.suggestion": "Hãy thay đổi hoặc xóa liên kết ngay trên máy chủ, rồi thử lại.",
+  "@errors.write.linkActsOnTarget.suggestion": {
+    "sourceHash": "3f6ec97"
+  },
+  "errors.write.linkLeadsBack.title": "Một liên kết ở đây dẫn trở lại chính thư mục chứa nó",
+  "@errors.write.linkLeadsBack.title": {
+    "sourceHash": "6ef8e7c"
+  },
+  "errors.write.linkLeadsBack.message": "Chưa có gì bị xóa. “{name}” trong “{folder}” là một liên kết dẫn trở lại “{target}”, và chỉ máy chủ mới xóa được liên kết này.",
+  "@errors.write.linkLeadsBack.message": {
+    "sourceHash": "f15b755"
+  },
+  "errors.write.linkLeadsBack.suggestion": "Hãy xóa liên kết ngay trên máy chủ, rồi thử lại.",
+  "@errors.write.linkLeadsBack.suggestion": {
+    "sourceHash": "138e669"
+  },
   "errors.write.symlinkLoop.title": "Phát hiện vòng lặp liên kết",
   "@errors.write.symlinkLoop.title": {
     "sourceHash": "0bbdc9c"
@@ -1345,9 +1469,9 @@
   "@errors.write.symlinkLoop.message": {
     "sourceHash": "00931eb"
   },
-  "errors.write.symlinkLoop.suggestion": "Cấu trúc thư mục chứa các tham chiếu vòng tròn. Bạn có thể cần xóa một số liên kết mềm.",
+  "errors.write.symlinkLoop.suggestion": "Một trong các liên kết mềm dẫn tới thư mục chứa chính nó. Hãy xóa liên kết đó trước. Với mục chia sẻ mạng, bạn có thể cần làm việc này trên chính máy chủ.",
   "@errors.write.symlinkLoop.suggestion": {
-    "sourceHash": "87ddbca"
+    "sourceHash": "9445670"
   },
   "errors.write.cancelled.title.copy": "Đã hủy sao chép",
   "@errors.write.cancelled.title.copy": {
@@ -1364,6 +1488,10 @@
   "errors.write.cancelled.title.trash": "{platform, select, windows {Đã hủy chuyển vào Thùng rác} other {Đã hủy chuyển vào thùng rác}}",
   "@errors.write.cancelled.title.trash": {
     "sourceHash": "97c84cd"
+  },
+  "errors.write.cancelled.message.other": "Thao tác đã bị hủy trước khi hoàn tất.",
+  "@errors.write.cancelled.message.other": {
+    "sourceHash": "d04207a"
   },
   "errors.write.cancelled.message.copy": "Thao tác sao chép đã bị hủy.",
   "@errors.write.cancelled.message.copy": {
@@ -1385,9 +1513,21 @@
   "@errors.write.cancelled.suggestion": {
     "sourceHash": "21cafca"
   },
+  "errors.write.cancelled.title.compress": "Đã hủy nén",
+  "@errors.write.cancelled.title.compress": {
+    "sourceHash": "a1339cd"
+  },
+  "errors.write.cancelled.message.compress": "Thao tác nén đã bị hủy.",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "cd0e70f"
+  },
   "errors.write.deviceDisconnected.title": "Thiết bị đã ngắt kết nối",
   "@errors.write.deviceDisconnected.title": {
     "sourceHash": "f0acd34"
+  },
+  "errors.write.deviceDisconnected.message.other": "Thiết bị đã bị ngắt kết nối trước khi thao tác hoàn tất.",
+  "@errors.write.deviceDisconnected.message.other": {
+    "sourceHash": "b008052"
   },
   "errors.write.deviceDisconnected.message.copy": "Thiết bị đã bị ngắt kết nối trong khi sao chép.",
   "@errors.write.deviceDisconnected.message.copy": {
@@ -1408,6 +1548,10 @@
   "errors.write.deviceDisconnected.suggestion": "Đảm bảo thiết bị đã kết nối đúng cách rồi thử lại.",
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
+  },
+  "errors.write.deviceDisconnected.message.compress": "Thiết bị đã bị ngắt kết nối trong khi nén.",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "sourceHash": "c6c8b73"
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, other {{volumeName} bị ngắt kết nối sau khi Cmdr đã sao chép được {done} trên # tệp tới đó. Bản gốc của bạn vẫn nguyên vẹn ở chỗ cũ, nên không mất gì cả.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
@@ -1593,6 +1737,10 @@
   "@errors.write.readError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.readError.title.compress": "Không thể nén",
+  "@errors.write.readError.title.compress": {
+    "sourceHash": "357023b"
+  },
   "errors.write.writeError.title.copy": "Không thể sao chép",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -1617,6 +1765,10 @@
   "@errors.write.writeError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.writeError.title.compress": "Không thể nén",
+  "@errors.write.writeError.title.compress": {
+    "sourceHash": "357023b"
+  },
   "errors.write.nameTooLong.title": "Tên quá dài",
   "@errors.write.nameTooLong.title": {
     "sourceHash": "de4bc1d"
@@ -1629,37 +1781,65 @@
   "@errors.write.nameTooLong.suggestion": {
     "sourceHash": "840936a"
   },
-  "errors.write.archiveEntryNameRefused.title": "Tên này không thể nằm trong tệp zip",
+  "errors.write.archiveEntryNameRefused.title": "Tên này không thể nằm trong tệp nén",
   "@errors.write.archiveEntryNameRefused.title": {
-    "sourceHash": "14570b6"
+    "sourceHash": "a44d824"
   },
-  "errors.write.archiveEntryNameRefused.message.parentTraversal": "{entry} có tên trỏ ra ngoài tệp zip khi dấu gạch chéo ngược được tính là dấu phân cách thư mục, và các công cụ zip đọc theo đúng cách đó. Khi mở tệp zip, mục này sẽ bị ẩn, và một số công cụ sẽ đặt mục này ra ngoài thư mục mà chúng giải nén vào.",
+  "errors.write.archiveEntryNameRefused.message.parentTraversal": "{entry} có tên trỏ ra ngoài tệp nén khi dấu gạch chéo ngược được tính là dấu phân cách thư mục, và các công cụ nén đọc theo đúng cách đó. Khi mở tệp nén, mục này sẽ bị ẩn, và một số công cụ sẽ đặt mục này ra ngoài thư mục mà chúng giải nén vào.",
   "@errors.write.archiveEntryNameRefused.message.parentTraversal": {
-    "sourceHash": "9f2ba46"
+    "sourceHash": "06c1598"
   },
-  "errors.write.archiveEntryNameRefused.message.tooDeep": "{entry} nằm sâu trong nhiều thư mục hơn mức một tệp zip chứa được an toàn, nên khi mở tệp zip, mục này sẽ bị ẩn.",
+  "errors.write.archiveEntryNameRefused.message.tooDeep": "{entry} nằm sâu trong nhiều thư mục hơn mức một tệp nén chứa được an toàn, nên khi mở tệp nén, mục này sẽ bị ẩn.",
   "@errors.write.archiveEntryNameRefused.message.tooDeep": {
-    "sourceHash": "1bf6d16"
+    "sourceHash": "e225d0b"
   },
-  "errors.write.archiveEntryNameRefused.message.empty": "{entry} có tên trở thành rỗng bên trong tệp zip, nên khi mở tệp zip, mục này sẽ bị ẩn.",
+  "errors.write.archiveEntryNameRefused.message.tooLong": "{entry} có đường dẫn dài hơn mức một tệp nén chứa được.",
+  "@errors.write.archiveEntryNameRefused.message.tooLong": {
+    "sourceHash": "db24ff0"
+  },
+  "errors.write.archiveEntryNameRefused.message.empty": "{entry} có tên trở thành rỗng bên trong tệp nén, nên khi mở tệp nén, mục này sẽ bị ẩn.",
   "@errors.write.archiveEntryNameRefused.message.empty": {
-    "sourceHash": "01e89c2"
+    "sourceHash": "56ff83e"
   },
   "errors.write.archiveEntryNameRefused.suggestion": "Hãy đổi tên mục này hoặc bỏ chọn nó, rồi nén lại.",
   "@errors.write.archiveEntryNameRefused.suggestion": {
     "sourceHash": "c306071"
   },
-  "errors.write.archiveEntryNamesCollide.title": "Hai mục sẽ trùng tên trong tệp zip",
+  "errors.write.archiveEntryNamesCollide.title": "Hai mục sẽ trùng tên trong tệp nén",
   "@errors.write.archiveEntryNamesCollide.title": {
-    "sourceHash": "3d59f36"
+    "sourceHash": "307a9ae"
   },
-  "errors.write.archiveEntryNamesCollide.message": "{entry} và {other} sẽ cùng chiếm {archivePath} trong tệp zip, vì các công cụ zip đọc dấu gạch chéo ngược là dấu phân cách thư mục. Khi mở tệp zip, chỉ một trong hai mục được hiển thị.",
+  "errors.write.archiveEntryNamesCollide.message": "{entry} và {other} sẽ cùng chiếm {archivePath} trong tệp nén, vì các công cụ nén đọc dấu gạch chéo ngược là dấu phân cách thư mục. Khi mở tệp nén, chỉ một trong hai mục được hiển thị.",
   "@errors.write.archiveEntryNamesCollide.message": {
-    "sourceHash": "59d028d"
+    "sourceHash": "86a87f0"
   },
   "errors.write.archiveEntryNamesCollide.suggestion": "Hãy đổi tên một trong hai mục hoặc bỏ chọn một mục, rồi nén lại.",
   "@errors.write.archiveEntryNamesCollide.suggestion": {
     "sourceHash": "33fd97c"
+  },
+  "errors.write.archiveTooBigToOpen.title": "Chừng này là quá nhiều cho một tệp nén",
+  "@errors.write.archiveTooBigToOpen.title": {
+    "sourceHash": "7b7569d"
+  },
+  "errors.write.archiveTooBigToOpen.message.items": "Cmdr chỉ mở được tệp nén chứa ít hơn {max} mục, tính cả thư mục, nên sẽ không mở được tệp nén này sau khi tạo.",
+  "@errors.write.archiveTooBigToOpen.message.items": {
+    "sourceHash": "e629cf6"
+  },
+  "errors.write.archiveTooBigToOpen.message.pathBytes": "Tên và đường dẫn thư mục của các mục đã chọn cộng lại vượt quá {max}, mức tối đa mà Cmdr mở được trong một tệp nén.",
+  "@errors.write.archiveTooBigToOpen.message.pathBytes": {
+    "sourceHash": "09a24b6"
+  },
+  "errors.write.archiveTooBigToOpen.message.listMemory": "Để liệt kê nội dung của tệp 7z này, Cmdr sẽ cần hơn {max} bộ nhớ, mức tối đa mà Cmdr dùng cho việc đó.",
+  "@errors.write.archiveTooBigToOpen.message.listMemory": {
+    "sourceHash": "8eb8920"
+  },
+  "errors.write.archiveTooBigToOpen.suggestion": "Hãy chọn ít mục hơn, rồi nén thành nhiều tệp nén.",
+  "@errors.write.archiveTooBigToOpen.suggestion": {
+    "sourceHash": "2e1ea94"
+  },
+  "errors.write.archiveTooBigToOpen.suggestionZip": "Hãy tạo tệp zip thay vào đó, vì tệp zip không có giới hạn này, hoặc chọn ít mục hơn mỗi lần.",
+  "@errors.write.archiveTooBigToOpen.suggestionZip": {
+    "sourceHash": "3a42411"
   },
   "errors.write.archiveDuplicateEntryName.title": "Tệp zip này có hai mục trùng tên",
   "@errors.write.archiveDuplicateEntryName.title": {
@@ -1689,6 +1869,18 @@
   "@errors.write.archiveEncryptedEntry.suggestion": {
     "sourceHash": "349350a"
   },
+  "errors.write.archiveChangedMeanwhile.title": "Tệp zip đã thay đổi trong lúc đó",
+  "@errors.write.archiveChangedMeanwhile.title": {
+    "sourceHash": "45f034a"
+  },
+  "errors.write.archiveChangedMeanwhile.message": "Tệp zip tại {path} đã thay đổi trong lúc Cmdr đang xử lý, nên Cmdr đã để nguyên tệp đó. Thay đổi của bạn không có trong tệp.",
+  "@errors.write.archiveChangedMeanwhile.message": {
+    "sourceHash": "b48720a"
+  },
+  "errors.write.archiveChangedMeanwhile.suggestion": "Tệp zip không còn là tệp lúc bạn bắt đầu nữa. Hãy xem trong tệp hiện có gì trước khi thay đổi lại.",
+  "@errors.write.archiveChangedMeanwhile.suggestion": {
+    "sourceHash": "3b9bffd"
+  },
   "errors.write.archiveEntryUnderFile.title": "Cmdr không thể đặt một mục vào bên trong một tệp",
   "@errors.write.archiveEntryUnderFile.title": {
     "sourceHash": "e0d0138"
@@ -1700,6 +1892,18 @@
   "errors.write.archiveEntryUnderFile.suggestion": "Hãy đổi tên tệp đó trong tệp zip, hoặc đặt mục này ở chỗ khác, rồi thử lại.",
   "@errors.write.archiveEntryUnderFile.suggestion": {
     "sourceHash": "6ae33d1"
+  },
+  "errors.write.archiveEntryNotFound.title": "Không tìm thấy mục này trong tệp zip",
+  "@errors.write.archiveEntryNotFound.title": {
+    "sourceHash": "bbb4383"
+  },
+  "errors.write.archiveEntryNotFound.message": "Cmdr không tìm thấy {name} trong {path}. Có thể tệp zip đã thay đổi từ khi Cmdr hiển thị nội dung của nó. Cmdr đã để nguyên tệp zip.",
+  "@errors.write.archiveEntryNotFound.message": {
+    "sourceHash": "3f929bc"
+  },
+  "errors.write.archiveEntryNotFound.suggestion": "Hãy xem tệp zip hiện có những gì, rồi thử lại.",
+  "@errors.write.archiveEntryNotFound.suggestion": {
+    "sourceHash": "172657b"
   },
   "errors.write.invalidName.title": "Tên tệp không hợp lệ",
   "@errors.write.invalidName.title": {
@@ -1741,6 +1945,18 @@
   "@errors.write.trashRefused.message.noTrashForVolume": {
     "sourceHash": "fe7b856"
   },
+  "errors.write.trashRefused.message.nameNotRecyclable": "{count, plural, other {Thùng rác không nhận được # mục vì tên của chúng, nên các mục đó vẫn nằm nguyên chỗ cũ.}}",
+  "@errors.write.trashRefused.message.nameNotRecyclable": {
+    "sourceHash": "c67a5c2"
+  },
+  "errors.write.trashRefused.message.pastBinLimit": "{count, plural, other {# mục quá lớn so với Thùng rác, nên các mục đó vẫn nằm nguyên chỗ cũ.}}",
+  "@errors.write.trashRefused.message.pastBinLimit": {
+    "sourceHash": "a0423e7"
+  },
+  "errors.write.trashRefused.message.binRefused": "{count, plural, other {Thùng rác trên ổ đĩa này không nhận # mục, nên Cmdr để nguyên các mục đó ở chỗ cũ.}}",
+  "@errors.write.trashRefused.message.binRefused": {
+    "sourceHash": "35af99e"
+  },
   "errors.write.trashRefused.message.inUse": "{count, plural, other {# mục vẫn nằm nguyên chỗ cũ vì đang được một ứng dụng khác mở.}}",
   "@errors.write.trashRefused.message.inUse": {
     "sourceHash": "4768e4e"
@@ -1780,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": "{platform, select, windows {Một số nơi không có Thùng rác riêng, trong đó có các thư mục đám mây và hầu hết ổ đĩa mạng. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.} other {Một số nơi không có thùng rác riêng, trong đó có các thư mục đám mây và hầu hết ổ đĩa mạng. Bạn vẫn có thể xóa các mục này bằng lệnh Xóa vĩnh viễn.}}",
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
+  },
+  "errors.write.trashRefused.suggestion.nameNotRecyclableWithKey": "Windows hiểu nhầm một tên kết thúc bằng dấu chấm hoặc dấu cách, hay một tên dành riêng như “aux”, thành thứ khác. Hãy đổi tên các mục này trước, hoặc xóa vĩnh viễn chúng bằng {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.nameNotRecyclableWithKey": {
+    "sourceHash": "be993bc"
+  },
+  "errors.write.trashRefused.suggestion.nameNotRecyclableWithoutKey": "Windows hiểu nhầm một tên kết thúc bằng dấu chấm hoặc dấu cách, hay một tên dành riêng như “aux”, thành thứ khác. Hãy đổi tên các mục này trước, hoặc xóa chúng bằng lệnh Xóa vĩnh viễn.",
+  "@errors.write.trashRefused.suggestion.nameNotRecyclableWithoutKey": {
+    "sourceHash": "718552f"
+  },
+  "errors.write.trashRefused.suggestion.pastBinLimitWithKey": "Hãy tăng giới hạn trong phần Thuộc tính của Thùng rác, rồi thử lại. Hoặc xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.pastBinLimitWithKey": {
+    "sourceHash": "d97136c"
+  },
+  "errors.write.trashRefused.suggestion.pastBinLimitWithoutKey": "Hãy tăng giới hạn trong phần Thuộc tính của Thùng rác, rồi thử lại. Hoặc xóa các mục này bằng lệnh Xóa vĩnh viễn.",
+  "@errors.write.trashRefused.suggestion.pastBinLimitWithoutKey": {
+    "sourceHash": "d0e2878"
+  },
+  "errors.write.trashRefused.suggestion.binRefused": "Thùng rác có thể đã bị hỏng. Hãy dọn sạch Thùng rác trong Windows, rồi thử lại. Nếu vẫn không được, hãy kiểm tra ổ đĩa: mở Thuộc tính của ổ đĩa, rồi chọn Công cụ > Kiểm tra. Nếu đó là một thư mục, có thể thứ gì đó bên trong đang mở trong một ứng dụng khác.",
+  "@errors.write.trashRefused.suggestion.binRefused": {
+    "sourceHash": "2eb2d77"
   },
   "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, other {Dịch vụ đám mây của bạn không cho Cmdr chuyển # mục vào thùng rác.}}",
   "@errors.write.trashRefused.message.cloudDriveRefused": {
@@ -1829,6 +2065,10 @@
   "@errors.write.ioError.title.trash": {
     "sourceHash": "f9058f1"
   },
+  "errors.write.ioError.message.other": "Có gì đó không ổn với một trong các mục.",
+  "@errors.write.ioError.message.other": {
+    "sourceHash": "0b2ddb3"
+  },
   "errors.write.ioError.message.copy": "Không thể sao chép tệp.",
   "@errors.write.ioError.message.copy": {
     "sourceHash": "f25dd52"
@@ -1849,9 +2089,21 @@
   "@errors.write.ioError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.ioError.title.compress": "Không thể nén",
+  "@errors.write.ioError.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.ioError.message.compress": "Không thể tạo tệp nén.",
+  "@errors.write.ioError.message.compress": {
+    "sourceHash": "bbbaa9e"
+  },
   "errors.write.permissionDenied.title": "Không truy cập được vị trí này",
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
+  },
+  "errors.write.permissionDenied.message.other": "Bạn không có quyền làm việc này ở đây.",
+  "@errors.write.permissionDenied.message.other": {
+    "sourceHash": "20cb7f0"
   },
   "errors.write.permissionDenied.message.copy": "Bạn không có quyền sao chép tệp vào đây.",
   "@errors.write.permissionDenied.message.copy": {
@@ -1904,6 +2156,10 @@
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {Chính macOS bảo vệ mục này, nên quyền quản trị cũng không thay đổi được. Mục này có thể đang bị khóa: chọn nó trong Finder, chọn Lấy thông tin, rồi bỏ chọn “Đã khóa”.} windows {Chính Windows bảo vệ mục này, nên chỉ quyền quản trị thôi cũng không thay đổi được. Tệp hệ thống thường thuộc về Windows và tốt nhất là để yên.} other {Chính hệ thống bảo vệ mục này, nên quyền quản trị cũng không thay đổi được. Mục này có thể mang một cờ bảo vệ cần được gỡ trước.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {
     "sourceHash": "b1780bc"
+  },
+  "errors.write.permissionDenied.message.compress": "Bạn không có quyền tạo tệp nén ở đây.",
+  "@errors.write.permissionDenied.message.compress": {
+    "sourceHash": "172c75a"
   },
   "errors.write.permissionDenied.message.sourceCopy": "Bạn không có quyền đọc mục này, nên không thể sao chép nó.",
   "@errors.write.permissionDenied.message.sourceCopy": {
@@ -2061,6 +2317,30 @@
   "@errors.write.archiveMissingPart.suggestion": {
     "sourceHash": "4aee6a5"
   },
+  "errors.write.archiveTooLarge.title": "Tệp nén này quá lớn để đọc",
+  "@errors.write.archiveTooLarge.title": {
+    "sourceHash": "156ba39"
+  },
+  "errors.write.archiveTooLarge.message": "Tệp nén này chứa quá nhiều mục, hoặc cần quá nhiều bộ nhớ để đọc, nên Cmdr đã dừng lại trước khi làm chậm máy tính của bạn. Bản thân tệp nén có thể vẫn ổn.",
+  "@errors.write.archiveTooLarge.message": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.write.archiveTooLarge.suggestion": "Hãy thử giải nén nó bằng ứng dụng khác.",
+  "@errors.write.archiveTooLarge.suggestion": {
+    "sourceHash": "91bf713"
+  },
+  "errors.write.nestedArchiveTooLarge.title": "Tệp nén này quá lớn để mở ở đây",
+  "@errors.write.nestedArchiveTooLarge.title": {
+    "sourceHash": "c5468b2"
+  },
+  "errors.write.nestedArchiveTooLarge.message": "{path} nằm trong một tệp nén khác nên Cmdr giải nén tệp này trước khi đọc nội dung bên trong, và tệp này lớn hơn phần dung lượng mà Cmdr dành riêng cho việc này trên ổ đĩa của bạn.",
+  "@errors.write.nestedArchiveTooLarge.message": {
+    "sourceHash": "e572516"
+  },
+  "errors.write.nestedArchiveTooLarge.suggestion": "Hãy sao chép tệp nén đó ra khỏi tệp nén bên ngoài vào một thư mục, rồi sao chép những gì bạn cần từ bản sao đó.",
+  "@errors.write.nestedArchiveTooLarge.suggestion": {
+    "sourceHash": "dae1d74"
+  },
   "errors.write.archiveEntryDamaged.title": "Một tệp trong tệp nén này bị hỏng",
   "@errors.write.archiveEntryDamaged.title": {
     "sourceHash": "f1d2a7e"
@@ -2096,6 +2376,18 @@
   "errors.write.folderHoldsUnlistedItems.suggestion": "Hãy xóa các mục đó trong bảng điều khiển của nhà cung cấp dịch vụ lưu trữ hoặc bằng một công cụ S3 khác, rồi thử lại.",
   "@errors.write.folderHoldsUnlistedItems.suggestion": {
     "sourceHash": "b3e259b"
+  },
+  "errors.write.noOverwriteGuard.title": "Máy chủ này không thể bảo vệ các tệp đã có",
+  "@errors.write.noOverwriteGuard.title": {
+    "sourceHash": "5c0731d"
+  },
+  "errors.write.noOverwriteGuard.message": "Máy chủ không thể bảo đảm rằng tệp mới sẽ giữ nguyên tệp đã có, nên Cmdr không đặt tệp nào tại {path}. Ở đó không có gì thay đổi.",
+  "@errors.write.noOverwriteGuard.message": {
+    "sourceHash": "fe2acde"
+  },
+  "errors.write.noOverwriteGuard.suggestion": "Hãy chọn đích khác, hoặc nhờ người quản lý máy chủ hỗ trợ phương thức MOVE của WebDAV cùng đầu đề Overwrite.",
+  "@errors.write.noOverwriteGuard.suggestion": {
+    "sourceHash": "ca6cb44"
   },
   "errors.write.cantTellIfSameFile.title": "Đây có thể chính là tệp bạn đang sao chép",
   "@errors.write.cantTellIfSameFile.title": {
@@ -2237,6 +2529,18 @@
   "@errors.write.sourceChanged.suggestion": {
     "sourceHash": "97fc945"
   },
+  "errors.write.sourceChangedInCompress.title": "Có một tệp đã thay đổi trong lúc nén",
+  "@errors.write.sourceChangedInCompress.title": {
+    "sourceHash": "f388cc8"
+  },
+  "errors.write.sourceChangedInCompress.message": "Tệp tại {path} đã thay đổi trong lúc Cmdr đang nén, nên Cmdr không lưu tệp nén nào. Các tệp của bạn vẫn ở nguyên chỗ cũ.",
+  "@errors.write.sourceChangedInCompress.message": {
+    "sourceHash": "2c6703e"
+  },
+  "errors.write.sourceChangedInCompress.suggestion": "Nếu một ứng dụng khác vẫn đang ghi vào tệp này, như khi tải về hoặc ghi nhật ký, hãy chờ ứng dụng đó ghi xong hoặc bỏ tệp này ra khỏi lần nén. Sau đó hãy thử lại.",
+  "@errors.write.sourceChangedInCompress.suggestion": {
+    "sourceHash": "3d3dc29"
+  },
   "errors.write.landingNotRecorded.title": "Cmdr đã không thay thế tệp này",
   "@errors.write.landingNotRecorded.title": {
     "sourceHash": "c4a4940"
@@ -2253,9 +2557,9 @@
   "@errors.write.linksNotSupported.title": {
     "sourceHash": "d084f5e"
   },
-  "errors.write.linksNotSupported.message": "Hệ thống tệp ở đích không chứa được liên kết mềm, nên Cmdr không đặt liên kết tại {path}. Ở đó không có gì thay đổi.",
+  "errors.write.linksNotSupported.message": "Hệ thống tệp ở đích không chứa được liên kết, nên Cmdr không đặt liên kết này tại {path}. Ở đó không có gì thay đổi.",
   "@errors.write.linksNotSupported.message": {
-    "sourceHash": "7453d01"
+    "sourceHash": "a3f661d"
   },
   "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Hãy sao chép sang ổ đĩa được định dạng APFS hoặc Mac OS Extended, hoặc bỏ liên kết ra khỏi những gì bạn sao chép.} windows {Hãy sao chép sang ổ đĩa được định dạng NTFS, hoặc bỏ liên kết ra khỏi những gì bạn sao chép.} other {Hãy sao chép sang ổ đĩa dùng hệ thống tệp Linux như ext4, hoặc bỏ liên kết ra khỏi những gì bạn sao chép.}}",
   "@errors.write.linksNotSupported.suggestion": {
@@ -2296,6 +2600,62 @@
   "errors.write.landsProtected.suggestion": "Hãy tự di chuyển mục này, hoặc nhờ tác nhân thử lại và đồng ý khi Cmdr hỏi.",
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
+  },
+  "errors.write.sharesItsName.title": "Hai mục ở đây trùng tên",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "Thư mục này có hai mục cùng tên “{name}”. Hai tên trông giống hệt nhau nhưng được lưu theo cách khác nhau, và từ đây chỉ mở được một trong hai mục. Cmdr không biết bạn đã chọn mục nào, nên chưa có gì thay đổi.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Nếu đây là mục chia sẻ mạng, hãy kết nối trực tiếp tới mục đó trong Cmdr để truy cập cả hai mục, hoặc đổi tên một mục trên máy chủ.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
+  "errors.write.itemOutOfReach.title": "Máy tính này không mở được mục đó",
+  "@errors.write.itemOutOfReach.title": {
+    "sourceHash": "ba4fe53"
+  },
+  "errors.write.itemOutOfReach.message": "{path} vẫn ở đó, nhưng máy tính này không mở được mục đó theo tên: thường là ở đó còn một mục khác có tên trông giống hệt. Chưa có gì thay đổi.",
+  "@errors.write.itemOutOfReach.message": {
+    "sourceHash": "37c9538"
+  },
+  "errors.write.itemOutOfReach.suggestion": "Để truy cập mọi mục trên một mục chia sẻ mạng, hãy kết nối trực tiếp tới đó trong Cmdr, hoặc đổi tên mục trên máy chủ.",
+  "@errors.write.itemOutOfReach.suggestion": {
+    "sourceHash": "a03895d"
+  },
+  "errors.write.folderStayed.title": "Một thư mục vẫn còn",
+  "@errors.write.folderStayed.title": {
+    "sourceHash": "80735fb"
+  },
+  "errors.write.folderStayed.notEmpty": "{path} vẫn còn vì thư mục này không trống. Có thể có gì đó đã được thêm vào trong lúc xóa.",
+  "@errors.write.folderStayed.notEmpty": {
+    "sourceHash": "d6a5cd4"
+  },
+  "errors.write.folderStayed.stillThere": "{path} vẫn còn.",
+  "@errors.write.folderStayed.stillThere": {
+    "sourceHash": "bad4967"
+  },
+  "errors.write.folderStayed.rest": "Cmdr đã xóa mọi thứ khác có thể xóa được.",
+  "@errors.write.folderStayed.rest": {
+    "sourceHash": "d8291c9"
+  },
+  "errors.write.folderStayed.suggestion": "Hãy xem bên trong thư mục trước. Nếu bạn không cần những gì ở đó, hãy xóa lại thư mục.",
+  "@errors.write.folderStayed.suggestion": {
+    "sourceHash": "51601bc"
+  },
+  "errors.write.nameOutOfReach.title": "Tên này đã được dùng",
+  "@errors.write.nameOutOfReach.title": {
+    "sourceHash": "3bb7d91"
+  },
+  "errors.write.nameOutOfReach.message": "Thư mục đã có một mục tên “{name}”. Tên của mục đó trông giống hệt nhưng được lưu theo cách khác, và Cmdr không truy cập được mục đó qua kết nối này, nên chưa có gì thay đổi.",
+  "@errors.write.nameOutOfReach.message": {
+    "sourceHash": "bbee667"
+  },
+  "errors.write.nameOutOfReach.suggestion": "Hãy chọn tên khác, hoặc nếu đây là mục chia sẻ mạng, hãy kết nối trực tiếp tới mục đó trong Cmdr để truy cập mục trùng tên.",
+  "@errors.write.nameOutOfReach.suggestion": {
+    "sourceHash": "06e277f"
   },
   "errors.write.newDataKeptAt.title": "Tệp mới của bạn đang mang tên khác",
   "@errors.write.newDataKeptAt.title": {
@@ -2345,6 +2705,34 @@
   "@errors.write.originalsKeptAside.replaceInterrupted.suggestion.many": {
     "sourceHash": "0ffe4b0"
   },
+  "errors.write.originalsKeptAside.inUse.message.one": "Tệp gốc của bạn đang được sử dụng, có thể bởi một ứng dụng khác, nên Cmdr không thể đưa tệp về {path}. Tệp vẫn an toàn ở {keptAt}.",
+  "@errors.write.originalsKeptAside.inUse.message.one": {
+    "sourceHash": "ca7f026"
+  },
+  "errors.write.originalsKeptAside.inUse.message.many": "{count, plural, other {# tệp gốc của bạn đang được sử dụng, có thể bởi một ứng dụng khác, nên Cmdr không thể đưa chúng trở lại tên cũ. Các tệp vẫn an toàn; phần chi tiết kỹ thuật bên dưới liệt kê từng tệp một.}}",
+  "@errors.write.originalsKeptAside.inUse.message.many": {
+    "sourceHash": "01dd932"
+  },
+  "errors.write.originalsKeptAside.inUse.suggestion.one": "Hãy đóng ứng dụng đang dùng tệp. Cmdr sẽ tự đặt tệp của bạn về chỗ cũ, muộn nhất là vào lần khởi động tiếp theo. Để xem ngay bây giờ, hãy mở {keptAt}.",
+  "@errors.write.originalsKeptAside.inUse.suggestion.one": {
+    "sourceHash": "a804083"
+  },
+  "errors.write.originalsKeptAside.inUse.suggestion.many": "Hãy đóng ứng dụng đang dùng các tệp. Cmdr sẽ tự đặt các tệp của bạn về chỗ cũ, muộn nhất là vào lần khởi động tiếp theo. Để xem ngay bây giờ, phần chi tiết kỹ thuật bên dưới cho biết từng tệp đang ở đâu.",
+  "@errors.write.originalsKeptAside.inUse.suggestion.many": {
+    "sourceHash": "095b03c"
+  },
+  "errors.write.originalsKeptAside.replacementUnfinished": "{path} đã trở lại chỗ cũ, vì việc thay thế chưa hoàn tất. Phần đã sao chép được của thư mục giờ nằm ở {keptAt}.",
+  "@errors.write.originalsKeptAside.replacementUnfinished": {
+    "sourceHash": "ce40176"
+  },
+  "errors.write.originalsKeptAside.leftOfReplaced": "{path} đã được thay thế. Phần còn lại của mục cũ giờ nằm ở {keptAt}.",
+  "@errors.write.originalsKeptAside.leftOfReplaced": {
+    "sourceHash": "bbc6909"
+  },
+  "errors.write.originalsKeptAside.nameTaken": "Một mục khác giờ mang tên {path}, nên mục có trước đó nằm ở {keptAt}.",
+  "@errors.write.originalsKeptAside.nameTaken": {
+    "sourceHash": "b611cdc"
+  },
   "errors.write.sourceNotRemoved.title": "Bản sao đã tới đích, nhưng bản gốc vẫn ở chỗ cũ",
   "@errors.write.sourceNotRemoved.title": {
     "sourceHash": "ac5a888"
@@ -2356,6 +2744,14 @@
   "errors.write.sourceNotRemoved.suggestion": "Để hoàn tất việc di chuyển, hãy tự xóa bản gốc.",
   "@errors.write.sourceNotRemoved.suggestion": {
     "sourceHash": "8d2fc8b"
+  },
+  "errors.write.sourceNotRemoved.directConnectionOff": "Kết nối trực tiếp của Cmdr tới {volumeName} đã được tắt trước khi việc di chuyển xong.",
+  "@errors.write.sourceNotRemoved.directConnectionOff": {
+    "sourceHash": "ed2d8ce"
+  },
+  "errors.write.sourceNotRemoved.zipChanged": "Mọi thứ đã tới {landedAt}. Tệp zip tại {path} đã thay đổi trong lúc đó, nên Cmdr không gỡ bỏ gì khỏi tệp.",
+  "@errors.write.sourceNotRemoved.zipChanged": {
+    "sourceHash": "2e0cc4b"
   },
   "errors.write.newFilesKept.landing.one": "{name} đã có đầy đủ trên {volumeName} nhưng đang mang tên tạm, và sẽ được đặt đúng tên vào lần tới Cmdr kết nối với {volumeName}.",
   "@errors.write.newFilesKept.landing.one": {
@@ -2389,6 +2785,10 @@
   "@errors.write.fallback.title.trash": {
     "sourceHash": "f9058f1"
   },
+  "errors.write.fallback.message.other": "Có gì đó không ổn giữa chừng.",
+  "@errors.write.fallback.message.other": {
+    "sourceHash": "40f1cb7"
+  },
   "errors.write.fallback.message.copy": "Có gì đó không ổn khi sao chép.",
   "@errors.write.fallback.message.copy": {
     "sourceHash": "271fa92"
@@ -2408,6 +2808,14 @@
   "errors.write.fallback.suggestion": "Thử lại, hoặc xem chi tiết kỹ thuật bên dưới để biết thêm thông tin.",
   "@errors.write.fallback.suggestion": {
     "sourceHash": "23de5a9"
+  },
+  "errors.write.fallback.title.compress": "Không thể nén",
+  "@errors.write.fallback.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.fallback.message.compress": "Có gì đó không ổn khi nén.",
+  "@errors.write.fallback.message.compress": {
+    "sourceHash": "5957275"
   },
   "errors.mutation.notFound": "Không còn gì ở “{path}” nữa.",
   "@errors.mutation.notFound": {
@@ -2493,6 +2901,10 @@
   "@errors.volume.linkTargetUnreachable": {
     "sourceHash": "27e854a"
   },
+  "errors.volume.linkActsOnTarget": "Đây là một liên kết mà chỉ chính máy chủ mới thay đổi được, nên Cmdr đã giữ nguyên cả liên kết lẫn mục mà nó dẫn đến.",
+  "@errors.volume.linkActsOnTarget": {
+    "sourceHash": "9bafe4e"
+  },
   "errors.volume.deviceSessionReset": "Thiết bị đã khởi động lại kết nối. Hãy đợi vài giây rồi thử lại.",
   "@errors.volume.deviceSessionReset": {
     "sourceHash": "e5ad77d"
@@ -2529,13 +2941,17 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
+  "errors.volume.archiveTooLarge": "Tệp nén này quá lớn nên Cmdr không đọc được. Hãy thử giải nén nó bằng ứng dụng khác.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
+  },
   "errors.volume.nestedArchive": "“{path}” nằm trong quá nhiều tệp nén nên Cmdr không mở được.",
   "@errors.volume.nestedArchive": {
     "sourceHash": "6e0afb0"
   },
   "errors.volume.nestedArchiveTooLarge": "“{path}” quá lớn để mở bên trong một tệp nén khác. Hãy sao chép nó ra ngoài trước, rồi thử lại.",
   "@errors.volume.nestedArchiveTooLarge": {
-    "sourceHash": "71903bb"
+    "sourceHash": "8c14315"
   },
   "errors.volume.notADirectory": "Có một tệp ở “{path}”, nơi cần có một thư mục.",
   "@errors.volume.notADirectory": {
@@ -2564,6 +2980,10 @@
   "errors.volume.holdsUnlistedItems": "“{path}” trông như trống, nhưng dịch vụ lưu trữ vẫn giữ các mục trong đó dưới những tên mà Cmdr không hiển thị được. Hãy xóa các mục đó bằng một công cụ S3 khác trước.",
   "@errors.volume.holdsUnlistedItems": {
     "sourceHash": "8cfaa58"
+  },
+  "errors.volume.noOverwriteGuard": "Máy chủ này không thể bảo đảm giữ nguyên các tệp đã có, nên Cmdr không tạo gì cả.",
+  "@errors.volume.noOverwriteGuard": {
+    "sourceHash": "f7522b5"
   },
   "errors.volume.sourceChanged": "“{path}” đã thay đổi trong lúc Cmdr đang sao chép, nên Cmdr không lưu gì cả. Hãy thử lại để sao chép phiên bản mới.",
   "@errors.volume.sourceChanged": {
@@ -2612,6 +3032,14 @@
   "errors.mutation.trashRefused": "{platform, select, macos {macOS đã từ chối chuyển mục này vào Thùng rác.} windows {Windows đã từ chối chuyển mục này vào Thùng rác.} other {Cmdr không chuyển được mục này vào Thùng rác.}}",
   "@errors.mutation.trashRefused": {
     "sourceHash": "7ad59d2"
+  },
+  "errors.mutation.trashPastBinLimit": "Mục này quá lớn so với Thùng rác, nên vẫn nằm nguyên chỗ cũ. Hãy tăng giới hạn trong phần Thuộc tính của Thùng rác, hoặc xóa vĩnh viễn mục này.",
+  "@errors.mutation.trashPastBinLimit": {
+    "sourceHash": "e223b31"
+  },
+  "errors.mutation.trashBinRefused": "Thùng rác trên ổ đĩa này không nhận mục này, nên Cmdr để nguyên nó ở chỗ cũ. Thùng rác có thể đã bị hỏng: hãy dọn sạch Thùng rác trong Windows, rồi thử lại.",
+  "@errors.mutation.trashBinRefused": {
+    "sourceHash": "72f3ad6"
   },
   "errors.serverRequest.unreachable": "Cmdr không kết nối được tới máy chủ của mình. Hãy kiểm tra kết nối internet rồi thử lại.",
   "@errors.serverRequest.unreachable": {
@@ -2701,13 +3129,13 @@
   "@errors.eject.unmountRefusedByCmdr": {
     "sourceHash": "1f682f4"
   },
-  "errors.eject.needsAdministrator": "Việc này cần quyền quản trị. Hãy nhờ quản trị viên tháo ổ đĩa, hoặc đăng nhập bằng tài khoản quản trị viên rồi thử lại.",
+  "errors.eject.needsAdministrator": "{platform, select, macos {Việc này cần quyền quản trị. Hãy nhờ quản trị viên tháo ổ đĩa, hoặc đăng nhập bằng tài khoản quản trị viên rồi thử lại.} windows {Việc này cần quyền quản trị. Hãy nhờ quản trị viên tháo ổ đĩa, hoặc đăng nhập bằng tài khoản quản trị viên rồi thử lại.} other {Chỉ quản trị viên mới có thể bỏ gắn kết mục này, ví dụ bằng sudo trong terminal.}}",
   "@errors.eject.needsAdministrator": {
-    "sourceHash": "0a3d436"
+    "sourceHash": "b394627"
   },
-  "errors.eject.timedOut": "Ổ đĩa vẫn chưa phản hồi, nên việc tháo vẫn có thể tự hoàn tất.",
+  "errors.eject.timedOut": "{platform, select, macos {Ổ đĩa vẫn chưa phản hồi, nên việc tháo vẫn có thể tự hoàn tất.} windows {Ổ đĩa vẫn chưa phản hồi, nên việc tháo vẫn có thể tự hoàn tất.} other {Vẫn chưa có phản hồi, nên thao tác vẫn có thể tự hoàn tất.}}",
   "@errors.eject.timedOut": {
-    "sourceHash": "3feb944"
+    "sourceHash": "b86bc86"
   },
   "errors.eject.notResponding": "Ổ đĩa không phản hồi nên vẫn đang được kết nối. Hãy thử lại sau giây lát.",
   "@errors.eject.notResponding": {
@@ -2881,6 +3309,10 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
   },
+  "errors.write.duplicateSourceNames.suggestion.compress": "Hãy nén từng mục một, hoặc đổi tên một mục trước.",
+  "@errors.write.duplicateSourceNames.suggestion.compress": {
+    "sourceHash": "b17a5c6"
+  },
   "errors.write.landsOnItsOwnArchive.title.copy": "Không thể sao chép một mục đè lên tệp nén của chính nó",
   "@errors.write.landsOnItsOwnArchive.title.copy": {
     "sourceHash": "bfa90f7"
@@ -2957,9 +3389,25 @@
   "@errors.listing.smbEncryptionRequired.suggestion": {
     "sourceHash": "c91f084"
   },
+  "errors.listing.smbDirectConnectionOff.title": "Đã tắt kết nối trực tiếp",
+  "@errors.listing.smbDirectConnectionOff.title": {
+    "sourceHash": "97d4b7b"
+  },
+  "errors.listing.smbDirectConnectionOff.explanation": "Kết nối trực tiếp đã được tắt, nên Cmdr đã đóng kết nối đang dùng để đọc `{path}`.",
+  "@errors.listing.smbDirectConnectionOff.explanation": {
+    "sourceHash": "da9dc58"
+  },
+  "errors.listing.smbDirectConnectionOff.suggestion": "Hãy vào lại thư mục này để mở mà không dùng kết nối trực tiếp. Nếu mục chia sẻ không còn kết nối nữa, hãy mở từ danh sách **Máy chủ**, nơi bạn có thể bật lại kết nối trực tiếp.",
+  "@errors.listing.smbDirectConnectionOff.suggestion": {
+    "sourceHash": "cfeaac2"
+  },
   "errors.volume.encryptionRequired": "Kết nối tới mục chia sẻ này không mã hóa được, còn Cmdr đang bật “Luôn yêu cầu mã hóa SMB”.",
   "@errors.volume.encryptionRequired": {
     "sourceHash": "9db2055"
+  },
+  "errors.volume.directConnectionOff": "Kết nối trực tiếp vừa được tắt, nên Cmdr không biết thao tác này đã được thực hiện hay chưa. Hãy xem trong thư mục, và thử lại nếu chưa.",
+  "@errors.volume.directConnectionOff": {
+    "sourceHash": "0a6165d"
   },
   "errors.volume.negotiationInvalid": "Máy chủ không xác nhận các thiết lập bảo mật đã thống nhất với Cmdr, nên Cmdr đã đóng kết nối.",
   "@errors.volume.negotiationInvalid": {
@@ -2980,6 +3428,18 @@
   "errors.write.smbEncryptionRequired.suggestion": "{platform, select, windows {Hãy đăng nhập bằng một tài khoản thay vì với tư cách khách, hoặc bật mã hóa SMB trên máy chủ. Bạn cũng có thể tắt “Luôn yêu cầu mã hóa SMB” trong Cài đặt.} linuxGnome {Hãy đăng nhập bằng một tài khoản thay vì với tư cách khách, hoặc bật mã hóa SMB trên máy chủ. Bạn cũng có thể tắt “Luôn yêu cầu mã hóa SMB” trong Tùy thích.} linuxKde {Hãy đăng nhập bằng một tài khoản thay vì với tư cách khách, hoặc bật mã hóa SMB trên máy chủ. Bạn cũng có thể tắt “Luôn yêu cầu mã hóa SMB” trong Cấu hình Cmdr.} other {Hãy đăng nhập bằng một tài khoản thay vì với tư cách khách, hoặc bật mã hóa SMB trên máy chủ. Bạn cũng có thể tắt “Luôn yêu cầu mã hóa SMB” trong Cài đặt.}}",
   "@errors.write.smbEncryptionRequired.suggestion": {
     "sourceHash": "a7fe1d2"
+  },
+  "errors.write.directConnectionOff.title": "Đã tắt kết nối trực tiếp",
+  "@errors.write.directConnectionOff.title": {
+    "sourceHash": "d80d7cc"
+  },
+  "errors.write.directConnectionOff.message": "Cmdr đã đóng kết nối trực tiếp tới {volumeName}, nên thao tác này dừng giữa chừng. Những gì đã làm xong vẫn giữ nguyên, và phần còn lại không bị động đến.",
+  "@errors.write.directConnectionOff.message": {
+    "sourceHash": "ab71284"
+  },
+  "errors.write.directConnectionOff.suggestion": "Để làm nốt phần còn lại, hãy bắt đầu lại thao tác. Nếu {volumeName} không còn kết nối nữa, trước tiên hãy mở từ danh sách Máy chủ.",
+  "@errors.write.directConnectionOff.suggestion": {
+    "sourceHash": "337c9d1"
   },
   "errors.listing.smbNegotiationInvalid.title": "Máy chủ không xác nhận kết nối này",
   "@errors.listing.smbNegotiationInvalid.title": {

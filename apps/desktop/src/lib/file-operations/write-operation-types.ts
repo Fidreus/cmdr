@@ -10,18 +10,21 @@
 
 import type {
   ArchiveNameRefusal,
+  ArchiveReadLimit,
   AttributesUnavailable,
   FilesystemKind,
   HomeFolderAction,
   HomeFolderRelation,
   ItemKinds,
   KeptAsideReason,
+  LinkDoubt,
   LockedContainer,
   OsJunkFiles,
   MountedVolumeAction,
   NamedLeavesRefusal,
   StagedLeftovers,
   TrashRefusalKind,
+  TrashRefusedReason,
 } from '#lib/ipc/bindings.js'
 
 // ============================================================================
@@ -65,6 +68,15 @@ export type TransferOperationType =
   | 'attributes'
   | 'tag'
 
+/** The operations the transfer dialog sets up, and switches between. */
+export type DialogOperation = Extract<TransferOperationType, 'copy' | 'move' | 'compress'>
+
+/**
+ * The key a person pressed while the command behind a setup dialog waited, which the dialog confirms
+ * on: Enter, or F2 to start in the background (`pane/file-operations/pending-press-keys.ts`).
+ */
+export type QueuedConfirmKey = 'Enter' | 'F2'
+
 /** Phase of a write operation. */
 export type WriteOperationPhase =
   | 'preparing'
@@ -76,6 +88,7 @@ export type WriteOperationPhase =
   | 'finishing_transfer'
   | 'deleting'
   | 'trashing'
+  | 'checking_originals'
   | 'rolling_back'
   | 'flushing'
   | 'instant_change'
@@ -110,6 +123,11 @@ export interface WriteOperationConfig {
   /** Trash only: a cloud-drive item every in-process route refused may go through Finder
    *  (`../delete/ask-finder.ts`, cmdr-reports#164). */
   askFinderToTrash?: boolean
+  /** Delete and trash: the id of the compress whose originals these are, so the ones that changed since
+   *  it packed them stay. */
+  packedBy?: string
+  /** The person was told folders here may be links to other folders, and chose to go on. */
+  acceptHiddenLinks?: boolean
 }
 
 /** Result of starting a write operation. */
@@ -134,12 +152,12 @@ export interface OversizedFile {
 }
 
 /**
- * One original a stopped or failed operation left off its name: beside it under
- * a ` (recovered)` name because a folder took it, or at its `.cmdr-temp-*`
- * aside because the share dropped mid-replace (`reason` says which).
+ * One entry an operation left under another name (`reason` says why): an original beside its name
+ * under a ` (recovered)` one because a folder took it, or at its `.cmdr-temp-*` aside because the
+ * share dropped mid-replace, or a part of a replacement a synchronize run made.
  */
 export interface RecoveredOriginal {
-  /** The name the file had. */
+  /** The name the file had, or has again (`replacementUnfinished`). */
   path: string
   /** Where its bytes are now. */
   keptAt: string
@@ -255,6 +273,16 @@ export type WriteOperationError =
   // path on the same drive). Refused before anything is read or written.
   | { type: 'lands_on_its_own_archive'; source: string; archive: string }
   | { type: 'duplicate_source_names'; name: string; first: string; second: string }
+  // The folder lists two items under this one name, and a lookup reaches one of
+  // them whichever row was picked. Refused before anything is touched.
+  | { type: 'shares_its_name'; path: string }
+  // The folder lists the picked item, and no lookup finds it: it's there, and this
+  // computer can't open it by its name. Nothing was touched.
+  | { type: 'item_out_of_reach'; path: string }
+  // The folder already holds an item under this name, stored in a form no lookup
+  // reaches from here, so nothing can overwrite or delete it. Refused before
+  // anything is written.
+  | { type: 'name_out_of_reach'; path: string }
   // A transfer that named each item (an approved suggestion) can't honour those
   // names: `reason` says which rule, `path` the item, landing path, or destination
   // it's about. Refused before anything is admitted or written.
@@ -271,12 +299,15 @@ export type WriteOperationError =
   // A delete, trash, move, or rename of the person's own home folder, or a folder
   // holding it. Refused before anything happens, whoever asked.
   | { type: 'home_folder'; path: string; relation: HomeFolderRelation; action: HomeFolderAction }
-  // A fresh zip would hold an entry the archive reader hides: a macOS `..\x`
+  // A fresh archive would hold an entry the archive reader hides: a macOS `..\x`
   // reads as `../x`. Refused from the plan, before anything is compressed.
   | { type: 'archive_entry_name_refused'; entry: string; reason: ArchiveNameRefusal }
-  // Two fresh-zip entries read back as one path (`a\b.txt` beside `a/b.txt`),
+  // Two entries of a fresh archive read back as one path (`a\b.txt` beside `a/b.txt`),
   // so one would hide the other. Refused from the plan.
   | { type: 'archive_entry_names_collide'; entry: string; other: string; archivePath: string }
+  // A fresh archive would be past one of the limits Cmdr's own reader sets, so it
+  // could be made but never opened here. Refused from the plan.
+  | { type: 'archive_too_big_to_open'; limit: ArchiveReadLimit; max: number }
   // The zip being edited holds two entries under one name, and a rewrite would
   // drop the earlier one. Refused before anything is written.
   | { type: 'archive_duplicate_entry_name'; path: string; name: string | null }
@@ -286,7 +317,29 @@ export type WriteOperationError =
   // The edit would leave an entry under a FILE entry of the zip, which every
   // reader drops. Refused before anything is written.
   | { type: 'archive_entry_under_file'; path: string; entry: string; file: string }
+  // The zip doesn't list an item the edit was asked to change: it changed since
+  // the pane listed it. Refused before anything is written.
+  | { type: 'archive_entry_not_found'; path: string; name: string }
+  | { type: 'archive_changed_meanwhile'; path: string }
   | { type: 'symlink_loop'; path: string }
+  // A folder on a network share may be a link to another folder, and nobody can tell. Refused
+  // before anything is removed; `why` says whether the person may go on. For `sameFolder`, `sameAs` is
+  // the name of the folder beside `path` that's the same one.
+  | {
+      type: 'folders_may_be_links'
+      path: string
+      volumeId: string
+      share: string
+      why: LinkDoubt
+      sameAs?: string | null
+    }
+  // A link on a mounted share leads back up its own path, and the mount can't remove it.
+  | { type: 'link_leads_back'; path: string; leadsTo: string }
+  // A picked or replaced link on a mounted share: through the mount, whatever is done to it lands on
+  // what it leads to, so both stay. `why` says what keeps the direct connection from being used.
+  | { type: 'link_on_mount'; path: string; volumeId: string; share: string; why: LinkDoubt }
+  // A link its server acts through whoever asks, so only the server itself can change it.
+  | { type: 'link_acts_on_target'; path: string }
   // The destination's file system can't hold a symlink the copy carries. The link
   // is made under a temp name first, so whatever held `path` is untouched.
   | { type: 'links_not_supported'; path: string }
@@ -334,6 +387,9 @@ export type WriteOperationError =
   // its connection, so Cmdr sent nothing over it. Not a blip: the same server answers the
   // same until it or the setting changes.
   | { type: 'smb_encryption_required'; path: string }
+  // The person switched Cmdr's direct connection to a share this operation runs on off, so it
+  // stopped, keeping what it had finished. It never carries on over the system mount by itself.
+  | { type: 'direct_connection_off'; path: string; volumeName: string }
   // The share's server didn't confirm the security settings it agreed on, so Cmdr closed the
   // connection and stopped. `message` is the backend's diagnostic, for the technical details only.
   | { type: 'smb_negotiation_invalid'; path: string; message: string }
@@ -349,6 +405,8 @@ export type WriteOperationError =
   | { type: 'source_in_cold_storage'; path: string }
   // An S3 folder that lists empty but keeps keys no path can address (`p//x`).
   | { type: 'folder_holds_unlisted_items'; path: string }
+  // A WebDAV server that can't promise to leave a taken name alone.
+  | { type: 'no_overwrite_guard'; path: string }
   // An Overwrite onto a file the OS can't tell apart from its source.
   | { type: 'cant_tell_if_same_file'; path: string }
   | { type: 'source_changed'; path: string }
@@ -379,6 +437,9 @@ export type WriteOperationError =
   // original that stayed (for a folder, the item inside it that refused), `landedAt`
   // the complete copy, and `cause` what refused the delete, so its own advice survives.
   | { type: 'source_not_removed'; path: string; landedAt: string; cause: WriteOperationError }
+  // A delete took everything it could and the folder at `path` is still there:
+  // `holdsItems` when something is in it, else `cause` says why.
+  | { type: 'folder_stayed'; path: string; holdsItems: boolean; cause: WriteOperationError }
   // The transfer failed, and on its way to stopping it kept new files the person
   // has to know about: complete files waiting for their names until the server is
   // back (`landsWhenBack`), or saved under a ` (recovered)` name because they
@@ -393,6 +454,7 @@ export type WriteOperationError =
   // (`notPermitted`) as readily as 3328, so the reason can't tell the two apart,
   // and the Full Disk Access offer must not attach to one. See
   // `crates/cmdr-operations/src/delete/cloud_trash.rs`.
+  // `byReason` counts the items per reason, `reason` first, so a mixed batch says each one.
   // `codes` is the OS's error-code chains (`NSCocoaErrorDomain 513 < …`), for logs and the
   // technical details; `null` where the platform gives none. `finderMayTrash` is the refused
   // items Finder may still take (`../delete/ask-finder.ts`, cmdr-reports#164).
@@ -402,6 +464,7 @@ export type WriteOperationError =
       reason: TrashRefusalKind
       codes?: string | null
       message: string
+      byReason?: TrashRefusedReason[]
       onlineOnly?: boolean
       finderMayTrash?: string[]
     }
@@ -417,3 +480,8 @@ export type WriteOperationError =
   // Reading a source out of an archive whose data is damaged (bytes that don't
   // decode, a structure that doesn't parse). `message` is what the decoder said.
   | { type: 'archive_entry_damaged'; path: string; message: string }
+  // Reading a source out of an archive past what Cmdr spends on one. It may be
+  // fine, so no fresh copy is needed. `message` says which limit it met.
+  | { type: 'archive_too_large'; path: string; message: string }
+  // The same for an archive inside another one (`path`), too big to unpack first.
+  | { type: 'nested_archive_too_large'; path: string }

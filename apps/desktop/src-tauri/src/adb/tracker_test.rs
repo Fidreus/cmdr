@@ -16,9 +16,9 @@ use super::device_provider::{self, AdbDeviceProvider};
 use super::test_support::{dial, phone};
 use super::volume_wiring::{apply_settings_at, start_tracker_at};
 use crate::device_volumes::DeviceVolumeProvider;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::test_support::wait_until_async;
 use crate::volume_broadcast::volumes_changed_requests;
+use crate::volume_registry::get_volume_manager;
 
 /// A backstop, far above a push crossing loopback, which lands in milliseconds.
 const PUSH_BUDGET: Duration = Duration::from_secs(5);
@@ -42,12 +42,12 @@ fn cached_state(serial: &str) -> Option<AdbDeviceState> {
 
 /// The readiness on the switcher's row for `serial`: `None` when there's no row.
 async fn row_readiness(serial: &str) -> Option<Option<DeviceReadiness>> {
-    let id = cmdr_fs::volume::adb_volume_id(serial);
+    let id = cmdr_fs::volume::adb_volume_id(serial).into_unswept();
     AdbDeviceProvider
         .entries()
         .await
         .into_iter()
-        .find(|entry| entry.id == id)
+        .find(|entry| entry.id.as_str() == id)
         .map(|entry| entry.device_readiness)
 }
 

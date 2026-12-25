@@ -115,7 +115,11 @@ impl Estimates {
 
     /// Folds one report of `leaf`, a file under the top-level `source`, into
     /// the sums. Its first report registers its work, which grows the bar's
-    /// total by exactly that much.
+    /// total by exactly that much; a later report of MORE work grows it by the
+    /// rest (a destination that turned out to need the length, so the file runs
+    /// again with a measuring pass in front, behind the one it refused). ❌ Never
+    /// shrinks: the leaf's high-water mark may already stand past the smaller
+    /// total.
     pub(super) fn report(&mut self, leaf: &LeafEstimate, estimate: FileEstimate, source: Option<&AppPath>) {
         if !leaf.is_registered() {
             leaf.work.store(estimate.total.max(1), Ordering::Relaxed);
@@ -130,6 +134,11 @@ impl Estimates {
                     self.unstarted.remove(source);
                 }
             }
+        }
+        let registered = leaf.work.load(Ordering::Relaxed);
+        if estimate.total > registered {
+            leaf.work.store(estimate.total, Ordering::Relaxed);
+            self.work += estimate.total - registered;
         }
         match (leaf.size(), estimate.size) {
             (None, Some(size)) => {

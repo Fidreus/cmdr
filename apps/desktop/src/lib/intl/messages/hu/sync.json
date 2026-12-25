@@ -372,6 +372,10 @@
   "@sync.undecided.contentUnreadable": {
     "sourceHash": "ac25292"
   },
+  "sync.undecided.nameOutOfReach": "Az egyik oldalon van egy ilyen nevű elem, amelyet ez a számítógép nem tud megnyitni, ezért a Cmdr változatlanul hagyja ezt a sort",
+  "@sync.undecided.nameOutOfReach": {
+    "sourceHash": "4fa16b2"
+  },
   "sync.problem.volumeNotFound": "A {side, select, left {bal} other {jobb}} oldali mappa meghajtója már nincs csatlakoztatva.",
   "@sync.problem.volumeNotFound": {
     "sourceHash": "f86ad44"
@@ -526,7 +530,7 @@
   },
   "sync.guard.tooManyRemovals": "A {side, select, left {bal} other {jobb}} oldalon összehasonlított {totalText} elemből ez {removingText} elemet törölne, ami meghaladja a korlátot ({limitText}%). Módosítsd a tervet, vagy emeld meg a korlátot a Beállításokban.",
   "@sync.guard.tooManyRemovals": {
-    "sourceHash": "ec873bd"
+    "sourceHash": "72b3210"
   },
   "sync.guard.emptySideWouldMirror": "A {side, select, left {bal} other {jobb}} oldali mappa üres, így a tükrözés mindent törölne a másik oldalon. Ellenőrizd, hogy a megfelelő meghajtó van-e csatlakoztatva.",
   "@sync.guard.emptySideWouldMirror": {

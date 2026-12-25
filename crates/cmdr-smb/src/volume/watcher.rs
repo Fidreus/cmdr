@@ -24,7 +24,7 @@ use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::indexing::WatchGap;
-use cmdr_fs::volume::{DirectoryChange, SelfHandle, Volume};
+use cmdr_fs::volume::{DirectoryChange, SelfHandle, Volume, VolumeId};
 use futures_util::StreamExt;
 use log::{debug, info, warn};
 use smb2::types::SessionId;
@@ -144,7 +144,7 @@ async fn stat_via_share(share: &SelfHandle<SmbVolumeInner>, path: &AppPath) -> O
 /// `archive_path` must already be the display path the cache lookups use — pass
 /// the `to_display_path` result, the same conversion every other cache-facing
 /// path in this file goes through.
-async fn maybe_refresh_archive_listings(host: &VolumeHost, volume_id: &str, archive_path: &AppPath) {
+async fn maybe_refresh_archive_listings(host: &VolumeHost, volume_id: &VolumeId, archive_path: &AppPath) {
     let is_archive = archive_path
         .file_name()
         .is_some_and(|name| has_supported_archive_extension(&name.wire()));
@@ -183,7 +183,7 @@ impl StatMisses {
 async fn process_event_batch(
     host: &VolumeHost,
     events_by_dir: HashMap<AppPathBuf, Vec<(FileNotifyAction, String)>>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     share: &SelfHandle<SmbVolumeInner>,
     anchor: &MountAnchor,
 ) {
@@ -206,7 +206,7 @@ async fn process_event_batch(
 async fn process_event_batch_with<Stat, StatFuture>(
     host: &VolumeHost,
     events_by_dir: HashMap<AppPathBuf, Vec<(FileNotifyAction, String)>>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     anchor: &MountAnchor,
     stat: Stat,
 ) -> StatMisses
@@ -357,7 +357,7 @@ pub(super) struct WatchedVolume {
     /// The id every listing-cache notification is keyed on. Carried as an owned
     /// string rather than read off `share`, because the notifications have to keep
     /// naming the id even on the pass where the share stops answering.
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     /// Everything the watcher asks the app: pane listings and the file index.
     /// Its own clone rather than a read off `share`, for the same reason
     /// `volume_id` is owned — a retired share stops answering, and the watcher
@@ -548,7 +548,7 @@ pub(super) async fn run_smb_watcher(
 /// their names are relative to.
 pub(super) struct EventFeed<'a> {
     pub(super) host: &'a VolumeHost,
-    pub(super) volume_id: &'a str,
+    pub(super) volume_id: &'a VolumeId,
     pub(super) share: &'a SelfHandle<SmbVolumeInner>,
     /// The share's current mount root, re-read once per batch (see
     /// [`WatchedVolume::mount_path`]).

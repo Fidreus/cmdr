@@ -26,11 +26,12 @@
     import TagDots from '../selection/TagDots.svelte'
     import InlineRenameEditor from '../rename/InlineRenameEditor.svelte'
     import RenameOverlay from '../rename/RenameOverlay.svelte'
-    import { shouldMountRenameEditor } from '../rename/rename-mount'
+    import { renameEditorRow } from '../rename/rename-mount'
     import {
         getImageIndexBadge,
         getFolderCoverageBadge,
         createParentEntry,
+        createRowKeys,
         getEntryAt as getEntryAtUtil,
         indexOfEntry as indexOfEntryUtil,
         fetchVisibleRange as fetchVisibleRangeUtil,
@@ -115,6 +116,8 @@
         totalCount: number
         /** Hidden items the pane hides while it shows no rows: the empty state's hint (`EmptyFolderState`). */
         hiddenCount?: number
+        /** The quick filter is on, so an empty list says nothing matches it (`EmptyFolderState`). */
+        isFiltered?: boolean
         /** The pane kind's own words for the `..` row, the empty state, and (Full) the Ext header. */
         listWords?: ListWords
         includeHidden: boolean
@@ -202,6 +205,7 @@
         volumeId,
         totalCount,
         hiddenCount = 0,
+        isFiltered = false,
         listWords,
         includeHidden,
         cacheGeneration = 0,
@@ -437,7 +441,7 @@
 
     /** The UI index of a loaded row, or `undefined` when it isn't in the window. */
     export function indexOfEntry(path: string): number | undefined {
-        return indexOfEntryUtil(path, hasParent, actionableEntries(), cachedRange)
+        return indexOfEntryUtil(path, hasParent, actionableEntries(), cachedRange, cursorIndex)
     }
 
     /** Updates index size fields on cached directory entries AND on the ".." row. */
@@ -541,14 +545,15 @@
 
         const columns: {
             columnIndex: number
-            files: { file: FileEntry; globalIndex: number }[]
+            files: { key: string; file: FileEntry; globalIndex: number }[]
             /** The trailing row's index when this column draws it, else `null`. */
             trailingAt: number | null
         }[] = []
         for (let col = virtualWindow.startIndex; col < virtualWindow.endIndex; col++) {
             const startFileIndex = col * itemsPerColumn
             const endFileIndex = Math.min(startFileIndex + itemsPerColumn, totalCount)
-            const columnFiles: { file: FileEntry; globalIndex: number }[] = []
+            const columnFiles: { key: string; file: FileEntry; globalIndex: number }[] = []
+            const keyOf = createRowKeys()
             for (let i = startFileIndex; i < endFileIndex; i++) {
                 // Inline getEntryAt logic to use local variables
                 let entry: FileEntry | undefined
@@ -561,7 +566,7 @@
                     }
                 }
                 if (entry) {
-                    columnFiles.push({ file: entry, globalIndex: i })
+                    columnFiles.push({ key: keyOf(entry.path), file: entry, globalIndex: i })
                 }
             }
             const trailingAt = trailingRowWithin(trailingIndex, startFileIndex, startFileIndex + itemsPerColumn)
@@ -571,6 +576,17 @@
         }
         return columns
     })
+
+    /** The row whose name the rename field is editing. */
+    const renamingRow = $derived(
+        renameState?.active === true
+            ? renameEditorRow(
+                  renameState.target,
+                  visibleColumns.flatMap((column) => column.files),
+                  cursorIndex,
+              )
+            : undefined,
+    )
 
     // What `aria-activedescendant` may name: the cursor row, only while it's rendered.
     const cursorRow = $derived(
@@ -1200,7 +1216,7 @@
                         class:no-transition={skipTransition}
                         style="width: {getColumnWidth(column.columnIndex)}px;"
                     >
-                        {#each column.files as { file, globalIndex } (file.path)}
+                        {#each column.files as { key, file, globalIndex } (key)}
                             {@const imageIndexBadge = file.isDirectory
                                 ? getFolderCoverageBadge(folderCoverageMap[file.path], tString)
                                 : getImageIndexBadge(indexStatusMap[file.path])}
@@ -1269,7 +1285,7 @@
                                     {imageIndexBadge}
                                     dimmed={rowIsHiddenDimmed}
                                 />
-                                {#if renameState?.active && shouldMountRenameEditor(renameState.target, { path: file.path })}
+                                {#if globalIndex === renamingRow}
                                     <!-- The field itself is laid over this slot from beside the listbox. -->
                                     <span class="rename-slot" use:holdRenameSlot></span>
                                 {:else}
@@ -1343,7 +1359,7 @@
         <div class="loading-overlay">{@render loadingOverlay()}</div>
     {:else if (hasParent ? totalCount - 1 : totalCount) === 0}
         <!-- Beside the listbox, never in it: see `EmptyFolderState`. -->
-        <EmptyFolderState {hiddenCount} emptyText={listWords?.emptyText} />
+        <EmptyFolderState {hiddenCount} emptyText={listWords?.emptyText} {isFiltered} />
     {/if}
     </div>
 </div>

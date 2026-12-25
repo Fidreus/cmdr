@@ -285,7 +285,8 @@ Overlap between the two costs nothing, because the watcher applies two filters i
 
 What survives both filters is an `OsLocalesChanged` event carrying the fresh pair. The emit site is the ONE place that
 knows the answer moved, which makes it the seam for anything else that has to be rebuilt in the new language: the
-native menu bar rebuilds there, on the main thread, guarded by `refresh_active_locale` so a region-only change (or a
+native menu bar rebuilds there, on the main thread, through the function `lib.rs` passes to
+`observe_os_locale_changes` (`menu::rebuild_menu_bar`; `intl` doesn't know the menu), guarded by `refresh_active_locale` so a region-only change (or a
 language change under a pinned `appearance.language`) costs nothing.
 
 The signals are each arm's (`platform::observe_locale_signals`); the watcher and the emit site are shared.
@@ -347,6 +348,9 @@ covers the lot. `apps/desktop/scripts/gen-native-strings.ts` lifts the subset Ru
 choosing it by KEY PREFIX (`NATIVE_KEY_PREFIXES`: `menu.`, `licensing.windowTitle.`, `main.instanceLock.`). Adding a
 native string is adding a catalog key under one of those prefixes and regenerating; nothing hand-maintains a second
 list. `pnpm intl:native-strings` regenerates, and `native-strings-fresh` diffs it the way `shipped-locales-fresh` does.
+
+"Open in Cmdr" in Explorer's menu is drawn by a DLL outside the app (`crates/cmdr-explorer-command/`), so its text is a
+table of its own: `pnpm intl:explorer-labels`, held to the catalogs and to `resolve_ui_locale` by `explorer_labels_test.rs`.
 
 ### Why `menu_t` is deliberately dumb
 

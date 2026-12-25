@@ -117,7 +117,8 @@ Finder's «Створити архів».
 
 Put Back «Повернути назад»; moving back «Повернення … на місце»; renaming back «Повернення старих назв». Rollback: prose
 «відкат», title «Відкочування…», button «Відкотити». Skip reasons «Залишено як є: {name}. …». "No longer in the Trash"
-is «зник(ли) зі Смітника», which agrees after any count.
+is «зник(ли) зі Смітника», which agrees after any count. In use is active («щось використовує, можливо, інша програма»):
+a -ся verb names no actor.
 
 ### Existing / incoming (`fileOperations.transferProgress.existing*Label`, `new*Label`)
 
@@ -188,7 +189,7 @@ writes «1 січня».
 
 «Відпустіть» over «Перетягніть»: the hint shows mid-drag.
 
-### "Tell me about this" (`commands.fileTellMeAbout.label`, `aboutThis.continueInAskCmdr.draft`, `menu.file.tellMeAbout`, `aboutThis.verdict.*`)
+### "Tell me about this" (`commands.fileTellMeAbout.label`, `menu.file.tellMeAbout`, `aboutThis.verdict.*`)
 
 «Розкажіть про це» (ви: words to Cmdr take Cmdr's register) over ти or an infinitive; the AI take is «коментар ШІ».
 Standard folders quote Finder's names («папка «Бібліотека»»).

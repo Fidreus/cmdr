@@ -29,6 +29,7 @@ import {
   onTagsSkipped,
   onExecuteCommand,
   onOpenSettings,
+  onOpenSettingsLink,
   onFocusAbout,
   onFocusFileViewer,
   onFocusConfirmation,
@@ -46,7 +47,7 @@ import {
 } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import type { CommandDispatchers } from './command-dispatch-context'
-import type { CommandRoad } from '#lib/ipc/bindings.js'
+import type { CommandRoad, ListingError } from '#lib/ipc/bindings.js'
 import { navCommandForDirection } from './mouse-nav'
 import { menuSortToCommand } from './menu-sort-command'
 import { setFolderExcluded } from '#lib/media-index/excluded-folders.js'
@@ -59,6 +60,7 @@ import type { ViewMode } from '#lib/app-status-store.js'
 import { adoptedOperationFor } from '#lib/file-operations/foreground-request.js'
 import { getMainWindowOperationRows } from '#lib/file-operations/queue/main-window-operations.svelte.js'
 import { resolveSettingsSection } from '#lib/settings/settings-section-lookup.js'
+import { receiveSettingsLink } from '#lib/settings/settings-link.js'
 import { openSettingsWindow } from '#lib/settings/settings-window.js'
 import { refreshCliCommandName } from '#lib/cli-command/toggle-cli-command.js'
 import { seedSettingForE2E, setSetting } from '#lib/settings/index.js'
@@ -79,7 +81,7 @@ import { openTransferProgressPreview } from '#lib/dialog-gallery/transfer-progre
 import { isE2eRun } from '#lib/app-mode.js'
 import type { MountScope } from '#lib/utils/mount-scope.js'
 import type { ExplorerAPI } from './explorer-api'
-import type { FriendlyError, TransferOperationType } from '#lib/file-explorer/types.js'
+import type { TransferOperationType } from '#lib/file-explorer/types.js'
 
 const log = getAppLogger('mainListeners')
 
@@ -446,6 +448,14 @@ export async function setupDialogListeners(ctx: ListenerSetupContext): Promise<v
     }),
   )
 
+  // A `cmdr://settings/…` link from outside Cmdr. The one that launched Cmdr waits in the backend
+  // for `drainPendingSettingsLink` (`window-services.ts`).
+  await pushTauri(scope, () =>
+    onOpenSettingsLink(({ settingId }) => {
+      receiveSettingsLink(settingId)
+    }),
+  )
+
   // Generic soft-dialog close (MCP `dialog` tool, `action: close` for any registered
   // soft dialog beyond the special-cased about / confirmations). Routes the id to the
   // dialog's own close via the close registry (populated by ModalDialog / QueryDialog).
@@ -591,8 +601,8 @@ export async function setupDialogListeners(ctx: ListenerSetupContext): Promise<v
   // production bundle.
   if (import.meta.env.DEV || __CMDR_E2E_BUILD__) {
     await listenTauri('debug-inject-error', (event) => {
-      const { pane, friendly } = event.payload as { pane: 'left' | 'right'; friendly: FriendlyError }
-      getExplorer()?.injectError(pane, friendly)
+      const { pane, error } = event.payload as { pane: 'left' | 'right'; error: ListingError }
+      getExplorer()?.injectError(pane, error)
     })
     await listenTauri('debug-reset-error', (event) => {
       const { pane } = event.payload as { pane: 'left' | 'right' | 'both' }

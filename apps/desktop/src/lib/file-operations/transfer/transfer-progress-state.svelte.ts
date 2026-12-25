@@ -51,6 +51,7 @@
  * need no reactivity. Don't convert them to `$state`.
  */
 
+import { isReversalPhase } from '../progress-readout'
 import {
   getOperationLogDetail,
   releaseTransferTree,
@@ -72,6 +73,7 @@ import type {
   WriteOperationError,
 } from '#lib/file-explorer/types.js'
 import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
+import { completionPayload } from './completion-payload'
 import type { ProgressAtStop, WriteCompleteEvent } from '#lib/tauri-commands/index.js'
 import type { OperationRow, ProgressStep, RollbackSupport, SizeEstimate } from '#lib/ipc/bindings.js'
 import { pluralize } from '#lib/utils/pluralize.js'
@@ -79,8 +81,9 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { BytesPerSecond, Seconds } from '#lib/units/index.js'
 import { bindOperationSession } from '../operation-session/bind-operation-session.svelte'
-import type { OperationOutcome, ScanReadout } from '../operation-session/operation-session.svelte'
+import type { FadedNumbers, OperationOutcome, ScanReadout } from '../operation-session/operation-session.svelte'
 import { startTransferOperation, type TransferStartConfig, type TransferStartResult } from './transfer-dispatch'
+import { raiseMayBeDeletedToast } from '../delete/may-be-deleted-toast'
 import { raiseCancelRollbackToast } from './cancel-rollback-toast'
 import { logLevelFor } from './transfer-error-log-level'
 import { writeErrorForLog } from './write-error-for-log'
@@ -137,23 +140,6 @@ interface TransferDone {
   elapsedMs: number | null
 }
 
-/** What the parent hears about a completion, nulls where the wire leaves a field out. */
-function completionPayload(event: WriteCompleteEvent): TransferCompletePayload {
-  return {
-    filesProcessed: event.filesProcessed,
-    filesSkipped: event.filesSkipped,
-    bytesProcessed: event.bytesProcessed,
-    appearedDuringMove: event.appearedDuringMove ?? null,
-    topLevelSkipped: event.topLevelSkipped ?? null,
-    refused: event.refused ?? null,
-    metadataLeftBehind: event.metadataLeftBehind ?? null,
-    lockedKept: event.lockedKept ?? null,
-    durabilityUnconfirmed: event.durabilityUnconfirmed ?? null,
-    alreadyGone: event.alreadyGone ?? null,
-    attributeSkips: event.attributeSkips ?? null,
-  }
-}
-
 const EMPTY_SCAN: ScanReadout = {
   filesFound: 0,
   dirsFound: 0,
@@ -162,6 +148,7 @@ const EMPTY_SCAN: ScanReadout = {
   filesPerSecond: null,
   bytesPerSecond: null,
   expectedFilesTotal: null,
+  countedBefore: false,
 }
 
 export function createTransferProgressState(config: TransferProgressStateConfig) {
@@ -300,7 +287,8 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
 
   /** A rollback is under way whichever surface asked for it: this view's own
    *  in-flight command, or the backend reporting the phase. */
-  const isRollingBack = (): boolean => (bound.current?.rollingBack ?? false) || bound.current?.phase === 'rolling_back'
+  const isRollingBack = (): boolean =>
+    (bound.current?.rollingBack ?? false) || isReversalPhase(bound.current?.phase ?? null)
 
   /** How many files the backend has told us about, for a close-out that has to
    *  report a number before the operation finished saying. */
@@ -445,7 +433,7 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     const pending = pendingCancelAck
     if (pending === null) return
     pendingCancelAck = null
-    raiseCancelRollbackToast(pending.event.rollback, pending.event.operationType)
+    raiseCancelRollbackToast(pending.event)
     close(() => {
       config.onCancelled(pending.event.filesProcessed)
     }, false)
@@ -528,6 +516,7 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
             log.error('{op} error: op={operationId} {error}', fields)
           }
         }
+        raiseMayBeDeletedToast(settled.event.mayBeDeleted ?? null)
         // No floor: the error dialog takes this dialog's place, so there is
         // nothing that could flash.
         close(() => {
@@ -566,7 +555,7 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
         // cancelled event, and both the started and the adopted arms reach this
         // one place. Raised before the close so the summary is already up when
         // the dialog gets out of the way.
-        raiseCancelRollbackToast(event.rollback, event.operationType)
+        raiseCancelRollbackToast(event)
         close(() => {
           config.onCancelled(event.filesProcessed)
         })
@@ -1080,8 +1069,11 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     get etaSecondsDisplay(): Seconds | null {
       return session()?.etaSecondsDisplay ?? null
     },
+    get fadedNumbers(): FadedNumbers | null {
+      return session()?.fadedNumbers ?? null
+    },
     get activity(): TransferActivity | null {
-      return session()?.progress?.activity ?? null
+      return session()?.activityDisplay ?? null
     },
     /** The last progress tick, for a view that pulls on each (the transfer tree),
      *  and the settle after it: a transfer faster than the tree's throttled pull

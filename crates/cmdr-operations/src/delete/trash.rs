@@ -3,7 +3,7 @@
 //! Provides `move_to_trash_sync()` (reusable core) and `trash_files_with_progress()`
 //! (batch operation with progress, cancellation, and partial failure support).
 
-use std::fs;
+use cmdr_fs::disk as fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -11,10 +11,11 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::mutation_error::MutationError;
 use super::super::state::WriteOperationState;
 use super::super::types::{
-    CancelRollback, SourceItemOutcome, TrashRefusalKind, TrashRefusedItems, WriteCancelledEvent, WriteCompleteEvent,
-    WriteErrorEvent, WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent,
-    WriteSourceItemDoneEvent,
+    CancelRollback, MayBeDeletedItems, SourceItemOutcome, TrashRefusalKind, TrashRefusedItems, TrashRefusedReason,
+    WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationError, WriteOperationPhase,
+    WriteOperationType, WriteProgressEvent, WriteSourceItemDoneEvent,
 };
+use crate::trash_landing::TrashLanding;
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, LogError, write_plain};
 use cmdr_fs::log_private::LogPrivate;
@@ -25,7 +26,7 @@ use cmdr_fs::log_private::LogPrivate;
 
 mod platform;
 
-pub(crate) use platform::{BatchPersonWait, move_to_trash_with};
+pub(crate) use platform::{BatchPersonWait, NoPersonWait, move_to_trash_with};
 pub(crate) use platform::{REPORTS_WHERE_IT_LANDS, forget_restored};
 pub use platform::{move_to_trash_sync, trash_dir_for_path};
 
@@ -75,14 +76,14 @@ impl super::super::Operations {
     /// the subtree's `search_only` leaves from the drive index BEFORE the OS move
     /// (the reconciler prunes on the FSEvent), record the top-level
     /// `rollback_unit` row with the in-trash dest, persist the leaves only on
-    /// success, and finalize. Returns the in-trash location like
-    /// [`move_to_trash_sync`]. Runs on a `spawn_blocking` thread (sync index reads
+    /// success, and finalize. Answers with the item when it may be deleted for good
+    /// ([`MayBeDeletedItems`]), for the caller to tell the person. Runs on a `spawn_blocking` thread (sync index reads
     /// + journal sends are fine there).
     pub fn trash_single_journaled(
         &self,
         source: &Path,
         initiator: cmdr_operation_log::types::Initiator,
-    ) -> Result<Option<PathBuf>, MutationError> {
+    ) -> Result<Option<MayBeDeletedItems>, MutationError> {
         use cmdr_operation_log::types::{EntryType, ExecutionStatus, OpKind};
         let scope = self.op_scope();
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`): the `lstat`
@@ -116,8 +117,9 @@ impl super::super::Operations {
         // item row, not the header); one top-level item.
         super::super::journal::open_local_op(&scope, &op_id, OpKind::Trash, initiator, 1, None);
 
-        match move_to_trash_sync(source) {
-            Ok(in_trash) => {
+        match move_to_trash_with(source, FinderFallback::Off, &NoPersonWait) {
+            Ok(landing) => {
+                let in_trash = landing.path();
                 let entry_type = if source_meta.is_dir() {
                     EntryType::Dir
                 } else {
@@ -127,24 +129,24 @@ impl super::super::Operations {
                     &scope,
                     entry_type,
                     source,
-                    in_trash.as_deref(),
+                    &landing,
                     Some(source_meta.len() as i64),
                     super::super::journal::mtime_secs(&source_meta),
                 );
                 if let Some(buffered) = &buffered {
-                    let (source_volume, trash_volume) = scope.local_ids_for(source, in_trash.as_deref());
+                    let (source_volume, trash_volume) = scope.local_ids_for(source, in_trash);
                     super::super::journal_search::persist_and_note(
                         &scope,
                         source_volume,
                         source,
                         trash_volume,
-                        in_trash.as_deref(),
+                        in_trash,
                         buffered,
                     );
                 }
                 // Its one item is done: no status row counts it (#1433).
                 super::super::journal::finalize_op_reporting(&scope, OpKind::Trash, ExecutionStatus::Done, 1);
-                Ok(in_trash)
+                Ok(MayBeDeletedItems::one(source, &landing))
             }
             Err(e) => {
                 super::super::journal::finalize_op(&scope, OpKind::Trash, ExecutionStatus::Failed);
@@ -234,15 +236,68 @@ pub(crate) fn trash_files_with_progress(
     item_sizes: Option<&[u64]>,
     finder: FinderFallback,
 ) -> Result<(), WriteOperationError> {
-    let items_total = sources.len();
+    let mut in_order = sources.iter();
+    trash_queue_with_progress(events, operation_id, state, &mut in_order, item_sizes, finder)
+}
+
+/// What a batch trash takes, asked for one at a time, right before each goes: the way in for a
+/// caller that has to look at an item last (`packed_trash.rs`).
+pub(super) trait TrashQueue {
+    /// How many are still to come, as far as it knows. The batch ends at zero.
+    fn left(&self) -> usize;
+
+    /// The next one, to go right now. `None` when nothing goes this time: the batch checks for a
+    /// stop or a pause, then asks again.
+    fn take_next(&mut self) -> Option<PathBuf>;
+}
+
+impl TrashQueue for std::slice::Iter<'_, PathBuf> {
+    fn left(&self) -> usize {
+        self.len()
+    }
+
+    fn take_next(&mut self) -> Option<PathBuf> {
+        self.next().cloned()
+    }
+}
+
+/// [`trash_files_with_progress`] over a [`TrashQueue`].
+pub(super) fn trash_queue_with_progress(
+    events: &dyn OperationEventSink,
+    operation_id: &str,
+    state: &Arc<WriteOperationState>,
+    queue: &mut dyn TrashQueue,
+    item_sizes: Option<&[u64]>,
+    finder: FinderFallback,
+) -> Result<(), WriteOperationError> {
+    let to_trash = |source: &Path| move_to_trash_with(source, finder, &BatchPersonWait { state, events });
+    trash_files_through(&to_trash, events, operation_id, state, queue, item_sizes, finder)
+}
+
+/// Moves one item to the OS's trash.
+pub(super) type ToTrash<'a> = dyn Fn(&Path) -> Result<TrashLanding, MutationError> + 'a;
+
+/// [`trash_queue_with_progress`] with the OS's trash as a seam: no test can make Windows give the
+/// answers that matter most here.
+pub(super) fn trash_files_through(
+    to_trash: &ToTrash<'_>,
+    events: &dyn OperationEventSink,
+    operation_id: &str,
+    state: &Arc<WriteOperationState>,
+    queue: &mut dyn TrashQueue,
+    item_sizes: Option<&[u64]>,
+    finder: FinderFallback,
+) -> Result<(), WriteOperationError> {
+    let mut items_taken = 0usize;
     let bytes_total: u64 = item_sizes.map(|s| s.iter().sum()).unwrap_or(0);
 
     let mut items_done = 0usize;
     let mut bytes_done = 0u64;
     let mut errors: Vec<TrashItemError> = Vec::new();
+    let mut may_be_deleted: Option<MayBeDeletedItems> = None;
     let mut last_progress_time = crate::rt::now();
 
-    for (i, source) in sources.iter().enumerate() {
+    while queue.left() > 0 {
         // The cooperative boundary, between items. Trash hands a whole tree to
         // the OS in one call, so this is the only place it can stop, and it's
         // the same boundary the two delete walkers park at.
@@ -251,12 +306,20 @@ pub(crate) fn trash_files_with_progress(
                 operation_id: operation_id.to_string(),
                 operation_type: WriteOperationType::Trash,
                 files_processed: items_done,
-                rollback: CancelRollback::none(), // Trash is recoverable, no rollback needed
+                // Trash is recoverable, no rollback needed. What may not be is said.
+                rollback: CancelRollback::none().with_may_be_deleted(may_be_deleted),
             });
             return Err(WriteOperationError::Cancelled {
                 message: "Operation cancelled by user".into(),
             });
         }
+
+        // Only now, past the park: a pause can last for hours.
+        let Some(source) = queue.take_next() else { continue };
+        let source = source.as_path();
+        let i = items_taken;
+        items_taken += 1;
+        let items_total = items_taken + queue.left();
 
         // Check existence using symlink_metadata (handles dangling symlinks).
         // Keep the metadata: it's the free snapshot (kind + mtime) the journal
@@ -265,7 +328,7 @@ pub(crate) fn trash_files_with_progress(
             Ok(m) => m,
             Err(error) => {
                 errors.push(TrashItemError {
-                    path: source.clone(),
+                    path: source.to_path_buf(),
                     message: "no longer exists".into(),
                     // A vanished source is not a permission problem; offering a grant
                     // as the fix would send the user somewhere useless.
@@ -310,9 +373,13 @@ pub(crate) fn trash_files_with_progress(
         };
 
         // Attempt to trash the item
-        match move_to_trash_with(source, finder, &BatchPersonWait { state, events }) {
-            Ok(in_trash) => {
+        match to_trash(source) {
+            Ok(landing) => {
                 items_done += 1;
+                if landing == TrashLanding::MayBeDeleted {
+                    MayBeDeletedItems::note(&mut may_be_deleted, crate::wire_paths::engine_text(source));
+                }
+                let in_trash = landing.path();
                 let item_size = item_sizes.and_then(|s| s.get(i).copied());
                 if let Some(size) = item_size {
                     bytes_done += size;
@@ -332,7 +399,7 @@ pub(crate) fn trash_files_with_progress(
                     state.scope(),
                     entry_type,
                     source,
-                    in_trash.as_deref(),
+                    &landing,
                     item_size.map(|s| s as i64).or(Some(source_meta.len() as i64)),
                     super::super::journal::mtime_secs(&source_meta),
                 );
@@ -343,13 +410,13 @@ pub(crate) fn trash_files_with_progress(
                 // is rebased onto the in-trash location; coverage downgrades are
                 // noted worst-wins.
                 if let Some(buffered) = &buffered_leaves {
-                    let (source_volume, trash_volume) = state.scope().local_ids_for(source, in_trash.as_deref());
+                    let (source_volume, trash_volume) = state.scope().local_ids_for(source, in_trash);
                     super::super::journal_search::persist_and_note(
                         state.scope(),
                         source_volume,
                         source,
                         trash_volume,
-                        in_trash.as_deref(),
+                        in_trash,
                         buffered,
                     );
                 }
@@ -366,7 +433,7 @@ pub(crate) fn trash_files_with_progress(
             }
             Err(e) => {
                 errors.push(TrashItemError {
-                    path: source.clone(),
+                    path: source.to_path_buf(),
                     reason: match &e {
                         MutationError::TrashRefused { reason, .. } => *reason,
                         _ => TrashRefusalKind::Other,
@@ -440,6 +507,7 @@ pub(crate) fn trash_files_with_progress(
             reason,
             codes: refused_codes(&errors),
             message: error_summary,
+            by_reason: TrashRefusedReason::grouped(reasons_of(&errors)),
             // One evicted item is enough to make the FDA advice wrong for this
             // batch, the same all-or-nothing stance the routing takes.
             online_only: errors.iter().any(|e| e.online_only),
@@ -459,11 +527,7 @@ pub(crate) fn trash_files_with_progress(
     // them: the count the FE names, and the same `strongest_refusal` the
     // all-refused error reports, so the wording can offer the same way through.
     // ❌ Not `files_skipped`, which means a deliberate skip.
-    let refused = (!errors.is_empty()).then(|| TrashRefusedItems {
-        item_count: errors.len() as u32,
-        reason: strongest_refusal(&errors),
-        finder_may_trash,
-    });
+    let refused = TrashRefusedItems::of(reasons_of(&errors), finder_may_trash);
 
     // Emit completion (may include partial errors)
     events.emit_complete(WriteCompleteEvent {
@@ -475,11 +539,18 @@ pub(crate) fn trash_files_with_progress(
         appeared_during_move: None,
         top_level_skipped: None,
         refused,
+        may_be_deleted,
         metadata_left_behind: None,
         durability_unconfirmed: None,
         locked_kept: None,
         already_gone: None,
         attribute_skips: None,
+        left_out: None,
+        skip_reasons: Vec::new(),
+        out_of_reach: state.out_of_reach([]),
+        asked_about_archive: None,
+        kept_aside: Vec::new(),
+        unlisted_in_archive: 0,
     });
 
     // Log partial failures
@@ -488,7 +559,7 @@ pub(crate) fn trash_files_with_progress(
             "Trash operation {} completed with {} errors out of {} items",
             operation_id,
             errors.len(),
-            items_total
+            items_taken
         );
         for error in &errors {
             log::warn!(
@@ -506,14 +577,6 @@ pub(crate) fn trash_files_with_progress(
 // Tests
 // ============================================================================
 
-/// The reason a whole failed batch reports, from its items' reasons.
-///
-/// Takes the one that opens the most doors for the user rather than the most common:
-/// a batch of nine items where one was refused for permission is still a batch where
-/// granting a permission might help, and the majority answer would hide that. The
-/// reasons read from the item and where it sits (Locked, a folder that takes no
-/// writes, a sticky folder, a Trash that takes no writes, a program holding the item
-/// open) come next: each names a concrete fix the user can make.
 /// Each distinct OS code chain the refused items carried, once, in the order they met them, at
 /// most [`MAX_REFUSED_CODE_CHAINS`]: a batch refused alike (one Trash that takes no writes) reads
 /// as one chain, and a mixed one stays short enough to fit the report's `detail=` window.
@@ -561,24 +624,17 @@ fn finder_may_trash(errors: &[TrashItemError], finder: FinderFallback) -> Vec<St
         .collect()
 }
 
+/// The refused items' reasons, one each, for the counts a batch reports.
+fn reasons_of(errors: &[TrashItemError]) -> impl Iterator<Item = (TrashRefusalKind, u32)> {
+    errors.iter().map(|e| (e.reason, 1))
+}
+
+/// The reason a whole failed batch reports: the one that opens the most doors for the user
+/// rather than the most common ([`TrashRefusedReason::grouped`]).
 fn strongest_refusal(errors: &[TrashItemError]) -> TrashRefusalKind {
-    // `FinderNotAllowed` and `CloudDriveRefused` sit with the item-level reasons:
-    // each names its own way through (turning Automation back on; asking Finder).
-    const RANKED: [TrashRefusalKind; 9] = [
-        TrashRefusalKind::NotPermitted,
-        TrashRefusalKind::Locked,
-        TrashRefusalKind::FolderNotWritable,
-        TrashRefusalKind::OwnedByAnotherUser,
-        TrashRefusalKind::FinderNotAllowed,
-        TrashRefusalKind::CloudDriveRefused,
-        TrashRefusalKind::TrashNotWritable,
-        TrashRefusalKind::InUse,
-        TrashRefusalKind::NoTrashForVolume,
-    ];
-    RANKED
-        .into_iter()
-        .find(|kind| errors.iter().any(|e| e.reason == *kind))
-        .unwrap_or(TrashRefusalKind::Other)
+    TrashRefusedReason::grouped(reasons_of(errors))
+        .first()
+        .map_or(TrashRefusalKind::Other, |group| group.reason)
 }
 
 /// One top-level item this trash could not take.

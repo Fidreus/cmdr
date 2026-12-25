@@ -405,6 +405,12 @@ pub enum ListingErrorReason {
         /// The path the failure was about.
         path: String,
     },
+    /// `VolumeError::DirectConnectionOff`: a person switched Cmdr's own connection to the share
+    /// off while something was reading over it.
+    SmbDirectConnectionOff {
+        /// The path the failure was about.
+        path: String,
+    },
     /// `VolumeError::NegotiationInvalid`: the share's server didn't confirm the security settings
     /// it agreed on, so Cmdr closed the connection (a misbehaving server, or tampering).
     SmbNegotiationInvalid {
@@ -478,6 +484,9 @@ pub enum ListingErrorReason {
     /// classified at the listing seam from the path + error kind, not from a
     /// dedicated `VolumeError`.
     ArchiveUnreadable,
+    /// `VolumeError::ArchiveTooLarge`: the archive is past what Cmdr spends on one,
+    /// and may be perfectly fine. No retry hint: it meets the same limit again.
+    ArchiveTooLarge,
     /// Listing needs a password: a HEADER-encrypted archive (a `-mhe=on` 7z)
     /// whose metadata is itself encrypted, or a locked restic repo. The FE
     /// renders the password prompt over a fallback pane worded by `container`;

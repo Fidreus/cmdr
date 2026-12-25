@@ -33,10 +33,11 @@
 //! `boundary.through_outages`, so a dropped share is waited out by the scan's
 //! owner and the walk carries on from the directory it was listing.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::pin::Pin;
 
-use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
+use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, Namer, respelled_text};
 use crate::entry::FileEntry;
 use crate::error_detail::ErrorDetail;
 use crate::log_error::{ErrorLogText, ErrorText, write_plain};
@@ -271,8 +272,10 @@ pub fn fold_batch(per_path: Vec<(AppPathBuf, CopyScanResult)>) -> BatchScanResul
     for (_, scan) in &per_path {
         aggregate.file_count += scan.file_count;
         aggregate.dir_count += scan.dir_count;
-        aggregate.total_bytes += scan.total_bytes;
-        aggregate.dedup_bytes += scan.dedup_bytes;
+        // Saturating: an archive's sizes are its own claims, and a wrapped sum
+        // would pass every space check.
+        aggregate.total_bytes = aggregate.total_bytes.saturating_add(scan.total_bytes);
+        aggregate.dedup_bytes = aggregate.dedup_bytes.saturating_add(scan.dedup_bytes);
     }
     if let [(_, only)] = per_path.as_slice() {
         aggregate.top_level_is_directory = only.top_level_is_directory;
@@ -298,15 +301,24 @@ pub fn fold_batch(per_path: Vec<(AppPathBuf, CopyScanResult)>) -> BatchScanResul
 /// is a conflict too, naming the entry in the destination's own spelling: a
 /// byte-exact backend would otherwise take the copy beside it as a second,
 /// identical-looking entry. An exact match wins over a look-alike.
+///
+/// Both sides compare in one alphabet: a source off another kind of volume may spell the very
+/// text the destination holds in its own way (`AppName::respelled_for`), and the copy lands on
+/// that entry.
 pub fn conflicts_against(source_items: &[SourceItemInfo], dest_entries: &[FileEntry]) -> Vec<ScanConflict> {
+    const COMMON: Namer = Namer::Bytes;
+    let held: Vec<(Cow<'_, AppName>, &FileEntry)> = dest_entries
+        .iter()
+        .map(|entry| (entry.name.as_app_name().respelled_for(COMMON), entry))
+        .collect();
     let mut conflicts = Vec::new();
     for item in source_items {
-        let existing = dest_entries.iter().find(|entry| entry.name == item.name).or_else(|| {
-            dest_entries
-                .iter()
-                .find(|entry| crate::name_fold::differ_only_in_form(&entry.name.wire(), &item.name))
+        let asked = respelled_text(&item.name, COMMON);
+        let existing = held.iter().find(|(name, _)| **name == *asked).or_else(|| {
+            held.iter()
+                .find(|(name, _)| crate::name_fold::differ_only_in_form(&name.wire(), &asked))
         });
-        let Some(existing) = existing else {
+        let Some((_, existing)) = existing else {
             continue;
         };
         conflicts.push(ScanConflict {
@@ -400,8 +412,8 @@ fn walk_directory<'a>(
                 let size = entry.size.unwrap_or(0);
                 keep(files, &entry);
                 into.file_count += 1;
-                into.total_bytes += size;
-                into.dedup_bytes += size;
+                into.total_bytes = into.total_bytes.saturating_add(size);
+                into.dedup_bytes = into.dedup_bytes.saturating_add(size);
                 boundary.file(&child, size).await?;
             }
             if opening.is_none() {

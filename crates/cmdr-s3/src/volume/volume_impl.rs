@@ -18,7 +18,7 @@ use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, MutationEvent,
     RenameWork, Retirement, ScanBoundary, ScanConflict, ServerCopyProgress, ShareLink, ShareLinkExpiry, SignInShape,
     SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, SubtreeTally, Volume, VolumeError,
-    VolumeReadStream, WatchCoverage, WriteMode,
+    VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
 };
 use cmdr_fs::volume::{patching, scan_walk};
 use tokio_util::sync::CancellationToken;
@@ -139,6 +139,19 @@ impl Volume for S3Volume {
         _path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = cmdr_fs::volume::SupportedDates> + Send + 'a>> {
         Box::pin(async { cmdr_fs::volume::SupportedDates::CREATED })
+    }
+
+    /// Per provider, as its live runs found it (`DETAILS.md` § "Verified providers"): R2
+    /// stores every key composed, so both forms are one object; the rest keep a key's bytes. An
+    /// endpoint nobody tried can't tell.
+    fn unicode_forms<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = cmdr_fs::volume::UnicodeForms> + Send + 'a>> {
+        let forms = (self.inner.params().profile()).map_or(cmdr_fs::volume::UnicodeForms::CantTell, |profile| {
+            profile.unicode_forms()
+        });
+        Box::pin(std::future::ready(forms))
     }
 
     #[allow(
@@ -422,7 +435,7 @@ impl Volume for S3Volume {
     /// ❗ No watcher, so this patch is what keeps a pane honest after a copy.
     fn notify_mutation<'a>(
         &'a self,
-        _volume_id: &'a str,
+        _volume_id: &'a VolumeId,
         parent_path: &'a AppPath,
         mutation: MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
