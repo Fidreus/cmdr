@@ -15,17 +15,9 @@ import type { FilePaneAPI, OpenTransferDialogArgs } from '../types'
 import type { TransferOperationType } from '../../types'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
-import type { HeldPress, PendingPressKeys } from './pending-press-keys'
+import { queuedForTransfer, type WaitingPress } from './pending-press-keys'
 
 type DialogState = ReturnType<typeof createDialogState>
-
-/** Answers what the person pressed while the press waited, once (`pending-press-keys.ts`). */
-type TakeHeldKey = () => HeldPress
-
-/** Whether a person at the keyboard pressed this, rather than an agent or a guarded start. */
-export function isPersonAtKeyboard(trigger: OpenTransferDialogArgs): boolean {
-  return trigger.initiator === 'user' && trigger.mcpRequestId === undefined && !trigger.guard
-}
 
 /**
  * The last step of every transfer entry from the keyboard, the menu, and MCP: read what the
@@ -36,7 +28,6 @@ export function isPersonAtKeyboard(trigger: OpenTransferDialogArgs): boolean {
 export function createTransferDialogOpener(
   access: PaneAccess,
   dialogs: Pick<DialogState, 'showTransfer' | 'showHomeFolderRefusal'>,
-  pendingPressKeys: PendingPressKeys,
 ) {
   /** Builds a TransferContext from pane state. */
   function buildTransferContext(pane: 'left' | 'right', mcpRequestId?: string): TransferContext {
@@ -117,7 +108,7 @@ export function createTransferDialogOpener(
   async function showWithTrigger(
     props: TransferDialogPropsDraft,
     trigger: OpenTransferDialogArgs,
-    takeHeldKey: TakeHeldKey | undefined,
+    waiting: WaitingPress,
   ): Promise<boolean> {
     if (props.operationType === 'move') {
       const request = {
@@ -135,19 +126,17 @@ export function createTransferDialogOpener(
     // other trigger does: an agent's copy has no business pulling focus into a text
     // field in front of whoever is watching, where the next keystroke edits a name.
     const duplicateFollowUp: DuplicateFollowUp = trigger.initiator === 'user' ? 'openRenameEditor' : 'nothing'
-    // Taken only now, past the home-folder guard: a key held for a dialog must never answer
-    // that guard's alert instead. A refusal there leaves it to the opener's finish, which drops it.
-    const held = takeHeldKey?.()
-    // The person took the press back. Here and not in the dialog: with confirmations skipped there's none.
-    if (held?.key === 'Escape') return false
+    // Asked only now, past the home-folder guard: a key held for a dialog must never answer that
+    // guard's alert instead. ❌ Not in the dialog: with confirmations skipped there's none.
+    const held = waiting.goOn()
+    if (!held) return false
     dialogs.showTransfer({
       ...props,
       presetOnConflict: trigger.onConflict,
       initiator: trigger.initiator,
       guard: trigger.guard,
       duplicateFollowUp,
-      ...(held?.key === 'Enter' ? { queuedKey: held.key } : {}),
-      ...(held?.operations.length ? { queuedOperations: held.operations } : {}),
+      ...queuedForTransfer(held),
     })
     return true
   }
@@ -211,24 +200,8 @@ export function createTransferDialogOpener(
     sourcePaneRef: FilePaneAPI | undefined,
     pane: 'left' | 'right',
     trigger: OpenTransferDialogArgs,
-  ): Promise<boolean> {
-    // A person's own press holds the Enter or Escape they type while it waits, for the
-    // dialog (ERR-MESYQ: "F6, Enter" opened the files). Nobody types behind an agent's or a
-    // guarded press. Whatever is still held when the press ends without a dialog is dropped.
-    const takeHeldKey = isPersonAtKeyboard(trigger) ? pendingPressKeys.begin() : undefined
-    try {
-      return await openWithHeldKey(operationType, sourcePaneRef, pane, trigger, takeHeldKey)
-    } finally {
-      takeHeldKey?.()
-    }
-  }
-
-  async function openWithHeldKey(
-    operationType: TransferOperationType,
-    sourcePaneRef: FilePaneAPI | undefined,
-    pane: 'left' | 'right',
-    trigger: OpenTransferDialogArgs,
-    takeHeldKey: TakeHeldKey | undefined,
+    /** The person's wait, which holds what they press meanwhile (`pending-press-keys.ts`). */
+    waiting: WaitingPress,
   ): Promise<boolean> {
     const { mcpRequestId } = trigger
 
@@ -241,7 +214,7 @@ export function createTransferDialogOpener(
     if (!capabilitiesForPane(access.getPaneVolumeId(pane), access.getPanePath(pane)).hasBackendListing) {
       const snapshotProps = buildSnapshotTransferProps(operationType, sourcePaneRef, pane)
       if (!snapshotProps) return false
-      return showWithTrigger(snapshotProps, trigger, takeHeldKey)
+      return showWithTrigger(snapshotProps, trigger, waiting)
     }
     if (!sourcePaneRef) return false
 
@@ -255,8 +228,7 @@ export function createTransferDialogOpener(
       listingId: sourcePaneRef.getListingId(),
       deadline: Date.now() + ROW_SETTLE_BUDGET_MS,
       mcpRequestId,
-      // Asked only as the press gives up, so taking the held key here costs nothing.
-      isCalledOff: () => takeHeldKey?.().key === 'Escape',
+      isCalledOff: waiting.isCalledOff,
     }
     for (;;) {
       if (!(await rowsSettled(sourcePaneRef, press))) return false
@@ -264,7 +236,7 @@ export function createTransferDialogOpener(
       if (!built) return false
       const { props, listingId, generation } = built
       if (transferSourceIsCurrent({ ref: sourcePaneRef, pane, listingId, generation })) {
-        return showWithTrigger(props, trigger, takeHeldKey)
+        return showWithTrigger(props, trigger, waiting)
       }
       // The pane itself was swapped out (a tab switch), so the press belonged to rows that
       // are gone: dropping it is right. Otherwise the same rows moved; build again.

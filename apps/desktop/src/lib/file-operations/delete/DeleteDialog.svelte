@@ -66,6 +66,9 @@
          *  answer; see `onlineOnlyAnswer`. */
         cloudFolderMayHoldOnlineOnly?: boolean
         isFromCursor: boolean
+        /** The Enter typed while the F8 that opened this waited (`pending-press-keys.ts`). It confirms a
+         *  trash; ❗ a permanent delete ignores it, since nobody had seen what it asks. */
+        queuedKey?: 'Enter'
         /** Source volume ID. Routes the scan preview through the Volume trait
          *  (`run_volume_scan_preview`) for non-local volumes like MTP, so the
          *  confirmation dialog gets a live climbing tally instead of a silently
@@ -109,6 +112,7 @@
         cloudOnlineOnly = null,
         cloudFolderMayHoldOnlineOnly = false,
         isFromCursor,
+        queuedKey,
         sourceVolumeId,
         onConfirm,
         onConfirmInBackground,
@@ -272,6 +276,7 @@
     onMount(() => {
         if (shiftUpgradesToPermanent) watchShift()
         scan.start()
+        if (queuedKey === 'Enter' && !isPermanent) void handleConfirm()
     })
 
     onDestroy(() => {

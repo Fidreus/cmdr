@@ -3,7 +3,8 @@
  * tag can be stored, and silent everywhere it can't act.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { openTagEditor } from './tag-editor-opener'
+import { openTagEditor as open } from './tag-editor-opener'
+import { createPendingPressKeys } from '../pane/file-operations/pending-press-keys'
 import type { PaneAccess } from '../pane/pane-access'
 import type { createDialogState } from '../pane/dialogs/dialog-state.svelte'
 
@@ -13,7 +14,12 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   getSelectionSnapshot: (...args: unknown[]) => getSelectionSnapshot(...args),
   asListingLookupError: () => null,
 }))
-vi.mock('../file-operations/operation-start-gate', () => ({ announceRowsStillSettling: vi.fn() }))
+
+const openTagEditor = (
+  panes: PaneAccess,
+  state: ReturnType<typeof createDialogState>,
+  keys = createPendingPressKeys(),
+) => open(panes, state, keys)
 
 interface FakePane {
   getListingId: () => string
@@ -124,6 +130,16 @@ describe('openTagEditor', () => {
     getSelectionSnapshot.mockImplementation(() => Promise.reject(new Error('boom')))
     const { state, showTagEditor } = dialogs()
     await openTagEditor(access(pane()), state)
+    expect(showTagEditor).not.toHaveBeenCalled()
+  })
+
+  it('ends on an Escape pressed while it reads the rows, and keeps an Enter from the pane', async () => {
+    const { state, showTagEditor } = dialogs()
+    const keys = createPendingPressKeys()
+    const opening = openTagEditor(access(pane()), state, keys)
+    expect(keys.hold(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(true)
+    expect(keys.hold(new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(true)
+    await opening
     expect(showTagEditor).not.toHaveBeenCalled()
   })
 })

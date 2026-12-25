@@ -30,6 +30,7 @@ import type { NavigateIntent, NavigateResult } from '#lib/file-explorer/pane/nav
 import type { VolumeSelectOutcome } from '#lib/file-explorer/pane/navigate/volume-selection.js'
 import type { FavoriteOpenedEvent } from '#lib/file-explorer/navigation/favorites-analytics.js'
 import type { MultiRenameSelection } from '#lib/file-explorer/pane/pane-commands.js'
+import type { PendingPressKeys } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
 import type { SelectedPathsRead } from '#lib/file-explorer/selection/selected-paths-read.js'
 import type { SelectionAttachmentsRead } from '#lib/file-explorer/selection/selection-attachments-read.js'
 import type { SplitDirection } from '#lib/file-explorer/pane/layout/pane-split.js'
@@ -428,6 +429,8 @@ export interface ExplorerAPI {
    * Selection dialog on commit.
    */
   applyIndicesToFocusedPane: (idxs: number[], mode: 'add' | 'remove') => void
+  /** Runs a command that waits before its dialog, holding what's pressed meanwhile (`pending-press-keys.ts`). */
+  runWaitingPress: PendingPressKeys['run']
   /** Alerts and returns `true` when the focused pane can't take a Multi-Rename (an archive, the `.git` portal, a read-only volume). */
   refuseMultiRename: () => boolean
   /** The Multi-Rename Tool's target: the focused pane's listing, selected rows, and their sequence. */

@@ -485,6 +485,8 @@ export interface DeleteDialogPropsData {
   isPermanent: boolean
   supportsTrash: boolean
   isFromCursor: boolean
+  /** The Enter typed while the F8 waited, which confirms a trash and nothing else (`pending-press-keys.ts`). */
+  queuedKey?: 'Enter'
   sourceVolumeId: string
   /** Each item's size aligned with `sourcePaths`, for the trash's byte progress; absent unless every item has one. */
   itemSizes?: number[]

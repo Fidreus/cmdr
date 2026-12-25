@@ -118,10 +118,17 @@ vi.mock('#lib/logging/logger.js', () => ({
   getAppLogger: () => ({ error: logErrorSpy, warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }))
 
-import { createClipboardOperations } from './clipboard-operations'
+import { createClipboardOperations as createOperations } from './clipboard-operations'
+import { createPendingPressKeys } from './pending-press-keys'
 // The real classifier (volume store is mocked to empty; virtual ids short-circuit,
 // MTP ids classify via `volumeScheme`), used by the equivalence pin below.
 import { capabilitiesFor as capabilitiesForReal } from '../volume/volume-capabilities'
+
+const createClipboardOperations = (
+  access: PaneAccess,
+  dialogs: ReturnType<typeof buildDialogs>,
+  keys = createPendingPressKeys(),
+) => createOperations(access, dialogs, keys)
 
 /** Builds a `FilePaneAPI` stub exposing only the members the clipboard path reads. */
 function buildPaneRef(
@@ -180,7 +187,7 @@ const dialogsStub = {
 }
 
 function buildDialogs() {
-  return dialogsStub as unknown as Parameters<typeof createClipboardOperations>[1]
+  return dialogsStub as unknown as Parameters<typeof createOperations>[1]
 }
 
 beforeEach(() => {
@@ -1212,5 +1219,51 @@ describe('MTP clipboard-refusal equivalence', () => {
     expect(addToastSpy).toHaveBeenCalledWith(expect.stringContaining('A share is a place'), { level: 'info' })
     expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
     expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('a paste while it reads the clipboard', () => {
+  const key = (name: string) => new KeyboardEvent('keydown', { key: name, cancelable: true })
+
+  function slowClipboard(paths: string[]) {
+    let answer: () => void = () => {}
+    readClipboardFilesSpy.mockReturnValue(
+      new Promise((resolve) => {
+        answer = () => {
+          resolve({ paths, isCut: false })
+        }
+      }),
+    )
+    return () => {
+      answer()
+    }
+  }
+
+  it.each([
+    { holding: 'files', paths: ['/a.txt'] },
+    { holding: 'content', paths: [] },
+  ])('ends on an Escape with $holding on the clipboard', async ({ paths }) => {
+    const answer = slowClipboard(paths)
+    const keys = createPendingPressKeys()
+    const pasting = createClipboardOperations(buildAccess(), buildDialogs(), keys).pasteFromClipboard(false)
+    expect(keys.hold(key('Escape'))).toBe(true)
+    answer()
+    await pasting
+
+    expect(dialogsStub.startTransferProgress).not.toHaveBeenCalled()
+    expect(pasteClipboardContentAsFileSpy).not.toHaveBeenCalled()
+  })
+
+  it('keeps an Enter from the pane, and starts once for two presses', async () => {
+    const answer = slowClipboard(['/a.txt'])
+    const keys = createPendingPressKeys()
+    const operations = createClipboardOperations(buildAccess(), buildDialogs(), keys)
+    const pasting = [operations.pasteFromClipboard(false), operations.pasteFromClipboard(true)]
+    expect(keys.hold(key('Enter'))).toBe(true)
+    answer()
+    await Promise.all(pasting)
+
+    expect(dialogsStub.startTransferProgress).toHaveBeenCalledTimes(1)
+    expect(dialogsStub.startTransferProgress.mock.calls[0][0].operationType).toBe('copy')
   })
 })

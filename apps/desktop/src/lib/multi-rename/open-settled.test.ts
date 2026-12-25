@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openSettled } from './open-settled'
+import { openForPress, openSettled } from './open-settled'
 import { ROW_SETTLE_BUDGET_MS } from '#lib/file-explorer/pane/listing/pressed-rows.js'
 import type { MultiRenameSelection } from '#lib/file-explorer/pane/pane-commands.js'
 import type { MultiRenameResult } from '#lib/tauri-commands/index.js'
@@ -51,5 +51,39 @@ describe('openSettled', () => {
     const opened = openSettled(() => targets.shift() ?? null, open)
     await vi.runAllTimersAsync()
     expect(await opened).toBeNull()
+  })
+})
+
+describe('openForPress', () => {
+  const open = () => Promise.resolve(OPENED)
+
+  it('gives back the session it opened for a press an Escape ended', async () => {
+    const end = vi.fn()
+    const press = { goOn: () => null, isCalledOff: () => true }
+    expect(await openForPress(press, () => targetAt(1), open, end)).toBeNull()
+    expect(end).toHaveBeenCalledExactlyOnceWith('session')
+  })
+
+  it('says nothing about a refusal that person no longer waits for', async () => {
+    const press = { goOn: () => null, isCalledOff: () => true }
+    expect(
+      await openForPress(
+        press,
+        () => targetAt(1, ''),
+        () =>
+          Promise.resolve({
+            ok: false,
+            error: { type: 'listingGone', listingId: 'L' },
+          } as unknown as MultiRenameResult<string>),
+        vi.fn(),
+      ),
+    ).toBeNull()
+  })
+
+  it('hands the session on for one that stands', async () => {
+    const end = vi.fn()
+    const press = { goOn: () => ({ operations: [] }), isCalledOff: () => false }
+    expect(await openForPress(press, () => targetAt(1), open, end)).toEqual(OPENED)
+    expect(end).not.toHaveBeenCalled()
   })
 })

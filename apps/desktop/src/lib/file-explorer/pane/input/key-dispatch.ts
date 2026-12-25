@@ -5,8 +5,8 @@
  * to the focused pane and enforce the focus guard.
  *
  * `handleKeyDown` dispatch order is load-bearing:
- *   0. A bare Enter or Escape while an F5/F6 waits for its rows goes to that press, which
- *      hands it to the transfer dialog once it opens (`pending-press-keys.ts`). First, so
+ *   0. A bare Enter or Escape while a file command (F5, F8, a paste, …) waits before its
+ *      dialog or start goes to that command (`pending-press-keys.ts`). First, so
  *      neither opens the selected files nor cancels anything behind the press.
  *   1. A key pressed on pane chrome (`pane-chrome.ts`) stays there: Escape goes back
  *      to the list, arrows/Home/End move between the controls, and nothing reaches
@@ -36,7 +36,7 @@ export interface KeyDispatchDeps {
   getPaneRef: (pane: 'left' | 'right') => FilePaneAPI | undefined
   getFocusedPane: () => 'left' | 'right'
   getContainerElement: () => HTMLElement | undefined
-  /** The Enter or Escape a waiting F5/F6 press holds for its dialog. */
+  /** Takes the Enter or Escape typed while a file command waits. */
   pendingPressKeys: PendingPressKeys
 }
 

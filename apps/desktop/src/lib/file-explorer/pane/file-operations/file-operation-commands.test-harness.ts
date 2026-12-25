@@ -128,6 +128,8 @@ export interface DialogsStub {
   showTransfer: ReturnType<typeof vi.fn>
   showDeleteConfirmation: ReturnType<typeof vi.fn>
   showHomeFolderRefusal: ReturnType<typeof vi.fn>
+  showChangeAttributes: ReturnType<typeof vi.fn>
+  startTransferProgress: ReturnType<typeof vi.fn>
   closeConfirmationDialog: ReturnType<typeof vi.fn>
   isConfirmationDialogOpen: ReturnType<typeof vi.fn>
 }
@@ -140,6 +142,8 @@ export function buildDialogs(): DialogsStub {
     showTransfer: vi.fn(),
     showDeleteConfirmation: vi.fn(),
     showHomeFolderRefusal: vi.fn(),
+    showChangeAttributes: vi.fn(),
+    startTransferProgress: vi.fn(),
     closeConfirmationDialog: vi.fn(),
     isConfirmationDialogOpen: vi.fn(() => false),
   }

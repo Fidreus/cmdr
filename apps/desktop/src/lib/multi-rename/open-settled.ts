@@ -6,6 +6,7 @@
 
 import { PRESS_RETRY_MS, ROW_SETTLE_BUDGET_MS } from '#lib/file-explorer/pane/listing/pressed-rows.js'
 import type { MultiRenameSelection } from '#lib/file-explorer/pane/pane-commands.js'
+import type { WaitingPress } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
 import type { MultiRenameResult } from '#lib/tauri-commands/index.js'
 
 /**
@@ -30,4 +31,22 @@ export async function openSettled<T>(
     if (!target) return null
     if (target.listingId !== listingId) return opened
   }
+}
+
+/**
+ * {@link openSettled} for a press someone may take back while it waits (Escape), or that another
+ * dialog may overtake: then it gives the session it opened back through `end`, and answers `null`.
+ */
+export async function openForPress<T>(
+  waiting: WaitingPress,
+  resolveTarget: () => MultiRenameSelection | null,
+  open: (target: MultiRenameSelection) => Promise<MultiRenameResult<T>>,
+  end: (value: T) => void,
+): Promise<MultiRenameResult<T> | null> {
+  const opened = await openSettled(resolveTarget, open)
+  if (opened === null) return null
+  if (!opened.ok) return waiting.isCalledOff() ? null : opened
+  if (waiting.goOn()) return opened
+  end(opened.value)
+  return null
 }

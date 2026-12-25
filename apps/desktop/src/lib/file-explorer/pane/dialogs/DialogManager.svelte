@@ -289,6 +289,7 @@
                 cloudOnlineOnly={deleteDialogProps.cloudOnlineOnly}
                 cloudFolderMayHoldOnlineOnly={deleteDialogProps.cloudFolderMayHoldOnlineOnly}
                 isFromCursor={deleteDialogProps.isFromCursor}
+                queuedKey={deleteDialogProps.queuedKey}
                 sourceVolumeId={deleteDialogProps.sourceVolumeId}
                 startedBy={startedByWhenGuarded(deleteDialogProps.initiator, deleteDialogProps.guard)}
                 opensOnItsOwn={deleteDialogProps.opensOnItsOwn}

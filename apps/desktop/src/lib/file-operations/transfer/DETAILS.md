@@ -841,9 +841,9 @@ F5, F6, and ⌥F5 (`file.copy`, `file.move`, `file.compress`, rebound keys inclu
 - **Nothing switches the operation once a confirm is under way** (`operationIsLocked`, for the toggle too): the confirm
   awaits the box, the scan's start, or, for a queued Enter, the destination check, and reads the operation after that.
 - **Early keys run in order after the box's first focus and selection** (`operationKeys.settle()`): the ones held while
-  the press waited (`queuedOperations`, `pane/DETAILS.md` § "A copy, move, or compress command during that wait"), then
-  any pressed while the mount still resolves the home folder. A confirm that beats the mount settles them first, so F6,
-  Enter always moves. The scan state ignores a switch before `scan.start()`, or the mount would start a second walk.
+  the press waited (`queuedOperations`, `pane/DETAILS.md` § "A key typed while a file command waits"), then any pressed
+  while the mount still resolves the home folder. A confirm that beats the mount settles them first, so F6, Enter always
+  moves. The scan state ignores a switch before `scan.start()`, or the mount would start a second walk.
 - **Both roads of a key land here**: the dialog's keydown, and the native menu's accelerator through
   `#lib/commands/menu-claims.ts`, with the echo of one press dropped per operation.
 - **A key that types or edits text stays the field's** when someone binds an operation to it
@@ -1143,7 +1143,7 @@ Two niceties on top:
   that refusal in an extra dialog. ❗ The gate sits in `confirmFromUser`, ❌ never `handleConfirm`: an MCP confirm goes
   through `handleConfirm` and meets the backend's typed refusal, where a refused confirm would leave its round trip
   waiting. `unknown` shows nothing and blocks nothing. A `queuedKey` Enter (typed while F5/F6 waited, `pane/DETAILS.md`
-  § "A key typed during that wait") awaits the probe's first answer (`whenAnswered`) before it reaches
+  § "A key typed while a file command waits") awaits the probe's first answer (`whenAnswered`) before it reaches
   `confirmFromUser`, so the notice stops it too. The phone case this exists for: copying onto a Pixel's `/` surfaced
   only after confirm, as "Not enough space".
 - **Yellow "this path repeats the place's folder" warning (#164).** The same debounced probe asks `destinationRootEcho`

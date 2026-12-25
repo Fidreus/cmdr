@@ -95,7 +95,7 @@ describe('createKeyDispatch', () => {
   it('claims Enter and Escape for a waiting F5/F6, so neither reaches the pane or the global shortcuts', () => {
     const left = makePaneRef({ isLoading: vi.fn(() => true) })
     const keys = createPendingPressKeys()
-    const finish = keys.begin()
+    const finish = keys.begin({ opensTransferDialog: true })
     const kd = setup({ left }, undefined, keys)
 
     const enter = keyEvent('Enter')
@@ -115,7 +115,7 @@ describe('createKeyDispatch', () => {
   it('leaves other keys to the pane while an F5/F6 waits', () => {
     const left = makePaneRef()
     const keys = createPendingPressKeys()
-    keys.begin()
+    keys.begin({ opensTransferDialog: true })
     const kd = setup({ left }, undefined, keys)
 
     kd.handleKeyDown(keyEvent('ArrowDown'))

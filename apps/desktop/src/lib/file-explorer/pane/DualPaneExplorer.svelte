@@ -115,7 +115,7 @@
     import type { RenameAsMoveRequest } from '../rename/rename-flow.svelte'
     import { createClipboardOperations } from './file-operations/clipboard-operations'
     import { createFileOperationCommands } from './file-operations/file-operation-commands'
-    import { createPendingPressKeys } from './file-operations/pending-press-keys'
+    import { createPendingPressKeys, type PendingPressKeys } from './file-operations/pending-press-keys'
     import { createPaneCommands, type MultiRenameSelection } from './pane-commands'
     import type { SelectedPathsRead } from '../selection/selected-paths-read'
     import type { SelectionAttachmentsRead } from '../selection/selection-attachments-read'
@@ -319,9 +319,9 @@
         focusActivePane,
     }
 
-    const clipboardOps = createClipboardOperations(paneAccess, dialogs)
-    // F5/F6 holds the Enter or Escape typed while it waits; the key dispatch below feeds it.
+    // A file command holds what's pressed while it waits; the key dispatch below feeds it.
     const pendingPressKeys = createPendingPressKeys()
+    const clipboardOps = createClipboardOperations(paneAccess, dialogs, pendingPressKeys)
     const fileOps = createFileOperationCommands(paneAccess, dialogs, pendingPressKeys)
     const paneCommands = createPaneCommands(paneAccess, dialogs)
     const sortOps = createSortOperations({
@@ -496,6 +496,7 @@
     const dragDrop = createDragDropController({
         access: paneAccess,
         dialogs,
+        pendingPressKeys,
         getPaneWrapperEls: () => paneWrapperEls,
     })
 
@@ -910,7 +911,7 @@
 
     /** Opens the tag editor (⌃T) on the focused pane's selection or cursor item. */
     export async function openTagEditorPopover(): Promise<void> {
-        await openTagEditor(paneAccess, dialogs)
+        await openTagEditor(paneAccess, dialogs, pendingPressKeys)
     }
 
     /** Opens "Filter by tag…" on the focused pane, or closes it there. */
@@ -1253,6 +1254,12 @@
 
     export function applyIndicesToFocusedPane(idxs: number[], mode: 'add' | 'remove') {
         paneCommands.applyIndicesToFocusedPane(idxs, mode)
+    }
+
+    // noinspection JSUnusedGlobalSymbols -- consumed by +page.svelte for the Multi-Rename Tool
+    /** Runs a command that waits before its dialog, holding what's pressed meanwhile (`pending-press-keys.ts`). */
+    export function runWaitingPress(...args: Parameters<PendingPressKeys['run']>): Promise<boolean> {
+        return pendingPressKeys.run(...args)
     }
 
     // noinspection JSUnusedGlobalSymbols -- consumed by +page.svelte for the Multi-Rename Tool

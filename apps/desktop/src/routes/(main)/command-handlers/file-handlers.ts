@@ -211,7 +211,7 @@ export const fileHandlers = {
   },
 
   'file.multiRename': ({ ctx }) => {
-    ctx.dialogs.showMultiRename()
+    ctx.dialogs.showMultiRename({ byPerson: ctx.source !== 'mcp' })
   },
 
   'file.changeAttributes': ({ explorerRef, dispatchArgs }) => {

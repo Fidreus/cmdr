@@ -2549,27 +2549,33 @@ is worded per mode and promises no more than that.
   `asyncWork`, `operation`, `diffGap`, …), because ERR-VC6Q7's five refused F6 presses came with an idle backend and
   nothing said which condition never cleared. Duplicate, Multi-rename, and the selected-paths read still return quietly
   on unsettled rows.
-- **A key typed during that wait goes to the dialog, ❌ never to the pane.** "F6, Enter" is Total Commander muscle
-  memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Now
-  `file-operations/pending-press-keys.ts` holds a bare Enter or Escape for a person's waiting press (not an agent's, and
-  not a guarded one): `key-dispatch.ts` hands it there first and claims it, so neither the pane nor the global
-  `nav.open` sees it. At most one key; Escape beats Enter whichever came first. The opener takes the key only past the
-  home-folder guard, so it can't answer that alert, and drops it when no dialog opens. A held Escape ends the press
-  right there (`showWithTrigger`), before `showTransfer`: no dialog, no operation, and no "still updating" toast if the
-  rows never settled either. ❌ Not in the dialog: with "Skip confirmation" on none shows, and F5, Escape once started
-  the copy. An F5 after that Escape is a press of its own. A held Enter goes to `TransferDialog` as `queuedKey`, which
-  waits for the destination check's first answer (`whenAnswered`), then goes the way a person's Enter does, so a folder
-  that takes no writes stops it at the red notice; with the confirmation skipped it adds nothing. One `PendingPressKeys`
-  per explorer, made in `DualPaneExplorer` and handed to both sides.
-- **A copy, move, or compress command during that wait goes to the dialog too, ❌ never to a second press.** Left alone,
-  a second F5 took the holding over and opened a second dialog over the first. `showTransferDialog` asks
-  `pendingPressKeys.holdOperation` first, so the hold covers the key, the F-key bar, the palette, and the menu, and sits
-  behind the dispatch core's keyboard-and-menu dedup (❌ don't hold them in `key-dispatch.ts`: the menu's half of the
-  same press would count again). The dialog gets them in order as `queuedOperations` and runs them as if pressed in it
-  (F5, F5 selects the name; F5, F6 is a move; `file-operations/transfer/DETAILS.md` § "The operation keys inside the
-  dialog"). One given after an Enter is swallowed, since it would change what the Enter confirmed, and an Escape ends
-  the press and drops them all. An agent's or a guarded start neither holds nor is held. With "Skip confirmation" on and
-  no dialog to show, they're dropped and the first press's operation runs: ❌ never turn a copy into a move nobody saw.
+- **A key typed while a file command waits belongs to that command, ❌ never to the pane.** "F6, Enter" is Total
+  Commander muscle memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Every
+  command of a person's that awaits something before its dialog or start runs through `pendingPressKeys.run`
+  (`file-operations/pending-press-keys.ts`): F5 / F6 / ⌥F5, F8 / ⇧F8, New folder, New file, Change attributes,
+  Duplicate, paste, a drop, ⌃M, ⌃T, and F2 on a folder (its home-folder guard). ❗ A new one must too, and asks
+  `waiting.goOn()` right before it opens or starts. `key-dispatch.ts` hands the keys there first and claims them. An
+  agent's or a guarded command neither holds nor is held. One `PendingPressKeys` per explorer, made in
+  `DualPaneExplorer`.
+  - **Escape ends the press**: no dialog, no operation, and no "still updating" toast if the rows never settled either.
+    ❌ Not in the dialog: with "Skip confirmation" on none shows, and F5 or F8 then Escape once started anyway. It beats
+    Enter whichever came first, and a command after it is a press of its own.
+  - **Enter confirms a transfer dialog or a trash, and nothing else.** It reaches the dialog as `queuedKey`.
+    `TransferDialog` waits for the destination check's first answer (`whenAnswered`), so a folder that takes no writes
+    stops it at the red notice; `DeleteDialog` ignores it whenever it reads as permanent: ❌ an unseen dialog never
+    confirms what nothing undoes. With the confirmation skipped it adds nothing. Everywhere else it's swallowed: a name
+    or a change nobody saw needs a real answer, and promised files (a browser image) land at a moment nobody can time a
+    key to. After ⇧F8 Shift may still be down, so a non-transfer press takes ⇧Enter too, confirming nothing.
+  - **A second command starts nothing.** F5 / F6 / ⌥F5 for a waiting transfer are held in order as `queuedOperations`
+    and run as if pressed in its dialog (F5, F5 selects the name; F5, F6 is a move;
+    `file-operations/transfer/DETAILS.md` § "The operation keys inside the dialog"), unless an Enter came first, whose
+    confirm they'd change. Every other pair (F5 then F8, F8 twice, F5 then F2) drops the second: ❌ never turn one kind
+    into another, and with "Skip confirmation" on the held operations are dropped too. Held as COMMANDS, so the key, the
+    F-key bar, the palette, and the menu all count, behind the dispatch core's keyboard-and-menu dedup (❌ don't hold
+    them in `key-dispatch.ts`: the menu's half of one press would count again).
+  - **Nothing stacks**: `goOn` asks the operation-start gate again, for a dialog something else opened meanwhile. ❗
+    F2's guard asks `isCalledOff` instead: a chained rename runs it with its last editor still open, which that gate
+    counts as a dialog, so arrowing onto a folder would refuse its editor.
 - **Async continuations are not row installations.** Operation name and pending rename lookups hold async-work leases,
   capture listing/generation/revision/work tokens, and validate the backend revision before writing. Compare selections,
   clearing an operation snapshot, reconfiguration, and disposal invalidate old work. Pending rename still allows the

@@ -37,9 +37,12 @@ vi.mock('./transfer-operations', async (importOriginal) => {
   }
 })
 
-import { duplicateInPlace } from './duplicate-command'
+import { duplicateInPlace as duplicate } from './duplicate-command'
+import { createPendingPressKeys } from './pending-press-keys'
 
-type Dialogs = Parameters<typeof duplicateInPlace>[1]
+type Dialogs = Parameters<typeof duplicate>[1]
+
+const duplicateInPlace = (panes: PaneAccess, d: Dialogs) => duplicate(panes, d, createPendingPressKeys())
 
 /** A pane stub exposing only what the Duplicate command reads. */
 function paneRef(overrides: { listingId?: string | null; selectedIndices?: number[]; cursorIndex?: number } = {}) {
