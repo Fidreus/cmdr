@@ -396,4 +396,17 @@ describe('the revision of the rows', () => {
     other.receive(['add'])
     expect(one.rowState.getRevision()).not.toBe(other.rowState.getRevision())
   })
+
+  // An agent given some folders reads the revision of a pane in one of them (#1994). A count would
+  // tell it how often the rows of the other pane moved, wherever that one is.
+  it('says nothing about how often other rows moved', () => {
+    const steps = Array.from({ length: 20 }, () => {
+      const { rowState, receive } = pane()
+      const before = rowState.getRevision()
+      receive(['add'])
+      return rowState.getRevision() - before
+    })
+    expect(new Set(steps).size).toBeGreaterThan(1)
+    expect(steps.some((step) => step < 0)).toBe(true)
+  })
 })

@@ -33,11 +33,14 @@ function refusalTypeOf(error: unknown): string | undefined {
 }
 
 /**
- * The last row revision handed out, in any pane or tab. A row number passed back with an old one
- * must never match by chance, and a tab switch rebuilds the pane, so one count serves them all. It
- * starts at the clock: an agent can outlive the app, and the next run's revisions are higher.
+ * A row revision nobody had: one in 2^48, so a row number passed back with an old one doesn't match,
+ * from another tab or an earlier run of the app either. ❌ Never a count: an agent given some folders
+ * would read how often rows moved in the ones it wasn't given.
  */
-let lastRevision = Date.now()
+function newRevision(): number {
+  const [high, low] = crypto.getRandomValues(new Uint32Array(2))
+  return (high % 2 ** 16) * 2 ** 32 + low
+}
 
 /** Whether applying `batch` can put another file on some row. A file that changed in place can't. */
 function movesRows(batch: DirectoryDiffBatch): boolean {
@@ -168,7 +171,7 @@ export function createPaneRowState(deps: {
     const results = deps.getResultRows?.()
     const last = revision
     const stands = last && of.every((part, at) => part === last.of[at]) && keepsRows(last.results, results)
-    revision = { of, results, number: stands ? last.number : ++lastRevision }
+    revision = { of, results, number: stands ? last.number : newRevision() }
     return revision.number
   }
 

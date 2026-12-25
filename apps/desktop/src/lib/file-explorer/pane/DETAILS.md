@@ -2600,9 +2600,10 @@ is worded per mode and promises no more than that.
   finds more at the end keeps it: it can run for minutes, and a name several results share leaves only the number. ❌
   Not `generation` (moves as a view change starts, with the old rows still on screen), ❌ not `sequence` (a growing
   download moves it without moving a row, and an agent could never use a number in that folder), and ❌ not the state's
-  top-level `generation` (every push of either pane, the cursor's included). One count serves every pane and tab, since
-  a tab switch rebuilds the pane, and it starts at the clock, since an agent can outlive the app. `pane-mcp-sync` pushes
-  it only with the rows it names, so a folder that never holds still shows its rows with no revision.
+  top-level `generation` (every push of either pane, the cursor's included). Each one is a random number, so it matches
+  in no other pane, tab (a switch rebuilds the pane), or run of the app (an agent can outlive one). ❌ Not a count: an
+  agent given some folders would read how often rows moved in the others (#1994). `pane-mcp-sync` pushes it only with
+  the rows it names, so a folder that never holds still shows its rows with no revision.
 - **A tool's `select` ends the running operation's hold on that pane's selection** (`operation-hold.svelte.ts`).
   Otherwise the next diff selects the operation's files again after the tool said OK. When the operation ends it finds
   `released` and neither clears nor restores the selection: clearing it left `delete`, `compress`, `change_attributes`,
