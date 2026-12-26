@@ -85,6 +85,7 @@ import type { FadedNumbers, OperationOutcome, ScanReadout } from '../operation-s
 import { startTransferOperation, type TransferStartConfig, type TransferStartResult } from './transfer-dispatch'
 import { raiseMayBeDeletedToast } from '../delete/may-be-deleted-toast'
 import { raiseCancelRollbackToast } from './cancel-rollback-toast'
+import type { CancelAcknowledgement } from './transfer-done-summary'
 import { logLevelFor } from './transfer-error-log-level'
 import { writeErrorForLog } from './write-error-for-log'
 
@@ -433,7 +434,9 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     const pending = pendingCancelAck
     if (pending === null) return
     pendingCancelAck = null
-    raiseCancelRollbackToast(pending.event)
+    // The alert has said how many originals are left, so the toast doesn't repeat it.
+    const { rollback } = pending.event
+    raiseCancelRollbackToast({ ...pending.event, rollback: { ...rollback, originalsStillInPlace: null } })
     close(() => {
       config.onCancelled(pending.event.filesProcessed)
     }, false)
@@ -1030,10 +1033,10 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     /** Set while the "you canceled this" alert should be up, naming what was
      *  canceled by the backend's own word for it, and how many items it was through by then.
      *  `acknowledgeCancel` clears it. */
-    get cancelAcknowledgement(): Pick<WriteCancelledEvent, 'operationType' | 'filesProcessed'> | null {
+    get cancelAcknowledgement(): CancelAcknowledgement | null {
       if (pendingCancelAck === null) return null
-      const { operationType, filesProcessed } = pendingCancelAck.event
-      return { operationType, filesProcessed }
+      const { operationType, filesProcessed, rollback } = pendingCancelAck.event
+      return { operationType, filesProcessed, originalsStillInPlace: rollback.originalsStillInPlace }
     },
     get operationSettled(): boolean {
       return session()?.settled ?? false

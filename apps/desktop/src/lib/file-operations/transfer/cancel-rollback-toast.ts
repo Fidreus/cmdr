@@ -282,7 +282,7 @@ function partialHeadline(operationType: WriteOperationType, reversed: number): s
  * still sitting in the folder the move started from — the ones already deleted
  * are gone, and this line must never suggest otherwise.
  */
-function landedMoveHeadline(originalsLeft: number): string {
+export function landedMoveHeadline(originalsLeft: number): string {
   return tString('fileOperations.cancelRollback.moveAlreadyLanded', {
     countText: formatNumber(originalsLeft),
     count: originalsLeft,

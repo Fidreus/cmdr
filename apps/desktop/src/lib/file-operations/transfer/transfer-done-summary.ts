@@ -13,6 +13,7 @@ import { formatInteger } from '#lib/intl/number-format.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import { attributeSkipSentences } from '../attributes/attributes-outcome'
 import { askedAboutArchiveSentences } from './asked-about-archive'
+import { landedMoveHeadline } from './cancel-rollback-toast'
 import { leftOutSentences } from './compress-left-out'
 import { lockedKeptSentences } from './locked-kept'
 import { deletedFolders, itemsDone, trashedPhrase } from './transfer-complete-toast'
@@ -50,9 +51,16 @@ export function doneTitle(
   })
 }
 
+/** What the alert after a cancel needs from the event. */
+export type CancelAcknowledgement = Pick<WriteCancelledEvent, 'operationType' | 'filesProcessed'> &
+  Partial<Pick<WriteCancelledEvent['rollback'], 'originalsStillInPlace'>>
+
 /** What the alert after a cancel says became of the items. What a delete took can't come back, and what a
- *  move took stays in its new place, so both say how many: the number the operation log has too. */
-export function canceledMessage(event: Pick<WriteCancelledEvent, 'operationType' | 'filesProcessed'>): string {
+ *  move took stays in its new place, so both say how many: the number the operation log has too.
+ *  ❗ A move that copies first and stopped while clearing its originals has items in BOTH places, so
+ *  "the rest are where they were" would hide them: it says how many originals are left instead. */
+export function canceledMessage(event: CancelAcknowledgement): string {
+  if (event.originalsStillInPlace) return landedMoveHeadline(event.originalsStillInPlace.count)
   if (event.operationType === 'delete') {
     return tString('fileOperations.transferProgress.canceledDeleteMessage', {
       count: event.filesProcessed,

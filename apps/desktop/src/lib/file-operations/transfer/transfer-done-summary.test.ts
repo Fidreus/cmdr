@@ -50,6 +50,13 @@ describe('canceledMessage', () => {
     )
   })
 
+  it('says that originals are still in place when a move stopped while clearing them, which “the rest” would hide', () => {
+    const originalsStillInPlace = { count: 3_000 }
+    expect(canceledMessage({ operationType: 'move', filesProcessed: 3_000, originalsStillInPlace })).toBe(
+      'Cmdr stopped before all the originals were gone. Everything it moved is at the destination and stays there. 3,000 originals are still in place, in whole or in part.',
+    )
+  })
+
   it('leaves the others without a count', () => {
     expect(canceledMessage({ operationType: 'compress', filesProcessed: 3 })).toBe('You’ve canceled this compression.')
   })

@@ -291,7 +291,11 @@ describe('createTransferProgressState: birth', () => {
     listeners.settled({ operationId: 'op-1', operationType: 'copy' })
     flushSync()
 
-    expect(state.cancelAcknowledgement).toEqual({ operationType: 'copy', filesProcessed: 0 })
+    expect(state.cancelAcknowledgement).toEqual({
+      operationType: 'copy',
+      filesProcessed: 0,
+      originalsStillInPlace: null,
+    })
     expect(config.onCancelled).not.toHaveBeenCalled()
     state.acknowledgeCancel()
     expect(config.onCancelled).toHaveBeenCalledExactlyOnceWith(0)
@@ -513,7 +517,11 @@ describe('createTransferProgressState: cancel + settle close-out', () => {
     flushSync()
     vi.advanceTimersByTime(20_000)
 
-    expect(state.cancelAcknowledgement).toEqual({ operationType: 'copy', filesProcessed: 4 })
+    expect(state.cancelAcknowledgement).toEqual({
+      operationType: 'copy',
+      filesProcessed: 4,
+      originalsStillInPlace: null,
+    })
     expect(config.onCancelled, 'the dialog waits for OK').not.toHaveBeenCalled()
 
     state.acknowledgeCancel()
@@ -551,6 +559,21 @@ describe('createTransferProgressState: cancel + settle close-out', () => {
 
     state.acknowledgeCancel()
     expect(vi.mocked(addToast)).toHaveBeenCalledTimes(1)
+  })
+
+  it('hands the alert the originals still in place, and no toast repeats them after OK', async () => {
+    const { state } = await startedState()
+    void state.handleCancel(false)
+    await settle()
+    if (!listeners.cancelled || !listeners.settled) throw new Error('cancel/settle subscribers never registered')
+    listeners.cancelled(cancelledEvent(3_000, { originalsStillInPlace: { count: 12 } }))
+    listeners.settled({ operationId: 'op-1', operationType: 'copy' })
+    flushSync()
+    vi.advanceTimersByTime(450)
+    expect(state.cancelAcknowledgement?.originalsStillInPlace).toEqual({ count: 12 })
+
+    state.acknowledgeCancel()
+    expect(vi.mocked(addToast)).not.toHaveBeenCalled()
   })
 
   it('is idempotent against a repeated cancel click', async () => {
