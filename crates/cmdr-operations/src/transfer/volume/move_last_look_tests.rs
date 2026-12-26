@@ -538,7 +538,12 @@ async fn a_hard_linked_file_replaced_by_another_one_reads_as_changed() {
     std::fs::hard_link(&a, &b).expect("link");
     let volume = cmdr_local::LocalVolume::local_folder("Source", dir.join(""), crate::host::testing::pane_order_host());
     let path = crate::testing::app_path_of(&b);
-    let before = Stamp::of_source(&volume, &volume.get_metadata(&path).await.expect("a row"));
+    let row = volume.get_metadata(&path).await.expect("a row");
+    // Windows numbers no file in its rows, however many names it has, so there a file saved with
+    // its old size and date reads as the same, as one with a single name does everywhere.
+    let numbered = row.inode.is_some();
+    assert!(numbered || cfg!(windows), "a file with two names is numbered");
+    let before = Stamp::of_source(&volume, &row);
 
     std::fs::remove_file(&a).expect("the other name goes");
     let row = volume.get_metadata(&path).await.expect("a row");
@@ -548,5 +553,6 @@ async fn a_hard_linked_file_replaced_by_another_one_reads_as_changed() {
     std::fs::rename(write("new.txt", b"new!"), &b).expect("save by rename");
     let row = volume.get_metadata(&path).await.expect("a row");
     let now = Stamp::of_source_since(&before, &volume, &path, &row).await;
-    assert_eq!(before.compare(&now), StillThe::Changed);
+    let expected = if numbered { StillThe::Changed } else { StillThe::Same };
+    assert_eq!(before.compare(&now), expected);
 }
