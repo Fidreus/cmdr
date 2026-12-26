@@ -134,7 +134,25 @@ export function createSelectionInfoFeed(deps: SelectionInfoFeedDeps): SelectionI
     return read.kind === 'read' ? read.value : null
   }
 
+  /**
+   * Overlay the per-folder `recursiveSizePending` flag (and refresh the
+   * recursive size) onto the cursor entry. It lives only on `DirStats`, not
+   * on `get_file_range`, so SelectionInfo's Brief readout couldn't show the
+   * "size updating" hourglass without this. Reuses the same enrichment the
+   * list rows get; no-op for files. Fire-and-forget (mutates in place, so
+   * Svelte reactivity updates SelectionInfo); pushed updates then land through
+   * `applyFolderSizes` (`listing-index-sizes-changed`). Skips "..", whose entry path is the *parent*
+   * folder, so enriching it would fetch the wrong folder's stats.
+   */
+  function overlayFolderSizes(row: FileEntry): void {
+    if (row.isDirectory && row.name !== '..') void updateIndexSizesInPlace([row])
+  }
+
   async function fetchEntry(): Promise<void> {
+    // A snapshot pane has no listing to ask; the effect below mirrors its row, and only when the
+    // cursor moves, so nulling it here (a click on the row the cursor is on) would lose it.
+    if (deps.getIsSearchResultsView()) return
+
     const listingId = deps.getListingId()
     if (!listingId) {
       entry = null
@@ -175,18 +193,7 @@ export function createSelectionInfoFeed(deps: SelectionInfoFeedDeps): SelectionI
     if (entry && deps.getCursorIndex() === cursorIndex) {
       deps.onCursorRow?.(cursorIndex, entry.path)
     }
-
-    // Overlay the per-folder `recursiveSizePending` flag (and refresh the
-    // recursive size) onto the cursor entry. It lives only on `DirStats`, not
-    // on `get_file_range`, so SelectionInfo's Brief readout couldn't show the
-    // "size updating" hourglass without this. Reuses the same enrichment the
-    // list rows get; no-op for files. Fire-and-forget (mutates in place, so
-    // Svelte reactivity updates SelectionInfo); pushed updates then land through
-    // `applyFolderSizes` (`listing-index-sizes-changed`). Skips "..", whose entry path is the *parent*
-    // folder, so enriching it would fetch the wrong folder's stats.
-    if (entry?.isDirectory && entry.name !== '..') {
-      void updateIndexSizesInPlace([entry])
-    }
+    if (entry) overlayFolderSizes(entry)
   }
 
   async function fetchStats(): Promise<void> {

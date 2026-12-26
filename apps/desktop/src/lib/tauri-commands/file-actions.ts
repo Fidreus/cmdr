@@ -171,11 +171,12 @@ export interface PaneContextMenuFacts {
    */
   canShareLink?: boolean
   /**
-   * Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
-   * folder rows a tab can show. The Servers list says no (a row there dials a server), and so
-   * does a surface with no pane of its own. Omitting it hides the item.
+   * The pane the right-click landed in, when its folder rows can open somewhere else: "Open in new
+   * tab" and "Open in other pane" show on a folder row, and the side picks which way "other" points.
+   * The Servers list omits it (a row there dials a server), and so does a surface with no pane of
+   * its own, which hides both.
    */
-  canOpenInNewTab?: boolean
+  folderOpensFrom?: 'left' | 'right' | null
   /**
    * Whether "Change attributes…" appears: the row's volume can change modes, flags, or DOS
    * attributes (`canChangeAttributes`), and the row isn't inside an archive, a `.git` snapshot, or a
@@ -239,7 +240,7 @@ function paneFactsForIpc(pane: PaneContextMenuFacts): Required<PaneContextMenuFa
     canTag: pane.canTag ?? false,
     canFavorite: pane.canFavorite ?? false,
     canShareLink: pane.canShareLink ?? false,
-    canOpenInNewTab: pane.canOpenInNewTab ?? false,
+    folderOpensFrom: pane.folderOpensFrom ?? null,
     canChangeAttributes: pane.canChangeAttributes ?? false,
   }
 }

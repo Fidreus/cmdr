@@ -97,7 +97,7 @@ const EVERY_PANE_FACT: PaneFacts = PaneFacts {
     can_tag: true,
     can_favorite: true,
     can_share_link: true,
-    can_open_in_new_tab: true,
+    folder_opens_from: Some(PaneSide::Left),
     can_change_attributes: true,
 };
 
@@ -243,6 +243,7 @@ const WINDOWS_AND_LINUX_FOLDER_ROW: &str = "\
 header \"Photos\"
 separator
 item ctx:open_in_new_tab menu.context.openInNewTab [own]
+item ctx:open_in_other_pane_from_left menu.context.openInOtherPane [own]
 submenu - menu.context.selection
   item ctx:toggle_selection menu.context.toggleSelection [own]
   item ctx:select_all_files menu.select.all [own]
@@ -339,6 +340,7 @@ fn the_default_pane_offers_nothing_gated() {
         "favorites_add_context",
         "show_search_result",
         "open_in_new_tab",
+        "open_in_other_pane",
         "change_attributes",
     ] {
         assert!(!rendered.contains(absent), "{absent} in\n{rendered}");
@@ -366,6 +368,10 @@ fn every_menu() -> Vec<Vec<ContextRow>> {
                 PaneFacts {
                     restrict_destination_actions: true,
                     can_show_in_folder: true,
+                    ..EVERY_PANE_FACT
+                },
+                PaneFacts {
+                    folder_opens_from: Some(PaneSide::Right),
                     ..EVERY_PANE_FACT
                 },
             ] {
@@ -865,6 +871,7 @@ fn a_folder_offers_open_with_on_macos_only() {
             "header \"Photos · 2.1 MB\"\n\
              separator\n\
              item ctx:open_in_new_tab menu.context.openInNewTab [own]\n\
+             item ctx:open_in_other_pane_from_left menu.context.openInOtherPane [own]\n\
              slot OpenWith\n\
              submenu - menu.context.selection\n"
         ),
@@ -1059,7 +1066,9 @@ fn truncate_handles_a_budget_smaller_than_the_extension() {
 fn a_folder_row_opens_in_a_new_tab() {
     let folder = render(&file_menu(&facts("Photos", true, EVERY_PANE_FACT), Platform::Linux));
     assert!(
-        folder.contains("separator\nitem ctx:open_in_new_tab menu.context.openInNewTab [own]\nsubmenu"),
+        folder.contains(
+            "separator\nitem ctx:open_in_new_tab menu.context.openInNewTab [own]\nitem ctx:open_in_other_pane_from_left"
+        ),
         "{folder}"
     );
     let file = render(&file_menu(&facts("a.txt", false, EVERY_PANE_FACT), Platform::Linux));
@@ -1067,6 +1076,73 @@ fn a_folder_row_opens_in_a_new_tab() {
     assert_eq!(
         menu_id_to_command("open_in_new_tab"),
         Some(("nav.openInNewTab", crate::ids::CommandScope::FileScoped))
+    );
+}
+
+/// "Open in other pane" sits under "Open in new tab" on a folder row, one menu id per direction, so
+/// its pick runs the matching "copy path" command and the row shows that command's ⌘→ or ⌘←.
+#[test]
+fn a_folder_row_opens_in_the_other_pane() {
+    for (side, id, command_id) in [
+        (
+            PaneSide::Left,
+            "open_in_other_pane_from_left",
+            "pane.copyPathLeftToRight",
+        ),
+        (
+            PaneSide::Right,
+            "open_in_other_pane_from_right",
+            "pane.copyPathRightToLeft",
+        ),
+    ] {
+        let pane = PaneFacts {
+            folder_opens_from: Some(side),
+            ..EVERY_PANE_FACT
+        };
+        for platform in Platform::ALL {
+            let folder = render(&file_menu(&facts("Photos", true, pane), platform));
+            assert!(
+                folder.contains(&format!(
+                    "item ctx:open_in_new_tab menu.context.openInNewTab [own]\n\
+                     item ctx:{id} menu.context.openInOtherPane [own]\n"
+                )),
+                "{folder}"
+            );
+            assert_eq!(folder.matches("open_in_other_pane").count(), 1, "{folder}");
+            let file = render(&file_menu(&facts("a.txt", false, pane), platform));
+            assert!(!file.contains("open_in_other_pane"), "{file}");
+            let archive = FileMenuFacts {
+                is_archive: true,
+                ..facts("comic.cbz", false, pane)
+            };
+            assert!(!render(&file_menu(&archive, platform)).contains("open_in_other_pane"));
+        }
+        assert_eq!(
+            menu_id_to_command(id),
+            Some((command_id, crate::ids::CommandScope::FileScoped))
+        );
+        assert_eq!(
+            context_click(&format!("ctx:{id}")),
+            Some(ContextClick::RowCommand {
+                command_id,
+                scope: crate::ids::CommandScope::FileScoped
+            })
+        );
+    }
+}
+
+/// A surface with no pane (the Search dialog) or no tabs to open into (the Servers list) offers
+/// neither row.
+#[test]
+fn a_folder_row_with_no_pane_offers_neither_open_row() {
+    let pane = PaneFacts {
+        folder_opens_from: None,
+        ..EVERY_PANE_FACT
+    };
+    let folder = render(&file_menu(&facts("Photos", true, pane), Platform::MacOs));
+    assert!(
+        !folder.contains("open_in_new_tab") && !folder.contains("open_in_other_pane"),
+        "{folder}"
     );
 }
 

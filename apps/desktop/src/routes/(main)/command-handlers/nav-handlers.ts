@@ -25,6 +25,10 @@ export const navHandlers = {
     detached(explorerRef?.openFolderUnderCursorInNewTab())
   },
 
+  'nav.openInNewTabInOtherPane': ({ explorerRef }) => {
+    detached(explorerRef?.openFolderUnderCursorInOtherPaneTab())
+  },
+
   'nav.parent': ({ explorerRef }) => {
     explorerRef?.navigate({ pane: explorerRef.getFocusedPane(), to: { history: 'parent' }, source: 'user' })
   },

@@ -1,7 +1,8 @@
 /**
  * Opening a folder row in a new tab of its own pane: the right-click menu's "Open in new tab"
  * (the `nav.openInNewTab` command on the cursor row) and a middle click on the row, which opens
- * it in the background like a browser link.
+ * it in the background like a browser link. `nav.openInNewTabInOtherPane` opens the cursor
+ * folder in a tab of the other pane.
  *
  * The new tab is a FRESH one at the folder (its own one-entry history), spliced in right after
  * the active tab, like the pinned-tab fork's. A tab mounts its listing when it becomes active
@@ -13,6 +14,7 @@ import { addToastForPane } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { createHistory } from '../navigation/navigation-history'
 import { resolveLocationOrToast } from '../navigation/navigate-and-select'
+import type { FilePaneAPI } from '../pane/types'
 import type { FileEntry } from '../types'
 import { reportTabOpened } from './tab-analytics'
 import { saveTabsForPane } from './tab-operations'
@@ -85,4 +87,22 @@ export function openLocationInNewTab(request: OpenInNewTabRequest): boolean {
   saveTabsForPane(pane, getTabMgr)
   reportTabOpened('folder', 'opened', getTabCount(mgr))
   return true
+}
+
+/**
+ * The source pane's cursor folder in a new tab of the OTHER pane, switched to there
+ * (`nav.openInNewTabInOtherPane`). Keyboard focus stays in the source pane, and the tab the
+ * target pane leaves remembers that pane's own cursor row.
+ */
+export async function openCursorFolderInOtherPaneTab(args: {
+  source: Pane
+  getPaneRef: (pane: Pane) => FilePaneAPI | undefined
+  getTabMgr: (pane: Pane) => TabManager
+}): Promise<void> {
+  const { source, getPaneRef, getTabMgr } = args
+  const location = await getPaneRef(source)?.getCursorFolderTabLocation()
+  if (!location) return
+  const pane = source === 'left' ? 'right' : 'left'
+  const cursorFilename = getPaneRef(pane)?.getFilenameUnderCursor() ?? null
+  openLocationInNewTab({ pane, location, getTabMgr, background: false, cursorFilename })
 }
