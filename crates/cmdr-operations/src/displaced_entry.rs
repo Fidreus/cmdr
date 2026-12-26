@@ -131,9 +131,10 @@ impl DisplacedEntry {
                 } else {
                     KeptAsideReason::FolderTookName
                 };
-                fs::symlink_metadata(aside)
-                    .is_ok()
-                    .then(|| RecoveredOriginal::new(&self.original, aside, reason))
+                fs::symlink_metadata(aside).is_ok().then(|| {
+                    self.state.endings.something_unaccounted();
+                    RecoveredOriginal::new(&self.original, aside, reason)
+                })
             }
         }
     }
@@ -157,6 +158,7 @@ impl DisplacedEntry {
     /// (`transfer/recovered_name.rs::rescue_out_of_temp_space`). One something else
     /// holds is tried again first (`put_back.rs`).
     pub(crate) fn keep_as_recovered_sibling(self) -> RecoveredOriginal {
+        self.state.endings.something_unaccounted();
         let recovered = recovered_sibling(&self.original);
         let mut candidates = NameCandidates::for_file(&recovered);
         // The bare ` (recovered)` name first; `NameCandidates` starts at ` (1)`.

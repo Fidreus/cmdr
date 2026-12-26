@@ -205,6 +205,24 @@ impl WriteOperationError {
 }
 
 impl WriteOperationError {
+    /// Whether something may have changed that no item's ending says: a drive that left took the answer to
+    /// the last call with it, or the failure itself names what is under another name or in both places.
+    pub(crate) fn may_leave_a_change_untold(&self) -> bool {
+        matches!(
+            self,
+            Self::ConnectionInterrupted { .. }
+                | Self::ServerConnectionLost { .. }
+                | Self::DirectConnectionOff { .. }
+                | Self::DeviceDisconnected { .. }
+                | Self::WriteNotConfirmed { .. }
+                | Self::MoveNotConfirmed { .. }
+                | Self::NewDataKeptAt { .. }
+                | Self::OriginalsKeptAside { .. }
+                | Self::SourceNotRemoved { .. }
+                | Self::NewFilesKept { .. }
+        )
+    }
+
     /// Whether this outcome is expected, recoverable control flow rather than a
     /// genuine failure.
     ///

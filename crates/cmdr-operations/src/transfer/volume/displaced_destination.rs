@@ -427,6 +427,7 @@ impl DisplacedDestination {
 
     fn hand_record_over(&mut self) {
         if let Some(record) = self.record.take() {
+            self.state.endings.something_unaccounted();
             in_flight_temps::keep_for_arrival(&self.state, record);
         }
     }
@@ -573,6 +574,7 @@ impl DisplacedDestination {
                         reason: KeptAsideReason::InUse,
                     });
                 }
+                self.state.endings.something_unaccounted();
                 let kept_at = rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app).await;
                 // The rescue either gave the bytes a real name or left them on
                 // the aside. Still on the aside means the sweep is the next one

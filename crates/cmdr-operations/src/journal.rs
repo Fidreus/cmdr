@@ -498,7 +498,8 @@ pub(super) fn record_created_dirs_on(scope: &OpScope, dest_volume_id: &str, dirs
 /// Journal the terminal state of a `run_instant` create (mkdir / mkfile) on
 /// volume `volume_id` (`"root"` for the local drive). On success the created path
 /// is a net-new item (source == dest, so the rollback removes it if still
-/// empty/unchanged); on failure the op finalizes `failed` with no item. The
+/// empty/unchanged); on failure the op finalizes `failed` with no item, by what `waited`, the op's own
+/// state's record, knows ([`finalize_refused_item`]). The
 /// matching open call must have opened on the same `scope`.
 pub(super) fn journal_instant_create(
     scope: &OpScope,
@@ -506,6 +507,7 @@ pub(super) fn journal_instant_create(
     entry_type: EntryType,
     volume_id: &str,
     created: Option<&AppPath>,
+    waited: &Endings,
 ) {
     match created {
         Some(path) => {
@@ -522,7 +524,7 @@ pub(super) fn journal_instant_create(
             );
             finalize_one_item(scope, kind, Some(ItemEnding::landed(0)));
         }
-        None => finalize_one_item(scope, kind, None),
+        None => finalize_refused_item(scope, kind, waited),
     }
 }
 
@@ -615,6 +617,17 @@ pub(super) fn finalize_op_recorded(
     );
 }
 
+/// [`finalize_op_recorded`] for a transfer that ended with `failed`, or with nothing wrong.
+pub(super) fn finalize_transfer(
+    scope: &OpScope,
+    kind: OpKind,
+    failed: Option<&WriteOperationError>,
+    endings: &Endings,
+) {
+    endings.failed_with(failed);
+    finalize_op_recorded(scope, kind, execution_status_from_error(failed), endings);
+}
+
 /// [`finalize_op_recorded`] for an op of one item that no engine state follows (a rename, a new
 /// file or folder, a single trash): how its item ended, or `None` when it was refused.
 pub(super) fn finalize_one_item(scope: &OpScope, kind: OpKind, ending: Option<ItemEnding>) {
@@ -628,4 +641,11 @@ pub(super) fn finalize_one_item(scope: &OpScope, kind: OpKind, ending: Option<It
         None => ExecutionStatus::Failed,
     };
     finalize_op_recorded(scope, kind, execution_status, &endings);
+}
+
+/// [`finalize_one_item`] for a rename or a create that failed. `waited` is its own state's record: a
+/// call whose reply never came may have been made all the same (`transfer/cut_off_call.rs`).
+pub(super) fn finalize_refused_item(scope: &OpScope, kind: OpKind, waited: &Endings) {
+    waited.plan(1, 0);
+    finalize_op_recorded(scope, kind, ExecutionStatus::Failed, waited);
 }

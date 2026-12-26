@@ -58,6 +58,8 @@ pub(crate) struct CutOff {
 /// Runs `call` on `volume`, riding out a dropped session: a call the transport
 /// cut off waits for the volume, then `settle` says whether it happened.
 /// `announce`, when given, hears each wait start and end (module docs).
+///
+/// A call that ends with nobody knowing what it did is something the operation can't account for.
 pub(crate) async fn ride_out_drops<C, CF, S, SF>(
     state: &Arc<WriteOperationState>,
     volume: &Arc<dyn Volume>,
@@ -73,9 +75,12 @@ where
 {
     let volumes = [volume];
     let budget = WaitBudget::for_one_call();
-    let stopped = || CutOff {
-        error: cancelled(),
-        ended: OutageEnd::Cancelled,
+    let stopped = || {
+        state.endings.something_unaccounted();
+        CutOff {
+            error: cancelled(),
+            ended: OutageEnd::Cancelled,
+        }
     };
     loop {
         let mut started_on = StartedOn::now(&volumes);
@@ -125,6 +130,7 @@ where
             }
         };
         if ended != OutageEnd::Back {
+            state.endings.something_unaccounted();
             return Err(CutOff { error, ended });
         }
     }

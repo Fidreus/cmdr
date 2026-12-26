@@ -33,6 +33,7 @@ pub(super) async fn bulk_rename_remote(
         volume: volume.as_ref(),
         volume_id,
         recorder,
+        state,
     };
     let mut active = Vec::with_capacity(rows.len());
     for row in rows {
@@ -55,7 +56,7 @@ pub(super) async fn bulk_rename_remote(
         }
         match step {
             RenamePlanStep::Direct(index) => {
-                rename_remote_direct(on.volume, &rows[index], &mut outcomes[index], recorder).await;
+                rename_remote_direct(&on, &rows[index], &mut outcomes[index]).await;
             }
             RenamePlanStep::CaseOnly(index) => {
                 rename_remote_case_only(&on, &rows[index], &mut outcomes[index]).await;
@@ -73,6 +74,23 @@ struct OnVolume<'a> {
     volume: &'a dyn Volume,
     volume_id: &'a str,
     recorder: &'a BulkRenameRecorder,
+    state: &'a WriteOperationState,
+}
+
+impl OnVolume<'_> {
+    /// Renames `from` onto a free `to`, and says whether it surely went. ❗ One whose answer the drive
+    /// took with it may have gone all the same, which no row says.
+    async fn renames(&self, from: &AppPath, to: &AppPath) -> bool {
+        match self.volume.rename(from, to, false).await {
+            Ok(()) => true,
+            Err(e) => {
+                if e.transport_fault().is_some() {
+                    self.state.endings.something_unaccounted();
+                }
+                false
+            }
+        }
+    }
 }
 
 /// Moves `row`'s item onto the private name `temporary`, written down first. `None` when it
@@ -85,7 +103,7 @@ async fn park(on: &OnVolume<'_>, row: &BulkRenameRow, temporary: &AppPath) -> Op
         .await
         .ok()?;
     recorder.note_write_on(volume, &row.source, temporary);
-    if volume.rename(&row.source, temporary, false).await.is_err() {
+    if !on.renames(&row.source, temporary).await {
         match volume.get_metadata(&row.source).await {
             Ok(_) => recorder.parked().landed(parked),
             // The answer may have been lost after the rename was made.
@@ -101,7 +119,7 @@ async fn park(on: &OnVolume<'_>, row: &BulkRenameRow, temporary: &AppPath) -> Op
 async fn unpark(on: &OnVolume<'_>, row: &BulkRenameRow, temporary: &AppPath, parked: Parked) {
     let OnVolume { volume, recorder, .. } = *on;
     recorder.note_write_on(volume, temporary, &row.source);
-    if volume.rename(temporary, &row.source, false).await.is_ok() {
+    if on.renames(temporary, &row.source).await {
         recorder.record_hop(row, temporary, &row.source);
         recorder.parked().landed(parked);
     } else {
@@ -109,18 +127,14 @@ async fn unpark(on: &OnVolume<'_>, row: &BulkRenameRow, temporary: &AppPath, par
     }
 }
 
-async fn rename_remote_direct(
-    volume: &dyn Volume,
-    row: &BulkRenameRow,
-    outcome: &mut BulkRenameOutcome,
-    recorder: &BulkRenameRecorder,
-) {
+async fn rename_remote_direct(on: &OnVolume<'_>, row: &BulkRenameRow, outcome: &mut BulkRenameOutcome) {
+    let OnVolume { volume, recorder, .. } = *on;
     if !remote_fingerprint_matches(volume, row).await {
         *outcome = BulkRenameOutcome::CHANGED;
         return;
     }
     recorder.note_write_on(volume, &row.source, &row.destination);
-    *outcome = if volume.rename(&row.source, &row.destination, false).await.is_ok() {
+    *outcome = if on.renames(&row.source, &row.destination).await {
         recorder.record_hop(row, &row.source, &row.destination);
         BulkRenameOutcome::Done
     } else if volume.get_metadata(&row.destination).await.is_ok() {
@@ -145,7 +159,7 @@ async fn rename_remote_case_only(on: &OnVolume<'_>, row: &BulkRenameRow, outcome
         return;
     };
     recorder.note_write_on(volume, &temporary, &row.destination);
-    if volume.rename(&temporary, &row.destination, false).await.is_ok() {
+    if on.renames(&temporary, &row.destination).await {
         recorder.record_hop(row, &temporary, &row.destination);
         recorder.parked().landed(parked);
         *outcome = BulkRenameOutcome::Done;
@@ -186,7 +200,7 @@ async fn rename_remote_cycle(
     for index in indices.iter().skip(1).rev().copied() {
         let row = &rows[index];
         recorder.note_write_on(volume, &row.source, &row.destination);
-        if volume.rename(&row.source, &row.destination, false).await.is_err() {
+        if !on.renames(&row.source, &row.destination).await {
             restore_remote_cycle(on, rows, first, &temporary, parked, &moved).await;
             leave_rotation(outcomes, indices, index, BulkRenameOutcome::FAILED);
             return;
@@ -195,11 +209,7 @@ async fn rename_remote_cycle(
         moved.push(index);
     }
     recorder.note_write_on(volume, &temporary, &rows[first].destination);
-    if volume
-        .rename(&temporary, &rows[first].destination, false)
-        .await
-        .is_err()
-    {
+    if !on.renames(&temporary, &rows[first].destination).await {
         restore_remote_cycle(on, rows, first, &temporary, parked, &moved).await;
         leave_rotation(outcomes, indices, first, BulkRenameOutcome::FAILED);
         return;
@@ -223,7 +233,7 @@ async fn restore_remote_cycle(
     for index in moved.iter().rev().copied() {
         let row = &rows[index];
         recorder.note_write_on(volume, &row.destination, &row.source);
-        if volume.rename(&row.destination, &row.source, false).await.is_ok() {
+        if on.renames(&row.destination, &row.source).await {
             recorder.record_hop(row, &row.destination, &row.source);
         }
     }

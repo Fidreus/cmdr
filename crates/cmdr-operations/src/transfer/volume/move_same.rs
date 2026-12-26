@@ -247,12 +247,8 @@ impl crate::Operations {
                     }
                 };
 
-                journal::finalize_op_recorded(
-                    state.scope(),
-                    OpKind::Move,
-                    journal::execution_status_from_error(result.as_ref().err()),
-                    &state.endings,
-                );
+                let failed = result.as_ref().err();
+                journal::finalize_transfer(state.scope(), OpKind::Move, failed, &state.endings);
 
                 match result {
                     Ok(()) => {}

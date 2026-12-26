@@ -395,6 +395,7 @@ async fn rename_managed_inner(
     let events = engine.host().operation_sink();
     let announce = super::instant_outage::instant_announce(events.as_deref(), &op_id, WriteOperationType::Rename);
     let rename_state = Arc::clone(&state);
+    let state_for_journal = Arc::clone(&state);
     let rename = async move {
         // Register both halves of the rename with the downloads watcher's
         // ignore set BEFORE the syscall (no-ops outside ~/Downloads, and for a
@@ -529,7 +530,10 @@ async fn rename_managed_inner(
                     }
                     super::journal::finalize_one_item(&scope, OpKind::Rename, Some(ItemEnding::landed(0)));
                 }
-                Err(_) => super::journal::finalize_one_item(&scope, OpKind::Rename, None),
+                Err(failed) => {
+                    state_for_journal.endings.mutation_failed(Some(failed));
+                    super::journal::finalize_refused_item(&scope, OpKind::Rename, &state_for_journal.endings);
+                }
             }
         }
         result

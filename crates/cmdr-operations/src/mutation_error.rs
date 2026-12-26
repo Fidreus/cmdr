@@ -158,6 +158,18 @@ pub enum MutationError {
     },
 }
 
+impl MutationError {
+    /// Whether the change may have been made all the same: the drive left with the answer, or the task
+    /// that made it died.
+    pub(crate) fn leaves_the_change_unknown(&self) -> bool {
+        match self {
+            Self::Volume { error } => error.transport_fault().is_some(),
+            Self::Unexpected { .. } => true,
+            _ => false,
+        }
+    }
+}
+
 impl std::fmt::Display for MutationError {
     /// ❗ For logs and debugging only; the frontend renders every user-facing
     /// word from the typed variant. A log line prints it through `LogError`.

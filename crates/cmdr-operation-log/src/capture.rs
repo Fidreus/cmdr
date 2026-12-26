@@ -170,6 +170,7 @@ pub struct FinalizeInputs {
     pub items_done: u64,
     /// How many items it brought somewhere, changed, or took away: `items_done` without the ones a
     /// finished operation skipped. Held against the rows, which should name every one of them.
+    /// ❗ Zero only when surely nothing changed: whatever may have counts as one.
     pub landed: u64,
     /// Bytes it moved or wrote.
     pub bytes_total: u64,

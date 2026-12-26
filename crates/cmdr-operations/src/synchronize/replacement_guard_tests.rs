@@ -350,7 +350,7 @@ async fn an_entry_somebody_else_put_at_the_name_meanwhile_keeps_it() {
         let what = format!("{world:?}");
         let mut swap = Swap::new(world, Shape::FileForAFolder).await;
         let held = swap.hold_the_last_file();
-        let (events, _) = swap.rig.start(swap.steps.clone()).await;
+        let (events, started) = swap.rig.start(swap.steps.clone()).await;
         held.reached().await;
         swap.rig.file(swap.to, PLACE, b"somebody else's").await;
         held.release();
@@ -377,6 +377,8 @@ async fn an_entry_somebody_else_put_at_the_name_meanwhile_keeps_it() {
             swap.kept("photos (recovered)", KeptAsideReason::NameTaken),
             "{what}"
         );
+        // Nothing landed, and the old folder has another name now.
+        assert!(!swap.says_nothing_changed(&started.part_operation_ids), "{what}");
     }
 }
 

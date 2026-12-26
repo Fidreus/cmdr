@@ -2285,6 +2285,11 @@ a staged move files that never arrive.
   counts, which holds it against the rows (`crates/cmdr-operation-log/DETAILS.md` § "The decisions the capture layer
   owns"). So an item that needed nothing is `InPlace`, ❌ not landed: a Change attributes run where every item was right
   already has nothing to undo.
+- **What no item's ending can say goes in as `Endings::something_unaccounted`**: an original that's still under another
+  name, new bytes kept under one, a call whose reply never came (`transfer/cut_off_call.rs`, a batch rename on a drive
+  that left), a failure that says so itself (`WriteOperationError::may_leave_a_change_untold`). No count or message
+  hears of it. It counts as one more in `took_effect`, so with no row to undo the history says that its record isn't
+  complete, ❌ never "This operation didn't change anything" beside a file under a ` (recovered)` name.
 - **A staged move settles after Phase 3**, when each file is where it stays. Before that, a stop landed nothing.
 
 A driver that runs as one step of a compound operation speaks for that call alone: a synchronize part's state starts its

@@ -275,12 +275,14 @@ async fn create_directory_managed_inner(
             Some(&wait),
         )
         .await;
+        state.endings.mutation_failed(result.as_ref().err());
         super::journal::journal_instant_create(
             &scope,
             cmdr_operation_log::types::OpKind::CreateFolder,
             cmdr_operation_log::types::EntryType::Dir,
             &journal_volume_id,
             result.as_ref().ok().map(|created| &*created.app),
+            &state.endings,
         );
         result
     };
@@ -383,12 +385,14 @@ async fn create_file_managed_inner(
             Some(&wait),
         )
         .await;
+        state.endings.mutation_failed(result.as_ref().err());
         super::journal::journal_instant_create(
             &scope,
             cmdr_operation_log::types::OpKind::CreateFile,
             cmdr_operation_log::types::EntryType::File,
             &journal_volume_id,
             result.as_ref().ok().map(|created| &*created.app),
+            &state.endings,
         );
         result
     };

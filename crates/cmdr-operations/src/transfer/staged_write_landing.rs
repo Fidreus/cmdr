@@ -213,6 +213,7 @@ impl Landing {
     /// and the operation's stop names the file it's on its way to.
     fn keep_landing(&mut self) {
         if let Recorded::Landing(Some(record)) = std::mem::replace(&mut self.recorded, Recorded::Settled) {
+            self.state.endings.something_unaccounted();
             in_flight_temps::keep_for_arrival(&self.state, record);
             self.state
                 .kept_landings
@@ -227,6 +228,7 @@ impl Landing {
     /// settles them from what the share shows; a temp recorded as a temp is
     /// gone, so nothing of it is left to protect.
     fn stopped_unproven(&mut self) {
+        self.state.endings.something_unaccounted();
         if matches!(self.recorded, Recorded::Temp) {
             self.settled();
         }
@@ -745,6 +747,7 @@ async fn rename_onto_cleared(
 /// it went. A rescue that couldn't rename either leaves the bytes on the temp,
 /// recorded.
 async fn rescue(dest_volume: &Arc<dyn Volume>, mut landing: Landing, error: VolumeError) -> FinalizeFailure {
+    landing.state.endings.something_unaccounted();
     let new_data_at = rescue_out_of_temp_space(dest_volume.as_ref(), landing.temp(), landing.final_path()).await;
     if *new_data_at == *landing.temp() {
         // ❗ All that holds the new bytes now. A swap's temp is still recorded

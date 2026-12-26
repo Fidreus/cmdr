@@ -16,8 +16,10 @@ use std::sync::Mutex;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::types::{ExecutionStatus, SkipReason};
 
+use super::mutation_error::MutationError;
 use super::types::{
-    AttributeSkip, SkipReasonCount, TopLevelSkipped, Unpackable, WriteCompleteEvent, WriteOperationType,
+    AttributeSkip, SkipReasonCount, TopLevelSkipped, Unpackable, WriteCompleteEvent, WriteOperationError,
+    WriteOperationType,
 };
 
 /// How items ended. `bytes` is all the items' together, as the operation's own total counts them.
@@ -222,6 +224,8 @@ struct Totals {
     never_started: usize,
     /// It takes items away ([`Endings::plan_removal`]).
     is_removal: bool,
+    /// [`Endings::something_unaccounted`].
+    unaccounted: bool,
 }
 
 impl Totals {
@@ -443,11 +447,45 @@ impl Endings {
         self.0.lock_ignore_poison().removed
     }
 
+    /// Something changed, or may have, that no item's ending says: an original that's still under
+    /// another name, new bytes kept under one, or a call whose reply never came. No count or message
+    /// hears of it (each has its own words); it only keeps the history from saying that nothing changed.
+    pub(crate) fn something_unaccounted(&self) {
+        self.0.lock_ignore_poison().unaccounted = true;
+    }
+
+    /// A rename or a create failed as `failed`, whose change may have been made all the same.
+    pub(crate) fn mutation_failed(&self, failed: Option<&MutationError>) {
+        if failed.is_some_and(MutationError::leaves_the_change_unknown) {
+            self.something_unaccounted();
+        }
+    }
+
+    /// [`Self::mutation_failed`] for one with no state of its own.
+    pub(crate) fn of_failed_mutation(failed: Option<&MutationError>) -> Self {
+        let this = Self::default();
+        this.mutation_failed(failed);
+        this
+    }
+
+    /// The operation ended with `failed`, and what it says may be about something no item's ending has.
+    pub(crate) fn failed_with(&self, failed: Option<&WriteOperationError>) {
+        if failed.is_some_and(WriteOperationError::may_leave_a_change_untold) {
+            self.something_unaccounted();
+        }
+    }
+
+    /// Whether [`Self::something_unaccounted`] was said.
+    pub(crate) fn has_unaccounted(&self) -> bool {
+        self.0.lock_ignore_poison().unaccounted
+    }
+
     /// How many items it changed anything for so far: landed or gone, ❌ not one that was in place
-    /// already. What an undo would be about, whatever the header counts.
+    /// already. What an undo would be about, whatever the header counts, so what
+    /// [`Self::something_unaccounted`] tells counts as one more.
     pub(crate) fn took_effect(&self) -> usize {
         let totals = self.0.lock_ignore_poison();
-        totals.landed + totals.removed + totals.folders_removed
+        totals.landed + totals.removed + totals.folders_removed + usize::from(totals.unaccounted)
     }
 
     /// The completion event these endings make: its counts and its reasons. The engine adds only

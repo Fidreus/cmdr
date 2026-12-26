@@ -136,6 +136,9 @@ pub(super) async fn drive(op: Admitted) {
         kept_aside,
         ..
     } = runner;
+    if !kept_aside.is_empty() {
+        parts.copies_left_something_aside();
+    }
     parts.finalize(match &ending {
         Ending::Completed => ExecutionStatus::Done,
         Ending::Cancelled => ExecutionStatus::Canceled,

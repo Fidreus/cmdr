@@ -18,12 +18,14 @@ use std::time::Duration;
 use super::*;
 use crate::mutation_error::MutationError;
 use crate::outage_slot::OutagePolicy;
-use crate::testing::TestOperations;
+use crate::testing::{TestOperationLog, TestOperations};
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::silent_server_test_support::SilentServer;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::{BackendKind, InMemoryVolume};
-use cmdr_operation_log::types::{Initiator, OperationId};
+use cmdr_operation_log::query::recent_operations;
+use cmdr_operation_log::store::open_read_connection;
+use cmdr_operation_log::types::{Initiator, NotRollbackableReason, OperationId};
 
 const SECOND: Duration = Duration::from_secs(1);
 const WAIT: Duration = Duration::from_secs(10);
@@ -629,4 +631,54 @@ async fn a_waiting_managed_rename_says_what_it_waits_for() {
         waiting.activity.as_ref().map(|activity| activity.waiting_on),
         Some(TransferWaitReason::Reconnecting)
     );
+}
+
+/// A person stops waiting for a share that made the change and never said so: nobody can tell, so
+/// the history ❌ never says that nothing changed. One it answered with a refusal did change nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_nobody_heard_back_about_is_not_nothing_in_the_history() {
+    let log = TestOperationLog::opened("instant-unheard");
+    let engine = TestOperations::journaling_into(&log);
+    let (inner, share) = registered_share(&engine, "instant-unheard").await;
+    let id = "instant-unheard".to_owned();
+    let rename = |to: &'static AppPath| {
+        engine.rename_managed(
+            app_path!("/docs/a.txt").to_owned(),
+            crate::testing::rename_target(to),
+            false,
+            "instant-unheard".to_owned(),
+            Initiator::User,
+        )
+    };
+    let give_up = async || {
+        let waiting = waiting_instant_op(&engine).await;
+        engine.cancel_write_operation(&waiting, false);
+    };
+    let last_reason = || {
+        log.writer().flush_blocking().expect("the journal drains");
+        let conn = open_read_connection(log.db()).expect("a read connection");
+        let mut newest = recent_operations(&conn, 1, 0).expect("the history");
+        newest.pop().expect("an operation").not_rollbackable_reason
+    };
+
+    rename(app_path!("/docs/b.txt")).await.expect_err("a taken name");
+    assert_eq!(last_reason(), Some(NotRollbackableReason::NothingToUndo));
+
+    share.drop_at_create_of(Path::new("/docs/new"), RenameDrop::AfterTheServerPerformsIt);
+    let docs = app_path!("/docs").to_owned();
+    let creating = engine.create_directory_managed(Some(id), docs, "new".to_owned(), Initiator::User);
+    let (made, ()) = tokio::join!(creating, give_up());
+    made.expect_err("nobody heard back");
+    assert!(
+        inner.is_directory(app_path!("/docs/new")).await.unwrap(),
+        "and it's there"
+    );
+    assert_eq!(last_reason(), Some(NotRollbackableReason::JournalIncomplete));
+
+    share.reconnected_elsewhere();
+    share.drop_at_rename_onto(Path::new("/docs/c.txt"), RenameDrop::AfterTheServerPerformsIt);
+    let (renamed, ()) = tokio::join!(rename(app_path!("/docs/c.txt")), give_up());
+    renamed.expect_err("nobody heard back");
+    assert!(inner.exists(app_path!("/docs/c.txt")).await, "and it has the new name");
+    assert_eq!(last_reason(), Some(NotRollbackableReason::JournalIncomplete));
 }

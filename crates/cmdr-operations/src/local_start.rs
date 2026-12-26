@@ -222,6 +222,11 @@ impl Operations {
                     }
                     _ => cmdr_operation_log::types::ExecutionStatus::Failed,
                 };
+                match &result {
+                    Ok(ended) => state_for_net.endings.failed_with(ended.as_ref().err()),
+                    // It died in the middle of who knows what.
+                    Err(_) => state_for_net.endings.something_unaccounted(),
+                }
                 let scope = state_for_net.scope();
                 journal::finalize_op_recorded(scope, op_kind, execution_status, &state_for_net.endings);
 

@@ -249,6 +249,11 @@ async fn stopped_at(world: World, shape: Shape, stop: Stop, at: usize, log: Arc<
             "{what}: nobody is told of {name}: {named:?}"
         );
     }
+    // ❌ The history never says that nothing changed over a new entry, or over one under another name.
+    let parts = &started.part_operation_ids;
+    if data_dir.is_none() && swap.says_nothing_changed(parts) {
+        assert!(old_is_there && !new_is_there && names == [PLACE], "{what}: {names:?}");
+    }
     for name in &named {
         assert!(
             names.contains(name),

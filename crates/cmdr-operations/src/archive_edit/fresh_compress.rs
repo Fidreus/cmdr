@@ -231,6 +231,9 @@ pub(super) async fn start(
             )
             .await;
             let execution_status = terminal_status(&outcome);
+            if let Err(EditError::Op(failed)) = &outcome {
+                state.endings.failed_with(Some(failed));
+            }
             // A person who was asked may have settled for a zip under another name.
             let (left_out, packed, asked, (archive_path, net_new), outcome) = match outcome {
                 Ok(ran) => (ran.left_out, ran.packed, ran.asked, ran.made, Ok(())),

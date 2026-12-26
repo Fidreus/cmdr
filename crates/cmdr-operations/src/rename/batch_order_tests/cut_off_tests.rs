@@ -361,6 +361,12 @@ async fn the_drive_goes_at_every_step(batch: &Batch) {
             assert_all_there(batch, &held, &what);
             assert_told(&told(&app.engine), stuck, &held, &what);
             app.log.writer().flush_blocking().expect("the journal drains");
+            let conn = open_read_connection(app.log.db()).expect("a read connection");
+            let row = read_operation(&conn, &operation).expect("read").expect("a row");
+            if gone_with != before {
+                let nothing = Some(NotRollbackableReason::NothingToUndo);
+                assert_ne!(row.not_rollbackable_reason, nothing, "{what}: it left {gone_with:?}");
+            }
             let report = undo(&app.engine, &operation).await;
             let after = holds(&volume).await;
             if made {

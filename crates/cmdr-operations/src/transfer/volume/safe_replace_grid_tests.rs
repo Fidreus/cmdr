@@ -442,6 +442,13 @@ impl Ran {
         (row.rollback_state, files)
     }
 
+    /// Why the history offers no undo of the op, if it says so.
+    fn reason(&self) -> Option<NotRollbackableReason> {
+        let conn = open_read_connection(self.log.db()).expect("read conn");
+        let row = read_operation(&conn, &self.op_id).expect("read").expect("op row");
+        row.not_rollbackable_reason
+    }
+
     /// The op stops being rollbackable at exactly one moment: when the
     /// original is (or may be) gone, which is once the landing's `delete(orig)`
     /// went through. Before that, a failure leaves the user's file where it
@@ -703,6 +710,9 @@ async fn a_name_that_takes_nothing_rescues_the_new_bytes_and_keeps_the_original_
         if let Site::Move = site {
             assert!(ran.source_still_holds_the_file().await, "{label}: the source stays");
         }
+        // The original left its name and a ` (recovered)` file came, so the history ❌ never says
+        // that nothing changed.
+        assert_ne!(ran.reason(), Some(NotRollbackableReason::NothingToUndo), "{label}");
     }
 }
 

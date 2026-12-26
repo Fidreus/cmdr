@@ -125,7 +125,10 @@ impl Parts {
         let started_at = *self.started_at.get_or_insert_with(journal::now_secs);
         let part = self.part_mut(kind);
         if let Some(state) = &part.state {
-            // Each driver call speaks for itself alone.
+            // Each driver call speaks for itself alone, but for what no step of it can account for.
+            if state.endings.has_unaccounted() {
+                part.endings.something_unaccounted();
+            }
             state.endings.start_over();
             return Arc::clone(state);
         }
@@ -177,10 +180,22 @@ impl Parts {
         self.part_mut(kind).endings.record(ending, n);
     }
 
+    /// A replacement left something under another name (`run_replacement.rs`), and no part's steps say so.
+    pub(super) fn copies_left_something_aside(&self) {
+        for part in &self.parts {
+            if matches!(part.kind, PartKind::Copy { .. }) {
+                part.endings.something_unaccounted();
+            }
+        }
+    }
+
     /// Finalizes every part that opened, with the run's own ending.
     pub(super) fn finalize(self, status: ExecutionStatus) {
         for part in self.parts {
             if let Some(state) = part.state {
+                if state.endings.has_unaccounted() {
+                    part.endings.something_unaccounted();
+                }
                 part.endings
                     .plan(usize::try_from(part.planned).unwrap_or(usize::MAX), 0);
                 journal::finalize_op_recorded(state.scope(), part.kind.op_kind(), status, &part.endings);

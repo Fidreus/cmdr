@@ -117,6 +117,7 @@ impl super::Operations {
                 EntryType::File,
                 &volume_id_str,
                 result.as_ref().ok().map(|(path_app, _)| &**path_app),
+                &super::endings::Endings::of_failed_mutation(result.as_ref().err()),
             );
             result
         };
