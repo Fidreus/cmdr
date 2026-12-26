@@ -1,6 +1,8 @@
 //! The commands end to end: a real engine, a real in-memory volume, and the
 //! Tauri-shaped JSON in and out.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -224,7 +226,7 @@ async fn a_missing_listing_rejects_with_the_typed_error() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_missing_folder_ends_in_not_found() {
     let (demo, events) = demo();
-    let error = open_failing(&demo, &events, "pane-3", "root", "/nope").await;
+    let error = open_failing(&demo, &events, "pane-3", &root_volume_id(), "/nope").await;
     assert_eq!(error["error"]["reason"]["reason"], "notFound", "{error}");
 }
 
@@ -232,12 +234,12 @@ async fn a_missing_folder_ends_in_not_found() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unknown_volume_ends_in_a_typed_listing_error() {
     let (demo, events) = demo();
-    let error = open_failing(&demo, &events, "pane-4", "usb", "/").await;
+    let error = open_failing(&demo, &events, "pane-4", &test_volume_id("usb"), "/").await;
     assert_eq!(error["error"]["reason"]["reason"], "notFound", "{error}");
 }
 
 /// Starts a listing that should fail and waits for its `listing-error`.
-async fn open_failing(demo: &Demo, events: &Collector, id: &str, volume_id: &str, path: &str) -> Value {
+async fn open_failing(demo: &Demo, events: &Collector, id: &str, volume_id: &VolumeId, path: &str) -> Value {
     call(
         demo,
         "list_directory_start_streaming",

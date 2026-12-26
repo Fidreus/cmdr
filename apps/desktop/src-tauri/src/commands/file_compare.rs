@@ -6,6 +6,7 @@
 //! rule, and it reports `compare-open-progress` to the window. The rest are reads of an
 //! open compare under the viewer's read tier; a view change re-diffs, so it gets 30 s.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -56,9 +57,9 @@ pub async fn compare_open(
     let request = CompareRequest {
         window_label: window_label.clone(),
         left_path: side_path(CompareSide::Left, &left_path)?,
-        left_volume_id,
+        left_volume_id: VolumeId::from_wire(left_volume_id),
         right_path: side_path(CompareSide::Right, &right_path)?,
-        right_volume_id,
+        right_volume_id: VolumeId::from_wire(right_volume_id),
         mode,
         view,
     };

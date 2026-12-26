@@ -15,6 +15,7 @@
 #[cfg(test)]
 mod tests;
 
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
@@ -297,7 +298,7 @@ fn plan_save(claimed: &ClaimedServer, saved: &SavedServers) -> Result<PlannedSav
             volume_id: placed.place_id,
         });
     };
-    let (row, place) = saved.place(&edit.editing).ok_or_else(gone)?;
+    let (row, place) = saved.place(&VolumeId::from_wire(&edit.editing)).ok_or_else(gone)?;
     if drifted(&place.draft, &edit.previous) {
         return Err(ServerApprovalOutcome::ServerChanged);
     }

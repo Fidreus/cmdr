@@ -12,6 +12,7 @@
 //! that.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::Initiator;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -310,9 +311,9 @@ fn map_group_row(row: &rusqlite::Row<'_>) -> Result<ProposalGroup, AgentStoreErr
         seq: row.get(2)?,
         verb: decode_token("proposals.verb", row.get(3)?, ProposalVerb::from_token)?,
         status: decode_token("proposals.status", row.get(4)?, ProposalStatus::from_token)?,
-        source_volume_id: row.get(5)?,
+        source_volume_id: VolumeId::from_wire(row.get::<_, String>(5)?),
         destination: typed_destination(row.get(0)?, row.get(6)?),
-        destination_volume_id: row.get(7)?,
+        destination_volume_id: row.get::<_, Option<String>>(7)?.map(VolumeId::from_wire),
         reversible: decode_token("proposals.reversible", row.get(8)?, Reversibility::from_token)?,
         display_name: row.get(9)?,
         rationale: row.get(10)?,

@@ -1,6 +1,7 @@
 //! The memo check the agent's rename plan asks: only a view the hub confirmed answers true.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_listing::testing::app_text;
 
 /// The agent's rename plan asks the memo alone: a view the route confirmed is
@@ -15,7 +16,7 @@ fn the_memo_check_answers_only_what_the_hub_confirmed() {
     let inside = "/share/backups/test-restic/Browse snapshots/latest/a.txt";
     assert!(!in_view("memo-check", inside), "never met");
 
-    repos().overlay_row("memo-check", &app_text(repo));
+    repos().overlay_row(&test_volume_id("memo-check"), &app_text(repo));
     assert!(in_view("memo-check", inside));
     assert!(!in_view("memo-check", "/share/backups/test-restic/config"));
     assert!(!in_view("another-volume", inside), "keyed by volume");
@@ -28,7 +29,7 @@ fn the_memo_check_keeps_a_remote_root_whole() {
     use super::wiring::{memo_says_in_a_restic_view, repos};
 
     repos().overlay_row(
-        "memo-check-remote",
+        &test_volume_id("memo-check-remote"),
         &cmdr_fs::testing::app_path_of_wire("sftp://nas/backups"),
     );
     assert!(memo_says_in_a_restic_view(

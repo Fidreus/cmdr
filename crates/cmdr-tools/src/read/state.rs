@@ -147,7 +147,7 @@ pub(crate) fn pane_snapshot(state: &PaneState) -> PaneSnapshot {
         path: state.path.clone(),
         unaddressable: holds_escape(&state.path),
         cursor_item_unaddressable: cursor_item.as_deref().is_some_and(holds_escape),
-        volume_id: state.volume_id.clone(),
+        volume_id: state.volume_id.as_ref().map(ToString::to_string),
         volume_name: state.volume_name.clone(),
         cursor_item,
         selected_count: state.selection.len(),

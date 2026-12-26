@@ -486,7 +486,7 @@ async fn run_live(
             let missed = if walked_whole(&answer) {
                 None
             } else {
-                before.or_else(|| missed_on(&answer.target_volume_id))
+                before.or_else(|| missed_on(answer.target_volume_id.as_str()))
             };
             Ok((answer, missed, not_indexed))
         })

@@ -4,6 +4,7 @@
 //! A fake [`ServerSaver`] answers from the saved-server fixture and records every save it was
 //! asked for, so each refusal can prove it never reached a core.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -103,7 +104,7 @@ fn stage(conn: &Connection, draft: ServerDraft, edit: Option<ServerEdit>) -> (i6
     let group = NewGroup {
         proposer: cmdr_operation_log::types::Initiator::Agent,
         intent: GroupIntent::SaveServer { draft, edit },
-        source_volume_id: String::new(),
+        source_volume_id: test_volume_id(&String::new()),
         display_name: "a server".into(),
         rationale: None,
         selector: None,
@@ -243,7 +244,7 @@ async fn a_card_amended_since_it_was_read_answers_list_changed_and_saves_nothing
             },
             edit: None,
         },
-        source_volume_id: String::new(),
+        source_volume_id: test_volume_id(&String::new()),
         display_name: "a server".into(),
         rationale: None,
         selector: None,
@@ -386,7 +387,7 @@ async fn an_edit_whose_server_changed_since_answers_server_changed_without_savin
         let (group_id, _) = stage(&conn, renamed_sftp(), Some(sftp_edit(sftp_saved())));
         let mut fixture = saved();
         for place in fixture.rows.iter_mut().flat_map(|row| row.places.iter_mut()) {
-            if place.volume_id == SFTP_ID {
+            if place.volume_id.as_str() == SFTP_ID {
                 place.draft = now.clone();
             }
         }
@@ -445,7 +446,7 @@ async fn an_smb_edit_ignores_a_changed_share_count_and_saves_the_host_in_place()
 #[tokio::test]
 async fn an_edit_saves_only_its_editable_fields_by_the_place_id() {
     let conn = migrated_conn();
-    let nfs_previous = saved().place(NFS_ID).expect("fixture").1.draft.clone();
+    let nfs_previous = saved().place(&test_volume_id(NFS_ID)).expect("fixture").1.draft.clone();
     let draft = ServerDraft {
         uid: Some(501),
         start_folder: Some("/photos".into()),
@@ -484,7 +485,7 @@ async fn an_edit_of_a_place_forgotten_since_answers_unreachable_without_saving()
     let (group_id, _) = stage(&conn, renamed_sftp(), Some(sftp_edit(sftp_saved())));
     let mut fixture = saved();
     for row in &mut fixture.rows {
-        row.places.retain(|place| place.volume_id != SFTP_ID);
+        row.places.retain(|place| place.volume_id.as_str() != SFTP_ID);
     }
     let saver = FakeSaver::over(fixture, Some(SaveResult::Saved));
 

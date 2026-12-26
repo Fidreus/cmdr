@@ -11,6 +11,7 @@
 //! again: `cmdr_suggested_ops::server`.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Runtime};
@@ -159,7 +160,7 @@ pub(super) fn apply_server(
             edit: planned.edit,
         },
         // The spine stores what a server group's column holds (the edited place, or "").
-        source_volume_id: String::new(),
+        source_volume_id: VolumeId::from_wire(String::new()),
         display_name: planned.display_name,
         rationale: planned.rationale,
         selector: None,

@@ -6,7 +6,7 @@ use crate::path::VIRTUAL_ENTRY_NAME;
 use crate::test_fixtures::{FixtureRepo, app};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::{WedgedVolume, wait_until_async};
+use cmdr_fs::testing::{WedgedVolume, test_volume_id, wait_until_async};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
 use std::future::Future;
@@ -103,18 +103,24 @@ async fn a_repo_is_confirmed_by_one_listing_and_remembered() {
     let parent = CountingParent::new().await;
     let hub = hub();
 
-    assert_eq!(hub.serves_confirmed_at("nas", &app(REPO)), None, "never asked");
     assert_eq!(
-        hub.confirm_repo_at("nas", &parent.as_volume(), &app(REPO)).await,
+        hub.serves_confirmed_at(&test_volume_id("nas"), &app(REPO)),
+        None,
+        "never asked"
+    );
+    assert_eq!(
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(REPO))
+            .await,
         Some(true)
     );
     assert_eq!(
-        hub.confirm_repo_at("nas", &parent.as_volume(), &app(REPO)).await,
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(REPO))
+            .await,
         Some(true)
     );
 
     assert_eq!(parent.listings(), 1);
-    assert_eq!(hub.serves_confirmed_at("nas", &app(REPO)), Some(true));
+    assert_eq!(hub.serves_confirmed_at(&test_volume_id("nas"), &app(REPO)), Some(true));
 }
 
 /// ❗ Without a remembered "no", every path below a real folder named
@@ -126,12 +132,16 @@ async fn a_folder_that_isnt_a_repo_costs_one_listing_across_many_calls() {
 
     for _ in 0..5 {
         assert_eq!(
-            hub.confirm_repo_at("nas", &parent.as_volume(), &app(PLAIN)).await,
+            hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(PLAIN))
+                .await,
             Some(false)
         );
     }
     assert_eq!(parent.listings(), 1);
-    assert_eq!(hub.serves_confirmed_at("nas", &app(PLAIN)), Some(false));
+    assert_eq!(
+        hub.serves_confirmed_at(&test_volume_id("nas"), &app(PLAIN)),
+        Some(false)
+    );
 }
 
 #[tokio::test]
@@ -146,16 +156,18 @@ async fn a_no_goes_stale_and_is_asked_again() {
     );
 
     assert_eq!(
-        hub.confirm_repo_at("nas", &parent.as_volume(), &app(PLAIN)).await,
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(PLAIN))
+            .await,
         Some(false)
     );
     assert_eq!(
-        hub.serves_confirmed_at("nas", &app(PLAIN)),
+        hub.serves_confirmed_at(&test_volume_id("nas"), &app(PLAIN)),
         None,
         "a stale no is no answer"
     );
     assert_eq!(
-        hub.confirm_repo_at("nas", &parent.as_volume(), &app(PLAIN)).await,
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(PLAIN))
+            .await,
         Some(false)
     );
     assert_eq!(parent.listings(), 2);
@@ -166,12 +178,16 @@ async fn a_missing_folder_is_not_a_repo() {
     let parent = CountingParent::new().await;
     let hub = hub();
     assert_eq!(
-        hub.confirm_repo_at("nas", &parent.as_volume(), &app("/Volumes/testshare/gone"))
-            .await,
+        hub.confirm_repo_at(
+            &test_volume_id("nas"),
+            &parent.as_volume(),
+            &app("/Volumes/testshare/gone")
+        )
+        .await,
         Some(false)
     );
     assert_eq!(
-        hub.serves_confirmed_at("nas", &app("/Volumes/testshare/gone")),
+        hub.serves_confirmed_at(&test_volume_id("nas"), &app("/Volumes/testshare/gone")),
         Some(false)
     );
 }
@@ -183,7 +199,9 @@ async fn the_overlay_row_confirms_the_repo_without_a_listing() {
     let parent = CountingParent::new().await;
     let hub = hub();
 
-    let row = hub.overlay_row("nas", &app(REPO)).expect("a plain row");
+    let row = hub
+        .overlay_row(&test_volume_id("nas"), &app(REPO))
+        .expect("a plain row");
 
     assert_eq!(row.name, VIRTUAL_ENTRY_NAME);
     assert_eq!(row.path, format!("{REPO}/{VIRTUAL_ENTRY_NAME}"));
@@ -191,7 +209,8 @@ async fn the_overlay_row_confirms_the_repo_without_a_listing() {
     // The frontend draws its own glyph for this reserved id, never an OS folder icon.
     assert_eq!(row.icon_id, "restic:snapshots");
     assert_eq!(
-        hub.confirm_repo_at("nas", &parent.as_volume(), &app(REPO)).await,
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(REPO))
+            .await,
         Some(true)
     );
     assert_eq!(parent.listings(), 0);
@@ -200,8 +219,11 @@ async fn the_overlay_row_confirms_the_repo_without_a_listing() {
 #[tokio::test]
 async fn the_memo_is_per_volume() {
     let hub = hub();
-    hub.overlay_row("nas", &app(REPO));
-    assert_eq!(hub.serves_confirmed_at("other-volume", &app(REPO)), None);
+    hub.overlay_row(&test_volume_id("nas"), &app(REPO));
+    assert_eq!(
+        hub.serves_confirmed_at(&test_volume_id("other-volume"), &app(REPO)),
+        None
+    );
 }
 
 /// A wedged share must not hang every path below it: the confirmation gives up
@@ -218,8 +240,11 @@ async fn a_wedged_parent_times_out_undecided() {
         },
     );
 
-    assert_eq!(hub.confirm_repo_at("nas", &parent, &app(REPO)).await, None);
-    assert_eq!(hub.serves_confirmed_at("nas", &app(REPO)), None);
+    assert_eq!(
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent, &app(REPO)).await,
+        None
+    );
+    assert_eq!(hub.serves_confirmed_at(&test_volume_id("nas"), &app(REPO)), None);
 }
 
 /// ❗ The confirm listing past its deadline is DETACHED, never dropped: a parent
@@ -237,8 +262,16 @@ async fn a_slow_confirm_detaches_its_listing_and_remembers_undecided_briefly() {
         },
     );
 
-    assert_eq!(hub.confirm_repo_at("nas", &parent.as_volume(), &app(REPO)).await, None);
-    assert_eq!(hub.confirm_repo_at("nas", &parent.as_volume(), &app(REPO)).await, None);
+    assert_eq!(
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(REPO))
+            .await,
+        None
+    );
+    assert_eq!(
+        hub.confirm_repo_at(&test_volume_id("nas"), &parent.as_volume(), &app(REPO))
+            .await,
+        None
+    );
     assert_eq!(parent.listings(), 1, "the undecided answer is remembered");
 
     let finished = Arc::clone(&parent);

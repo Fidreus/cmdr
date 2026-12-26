@@ -132,7 +132,7 @@ impl Demo {
     /// The engines over `tree`, reporting every event to `sink`.
     pub fn new(tree: DemoTree, sink: Arc<dyn EventSink>) -> Result<Self, TreeError> {
         let volume_id = tree.volume_id.clone();
-        let listed_as = VolumeId::from_wire(volume_id.clone());
+        let listed_as = volume_id.clone();
         let home = tree.home.clone();
         // Late-bound: the volume patches the panes, which list the volume.
         let panes = Arc::new(BackendListings::default());
@@ -183,7 +183,7 @@ impl Demo {
             runtime: page_runtime(),
         });
         let operations = DemoOperations::new(
-            VolumeId::from_wire(volume_id.clone()),
+            volume_id.clone(),
             Arc::clone(&volume),
             volume_host,
             &listings,
@@ -306,7 +306,7 @@ impl Demo {
                 self.note_archive_refusal(&path).await;
                 l.start(ListingRequest {
                     id: ListingId::from_wire(a.listing_id.as_str()),
-                    volume_id: VolumeId::from_wire(a.volume_id),
+                    volume_id: a.volume_id,
                     path,
                     include_hidden: a.include_hidden,
                     sort_by: a.sort_by,
@@ -617,7 +617,8 @@ impl ListingVolumes for OneVolume {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct StartArgs {
-    volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    volume_id: VolumeId,
     path: String,
     include_hidden: bool,
     sort_by: SortColumn,

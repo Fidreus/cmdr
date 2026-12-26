@@ -895,7 +895,7 @@ fn a_file_open_in_the_viewer_stops_reading_and_says_why() {
     });
     let viewer = crate::file_viewer::app_viewer();
     let opened = viewer
-        .open_session(&share.at("big.log"), &share.id)
+        .open_session(&share.at("big.log"), &test_volume_id(&share.id))
         .expect("opens over the direct session");
     let read = |fraction| {
         viewer.get_lines(

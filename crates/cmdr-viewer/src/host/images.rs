@@ -7,6 +7,7 @@
 //! ever served, so a crafted document can't use an `<img>` to read any other file.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -23,7 +24,7 @@ use super::volumes::ViewerVolumes;
 pub trait DocumentImages: Send + Sync {
     /// A picture at `path` on the document's volume `volume_id`. `closed` flips when the
     /// document's session closes: a fetch still running stops at its next chunk.
-    fn on_volume(&self, path: AppPathBuf, volume_id: String, closed: Arc<AtomicBool>) -> MediaSource;
+    fn on_volume(&self, path: AppPathBuf, volume_id: VolumeId, closed: Arc<AtomicBool>) -> MediaSource;
 
     /// A picture on the web. Fetched only once `allowed` is set (the user's "Load remote
     /// images"), never before.
@@ -34,7 +35,7 @@ pub trait DocumentImages: Send + Sync {
 pub struct NoImages;
 
 impl DocumentImages for NoImages {
-    fn on_volume(&self, _path: AppPathBuf, _volume_id: String, _closed: Arc<AtomicBool>) -> MediaSource {
+    fn on_volume(&self, _path: AppPathBuf, _volume_id: VolumeId, _closed: Arc<AtomicBool>) -> MediaSource {
         MediaSource::Deferred(Arc::new(Unreachable))
     }
 
@@ -59,7 +60,7 @@ impl InPlace {
 }
 
 impl DocumentImages for InPlace {
-    fn on_volume(&self, path: AppPathBuf, volume_id: String, _closed: Arc<AtomicBool>) -> MediaSource {
+    fn on_volume(&self, path: AppPathBuf, volume_id: VolumeId, _closed: Arc<AtomicBool>) -> MediaSource {
         let Some(volume) = self.volumes.get(&volume_id) else {
             return MediaSource::Deferred(Arc::new(Unreachable));
         };

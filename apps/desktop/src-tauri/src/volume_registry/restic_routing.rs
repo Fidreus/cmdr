@@ -66,7 +66,7 @@ impl VolumeManager {
         }
         match sources()
             .restic_repos()
-            .confirm_repo_at(volume_id, &parent, repo_root)
+            .confirm_repo_at(&VolumeId::from_wire(volume_id), &parent, repo_root)
             .await
         {
             Some(true) => ResticAnswer::Routed(self.register_restic(volume_id, parent, repo_root, path)),
@@ -86,7 +86,11 @@ impl VolumeManager {
         repo_root: &AppPath,
         path: &AppPath,
     ) -> Option<ResolvedVolume> {
-        if sources().restic_repos().serves_confirmed_at(volume_id, repo_root) != Some(true) {
+        if sources()
+            .restic_repos()
+            .serves_confirmed_at(&VolumeId::from_wire(volume_id), repo_root)
+            != Some(true)
+        {
             return None;
         }
         let parent = self.get_at(volume_id, path)?;
@@ -117,7 +121,7 @@ impl VolumeManager {
         if !current || self.get(&view_id).is_none() {
             let view = Arc::new(cmdr_restic::ResticVolume::new_at(
                 sources().restic_repos(),
-                volume_id,
+                &VolumeId::from_wire(volume_id),
                 Arc::clone(&parent),
                 repo_root.to_owned(),
             ));

@@ -24,6 +24,7 @@
 //! The core ([`CopyCache`]) takes `now` and the budget as arguments, so its tests drive a clock
 //! of their own; [`SharedCopies`] wires it to the real clock, the disk, and the timer.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -340,7 +341,12 @@ impl SharedCopies {
             key,
             id: held.id,
         };
-        PreviewTemp::new(held.temp_file, requested.to_owned(), volume_id, Box::new(lease))
+        PreviewTemp::new(
+            held.temp_file,
+            requested.to_owned(),
+            &VolumeId::from_wire(volume_id),
+            Box::new(lease),
+        )
     }
 
     fn release(&'static self, key: &CopyKey, id: u64) {
@@ -440,7 +446,7 @@ fn owned(owner: PreviewTemp, requested: &AppPath, volume_id: &str) -> PreviewTem
     PreviewTemp::new(
         temp_file,
         requested.to_owned(),
-        volume_id,
+        &VolumeId::from_wire(volume_id),
         Box::new(Owned { _owner: owner }),
     )
 }

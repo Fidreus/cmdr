@@ -732,11 +732,11 @@ pub(crate) async fn resolve_side(location: &SyncLocation, side: SyncSide) -> Res
     let root =
         cmdr_fs::app_path::app_text::read_on_volume(&location.path).map_err(|_| SyncError::InvalidPath { side })?;
     let resolved = crate::volume_registry::get_volume_manager()
-        .resolve_to_list(&location.volume_id, &root)
+        .resolve_to_list(location.volume_id.as_str(), &root)
         .await;
     let volume = resolved.volume.ok_or(SyncError::VolumeNotFound { side })?;
     Ok(Side {
-        volume_id: location.volume_id.clone(),
+        volume_id: location.volume_id.to_string(),
         root,
         volume,
         route: resolved.routed.or(resolved.unconfirmed),

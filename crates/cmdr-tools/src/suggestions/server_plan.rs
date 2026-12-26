@@ -7,6 +7,7 @@
 
 use crate::from_app::from_app;
 use cmdr_fs::validation::{PlainLeafRefusal, is_invisible_format, validate_plain_leaf};
+use cmdr_fs::volume::VolumeId;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -614,9 +615,11 @@ fn plan_edit(
     editing: &str,
     saved: &SavedServers,
 ) -> Result<(ServerDraft, Option<ServerEdit>, Option<String>), ServerProblem> {
-    let (row, place) = saved.place(editing).ok_or_else(|| ServerProblem::UnknownServer {
-        id: editing.to_string(),
-    })?;
+    let (row, place) = saved
+        .place(&VolumeId::from_wire(editing))
+        .ok_or_else(|| ServerProblem::UnknownServer {
+            id: editing.to_string(),
+        })?;
     if row.protocol != protocol {
         return Err(ServerProblem::AddressChange { field: "protocol" });
     }

@@ -5,6 +5,7 @@ use super::{listing, smb_hosts};
 use crate::network::manual_servers::{self, ManualServerEntry};
 use crate::network::{known_shares, sftp_known_servers, webdav_known_servers};
 use crate::saved_servers::test_fixtures::{find, listing_of as saved_servers_of, sftp_entry, share_row, webdav_entry};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_saved_servers::{ServerNameSource, ServerProtocol, ServerTarget, place_id};
 
 fn manual_entry(address: &str) -> ManualServerEntry {
@@ -174,10 +175,11 @@ fn an_sftp_account_has_one_place_carrying_the_volume_id() {
     let place = &sftp.places[0];
     assert_eq!(
         place.volume_id,
-        cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").into_unswept()
+        cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1")
     );
     assert_eq!(
-        place.volume_id, sftp.id,
+        place.volume_id,
+        test_volume_id(&sftp.id),
         "the account IS the place for a one-place protocol"
     );
     assert!(place.pinned);
@@ -246,7 +248,7 @@ fn a_saved_share_is_a_place_under_its_host_with_its_account() {
     let host = find(&servers, "Test NAS");
     assert_eq!(host.places.len(), 1);
     let place = &host.places[0];
-    assert_eq!(place.volume_id, "smb-container");
+    assert_eq!(place.volume_id, test_volume_id("smb-container"));
     assert_eq!(place.name, "Container");
     assert_eq!(place.username.as_deref(), Some("test_user_6"));
     assert_eq!(place.app_root, "/Volumes/Container");

@@ -1,5 +1,6 @@
 //! Dialing a place the user saved: one flight per place, then the per-protocol dial.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_saved_servers::SavedPlaceDial;
 use std::sync::LazyLock;
 
@@ -119,14 +120,18 @@ async fn dial_saved_place_now(
     ssh: Option<SignInWith>,
 ) -> SavedPlaceDial {
     if crate::volume_registry::get_volume_manager().get(&volume_id).is_some() {
-        return Err(SavedPlaceRefusal::AlreadyConnected { volume_id });
+        return Err(SavedPlaceRefusal::AlreadyConnected {
+            volume_id: VolumeId::from_wire(volume_id),
+        });
     }
     // ❗ Before the store read: a move landing between the read and the dial's
     // landing must still refuse it, or a dial to the old address (a host-key
     // approval answered after the move) saves it again (`connect_wiring::DialTicket`).
     let set_out = crate::network::connect_wiring::DialTicket::now();
     let Some(saved) = saved_by_id(&volume_id) else {
-        return Err(SavedPlaceRefusal::NoSuchServer { volume_id });
+        return Err(SavedPlaceRefusal::NoSuchServer {
+            volume_id: VolumeId::from_wire(volume_id),
+        });
     };
     Ok(match saved {
         SavedEntry::Sftp(entry) => {

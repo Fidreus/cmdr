@@ -177,7 +177,7 @@ async fn with_no_member_live_the_more_recently_connected_one_is_dialed() {
     ]);
     ports.recency = vec![("ts", 1_000), ("lan", 9_000)];
     ports.dial_answers = Ok(ServerConnectOutcome::Connected {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     });
 
     let answer = connect(&ports, "ts").await;
@@ -256,7 +256,7 @@ async fn a_place_that_opens_elsewhere_than_its_root_says_where() {
     dropped.reconnect_settles = Settled::Live;
     let mut absent = Fake::new(vec![sftp(false, ConnectionState::Saved)]);
     absent.dial_answers = Ok(ServerConnectOutcome::Connected {
-        volume_id: "sftp".to_string(),
+        volume_id: test_volume_id("sftp"),
     });
     for ports in [live, dropped, absent] {
         let answer = connect(&ports, "sftp").await;
@@ -324,7 +324,7 @@ async fn a_volume_waiting_for_a_sign_in_needs_credentials_without_a_dial() {
 async fn a_saved_place_is_the_only_standing_that_dials() {
     let mut ports = Fake::new(vec![saved("ts", "/Volumes/testshare")]);
     ports.dial_answers = Ok(ServerConnectOutcome::Connected {
-        volume_id: "ts".to_string(),
+        volume_id: test_volume_id("ts"),
     });
 
     let answer = connect(&ports, "ts").await;
@@ -466,7 +466,7 @@ fn every_dial_outcome_maps_to_the_models_vocabulary() {
     let cases: Vec<(ServerConnectOutcome, ConnectOutcome)> = vec![
         (
             ServerConnectOutcome::Connected {
-                volume_id: "v".to_string(),
+                volume_id: test_volume_id("v"),
             },
             ConnectOutcome::Connected,
         ),
@@ -522,7 +522,7 @@ fn the_saved_place_refusals_map_too() {
     let already = answer_dial(
         None,
         Err(SavedPlaceRefusal::AlreadyConnected {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
         }),
         |_| Some("/Volumes/testshare".to_string()),
     );
@@ -534,7 +534,7 @@ fn the_saved_place_refusals_map_too() {
     let gone = answer_dial(
         None,
         Err(SavedPlaceRefusal::NoSuchServer {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
         }),
         |_| None,
     );
@@ -560,7 +560,7 @@ async fn a_granted_callers_share_is_never_reached_at_an_address_outside() {
         ])
         .standing_of("lan", Standing::Registered(Some(ConnectionState::Direct)));
         ports.dial_answers = Ok(ServerConnectOutcome::Connected {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
         });
         ports
     };

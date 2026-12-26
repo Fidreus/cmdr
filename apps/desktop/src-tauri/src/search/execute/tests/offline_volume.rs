@@ -6,6 +6,7 @@
 //! named volume reaches its index. The walk has nothing to read, so the answer
 //! is the index's rows and a lower bound.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -63,7 +64,11 @@ fn a_search_on_a_share_that_isnt_connected_answers_from_its_index_on_disk() {
     let answer = run_live_collected(query, Some(volume_id), ANSWER_BUDGET).expect("the search runs");
     volumes::forget_volume_for_test(volume_id);
 
-    assert_eq!(answer.target_volume_id, volume_id, "the named volume's index answers");
+    assert_eq!(
+        answer.target_volume_id,
+        test_volume_id(volume_id),
+        "the named volume's index answers"
+    );
     let paths: Vec<&str> = answer.entries.iter().map(|e| e.path.as_str()).collect();
     assert_eq!(
         paths,

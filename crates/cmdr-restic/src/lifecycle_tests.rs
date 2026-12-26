@@ -9,7 +9,7 @@ use crate::test_fixtures::{self, At, FixtureRepo, app};
 use crate::volume::ResticVolume;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::credentials::{
     CredentialStore, CredentialsNotForgotten, CredentialsNotStored, InMemoryCredentials, StoredCredentials,
@@ -284,7 +284,7 @@ impl Rig {
 
 fn view_of(hub: &Arc<ResticRepos>, parent: &Arc<ScriptedParent>, root: &str) -> ResticVolume {
     let parent: Arc<dyn Volume> = Arc::clone(parent) as Arc<dyn Volume>;
-    ResticVolume::new_at(Arc::clone(hub), VOLUME_ID, parent, app(root))
+    ResticVolume::new_at(Arc::clone(hub), &test_volume_id(VOLUME_ID), parent, app(root))
 }
 
 /// Lists `path` on a task of its own, the way a pane's read runs.
@@ -694,7 +694,7 @@ async fn a_new_snapshot_reloads_the_index_while_an_old_reader_finishes() {
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = ResticVolume::new_at(
         Arc::clone(&hub),
-        VOLUME_ID,
+        &test_volume_id(VOLUME_ID),
         Arc::clone(&parent) as Arc<dyn Volume>,
         app(ROOT),
     );

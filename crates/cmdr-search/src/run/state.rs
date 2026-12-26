@@ -2,6 +2,7 @@
 //! which ground it drew from, and what it couldn't answer for. Plain specta DTOs:
 //! the host wraps them in its own event envelopes.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use crate::types::TagCoverage;
@@ -156,7 +157,9 @@ pub struct SearchRunCoverage {
     /// keeps rising), only the rows stop.
     pub capped: bool,
     /// The ONE volume this run covered, as routing resolved it.
-    pub target_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub target_volume_id: VolumeId,
     /// How many matches an exclusion rule kept out of the count: the
     /// system/build/cache tier (on unless the query turns it off) plus any `!`
     /// excludes in the scope.

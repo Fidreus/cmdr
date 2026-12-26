@@ -124,7 +124,7 @@ fn a_destination_on_a_live_volume_stages_where_it_was_named() {
         group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some("/Volumes/testshare-1/documents")
     );
-    assert_eq!(group.destination_volume_id.as_deref(), Some("lan"));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id("lan")));
 
     // `volumeId` is optional: a bare path lands on the live volume holding it.
     let bare = move_into(json!({ "path": "/Volumes/testshare-1/documents" }));
@@ -132,7 +132,7 @@ fn a_destination_on_a_live_volume_stages_where_it_was_named() {
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.destination_volume_id.as_deref(), Some("lan"));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id("lan")));
 }
 
 // ── A place that can't ────────────────────────────────────────────────────────
@@ -304,7 +304,7 @@ fn a_dead_volume_with_a_signed_in_sibling_is_stored_on_the_sibling() {
         group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some("/Volumes/testshare-1/documents")
     );
-    assert_eq!(group.destination_volume_id.as_deref(), Some("lan"));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id("lan")));
 }
 
 #[test]
@@ -325,7 +325,7 @@ fn hand_listed_sources_re_address_with_their_volume() {
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.source_volume_id, "lan");
+    assert_eq!(group.source_volume_id, test_volume_id("lan"));
     let ops = page_ops(&conn, group.id, 10, 0).expect("ops");
     let paths: Vec<_> = ops.iter().map(|op| op.source_path.as_str()).collect();
     assert_eq!(
@@ -395,7 +395,7 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
     let conn = migrated_conn();
     let facts = nas(GuidProof::Authenticated, "test_user_3");
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     });
     let call = json!({ "groups": [{
         "verb": "trash",
@@ -420,7 +420,7 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
         ApplyRefusal::Selector {
             group: 0,
             refusal: SelectorRefusal::NotIndexed { ref volume_id }
-        } if volume_id == "lan"
+        } if volume_id.as_str() == "lan"
     ));
 }
 
@@ -449,7 +449,7 @@ fn dmgs_under(volume_id: &str, path: &str) -> Value {
 fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none() {
     let conn = migrated_conn();
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     })
     .storing(
         "ts",
@@ -478,7 +478,11 @@ fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none()
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.source_volume_id, "lan", "the group runs on the live sibling");
+    assert_eq!(
+        group.source_volume_id,
+        test_volume_id("lan"),
+        "the group runs on the live sibling"
+    );
     let ops = page_ops(&conn, report.groups[0].group_id, 10, 0).expect("ops");
     assert_eq!(
         ops.iter().map(|op| op.source_path.as_str()).collect::<Vec<_>>(),
@@ -501,7 +505,7 @@ fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none()
 fn a_selector_on_an_unindexed_live_share_resolves_over_its_sleeping_twin() {
     let conn = migrated_conn();
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     })
     .storing("ts", vec![indexed("/Volumes/testshare/Downloads/a.dmg")]);
 
@@ -596,7 +600,7 @@ fn conversation_179_files_onto_the_live_lan_share_or_refuses_whole() {
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.destination_volume_id.as_deref(), Some(LAN));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id(LAN)));
     assert_eq!(
         group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some(format!("/Volumes/testshare-1/{INVOICES}").as_str())

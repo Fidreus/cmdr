@@ -12,6 +12,7 @@
 //! (`move_row`).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -99,7 +100,7 @@ struct StoredPreview {
 
 struct Session {
     listing_id: ListingId,
-    volume_id: String,
+    volume_id: VolumeId,
     /// The folder as its listing names it: what the rename rows join their names onto, what
     /// its media reads under, and the place a rename asks its route of.
     folder: AppPathBuf,
@@ -248,7 +249,7 @@ impl MultiRename {
             session_id.clone(),
             Session {
                 listing_id: listing_id.clone(),
-                volume_id: volume_id.into_unswept(),
+                volume_id: volume_id,
                 folder: listed.clone(),
                 name_rules,
                 namer,
@@ -331,12 +332,12 @@ impl MultiRename {
 
     /// The media caches of the open sessions over the folder `dir` on `volume_id`, so a
     /// preview without a sheet (the MCP `multi_rename` tool) can take what they read.
-    pub fn media_over(&self, volume_id: &str, dir: &AppPath) -> Vec<Arc<SessionMedia>> {
+    pub fn media_over(&self, volume_id: &VolumeId, dir: &AppPath) -> Vec<Arc<SessionMedia>> {
         self.inner
             .sessions
             .lock_ignore_poison()
             .values()
-            .filter(|s| s.volume_id == volume_id && *s.folder == *dir)
+            .filter(|s| s.volume_id == *volume_id && *s.folder == *dir)
             .map(|s| Arc::clone(&s.media))
             .collect()
     }
@@ -639,7 +640,7 @@ fn evict_to(sessions: &mut HashMap<String, Session>, now: Instant, cap: usize) {
 /// it runs.
 struct Inputs {
     listing_id: ListingId,
-    volume_id: String,
+    volume_id: VolumeId,
     folder: AppPathBuf,
     name_rules: NameRules,
     namer: cmdr_fs::app_path::Namer,
@@ -664,7 +665,7 @@ fn inputs_of(s: &Session) -> Inputs {
 /// What apply renames: the rows ready now, proven to be the ones preview
 /// `preview_id` showed.
 pub(crate) struct Prepared {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub folder: AppPathBuf,
     pub ready: Vec<PreviewRow>,
 }
@@ -705,11 +706,12 @@ pub struct TakenChars {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::volume::root_volume_id;
 
     fn session(last_used: Instant) -> Session {
         Session {
             listing_id: cmdr_listing::testing::test_listing_id("no-listing"),
-            volume_id: "root".to_string(),
+            volume_id: root_volume_id(),
             folder: cmdr_fs::app_path!("/").to_owned(),
             name_rules: NameRules::POSIX,
             namer: cmdr_fs::app_path::Namer::HOST,

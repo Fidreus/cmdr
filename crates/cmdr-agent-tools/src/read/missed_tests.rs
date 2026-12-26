@@ -1,6 +1,7 @@
 //! What each read says when its fresh index may have missed changes (#2152), through the tools'
 //! own handlers over one fake index, so the three can't come to disagree.
 
+use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -91,7 +92,7 @@ impl LiveSearch for OneMatch {
             *standing.lock().expect("the standing") = next.clone();
         }
         Ok(LiveAnswer {
-            target_volume_id: "root".to_string(),
+            target_volume_id: root_volume_id(),
             entries: Vec::new(),
             match_count: 1,
             dirs_found: 0,
@@ -109,7 +110,7 @@ impl LiveSearch for OneMatch {
                 failed_roots: Vec::new(),
                 tag_coverage: TagCoverage::AllRead,
                 capped: false,
-                target_volume_id: "root".to_string(),
+                target_volume_id: root_volume_id(),
                 hidden_by_excludes: 0,
                 hidden_in_system_dirs: 0,
             })),

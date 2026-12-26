@@ -1,5 +1,6 @@
 //! Navigation tool handlers.
 
+use cmdr_fs::volume::VolumeId;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
@@ -230,7 +231,11 @@ async fn wait_for_pane_volume(
         } else {
             store.get_right()
         };
-        if pane_reports_volume(state.volume_id.as_deref(), state.volume_name.as_deref(), selected) {
+        if pane_reports_volume(
+            state.volume_id.as_ref().map(VolumeId::as_str),
+            state.volume_name.as_deref(),
+            selected,
+        ) {
             return Ok(());
         }
         if tokio::time::Instant::now() >= deadline {

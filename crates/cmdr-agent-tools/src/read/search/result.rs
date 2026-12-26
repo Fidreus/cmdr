@@ -279,7 +279,7 @@ pub(crate) fn shape_answer(
         budget,
     );
     SearchResult {
-        target_volume_id: answer.target_volume_id,
+        target_volume_id: answer.target_volume_id.to_string(),
         match_count: answer.match_count,
         match_count_human,
         returned: fitted.items.len(),

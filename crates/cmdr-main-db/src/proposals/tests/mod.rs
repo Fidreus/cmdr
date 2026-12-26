@@ -17,6 +17,7 @@ mod scale;
 mod schema;
 mod server;
 
+use cmdr_fs::volume::root_volume_id;
 use rusqlite::Connection;
 
 use super::*;
@@ -49,7 +50,7 @@ pub(super) fn group_with_ops(conn: &Connection, count: usize) -> i64 {
         &NewGroup {
             proposer: Initiator::Agent,
             intent: GroupIntent::Trash { sources },
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             display_name: format!(
                 "{} you've already opened",
                 cmdr_fs::pluralize::pluralize(count as u64, "installer")

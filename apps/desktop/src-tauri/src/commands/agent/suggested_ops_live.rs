@@ -3,6 +3,7 @@
 //! touches the source volume per row; the deadline and the shared stat budget live in
 //! `crates/cmdr-suggested-ops/src/facts.rs`.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::PathArithmetic;
@@ -130,7 +131,7 @@ pub async fn suggested_ops_live_facts(
     };
     let deadline = stat_deadline(volume.as_ref());
     let paths = ops.iter().map(|op| op.source_path.clone()).collect();
-    let stats = stat_sources(volume_id, volume.clone(), paths, &deadline).await;
+    let stats = stat_sources(&VolumeId::from_wire(volume_id), volume.clone(), paths, &deadline).await;
     let landings = new_name_states(&group, volume, &ops, &stats, &deadline).await;
     Ok(ops
         .into_iter()
@@ -177,7 +178,10 @@ async fn new_name_states(
     let source_volume_id = group.source_volume_id.as_str();
     let target_id = match group.verb {
         ProposalVerb::Rename => source_volume_id,
-        _ => group.destination_volume_id.as_deref().unwrap_or(source_volume_id),
+        _ => group
+            .destination_volume_id
+            .as_ref()
+            .map_or(source_volume_id, VolumeId::as_str),
     };
     let same_volume = target_id == source_volume_id;
     let target = if same_volume {
@@ -192,7 +196,9 @@ async fn new_name_states(
             .collect();
     };
     let asked: Vec<String> = landings.iter().flatten().cloned().collect();
-    let mut answers = stat_sources(target_id, target, asked, deadline).await.into_iter();
+    let mut answers = stat_sources(&VolumeId::from_wire(target_id), target, asked, deadline)
+        .await
+        .into_iter();
     landings
         .iter()
         .zip(sources)
@@ -235,6 +241,8 @@ fn live_state(stat: SourceStat) -> LiveFileState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
+    use cmdr_fs::volume::root_volume_id;
 
     /// A live fact crosses the wire as a tagged union the dialog can switch on, and a folder's or
     /// an undated file's missing number stays `null`, never a zero.
@@ -328,9 +336,9 @@ mod tests {
             seq: 0,
             verb: ProposalVerb::Move,
             status: cmdr_main_db::types::ProposalStatus::Pending,
-            source_volume_id: "root".into(),
+            source_volume_id: root_volume_id(),
             destination: cmdr_main_db::proposals::typed_place("/documents/invoices"),
-            destination_volume_id: Some("testshare".into()),
+            destination_volume_id: Some(test_volume_id("testshare")),
             reversible: cmdr_main_db::types::Reversibility::RestoreMove,
             display_name: "invoices".into(),
             rationale: None,

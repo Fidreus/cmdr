@@ -5,7 +5,6 @@
 //! journaled, so the operation log's undo reverses it. Where the rename lands
 //! (read-only route, local disk, a volume) is the host's answer.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -191,7 +190,7 @@ impl MultiRename {
         let rows = bulk.len();
         let engine = self.host().operations()?;
         let started = engine
-            .start_renames(events, VolumeId::from_wire(volume_id), bulk, Initiator::User, None)
+            .start_renames(events, volume_id, bulk, Initiator::User, None)
             .await
             .map_err(|reason| MultiRenameError::CouldntStart { reason })?;
         Ok(MultiRenameStarted {

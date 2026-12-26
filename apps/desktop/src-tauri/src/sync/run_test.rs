@@ -1,6 +1,7 @@
 //! End to end on real volumes: walk, classify, plan, review, start, and the write
 //! engine's run, then the files as they landed.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -232,7 +233,7 @@ async fn a_local_source_changed_since_the_comparison_is_left_out() {
     let sessions = store();
     let left_root = crate::test_support::native_app_path(dir.join("L"));
     let left_at = cmdr_sync::presets::SyncLocation {
-        volume_id: local_id.clone(),
+        volume_id: test_volume_id(&local_id.clone()),
         path: left_root.wire().into_owned(),
     };
     let (id, ready) = opened(&sessions, left_at, right.at("/R"), SyncMode::UpdateRight, options()).await;

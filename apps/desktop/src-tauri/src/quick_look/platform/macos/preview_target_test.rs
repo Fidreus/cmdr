@@ -1,5 +1,6 @@
 //! Tests for what Quick Look previews (`preview_target`).
 
+use cmdr_fs::testing::test_volume_id;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::Arc;
@@ -418,7 +419,7 @@ fn f3_opens_the_copy_quick_look_kept_without_pulling() {
     let shown = preview_then_leave(&path, "ql-then-f3", &extract, 1_000, &COPIES);
 
     let opened = crate::file_viewer::app_viewer()
-        .open_session(&path, "ql-then-f3")
+        .open_session(&path, &test_volume_id("ql-then-f3"))
         .expect("F3 opens");
 
     assert_eq!(opened.initial_lines.rows[0].text, "from the phone");
@@ -438,7 +439,7 @@ fn quick_look_shows_the_copy_f3_kept_without_pulling() {
     let extract = crate::test_support::TestDir::new("f3_then_ql");
     crate::file_viewer::init_materialize_dir(extract.to_path_buf());
     let opened = crate::file_viewer::app_viewer()
-        .open_session(&path, "f3-then-ql")
+        .open_session(&path, &test_volume_id("f3-then-ql"))
         .expect("F3 opens");
     crate::file_viewer::app_viewer()
         .close_session(&opened.session_id)
@@ -457,7 +458,7 @@ fn quick_looks_lower_limit_still_refuses_a_file_f3_kept() {
     let extract = crate::test_support::TestDir::new("f3_then_ql_limit");
     crate::file_viewer::init_materialize_dir(extract.to_path_buf());
     let opened = crate::file_viewer::app_viewer()
-        .open_session(&path, "f3-then-ql-limit")
+        .open_session(&path, &test_volume_id("f3-then-ql-limit"))
         .expect("F3 opens under its own cap");
 
     let tickets = PullTickets::new();

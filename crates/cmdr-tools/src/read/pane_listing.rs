@@ -2,7 +2,6 @@
 
 use crate::from_app::from_app;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 
 use serde::Serialize;
@@ -136,7 +135,7 @@ pub(crate) fn build_pane_listing(
     Ok(PaneListingResult {
         pane,
         location: Location {
-            volume_id: VolumeId::from_wire(volume_id),
+            volume_id: volume_id,
             path: state.path.clone(),
         },
         scope,
@@ -195,11 +194,11 @@ pub(crate) async fn execute_list_pane_files<R: Runtime>(
     ctx.refuse_if_the_pane_moved(&state.path, &[])?;
     let volume_id = state
         .volume_id
-        .as_deref()
+        .as_ref()
         .ok_or_else(|| ToolError::internal("The focused pane's volume isn't available yet"))?;
     let entries = cmdr_fs::app_path::app_text::parse_on_volume(&state.path)
         .ok()
-        .and_then(|folder| (from_app().engines.listings)().cached_entries(&VolumeId::from_wire(volume_id), &folder))
+        .and_then(|folder| (from_app().engines.listings)().cached_entries(volume_id, &folder))
         .ok_or_else(|| ToolError::internal("The focused pane's listing isn't available yet"))?
         .into_iter()
         .map(|entry| PaneListingSource::of(entry, ctx.reads_through_links()))
@@ -218,6 +217,7 @@ pub(crate) async fn execute_list_pane_files<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::volume::root_volume_id;
     use cmdr_ui_state::pane_state::PaneFileEntry;
 
     fn source(index: usize) -> PaneListingSource {
@@ -244,7 +244,7 @@ mod tests {
     fn folder_scope_is_compact_capped_and_carries_its_location() {
         let state = PaneState {
             path: "/shots".to_string(),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             files: (0..205).map(pane_file).collect(),
             total_files: 205,
             ..Default::default()
@@ -281,7 +281,7 @@ mod tests {
         let escaped = cmdr_fs::app_path::escape_bytes(b"caf\xE9.png").into_owned();
         let state = PaneState {
             path: format!("/shots/{escaped}"),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             total_files: 2,
             ..Default::default()
         };
@@ -314,7 +314,7 @@ mod tests {
         let long_name = |index: usize| format!("{}-{index}.png", "screenshot-of-something-quite-specific".repeat(4));
         let state = PaneState {
             path: "/shots".to_string(),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             files: (0..300)
                 .map(|i| PaneFileEntry {
                     name: long_name(i),
@@ -348,7 +348,7 @@ mod tests {
     fn selection_scope_returns_only_selected_cached_rows() {
         let state = PaneState {
             path: "/shots".to_string(),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             files: (0..5).map(pane_file).collect(),
             selection: cmdr_ui_state::pane_state::PaneSelection::rows(vec![1, 3]),
             ..Default::default()
@@ -372,7 +372,7 @@ mod tests {
     fn a_scrolled_pane_selects_the_rows_the_user_picked() {
         let state = PaneState {
             path: "/shots".to_string(),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             // Global rows 100..104 are loaded; the user selected 101 and 103.
             files: (100..104).map(pane_file).collect(),
             loaded_start: 100,
@@ -397,7 +397,7 @@ mod tests {
     fn selection_scope_refuses_to_silently_drop_a_stale_selected_row() {
         let state = PaneState {
             path: "/shots".to_string(),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             files: (0..5).map(pane_file).collect(),
             selection: cmdr_ui_state::pane_state::PaneSelection::rows(vec![1, 3]),
             ..Default::default()

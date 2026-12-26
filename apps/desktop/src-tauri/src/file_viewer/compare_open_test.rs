@@ -1,6 +1,7 @@
 //! A compare over two entries of one zip, end to end through the app's viewer: both sides
 //! are pulled through the app's materializer, and closing the compare window frees both.
 
+use cmdr_fs::volume::root_volume_id;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::Arc;
@@ -58,9 +59,9 @@ fn two_entries_of_one_zip_compare_and_closing_the_window_lets_go_of_both_temps()
     let request = CompareRequest {
         window_label: "compare-zip-test".to_string(),
         left_path: cmdr_fs::testing::app_path_of_native(&zip.join("old.txt")),
-        left_volume_id: "root".to_string(),
+        left_volume_id: root_volume_id(),
         right_path: cmdr_fs::testing::app_path_of_native(&zip.join("new.txt")),
-        right_volume_id: "root".to_string(),
+        right_volume_id: root_volume_id(),
         mode: CompareMode::Auto,
         view: CompareView {
             ignore_whitespace: false,

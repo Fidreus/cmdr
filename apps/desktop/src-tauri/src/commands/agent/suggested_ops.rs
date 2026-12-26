@@ -257,8 +257,9 @@ fn destination_volume_id_of(group: &ProposalGroup) -> Option<&str> {
     Some(
         group
             .destination_volume_id
-            .as_deref()
-            .unwrap_or(group.source_volume_id.as_str()),
+            .as_ref()
+            .unwrap_or(&group.source_volume_id)
+            .as_str(),
     )
 }
 
@@ -269,11 +270,11 @@ fn read_facts(group: &ProposalGroup, volumes: VolumeFacts<'_>, destination_state
         Some(volume) => Some(volume.name().to_string()),
         None => (volumes.saved_name)(id),
     };
-    let source = (volumes.registered)(&group.source_volume_id);
+    let source = (volumes.registered)(group.source_volume_id.as_str());
     GroupReadFacts {
         destination_state,
         destination_lands_on: None,
-        source_volume_name: name_of(&group.source_volume_id),
+        source_volume_name: name_of(group.source_volume_id.as_str()),
         destination_volume_name: destination_volume_id_of(group).and_then(name_of),
         runs_as: runs_as(group.verb, source.as_deref()),
     }
@@ -417,7 +418,7 @@ fn to_group_view(
         status: group.status,
         display_name: group.display_name,
         rationale: group.rationale,
-        source_volume_id: group.source_volume_id,
+        source_volume_id: group.source_volume_id.to_string(),
         source_volume_name: facts.source_volume_name,
         destination: group.destination.map(|path| path.wire().into_owned()),
         destination_volume_name: facts.destination_volume_name,

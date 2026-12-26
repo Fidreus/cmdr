@@ -1,5 +1,6 @@
 //! An approval through the app's own engine, volume registry, and saved shares, from the claim to the files on disk.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
@@ -109,7 +110,7 @@ fn vanished_rename_group(dir: &TestDir) -> (Connection, Connection, i64) {
                     snapshot: None,
                 }],
             },
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             display_name: "one screenshot".to_string(),
             rationale: None,
             selector: None,
@@ -226,7 +227,7 @@ fn trash_group_on(dir: &TestDir, volume_id: &str) -> (Connection, Connection, i6
                     snapshot: None,
                 }],
             },
-            source_volume_id: volume_id.to_string(),
+            source_volume_id: test_volume_id(volume_id),
             display_name: "one disk image".to_string(),
             rationale: None,
             selector: None,
@@ -322,7 +323,7 @@ async fn an_approved_delete_group_on_the_local_disk_records_its_op_done() {
                     snapshot: None,
                 }],
             },
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             display_name: "one disk image".to_string(),
             rationale: None,
             selector: None,
@@ -442,7 +443,7 @@ async fn an_approved_named_move_lands_each_file_under_its_name() {
                     transfer("receipt.pdf", None),
                 ],
             },
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             display_name: "two invoices".to_string(),
             rationale: None,
             selector: None,

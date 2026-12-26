@@ -32,6 +32,7 @@
 //! settles which half reports those.
 
 use crate::index_host::index;
+use cmdr_fs::volume::VolumeId;
 use cmdr_index::ROOT_VOLUME_ID;
 
 use super::NameRules;
@@ -250,7 +251,7 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
                 .collect(),
         },
         unresolved_scopes: half.unresolved_scopes,
-        target_volume_id: target.volume_id,
+        target_volume_id: VolumeId::from_wire(target.volume_id),
         tag_coverage,
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
@@ -300,7 +301,7 @@ fn run_on_loaded(query: &SearchQuery, volume_id: &str, loaded: &LoadedVolume) ->
         total_count: half.total,
         uncovered_scopes: Vec::new(),
         unresolved_scopes: half.unresolved_scopes,
-        target_volume_id: target.volume_id,
+        target_volume_id: VolumeId::from_wire(target.volume_id),
         tag_coverage: disk_tags::coverage(query, volume_id, Some(loaded)),
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
@@ -345,7 +346,7 @@ fn uncovered_result(target: Target, tag_coverage: TagCoverage) -> SearchResult {
             Vec::new()
         },
         unresolved_scopes: Vec::new(),
-        target_volume_id: target.volume_id,
+        target_volume_id: VolumeId::from_wire(target.volume_id),
         tag_coverage,
         hidden_by_excludes: 0,
         hidden_in_system_dirs: 0,

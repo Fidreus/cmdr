@@ -23,6 +23,7 @@ use crate::tree::{entry_of, folder_tree, listed_entry_of, modified_secs, node_at
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, NotAnAppPath, PathArithmetic};
 use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::metadata::MetadataCaps;
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::scan_walk::{self, ScanSource, Walking};
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, PasswordForgotten,
@@ -69,7 +70,7 @@ impl ResticVolume {
     /// Cheap and infallible: nothing is opened until a listing asks, and the
     /// password, opened repo, and index live in `hub`, keyed by `volume_id` and
     /// `repo_root` exactly as spelled.
-    pub fn new_at(hub: Arc<ResticRepos>, volume_id: &str, parent: Arc<dyn Volume>, repo_root: AppPathBuf) -> Self {
+    pub fn new_at(hub: Arc<ResticRepos>, volume_id: &VolumeId, parent: Arc<dyn Volume>, repo_root: AppPathBuf) -> Self {
         let slot = hub.slot(volume_id, &repo_root);
         Self {
             hub,

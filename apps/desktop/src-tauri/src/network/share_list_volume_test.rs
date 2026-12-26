@@ -303,7 +303,7 @@ fn testnas_saved_with_shares() -> ServerSources {
     use cmdr_fs::server_meta::ServerProtocol;
     use cmdr_saved_servers::{SavedPlace, SavedServer, ServerNameSource};
     let place = |name: &str, user: &str, pinned: bool| SavedPlace {
-        volume_id: format!("smb-testnas-{name}"),
+        volume_id: test_volume_id(&format!("smb-testnas-{name}")),
         name: name.to_string(),
         pinned,
         connected: false,
@@ -438,7 +438,7 @@ fn servers() -> ServerSources {
             last_connected_at: Some("2026-09-01T10:00:00Z".to_string()),
             auto_reconnect: Some(true),
             places: vec![SavedPlace {
-                volume_id: sftp_id,
+                volume_id: test_volume_id(&sftp_id),
                 name: "Testhost".to_string(),
                 pinned: false,
                 connected: false,

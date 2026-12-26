@@ -1,6 +1,7 @@
 //! One whole report from a running app: panes, a volume with a session, listing failures, and
 //! queued work, read back from the bundle's `manifest.json` and compared field for field.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_listing::testing::test_listing_id;
@@ -36,7 +37,7 @@ fn entry(name: &str, is_directory: bool) -> PaneFileEntry {
 fn share_pane() -> PaneState {
     PaneState {
         path: FOLDER.to_string(),
-        volume_id: Some(VOLUME_ID.to_string()),
+        volume_id: Some(test_volume_id(VOLUME_ID)),
         volume_name: Some("test_share_1".to_string()),
         files: vec![
             entry("folder_2", true),
@@ -91,7 +92,7 @@ fn record_listing_failures() {
         };
         cmdr_ui_state::listing_errors::record(
             &test_listing_id("listing-1"),
-            VOLUME_ID,
+            &test_volume_id(VOLUME_ID),
             &path,
             "raw text",
             Some(&classified),

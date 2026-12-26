@@ -6,6 +6,8 @@ use crate::resources::panes::{build_pane_yaml_with_options, format_file_compact,
 use crate::resources::{StateOptions, build_listings_yaml, parse_state_options, split_uri};
 use cmdr_agent_tools::zone::format_local_datetime;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_listing::ListingSummary;
 use cmdr_listing::testing::test_listing_id;
 use cmdr_search::query::format_size;
@@ -254,7 +256,7 @@ fn test_format_file_compact_action_row() {
 fn test_build_pane_yaml() {
     let state = PaneState {
         path: "/Users/test".to_string(),
-        volume_id: Some("root".to_string()),
+        volume_id: Some(root_volume_id()),
         volume_name: Some("Macintosh HD".to_string()),
         files: vec![
             PaneFileEntry {
@@ -345,7 +347,7 @@ fn an_escaped_pane_reads_shown_and_marked_unaddressable() {
     let escaped = cmdr_fs::app_path::escape_bytes(b"caf\xE9").into_owned();
     let state = PaneState {
         path: format!("/x/{escaped}"),
-        volume_id: Some("root".to_string()),
+        volume_id: Some(root_volume_id()),
         files: vec![PaneFileEntry {
             name: escaped.clone(),
             path: format!("/x/{escaped}/{escaped}"),
@@ -396,7 +398,7 @@ fn test_brief_cursor_detail_respects_loaded_window() {
     // cursor detail must index window-relative, or it describes the wrong file.
     let state = PaneState {
         path: "/big".to_string(),
-        volume_id: Some("root".to_string()),
+        volume_id: Some(root_volume_id()),
         volume_name: Some("Macintosh HD".to_string()),
         files: vec![
             PaneFileEntry {
@@ -835,7 +837,7 @@ fn on_disk_size_shows_only_when_it_diverges_enough_to_matter() {
 fn a_pane_showing_a_mount_failure_reports_it() {
     let state = PaneState {
         path: "smb://localhost/".to_string(),
-        volume_id: Some("network".to_string()),
+        volume_id: Some(test_volume_id("network")),
         volume_name: Some("Network > SMB Test (Unicode)".to_string()),
         view_mode: "full".to_string(),
         mount_error: Some(MountErrorInfo {
@@ -917,7 +919,7 @@ fn a_pane_reports_a_stalled_listing_and_stays_quiet_when_settled() {
 fn a_ranked_search_results_pane_reports_its_sort_as_relevance() {
     let state = PaneState {
         path: "search-results://sr-1".to_string(),
-        volume_id: Some("search-results".to_string()),
+        volume_id: Some(test_volume_id("search-results")),
         view_mode: "full".to_string(),
         sort_field: "relevance".to_string(),
         sort_order: "desc".to_string(),

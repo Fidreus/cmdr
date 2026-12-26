@@ -370,7 +370,7 @@ fn saved_row(
             let root_app_root = server
                 .places
                 .iter()
-                .find(|place| place.volume_id == server.id)
+                .find(|place| place.volume_id.as_str() == server.id)
                 .map(|root| root.app_root.clone());
             let Some(path) = root_app_root.clone().or_else(|| account_root_of(server)) else {
                 log::warn!(target: "network", "a saved S3 account has no place to read its root off; leaving it off the Servers list");
@@ -388,7 +388,7 @@ fn saved_row(
                 return None;
             };
             let opens = ServerOpens::Place {
-                volume_id: place.volume_id.clone(),
+                volume_id: place.volume_id.to_string(),
                 app_root: place.app_root.clone(),
             };
             (opens, place.app_root.clone())
@@ -404,7 +404,10 @@ fn saved_row(
             account,
             saved: true,
             // A many-place server's places are its own; the row opens none of them.
-            place: (!many).then(|| place.map(|place| place.volume_id.clone())).flatten(),
+            place: (!many)
+                .then(|| place.map(|place| place.volume_id.clone()))
+                .flatten()
+                .map(|id| id.to_string()),
             pinned: !many && place.is_some_and(|place| place.pinned),
         },
         last_connected_at: server.last_connected_at.clone(),
@@ -414,7 +417,7 @@ fn saved_row(
         hosts: host_ids,
         places: match server.protocol {
             ServerProtocol::Smb => Vec::new(),
-            _ => server.places.iter().map(|place| place.volume_id.clone()).collect(),
+            _ => server.places.iter().map(|place| place.volume_id.to_string()).collect(),
         },
     })
 }
@@ -520,7 +523,7 @@ fn saved_status(
     server
         .places
         .iter()
-        .map(|place| place_status(inputs.volume_states.get(&place.volume_id).copied()))
+        .map(|place| place_status(inputs.volume_states.get(place.volume_id.as_str()).copied()))
         .fold(ServerStatus::Saved, |best, status| {
             if urgency(status) < urgency(best) { status } else { best }
         })

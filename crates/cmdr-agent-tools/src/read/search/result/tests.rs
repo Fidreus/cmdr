@@ -2,6 +2,7 @@
 //! harness, no running search, no index.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_search::TagCoverage;
 use cmdr_search::run::CoverageKind;
 use cmdr_search::translate::FixedZone;
@@ -54,7 +55,7 @@ fn covered(volume: &str) -> SearchRunCoverage {
         failed_roots: Vec::new(),
         tag_coverage: TagCoverage::AllRead,
         capped: false,
-        target_volume_id: volume.to_string(),
+        target_volume_id: test_volume_id(volume),
         hidden_by_excludes: 0,
         hidden_in_system_dirs: 0,
     }
@@ -94,7 +95,7 @@ fn a_folder_the_walk_could_not_open_is_never_a_confident_zero() {
 /// An answer with no rows, ending however the test needs.
 fn answer(ending: AnswerEnding, dirs_found: u64) -> LiveAnswer {
     LiveAnswer {
-        target_volume_id: "testshare".to_string(),
+        target_volume_id: test_volume_id("testshare"),
         entries: Vec::new(),
         match_count: 0,
         dirs_found,

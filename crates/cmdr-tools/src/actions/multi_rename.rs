@@ -336,7 +336,7 @@ pub fn rename_group(
     Ok(NewGroup {
         proposer,
         intent: GroupIntent::Rename { parent, renames },
-        source_volume_id: volume_id.to_string(),
+        source_volume_id: VolumeId::from_wire(volume_id),
         display_name,
         rationale,
         selector: None,
@@ -619,14 +619,14 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
         media_fields_admitted(ctx.caller())?;
         // What a person's open sheet read went through links.
         let open = match ctx.reads_through_links() {
-            true => (from_app().renames.media_over)(&volume_id, &folder),
+            true => (from_app().renames.media_over)(volume_id.as_str(), &folder),
             false => Vec::new(),
         };
         // No one watches this read's progress: the call's answer is its end.
         let runtime = tokio::runtime::Handle::current();
         let held = granted.as_ref().map(|(held, _)| held);
         let loader = gated(
-            loader_for(held, &folder, volume_id.clone(), &runtime),
+            loader_for(held, &folder, volume_id.to_string(), &runtime),
             &refused,
             ctx.reads_through_links(),
         );
@@ -645,13 +645,9 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     let rules = match (from_app().engines.operations)() {
         Some(engine) => {
             let (engine, volume_id, folder) = (engine.clone(), volume_id.clone(), folder.clone());
-            tokio::task::spawn_blocking(move || {
-                engine
-                    .naming_in_folder(&VolumeId::from_wire(&volume_id), Some(&folder))
-                    .0
-            })
-            .await
-            .unwrap_or(NameRules::POSIX)
+            tokio::task::spawn_blocking(move || engine.naming_in_folder(&volume_id.clone(), Some(&folder)).0)
+                .await
+                .unwrap_or(NameRules::POSIX)
         }
         None => NameRules::POSIX,
     };
@@ -677,7 +673,7 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
 
     let counts = Counts::of(&rows);
     let group = match rename_group(
-        &volume_id,
+        volume_id.as_str(),
         &folder,
         &rows,
         &siblings,

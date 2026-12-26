@@ -12,6 +12,7 @@
 //! - **The creation snapshot**: a present file's size, date, and inode freeze into the row, so
 //!   the review shows what the file was when it was suggested.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::deadline::Deadline;
@@ -37,7 +38,7 @@ pub(super) async fn check_sources(
     deadline: &Deadline,
 ) -> Vec<RowRejection> {
     let paths = rows.iter().map(|row| row.source_path.clone()).collect();
-    let stats = stat_sources(volume_id, volume, paths, deadline).await;
+    let stats = stat_sources(&VolumeId::from_wire(volume_id), volume, paths, deadline).await;
     let mut rejections = Vec::new();
     let mut missing = Vec::new();
     let mut files = 0;

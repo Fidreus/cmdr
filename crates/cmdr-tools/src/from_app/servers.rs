@@ -1,5 +1,6 @@
 //! What the tools need of the servers and shares a person saved.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::host::events::ConnectionNews;
 use cmdr_nfs::NfsIdentity;
 use cmdr_saved_servers::{SavedPlaceDial, SshHost};
@@ -124,7 +125,7 @@ impl Servers {
             dial: |ask| {
                 async move {
                     Err(cmdr_saved_servers::SavedPlaceRefusal::NoSuchServer {
-                        volume_id: ask.volume_id,
+                        volume_id: VolumeId::from_wire(ask.volume_id),
                     })
                 }
                 .boxed()

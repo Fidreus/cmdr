@@ -1,4 +1,6 @@
 use crate::pane_state::{PaneFileEntry, PaneState, PaneStateStore};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 
 // =============================================================================
 // PaneStateStore tests
@@ -17,7 +19,7 @@ fn test_pane_state_store_update_left() {
     let store = PaneStateStore::new();
     let state = PaneState {
         path: "/test/path".to_string(),
-        volume_id: Some("test-vol".to_string()),
+        volume_id: Some(test_volume_id("test-vol")),
         volume_name: Some("Test Volume".to_string()),
         files: vec![PaneFileEntry {
             name: "file1.txt".to_string(),
@@ -54,7 +56,7 @@ fn test_pane_state_store_update_left() {
     let left = store.get_left();
 
     assert_eq!(left.path, "/test/path");
-    assert_eq!(left.volume_id, Some("test-vol".to_string()));
+    assert_eq!(left.volume_id, Some("test-vol".to_string()).map(VolumeId::from_wire));
     assert_eq!(left.files.len(), 1);
 }
 

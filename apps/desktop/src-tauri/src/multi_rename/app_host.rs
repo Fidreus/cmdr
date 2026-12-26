@@ -6,6 +6,7 @@
 
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
 use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
@@ -150,7 +151,7 @@ fn row_route(path: &AppPath) -> Option<ReadOnlyPlace> {
 struct AppHost;
 
 impl MultiRenameHost for AppHost {
-    fn media_loader(&self, volume_id: &str, emit: ProgressEmit, runtime: &Runtime) -> Loader {
+    fn media_loader(&self, volume_id: &VolumeId, emit: ProgressEmit, runtime: &Runtime) -> Loader {
         volume_loader(volume_id.to_string(), emit, runtime)
     }
 
@@ -164,12 +165,12 @@ impl MultiRenameHost for AppHost {
 
     fn rename_place<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         dir: &'a AppPath,
         ready: &'a [PreviewRow],
     ) -> BoxFuture<'a, RenamePlace> {
         Box::pin(async move {
-            let resolved = get_volume_manager().resolve(volume_id, dir).await;
+            let resolved = get_volume_manager().resolve(volume_id.as_str(), dir).await;
             let routed = resolved.routed.map(ReadOnlyPlace::from).or_else(|| {
                 ready.iter().find_map(|row| {
                     [&row.old_name, &row.new_name].into_iter().find_map(|name| {
@@ -181,7 +182,7 @@ impl MultiRenameHost for AppHost {
             });
             if let Some(place) = routed {
                 RenamePlace::ReadOnly(place)
-            } else if volume_id == "root" {
+            } else if volume_id.as_str() == "root" {
                 RenamePlace::LocalDisk
             } else {
                 resolved.volume.map_or(RenamePlace::NotConnected, RenamePlace::Volume)
@@ -189,8 +190,8 @@ impl MultiRenameHost for AppHost {
         })
     }
 
-    fn io_budget(&self, volume_id: &str, base: Duration) -> Duration {
-        io_budget_for_volume(volume_id, base)
+    fn io_budget(&self, volume_id: &VolumeId, base: Duration) -> Duration {
+        io_budget_for_volume(volume_id.as_str(), base)
     }
 
     fn operations(&self) -> Result<Operations, MultiRenameError> {

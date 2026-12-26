@@ -109,7 +109,7 @@ impl From<RunProgress> for SearchProgressEvent {
         Self {
             run_id,
             phase,
-            target_volume_id,
+            target_volume_id: target_volume_id.to_string(),
             entries,
             match_count,
             dirs_found,

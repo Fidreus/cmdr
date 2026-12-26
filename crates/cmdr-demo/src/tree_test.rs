@@ -1,5 +1,6 @@
 use crate::invoke::demo_path;
 use cmdr_fs::app_path;
+use cmdr_fs::volume::root_volume_id;
 
 use cmdr_fs::volume::Volume;
 
@@ -19,7 +20,7 @@ fn entry(path: &str, kind: DemoKind) -> DemoEntry {
 fn tree(entries: Vec<DemoEntry>) -> DemoTree {
     DemoTree {
         contents: Default::default(),
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         volume_name: None,
         home: None,
         free_bytes: None,

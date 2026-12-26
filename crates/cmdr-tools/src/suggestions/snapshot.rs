@@ -13,6 +13,7 @@
 //! a dead mount costs the agent one budget, not one per file; the stats themselves are capped in
 //! `cmdr_suggested_ops::facts`.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::deadline::{Deadline, SESSION_IO_TIMEOUT};
@@ -36,7 +37,7 @@ pub(crate) async fn freeze_paths(
     deadline: &Deadline,
 ) -> Vec<Option<OpSnapshot>> {
     match volume {
-        Some(volume) => stat_sources(volume_id, volume, paths, deadline)
+        Some(volume) => stat_sources(&VolumeId::from_wire(volume_id), volume, paths, deadline)
             .await
             .into_iter()
             .map(|stat| stat.snapshot())

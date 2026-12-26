@@ -7,6 +7,7 @@
 //! answers would race the cancel and the cell would pass for the wrong reason.
 
 use cmdr_fs::testing::app_path_of_wire;
+use cmdr_fs::testing::test_volume_id;
 use tokio::net::TcpListener;
 
 use cmdr_adb::AdbEndpoint;
@@ -366,7 +367,7 @@ async fn the_viewer_opens_a_text_file_on_a_dialed_phone() {
     // command runs it: on a blocking thread.
     let opened = tokio::task::spawn_blocking({
         let volume_id = volume_id.clone();
-        move || crate::file_viewer::app_viewer().open_session(&app_path_of_wire(&path), &volume_id)
+        move || crate::file_viewer::app_viewer().open_session(&app_path_of_wire(&path), &test_volume_id(&volume_id))
     })
     .await
     .expect("the open ran")

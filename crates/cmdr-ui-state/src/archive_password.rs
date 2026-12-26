@@ -16,6 +16,7 @@
 //! seen it.
 
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -61,7 +62,9 @@ pub struct ArchivePasswordPrompt {
     pub archive_path: String,
     /// The drive the archive lives on. Supplied by the frontend and never by a
     /// caller: an answer names the archive, and the backend supplies the rest.
-    pub parent_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub parent_volume_id: VolumeId,
     /// What is locked: an archive or a restic repo.
     pub container: LockedContainer,
     /// Which flow raised it.
@@ -125,12 +128,13 @@ impl ArchivePasswordPromptStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     fn prompt(mode: ArchivePromptMode, wrong_attempt: bool) -> ArchivePasswordPrompt {
         ArchivePasswordPrompt {
             archive_name: "photos.zip".to_string(),
             archive_path: "/tmp/photos.zip".to_string(),
-            parent_volume_id: "drive-1".to_string(),
+            parent_volume_id: test_volume_id("drive-1"),
             container: LockedContainer::Archive,
             mode,
             wrong_attempt,

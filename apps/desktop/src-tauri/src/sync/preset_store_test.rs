@@ -2,6 +2,7 @@
 //! nothing writes nothing, and an unreadable or unknown-version file is set aside.
 //! The list ops themselves are `cmdr_sync::presets`', tested there.
 
+use cmdr_fs::volume::root_volume_id;
 use cmdr_sync::model::{CompareBy, CompareOptions, SyncMode};
 use cmdr_sync::presets::{MAX_PRESETS, PresetMove, SyncLocation, SyncPreset, delete_in, move_in, rename_in, save_in};
 
@@ -12,7 +13,7 @@ fn preset(id: &str, name: &str) -> SyncPreset {
         id: id.to_string(),
         name: name.to_string(),
         left: Some(SyncLocation {
-            volume_id: "root".to_string(),
+            volume_id: root_volume_id(),
             path: format!("/test_data/{id}"),
         }),
         right: None,

@@ -1,5 +1,6 @@
 //! A run's matches, batched for a UI, and the facts they go out as.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::time::Duration;
 
@@ -26,7 +27,7 @@ pub struct RunProgress {
     pub run_id: String,
     pub phase: SearchPhase,
     /// The ONE volume every row here lives on.
-    pub target_volume_id: String,
+    pub target_volume_id: VolumeId,
     /// Rows found since the last fact, in arrival order. Empty on a progress-only
     /// fact.
     pub entries: Vec<SearchResultEntry>,

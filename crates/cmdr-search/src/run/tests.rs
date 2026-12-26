@@ -2,6 +2,8 @@
 //! feeds a stream from a real walk is the host's, and so are its tests
 //! (`apps/desktop/src-tauri/src/search/live/tests.rs`).
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Mutex;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -82,7 +84,7 @@ fn unresolved(path: &str, walked: bool) -> UnresolvedScope {
 
 #[test]
 fn a_fully_covered_run_is_the_same_report_with_nothing_walked() {
-    let report = CoverageFacts::new(WalkEnding::NothingToWalk, CoverageKind::Covered, "root".to_string()).report(
+    let report = CoverageFacts::new(WalkEnding::NothingToWalk, CoverageKind::Covered, root_volume_id()).report(
         false,
         HiddenMatches {
             by_excludes: 3,
@@ -105,7 +107,7 @@ fn a_fully_covered_run_is_the_same_report_with_nothing_walked() {
             failed_roots: Vec::new(),
             tag_coverage: TagCoverage::AllRead,
             capped: false,
-            target_volume_id: "root".to_string(),
+            target_volume_id: root_volume_id(),
             hidden_by_excludes: 3,
             hidden_in_system_dirs: 2,
         }
@@ -118,7 +120,7 @@ fn only_a_completed_walk_clears_an_unresolved_scope_it_took() {
     // has been all the way through it, and not a moment before.
     let facts = |walk| CoverageFacts {
         unresolved_scopes: vec![unresolved("/new", true), unresolved("/typo", false)],
-        ..CoverageFacts::new(walk, CoverageKind::Mixed, "v".to_string())
+        ..CoverageFacts::new(walk, CoverageKind::Mixed, test_volume_id("v"))
     };
     assert_eq!(
         facts(WalkEnding::Completed)
@@ -146,7 +148,7 @@ fn ground_given_up_on_counts_whether_this_walk_or_an_earlier_one_gave_up() {
             abandoned: vec!["/mnt/a/x".to_string(), "/mnt/a/y".to_string(), "/mnt/b".to_string()],
             ..UnreadableGround::default()
         },
-        ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Live, "v".to_string())
+        ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Live, test_volume_id("v"))
     }
     .report(false, HiddenMatches::default());
     assert!(
@@ -160,7 +162,7 @@ fn ground_given_up_on_counts_whether_this_walk_or_an_earlier_one_gave_up() {
 
     let this_walk = CoverageFacts {
         walk_abandoned_ground: true,
-        ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Live, "v".to_string())
+        ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Live, test_volume_id("v"))
     }
     .report(false, HiddenMatches::default());
     assert!(this_walk.abandoned_ground);
@@ -182,7 +184,7 @@ fn the_unreadable_lists_reach_the_report_apart() {
         still_covering: vec!["/other-walk".to_string()],
         failed_roots: vec!["/gone".to_string()],
         uncovered_scopes: vec!["/server".to_string()],
-        ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Mixed, "v".to_string())
+        ..CoverageFacts::new(WalkEnding::Completed, CoverageKind::Mixed, test_volume_id("v"))
     }
     .report(true, HiddenMatches::default());
     assert_eq!(report.permission_denied, ["/denied"]);
@@ -198,13 +200,13 @@ fn the_unreadable_lists_reach_the_report_apart() {
 
 #[test]
 fn a_cancelled_run_ends_as_cancelled_whatever_its_facts_say() {
-    let run = LiveRun::detached("stopped", "v");
+    let run = LiveRun::detached("stopped", &test_volume_id("v"));
     run.cancel_token().cancel();
     let heard = Heard::default();
     ResultStream::new(&run, &heard, &query("report")).finish(CoverageFacts::new(
         WalkEnding::Completed,
         CoverageKind::Live,
-        "v".to_string(),
+        test_volume_id("v"),
     ));
     assert!(heard.complete.lock_ignore_poison().is_empty());
     let cancelled = heard.cancelled.lock_ignore_poison();
@@ -214,7 +216,7 @@ fn a_cancelled_run_ends_as_cancelled_whatever_its_facts_say() {
 
 #[test]
 fn the_report_carries_the_streams_cap_and_both_halves_exclusions() {
-    let run = LiveRun::detached("capped", "v");
+    let run = LiveRun::detached("capped", &test_volume_id("v"));
     let heard = Heard::default();
     let mut q = query("report");
     q.limit = 1;
@@ -232,7 +234,7 @@ fn the_report_carries_the_streams_cap_and_both_halves_exclusions() {
     stream.finish(CoverageFacts::new(
         WalkEnding::NothingToWalk,
         CoverageKind::Covered,
-        "v".to_string(),
+        test_volume_id("v"),
     ));
     let complete = heard.complete.lock_ignore_poison();
     assert_eq!(complete[0].match_count, 2);
@@ -257,7 +259,7 @@ fn a_run_that_cannot_run_says_so_unless_nobody_is_listening() {
     // dropped when it asked the next question.
     let q = query("report");
     let heard = Heard::default();
-    let listening = LiveRun::detached("failing", "v");
+    let listening = LiveRun::detached("failing", &test_volume_id("v"));
     ResultStream::new(&listening, &heard, &q).fail(SearchRunError::Query, "Query too broad.".to_string());
     let failed = heard.failed.lock_ignore_poison();
     assert_eq!(failed.len(), 1);
@@ -265,7 +267,7 @@ fn a_run_that_cannot_run_says_so_unless_nobody_is_listening() {
     assert_eq!(failed[0].message, "Query too broad.");
 
     let gone = Heard::default();
-    let superseded = LiveRun::detached("failing-superseded", "v");
+    let superseded = LiveRun::detached("failing-superseded", &test_volume_id("v"));
     superseded.supersede();
     ResultStream::new(&superseded, &gone, &q).fail(SearchRunError::Query, "Query too broad.".to_string());
     assert!(gone.failed.lock_ignore_poison().is_empty());
@@ -278,8 +280,8 @@ fn cancelling_everything_stops_every_run_in_flight() {
     // What a quitting app calls. It reaches an agent's run too: nobody's search
     // outlives the process.
     let runs = SearchRuns::new();
-    let one = runs.register("run-all-1", "volume-a", RunOrigin::Dialog { order: 5 });
-    let two = runs.register("run-all-2", "volume-b", RunOrigin::Agent);
+    let one = runs.register("run-all-1", &test_volume_id("volume-a"), RunOrigin::Dialog { order: 5 });
+    let two = runs.register("run-all-2", &test_volume_id("volume-b"), RunOrigin::Agent);
     runs.cancel_all();
     assert!(one.is_cancelled() && two.is_cancelled());
 }
@@ -288,7 +290,11 @@ fn cancelling_everything_stops_every_run_in_flight() {
 fn cancelling_a_run_nobody_registered_says_so_rather_than_pretending() {
     let runs = SearchRuns::new();
     assert!(!runs.cancel("a-run-that-never-was"));
-    let run = runs.register("run-cancel-one", "volume-c", RunOrigin::Dialog { order: 6 });
+    let run = runs.register(
+        "run-cancel-one",
+        &test_volume_id("volume-c"),
+        RunOrigin::Dialog { order: 6 },
+    );
     assert!(runs.cancel("run-cancel-one"));
     assert!(run.is_cancelled());
     runs.deregister("run-cancel-one");
@@ -303,13 +309,21 @@ fn an_agent_run_and_the_dialog_stay_out_of_each_others_way() {
     // results stop arriving, and an agent's answer would come back empty because
     // somebody touched the keyboard.
     let runs = SearchRuns::new();
-    let dialog = runs.register("run-dialog", "volume-d", RunOrigin::Dialog { order: 7 });
-    let agent = runs.register("run-agent", "volume-d", RunOrigin::Agent);
+    let dialog = runs.register(
+        "run-dialog",
+        &test_volume_id("volume-d"),
+        RunOrigin::Dialog { order: 7 },
+    );
+    let agent = runs.register("run-agent", &test_volume_id("volume-d"), RunOrigin::Agent);
     assert!(dialog.wants_events(), "an agent's search doesn't supersede the dialog");
     assert!(agent.wants_events());
 
     // And the dialog asking its next question supersedes only its own.
-    let refined = runs.register("run-dialog-2", "volume-d", RunOrigin::Dialog { order: 8 });
+    let refined = runs.register(
+        "run-dialog-2",
+        &test_volume_id("volume-d"),
+        RunOrigin::Dialog { order: 8 },
+    );
     assert!(!dialog.wants_events(), "the dialog's own previous run is superseded");
     assert!(
         !dialog.is_cancelled(),
@@ -327,8 +341,16 @@ fn a_dialog_run_that_registers_after_a_newer_one_is_the_one_silenced() {
     // last would silence the later one the dialog is watching, and the dialog would
     // wait on a run that never reports.
     let runs = SearchRuns::new();
-    let later = runs.register("run-order-later", "volume-f", RunOrigin::Dialog { order: 20 });
-    let earlier = runs.register("run-order-earlier", "volume-f", RunOrigin::Dialog { order: 10 });
+    let later = runs.register(
+        "run-order-later",
+        &test_volume_id("volume-f"),
+        RunOrigin::Dialog { order: 20 },
+    );
+    let earlier = runs.register(
+        "run-order-earlier",
+        &test_volume_id("volume-f"),
+        RunOrigin::Dialog { order: 10 },
+    );
     assert!(later.wants_events(), "the question asked later keeps reporting");
     assert!(
         !earlier.wants_events(),
@@ -342,9 +364,17 @@ fn closing_the_dialog_leaves_an_agents_search_and_the_kept_run_going() {
     // says nothing about an agent's call still waiting on its answer, nor about the
     // run "Open in pane" handed to a pane.
     let runs = SearchRuns::new();
-    let dialog = runs.register("run-close-dialog", "volume-e", RunOrigin::Dialog { order: 9 });
-    let kept = runs.register("run-close-kept", "volume-e", RunOrigin::Dialog { order: 10 });
-    let agent = runs.register("run-close-agent", "volume-e", RunOrigin::Agent);
+    let dialog = runs.register(
+        "run-close-dialog",
+        &test_volume_id("volume-e"),
+        RunOrigin::Dialog { order: 9 },
+    );
+    let kept = runs.register(
+        "run-close-kept",
+        &test_volume_id("volume-e"),
+        RunOrigin::Dialog { order: 10 },
+    );
+    let agent = runs.register("run-close-agent", &test_volume_id("volume-e"), RunOrigin::Agent);
     runs.cancel_dialog_runs_except(Some("run-close-kept"));
     assert!(dialog.is_cancelled());
     assert!(!kept.is_cancelled(), "the handed-off run keeps walking");
@@ -362,24 +392,36 @@ fn a_run_is_live_until_its_ending_goes_out_and_never_once_superseded() {
     let runs = SearchRuns::new();
     assert!(!runs.is_live("a-run-that-never-was"));
 
-    let run = runs.register("run-live", "volume-g", RunOrigin::Dialog { order: 30 });
+    let run = runs.register("run-live", &test_volume_id("volume-g"), RunOrigin::Dialog { order: 30 });
     assert!(runs.is_live("run-live"));
     let heard = Heard::default();
     ResultStream::new(&run, &heard, &query("report")).finish(CoverageFacts::new(
         WalkEnding::Completed,
         CoverageKind::Live,
-        "volume-g".to_string(),
+        test_volume_id("volume-g"),
     ));
     assert!(!runs.is_live("run-live"), "ended, even while it's still registered");
     runs.deregister("run-live");
     assert!(!runs.is_live("run-live"));
 
-    let failing = runs.register("run-live-failing", "volume-g", RunOrigin::Dialog { order: 31 });
+    let failing = runs.register(
+        "run-live-failing",
+        &test_volume_id("volume-g"),
+        RunOrigin::Dialog { order: 31 },
+    );
     ResultStream::new(&failing, &heard, &query("report")).fail(SearchRunError::Query, "Query too broad.".to_string());
     assert!(!runs.is_live("run-live-failing"), "a refusal is an ending too");
 
-    let earlier = runs.register("run-live-earlier", "volume-g", RunOrigin::Dialog { order: 40 });
-    runs.register("run-live-later", "volume-g", RunOrigin::Dialog { order: 41 });
+    let earlier = runs.register(
+        "run-live-earlier",
+        &test_volume_id("volume-g"),
+        RunOrigin::Dialog { order: 40 },
+    );
+    runs.register(
+        "run-live-later",
+        &test_volume_id("volume-g"),
+        RunOrigin::Dialog { order: 41 },
+    );
     assert!(
         !earlier.is_live(),
         "a superseded run reports nothing, its ending included"

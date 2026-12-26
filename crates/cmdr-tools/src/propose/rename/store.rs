@@ -29,6 +29,7 @@
 //! One review for one job). Everything here stays per proposal — preflight, acceptance, apply,
 //! and cancel are keyed by proposal id — so don't widen any of it to "the review".
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
@@ -279,7 +280,7 @@ pub fn stage(
                 })
                 .collect(),
         },
-        source_volume_id: draft.volume_id.clone(),
+        source_volume_id: VolumeId::from_wire(draft.volume_id.clone()),
         display_name: display_name(&draft.parent, draft.rows.len()),
         rationale: None,
         selector: None,
@@ -361,7 +362,7 @@ pub fn load(conn: &Connection, proposal_id: &str) -> Result<Option<RenameProposa
     }
     Ok(Some(RenameProposal {
         proposal_id: group_id.to_string(),
-        volume_id: group.source_volume_id,
+        volume_id: group.source_volume_id.to_string(),
         rows,
         revision: group.revision,
     }))

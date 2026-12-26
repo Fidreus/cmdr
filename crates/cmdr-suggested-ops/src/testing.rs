@@ -51,7 +51,7 @@ impl SelectorIndex for FakeIndex {
 
     fn resolve_stored(&self, selector: &OpSelector) -> Result<Vec<IndexedFile>, SelectorRefusal> {
         Err(SelectorRefusal::NotIndexed {
-            volume_id: selector.root.volume_id.to_string(),
+            volume_id: selector.root.volume_id.clone(),
         })
     }
 }

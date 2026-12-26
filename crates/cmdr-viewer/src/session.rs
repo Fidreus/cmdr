@@ -6,6 +6,7 @@
 use super::Viewer;
 use super::worker;
 use cmdr_fs::log_error::LogError;
+use cmdr_fs::volume::VolumeId;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -180,7 +181,7 @@ impl Viewer {
     /// file size:
     /// - Under 1 MB: FullLoad (instant, full random access)
     /// - Over 1 MB: ByteSeek first (instant open), then upgrades to LineIndex in background
-    pub fn open_session(&self, path: &AppPath, volume_id: &str) -> Result<ViewerOpenResult, ViewerError> {
+    pub fn open_session(&self, path: &AppPath, volume_id: &VolumeId) -> Result<ViewerOpenResult, ViewerError> {
         self.open_session_inner(
             path,
             volume_id,
@@ -194,7 +195,7 @@ impl Viewer {
     /// Opens a fresh, full text session regardless of content kind. Backs the "View as
     /// text" override: a media session isn't upgraded in place; the FE swaps to the
     /// session this returns. Reuses the text path verbatim.
-    pub fn open_session_as_text(&self, path: &AppPath, volume_id: &str) -> Result<ViewerOpenResult, ViewerError> {
+    pub fn open_session_as_text(&self, path: &AppPath, volume_id: &VolumeId) -> Result<ViewerOpenResult, ViewerError> {
         self.open_session_inner(
             path,
             volume_id,
@@ -221,7 +222,7 @@ impl Viewer {
     pub fn open_for_window(
         &self,
         path: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         window_label: &str,
         force_text: bool,
         rows: RowText,
@@ -241,7 +242,7 @@ impl Viewer {
     /// The temp copy of `path` on `volume_id` that `window_label`'s current session holds,
     /// if it holds one. Scoped to the window on purpose: any other open asks the host's
     /// `pulls`, which may hand back a copy it kept (the app's kept copies) or pull afresh.
-    fn reusable_temp(&self, window_label: &str, path: &AppPath, volume_id: &str) -> Option<Arc<PreviewTemp>> {
+    fn reusable_temp(&self, window_label: &str, path: &AppPath, volume_id: &VolumeId) -> Option<Arc<PreviewTemp>> {
         if window_label.is_empty() {
             return None;
         }
@@ -257,7 +258,7 @@ impl Viewer {
     fn open_session_inner(
         &self,
         path: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         force_text: bool,
         rows: RowText,
         open: &PendingOpen,
@@ -280,7 +281,7 @@ impl Viewer {
     fn open_session_core(
         &self,
         requested: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         force_text: bool,
         rows: RowText,
         open: &PendingOpen,
@@ -370,7 +371,7 @@ impl Viewer {
                 self,
                 markdown_session::MarkdownOpen {
                     requested: requested.to_owned(),
-                    volume_id: volume_id.to_string(),
+                    volume_id: volume_id.clone(),
                     origin,
                     opened,
                     temp,

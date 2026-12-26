@@ -1,5 +1,6 @@
 //! Why a Multi-Rename session, preview, or apply didn't answer. Its own module so `session` and `run` don't depend on each other.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use cmdr_operations::RenameStartError;
@@ -22,7 +23,11 @@ pub enum MultiRenameError {
     /// No row is ready to rename.
     NothingToRename,
     /// No volume answers for the folder (unplugged, disconnected).
-    NotConnected { volume_id: String },
+    NotConnected {
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
+    },
     /// The executor refused before renaming anything.
     CouldntStart { reason: RenameStartError },
     /// The folder changed since the preview the user started from, or a newer

@@ -21,6 +21,7 @@
 //! "what the user saw is what runs" true.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -736,7 +737,7 @@ fn new_group(intent: GroupIntent, naming: ExplicitNaming, rationale: Option<Stri
     NewGroup {
         proposer,
         intent,
-        source_volume_id: naming.source_volume_id,
+        source_volume_id: VolumeId::from_wire(naming.source_volume_id),
         display_name: naming.display_name,
         rationale,
         selector: None,

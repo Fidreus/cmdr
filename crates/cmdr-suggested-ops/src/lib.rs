@@ -185,7 +185,7 @@ pub fn selector_group(
     Ok(NewGroup {
         proposer,
         intent,
-        source_volume_id: selector.root.volume_id.to_string(),
+        source_volume_id: selector.root.volume_id.clone(),
         display_name: selector.pattern_text(),
         rationale,
         selector: Some(selector.to_json()?),

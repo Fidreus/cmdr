@@ -1,6 +1,8 @@
 //! The compare session through the `Viewer`: opening each kind, a side on a volume or
 //! behind a pull, the typed refusals, the view, and the close that frees both temps.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -41,9 +43,9 @@ fn request(window: &str, left: &Path, left_volume: &str, right: &Path, right_vol
     CompareRequest {
         window_label: window.to_string(),
         left_path: app_path_of_native(left),
-        left_volume_id: left_volume.to_string(),
+        left_volume_id: test_volume_id(left_volume),
         right_path: app_path_of_native(right),
-        right_volume_id: right_volume.to_string(),
+        right_volume_id: test_volume_id(right_volume),
         mode: CompareMode::Auto,
         view: view(),
     }
@@ -518,10 +520,10 @@ impl ViewerPulls for TestPulls {
     fn pull_for_viewer(
         &self,
         requested: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         open: &PendingOpen,
     ) -> Result<Option<PreviewTemp>, ViewerError> {
-        match volume_id {
+        match volume_id.as_str() {
             "locked" => Err(map_volume_error(
                 VolumeError::NeedsPassword {
                     container: LockedContainer::Archive,
@@ -554,7 +556,7 @@ impl ViewerPulls for TestPulls {
 struct NoVolumesHere;
 
 impl ViewerVolumes for NoVolumesHere {
-    fn get(&self, _volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, _volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         None
     }
 

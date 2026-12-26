@@ -37,7 +37,7 @@ pub(crate) fn from_listing(
             s3_account: None,
         };
         for place in row.places {
-            let Some(entry) = entry_of(&place.volume_id) else {
+            let Some(entry) = entry_of(place.volume_id.as_str()) else {
                 continue;
             };
             if let SavedEntry::S3(s3) = &entry {

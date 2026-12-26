@@ -4,6 +4,8 @@
 //! server group, nor the server claim a file group), or about the draft being exactly what the
 //! user read: written with the group, replaced with its revision, and never read as a guess.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Barrier;
 
 use rusqlite::{Connection, params};
@@ -29,7 +31,7 @@ fn server_group(edit: Option<ServerEdit>, draft: ServerDraft) -> NewGroup {
         proposer: Initiator::Agent,
         intent: GroupIntent::SaveServer { draft, edit },
         // A server group has no sources; the spine decides what this column holds.
-        source_volume_id: "ignored".to_string(),
+        source_volume_id: test_volume_id("ignored"),
         display_name: "build-box".to_string(),
         rationale: Some("You copy builds there every day.".to_string()),
         selector: None,
@@ -72,7 +74,7 @@ fn an_add_is_a_zero_op_group_whose_draft_is_stored_beside_it() {
     let group = get_group(&conn, group_id).expect("read").expect("exists");
     assert_eq!(group.verb, ProposalVerb::AddServer);
     assert_eq!(group.reversible, Reversibility::ServerSettings);
-    assert_eq!(group.source_volume_id, "", "an add has no place yet");
+    assert_eq!(group.source_volume_id, test_volume_id(""), "an add has no place yet");
     assert_eq!(group.destination, None);
     assert_eq!(count_ops(&conn, group_id, None).expect("count"), 0);
 
@@ -91,7 +93,7 @@ fn an_edit_stores_the_place_it_changes_and_how_that_place_looked() {
 
     let group = get_group(&conn, group_id).expect("read").expect("exists");
     assert_eq!(group.verb, ProposalVerb::EditServer);
-    assert_eq!(group.source_volume_id, "sftp-build-box");
+    assert_eq!(group.source_volume_id, test_volume_id("sftp-build-box"));
     assert_eq!(proposal(&conn, group_id).edit, Some(edit()));
 }
 
@@ -149,7 +151,7 @@ fn an_amend_that_changes_the_kind_moves_the_draft_with_it() {
                 snapshot: None,
             }],
         },
-        source_volume_id: "root".to_string(),
+        source_volume_id: root_volume_id(),
         display_name: "an installer".to_string(),
         rationale: None,
         selector: None,

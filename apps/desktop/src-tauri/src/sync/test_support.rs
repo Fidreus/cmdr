@@ -2,6 +2,7 @@
 //! the app's volume manager, a session store on the test's runtime, and a collecting
 //! emitter.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -75,7 +76,7 @@ impl Disk {
     /// The folder at `path` as a sync location.
     pub(crate) fn at(&self, path: &str) -> SyncLocation {
         SyncLocation {
-            volume_id: self.id.clone(),
+            volume_id: test_volume_id(&self.id.clone()),
             path: path.to_string(),
         }
     }

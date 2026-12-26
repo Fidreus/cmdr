@@ -3,6 +3,7 @@
 //! Stores the current state of both panes so MCP tools can access it.
 
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
+use cmdr_fs::volume::VolumeId;
 pub use cmdr_listing::PaneSelection;
 use cmdr_menu::columns::FullColumnSet;
 use serde::{Deserialize, Serialize};
@@ -189,7 +190,9 @@ pub struct PaneState {
     /// The folder it shows.
     pub path: String,
     /// The volume that folder is on.
-    pub volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    #[specta(type = Option<String>)]
+    pub volume_id: Option<VolumeId>,
     /// That volume's name.
     pub volume_name: Option<String>,
     /// The loaded rows: the window from `loaded_start` to `loaded_end`.

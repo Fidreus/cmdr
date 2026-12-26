@@ -11,6 +11,7 @@
 //! stragglers on a dead mount can't pile up pool threads behind the user's back, and, being that
 //! mount's own permits, can't starve a stat on any other volume.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
@@ -51,9 +52,9 @@ const STATS_PER_VOLUME: usize = 8;
 static SOURCE_STATS: LazyLock<Mutex<HashMap<String, Arc<Semaphore>>>> = LazyLock::new(Default::default);
 
 /// The stat budget of `volume_id`, made on first use.
-fn budget_for(volume_id: &str) -> Arc<Semaphore> {
+fn budget_for(volume_id: &VolumeId) -> Arc<Semaphore> {
     let mut budgets = SOURCE_STATS.lock_ignore_poison();
-    budgets.retain(|id, budget| id == volume_id || Arc::strong_count(budget) > 1);
+    budgets.retain(|id, budget| id == volume_id.as_str() || Arc::strong_count(budget) > 1);
     budgets
         .entry(volume_id.to_string())
         .or_insert_with(|| Arc::new(Semaphore::new(STATS_PER_VOLUME)))
@@ -107,7 +108,7 @@ pub fn stat_deadline(volume: &dyn Volume) -> Deadline {
 
 /// Stat every path on `volume` within `deadline`, answering in the order asked.
 pub async fn stat_sources(
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: Arc<dyn Volume>,
     paths: Vec<String>,
     deadline: &Deadline,
@@ -223,6 +224,7 @@ mod tests {
     use super::*;
     use cmdr_fs::app_path;
     use cmdr_fs::app_path::AppPath;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_fs::volume::InMemoryVolume;
     use std::path::Path;
 
@@ -316,7 +318,7 @@ mod tests {
 
         let deadline = stat_deadline(volume.as_ref());
         let stats = stat_sources(
-            "test",
+            &test_volume_id("test"),
             volume,
             vec!["/here.txt".into(), "/gone.txt".into(), "/unanswerable.txt".into()],
             &deadline,
@@ -350,7 +352,13 @@ mod tests {
         volume.create_file(app_path!("/a.txt"), b"a").await.expect("seed file");
         let volume: Arc<dyn Volume> = Arc::new(volume);
 
-        let stats = stat_sources("test", volume, vec!["/a.txt".into()], &Deadline::new(Duration::ZERO)).await;
+        let stats = stat_sources(
+            &test_volume_id("test"),
+            volume,
+            vec!["/a.txt".into()],
+            &Deadline::new(Duration::ZERO),
+        )
+        .await;
 
         assert_eq!(stats, vec![SourceStat::Unknown]);
     }

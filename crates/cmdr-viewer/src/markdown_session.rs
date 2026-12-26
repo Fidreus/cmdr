@@ -11,6 +11,7 @@
 //! call, and the images load after it.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, PathFlavor, PathKind};
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -60,7 +61,7 @@ pub(super) fn is_markdown(requested: &AppPath, opened: &OpenedFile) -> bool {
 pub(super) struct MarkdownOpen {
     /// The path the viewer was asked for, on `volume_id`.
     pub(super) requested: AppPathBuf,
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     pub(super) origin: SourceOrigin,
     pub(super) opened: OpenedFile,
     pub(super) temp: Option<Arc<PreviewTemp>>,
@@ -183,7 +184,7 @@ impl Viewer {
 
     /// The root of the volume a document lives on, which its relative references can't climb
     /// past. The local disk's root when the volume is gone ([`local_root`]).
-    fn volume_root(&self, volume_id: &str, document: Option<&AppPath>) -> AppPathBuf {
+    fn volume_root(&self, volume_id: &VolumeId, document: Option<&AppPath>) -> AppPathBuf {
         self.host()
             .volumes
             .get(volume_id)

@@ -12,6 +12,7 @@
 //! `markdown_session_test.rs`), the debug log's rows (`log_view_test.rs`), and row boundaries
 //! (`row_characterization_test.rs`).
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
@@ -73,11 +74,15 @@ fn wire_path(path: &Path) -> AppPathBuf {
 }
 
 fn open(path: &Path) -> ViewerOpenResult {
-    viewer().open_session(&wire_path(path), "root").expect("opens")
+    viewer()
+        .open_session(&wire_path(path), &root_volume_id())
+        .expect("opens")
 }
 
 fn open_as_text(path: &Path) -> ViewerOpenResult {
-    viewer().open_session_as_text(&wire_path(path), "root").expect("opens")
+    viewer()
+        .open_session_as_text(&wire_path(path), &root_volume_id())
+        .expect("opens")
 }
 
 fn write_bytes(dir: &Path, name: &str, bytes: &[u8]) -> std::path::PathBuf {
@@ -165,7 +170,7 @@ fn the_log_view_opens_with_this_answer() {
     let result = viewer()
         .open_for_window(
             &wire_path(&file),
-            "root",
+            &root_volume_id(),
             "",
             false,
             RowText::LogDisplay,
@@ -426,9 +431,9 @@ fn compare_request(left: &Path, right: &Path, mode: CompareMode) -> CompareReque
     CompareRequest {
         window_label: String::new(),
         left_path: wire_path(left),
-        left_volume_id: "root".into(),
+        left_volume_id: root_volume_id(),
         right_path: wire_path(right),
-        right_volume_id: "root".into(),
+        right_volume_id: root_volume_id(),
         mode,
         view: compare_view(),
     }

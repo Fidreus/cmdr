@@ -282,7 +282,7 @@ pub fn to_group_summary(summary: GroupSummary) -> GroupSummaryOut {
         retired_op_count,
         server,
     } = summary;
-    let runs_as = (from_app().suggestions.source_runs_as)(group.verb, &group.source_volume_id);
+    let runs_as = (from_app().suggestions.source_runs_as)(group.verb, group.source_volume_id.as_str());
     GroupSummaryOut {
         group_id: group.id,
         sweep_id: group.set_id,
@@ -290,7 +290,7 @@ pub fn to_group_summary(summary: GroupSummary) -> GroupSummaryOut {
         status: group.status,
         display_name: group.display_name,
         rationale: group.rationale,
-        source_volume_id: group.source_volume_id,
+        source_volume_id: group.source_volume_id.to_string(),
         destination: group.destination.map(|path| path.wire().into_owned()),
         runs_as,
         reversible: group.reversible,

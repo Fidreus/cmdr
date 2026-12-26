@@ -2,6 +2,7 @@
 //! create inside runs and one outside asks, a pane tool never moves the window outside, and no answer
 //! says whether something outside is there.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 
 use cmdr_agent_tools::place::VolumeKind;
@@ -355,7 +356,7 @@ pub(super) fn stand(rig: &Rig, change: impl FnOnce(&mut PaneState, &mut PaneStat
     let work = rig.text("Work");
     let pane = PaneState {
         path: work.clone(),
-        volume_id: Some("root".into()),
+        volume_id: Some(root_volume_id()),
         files: vec![row(&rig.text("Work/reports"))],
         tabs: vec![tab("a", &work, true)],
         ..Default::default()

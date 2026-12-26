@@ -11,6 +11,7 @@
 use super::state::{CoverageKind, SearchRunCoverage, WalkEnding};
 use crate::excludes::HiddenMatches;
 use crate::types::TagCoverage;
+use cmdr_fs::volume::VolumeId;
 
 /// Directories nothing is going to walk, split by WHOSE refusal it was: the four
 /// are different sentences on screen, and only the first is one the user can act
@@ -67,7 +68,7 @@ pub struct CoverageFacts {
     /// Which ground the answer came from.
     pub kind: CoverageKind,
     /// The ONE volume the run covered.
-    pub target_volume_id: String,
+    pub target_volume_id: VolumeId,
     /// What no walk will read, as the index last answered it.
     pub unreadable: UnreadableGround,
     /// Ground another walk is covering right now.
@@ -87,7 +88,7 @@ pub struct CoverageFacts {
 impl CoverageFacts {
     /// A run that ended `walk`-wise over `kind` ground with nothing unreadable,
     /// nothing deferred, and every scope resolved.
-    pub fn new(walk: WalkEnding, kind: CoverageKind, target_volume_id: String) -> Self {
+    pub fn new(walk: WalkEnding, kind: CoverageKind, target_volume_id: VolumeId) -> Self {
         Self {
             walk,
             kind,

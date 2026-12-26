@@ -2,6 +2,7 @@
 //! (matches straddling reads, non-overlap, case folding), and the session's start, poll,
 //! and cancel.
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -218,7 +219,7 @@ fn a_session_finds_every_zip_header_across_its_reads() {
     let file = dir.join("archive.zip");
     std::fs::write(&file, &content).unwrap();
     let sid = viewer()
-        .open_session(&app_path_of_native(&file), "root")
+        .open_session(&app_path_of_native(&file), &root_volume_id())
         .unwrap()
         .session_id;
 
@@ -242,7 +243,7 @@ fn a_refused_query_answers_typed_and_runs_nothing() {
     let file = dir.join("data.bin");
     std::fs::write(&file, b"PK\x03\x04").unwrap();
     let sid = viewer()
-        .open_session(&app_path_of_native(&file), "root")
+        .open_session(&app_path_of_native(&file), &root_volume_id())
         .unwrap()
         .session_id;
 
@@ -266,7 +267,7 @@ fn each_poll_reads_only_its_own_kind_of_search() {
     let file = dir.join("notes.txt");
     std::fs::write(&file, "hello\nhello\n").unwrap();
     let sid = viewer()
-        .open_session(&app_path_of_native(&file), "root")
+        .open_session(&app_path_of_native(&file), &root_volume_id())
         .unwrap()
         .session_id;
 
@@ -297,7 +298,7 @@ fn a_canceled_byte_search_reports_cancelled() {
     let file = dir.join("big.bin");
     std::fs::write(&file, vec![0u8; 4 * 1024 * 1024]).unwrap();
     let sid = viewer()
-        .open_session(&app_path_of_native(&file), "root")
+        .open_session(&app_path_of_native(&file), &root_volume_id())
         .unwrap()
         .session_id;
 
@@ -324,7 +325,7 @@ fn the_match_limit_stops_the_search_and_says_so() {
     let file = dir.join("zeros.bin");
     std::fs::write(&file, vec![0u8; MAX_BYTE_SEARCH_MATCHES + 500]).unwrap();
     let sid = viewer()
-        .open_session(&app_path_of_native(&file), "root")
+        .open_session(&app_path_of_native(&file), &root_volume_id())
         .unwrap()
         .session_id;
 

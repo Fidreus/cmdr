@@ -13,6 +13,7 @@
 //! index), a breadcrumb volume is never busy and always says Eject (the demo's volumes are local
 //! disks), and a server on the Servers list has nothing mounted.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 
 use cmdr_fs::ignore_poison::IgnorePoison as _;
@@ -51,7 +52,7 @@ pub const POPUP_COMMANDS: &[&str] = &[
 pub(crate) struct ContextModel {
     /// The primary right-clicked path (`MenuContext.path`), or `..`'s parent.
     path: String,
-    volume_id: String,
+    volume_id: Option<VolumeId>,
     volume_root: Option<String>,
     volume_name: String,
     /// The window label the last popup went up over.
@@ -115,7 +116,8 @@ struct FileArgs {
 struct BreadcrumbArgs {
     #[serde(default)]
     shortcuts: ContextMenuShortcuts,
-    eject_volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    eject_volume_id: Option<VolumeId>,
     eject_volume_name: Option<String>,
     eject_volume_root: Option<String>,
     #[serde(default)]
@@ -216,8 +218,8 @@ impl DemoMenu {
                 let rows = breadcrumb_menu(volume);
                 c.volume_root = a.eject_volume_root;
                 (c.volume_id, c.volume_name) = match (a.eject_volume_id, a.eject_volume_name) {
-                    (Some(id), Some(name)) => (id, name),
-                    _ => (String::new(), String::new()),
+                    (Some(id), Some(name)) => (Some(id), name),
+                    _ => (None, String::new()),
                 };
                 (rows, a.shortcuts, None)
             }
@@ -294,7 +296,7 @@ impl DemoMenu {
             ),
             ContextClick::Tab(action) => to_main("tab-context-action", json!({ "action": action })),
             ContextClick::HideFunctionKeyBar => to_main("function-key-bar-hide-requested", Value::Null),
-            ContextClick::Volume(_) if c.volume_id.is_empty() => Click::Nothing,
+            ContextClick::Volume(_) if c.volume_id.is_none() => Click::Nothing,
             ContextClick::Volume(action) => to_main(
                 "volume-context-action",
                 json!({ "action": action.wire(), "volumeId": c.volume_id, "volumeName": c.volume_name, "volumeRoot": c.volume_root }),

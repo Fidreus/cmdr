@@ -4,6 +4,7 @@
 //! The checks run over a fixture [`SavedServers`]: an SFTP build box, a WebDAV account, an NFS
 //! export, an S3 account with one bucket, and an SMB host (Testnas) with two saved shares.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::validation::PlainLeafRefusal;
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
@@ -348,7 +349,7 @@ fn an_add_of_a_saved_address_refuses_with_the_id_to_edit_instead() {
             panic!("{call} answered {problem:?}");
         };
         assert!(
-            saved().place(server_id).is_some(),
+            saved().place(&test_volume_id(server_id)).is_some(),
             "{server_id} must be an id an edit can name"
         );
     }
@@ -609,7 +610,7 @@ fn a_valid_suggestion_stages_one_server_group_with_its_draft() {
     let edit = stage(&conn, json!({ "protocol": "smb", "editing": SMB_SHARE, "name": "NAS" })).expect("staged");
     let group = get_group(&conn, edit.groups[0].group_id).expect("read").expect("group");
     assert_eq!(group.verb, ProposalVerb::EditServer);
-    assert_eq!(group.source_volume_id, SMB_SHARE);
+    assert_eq!(group.source_volume_id, test_volume_id(SMB_SHARE));
 }
 
 #[test]

@@ -1,6 +1,7 @@
 //! Tests for the kept copies (`copy_cache.rs`): the core on a clock the test moves, and the one
 //! entry point the viewer and Quick Look share.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -304,7 +305,7 @@ fn either_caller_reuses_the_copy_the_other_made_without_a_pull() {
         .expect("a copy");
     assert_eq!(viewer.temp_file, shown, "F3 opens Quick Look's copy");
     assert!(
-        viewer.is_copy_of(&path, "kept-copy-shared"),
+        viewer.is_copy_of(&path, &test_volume_id("kept-copy-shared")),
         "keyed, so the window's view switch shares it"
     );
 

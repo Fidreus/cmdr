@@ -186,7 +186,8 @@ async fn smb_integration_a_live_search_scoped_to_an_accented_folder_finds_its_fi
     share.clean_up().await;
 
     assert_eq!(
-        answer.target_volume_id, share.volume_id,
+        answer.target_volume_id,
+        test_volume_id(&share.volume_id),
         "the scope routes to the share"
     );
     let paths: Vec<&str> = answer.entries.iter().map(|e| e.path.as_str()).collect();
@@ -237,7 +238,8 @@ async fn smb_integration_a_live_search_scoped_to_the_nfd_spelling_names_the_fold
     assert!(nfc_exists, "the NFC folder is on the share");
     assert!(!nfd_exists, "Samba doesn't fold NFD onto the stored NFC name");
     assert_eq!(
-        answer.target_volume_id, share.volume_id,
+        answer.target_volume_id,
+        test_volume_id(&share.volume_id),
         "the scope routes to the share"
     );
     assert!(answer.entries.is_empty(), "nothing was read: {:?}", answer.entries);

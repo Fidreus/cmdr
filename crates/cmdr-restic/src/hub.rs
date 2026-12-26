@@ -13,7 +13,7 @@ use crate::snapshots::{Snapshot, SnapshotList, snapshot_list_of};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{ListingProgress, LockedContainer, Volume, VolumeError};
+use cmdr_fs::volume::{ListingProgress, LockedContainer, Volume, VolumeError, VolumeId};
 use index_slot::{IndexSlot, Installed, free_off_the_runtime};
 use rustic_core::repofile::SnapshotFile;
 use std::collections::{HashMap, HashSet};
@@ -94,7 +94,7 @@ pub(crate) const KEYCHAIN_SERVICE: &str = "restic://";
 /// parent a slow one).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct RepoKey {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     pub(crate) root: AppPathBuf,
 }
 
@@ -168,7 +168,12 @@ impl ResticRepos {
     /// The listing runs on its own task and a deadline only stops the WAIT: it's
     /// detached, ❌ never dropped, since a transaction abandoned mid-flight wedges
     /// a phone (MTP).
-    pub async fn confirm_repo_at(&self, volume_id: &str, parent: &Arc<dyn Volume>, root: &AppPath) -> Option<bool> {
+    pub async fn confirm_repo_at(
+        &self,
+        volume_id: &VolumeId,
+        parent: &Arc<dyn Volume>,
+        root: &AppPath,
+    ) -> Option<bool> {
         let key = key(volume_id, root);
         if let Some(known) = self.remembered(&key) {
             return known;
@@ -192,12 +197,12 @@ impl ResticRepos {
     /// `Some(true)` confirmed, `Some(false)` recently found not to be a repo,
     /// `None` never asked, undecided, or the "no" went stale. For a synchronous
     /// seam that can't afford a listing.
-    pub fn serves_confirmed_at(&self, volume_id: &str, repo_root: &AppPath) -> Option<bool> {
+    pub fn serves_confirmed_at(&self, volume_id: &VolumeId, repo_root: &AppPath) -> Option<bool> {
         self.remembered(&key(volume_id, repo_root)).flatten()
     }
 
     /// counted like any listing row (`FileEntry::listed_or_skipped`), the memo still confirmed.
-    pub fn overlay_row(&self, volume_id: &str, repo_root: &AppPath) -> Option<FileEntry> {
+    pub fn overlay_row(&self, volume_id: &VolumeId, repo_root: &AppPath) -> Option<FileEntry> {
         self.remember(key(volume_id, repo_root), Some(true));
         let row = FileEntry::listed_or_skipped(
             VIRTUAL_ENTRY_NAME,
@@ -242,7 +247,7 @@ impl ResticRepos {
 
     /// The slot for one repo, made on first use. A slot is never dropped, so the
     /// password in it outlives every volume over it.
-    pub(crate) fn slot(&self, volume_id: &str, repo_root: &AppPath) -> Arc<RepoSlot> {
+    pub(crate) fn slot(&self, volume_id: &VolumeId, repo_root: &AppPath) -> Arc<RepoSlot> {
         let key = key(volume_id, repo_root);
         let mut repos = lock(&self.repos);
         Arc::clone(
@@ -552,9 +557,9 @@ async fn config_exists(parent: &dyn Volume, root: &AppPath) -> Result<bool, Volu
     }
 }
 
-fn key(volume_id: &str, repo_root: &AppPath) -> RepoKey {
+fn key(volume_id: &VolumeId, repo_root: &AppPath) -> RepoKey {
     RepoKey {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         root: repo_root.to_owned(),
     }
 }

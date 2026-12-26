@@ -2,6 +2,7 @@
 //! a plain open of the same file shows it as stored.
 
 use cmdr_fs::testing::app_path_of_native;
+use cmdr_fs::volume::root_volume_id;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
@@ -28,7 +29,7 @@ fn open(dir: &TestDir, rows: RowText) -> String {
     std::fs::write(&file, marked_log()).expect("write the log");
     let path = app_path_of_native(&file);
     viewer()
-        .open_for_window(&path, "root", "", false, rows, &PendingOpen::new())
+        .open_for_window(&path, &root_volume_id(), "", false, rows, &PendingOpen::new())
         .expect("open")
         .session_id
 }
@@ -58,7 +59,7 @@ fn the_debug_log_view_shows_values_and_a_plain_open_shows_the_file() {
     let opened = viewer()
         .open_for_window(
             &app_path_of_native(&file),
-            "root",
+            &root_volume_id(),
             "",
             false,
             RowText::LogDisplay,

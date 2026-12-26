@@ -4,6 +4,7 @@
 use super::super::*;
 use super::{group_with_ops, migrated_conn};
 use crate::types::OpStatus;
+use cmdr_fs::volume::root_volume_id;
 
 /// How large a group this file exercises. The plan's headline number, so the store is proven
 /// at the size the dialog and the tools have to hold too.
@@ -126,7 +127,7 @@ fn the_source_folder_is_shared_by_every_op_or_none() {
                 },
             ],
         },
-        source_volume_id: "root".into(),
+        source_volume_id: root_volume_id(),
         display_name: "two folders".into(),
         rationale: None,
         selector: None,

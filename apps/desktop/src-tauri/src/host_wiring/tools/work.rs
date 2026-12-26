@@ -1,6 +1,7 @@
 //! What the tools need of the work the app runs: the quit gate, drive indexing, comparing two folders, renaming
 //! by a mask, and the model behind `ai_search`.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use futures_util::future::FutureExt;
@@ -80,7 +81,7 @@ async fn compare(ask: CompareAsk) -> Result<Comparison, CompareEnd> {
 
 pub(super) fn renames() -> Renames {
     Renames {
-        media_over: |volume_id, folder| app_multi_rename().media_over(volume_id, folder),
+        media_over: |volume_id, folder| app_multi_rename().media_over(&VolumeId::from_wire(volume_id), folder),
         // No one watches a tool's read: the call's answer is its end.
         loader: |ask| loader_through(ask.disk, ask.volume_id, Arc::new(|_| {}), &ask.runtime),
         note_plan_from_cut_listing: |plan| {

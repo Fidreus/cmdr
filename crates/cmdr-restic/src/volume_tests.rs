@@ -9,7 +9,7 @@ use crate::path::VIRTUAL_ENTRY_NAME;
 use crate::test_fixtures::{self, At, FixtureRepo, app, path_in};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, LockedContainer, Volume, VolumeError, conformance};
 use std::fs::File;
@@ -133,7 +133,7 @@ impl Browse {
 
 fn view_over(hub: &Arc<ResticRepos>, parent: &Arc<InMemoryVolume>) -> ResticVolume {
     let parent: Arc<dyn Volume> = Arc::clone(parent) as Arc<dyn Volume>;
-    ResticVolume::new_at(Arc::clone(hub), VOLUME_ID, parent, root())
+    ResticVolume::new_at(Arc::clone(hub), &test_volume_id(VOLUME_ID), parent, root())
 }
 
 fn named<'e>(entries: &'e [FileEntry], name: &str) -> &'e FileEntry {

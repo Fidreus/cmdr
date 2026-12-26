@@ -1,5 +1,6 @@
 //! Where `..` leads out of a server's top folder, read off the Servers list's rows.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 
 use cmdr_fs::server_meta::ServerProtocol;
@@ -19,7 +20,7 @@ const SFTP_ROOT: &str = "sftp://test_user_1@testnas.local:22/srv";
 
 fn saved_place(volume_id: &str, app_root: &str) -> SavedPlace {
     SavedPlace {
-        volume_id: volume_id.to_string(),
+        volume_id: test_volume_id(volume_id),
         name: volume_id.to_string(),
         pinned: true,
         connected: true,

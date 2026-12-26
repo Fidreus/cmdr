@@ -65,7 +65,7 @@ impl SavedServers {
                     server_id: row
                         .places
                         .first()
-                        .map_or_else(|| row.id.clone(), |place| place.volume_id.clone()),
+                        .map_or_else(|| row.id.clone(), |place| place.volume_id.to_string()),
                 });
             }
             return Ok(PlacedAdd {
@@ -100,7 +100,7 @@ impl SavedServers {
             _ => (target_of(draft).ok_or(AddClash::Unkeyable)?, None),
         };
         let id = place_id(target.clone()).ok_or(AddClash::Unkeyable)?;
-        if self.place(id.as_str()).is_some() {
+        if self.place(&id).is_some() {
             return Err(AddClash::AlreadySaved {
                 server_id: id.into_unswept(),
             });

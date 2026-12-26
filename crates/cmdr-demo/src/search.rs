@@ -11,6 +11,7 @@
 //! terminal report with nothing left to walk. Recent searches last the session, kept
 //! by `cmdr-recents`' rules over `cmdr_search::history`'s key.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -60,7 +61,7 @@ pub const DEMO_NAME_RULES: NameRules = NameRules::MACOS;
 
 /// The search over one in-memory volume.
 pub struct DemoSearch {
-    volume_id: String,
+    volume_id: VolumeId,
     store: Arc<InMemoryVolume>,
     sizes: Arc<FolderSizes>,
     sink: Arc<dyn EventSink>,
@@ -85,7 +86,7 @@ impl DemoSearch {
     /// `sizes`, ordering a results pane with `collator` (the panes' own), and
     /// writing `~` for `home` in a result's parent path.
     pub fn new(
-        volume_id: String,
+        volume_id: VolumeId,
         store: Arc<InMemoryVolume>,
         sizes: Arc<FolderSizes>,
         sink: Arc<dyn EventSink>,
@@ -442,7 +443,7 @@ pub const SEARCH_ERROR: &str = "search-error";
 pub(crate) struct ProgressPayload {
     run_id: String,
     phase: SearchPhase,
-    target_volume_id: String,
+    target_volume_id: VolumeId,
     entries: Vec<SearchResultEntry>,
     match_count: u32,
     dirs_found: u64,
@@ -492,7 +493,7 @@ struct PrepareResult {
 #[serde(rename_all = "camelCase")]
 struct LiveSearchStart {
     run_id: String,
-    target_volume_id: String,
+    target_volume_id: VolumeId,
 }
 
 // The argument shapes, one per command signature in the desktop's `commands/search.rs`.

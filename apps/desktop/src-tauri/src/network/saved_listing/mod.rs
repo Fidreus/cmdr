@@ -45,7 +45,7 @@ pub(crate) fn listing(
         };
         let place = SavedPlace {
             connected: manager.get(&volume_id).is_some(),
-            volume_id: volume_id.into_unswept(),
+            volume_id: volume_id,
             name: entry.label(),
             pinned: entry.pinned,
             app_root,
@@ -74,7 +74,7 @@ pub(crate) fn listing(
         };
         let place = SavedPlace {
             connected: manager.get(&volume_id).is_some(),
-            volume_id: volume_id.into_unswept(),
+            volume_id: volume_id,
             name: entry.label(),
             pinned: entry.pinned,
             app_root,
@@ -107,7 +107,7 @@ fn server_of_only_place(
     last_connected_at: String,
 ) -> SavedServer {
     SavedServer {
-        id: place.volume_id.clone(),
+        id: place.volume_id.to_string(),
         protocol,
         display_name: place.name.clone(),
         name_source,

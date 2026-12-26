@@ -26,7 +26,7 @@ fn amended_group(source: &str) -> NewGroup {
                 snapshot: None,
             }],
         },
-        source_volume_id: "root".to_string(),
+        source_volume_id: root_volume_id(),
         display_name: "one invoice".to_string(),
         rationale: None,
         selector: None,

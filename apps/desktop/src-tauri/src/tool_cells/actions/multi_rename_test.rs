@@ -1,6 +1,7 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::NameRules;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_main_db::proposals::{GroupIntent, NewSweep};
 use cmdr_main_db::proposals::{get_group, page_ops};
 use cmdr_main_db::types::{ProposalStatus, ProposalVerb};
@@ -594,7 +595,7 @@ mod media {
     async fn an_open_sheets_reads_are_reused_rather_than_read_again() {
         let (dir, entries, listing) = folder("mcp-rename-media-reuse", &FILES);
         let sheet = read_sheet(&listing, loader(&Calls::default(), facts)).await;
-        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&dir));
+        let open = app_multi_rename().media_over(&root_volume_id(), &cmdr_operations::testing::app_path_of(&dir));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
 
         let calls = Calls::default();
@@ -723,7 +724,7 @@ mod media {
     async fn an_open_sheets_answer_holding_a_private_key_is_not_taken() {
         let (dir, entries, listing) = folder("mcp-rename-key-sheet", &["song.mp3"]);
         let sheet = read_sheet(&listing, loader(&Calls::default(), keyed_title)).await;
-        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&dir));
+        let open = app_multi_rename().media_over(&root_volume_id(), &cmdr_operations::testing::app_path_of(&dir));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
         let refused = RefusedReads::default();
 
@@ -851,7 +852,7 @@ mod media {
         let dir = TestDir::new("mcp-rename-gate-sheet");
         let (folder, entries, listing) = protected_folder(&dir, "mcp-rename-gate-sheet", &["song.mp3"]);
         let sheet = read_sheet(&listing, loader(&Calls::default(), facts)).await;
-        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&folder));
+        let open = app_multi_rename().media_over(&root_volume_id(), &cmdr_operations::testing::app_path_of(&folder));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
         let calls = Calls::default();
         let refused = RefusedReads::default();
@@ -944,7 +945,7 @@ mod media {
         let store = PaneStateStore::new();
         store.set_left(PaneState {
             path: as_app(&dir).wire().into_owned(),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             files: ["photo.jpg", "song.mp3"]
                 .iter()
                 .map(|name| PaneFileEntry {

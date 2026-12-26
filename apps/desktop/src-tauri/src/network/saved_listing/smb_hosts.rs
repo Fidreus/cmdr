@@ -302,7 +302,7 @@ fn share_place(row: &KnownNetworkShare, manager: &crate::volume_registry::Volume
         username: row.username.clone(),
         // A share has no such switch: the kernel mount's own reconnect is macOS's.
         auto_reconnect: None,
-        volume_id: volume_id.into_unswept(),
+        volume_id: volume_id,
     }
 }
 

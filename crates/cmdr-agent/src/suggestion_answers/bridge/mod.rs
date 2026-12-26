@@ -168,7 +168,7 @@ pub async fn approve_and_execute(
         }
     };
     let Some((source_volume, _)) = engine
-        .resolve_source_volume(&VolumeId::from_wire(&volume_id), sources.first().map(|path| &**path))
+        .resolve_source_volume(&volume_id, sources.first().map(|path| &**path))
         .await
     else {
         // The path's text, as the refusal words a clicked copy's source.
@@ -176,9 +176,7 @@ pub async fn approve_and_execute(
             .first()
             .map(|path| path.to_text().into_owned())
             .unwrap_or_default();
-        let refusal = engine
-            .unregistered_source_error(&VolumeId::from_wire(&volume_id), &first)
-            .await;
+        let refusal = engine.unregistered_source_error(&volume_id, &first).await;
         return Ok(ApprovalOutcome::Refused(ApprovalRefusal::SourceUnavailable(refusal)));
     };
     let preflight = capture_expected_sources(source_volume.as_ref(), &sources).await;
@@ -326,11 +324,10 @@ fn give_back_after(conn: &Connection, group_id: i64, refusal: &ApprovalRefusal) 
 }
 
 /// The volume every source in the group lives on. A sweep may span volumes; a group may not,
-/// which is what lets one capture rule cover the whole batch.
-fn source_volume_of(conn: &Connection, group_id: i64) -> Result<String, AgentStoreError> {
-    Ok(get_group(conn, group_id)?
-        .map(|group| group.source_volume_id)
-        .unwrap_or_default())
+/// which is what lets one capture rule cover the whole batch. A group that's gone answers the
+/// empty id, which no volume has, so its start is refused as unregistered.
+fn source_volume_of(conn: &Connection, group_id: i64) -> Result<VolumeId, AgentStoreError> {
+    Ok(get_group(conn, group_id)?.map_or_else(|| VolumeId::from_wire(""), |group| group.source_volume_id))
 }
 
 /// Every op in the group live set, paged.
@@ -382,7 +379,7 @@ async fn start_for(
                 events,
                 sources,
                 WriteOperationConfig::default(),
-                Some(VolumeId::from_wire(group.source_volume_id.clone())),
+                Some(group.source_volume_id.clone()),
                 group.proposer,
                 Some(expected),
             )
@@ -396,7 +393,7 @@ async fn start_for(
             engine
                 .start_volume_move(
                     events,
-                    VolumeId::from_wire(group.source_volume_id.clone()),
+                    group.source_volume_id.clone(),
                     sources,
                     VolumeId::from_wire(volume),
                     path,
@@ -415,7 +412,7 @@ async fn start_for(
             engine
                 .start_volume_copy(
                     events,
-                    VolumeId::from_wire(group.source_volume_id.clone()),
+                    group.source_volume_id.clone(),
                     sources,
                     VolumeId::from_wire(volume),
                     path,
@@ -431,7 +428,7 @@ async fn start_for(
             engine
                 .start_volume_compress(
                     events,
-                    VolumeId::from_wire(group.source_volume_id.clone()),
+                    group.source_volume_id.clone(),
                     sources,
                     VolumeId::from_wire(volume),
                     path,
@@ -459,7 +456,7 @@ async fn start_for(
                 events,
                 sources,
                 WriteOperationConfig::default(),
-                Some(VolumeId::from_wire(group.source_volume_id.clone())),
+                Some(group.source_volume_id.clone()),
                 group.proposer,
                 Some(expected),
             )
@@ -478,13 +475,7 @@ async fn start_for(
             let rows = rename_rows(&parent, ops, &sources, &expected)?;
             // Routed: where a rename copies (an S3 folder), the batch runs as one move.
             engine
-                .start_renames(
-                    events,
-                    VolumeId::from_wire(group.source_volume_id.clone()),
-                    rows,
-                    group.proposer,
-                    None,
-                )
+                .start_renames(events, group.source_volume_id.clone(), rows, group.proposer, None)
                 .await
                 .map(|started| started.operation)
                 .map_err(ApprovalRefusal::Rename)
@@ -646,7 +637,7 @@ pub(crate) async fn capture_expected_sources(volume: &dyn Volume, sources: &[App
 fn target_of(group: &ProposalGroup) -> Result<(String, String), ApprovalRefusal> {
     match (group.destination.clone(), group.destination_volume_id.clone()) {
         // The routed entry points take the app path's text, as a click's call sends it.
-        (Some(path), Some(volume)) => Ok((path.wire().into_owned(), volume)),
+        (Some(path), Some(volume)) => Ok((path.wire().into_owned(), volume.to_string())),
         _ => Err(ApprovalRefusal::TargetMissing { verb: group.verb }),
     }
 }

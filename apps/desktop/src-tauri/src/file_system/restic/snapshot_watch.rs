@@ -163,8 +163,9 @@ pub(crate) fn repo_a_listing_watches(volume_id: &str, volume: &dyn Volume, path:
     if volume.backend_kind() != BackendKind::Restic {
         return None;
     }
-    let repo_root = restic_route_candidates(path)
-        .find(|candidate| wiring::repos().serves_confirmed_at(volume_id, candidate) == Some(true))?;
+    let repo_root = restic_route_candidates(path).find(|candidate| {
+        wiring::repos().serves_confirmed_at(&VolumeId::from_wire(volume_id), candidate) == Some(true)
+    })?;
     let at_the_view_root =
         path.parent() == Some(repo_root) && path.file_name().is_some_and(|name| name == VIRTUAL_ENTRY_NAME);
     at_the_view_root.then(|| repo_root.to_owned())

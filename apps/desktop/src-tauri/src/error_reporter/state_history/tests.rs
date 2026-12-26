@@ -2,6 +2,7 @@
 use super::*;
 use crate::redact::RedactionContext;
 use crate::report_state::capture_listing_failure;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::friendly_error::ErrorCategory;
 use cmdr_listing::testing::test_listing_id;
 use cmdr_operation_log::types::OperationId;
@@ -238,7 +239,7 @@ fn report_times_keep_their_bytes() {
         capture_listing_failure(&RecentListingError {
             at_unix_ms,
             listing_id: test_listing_id("listing-1"),
-            volume_id: "not-a-registered-volume".to_string(),
+            volume_id: test_volume_id("not-a-registered-volume"),
             path: RAW_PATH.to_string(),
             message: String::new(),
             reason: None,

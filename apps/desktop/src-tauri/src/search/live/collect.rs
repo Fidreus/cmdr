@@ -23,6 +23,7 @@
 //! `limit` rows for the whole run, so a fold that outlives its reader can't grow
 //! past one result page.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
@@ -64,7 +65,7 @@ impl CollectingSink {
             .wait_timeout_while(fold, budget, |fold| fold.ending.is_none())
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         LiveAnswer {
-            target_volume_id,
+            target_volume_id: VolumeId::from_wire(target_volume_id),
             entries: std::mem::take(&mut fold.entries),
             match_count: fold.match_count,
             dirs_found: fold.dirs_found,

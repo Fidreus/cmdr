@@ -3,6 +3,7 @@
 //! the placement's `placement_tests.rs`'s; the whole tool's bytes are pinned by the app's goldens
 //! (`apps/desktop/src-tauri/src/tool_cells/tests/search_golden_tests.rs`).
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -85,7 +86,7 @@ fn coverage() -> SearchRunCoverage {
         failed_roots: Vec::new(),
         tag_coverage: TagCoverage::AllRead,
         capped: false,
-        target_volume_id: "root".to_string(),
+        target_volume_id: root_volume_id(),
         hidden_by_excludes: 0,
         hidden_in_system_dirs: 0,
     }
@@ -93,7 +94,7 @@ fn coverage() -> SearchRunCoverage {
 
 fn live(ending: AnswerEnding) -> LiveAnswer {
     LiveAnswer {
-        target_volume_id: "root".to_string(),
+        target_volume_id: root_volume_id(),
         entries: Vec::new(),
         match_count: 0,
         dirs_found: 0,

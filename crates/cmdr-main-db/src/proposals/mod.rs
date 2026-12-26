@@ -43,6 +43,7 @@ pub use claim::{
 };
 #[cfg(any(test, feature = "testing"))]
 pub use claim::{OpBinding, live_binding};
+use cmdr_fs::volume::VolumeId;
 pub use complete::{CompleteOutcome, mark_group_completed, record_op_outcome};
 pub use draft::{ServerDraft, ServerEdit, ServerProposal};
 pub use overlap::{Retirement, retire_handled_elsewhere};
@@ -342,14 +343,14 @@ pub struct ProposalGroup {
     /// Where it is in its lifecycle.
     pub status: ProposalStatus,
     /// The volume its sources live on.
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// The shared destination dir, rename parent, or archive path, typed ([`typed_place`]);
     /// `None` for trash/delete, and for a row an older build stored untyped (its approval
     /// refuses as `TargetMissing`).
     pub destination: Option<AppPathBuf>,
     /// Which volume `destination` lives on. `None` for a rename (the source volume's) and for
     /// the verbs that bind no target at all.
-    pub destination_volume_id: Option<String>,
+    pub destination_volume_id: Option<VolumeId>,
     /// How far an approval can be taken back.
     pub reversible: Reversibility,
     /// What the review calls it.

@@ -7,6 +7,7 @@
 //! [`MultiRename::builder`](crate::MultiRename::builder) once.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -27,7 +28,7 @@ pub trait MultiRenameHost: Send + Sync {
     /// reporting through `emit`. Its blocking reads run on `runtime` (the engine's).
     /// `emit` is the caller's, never the host's: a read with nobody watching passes
     /// a no-op.
-    fn media_loader(&self, volume_id: &str, emit: ProgressEmit, runtime: &Runtime) -> Loader;
+    fn media_loader(&self, volume_id: &VolumeId, emit: ProgressEmit, runtime: &Runtime) -> Loader;
 
     /// Where session `session_id` writes its Results file; `None` when there's
     /// nowhere to, which `write_names` refuses with `CouldntWriteNames`.
@@ -46,13 +47,13 @@ pub trait MultiRenameHost: Send + Sync {
     /// disagree.
     fn rename_place<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         dir: &'a AppPath,
         ready: &'a [PreviewRow],
     ) -> BoxFuture<'a, RenamePlace>;
 
     /// How long I/O on `volume_id` may take, given `base` for a local disk.
-    fn io_budget(&self, volume_id: &str, base: Duration) -> Duration;
+    fn io_budget(&self, volume_id: &VolumeId, base: Duration) -> Duration;
 
     /// The write engine apply starts renames on.
     fn operations(&self) -> Result<Operations, MultiRenameError>;

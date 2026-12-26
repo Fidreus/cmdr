@@ -8,6 +8,7 @@
 //! an index up for the volume it walks, and that is building server indexing by
 //! the back door.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
@@ -88,7 +89,7 @@ fn the_index_only_answer_for_a_server_is_not_covered() {
 
     let result = run_blocking(pattern_query_for(&server.root, "report")).expect("the search");
 
-    assert_eq!(result.target_volume_id, server.volume_id);
+    assert_eq!(result.target_volume_id, test_volume_id(&server.volume_id));
     assert!(result.entries.is_empty(), "nothing from the Mac, and nothing invented");
     assert_eq!(result.uncovered_scopes, vec![server.root.clone()]);
 }
@@ -111,7 +112,7 @@ fn a_live_search_on_a_server_walks_nothing_and_says_it_is_not_covered() {
     let answer =
         run_live_collected(pattern_query_for(&server.root, "report"), None, ANSWER_BUDGET).expect("the live search");
 
-    assert_eq!(answer.target_volume_id, server.volume_id);
+    assert_eq!(answer.target_volume_id, test_volume_id(&server.volume_id));
     assert!(
         answer.entries.is_empty(),
         "a server is never walked: {:?}",

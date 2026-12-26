@@ -5,6 +5,8 @@ use super::*;
 use crate::file_viewer::compare::CompareKind;
 use crate::ignore_poison::IgnorePoison;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 
 /// Registers an in-memory phone under `id` whose 64 KiB chunks arrive `delay` apart,
 /// holding `len` bytes of text at `notes.txt`, and returns that file's path.
@@ -32,9 +34,9 @@ fn request(left_path: String, left_volume_id: &str, right_path: String) -> Compa
     CompareRequest {
         window_label: String::new(),
         left_path: crate::commands::file_viewer::sent_path(&left_path).expect("an app path"),
-        left_volume_id: left_volume_id.to_string(),
+        left_volume_id: test_volume_id(left_volume_id),
         right_path: crate::commands::file_viewer::sent_path(&right_path).expect("an app path"),
-        right_volume_id: "root".to_string(),
+        right_volume_id: root_volume_id(),
         mode: CompareMode::Auto,
         view: CompareView {
             ignore_whitespace: false,

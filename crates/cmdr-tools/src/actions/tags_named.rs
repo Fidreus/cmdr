@@ -3,7 +3,7 @@
 //! managed operation the rename dialog starts.
 
 use crate::from_app::{TagEdits, TagRenameAsk, TagRenameWhere, TagWriteAsk, from_app};
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::root_volume_id;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Runtime};
 
@@ -60,7 +60,7 @@ pub(super) async fn execute_named<R: Runtime>(
     ctx.refuse_if_the_pane_moved(&state.path, &paths)?;
 
     let written = (from_app().tags.write)(TagWriteAsk {
-        volume_id: state.volume_id.clone(),
+        volume_id: state.volume_id.as_ref().map(ToString::to_string),
         paths: paths.clone(),
         edits: TagEdits::Named(edits),
         initiator: ctx.caller().initiator(),
@@ -114,13 +114,13 @@ pub(super) async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx
     let pane = super::super::required_pane_param(params)?.to_string();
     super::super::flush_pane_state(app, &pane).await?;
     let (_pane, state) = super::super::target_pane_state(app, params)?;
-    let volume_id = state.volume_id.clone().unwrap_or_else(|| "root".to_string());
+    let volume_id = state.volume_id.clone().unwrap_or_else(|| root_volume_id());
     // A merge takes the existing tag's color, by the dialog's rule (Finder's registry first).
     let merge_color = Some(())
         .filter(|()| !cmdr_fs::finder_tags::same_tag_name(&from, &to))
         .and_then(|()| (from_app().tags.color_of)(&to));
     let ask = TagRenameAsk {
-        volume_id: volume_id.clone(),
+        volume_id: volume_id.to_string(),
         from,
         to,
         merge_color,
@@ -137,7 +137,7 @@ pub(super) async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx
         .await
         .map_err(|e| ToolError::internal(format!("Couldn't start the rename: {e:?}")))?;
     let started = engine
-        .start_tag_rename(events, VolumeId::from_wire(volume_id), config, ctx.caller().initiator())
+        .start_tag_rename(events, volume_id, config, ctx.caller().initiator())
         .await
         .map_err(|e| ToolError::internal(format!("Couldn't start the rename: {e:?}")))?;
     crate::hosted::operation_credit::credit_to_caller(

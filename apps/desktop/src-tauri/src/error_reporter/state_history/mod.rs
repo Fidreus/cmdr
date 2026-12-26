@@ -249,7 +249,9 @@ pub(super) fn privacy_fixture_for_test(redaction: &RedactionContext) -> Vec<Diag
 
     let pane = PaneState {
         path: PRIVACY_TEST_RAW_PATH.to_string(),
-        volume_id: Some("smb-private-host-private-share-0123456789abcdef".to_string()),
+        volume_id: Some(cmdr_fs::testing::test_volume_id(
+            "smb-private-host-private-share-0123456789abcdef",
+        )),
         volume_name: Some("PRIVATE-VOLUME-NAME-SENTINEL".to_string()),
         files: vec![
             PaneFileEntry {
@@ -331,7 +333,7 @@ pub(super) fn privacy_fixture_for_test(redaction: &RedactionContext) -> Vec<Diag
         recent_listing_failures: vec![capture_listing_failure(&RecentListingError {
             at_unix_ms: 1_800_000_000_000,
             listing_id: cmdr_listing::testing::test_listing_id("listing-1"),
-            volume_id: "smb-private-host-private-share-0123456789abcdef".to_string(),
+            volume_id: cmdr_fs::testing::test_volume_id("smb-private-host-private-share-0123456789abcdef"),
             path: PRIVACY_TEST_RAW_PATH.to_string(),
             message: PRIVACY_TEST_EXTERNAL_PROSE.to_string(),
             reason: Some(ListingErrorReason::PermissionDenied {

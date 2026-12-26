@@ -297,9 +297,12 @@ pub(crate) fn answer_dial(
     root: impl Fn(&str) -> Option<String>,
 ) -> ConnectAnswer {
     match dial {
-        Ok(ServerConnectOutcome::Connected { volume_id }) => {
-            on_volume(ConnectOutcome::Connected, &volume_id, via, root(&volume_id))
-        }
+        Ok(ServerConnectOutcome::Connected { volume_id }) => on_volume(
+            ConnectOutcome::Connected,
+            volume_id.as_str(),
+            via,
+            root(volume_id.as_str()),
+        ),
         Ok(outcome) => {
             let (class, reason) = classify(&outcome);
             ConnectAnswer {
@@ -313,9 +316,12 @@ pub(crate) fn answer_dial(
             }
         }
         // A pane's dial registered it between the standing read and this one.
-        Err(SavedPlaceRefusal::AlreadyConnected { volume_id }) => {
-            on_volume(ConnectOutcome::AlreadyConnected, &volume_id, via, root(&volume_id))
-        }
+        Err(SavedPlaceRefusal::AlreadyConnected { volume_id }) => on_volume(
+            ConnectOutcome::AlreadyConnected,
+            volume_id.as_str(),
+            via,
+            root(volume_id.as_str()),
+        ),
         Err(SavedPlaceRefusal::NoSuchServer { .. }) => ConnectAnswer::of(ConnectOutcome::NotSaved),
     }
 }

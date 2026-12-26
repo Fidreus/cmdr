@@ -1,6 +1,7 @@
 //! A row number is only good for the rows it was read from (#2284), and a name only for the one
 //! file that has it.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::{Arc, Mutex};
 
 use tauri::test::{MockRuntime, mock_app};
@@ -153,7 +154,7 @@ async fn names_all_and_clearing_need_no_revision() {
 fn long_results() -> PaneState {
     PaneState {
         path: "search-results://sr-1".to_string(),
-        volume_id: Some("search-results".to_string()),
+        volume_id: Some(test_volume_id("search-results")),
         files: (0..100)
             .map(|row| PaneFileEntry {
                 name: if row == 3 {

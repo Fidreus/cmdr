@@ -2,6 +2,7 @@
 //! the two halves of the acceptance binding a revise has to invalidate.
 
 use cmdr_fs::app_path;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 
@@ -717,7 +718,7 @@ fn a_rename_review_of_an_amended_plan_records_nothing() {
                     snapshot: None,
                 }],
             },
-            source_volume_id: "root".into(),
+            source_volume_id: root_volume_id(),
             display_name: "amended".into(),
             rationale: None,
             selector: None,

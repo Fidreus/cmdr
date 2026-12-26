@@ -2,8 +2,8 @@
 //! the servers facade, and Ask Cmdr's `connect_volume`. The app dials, and widens each protocol's own
 //! outcome into it (`network/server_connect_outcome.rs`).
 
-use cmdr_fs::volume::SignInShape;
 use cmdr_fs::volume::tls::CertificatePrompt;
+use cmdr_fs::volume::{SignInShape, VolumeId};
 use cmdr_sftp::auth::SignInReason;
 use cmdr_sftp::transport::HostKeyPrompt;
 use serde::{Deserialize, Serialize};
@@ -44,7 +44,9 @@ pub enum ServerConnectOutcome {
     /// A live volume, already registered and already in the saved list.
     Connected {
         /// The id every listing, tab, and index entry is filed under.
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// SFTP only: the server's host key needs a human. ❗ No session is held
     /// across the prompt; approving is followed by dialing again.
@@ -158,7 +160,9 @@ pub enum SavedPlaceRefusal {
     /// Nothing saved has that place. A forget racing an activation lands here.
     NoSuchServer {
         /// The id that was asked for.
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// ❗ A volume is registered under that id already. Re-dialing would register
     /// a SECOND volume; a session that dropped is mended by
@@ -166,7 +170,9 @@ pub enum SavedPlaceRefusal {
     /// username rule and the never-seeds rule.
     AlreadyConnected {
         /// The id that is already live.
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
 }
 

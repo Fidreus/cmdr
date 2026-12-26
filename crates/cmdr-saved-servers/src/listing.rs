@@ -1,6 +1,7 @@
 //! The wire vocabulary the servers commands (`commands::servers`) speak: every
 //! type a command hands the frontend, re-exported there.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use crate::s3_place::S3ProviderChoice;
@@ -51,7 +52,9 @@ impl ServerNameSource {
 pub struct SavedPlace {
     /// The id the registry files the volume under, and the id a `saved` row in
     /// the switcher already carries, so activating either dials the same entry.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// What the switcher shows.
     pub name: String,
     /// Whether it belongs in the volume switcher.

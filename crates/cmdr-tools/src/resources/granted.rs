@@ -16,7 +16,6 @@ use std::sync::Arc;
 
 use cmdr_agent_tools::{CallCtx, GrantedGround, Host, jobs};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::VolumeId;
 use cmdr_grants::Containment;
 use cmdr_operation_log::types::OperationId;
 use serde_json::json;
@@ -264,9 +263,9 @@ impl<'a> GrantedViews<'a> {
 
 /// The listing a pane shows, every entry of it. Empty when it's gone.
 fn listed(pane: &PaneState) -> Vec<FileEntry> {
-    let listed = pane.volume_id.as_deref().and_then(|volume_id| {
+    let listed = pane.volume_id.as_ref().and_then(|volume_id| {
         let folder = cmdr_fs::app_path::app_text::parse_on_volume(&pane.path).ok()?;
-        (from_app().engines.listings)().cached_entries(&VolumeId::from_wire(volume_id), &folder)
+        (from_app().engines.listings)().cached_entries(volume_id, &folder)
     });
     listed.unwrap_or_default()
 }

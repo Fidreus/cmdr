@@ -17,6 +17,7 @@
 //! channel's end, as Tauri sends one when the Rust side drops it.
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic as _};
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
@@ -350,7 +351,8 @@ struct AboutRequest {
     // pane's volume id nor its folder hint changes the card.
     #[serde(default)]
     #[allow(dead_code, reason = "part of the wire; the demo's one volume answers it")]
-    volume_id: Option<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
     #[serde(default)]
     #[allow(dead_code, reason = "part of the wire; the volume's answer decides the target")]
     is_directory: Option<bool>,
