@@ -733,10 +733,12 @@ mod names_no_place {
     use std::sync::Arc;
 
     use cmdr_fs::app_path::AppPath;
-    use cmdr_fs::volume::{RealPath, Volume};
+    use cmdr_fs::volume::{EntryKind, RealPath, Volume, VolumeError};
 
     pub(super) struct NamesNoPlace {
         pub(super) inner: Arc<dyn Volume>,
+        /// The connection goes right when it's asked what's a link.
+        pub(super) drops: bool,
     }
 
     crate::forward_volume_methods!(impl Volume for NamesNoPlace, inner => every_other_method {
@@ -748,6 +750,17 @@ mod names_no_place {
             _path: &'a AppPath,
         ) -> std::pin::Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
             Box::pin(async { RealPath::CantSay })
+        }
+        fn entry_kind<'a>(
+            &'a self,
+            path: &'a AppPath,
+        ) -> std::pin::Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
+            Box::pin(async move {
+                match self.drops {
+                    true => Err(VolumeError::DeviceDisconnected("the server is gone".into())),
+                    false => self.inner.entry_kind(path).await,
+                }
+            })
         }
     });
 }
@@ -771,6 +784,7 @@ async fn a_root_through_a_link_is_told_by_its_node_where_no_place_is_named() {
         symlink(rig.native(Right, target), rig.native(Left, "way-in")).expect("a link to the other side");
         let drive: std::sync::Arc<dyn Volume> = std::sync::Arc::new(names_no_place::NamesNoPlace {
             inner: std::sync::Arc::clone(&rig.left),
+            drops: false,
         });
         rig.engine.volumes().register("root", drive);
         let steps = vec![match removes {
@@ -794,6 +808,36 @@ async fn a_root_through_a_link_is_told_by_its_node_where_no_place_is_named() {
             "{left}, a link to {target:?}, removes: {removes}: {started:?}"
         );
     }
+}
+
+/// A connection that goes while the start asks whether a root lies behind a link says nothing about
+/// links: the run doesn't start on it, and says that the connection went.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_connection_lost_while_looking_for_links_starts_nothing() {
+    let mut rig = both_on_this_machine(false).await;
+    rig.file(Right, "sub/deep/a.txt", b"the only copy").await;
+    symlink(rig.native(Right, "sub"), rig.native(Left, "way-in")).expect("a link to the other side");
+    let steps = vec![rig.delete(Right, "sub/deep/a.txt", SyncDeleteHow::Permanent).await];
+    let drive: std::sync::Arc<dyn Volume> = std::sync::Arc::new(names_no_place::NamesNoPlace {
+        inner: std::sync::Arc::clone(&rig.left),
+        drops: true,
+    });
+    rig.engine.volumes().register("root", drive);
+    rig.left_root = rig.path(Left, "way-in");
+
+    let started = rig
+        .engine
+        .start_sync(
+            std::sync::Arc::new(CollectorEventSink::new()),
+            rig.plan(steps),
+            cmdr_operation_log::types::Initiator::User,
+        )
+        .await;
+
+    assert!(
+        matches!(started, Err(WriteOperationError::DeviceDisconnected { .. })),
+        "got {started:?}"
+    );
 }
 
 /// A stick, which claims links through its backend and refuses each one.

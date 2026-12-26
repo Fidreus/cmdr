@@ -23,7 +23,9 @@ use super::super::manager::{OperationDescriptor, OperationSummaryText};
 use super::super::routed_writes::RoutedAway;
 use super::super::share_links::{WayIn, way_into_parts_of};
 use super::super::target_binding::ExpectedTargets;
-use super::super::transfer::volume::{PathRole, failed_path_text, share_one_namespace, unregistered_volume_error};
+use super::super::transfer::volume::{
+    PathRole, failed_path_text, map_volume_error, share_one_namespace, unregistered_volume_error,
+};
 use super::super::twin_names::shared_names;
 use super::super::types::{HomeFolderAction, ReadOnlySide, RollbackSupport, WriteOperationError, WriteOperationType};
 use super::parts::Parts;
@@ -391,7 +393,7 @@ async fn refuse_overlapping_roots(
     let real_right = real_right.as_deref().unwrap_or(&run.right_root);
     if roots_overlap(&run.left_root, &run.right_root)
         || roots_overlap(real_left, real_right)
-        || (unsure && may_overlap_unseen(ends, removes_anything(run)).await)
+        || (unsure && may_overlap_unseen(ends, removes_anything(run)).await?)
     {
         return Err(WriteOperationError::DestinationInsideSource {
             source: failed_path_text(&run.left_root),
@@ -428,42 +430,54 @@ async fn where_it_really_is((drive, root): End<'_>) -> Option<AppPathBuf> {
 /// - Otherwise a root behind a link may still sit deep in the other one, and nothing here says
 ///   whether it does. A run that `removes` something is refused for it, since what it removes may
 ///   be the other side's only copy; one that only copies goes on.
-async fn may_overlap_unseen([left, right]: [End<'_>; 2], removes: bool) -> bool {
-    let (by_left, by_right) = (link_on_the_way(left).await, link_on_the_way(right).await);
+///
+/// # Errors
+///
+/// The connection went before the drive could say, so the run waits for it to be back.
+async fn may_overlap_unseen([left, right]: [End<'_>; 2], removes: bool) -> Result<bool, WriteOperationError> {
+    let (by_left, by_right) = (link_on_the_way(left).await?, link_on_the_way(right).await?);
     if by_left == LinkOnTheWay::No && by_right == LinkOnTheWay::No {
-        return false;
+        return Ok(false);
     }
     let (left, right) = (nodes_up_from(left).await, nodes_up_from(right).await);
     let reaches = |root: &[Option<FileId>], chain: &[Option<FileId>]| {
         root.first().is_some_and(|node| node.is_some() && chain.contains(node))
     };
-    reaches(&left, &right)
+    Ok(reaches(&left, &right)
         || reaches(&right, &left)
-        || (removes && (by_left == LinkOnTheWay::Yes || by_right == LinkOnTheWay::Yes))
+        || (removes && (by_left == LinkOnTheWay::Yes || by_right == LinkOnTheWay::Yes)))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum LinkOnTheWay {
     Yes,
     No,
-    /// The drive can't tell a link from a folder, or didn't answer.
+    /// The drive can't tell a link from a folder, or wouldn't say.
     Untold,
 }
 
 /// Whether the root, or a folder on the way to it, is a link.
-async fn link_on_the_way((drive, root): End<'_>) -> LinkOnTheWay {
+///
+/// ❗ A connection that went is no answer, ❌ never `Untold`: a drive that does tell links apart
+/// would then let through a run that removes things, on a link it never got to name.
+async fn link_on_the_way((drive, root): End<'_>) -> Result<LinkOnTheWay, WriteOperationError> {
+    let unless_cut_off = |at: &AppPath, error: VolumeError| match error.transport_fault() {
+        Some(_) => Err(map_volume_error(&failed_path_text(at), PathRole::Source, error)),
+        None => Ok(LinkOnTheWay::Untold),
+    };
     let mut answer = match drive.tells_links_apart().await {
         Ok(true) => LinkOnTheWay::No,
-        Ok(false) | Err(_) => LinkOnTheWay::Untold,
+        Ok(false) => LinkOnTheWay::Untold,
+        Err(error) => unless_cut_off(root, error)?,
     };
     for at in std::iter::successors(Some(root), |at| at.parent()) {
         match drive.entry_kind(at).await {
-            Ok(EntryKind::Symlink) => return LinkOnTheWay::Yes,
+            Ok(EntryKind::Symlink) => return Ok(LinkOnTheWay::Yes),
             Ok(EntryKind::File | EntryKind::Directory) | Err(VolumeError::NotFound(_)) => {}
-            Err(_) => answer = LinkOnTheWay::Untold,
+            Err(error) => answer = unless_cut_off(at, error)?,
         }
     }
-    answer
+    Ok(answer)
 }
 
 /// The node the root reaches, then each folder's above it.
