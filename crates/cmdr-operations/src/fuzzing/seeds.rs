@@ -12,8 +12,9 @@
 //! folder an Overwrite from a zip kept at its aside, whose files clauses 1 and
 //! 8 read as unreported, and the original a move into a zip kept because its
 //! disk didn't answer for it),
-//! as `judge_tests.rs` pins them, and the Change attributes programs, whose
-//! bodies live in `seeds_attributes.rs`.
+//! as `judge_tests.rs` pins them, and the Change attributes programs. The bodies of
+//! those live in `seeds_attributes.rs`, the bodies of an agent's moves, a merge's, and
+//! the side-by-side ones in `seeds_moves.rs`.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -115,51 +116,6 @@ fn copy_within(backend: Backend) -> Program {
     }
 }
 
-/// An agent's move of three picks from an SMB share to an SFTP server, in a mirrored world where
-/// every name meets one at the destination (`StartAnswers`: every clash is skipped, nothing parks
-/// on a person), with `interrupt` at call `k`. The harness drives the volume engine, and a move
-/// between two volumes copies and sweeps each file; a folder meeting a folder on a move that
-/// renames, and the local staged move's retraction, are the local engines' (`DETAILS.md` § "Scope").
-pub(crate) fn agent_move_onto_clashes(interrupt: Interrupt) -> Program {
-    let mut moved = step(StepKind::Move, Side::A, 0b0111, 0, ConflictResolution::Skip);
-    moved.interrupt = interrupt;
-    let mut world = world(Layout::Nested, two(Backend::Smb, Backend::Sftp), 5, 31);
-    world.agent = true;
-    Program {
-        world,
-        steps: vec![moved],
-    }
-}
-
-/// On one volume of `backend`, an agent copies `/album` into `/docs`, then moves it onto that copy:
-/// the folder clash an agent's move inside one volume skips whole. The move keeps both, so a merge would rename
-/// every file out of the folder; under a Skip each one meets its own copy, and a wrong merge would
-/// change nothing.
-pub(crate) fn agent_move_onto_its_copy(backend: Backend) -> Program {
-    let mut world = world(Layout::Mirrored, same(backend), 8, 767);
-    world.agent = true;
-    Program {
-        world,
-        steps: vec![
-            step(StepKind::Copy, Side::A, 0b10, 15, ConflictResolution::Skip),
-            step(StepKind::Move, Side::A, 0b10, 3, ConflictResolution::Rename),
-        ],
-    }
-}
-
-/// On one share, `/album` is copied into `/docs` and then moved onto that copy keeping both, so
-/// every file in it takes a new name. A colleague puts a file at the first of those names, right
-/// after Cmdr found it free.
-pub(crate) fn a_merge_whose_new_name_is_taken(backend: Backend) -> Program {
-    let mut program = agent_move_onto_its_copy(backend);
-    program.world.agent = false;
-    program.steps[1].interrupt = Interrupt {
-        kind: InterruptKind::NameTaken,
-        k: 0,
-    };
-    program
-}
-
 /// A phone's three top-level files copied into a share's inbox, with
 /// `interrupt` at call `k`: the step the interrupt seeds share. Uninterrupted,
 /// its first file's write is call 11 and its rename call 12
@@ -220,33 +176,6 @@ const WIDEST_WINDOW: u16 = 0b11 << 3;
 /// SMB, behind the outage double: a share whose session can drop.
 pub(crate) fn smb_with_outage() -> u16 {
     Personality::normalize(bare(Backend::Smb) | OUTAGE_BIT).encode()
-}
-
-/// A move of `/album`, which holds two files, between two servers that take several
-/// requests at a time, `kind` at call `k`. Its originals go side by side: a look at each, then a delete
-/// of each.
-pub(crate) fn move_off_a_wide_share(kind: InterruptKind, k: u8) -> Program {
-    let mut moved = step(StepKind::Move, Side::A, 0b100, 0, ConflictResolution::Rename);
-    moved.interrupt = Interrupt { kind, k };
-    let share = Personality::normalize(smb_with_outage() | WIDEST_WINDOW).encode();
-    let server = Personality::normalize(bare(Backend::Sftp) | WIDEST_WINDOW).encode();
-    Program {
-        world: world(Layout::Nested, Pair::normalize(share, server, false), 6, 23),
-        steps: vec![moved],
-    }
-}
-
-/// [`move_off_a_wide_share`] with the connection lost at a delete while the one beside it is still to go,
-/// then the folder's move back, cancelled at the third delete of four.
-pub(crate) fn there_and_back_between_wide_servers() -> Program {
-    let mut program = move_off_a_wide_share(InterruptKind::SessionBlip, 29);
-    let mut back = step(StepKind::Move, Side::B, 0b100, 0, ConflictResolution::Rename);
-    back.interrupt = Interrupt {
-        kind: InterruptKind::Cancel,
-        k: 37,
-    };
-    program.steps.push(back);
-    program
 }
 
 /// Every listed seed.
@@ -827,6 +756,12 @@ pub(crate) const SEEDS: &[Seed] = &[
         refused_at: Some(0),
     },
 ];
+
+/// The programs of moves that clash, and of moves between two servers.
+#[path = "seeds_moves.rs"]
+mod moves;
+pub(crate) use moves::{a_merge_whose_new_name_is_taken, agent_move_onto_its_copy};
+use moves::{agent_move_onto_clashes, move_off_a_wide_share, there_and_back_between_wide_servers};
 
 /// The Change attributes programs.
 #[path = "seeds_attributes.rs"]

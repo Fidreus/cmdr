@@ -167,7 +167,7 @@ async fn a_cancel_at_any_step_of_a_group_sends_no_more_and_undoes() {
             assert!(ended.is_ok(), "nothing stopped it");
             break;
         };
-        let what = format!("cancelled {after} steps after the first delete");
+        let what = format!("cancelled at step {after} after the first delete");
         let log = server.log();
         let late: Vec<_> = log[cancelled + 1..]
             .iter()
