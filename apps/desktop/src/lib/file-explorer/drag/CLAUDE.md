@@ -5,12 +5,13 @@ drags. macOS (wry plus a swizzle) and Windows (OLE, DETAILS § Windows); Linux t
 
 ## Module map
 
-- `drag-drop-controller.svelte.ts`: the pane's side, created by `DualPaneExplorer`: Tauri's drop events, drop-target
-  highlight, auto-scroll, and the self-drag identity it consumes.
+- `drag-drop-controller.svelte.ts`: the pane's side, created by `DualPaneExplorer`: Tauri's drop events, highlight,
+  auto-scroll, the self-drag identity it consumes.
 - `drag-drop.ts`: press tracking, threshold, drag start; records self-drag identity. `touch-hold.ts`: a held touch arms
   it (DETAILS § Touch drags).
-- `drop-target-hit-testing.ts` / `drop-target-validation.ts` / `drop-operation.ts`: pure drop-target resolution,
-  source/descendant blocking, and move-vs-copy resolution.
+- `drop-target-hit-testing.ts` / `drop-operation.ts` / `drop-destination.ts`: pure: what's under the cursor (row, tab,
+  pane), Move or Copy, and `judgeDrop`, whether it lands and where. `drop-transfer.ts` opens the dialog.
+- `tab-spring.ts`: a drag held over a tab opens it.
 - `drag-auto-scroll.ts`, `DragOverlay.svelte` + `drag-overlay.svelte.ts`, `drag-image-renderer.ts`: scroll bands, cursor
   label, canvas drag preview.
 - `drag-analytics.ts`: `drop_received` (every `handleDrop` arm, refusals too), `drag_out_completed`.
@@ -20,36 +21,31 @@ drags. macOS (wry plus a swizzle) and Windows (OLE, DETAILS § Windows); Linux t
 
 ## Must-knows
 
-- **Pasteboard layout is decided ONCE per drag session by the source volume's locality, never per item.** Local sessions
-  match Finder: file-url + `NSFilenamesPboardType`, NO `public.utf8-plain-text` (the path-text item made browser upload
-  widgets read the drop as text: [issue #28](https://github.com/getcmdr/cmdr/issues/28); don't re-add it). Virtual
-  sessions (MTP, search-results, archive-inner — ❌ NOT direct SMB, whose share stays OS-mounted) offer only an
-  `NSFilePromiseProvider`, which nothing but Finder reads. The policy is pure in
-  `native_drag/type_plan.rs::plan_pasteboard_items`.
-- **In-app drops never trust the pasteboard round-trip.** MTP paths are volume-relative (`/photos/sunset.jpg`) and
-  round-trip through wry looking like local absolute paths, so the resolver mis-resolves to local and the dialog reads 0
-  bytes. (❌ NOT SMB: its paths are absolute `/Volumes/…`.) `drag-drop.ts::recordSelfDragIdentity` stamps the true
-  `{ sourceVolumeId, sourcePaths }` at drag start; `drag-drop-controller.svelte.ts::handleDrop` consumes it via
-  `consumableSelfDragIdentity()` ONLY when `getIsDraggingFromSelf()` is true AND the recorded `sourceVolumeId` is a
-  REGISTERED backend-real volume. The registry-membership gate (not a virtual-id string compare) is what makes a
-  search-results self-drag fall through to the resolver. `FullList`/`BriefList` need the `sourceVolumeId` prop for the
-  stamp.
+- **Pasteboard layout is decided ONCE per drag session by the source volume's locality, never per item**
+  (`native_drag/type_plan.rs::plan_pasteboard_items`). Local sessions match Finder, ❌ no `public.utf8-plain-text`
+  ([issue #28](https://github.com/getcmdr/cmdr/issues/28)). Virtual ones (MTP, search results, archive insides, ❌ NOT
+  direct SMB) offer only an `NSFilePromiseProvider`.
+- **In-app drops never trust the pasteboard round-trip.** MTP paths are volume-relative and come back from wry looking
+  local, so the dialog reads 0 bytes. `drag-drop.ts::recordSelfDragIdentity` stamps the true source at drag start; the
+  drop consumes it via `consumableSelfDragIdentity()` ONLY for an in-flight self-drag from a REGISTERED backend-real
+  volume, so a search-results drag falls through to the resolver. `FullList`/`BriefList` need `sourceVolumeId` and
+  `sourceTab`.
+- **Hover and drop both ask `judgeDrop`**, ❌ never a rule in one of them. A drop is a no-op only on the TAB the drag
+  started in, ❌ not the focused pane: a drag opens tabs.
+- **A drop's `DropDestination` (volume, path, pane) is captured at the drop**, ❌ never re-read from a pane or tab
+  later: promised files land late.
+- **A tab switch unmounts the pane mid-drag.** ❌ Nothing on a view's or `FilePane`'s unmount may call
+  `cancelDragTracking` or `endNativeDrag` (DETAILS § "Holding a drag over a tab opens it").
 - **`clearSelfDragIdentity()` must NOT run on `'leave'`** (only `cancelDragTracking` and the webview `'drop'` branch).
-  The self-drag flag is reset on leave; clearing the record too would break exit-and-re-enter self-drags (re-entry
-  restores the flag via the fingerprint).
-- **Always publish `NSFilenamesPboardType` explicitly on the first dragging item for local sessions.** Stock
-  `wry-0.54.x::collect_paths` reads only that legacy type and `unwrap()`s; AppKit advertises it as available via
-  auto-derivation but fails to produce the list, so self-drag re-entry panics without it. Drop only once wry ships the
-  [wry#1723](https://github.com/tauri-apps/wry/pull/1723) fix.
-- **Source op mask must be permissive (`Copy | Link | Generic | Move`).** The destination's `draggingEntered:` is
-  constrained to the source mask; terminals only accept `Copy`, so a Move-only mask makes them reject the drop and
-  animate it back. macOS modifier keys arbitrate the actual op.
-- **`public.file-url` must be set with `setString:` (the URL's `absoluteString`), not `setPropertyList:`.** The
-  property-list path produces a value AppKit can't parse ("An invalid URL was found on the pasteboard") and breaks
-  downstream `NSFilenamesPboardType` derivation.
+  Re-entry restores the self-drag flag via the fingerprint, and needs the record.
+- **Always publish `NSFilenamesPboardType` explicitly on the first dragging item for local sessions**, or self-drag
+  re-entry panics in stock wry. Drop only once wry ships [wry#1723](https://github.com/tauri-apps/wry/pull/1723).
+- **Source op mask must be permissive (`Copy | Link | Generic | Move`)**: terminals only accept `Copy`, so a Move-only
+  mask makes them reject the drop.
+- **`public.file-url` must be set with `setString:` (the URL's `absoluteString`), not `setPropertyList:`**, whose value
+  AppKit can't parse.
 - **Drop runs the shared destination guard (`pane/file-operations/transfer-entry.ts::checkTransferDestinationGuard`)
-  FIRST**, before any stat / volume resolution, so F5/F6, paste, and drop reject read-only/search-results destinations
-  identically.
+  FIRST**, so F5/F6, paste, and drop refuse the same destinations.
 - **`resolveSourceVolumeId` NEVER ships a knowingly-wrong id**: unknown is `root`, ❌ never `destVolumeId` (0 bytes).
 - **An empty-paths external drop is never a `transfer`**: a promise drop (Copy dialog once the files land) or
   `nothingUsable`. DETAILS § "Drops from other apps".

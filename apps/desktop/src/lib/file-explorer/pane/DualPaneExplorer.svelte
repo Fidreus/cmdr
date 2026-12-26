@@ -97,6 +97,7 @@
     import { initVolumeBusyStore, cleanupVolumeBusyStore } from '#lib/stores/volume-busy-store.svelte.js'
     import { initRestrictedPathsStore } from '#lib/stores/restricted-paths-store.svelte.js'
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
+    import type { TabSwitchMethod } from '../tabs/tab-analytics'
     import { smbReconnectManager } from '../network/smb-reconnect-manager.svelte'
     import type { DialogOperation } from '#lib/file-operations/write-operation-types.js'
     import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
@@ -506,6 +507,8 @@
         dialogs,
         pendingPressKeys,
         getPaneWrapperEls: () => paneWrapperEls,
+        getTabMgr,
+        switchToTab,
     })
 
     // Quick Look cursor-follow + error-close effects. Owns its own reactive
@@ -1370,13 +1373,13 @@
         operation: DropOperation = 'copy',
         recordedIdentity?: { sourceVolumeId: string; sourcePaths: string[] },
     ): void {
-        // `recordedIdentity` set → model an in-app self-drag: build the transfer
-        // from the recorded source volume + the paths the volume knows, exactly
-        // as the live drop's recorded-identity branch does. Absent → model a
-        // genuine external drop (resolver path). The recorded identity carries
-        // `startedAt` for shape parity with the real record.
+        // `recordedIdentity` set → model an in-app self-drag: build the transfer from the recorded source
+        // volume + the paths the volume knows, exactly as the live drop's recorded-identity branch does.
+        // Absent → model a genuine external drop (resolver path). `startedAt` is only for shape parity
+        // with the real record.
         const identity = recordedIdentity ? { ...recordedIdentity, startedAt: Date.now() } : undefined
-        void dragDrop.handleFileDrop(paths, targetPane, targetFolderPath, operation, identity)
+        const destination = dragDrop.destinationIn(targetPane, targetFolderPath)
+        void dragDrop.handleFileDrop({ paths, destination, operation, identity })
     }
 
     /**
@@ -1593,8 +1596,8 @@
         tabOpsCycleTab(direction, focusedPane, getTabMgr, getPaneRef)
     }
 
-    function switchToTab(pane: 'left' | 'right', tabId: TabId): boolean {
-        return tabOpsSwitchToTab(pane, tabId, getTabMgr, getPaneRef, focusedPane)
+    function switchToTab(pane: 'left' | 'right', tabId: TabId, method: TabSwitchMethod = 'pick'): boolean {
+        return tabOpsSwitchToTab(pane, tabId, getTabMgr, getPaneRef, focusedPane, method)
     }
 </script>
 
@@ -1612,6 +1615,7 @@
             activeTabId={tabMgr.activeTabId}
             {paneId}
             isPaneFocused={focusedPane === paneId}
+            dropTargetTabId={dragDrop.getDropTargetTabId()}
             maxTabs={MAX_TABS_PER_PANE}
             drag={tabDrag.forPane(paneId)}
             onTabSwitch={(tabId: TabId) => {
@@ -1641,6 +1645,7 @@
                 <FilePane
                     bind:this={paneRefs[paneId]}
                     {paneId}
+                    tabId={getActiveTab(tabMgr).id}
                     initialPath={getPanePath(paneId)}
                     volumeId={getPaneVolumeId(paneId)}
                     volumePath={getPaneVolumePath(paneId)}

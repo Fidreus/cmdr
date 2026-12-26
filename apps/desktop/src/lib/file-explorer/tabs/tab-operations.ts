@@ -28,6 +28,7 @@ import {
   reportTabPinToggled,
   reportTabSwitched,
   type TabMoveOutcome,
+  type TabSwitchMethod,
 } from './tab-analytics'
 import type { TabState, TabId, PersistedTab, PersistedPaneTabs } from './tab-types'
 import { createHistory } from '../navigation/navigation-history'
@@ -414,13 +415,14 @@ export function cycleTab(
   syncPinTabMenuForPane(focusedPane, getTabMgr)
 }
 
-/** Switch to a specific tab by ID in the given pane. Returns false if tab not found. */
+/** Switch to a specific tab by ID in the given pane, leaving the pane focus alone. Returns false if tab not found. */
 export function switchToTab(
   pane: 'left' | 'right',
   tabId: TabId,
   getTabMgr: (pane: 'left' | 'right') => TabManager,
   getPaneRef: (pane: 'left' | 'right') => FilePaneAPI | undefined,
   focusedPane: 'left' | 'right',
+  method: TabSwitchMethod = 'pick',
 ) {
   const mgr = getTabMgr(pane)
   const paneRef = getPaneRef(pane)
@@ -430,7 +432,7 @@ export function switchToTab(
     log.warn(`MCP tab activate: tab ${tabId} not found in ${pane} pane`)
     return false
   }
-  reportTabSwitched('pick')
+  reportTabSwitched(method)
   saveTabsForPane(pane, getTabMgr)
   if (pane === focusedPane) syncPinTabMenuForPane(focusedPane, getTabMgr)
   return true

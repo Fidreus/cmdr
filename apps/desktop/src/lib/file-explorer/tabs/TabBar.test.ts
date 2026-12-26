@@ -46,6 +46,7 @@ interface MountOptions {
   trailing?: Snippet
   paneId?: 'left' | 'right'
   isPaneFocused?: boolean
+  dropTargetTabId?: string | null
 }
 
 function mountTabBar(target: HTMLElement, opts: MountOptions = {}) {
@@ -59,6 +60,7 @@ function mountTabBar(target: HTMLElement, opts: MountOptions = {}) {
       paneId,
       isPaneFocused: opts.isPaneFocused ?? true,
       maxTabs: 10,
+      dropTargetTabId: opts.dropTargetTabId,
       drag: (opts.controller ?? dragControllerFor(tabs)).forPane(paneId),
       onTabSwitch: opts.onTabSwitch ?? noop,
       onTabClose: noop,
@@ -118,6 +120,56 @@ describe('TabBar trailing slot', () => {
 
     expect(onPaneFocus).not.toHaveBeenCalled()
     expect(onNewTab).not.toHaveBeenCalled()
+  })
+})
+
+/** What the drop hit test reads off the bar (`../drag/drop-target-hit-testing.ts`). */
+describe('TabBar as a file drop target', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('names every tab, says which one shows, and keeps the "+" button out', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mountTabBar(target)
+    await tick()
+
+    const tabs = [...target.querySelectorAll('.tab')]
+    expect(tabs.map((el) => [el.getAttribute('data-drop-tab-id'), el.getAttribute('aria-selected')])).toEqual([
+      ['t1', 'true'],
+      ['t2', 'false'],
+    ])
+    expect(target.querySelector('.new-tab-btn')?.hasAttribute('data-no-drop-target')).toBe(true)
+  })
+
+  it('lights up the tab the files would drop into, and only that one', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mountTabBar(target, { dropTargetTabId: 't2' })
+    await tick()
+
+    const lit = [...target.querySelectorAll('.tab-drop-target')]
+    expect(lit.map((el) => el.getAttribute('data-drop-tab-id'))).toEqual(['t2'])
+  })
+
+  // A file drag presses on a list row and ends in a native drop, so the bar's own tab drag never
+  // sees a press, and must not swallow the next click as the end of one.
+  it('still switches tabs on the first click after files were dropped on it', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const onTabSwitch = vi.fn()
+    mountTabBar(target, { onTabSwitch })
+    await tick()
+
+    const tab = target.querySelectorAll<HTMLElement>('.tab')[1]
+    window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, buttons: 1, clientX: 60, clientY: 10 }))
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 60, clientY: 10 }))
+    tab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }))
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
+    tab.click()
+
+    expect(onTabSwitch).toHaveBeenCalledExactlyOnceWith('t2')
   })
 })
 

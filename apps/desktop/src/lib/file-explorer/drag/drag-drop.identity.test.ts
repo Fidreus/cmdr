@@ -60,6 +60,12 @@ describe('self-drag identity lifecycle', () => {
     expect(getSelfDragIdentity()?.sourceVolumeId).toBe('root')
   })
 
+  it('records the tab the drag started in, and the folder it showed', () => {
+    const origin = { paneId: 'right' as const, tabId: 'tab-1', path: '/Users/me' }
+    recordSelfDragIdentity('root', ['/Users/me/file.txt'], { origin })
+    expect(getSelfDragIdentity()?.origin).toEqual(origin)
+  })
+
   it('a later record overwrites the earlier one (one drag in flight at a time)', () => {
     recordSelfDragIdentity('root', ['/a.txt'])
     recordSelfDragIdentity('smb-server-share', ['/dir/b.txt'])

@@ -24,6 +24,8 @@ Architecture, decision rationale, persistence, and closed-tab-history detail: `D
 - **Tab switch is a cold load: `{#key activeTabId}` destroys and recreates FilePane, no warm cache.** Inactive tabs hold
   no FilePane, watcher, listing cache, or scroll state. Cursor is restored by filename (`findFileIndex`), since the
   listing may change meanwhile. Selection is cleared on switch.
+- **Files drop onto tabs, and a held drag switches them**, so a pane can unmount mid-drag (DETAILS § Files dragged over
+  a tab).
 - **`addTab` inserts to the LEFT without changing `activeTabId`** (the clone trick), so no remount happens; switching to
   the new tab is a separate explicit action.
 - **`moveTab` owns every rule of a move** (pinned and only tabs stay, a full pane refuses, the tab is never activated
@@ -43,8 +45,6 @@ Architecture, decision rationale, persistence, and closed-tab-history detail: `D
   decrement. The non-recording `closeTab` / `closeOtherTabs` release at once. A move carries its refs along untouched.
 - **A CLONED history claims its own refs**: `newTab` copies the active tab's stack, so `retainSnapshotRefs` runs on the
   clone. Skip it and the first of the two tabs to close evicts rows the other still shows.
-- **`tab-label.ts` special-cases only the MTP scheme**, so a storage root shows "/" instead of the raw storage id
-  (`65537`). Pinned by `tab-label.test.ts`.
 
 ## MCP
 

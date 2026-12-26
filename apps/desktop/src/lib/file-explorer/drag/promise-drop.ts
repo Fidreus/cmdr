@@ -15,6 +15,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import type { DragPayloadKind, DropSource, PromiseDropFailure } from '#lib/tauri-commands/index.js'
 import type { DropOutcome } from './drag-analytics'
+import type { DropDestination } from './drop-destination'
 import { lastName } from '#lib/path/grammar.js'
 
 /**
@@ -97,12 +98,6 @@ export function someMissingMessage(failedCount: number): string {
   return tString('fileExplorer.dropIn.someMissing', { count: failedCount, countText: formatInteger(failedCount) })
 }
 
-/** Where a promised drop goes: the pane, and the folder row it landed on, if any. */
-export interface PromiseDropTarget {
-  pane: 'left' | 'right'
-  folderPath?: string
-}
-
 /** What the controller does next for a promised drop. */
 export type PromiseDropAction =
   /** Show signs of life: the files are on their way. */
@@ -111,7 +106,7 @@ export type PromiseDropAction =
   | {
       type: 'open'
       dropId: string
-      target: PromiseDropTarget
+      destination: DropDestination
       paths: string[]
       failedCount: number
       source: DropSource
@@ -130,7 +125,7 @@ interface Started {
 interface Slot {
   started: Started
   /** `undefined`: wry's drop hasn't come yet. `null`: it came and hit no target. */
-  target: PromiseDropTarget | null | undefined
+  destination: DropDestination | null | undefined
   announced: boolean
   ready?: { paths: string[]; failedCount: number }
 }
@@ -143,12 +138,12 @@ interface Slot {
 export function createPromiseDropPairing() {
   const slots = new Map<string, Slot>()
   /** A drop that came before its `started` (`undefined`: none waiting). */
-  let waitingTarget: { target: PromiseDropTarget | null } | undefined
+  let waitingDestination: { destination: DropDestination | null } | undefined
 
   function settle(slot: Slot): PromiseDropAction[] {
     const { started } = slot
-    if (slot.target === undefined) return []
-    if (slot.target === null) {
+    if (slot.destination === undefined) return []
+    if (slot.destination === null) {
       if (!slot.ready) return []
       slots.delete(started.dropId)
       return [{ type: 'release', dropId: started.dropId }]
@@ -163,7 +158,7 @@ export function createPromiseDropPairing() {
       actions.push({
         type: 'open',
         dropId: started.dropId,
-        target: slot.target,
+        destination: slot.destination,
         paths: slot.ready.paths,
         failedCount: slot.ready.failedCount,
         source: started.source,
@@ -174,19 +169,19 @@ export function createPromiseDropPairing() {
 
   return {
     /** wry's drop of a promised drag: where it goes, or `null` for nowhere. */
-    dropped(target: PromiseDropTarget | null): PromiseDropAction[] {
-      const unplaced = [...slots.values()].reverse().find((s) => s.target === undefined)
+    dropped(destination: DropDestination | null): PromiseDropAction[] {
+      const unplaced = [...slots.values()].reverse().find((s) => s.destination === undefined)
       if (!unplaced) {
-        waitingTarget = { target }
+        waitingDestination = { destination }
         return []
       }
-      unplaced.target = target
+      unplaced.destination = destination
       return settle(unplaced)
     },
 
     started(event: Started): PromiseDropAction[] {
-      const slot: Slot = { started: event, target: waitingTarget?.target, announced: false }
-      waitingTarget = undefined
+      const slot: Slot = { started: event, destination: waitingDestination?.destination, announced: false }
+      waitingDestination = undefined
       slots.set(event.dropId, slot)
       return settle(slot)
     },
@@ -200,18 +195,18 @@ export function createPromiseDropPairing() {
 
     failed(event: { dropId: string; reason: PromiseDropFailure }): PromiseDropAction[] {
       const slot = slots.get(event.dropId)
-      let target: PromiseDropTarget | null | undefined
+      let destination: DropDestination | null | undefined
       let appName: string | null = null
       if (slot) {
         slots.delete(event.dropId)
-        target = slot.target
+        destination = slot.destination
         appName = slot.started.source.appName ?? null
       } else {
         // It never started (no drop folder): it's the drop that's waiting.
-        target = waitingTarget?.target
-        waitingTarget = undefined
+        destination = waitingDestination?.destination
+        waitingDestination = undefined
       }
-      if (!target) return []
+      if (!destination) return []
       return [{ type: 'failed', dropId: event.dropId, reason: event.reason, appName }]
     },
 
@@ -220,9 +215,9 @@ export function createPromiseDropPairing() {
      * event never came (or a drop that never got its `started`) is let go.
      */
     newDrag(): void {
-      waitingTarget = undefined
+      waitingDestination = undefined
       for (const slot of slots.values()) {
-        if (slot.target === undefined) slot.target = null
+        if (slot.destination === undefined) slot.destination = null
       }
     },
   }

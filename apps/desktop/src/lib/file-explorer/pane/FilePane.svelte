@@ -168,11 +168,14 @@
     import type { CursorReading } from '../navigation/history-cursor'
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import { createPaneLocationAnnouncer, paneArrivalMessage, paneLocationLabel } from './pane-location-announcer.svelte'
+    import type { TabId } from '../tabs/tab-types'
     import { createPaneStatusAnnouncer } from './pane-status-announcer.svelte'
 
     interface Props {
         initialPath: string
         paneId?: 'left' | 'right'
+        /** The tab this pane shows. The host remounts the pane for another one. */
+        tabId?: TabId
         volumeId?: string
         volumePath?: string
         volumeName?: string
@@ -272,6 +275,7 @@
     const {
         initialPath,
         paneId = 'left',
+        tabId,
         volumeId = 'root',
         volumePath = '/',
         volumeName,
@@ -315,6 +319,8 @@
     }: Props = $props()
 
     let currentPath = $state(untrack(() => initialPath))
+    /** Where a drag from this pane's list starts (`../drag/drag-drop.ts`). */
+    const sourceTab = $derived(tabId === undefined ? undefined : { paneId, tabId })
 
     /**
      * Takes `to`, the volume's own spelling of the directory this pane shows, as
@@ -2569,6 +2575,7 @@
                 }}
                 onVisibleRangeChange={handleVisibleRangeChange}
                 {onSortMenu}
+                {sourceTab}
             />
         {:else if loading && stalled !== null}
             <ListingStalledView
@@ -2668,6 +2675,7 @@
                 onRenameShakeEnd={handleRenameShakeEnd}
                 onStartRename={startRename}
                 onDragInitiate={clearJumpState}
+                {sourceTab}
             />
             {#if loading || shownHold}
                 <!-- Retained rows and the header are visual continuity only; loading still blocks every action. -->
@@ -2735,6 +2743,7 @@
                 {onSortMenu}
                 onVisibleRangeChange={handleVisibleRangeChange}
                 onDragInitiate={clearJumpState}
+                {sourceTab}
             />
             {#if loading || shownHold}
                 <div class="loading-shield" aria-hidden="true"></div>

@@ -1,12 +1,14 @@
+import { tick } from 'svelte'
 import {
   onDragImageSize,
   getHomeFolder,
   onDragModifiers,
   onAppPathDragDrop,
+  resolvePathVolume,
   setSelfDragResolvedOperation,
+  type PathVolumeResolution,
   type UnlistenFn,
 } from '#lib/tauri-commands/index.js'
-import { toCanonical } from '#lib/path/canonical.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { toViewportPosition } from './drag-position'
 import {
@@ -19,11 +21,23 @@ import {
   getSelfDragIdentity,
   clearSelfDragIdentity,
   endSelfDragSession,
+  type DragOrigin,
+  type SelfDragIdentity,
 } from './drag-drop'
-import { resolveDropTarget } from './drop-target-hit-testing'
-import { isInvalidSelfDescendantDrop } from './drop-target-validation'
+import { resolveDropTarget, type DropTarget } from './drop-target-hit-testing'
+import {
+  canTabSpringOpen,
+  canonicalDropPath,
+  dropDestinationOf,
+  judgeDrop,
+  type DropDestination,
+  type DropDestinationContext,
+  type DropVerdict,
+} from './drop-destination'
+import { createDropTransfer } from './drop-transfer'
+import { createTabSpring, type HoveredTab } from './tab-spring'
 import { pathCrossesArchiveBoundary, pathInsideArchive } from '../pane/volume/archive-paths'
-import { isForcedCopyDrag, pickDropOperation, type DropOperation, type ModifierState } from './drop-operation'
+import { isForcedCopyDrag, pickDropOperation, type ModifierState } from './drop-operation'
 import { reportDropReceived, type DropOutcome } from './drag-analytics'
 import { askDropChoice } from '#lib/context-menu/window-context-menu.js'
 import { convention } from '#lib/platform/index.js'
@@ -36,45 +50,32 @@ import {
   setModifiers,
 } from '../modifier-key-tracker.svelte'
 import { addToast } from '#lib/ui/toast/index.js'
-import { nextStepToast, retireNextStepToast } from '#lib/ui/toast/next-step-toast.js'
-import { statPathsKinds, storedSpellings, resolvePathVolume, releasePromiseDrop } from '#lib/tauri-commands/index.js'
-import {
-  buildTransferPropsFromDroppedPaths,
-  type TransferDialogPropsData,
-} from '../pane/file-operations/transfer-operations'
-import type { DuplicateFollowUp } from '../pane/file-operations/duplicate-rename'
-import { checkTransferDestinationGuard, sourceVolumeIdOrToast } from '../pane/file-operations/transfer-entry'
+import { nextStepToast } from '#lib/ui/toast/next-step-toast.js'
+import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { createPromiseDropController, type ReceivedDrop } from './promise-drop-controller'
 import { canAcceptDrag, emptyDropOutcome } from './promise-drop'
-import { operationStartIsBlocked } from '../pane/file-operations/operation-start-gate'
-import { passesHomeFolderGuard } from '../pane/navigate/home-folder-guard'
-import type { SelfDragIdentity } from './drag-drop'
-import type { PathVolumeResolution } from '#lib/tauri-commands/index.js'
 import type { PaneAccess } from '../pane/pane-access'
-import {
-  queuedForTransfer,
-  type HeldPress,
-  type PendingPressKeys,
-  type WaitingPress,
-} from '../pane/file-operations/pending-press-keys'
+import type { PendingPressKeys } from '../pane/file-operations/pending-press-keys'
 import type { createDialogState } from '../pane/dialogs/dialog-state.svelte'
+import { getActiveTab, getAllTabs, type TabManager } from '../tabs/tab-state-manager.svelte'
+import type { TabSwitchMethod } from '../tabs/tab-analytics'
+import { tabLabelFor } from '../tabs/tab-label'
+import type { TabId, TabState } from '../tabs/tab-types'
 import type { DragAutoScrollFrameResult } from './drag-auto-scroll'
 import { lastName } from '#lib/path/grammar.js'
 import { shownName } from '#lib/path/escape.js'
 
 type DialogState = ReturnType<typeof createDialogState>
-type ResolvedDropTarget = ReturnType<typeof resolveDropTarget>
 
-/**
- * A drop never opens the rename editor, even when it duplicates one item in the
- * folder that item already lived in.
- *
- * A drag ends with the mouse, and pulling focus into a text field on
- * mouse-release is the wrong shape for a gesture the hand is still finishing.
- * Paste and F5 are the two that do; the reasoning per gesture lives in
- * `file-operations/transfer/DETAILS.md` § "One transfer entry seam".
- */
-const DROP_DUPLICATE_FOLLOW_UP: DuplicateFollowUp = 'nothing'
+/** What a drag carries, as the hover and the drop both read it. */
+interface DragSource {
+  /** A self-drag's recorded source, when it can be dispatched against ({@link consumableSelfDragIdentity}). */
+  identity: SelfDragIdentity | undefined
+  /** The dragged paths, as their own volume knows them. */
+  paths: string[]
+  /** The tab a self-drag started in; `null` for another app's drag. */
+  origin: DragOrigin | null
+}
 
 export interface DragDropControllerDeps {
   access: PaneAccess
@@ -83,6 +84,9 @@ export interface DragDropControllerDeps {
   pendingPressKeys: PendingPressKeys
   /** Live reference to the pane-wrapper element record, used for hit-testing. */
   getPaneWrapperEls: () => Record<'left' | 'right', HTMLDivElement | undefined>
+  getTabMgr: (pane: 'left' | 'right') => TabManager
+  /** Opens a tab in its pane, leaving the pane focus where it is. For the one a drag is held over. */
+  switchToTab: (pane: 'left' | 'right', tabId: TabId, method: TabSwitchMethod) => void
   /**
    * Resolves a path to its containing volume (backend `resolve_path_volume`),
    * the fallback when a dropped path matches no registered volume root. Injected
@@ -93,11 +97,20 @@ export interface DragDropControllerDeps {
   homeDir?: () => Promise<string>
 }
 
+/** What each refusal reports. A drop that lands nowhere is counted by why. */
+const REFUSAL_OUTCOMES: Record<Exclude<DropVerdict['kind'], 'accepted'>, DropOutcome> = {
+  noTarget: 'noTarget',
+  sameTab: 'samePane',
+  refusedTab: 'refusedTab',
+  selfDescendant: 'selfDescendant',
+}
+
 /**
  * Owns the native drag-and-drop band lifted out of `DualPaneExplorer`: the
- * drop-target highlight state, the ten drag handlers, the three Tauri drag
+ * drop-target highlight state, the drag handlers, the three Tauri drag
  * listeners (`onDragDropEvent`, `drag-image-size`, `drag-modifiers`), and the
- * folder-highlight `$effect`.
+ * folder-highlight `$effect`. What a target takes is `drop-destination.ts`,
+ * opening the dialog is `drop-transfer.ts`, and holding over a tab is `tab-spring.ts`.
  *
  * The `$effect` is created synchronously in this factory body (the
  * `initListingDiffSync` pattern, landmine L3) so it lands in the component's
@@ -111,11 +124,15 @@ export interface DragDropControllerDeps {
  * suppression all moved verbatim — they encode hard-won native-drag behavior.
  */
 export function createDragDropController(deps: DragDropControllerDeps) {
-  const { access, dialogs, pendingPressKeys, getPaneWrapperEls } = deps
-  const resolveVolumeForPath = deps.resolvePathVolume ?? resolvePathVolume
+  const { access, dialogs, pendingPressKeys, getPaneWrapperEls, getTabMgr } = deps
+  const { handleFileDrop } = createDropTransfer({
+    dialogs,
+    pendingPressKeys,
+    getVolumes: access.getVolumes,
+    resolvePathVolume: deps.resolvePathVolume ?? resolvePathVolume,
+  })
 
-  // A pane can sit at `~` (a first run, the Home shortcut), which no volume root matches, so the
-  // drop rules compare its spelled-out path. Empty until it lands: `~` stays as is meanwhile.
+  // For a pane or tab at `~` (`canonicalDropPath`). Empty until it lands.
   let home = ''
   ;(deps.homeDir ?? getHomeFolder)()
     .then((dir) => {
@@ -132,9 +149,9 @@ export function createDragDropController(deps: DragDropControllerDeps) {
   // Drop target highlight state: which pane (if any) is the active drop target
   let dropTargetPane = $state<'left' | 'right' | null>(null)
 
-  // Folder-level drop target state: when hovering over a directory row
-  let dropTargetFolderPath = $state<string | null>(null)
+  // The directory row or the inactive tab under the drag, when a drop there would land
   let dropTargetFolderEl = $state<HTMLElement | null>(null)
+  let dropTargetTabId = $state<TabId | null>(null)
 
   // Paths being dragged for the current drag session. Captured on drag-enter,
   // cleared on drag-leave/drop. Used to block dropping onto the source itself
@@ -163,198 +180,47 @@ export function createDragDropController(deps: DragDropControllerDeps) {
   // Their files arrive after wry's drop, then take the normal Copy path below.
   const promiseDrops = createPromiseDropController({
     openTransfer: (drop: ReceivedDrop) => {
-      const promised = { dropId: drop.dropId, sourceDisplay: drop.sourceDisplay }
-      void handleFileDrop(drop.paths, drop.target.pane, drop.target.folderPath, 'copy', undefined, promised, null)
+      void handleFileDrop({
+        paths: drop.paths,
+        destination: drop.destination,
+        operation: 'copy',
+        sourcePaneSide: null,
+        promised: { dropId: drop.dropId, sourceDisplay: drop.sourceDisplay },
+      })
     },
   })
 
+  const tabSpring = createTabSpring((tab) => void springOpen(tab))
+
   const inactiveAutoScrollResult: DragAutoScrollFrameResult = { active: false, scrolled: false }
 
-  /**
-   * Handles a file drop onto a target pane by opening the transfer confirmation
-   * dialog.
-   *
-   * Runs the SHARED operation-start gate (`operationStartIsBlocked`) first: a drop
-   * is one more way to start a file operation, so it's refused while a dialog is
-   * on screen exactly as F5, paste, the native menu, and the MCP tools are. The
-   * drag lifecycle has already been torn down by the time we get here, so the
-   * refusal is the whole response: a toast, and no confirmation stacked under
-   * what the user is reading.
-   *
-   * Then the SHARED destination guard (`checkTransferDestinationGuard`) —
-   * the same chain F5/F6 and paste run — so dropping onto a read-only volume
-   * shows the same "Read-only device" alert (a drop must hit the same read-only
-   * guard F5 does) instead of silently opening a copy dialog that the backend
-   * would later reject.
-   *
-   * Source identity (two paths):
-   *
-   * - **In-app self-drag** (`recordedIdentity` set): the source volume id AND the
-   *   source paths come from app state recorded at drag start — NOT from the
-   *   pasteboard-derived `paths`. This is the only correct source for MTP, whose
-   *   volume-relative paths (`/photos/sunset.jpg`) round-trip through wry's drop
-   *   event looking exactly like local absolute paths, defeating the resolver.
-   *   (Direct SMB paths are absolute `/Volumes/…` mount paths and would resolve
-   *   either way; it takes this path for consistency.) The kind probe is
-   *   skipped: a relative path can't be stat'd locally (it would either
-   *   all-unknown or, worse, coincidentally stat a same-named local path), so we
-   *   use the approximate count shape — honest beats half-right.
-   * - **External drop** (`recordedIdentity` absent): the dropped `paths` are
-   *   genuine local absolute paths from Finder et al. We resolve the REAL source
-   *   volume via `resolveSourceVolumeId` (frontend longest-prefix, backend
-   *   fallback, honest-unknown default) so an MTP→local / local→MTP drop stats
-   *   the right volume and the dialog's byte/file/dir counters fill (a wrong
-   *   source volume id makes the preview report zeros). The top-level kind probe
-   *   (`statPathsKinds`) runs in one batched IPC so the dialog and completion
-   *   toast report the real file/folder split; it degrades to all-unknown on a
-   *   slow mount, so it never blocks the drop.
-   * - **Promised drop** (`promised` set): files another app handed over into a
-   *   drop folder (`promise-drop-controller.ts`). They take the external path,
-   *   and the dialog shows `promised.sourceDisplay` instead of the folder. Every
-   *   refusal below lets the folder go; a started copy owns it from there
-   *   (`src-tauri/src/drop_in/CLAUDE.md`).
-   *
-   * `sourcePaneSide` (`dragSourcePane`): whose selection the transfer works on, if any pane's.
-   */
-  async function handleFileDrop(
-    paths: string[],
-    targetPane: 'left' | 'right',
-    targetFolderPath?: string,
-    operation: DropOperation = 'copy',
-    recordedIdentity?: SelfDragIdentity,
-    promised?: { dropId: string; sourceDisplay: string },
-    sourcePaneSide?: 'left' | 'right' | null,
-  ) {
-    const opened = await pendingPressKeys.run({ byPerson: true, opens: 'transfer' }, (waiting) =>
-      openDropTransfer(
-        paths,
-        targetPane,
-        targetFolderPath,
-        operation,
-        recordedIdentity,
-        promised,
-        sourcePaneSide,
-        waiting,
-      ),
-    )
-    if (!opened && promised) void releasePromiseDrop(promised.dropId)
+  function destinationContext(): DropDestinationContext {
+    return { getTabMgr, home }
+  }
+
+  /** The destination a caller names by pane (the E2E `triggerFileDrop`): a folder there, else the pane's own. */
+  function destinationIn(paneId: 'left' | 'right', folderPath?: string): DropDestination {
+    const { volumeId, path } = getActiveTab(getTabMgr(paneId))
+    return { pane: paneId, volumeId, path: folderPath ?? canonicalDropPath(path, home) }
+  }
+
+  /** The open tab `tabId` names, or `undefined` once it's gone. */
+  function findTab({ paneId, tabId }: HoveredTab): TabState | undefined {
+    return getAllTabs(getTabMgr(paneId)).find((tab) => tab.id === tabId)
   }
 
   /**
-   * What the dialog gets on top of the transfer: what the person pressed since the drop, or a
-   * promised drop's own facts. Promised files land whenever the other app is done, so a key
-   * pressed then answers nothing here. Nor does it offer Extract: an operation per archive would
-   * share one temp folder, which goes with the first that ends.
+   * Opens the tab a drag was held over (`tab-spring.ts`), then judges the hover again: the tab under
+   * the cursor is now its pane's own. ❗ The switch unmounts the pane showing before, which may be
+   * the one the drag started from: DETAILS § "Holding a drag over a tab opens it".
    */
-  function dropExtras(
-    held: HeldPress,
-    promised: { dropId: string; sourceDisplay: string } | undefined,
-  ): Partial<TransferDialogPropsData> {
-    return promised
-      ? { sourceDisplay: promised.sourceDisplay, promiseDropId: promised.dropId, extractable: undefined }
-      : queuedForTransfer(held)
-  }
-
-  /** {@link handleFileDrop}'s body. Returns whether the dialog opened. */
-  async function openDropTransfer(
-    paths: string[],
-    targetPane: 'left' | 'right',
-    targetFolderPath: string | undefined,
-    operation: DropOperation,
-    recordedIdentity: SelfDragIdentity | undefined,
-    promised: { dropId: string; sourceDisplay: string } | undefined,
-    sourcePaneSide: 'left' | 'right' | null | undefined,
-    waiting: WaitingPress,
-  ): Promise<boolean> {
-    // For a recorded self-drag, the source paths come from app state, never the
-    // pasteboard. The dropped `paths` are only used for hit-testing upstream.
-    const sourcePaths = recordedIdentity?.sourcePaths ?? paths
-    if (sourcePaths.length === 0) return false
-
-    if (operationStartIsBlocked()) return false
-
-    const destVolId = access.getPaneVolumeId(targetPane)
-    // The real drop target: a hovered folder row (`targetFolderPath`, which can be
-    // a `.zip` row or a folder inside an open archive) else the pane's own path.
-    // It drives the archive kind-from-path check, so dropping ONTO a zip or INTO
-    // an open archive is refused up front.
-    const destPath = targetFolderPath ?? access.getPanePath(targetPane)
-
-    const guard = checkTransferDestinationGuard(destVolId, access.getVolumes(), destPath)
-    if (!guard.ok) {
-      if (guard.toast) addToast(guard.toast.message, { level: guard.toast.level, id: 'transfer-destination-refused' })
-      else dialogs.showAlert(guard.alert.title, guard.alert.message)
-      return false
-    }
-
-    // A move of the person's own home folder (or a folder holding it) is refused in
-    // place of its dialog, so no confirm UI ever shows for it (`home-folder-guard.ts`).
-    const refusedForHome = async (volumeId: string, sources: string[]): Promise<boolean> =>
-      operation === 'move' && !(await passesHomeFolderGuard(dialogs, { sources, volumeId, action: 'move' }))
-
-    if (recordedIdentity) {
-      if (await refusedForHome(recordedIdentity.sourceVolumeId, sourcePaths)) return false
-      const held = waiting.goOn()
-      if (!held) return false
-      // In-app self-drag: trust the recorded identity wholesale; skip the
-      // resolver and the local kind probe (a volume-relative path can't be
-      // stat'd here). The approximate count shape is the honest fallback.
-      retireNextStepToast('drop-refused')
-      dialogs.showTransfer({
-        ...buildTransferPropsFromDroppedPaths(
-          operation,
-          sourcePaths,
-          destPath,
-          targetPane,
-          destVolId,
-          recordedIdentity.sourceVolumeId,
-          undefined,
-        ),
-        sourcePaneSide,
-        duplicateFollowUp: DROP_DUPLICATE_FOLLOW_UP,
-        initiator: 'user',
-        ...queuedForTransfer(held),
-      })
-      return true
-    }
-
-    const sourceVolumeId = await sourceVolumeIdOrToast(sourcePaths, access.getVolumes(), resolveVolumeForPath)
-    if (sourceVolumeId === null) return false
-
-    let isDirectoryFlags: (boolean | null)[] | undefined
-    try {
-      isDirectoryFlags = await statPathsKinds(sourcePaths)
-    } catch {
-      // Stat failed entirely — leave flags undefined so the builder uses the
-      // approximate shape rather than blocking the drop on the error.
-      isDirectoryFlags = undefined
-    }
-
-    // Finder spells the paths the way the macOS kernel mount does, which a
-    // direct SMB connection may store another way. Asked once, here, so the
-    // scan, the transfer, and its journal all carry the volume's own spelling.
-    const storedPaths = await storedSpellings(sourceVolumeId, sourcePaths)
-    if (await refusedForHome(sourceVolumeId, storedPaths)) return false
-    const held = waiting.goOn()
-    if (!held) return false
-
-    retireNextStepToast('drop-refused')
-    dialogs.showTransfer({
-      ...buildTransferPropsFromDroppedPaths(
-        operation,
-        storedPaths,
-        destPath,
-        targetPane,
-        destVolId,
-        sourceVolumeId,
-        isDirectoryFlags,
-      ),
-      sourcePaneSide,
-      duplicateFollowUp: DROP_DUPLICATE_FOLLOW_UP,
-      initiator: 'user',
-      ...dropExtras(held, promised),
-    })
-    return true
+  async function springOpen(hovered: HoveredTab): Promise<void> {
+    const tab = findTab(hovered)
+    if (!tab || isAnySoftDialogOpen() || !canAcceptDrag(promiseDrops.payloadKind())) return
+    if (!canTabSpringOpen(tab, access.getVolumes())) return
+    deps.switchToTab(hovered.paneId, hovered.tabId, 'spring')
+    await tick()
+    if (lastDragPosition !== null) handleDragOver(lastDragPosition)
   }
 
   /** Extracts the last path component as a display name. */
@@ -388,18 +254,16 @@ export function createDragDropController(deps: DragDropControllerDeps) {
   }
 
   /** Resolves the target display name for the overlay action line. */
-  function resolveTargetDisplayName(
-    resolved: ReturnType<typeof resolveDropTarget>,
-    folderPath: string | null,
-  ): string | null {
-    if (!resolved) return null
-    if (resolved.type === 'folder' && folderPath) {
-      return extractFolderName(folderPath)
-    }
-    if (resolved.type === 'pane') {
-      return extractFolderName(access.getPanePath(resolved.paneId))
-    }
-    return null
+  function resolveTargetDisplayName(target: DropTarget | null): string | null {
+    if (!target) return null
+    if (target.type === 'folder') return extractFolderName(target.path)
+    if (target.type === 'pane') return extractFolderName(access.getPanePath(target.paneId))
+    const tab = findTab(target)
+    if (!tab) return null
+    return tabLabelFor(
+      tab,
+      access.getVolumes().find((v) => v.id === tab.volumeId),
+    )
   }
 
   /** Called on drag enter to initialize the overlay with file infos. */
@@ -415,21 +279,9 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     handleDragOver(position)
   }
 
-  /**
-   * Resolves the effective target path for a drop target (folder path or pane's current path),
-   * spelled the way the dragged paths are: a `~` pane path from the home folder, or the volume
-   * match (Move vs. Copy) and the descendant guard would compare two spellings of one folder.
-   */
-  function targetPathOf(resolved: ReturnType<typeof resolveDropTarget>): string | null {
-    if (!resolved) return null
-    if (resolved.type === 'folder') return resolved.path
-    const panePath = access.getPanePath(resolved.paneId)
-    if (!home || !panePath.startsWith('~')) return panePath
-    try {
-      return toCanonical(panePath, home)
-    } catch {
-      return panePath
-    }
+  /** The path a drop on `target` writes into (`dropDestinationOf`), for the operation rules. */
+  function targetPathOf(target: DropTarget | null): string | null {
+    return target && (dropDestinationOf(target, destinationContext())?.path ?? null)
   }
 
   function scheduleDragAutoScroll() {
@@ -485,88 +337,94 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     }
   }
 
-  /** The pane a self-drag started in (pressing a row focuses its pane), or `null` for another app's drag. */
-  function dragSourcePane(): 'left' | 'right' | null {
-    return getIsDraggingFromSelf() ? access.getFocusedPane() : null
-  }
-
-  function isSamePaneSelfDrop(resolved: ResolvedDropTarget): boolean {
-    return resolved?.type === 'pane' && resolved.paneId === dragSourcePane()
+  /**
+   * Whose selection a self-drag's transfer works on: the pane it started in, while that pane still
+   * shows the tab. `null` for another app's drag, or once a sprung tab took the pane over, where
+   * the rows on screen are nothing the drag took.
+   */
+  function sourcePaneOf(origin: DragOrigin | null): 'left' | 'right' | null {
+    if (!origin) return null
+    return getActiveTab(getTabMgr(origin.paneId)).id === origin.tabId ? origin.paneId : null
   }
 
   /**
-   * True when a background drop inside the pane the drag started in does nothing.
-   * An aborted drag lands exactly there and is common, so a plain one stays
-   * silent, the way Finder does; an Option-held drag is a deliberate duplicate in
-   * place and goes through. Keyed on the FORCED copy, never on the resolved
-   * operation: Copy is also what `pickDropOperation` falls back to when the
-   * source volume can't be resolved, and that must not turn a slip into a copy.
-   * The three cases and why: `./DETAILS.md`.
+   * What the drag carries. Tied to the existing self-drag flag, NOT a parallel detection: a genuine
+   * external drag has no in-flight self-drag, so its (real, local) `paths` stand.
    */
-  function isSamePaneNoOpDrop(resolved: ResolvedDropTarget, modifiers: ModifierState): boolean {
-    return !isForcedCopyDrag(modifiers) && isSamePaneSelfDrop(resolved)
+  function readDragSource(paths: string[]): DragSource {
+    if (!getIsDraggingFromSelf()) return { identity: undefined, paths, origin: null }
+    const identity = consumableSelfDragIdentity()
+    // Where it started holds whichever volume its rows live on.
+    return { identity, paths: identity?.sourcePaths ?? paths, origin: getSelfDragIdentity()?.origin ?? null }
   }
 
-  function canDropOnResolvedTarget(
-    resolved: ResolvedDropTarget,
-    isInvalidSelfDrop: boolean,
+  /** The hover's and the drop's shared verdict (`drop-destination.ts`). */
+  function judge(target: DropTarget | null, source: DragSource, modifiers: ModifierState): DropVerdict {
+    return judgeDrop({
+      ...destinationContext(),
+      target,
+      sourcePaths: source.paths,
+      origin: source.origin,
+      isForcedCopy: isForcedCopyDrag(modifiers),
+      volumes: access.getVolumes(),
+    })
+  }
+
+  /** The operation a drop on `target` runs, for the overlay's label and the drop alike. */
+  function operationFor(
+    target: DropTarget | null,
+    source: DragSource,
+    paths: string[],
     modifiers: ModifierState,
-  ): boolean {
-    return resolved !== null && !isSamePaneNoOpDrop(resolved, modifiers) && !isInvalidSelfDrop
+  ): 'move' | 'copy' {
+    const targetPath = targetPathOf(target)
+    return pickDropOperation({
+      sourcePath: operationSourcePath(source.identity, paths),
+      // Judged by the recorded paths of a self-drag: a pasteboard path of an archive entry names no archive.
+      sourceInsideArchive: source.paths.some(pathInsideArchive),
+      targetPath,
+      // Onto the archive's own row or anywhere inside it: a drop onto `backup.zip` adds to it.
+      targetInsideArchive: targetPath !== null && pathCrossesArchiveBoundary(targetPath),
+      volumes: access.getVolumes(),
+      modifiers,
+    })
   }
 
-  function updateDropTargetState(resolved: ResolvedDropTarget, isInvalidSelfDrop: boolean, modifiers: ModifierState) {
-    if (isInvalidSelfDrop) {
-      clearDropTargets()
-      return
-    }
-    if (resolved?.type === 'folder') {
-      dropTargetPane = null
-      dropTargetFolderPath = resolved.path
-      dropTargetFolderEl = resolved.element
-      return
-    }
-    if (resolved?.type === 'pane') {
-      dropTargetPane = isSamePaneNoOpDrop(resolved, modifiers) ? null : resolved.paneId
-      dropTargetFolderPath = null
-      dropTargetFolderEl = null
-      return
-    }
-    clearDropTargets()
+  function hitTest(position: { x: number; y: number }): DropTarget | null {
+    const { left, right } = getPaneWrapperEls()
+    return resolveDropTarget(position.x, position.y, left, right)
+  }
+
+  /** Lights up `target`: the pane as a whole, or the one row or tab. `null` lights up nothing. */
+  function highlight(target: DropTarget | null) {
+    dropTargetPane = target?.type === 'pane' ? target.paneId : null
+    // Set once per change, so a drag resting on a row doesn't toggle its class on every event.
+    dropTargetFolderEl = target?.type === 'folder' ? target.element : null
+    dropTargetTabId = target?.type === 'tab' ? target.tabId : null
   }
 
   /** Updates drop-target highlights and overlay as the cursor moves during a drag. */
   function handleDragOver(position: { x: number; y: number }, options: { updateAutoScroll?: boolean } = {}) {
     lastDragPosition = position
-    const paneWrapperEls = getPaneWrapperEls()
-    const resolved = resolveDropTarget(position.x, position.y, paneWrapperEls.left, paneWrapperEls.right)
+    const target = hitTest(position)
+    const hoveredTab = target?.type === 'tab' ? target : null
     if (options.updateAutoScroll !== false) {
-      updateDragAutoScrollTarget(resolved?.paneId ?? null, position)
+      // Over a tab there's no list to scroll: the rows under it are another tab's.
+      updateDragAutoScrollTarget(hoveredTab ? null : (target?.paneId ?? null), position)
     }
+    tabSpring.hover(hoveredTab && { paneId: hoveredTab.paneId, tabId: hoveredTab.tabId })
 
-    // Block drops onto the source itself or into one of its descendants.
-    const effectiveTarget = targetPathOf(resolved)
-    // A drag carrying nothing droppable (plain text, a bare link) lights nothing
-    // up: same treatment as a drop onto its own source.
-    const isInvalidSelfDrop =
-      !canAcceptDrag(promiseDrops.payloadKind()) ||
-      (effectiveTarget !== null && isInvalidSelfDescendantDrop(effectiveTarget, currentDragSourcePaths))
     // One modifier read for the highlight, the overlay, and the resolved op, so
     // the highlight can only promise what `handleDrop` will actually do.
     const modifiers = getModifierState()
-    updateDropTargetState(resolved, isInvalidSelfDrop, modifiers)
+    const source = readDragSource(currentDragSourcePaths)
+    // A drag carrying nothing droppable (plain text, a bare link) lights nothing
+    // up: same treatment as a drop onto its own source.
+    const canDrop = canAcceptDrag(promiseDrops.payloadKind()) && judge(target, source, modifiers).kind === 'accepted'
+    highlight(canDrop ? target : null)
 
-    const canDrop = canDropOnResolvedTarget(resolved, isInvalidSelfDrop, modifiers)
-    const targetName = resolveTargetDisplayName(resolved, dropTargetFolderPath)
-    // The same source `handleDrop` reads, so the label can only promise what the drop runs.
-    const operation = pickDropOperation({
-      ...dropSource(getIsDraggingFromSelf() ? consumableSelfDragIdentity() : undefined, currentDragSourcePaths),
-      ...dropTarget(effectiveTarget),
-      volumes: access.getVolumes(),
-      modifiers,
-    })
-
-    updateOverlay(position.x, position.y, targetName, canDrop, operation)
+    const operation = operationFor(target, source, currentDragSourcePaths, modifiers)
+    updateOverlay(position.x, position.y, resolveTargetDisplayName(target), canDrop, operation)
 
     pushSelfDragOpIfChanged(canDrop ? operation : 'none')
   }
@@ -588,81 +446,48 @@ export function createDragDropController(deps: DragDropControllerDeps) {
    * right mouse button carried it, so it asks Copy or Move first where the platform does.
    */
   function handleDrop(paths: string[], position: { x: number; y: number }, rightButton = false) {
-    const paneWrapperEls = getPaneWrapperEls()
-    const resolved = resolveDropTarget(position.x, position.y, paneWrapperEls.left, paneWrapperEls.right)
-    const effectiveTarget = targetPathOf(resolved)
-
+    const target = hitTest(position)
     // For our own in-flight drag, the source identity comes from app state — the
     // volume the user dragged FROM and the paths as that volume knows them — not
-    // the lossy pasteboard round-trip. Tied to the existing self-drag flag, NOT a
-    // parallel detection: a genuine external drop has no in-flight self-drag, so
-    // its (real, local) paths flow through the resolver path below.
-    //
-    // We only trust a recorded identity whose `sourceVolumeId` is a REGISTERED
-    // backend-real volume (present in `getVolumes()`). That excludes the
-    // search-results virtual volume — its drags carry real absolute paths that
-    // span volumes, with no single dispatchable source id, so the resolver (which
-    // matches each absolute path to its real volume) is the correct path. This is
-    // a registry-membership check, not a virtual-id string compare.
-    const recordedIdentity = getIsDraggingFromSelf() ? consumableSelfDragIdentity() : undefined
+    // the lossy pasteboard round-trip.
+    const source = readDragSource(paths)
 
     // Read modifiers BEFORE stopping the tracker (which resets state).
     // Same source-of-truth as the overlay (`handleDragOver`) so the displayed
-    // operation, and the same-pane verdict, match what we actually run.
+    // operation, and the verdict, match what we actually run.
     const modifiers = getModifierState()
-    const operation = pickDropOperation({
-      ...dropSource(recordedIdentity, paths),
-      ...dropTarget(effectiveTarget),
-      volumes: access.getVolumes(),
-      modifiers,
-    })
+    const operation = operationFor(target, source, paths, modifiers)
+    const verdict = judge(target, source, modifiers)
 
-    clearDropTargets()
-    stopDragAutoScroll()
-    hideOverlay()
-    stopModifierTracking()
+    endHover()
 
     // Every arm below reports, refusals included. A drop that lands nowhere feels
     // identical to one that works, so a transfer-only count would show a smoothly
     // working feature while people keep missing the target. `origin` is what makes
     // drag readable as an INPUT PATH: `file_transfer_completed` can't say how an
     // operation was started, because by the time it settles nothing remembers.
-    const origin = recordedIdentity ? 'self' : 'external'
+    const origin = source.identity ? 'self' : 'external'
     const report = (outcome: DropOutcome) => {
       reportDropReceived(origin, outcome, operation, paths.length)
     }
 
     // An external drop with no paths: file promises (a browser image), whose files
     // arrive later, or nothing usable at all. Never a `transfer` here.
-    if (paths.length === 0 && !recordedIdentity) {
-      handleEmptyExternalDrop(resolved, report)
+    if (paths.length === 0 && !source.identity) {
+      handleEmptyExternalDrop(verdict, report)
+      return
+    }
+    if (verdict.kind !== 'accepted') {
+      report(REFUSAL_OUTCOMES[verdict.kind])
       return
     }
 
-    if (!resolved) {
-      report('noTarget')
-      return
-    }
-    const targetPane = resolved.paneId
-    if (isSamePaneNoOpDrop(resolved, modifiers)) {
-      report('samePane')
-      return
-    }
-
-    // Guard against drops onto the source itself or into its descendants. Uses
-    // the recorded source paths for a self-drag (the pasteboard paths may be
-    // volume-relative), else the dropped paths.
-    const guardPaths = recordedIdentity?.sourcePaths ?? paths
-    if (effectiveTarget !== null && isInvalidSelfDescendantDrop(effectiveTarget, guardPaths)) {
-      report('selfDescendant')
-      return
-    }
-
-    const folderPath = resolved.type === 'folder' ? resolved.path : undefined
-    const sourcePaneSide = dragSourcePane()
+    // Captured here, all of it: the drop menu below may stay up while a tab moves on.
+    const { destination } = verdict
+    const sourcePaneSide = sourcePaneOf(source.origin)
     const transfer = (op: 'move' | 'copy') => {
       reportDropReceived(origin, 'transfer', op, paths.length)
-      void handleFileDrop(paths, targetPane, folderPath, op, recordedIdentity, undefined, sourcePaneSide)
+      void handleFileDrop({ paths, destination, operation: op, identity: source.identity, sourcePaneSide })
     }
     // A right-button drop asks first where the platform does (Explorer's Copy here, Move here,
     // Cancel), offering the keys' and volumes' answer first. The identity is consumed above, so
@@ -680,52 +505,21 @@ export function createDragDropController(deps: DragDropControllerDeps) {
   /** An external drop holding a path no app path names (#1311): left whole and the person told,
    * ❌ never a transfer of the rest, which would quietly copy fewer items than were dragged. */
   function refuseUncrossedDrop(itemCount: number) {
-    clearDropTargets()
-    stopDragAutoScroll()
-    hideOverlay()
-    stopModifierTracking()
+    endHover()
     reportDropReceived('external', 'nothingUsable', 'copy', itemCount)
     addToast(tString('fileExplorer.drop.uncrossedPaths'), { level: 'warn', ...nextStepToast('drop-refused') })
   }
 
   /**
    * An external drop that carried no paths. A promise drop (a browser image) hands
-   * its target to `promiseDrops`, which opens the Copy dialog once the files land
-   * (or lets them go when it hit no target); anything else had nothing usable.
+   * its destination to `promiseDrops`, which opens the Copy dialog once the files land
+   * (or lets them go when nothing takes them); anything else had nothing usable.
    */
-  function handleEmptyExternalDrop(resolved: ResolvedDropTarget, report: (outcome: DropOutcome) => void) {
+  function handleEmptyExternalDrop(verdict: DropVerdict, report: (outcome: DropOutcome) => void) {
     const outcome = emptyDropOutcome(promiseDrops.payloadKind())
-    report(resolved ? outcome : 'noTarget')
+    report(verdict.kind === 'accepted' ? outcome : REFUSAL_OUTCOMES[verdict.kind])
     if (outcome !== 'promise') return
-    promiseDrops.dropped(
-      resolved ? { pane: resolved.paneId, folderPath: resolved.type === 'folder' ? resolved.path : undefined } : null,
-    )
-  }
-
-  /**
-   * What `pickDropOperation` reads of the drag's source, for the overlay and the drop alike: the
-   * path that names its volume ([`operationSourcePath`]), and whether an item sits inside an
-   * archive, judged by the recorded paths of a self-drag (a pasteboard path of an archive entry
-   * names no archive).
-   */
-  function dropSource(
-    recordedIdentity: SelfDragIdentity | undefined,
-    paths: string[],
-  ): { sourcePath: string | null; sourceInsideArchive: boolean } {
-    const sourcePaths = recordedIdentity?.sourcePaths ?? paths
-    return {
-      sourcePath: operationSourcePath(recordedIdentity, paths),
-      sourceInsideArchive: sourcePaths.some(pathInsideArchive),
-    }
-  }
-
-  /**
-   * What `pickDropOperation` reads of the drop's target: its path, and whether it lands in an
-   * archive, onto the archive's own row or anywhere inside it (the wide check, since a drop onto
-   * `backup.zip` adds to it).
-   */
-  function dropTarget(targetPath: string | null): { targetPath: string | null; targetInsideArchive: boolean } {
-    return { targetPath, targetInsideArchive: targetPath !== null && pathCrossesArchiveBoundary(targetPath) }
+    promiseDrops.dropped(verdict.kind === 'accepted' ? verdict.destination : null)
   }
 
   /**
@@ -760,14 +554,21 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     return isRegisteredVolume ? identity : undefined
   }
 
-  /** Clears all drop target highlight state and hides overlay. */
+  /** Clears all drop target highlight state. */
   function clearDropTargets() {
-    dropTargetPane = null
-    dropTargetFolderPath = null
-    dropTargetFolderEl = null
+    highlight(null)
   }
 
-  // Manage folder drop-target highlight class imperatively (elements live in child components).
+  /** Ends everything a drag over the window shows or has pending: it dropped, or it left. */
+  function endHover() {
+    clearDropTargets()
+    tabSpring.cancel()
+    stopDragAutoScroll()
+    hideOverlay()
+    stopModifierTracking()
+  }
+
+  // Manage folder drop-target highlight class imperatively (element lives in child component).
   // Created synchronously in the factory body (L3) so it lands in the component's
   // effect-tracking context — NOT in init() / onMount.
   $effect(() => {
@@ -849,10 +650,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
         lastPushedSelfDragOp = null
       } else {
         // 'leave': cursor left the window or drag was cancelled
-        clearDropTargets()
-        stopDragAutoScroll()
-        hideOverlay()
-        stopModifierTracking()
+        endHover()
         resetDraggingFromSelf()
         // Do NOT call endSelfDragSession() here; the native swizzle needs
         // SELF_DRAG_ACTIVE + rich image path to swap images on window exit.
@@ -873,6 +671,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     unlistenDragModifiers?.()
     unlistenDragDrop?.()
     promiseDrops.cleanup()
+    tabSpring.cancel()
     stopDragAutoScroll()
     stopModifierTracking()
   }
@@ -882,8 +681,10 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     cleanup,
     /** Live getter for the active drop-target pane (drives the `drop-target-active` class). */
     getDropTargetPane: () => dropTargetPane,
+    getDropTargetTabId: () => dropTargetTabId,
     // Handlers exposed for characterization tests.
     handleFileDrop,
+    destinationIn,
     extractFolderName,
     buildOverlayFileInfos,
     resolveTargetDisplayName,

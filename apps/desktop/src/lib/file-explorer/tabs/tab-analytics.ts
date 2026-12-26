@@ -34,8 +34,8 @@ export type TabOpenOutcome = 'opened' | 'atCap' | 'nothingToReopen'
 /** How a close attempt ended. `lastTab` closes the window instead. */
 export type TabCloseOutcome = 'closed' | 'cancelled' | 'lastTab'
 
-/** Which gesture moved the active tab. */
-export type TabSwitchMethod = 'cycle' | 'pick'
+/** Which gesture moved the active tab. `spring`: files held over it in a drag. */
+export type TabSwitchMethod = 'cycle' | 'pick' | 'spring'
 
 /** Where a moved tab was headed, relative to the pane it started in. */
 export type TabMoveScope = 'samePane' | 'otherPane'

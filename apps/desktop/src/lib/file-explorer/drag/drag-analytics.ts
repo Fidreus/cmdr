@@ -22,7 +22,7 @@ export type DropOrigin =
 /**
  * How a drop ended.
  *
- * The three refusals are the denominator, and they're why this is one event
+ * The refusals are the denominator, and they're why this is one event
  * rather than a success counter: a drop that lands nowhere feels identical to
  * the user, so a `transfer`-only metric would report a smoothly working feature
  * while people keep missing the target.
@@ -32,8 +32,10 @@ export type DropOutcome =
   | 'transfer'
   /** Released outside both panes. */
   | 'noTarget'
-  /** Dropped back on the pane it came from, with nothing to do. */
+  /** Dropped back in the tab it came from, with nothing to do. */
   | 'samePane'
+  /** Released on a tab whose folder can't take files. */
+  | 'refusedTab'
   /** Blocked: the target is the source itself, or inside it. */
   | 'selfDescendant'
   /** A right-button drop whose Copy here / Move here menu the person cancelled or dismissed. */

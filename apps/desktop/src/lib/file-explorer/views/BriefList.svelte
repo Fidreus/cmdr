@@ -7,7 +7,7 @@
     import { calculateVirtualWindowVariable, getScrollToPositionVariable } from './virtual-scroll'
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
     import { rowSelectPayload } from './row-click'
-    import { rightButtonDrags, startSelectionDragTracking } from '../drag/drag-drop'
+    import { rightButtonDrags, startSelectionDragTracking, type DragTab } from '../drag/drag-drop'
     import { planRowMouseDown } from './full-list-mouse'
     import type { SelectionReader } from '../selection/index-selection.svelte'
     import type { PressedPane } from '../pane/listing/pressed-rows'
@@ -154,6 +154,8 @@
         onStartRename?: () => void
         /** Called when a drag actually initiates (threshold crossed) from this view. */
         onDragInitiate?: () => void
+        /** The tab this list shows, which a drag from it starts in. */
+        sourceTab?: DragTab
         /**
          * The host pane's loading view. When set, it covers the row area while the
          * column header stays on screen, so a slow load never blinks the header out.
@@ -216,6 +218,7 @@
         onRenameShakeEnd,
         onStartRename,
         onDragInitiate,
+        sourceTab,
         loadingOverlay,
         listLabel,
         onCursorRowLanded,
@@ -539,6 +542,7 @@
             pressedPane,
             volumeId,
             currentPath,
+            sourceTab,
             includeHidden,
             usingStaticEntries: false,
             isRenaming: renameState?.active ?? false,

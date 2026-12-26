@@ -566,8 +566,8 @@ can't drift:
 
 - **F5/F6** (`pane/file-operations/file-operation-commands.ts::openTransferDialog`) — real volume ids from the listing,
   listing-stats counts, opens `TransferDialog` (destination picker).
-- **Drag-and-drop** (`drag/drag-drop-controller.svelte.ts::handleFileDrop`) — absolute dropped paths, opens
-  `TransferDialog`. See `file-explorer/drag/CLAUDE.md`.
+- **Drag-and-drop** (`drag/drop-transfer.ts::handleFileDrop`) — absolute dropped paths, opens `TransferDialog`. See
+  `file-explorer/drag/CLAUDE.md`.
 - **Clipboard paste** (`pane/file-operations/clipboard-operations.ts::pasteFromClipboard`) — skips `TransferDialog` and
   goes straight to the progress dialog (paste has no destination picker, that's by design), but still runs the same
   guard. The one exception opens it: a move of files on a server or a phone that this run didn't put on the clipboard
@@ -654,8 +654,8 @@ Who answers what, and why:
   actually asked for ("all file managers I used so far would ask for a new name **when pasting**").
 - **An F5 anyone but a person started** says `nothing` (`initiator === 'user'` picks): an agent's copy has no business
   pulling focus into a text field in front of whoever is watching, and the next keystroke there would edit a name.
-- **Drag and drop** (`drag-drop-controller.svelte.ts::DROP_DUPLICATE_FOLLOW_UP`) says `nothing`. A drag ends with the
-  mouse, and stealing focus into a text field on mouse-release is the wrong shape.
+- **Drag and drop** (`drag/drop-transfer.ts::DROP_DUPLICATE_FOLLOW_UP`) says `nothing`. A drag ends with the mouse, and
+  stealing focus into a text field on mouse-release is the wrong shape.
 - **The Duplicate command** (`pane/file-operations/duplicate-command.ts`) says `nothing`. ⌘D _is_ Finder's Duplicate,
   and the familiarity that justifies the key rests on it asking nothing; an editor would also break stamping out several
   copies in a row, since after the first ⌘D focus sits in an editor and the second does nothing until Esc.
