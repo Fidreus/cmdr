@@ -565,7 +565,8 @@ becomes a `MountResult`, and a success (`0` or `EEXIST`) lands on the first sigh
   no credential answers it.
 
 Linux has the same shape: a zero exit from `gio mount` counts only for a folder GVFS lists under `/run/user/<uid>/gvfs`
-whose name says it's this share (`linux/mount.rs::find_gvfs_mount`, § "Linux GVFS folder names" below).
+whose name says it's this share (`linux/mount.rs::find_gvfs_mount`, § "Linux GVFS folder names" below). That folder can show up a
+moment after `gio` exits, so the lookup waits up to 3 s for it (`wait_for_gvfs_mount`).
 
 **No second guard in `register_smb_volume`.** Every caller hands it a live mount: the mount command only after the
 check above, and the watcher and the startup pass take the path from a `statfs` read that just succeeded. A mount whose

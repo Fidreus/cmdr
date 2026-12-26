@@ -8,6 +8,11 @@ use crate::network::os_mount::{MountError, MountResult};
 use cmdr_fs::log_private::LogPrivate;
 use log::debug;
 use std::process::Command;
+use std::time::{Duration, Instant};
+
+/// How long GVFS gets to list a share after `gio mount` said it's mounted.
+const LISTED_WITHIN: Duration = Duration::from_secs(3);
+const LISTED_POLL: Duration = Duration::from_millis(25);
 
 /// Checks if `gio` is available on the system.
 fn is_gio_available() -> bool {
@@ -36,6 +41,22 @@ fn find_gvfs_mount(wanted: &WantedShare<'_>) -> Option<String> {
     let dirnames = mounted.iter().filter_map(|path| Some(path.rsplit_once('/')?.1));
     let dirname = match_gvfs_mount(dirnames, wanted, &hosts)?;
     Some(format!("{gvfs_dir}/{dirname}"))
+}
+
+/// [`find_gvfs_mount`] for a share `gio mount` has just reported as mounted. `gvfsd-fuse` hears of
+/// the mount in a message of its own, so its folder can show up a moment after `gio` exits
+/// (under 50 ms on a busy CI runner, 2026-12-26).
+fn wait_for_gvfs_mount(wanted: &WantedShare<'_>) -> Option<String> {
+    let start = Instant::now();
+    loop {
+        if let Some(mount_path) = find_gvfs_mount(wanted) {
+            return Some(mount_path);
+        }
+        if start.elapsed() >= LISTED_WITHIN {
+            return None;
+        }
+        std::thread::sleep(LISTED_POLL);
+    }
 }
 
 /// Picks the GVFS folder name of the mount of `wanted.share`, on `wanted.port`, on a
@@ -152,7 +173,7 @@ pub(crate) fn mount_share_sync(
     // (`mount.rs::settle_netfs_answer`, ERR-SHUSC): only a folder GVFS lists counts. ❌ Never
     // a path sent on its own say-so: a pane sent to a folder that doesn't exist bounces,
     // and the direct-connect upgrade that follows speaks about a mount nobody made.
-    let Some(mount_path) = find_gvfs_mount(&wanted) else {
+    let Some(mount_path) = wait_for_gvfs_mount(&wanted) else {
         log::warn!(
             "Mount missing after success: server={:?}, share={:?}, source=cli, backend=gio, error_kind=mount_missing",
             LogPrivate::host(server),
