@@ -461,13 +461,6 @@ impl Endings {
         }
     }
 
-    /// [`Self::mutation_failed`] for one with no state of its own.
-    pub(crate) fn of_failed_mutation(failed: Option<&MutationError>) -> Self {
-        let this = Self::default();
-        this.mutation_failed(failed);
-        this
-    }
-
     /// The operation ended with `failed`, and what it says may be about something no item's ending has.
     pub(crate) fn failed_with(&self, failed: Option<&WriteOperationError>) {
         if failed.is_some_and(WriteOperationError::may_leave_a_change_untold) {

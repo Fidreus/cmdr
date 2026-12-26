@@ -111,13 +111,15 @@ impl super::Operations {
         // history still calls running (`DETAILS.md` § "Managed instant ops").
         let write_and_journal = async {
             let result = write.await;
+            let endings = super::endings::Endings::default();
+            endings.mutation_failed(result.as_ref().err());
             super::journal::journal_instant_create(
                 &scope,
                 OpKind::CreateFile,
                 EntryType::File,
                 &volume_id_str,
                 result.as_ref().ok().map(|(path_app, _)| &**path_app),
-                &super::endings::Endings::of_failed_mutation(result.as_ref().err()),
+                &endings,
             );
             result
         };
