@@ -249,7 +249,7 @@ impl ChatRuntime {
         clippy::too_many_arguments,
         reason = "the wake surface: the turn's seams, its params, and its cancel registration's token and run"
     )]
-    pub async fn wake(
+    pub(crate) async fn wake(
         &self,
         llm: &dyn AgentLlm,
         dispatcher: &dyn ToolDispatcher,
@@ -274,7 +274,7 @@ impl ChatRuntime {
     ///
     /// The wake path decides WHETHER (`crates/cmdr-agent/src/wake/quiet.rs` watches the tool call); this is only
     /// the write, which lives here because the connection and the lock do.
-    pub async fn discard_quiet_wake(&self, conversation_id: i64) -> Result<(), AgentStoreError> {
+    pub(crate) async fn discard_quiet_wake(&self, conversation_id: i64) -> Result<(), AgentStoreError> {
         let _guard = self.locks.acquire_quiet(conversation_id).await;
         let conn = cmdr_main_db::open_write_connection(&self.db_path)?;
         store::discard_conversation_keeping_cost(&conn, conversation_id)
@@ -283,7 +283,7 @@ impl ChatRuntime {
     /// Take away the thread a wake opened if its turn failed before writing anything, answering
     /// whether it did. Under the single-flight guard for the same reason as
     /// [`Self::discard_quiet_wake`]; a thread with any row stays (`store::discard_conversation_if_empty`).
-    pub async fn discard_unreported_wake(&self, conversation_id: i64) -> Result<bool, AgentStoreError> {
+    pub(crate) async fn discard_unreported_wake(&self, conversation_id: i64) -> Result<bool, AgentStoreError> {
         let _guard = self.locks.acquire_quiet(conversation_id).await;
         let conn = cmdr_main_db::open_write_connection(&self.db_path)?;
         store::discard_conversation_if_empty(&conn, conversation_id)

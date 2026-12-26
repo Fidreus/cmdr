@@ -175,6 +175,17 @@ mod tests {
                 assert!(place(connected) < place(later), "`{later}` comes before `{connected}`");
             }
         }
+        // Nor does anything notice a stream nobody started: turns run, and no window hears of them.
+        for stream in [
+            "cmdr_agent::chat::stream::init_turn_event_emitter(",
+            "cmdr_agent::wake::init_wake_status_emitter(",
+            "cmdr_agent::wake::init_wake_staged_emitter(",
+        ] {
+            assert!(
+                place(stream) < place("cmdr_agent::start("),
+                "`{stream}` comes after the assistant starts"
+            );
+        }
         let connected = place("host_wiring::agent::connect(app.handle()");
         for later in ["ai::effects::connect(", "managed_policy::init("] {
             assert!(
