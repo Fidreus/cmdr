@@ -80,6 +80,9 @@ connects them right after the tools', before `cmdr_agent::start` and the policy.
 managed state on it. So the crate is capped without being on `index-crate-isolation`'s app-free list, like `cmdr-tools`,
 which it dispatches into with that same handle.
 
+On Windows its test programs need a manifest for that, which `build.rs` embeds (`crates/cmdr-tools/DETAILS.md` § Why it
+links tauri).
+
 ## The public surface is capped
 
 `index-crate-isolation` holds the crate to 13 root promises, 31 public modules, and 263 public items in them: what the
