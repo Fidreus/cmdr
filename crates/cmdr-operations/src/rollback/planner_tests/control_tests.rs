@@ -32,7 +32,7 @@ use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::rollback::{
     ActRefusal, InverseAct, RollbackProgress, RollbackRunner, execute_rollback, rollback_operation,
 };
-use cmdr_operation_log::types::{Initiator, OpKind, RollbackState};
+use cmdr_operation_log::types::{ExecutionStatus, Initiator, ItemOutcome, OpKind, RollbackState};
 
 /// Long enough that a six-item restore can't outrun a poll, short enough that the
 /// suite stays in the tens of milliseconds.
@@ -476,4 +476,139 @@ async fn the_dispatch_names_where_the_reversal_will_act() {
         rollback_operation(&rig.vm, &rig.writer, &OperationId::from_wire("op"), |_plan| Ok(())).expect("dispatch");
     assert_eq!(plan.summary.from.as_deref(), Some("/"));
     assert_eq!(plan.summary.to.as_deref(), Some("/"));
+}
+
+/// Removes what it's told to, and wants to stop once it has removed `after` items.
+struct StopAfterActs {
+    after: usize,
+    acts: AtomicUsize,
+}
+
+impl RollbackRunner for StopAfterActs {
+    fn perform<'a>(
+        &'a self,
+        act: InverseAct<'a>,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<(), ActRefusal>> + Send + 'a>> {
+        Box::pin(async move {
+            match act {
+                InverseAct::RemoveDir { volume, path } | InverseAct::RemoveFile { volume, path } => {
+                    volume.delete(path).await?;
+                    self.acts.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                }
+                _ => Err(VolumeError::NotSupported.into()),
+            }
+        })
+    }
+
+    fn should_stop(&self) -> bool {
+        self.acts.load(Ordering::SeqCst) >= self.after
+    }
+
+    fn wait_while_paused(&self) -> std::pin::Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(std::future::ready(()))
+    }
+
+    fn report_progress(&self, _progress: RollbackProgress<'_>) {}
+}
+
+/// An undo stopped before its first act, after each one, and after its last: the disk, what the
+/// caller hears, the operation's state, the history's row, and the undo's own row all tell one
+/// story, and the next undo takes up exactly the rest. One copy was saved over since, so the undo
+/// leaves it (and its folder) both times.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stop_at_any_moment_is_told_alike_everywhere_and_the_next_undo_takes_the_rest() {
+    const TAKEN: [&str; 4] = ["/f4.txt", "/f3.txt", "/f1.txt", "/f0.txt"];
+    for (saved_over, whole) in [(false, 6), (true, 5)] {
+        for after in 0..=whole {
+            let what = format!("stopped after {after} of {whole}, saved over: {saved_over}");
+            let rig = Rig::new();
+            let dst = Arc::new(InMemoryVolume::new("Dst"));
+            rig.register("src", Arc::new(InMemoryVolume::new("Src")));
+            rig.register("dst", Arc::clone(&dst));
+            let mut units: Vec<_> = (0..5)
+                .map(|i| file_unit(i, "src", &format!("/f{i}.txt"), "dst", &format!("/f{i}.txt"), 4))
+                .collect();
+            units.push(dir_unit(5, "dst", "/made"));
+            rig.seed(
+                "op",
+                OpKind::Copy,
+                "src",
+                Some("dst"),
+                RollbackState::Rollbackable,
+                units,
+            );
+            rig.put_originals("op").await;
+            for i in 0..5 {
+                let bytes: &[u8] = if saved_over && i == 2 {
+                    b"somebody's work"
+                } else {
+                    b"data"
+                };
+                put(&dst, &format!("/f{i}.txt"), bytes).await;
+            }
+            dst.create_directory(app_path!("/made")).await.expect("a folder");
+
+            let runner = StopAfterActs {
+                after,
+                acts: AtomicUsize::new(0),
+            };
+            let original = rig.read_op("op");
+            let inverse = OperationId::from_wire("inv-1");
+            let report = execute_rollback(&rig.vm, &rig.writer, &original, &inverse, Initiator::User, &runner).await;
+            rig.writer.flush_blocking().expect("flush");
+
+            let mut gone = usize::from(!exists(&dst, "/made").await);
+            for path in TAKEN.iter().chain(&["/f2.txt"]) {
+                gone += usize::from(!exists(&dst, path).await);
+            }
+            assert_eq!(gone, after, "{what}: a stop lands right away");
+            assert_eq!(report.reversed, after as u64, "{what}: the caller hears of what went");
+            let finished = after == whole;
+            assert_eq!(
+                (report.canceled, report.stopped_early),
+                (!finished, !finished),
+                "{what}"
+            );
+            let expected = match (after, finished, saved_over) {
+                (_, true, false) => RollbackState::RolledBack,
+                (0, ..) => RollbackState::Rollbackable,
+                _ => RollbackState::PartiallyRolledBack,
+            };
+            let row = rig.read_op("op");
+            assert_eq!((report.final_state, row.rollback_state), (expected, expected), "{what}");
+            assert!(!row.nothing_rolled_back, "{what}: only a partial undo can say so");
+            let undo = rig.read_op("inv-1");
+            let ending = if finished {
+                ExecutionStatus::Done
+            } else {
+                ExecutionStatus::Canceled
+            };
+            assert_eq!(undo.execution_status, ending, "{what}");
+            let written_back = rig
+                .read_items("op")
+                .iter()
+                .filter(|item| item.outcome == ItemOutcome::RolledBack)
+                .count();
+            assert_eq!(written_back, after, "{what}: the history marks what went");
+
+            if expected == RollbackState::RolledBack {
+                continue;
+            }
+            let rest = rig.rollback_as("op", "inv-2").await;
+            assert_eq!(
+                rest.reversed,
+                (whole - after) as u64,
+                "{what}: the next one takes the rest: {rest:?}"
+            );
+            assert_eq!(rest.skipped, u64::from(saved_over), "{what}: {rest:?}");
+            assert_eq!(
+                exists(&dst, "/f2.txt").await,
+                saved_over,
+                "{what}: ❗ somebody's work stays"
+            );
+            assert_eq!(rig.read_op("op").rollback_state, rest.final_state, "{what}");
+            assert!(!rest.stopped_early, "{what}");
+        }
+    }
 }
