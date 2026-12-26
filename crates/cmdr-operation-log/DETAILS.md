@@ -1778,6 +1778,10 @@ and waits for its tally). It exists for the Ask Cmdr rename rail, where one run 
 - **An undo that ended early says so** (`RollbackReport::stopped_early`, on each `OperationUndoOutcome` too): canceled,
   or a journal page that didn't read. The items it didn't get to are in no count, so ❌ a message made of the counts
   alone read "Put back 3 items." as a success, with seven more in the trash.
+- **Canceling one reversal stops the job**: `undo_operations` runs no older operation after it, also when it was still
+  waiting in the queue (`crates/cmdr-operations/src/rollback.rs::UnrunReversal`). What came back stays, and each one it
+  never got to answers `stopped_early`. Newest first keeps that safe: what's left is a run of the oldest, undoable as
+  before.
 - **Reading pre-v2 history.** A rollback run before v2 left its items `skipped` with `rollback_skip_reason` NULL, and
   every read surfaces that as `None` / `null` (`OperationItemRow`, `OperationItemView`, so MCP `operations_get` too) —
   "reason not recorded", never a stand-in. The frontend falls back to naming the reason class for exactly this case, and

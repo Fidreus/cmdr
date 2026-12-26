@@ -515,16 +515,20 @@ async fn delete_clearing_blockers(
 
 /// Held by a reversal's start until it runs. Dropped unrun (cancelled while it waited in
 /// the queue), it gives the claimed operation back: nothing else would, and it read
-/// `rolling_back`, refusing every new undo, until the next launch's reconcile.
+/// `rolling_back`, refusing every new undo, until the next launch's reconcile. Whoever waits for
+/// its report hears that it was stopped.
 struct UnrunReversal {
     writer: OperationLogWriter,
     /// The operation as the gate read it; `None` once the reversal runs and owns its ending.
     original: Option<OperationRow>,
+    report: Option<oneshot::Sender<RollbackReport>>,
 }
 
 impl UnrunReversal {
-    fn starts(mut self) {
+    /// The reversal runs from here, and reports to the caller itself.
+    fn starts(mut self) -> Option<oneshot::Sender<RollbackReport>> {
         self.original = None;
+        self.report.take()
     }
 }
 
@@ -536,6 +540,18 @@ impl Drop for UnrunReversal {
         let op_id = OperationId::from_wire(original.op_id.as_str());
         if let Err(e) = self.writer.set_rollback_state(&op_id, original.rollback_state, None) {
             log::warn!(target: "operation_log", "rollback: giving back an unrun claim failed: {e}");
+        }
+        if let Some(report) = self.report.take() {
+            // Nobody looked at an item, and the operation is as it was.
+            let _ = report.send(RollbackReport {
+                reversed: 0,
+                skipped: 0,
+                left_out: 0,
+                skips: Vec::new(),
+                canceled: true,
+                stopped_early: true,
+                final_state: original.rollback_state,
+            });
         }
     }
 }
@@ -708,12 +724,13 @@ impl crate::Operations {
         let unrun = UnrunReversal {
             writer: writer.clone(),
             original: Some(original.clone()),
+            report,
         };
         let writer = writer.clone();
         let state_for_op = Arc::clone(&state);
         let state_for_lookup = Arc::clone(&state);
         let deferred = move |ops: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> {
-            unrun.starts();
+            let report = unrun.starts();
             Box::pin(async move {
                 let guard = ManagedTaskGuard::new(ops.manager(), inverse_op_id.clone());
                 // The engine's hands and its three live answers. The reversal is its OWN

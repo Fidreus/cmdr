@@ -12,6 +12,7 @@ use cmdr_fs::volume::InMemoryVolume;
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::store::operation_log_db_path;
 use cmdr_operation_log::types::{Initiator, OperationId};
+use futures_util::FutureExt;
 
 use super::analytics_tests::seed_rename;
 use super::test_support::*;
@@ -231,4 +232,143 @@ async fn a_waiting_retry_that_is_cancelled_leaves_a_partial_undo_to_try_again() 
     })
     .await;
     assert!(exists(&v, "/c.txt").await && !exists(&v, "/d.txt").await);
+}
+
+/// A job of two batches, `/a1` to `/b1` and so on first, then `/c1` to `/d1` and so on, and the
+/// engine it's undone on. The drive can be told to hold everything back (`set_ejecting`).
+struct TwoBatches {
+    engine: Operations,
+    volumes: Arc<FakeVolumes>,
+    pacing: Arc<crate::host::testing::SettablePacing>,
+    v: Arc<InMemoryVolume>,
+    db: std::path::PathBuf,
+    _dir: tempfile::TempDir,
+}
+
+/// The job's batches, in the order they were applied.
+const BATCHES: [&str; 2] = ["older", "newer"];
+
+impl TwoBatches {
+    async fn seeded() -> Self {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let db = operation_log_db_path(dir.path());
+        let log = OperationLog::detached();
+        log.open(&db, &|_| None).expect("open the log");
+        let writer = log.writer().expect("an opened log has a writer");
+        let pacing = Arc::new(crate::host::testing::SettablePacing::default());
+        let volumes = Arc::new(FakeVolumes::default());
+        let engine = Operations::builder(volumes.clone(), Arc::new(RecordingEngineEvents::default()))
+            .operation_log(log)
+            .pacing(Arc::clone(&pacing) as _)
+            .build();
+        let v = Arc::new(InMemoryVolume::new("V"));
+        volumes.register("v", v.clone());
+        for (op, from, to) in [(BATCHES[0], "a", "b"), (BATCHES[1], "c", "d")] {
+            let mut rows = Vec::new();
+            for n in 1..=3 {
+                put(&v, &format!("/{to}{n}"), b"data").await;
+                rows.push(file_unit(n, "v", &format!("/{from}{n}"), "v", &format!("/{to}{n}"), 4));
+            }
+            seed_rename(&writer, op, rows);
+        }
+        Self {
+            engine,
+            volumes,
+            pacing,
+            v,
+            db,
+            _dir: dir,
+        }
+    }
+
+    /// Undoes the whole job, on a task of its own.
+    fn undo(&self) -> tokio::task::JoinHandle<crate::rollback::UndoReport> {
+        let engine = self.engine.clone();
+        tokio::spawn(async move {
+            let ids = BATCHES.map(OperationId::from_wire);
+            let sink = Arc::new(CollectorEventSink::new()) as _;
+            engine.undo_operations(&ids, Initiator::User, sink).await
+        })
+    }
+
+    /// Cancels the one undo in the queue, as its row's Cancel does.
+    async fn cancel_the_undo(&self) {
+        let listed = || self.engine.list_operations();
+        wait_until_async(Duration::from_secs(5), "an undo in the queue", || !listed().is_empty()).await;
+        let id = listed()[0].operation_id.to_string();
+        self.engine.cancel_operation(&OperationId::from_wire(id));
+    }
+
+    fn state_of(&self, op: &str) -> RollbackState {
+        let conn = open_read_connection(&self.db).expect("read conn");
+        let row = read_operation(&conn, op).expect("read").expect("the operation");
+        row.rollback_state
+    }
+
+    async fn holds(&self, names: &[&str]) -> bool {
+        for name in names {
+            if !exists(&self.v, name).await {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+/// Someone cancels the undo of a job: it stops there, with the older batches as they were. It went
+/// on with them, so one click on Cancel stopped one batch of many. Undoing the job again finishes it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cancelling_one_undo_of_a_job_stops_the_job_there() {
+    let job = TwoBatches::seeded().await;
+    job.pacing.set_rollback_pace(Some(Duration::from_millis(100)));
+    let undoing = job.undo();
+    wait_until_async(Duration::from_secs(5), "the first file to be back", || {
+        exists(&job.v, "/c3").now_or_never() == Some(true)
+    })
+    .await;
+    job.cancel_the_undo().await;
+    let report = undoing.await.expect("the undo ends");
+
+    let said: Vec<_> = report
+        .operations
+        .iter()
+        .map(|op| (op.operation_id.as_str(), op.stopped_early))
+        .collect();
+    assert_eq!(said, [("newer", true), ("older", true)]);
+    assert!(report.operations.iter().all(|op| op.refusal.is_none()), "{report:?}");
+    assert!((1..3).contains(&report.restored), "what came back stays: {report:?}");
+    assert_eq!(job.state_of("newer"), RollbackState::PartiallyRolledBack);
+    assert_eq!(job.state_of("older"), RollbackState::Rollbackable);
+    assert_eq!(report.operations[1].final_state, Some(RollbackState::Rollbackable));
+    assert!(job.holds(&["/b1", "/b2", "/b3"]).await, "the older batch is as it was");
+
+    job.pacing.set_rollback_pace(None);
+    let again = job.undo().await.expect("the undo ends");
+    assert_eq!(again.restored, 6 - report.restored, "exactly the rest: {again:?}");
+    assert!(job.holds(&["/a1", "/a2", "/a3", "/c1", "/c2", "/c3"]).await);
+}
+
+/// The same for one that's still waiting its turn: nothing ran, and the caller hears that it was
+/// stopped, ❌ not that there's no such operation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cancelling_a_waiting_undo_of_a_job_stops_the_job_before_it_starts() {
+    let job = TwoBatches::seeded().await;
+    job.volumes.set_ejecting("v", true);
+    let undoing = job.undo();
+    job.cancel_the_undo().await;
+    let report = tokio::time::timeout(Duration::from_secs(5), undoing)
+        .await
+        .expect("no older batch waits in its place")
+        .expect("the undo ends");
+
+    let stopped = |op: &crate::rollback::undo::OperationUndoOutcome| op.stopped_early && op.refusal.is_none();
+    assert!(
+        report.operations.len() == 2 && report.operations.iter().all(stopped),
+        "{report:?}"
+    );
+    assert_eq!((report.restored, report.skipped), (0, 0));
+    for op in BATCHES {
+        assert_eq!(job.state_of(op), RollbackState::Rollbackable, "{op}");
+    }
+    assert!(job.engine.list_operations().is_empty());
 }

@@ -79,6 +79,10 @@ impl crate::Operations {
     /// awaited before the next is dispatched, so the order is this function's
     /// guarantee rather than the operation queue's admission order.
     ///
+    /// **Canceling one reversal stops the job there**: the person sees one undo and stops that. What
+    /// came back stays, and each operation it never got to is reported as stopped early, in the state
+    /// it's in. A reversal that ended early by itself (`stopped_early` without a cancel) stops nothing.
+    ///
     /// `operation_ids` arrives in the order the caller APPLIED the operations (that's
     /// what breaks a same-second tie). An id with no journal row is reported as an
     /// `UnknownOperation` refusal rather than dropped, so the caller's count of
@@ -110,7 +114,12 @@ impl crate::Operations {
         };
         let (rows, mut unknown) = self.read_undoable_rows(operation_ids);
 
+        let mut canceled = false;
         for op in undo_order(rows) {
+            if canceled {
+                report.operations.push(never_reached(&op));
+                continue;
+            }
             let op_id = OperationId::from_wire(op.op_id.as_str());
             let outcome = match self.dispatch_inverse_reported(&op_id, initiator, Arc::clone(&events)) {
                 // A dropped sender means the inverse task died without reporting (a
@@ -119,15 +128,18 @@ impl crate::Operations {
                 Ok((inverse_op_id, report_rx)) => {
                     on_start(&inverse_op_id);
                     match report_rx.await {
-                        Ok(run) => OperationUndoOutcome {
-                            operation_id: op.op_id,
-                            restored: run.reversed,
-                            skipped: run.skipped,
-                            skips: run.skips,
-                            stopped_early: run.stopped_early,
-                            final_state: Some(run.final_state),
-                            refusal: None,
-                        },
+                        Ok(run) => {
+                            canceled = run.canceled;
+                            OperationUndoOutcome {
+                                operation_id: op.op_id.clone(),
+                                restored: run.reversed,
+                                skipped: run.skipped,
+                                skips: run.skips,
+                                stopped_early: run.stopped_early,
+                                final_state: Some(run.final_state),
+                                refusal: None,
+                            }
+                        }
                         Err(_) => refused(&op_id, RollbackRefusal::UnknownOperation),
                     }
                 }
@@ -141,6 +153,19 @@ impl crate::Operations {
         // nothing, so their position changes no outcome.
         report.operations.append(&mut unknown);
         report
+    }
+}
+
+/// What a job that was canceled says of an operation it never got to.
+fn never_reached(op: &OperationRow) -> OperationUndoOutcome {
+    OperationUndoOutcome {
+        operation_id: op.op_id.clone(),
+        restored: 0,
+        skipped: 0,
+        skips: Vec::new(),
+        stopped_early: true,
+        final_state: Some(op.rollback_state),
+        refusal: None,
     }
 }
 
