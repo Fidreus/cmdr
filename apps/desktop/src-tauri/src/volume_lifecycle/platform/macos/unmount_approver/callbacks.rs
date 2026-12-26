@@ -257,7 +257,7 @@ impl Approver {
     /// Somebody asked for the network volume at `path` to unmount: Finder, `diskutil`, another app.
     /// Always approved, since a share holds nothing Cmdr has to let go of first. The ask matters
     /// because nothing raises one when a share drops, so it's what tells the two apart
-    /// (`network/smb_share_back.rs`).
+    /// (`crates/cmdr-network/src/smb_share_back.rs`).
     pub(crate) fn on_network_unmount_ask(&self, path: &Path) {
         let key = self
             .host

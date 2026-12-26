@@ -1,6 +1,6 @@
 //! Opening a dropped share again, on real macOS mounts of the Docker SMB fixtures (#2413): the
 //! app's own engine and registry, DiskArbitration's asks, and a proxy of the test's own for the
-//! network that goes away. The rules without a mount: `network/smb_share_back_test.rs`.
+//! network that goes away. The rules without a mount: `crates/cmdr-network/src/smb_share_back_test.rs`.
 //!
 //! `NSWorkspace` posts to a main run loop a test doesn't have, so each test hands the unmount to
 //! the handler itself.
@@ -23,7 +23,7 @@ use crate::volume_registry::get_volume_manager;
 use cmdr_network::os_mount::mount_share;
 use cmdr_network::os_mount_notice::FallbackNotice;
 use cmdr_network::smb_upgrade::MountToUpgrade;
-use cmdr_network::testing::NetfsFixtureLock;
+use cmdr_network::testing::{NetfsFixtureLock, learn_top_folder};
 use cmdr_network::{smb_share_back, smb_upgrade};
 
 #[path = "../../../../../../../crates/cmdr-operations/tests/backend_suites/outage_proxy_test_support.rs"]
@@ -81,7 +81,7 @@ impl MountedShare {
             .find_by_root(crate::volumes::os_mount_path(&path))
             .expect("the direct session is registered");
         // The registration does this on a task of its own.
-        smb_share_back::learn_top_folder(get_volume_manager(), volume_id.clone()).await;
+        learn_top_folder(get_volume_manager(), volume_id.clone()).await;
         Self {
             proxy,
             path,

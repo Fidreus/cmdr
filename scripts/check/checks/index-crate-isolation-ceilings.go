@@ -1254,6 +1254,26 @@ var surfaceGuardedCrates = []struct {
 		},
 	},
 	{
+		// Measured 2026-12-26, at the extraction (#2562), and set to exactly what the crate
+		// exposes, with no headroom.
+		//
+		// Wide, since the app is thin above it: a public module per place kind and per question a
+		// command, an event mapping, or the volume wiring asks, with the wire types behind it.
+		// Only what the app couldn't compile without was opened. A new item is argued in
+		// `crates/cmdr-network/DETAILS.md` § "The public surface" first.
+		//
+		// Up by one module and five items for opening a dropped share again (#2413): the app says
+		// that a share left (`note_left`) or that a person let one go (`let_go`, `let_go_of`, and
+		// `SmbServer::from_name` for the names a password was saved under), and the write engine's
+		// wait asks for it back (`reopen`).
+		Name: "cmdr-network",
+		Ceilings: surfaceCeilings{
+			RootPromises:   83,
+			PublicModules:  64,
+			SubsystemItems: 365,
+		},
+	},
+	{
 		// Measured 2026-12-26, at the extraction (#2051), and set to exactly what the crate
 		// exposes, with no headroom.
 		//

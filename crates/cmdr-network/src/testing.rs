@@ -29,6 +29,12 @@ pub mod webdav_fixture;
 #[cfg(target_os = "macos")]
 pub use netfs_lock::NetfsFixtureLock;
 
+/// Has a share's session list its top folder now, where the app leaves that to a task of its own.
+#[cfg(target_os = "macos")]
+pub async fn learn_top_folder(volumes: &cmdr_volumes::VolumeManager, volume_id: VolumeId) {
+    crate::smb_share_back::learn_top_folder(volumes, volume_id).await;
+}
+
 /// What a test hands the network. Reads as the [`FromApp`] it holds. ❗ Keep it bound for the
 /// whole test: dropping it deletes the folder its passwords are in.
 pub struct OwnNetwork {

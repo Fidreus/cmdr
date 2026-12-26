@@ -1,5 +1,5 @@
 //! The rules for opening a dropped share again, on an in-memory SMB server and with the OS half
-//! scripted. The real mounts are `volume_lifecycle/platform/macos/share_back_live_test.rs`.
+//! scripted. The real mounts are `apps/desktop/src-tauri/src/volume_lifecycle/platform/macos/share_back_live_test.rs`.
 
 use super::*;
 use std::sync::atomic::AtomicUsize;

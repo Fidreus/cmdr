@@ -2923,9 +2923,9 @@ with no session to lose (a local disk, an OS-mounted share, MTP) answers `None` 
   bullet). A yes marks the slot (`OutageSlotGuard::set_by_hand`), the activity says `reopen_by_hand`, and the line tells
   the person what to do; the host is asked again on later ticks all the same, since what kept it from opening may pass.
   ❗ The host decides everything about the share (whether it went by itself, the sign-in, the path):
-  `apps/desktop/src-tauri/src/network/DETAILS.md` § "Opening a dropped share again". No attempt timeout around it: a
-  mount can't be called back, so the host bounds its own steps, and only a cancel or the deadline drops the answer.
-  Cells: `volume_outage_tests.rs` `a_share_*`, `a_cancel_while_the_share_is_being_opened_*`.
+  `crates/cmdr-network/DETAILS.md` § "Opening a dropped share again". No attempt timeout around it: a mount can't be
+  called back, so the host bounds its own steps, and only a cancel or the deadline drops the answer. Cells:
+  `volume_outage_tests.rs` `a_share_*`, `a_cancel_while_the_share_is_being_opened_*`.
 - **A wait that ends the work says it was the connection.** When the wait gives up (`OutageEnd::GaveUp { waited }`, the
   lane outage's length, fixed by the first waiter to give up so every task reports one wait) or has nothing to wait for
   (`NotWaitable`: a sign-in), `volume_outage::lost_connection` reads what it saw: a transport fault while a SERVER
@@ -3150,9 +3150,9 @@ server that goes silent with its session live: `volume/silent_server_tests.rs` (
 ### A direct connection switched off
 
 A person can switch Cmdr's own connection to a share off while an operation runs on it (SMB only;
-`apps/desktop/src-tauri/src/network/DETAILS.md` § "Switched off closes at once"). It meets the engine as a transport
-fault (`VolumeError::DirectConnectionOff`) on a volume that reads `ConnectionState::SwitchedOff`, and it's the one loss
-nobody waits for:
+`crates/cmdr-network/DETAILS.md` § "Switched off closes at once"). It meets the engine as a transport fault
+(`VolumeError::DirectConnectionOff`) on a volume that reads `ConnectionState::SwitchedOff`, and it's the one loss nobody
+waits for:
 
 - **Settled like a drop**: a landing or a delete it cut off is as ambiguous, so the same proofs apply
   (`interrupted_landing.rs`), and no half file ends up under its real name.
@@ -3172,7 +3172,7 @@ runs on whatever serves the share then.
 
 Pinned by `held_volumes_tests.rs`, the `switch` cells of `volume/copy_outage_tests.rs`, `volume/move_outage_tests.rs`,
 and `volume/swap_outage_tests.rs`, and end to end by the app's
-`apps/desktop/src-tauri/src/network/smb_switched_off_test.rs`.
+`apps/desktop/src-tauri/src/network_cells/smb_switched_off_test.rs`.
 
 ### Carrying a file on after a long outage
 

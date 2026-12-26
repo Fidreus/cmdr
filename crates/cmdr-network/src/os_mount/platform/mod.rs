@@ -89,7 +89,7 @@ pub(crate) use imp::os_saved_account;
 pub(crate) use imp::CAN_WEDGE;
 
 /// Whether this OS says that somebody asked for a share's unmount, so one nobody asked for is a
-/// drop (`network/smb_share_back.rs`). macOS only.
+/// drop (`smb_share_back.rs`). macOS only.
 pub(crate) use imp::TELLS_WHO_UNMOUNTED;
 
 /// Unmounts what [`mount_share_sync`] just mounted at a path nobody wanted. Blocks for a few

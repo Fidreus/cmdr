@@ -1,7 +1,7 @@
 //! Opening a share again after macOS dropped its mount, while an operation waits for it.
 //!
 //! The wait itself is the write engine's (`cmdr_operations`' `transfer/volume_outage.rs`), which
-//! asks here on each tick once nothing serves its share any more ([`reopen`]). `network/DETAILS.md`
+//! asks here on each tick once nothing serves its share any more ([`reopen`]). `crates/cmdr-network/DETAILS.md`
 //! § "Opening a dropped share again" has the why of each rule:
 //!
 //! - **Only a share that went by itself.** [`note_left`] files one only when nobody asked the OS
@@ -133,7 +133,7 @@ fn file_mount(volume_id: &VolumeId, root: &str, info: SmbMountInfo) {
 
 /// Has the session that serves `volume_id` list the share's top folder once, for telling the share
 /// from another one after a drop. Nothing to do for a share `note_mount` didn't keep.
-pub async fn learn_top_folder(volumes: &VolumeManager, volume_id: VolumeId) {
+pub(crate) async fn learn_top_folder(volumes: &VolumeManager, volume_id: VolumeId) {
     if !MOUNTED.lock_ignore_poison().contains_key(&volume_id) {
         return;
     }
