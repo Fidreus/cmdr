@@ -235,7 +235,8 @@ export interface TransferProgressPropsData {
   sourceFolderPath: string
   /** The source line in place of `sourceFolderPath` (a promised drop, `TransferDialogPropsData`). */
   sourceDisplay?: string
-  sourcePaneSide: 'left' | 'right'
+  /** The pane whose selection the operation works on; `null` when no pane started it (a drop from another app). */
+  sourcePaneSide: 'left' | 'right' | null
   /** Not applicable for delete/trash */
   destinationPath?: string
   /** Explicit leaf name for a single local copy. */
@@ -499,8 +500,11 @@ export interface AttributesDialogPropsData {
 }
 
 export interface DeleteDialogPropsData {
-  /** The pane these items are in, which an MCP caller names and focus doesn't follow. */
-  sourcePaneSide: 'left' | 'right'
+  /**
+   * The pane these items are in, which an MCP caller names and focus doesn't follow. `null` for the
+   * originals of a compress no pane started (`compress-move-sources.ts` after a drop from another app).
+   */
+  sourcePaneSide: 'left' | 'right' | null
   /** What the dialog shows: the first items whole, plus counts over all of them, ❌ never every item (#1965). */
   items: DeleteItems
   /** Every path the delete acts on, exactly: the confirm sends these. */

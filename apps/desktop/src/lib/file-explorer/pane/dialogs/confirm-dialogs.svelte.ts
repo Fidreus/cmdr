@@ -13,7 +13,7 @@ import { releasePromiseDrop } from '#lib/tauri-commands/index.js'
 import { deleteItemCount } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { startsFor } from '../file-operations/extract-starts'
 import { renameInSourcePane } from '../file-operations/rename-in-place'
-import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
+import { sourcePaneSideOf, type TransferDialogPropsData } from '../file-operations/transfer-operations'
 import { skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
 import type {
   ConfirmOrigin,
@@ -137,7 +137,7 @@ export function createConfirmDialogs(deps: ConfirmDialogsDeps) {
       sourcePaths: transferDialogProps.sourcePaths,
       sourceFolderPath: transferDialogProps.sourceFolderPath,
       sourceDisplay: transferDialogProps.sourceDisplay,
-      sourcePaneSide: transferDialogProps.direction === 'right' ? 'left' : 'right',
+      sourcePaneSide: sourcePaneSideOf(transferDialogProps),
       destinationPath: destination,
       destinationName,
       direction: transferDialogProps.direction,
