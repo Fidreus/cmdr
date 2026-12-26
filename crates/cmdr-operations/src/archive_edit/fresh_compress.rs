@@ -100,18 +100,15 @@ pub(super) async fn start(
     .await?;
 
     let operation_id = cmdr_operation_log::new_operation_id();
-    let registered_source = engine
-        .host()
-        .volumes()
-        .find_by_root(source_volume.root())
-        .filter(|(_, registered)| {
-            registered.root() == source_volume.root() && registered.lane_key() == source_volume.lane_key()
-        });
     // The drive the caller named: nobody registered a routed source's reader. Only a test names none.
-    let source_volume_id = settings
-        .source_volume_id
+    let source_drive = settings.source_volume_id.clone().or_else(|| {
+        let (id, registered) = engine.host().volumes().find_by_root(source_volume.root())?;
+        let is_the_source =
+            registered.root() == source_volume.root() && registered.lane_key() == source_volume.lane_key();
+        is_the_source.then_some(id)
+    });
+    let source_volume_id = source_drive
         .clone()
-        .or_else(|| registered_source.as_ref().map(|(id, _)| id.clone()))
         .unwrap_or_else(|| path_volume_id(&source_volume.root().wire()));
     let state = Arc::new(
         engine
@@ -125,7 +122,7 @@ pub(super) async fn start(
     let mut lanes = vec![source_volume.lane_key(), dest_lane];
     lanes.dedup();
     let mut volume_ids = vec![parent_volume_id.clone()];
-    volume_ids.extend(registered_source.map(|(id, _)| id));
+    volume_ids.extend(source_drive);
     volume_ids.sort();
     volume_ids.dedup();
     let summary_source = source_paths.first().and_then(|path| label_of(path));

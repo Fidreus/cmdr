@@ -368,7 +368,10 @@ The readers are a setting (`SidecarReaders`), so tests run on any system.
   rollback eligibility and overwrite semantics. Existing-archive copy/move/create/delete continues through
   `ArchiveMutator` unchanged. A NEW archive's compress also journals every entry it plans to pack, right after the plan
   freezes (`journal_originals.rs`): undoing it deletes the archive only while each original is still in place, unchanged
-  (`crates/cmdr-operation-log/DETAILS.md` § "A compress's originals must still be there").
+  (`crates/cmdr-operation-log/DETAILS.md` § "A compress's originals must still be there"). The drive the caller named
+  (`CompressSettings::source_volume_id`) is what the history files the originals under and what's marked busy, ❌ never
+  the volume that reads them: items inside an archive or a snapshot are read by one nobody registered, so its drive went
+  unnamed and could be ejected mid-read. Pinned by `compress_source_id_tests.rs`.
 
   Preflight freezes entry names, kinds, sizes, mtimes, and Unix modes; skips symlinks and special files; and rejects
   local canonical/inode aliases plus destinations inside a source (`fresh_plan::validate_aliases`). An existing archive
