@@ -22,12 +22,14 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::file_identity::{FileId, Follow};
 
 use super::check_ended::CheckEnded;
+use super::endings::NotLanded;
 use super::event_sinks::OperationEventSink;
 use super::queued_sources::{announce_cancelled, kept_after_queue_local, kept_after_queue_on, local_source_is_gone};
 use super::state::WriteOperationState;
 use super::types::{SourceItemOutcome, WriteCompleteEvent, WriteOperationType, WriteSourceItemDoneEvent};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Volume;
+use cmdr_operation_log::types::SkipReason;
 
 /// Server-owned identity of one source, captured when a caller last looked at it.
 ///
@@ -608,7 +610,7 @@ fn emit_skipped(events: &dyn OperationEventSink, operation_id: &str, source_path
         source_removed,
         outcome: SourceItemOutcome::Skipped,
         // Changed or gone, it's no longer what was reviewed; `source_removed` says which.
-        skip_reason: Some(cmdr_operation_log::types::SkipReason::Drift),
+        skip_reason: Some(SkipReason::Drift),
     });
 }
 
@@ -630,6 +632,17 @@ fn announce_empty_batch(
         "operation {operation_id} has nothing left to do: all {skipped} source(s) were skipped"
     );
     events.emit_complete(WriteCompleteEvent::all_skipped(operation_id, operation_type, skipped));
+}
+
+impl WriteOperationState {
+    /// Records the `picked` items of a copy or move whose sources all changed or left before its
+    /// engine ran: each a skip its own event announced as [`SkipReason::Drift`]. A cancel settled
+    /// none.
+    pub(crate) fn note_nothing_left(&self, ended: CheckEnded, picked: usize) {
+        if ended == CheckEnded::NothingLeft {
+            self.settle(NotLanded::because(SkipReason::Drift).ending(0), picked);
+        }
+    }
 }
 
 #[cfg(test)]

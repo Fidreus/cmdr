@@ -15,15 +15,13 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::LaneKey;
 use cmdr_operation_log::rollback::ItemResult;
-use cmdr_operation_log::types::{Initiator, SkipReason};
+use cmdr_operation_log::types::Initiator;
 
-use super::check_ended::CheckEnded;
 use super::delete::already_gone::{self, AlreadyGoneSink};
 use super::delete::delete_files_with_progress_inner;
 use super::delete::packed_trash;
 use super::delete::trash::trash_files_with_progress;
 use super::ending_said::EndingSaid;
-use super::endings::NotLanded;
 use super::host::{OperationVolumes, SinkDecorator};
 use super::manager::{self, OperationDescriptor, OperationSummaryText};
 use super::preflight::{Preflight, read_sources, refuse_missing};
@@ -717,17 +715,6 @@ impl SinkDecorator for CompletionTally {
     fn emit_error(&self, event: WriteErrorEvent) {
         self.errored.store(true, Ordering::Relaxed);
         self.inner.emit_error(event);
-    }
-}
-
-impl WriteOperationState {
-    /// Records the `picked` items of a copy or move whose sources all changed or left before its
-    /// engine ran: each a skip its own event announced as [`SkipReason::Drift`]. A cancel settled
-    /// none.
-    pub(crate) fn note_nothing_left(&self, ended: CheckEnded, picked: usize) {
-        if ended == CheckEnded::NothingLeft {
-            self.settle(NotLanded::because(SkipReason::Drift).ending(0), picked);
-        }
     }
 }
 
