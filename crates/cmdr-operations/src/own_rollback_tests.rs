@@ -2,6 +2,7 @@
 //! a Roll back from the history, so nothing that's home already is offered for an undo again. For a
 //! copy and a move on the disk, and a copy between two volumes.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
@@ -100,7 +101,7 @@ impl World {
             let volume = Arc::new(InMemoryVolume::new(id).with_space_info(10_000_000, 10_000_000));
             rig.engine
                 .volumes()
-                .register(id, Arc::clone(&volume) as Arc<dyn Volume>);
+                .register(&test_volume_id(id), Arc::clone(&volume) as Arc<dyn Volume>);
             volume
         };
         let (from, to) = (volume("own-from"), volume("own-to"));

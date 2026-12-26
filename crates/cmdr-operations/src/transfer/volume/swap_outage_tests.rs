@@ -20,6 +20,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -247,7 +248,7 @@ async fn run_on(site: Site, cut: Cut, meanwhile: Meanwhile, replace: Replace) ->
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("swap-outage-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("swap-outage-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(OutagePolicy {
                 budget,
@@ -500,7 +501,7 @@ impl Ran {
         self.nas.reconnected_elsewhere();
         self.engine
             .volumes()
-            .register(NAS_ID, Arc::clone(&self.nas) as Arc<dyn Volume>);
+            .register(&test_volume_id(NAS_ID), Arc::clone(&self.nas) as Arc<dyn Volume>);
         wait_until_async(WAIT, "the arrival sweep to settle the aside's record", || {
             !self.ledger.live_paths().iter().any(|path| path == aside)
         })
@@ -719,7 +720,7 @@ async fn a_stale_error_on_a_claimed_names_delete_keeps_the_temp_and_its_resume_l
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("swap-outage-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("swap-outage-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(Ledger::for_test()),
     );
     let claimed =
@@ -769,7 +770,7 @@ async fn resume_after_someone_saved_at_the_cleared_name(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("swap-outage-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("swap-outage-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(Ledger::for_test()),
     );
     let claimed =

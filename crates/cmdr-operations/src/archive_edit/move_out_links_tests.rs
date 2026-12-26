@@ -3,6 +3,8 @@
 //! Into another archive they never go at all.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, and links read off a real disk.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 
 use super::test_support::*;
@@ -75,10 +77,10 @@ impl Zip {
         engine
             .route_archive_move_out(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                "root".to_string(),
+                root_volume_id(),
                 source,
                 crate::testing::app_paths_of(picked.iter().map(|inner| self.path.join(inner))),
-                "dest".to_string(),
+                test_volume_id("dest"),
                 dest,
                 crate::testing::app_path_of(Path::new("/")),
                 crate::VolumeCopyConfig {
@@ -234,7 +236,7 @@ async fn links_stay_out_of_another_zip_and_a_move_keeps_the_archive_they_came_fr
                     source,
                     ["App", "alone"].map(|inner| from.join(inner)).into(),
                     into.clone(),
-                    unique_lane_id(),
+                    test_volume_id(&unique_lane_id()),
                     ConflictResolution::Overwrite,
                     0,
                     is_move,

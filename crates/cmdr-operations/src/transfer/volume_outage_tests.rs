@@ -9,7 +9,7 @@ use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::OutageVolume;
 use crate::transfer::retry::MAX_FRUITLESS_RUNS;
 use crate::types::TransferWaitReason;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -197,7 +197,7 @@ async fn a_volume_unmounted_mid_outage_rejoins_once_a_successor_serves_its_share
         assert_eq!(control.rejoins(), 0, "no successor yet, so nothing to rejoin under");
         control.become_reachable();
         let (_, successor) = self::nas("outage-successor");
-        registry.register("smb-testnas-share", successor);
+        registry.register(&test_volume_id("smb-testnas-share"), successor);
     });
 
     let ended = wait_while_out(op.state(), &[&volume], None).await;
@@ -221,7 +221,9 @@ async fn a_volume_unmounted_mid_outage_ignores_a_successor_on_another_lane() {
     nas.unmount();
     nas.become_reachable();
     let (_, stranger) = self::nas("another-share");
-    engine.volumes().register("smb-testnas-other", stranger);
+    engine
+        .volumes()
+        .register(&test_volume_id("smb-testnas-other"), stranger);
 
     let ended = wait_while_out(op.state(), &[&volume], None).await;
 

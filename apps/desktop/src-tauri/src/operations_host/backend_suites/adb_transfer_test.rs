@@ -11,6 +11,8 @@
 //! The tree, cancel, conflict, and awkward-name scenarios are the shared ones in
 //! `network_transfer_test_support.rs`, with the phone as the remote end.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -65,7 +67,7 @@ const SETTLE_BUDGET: Duration = Duration::from_secs(6);
 pub(super) struct DialedPhone {
     pub(super) fake: FakeAdbServer,
     serial: &'static str,
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     pub(super) volume: Arc<dyn Volume>,
     /// `adb://<serial>/sdcard/<what>`, the spelling a pane holds.
     pub(super) dir: PathBuf,
@@ -97,7 +99,7 @@ pub(super) async fn dialed_phone_with(serial: &'static str, what: &str, tree: Fa
     DialedPhone {
         fake,
         serial,
-        volume_id,
+        volume_id: test_volume_id(&volume_id),
         volume,
         dir,
         device_dir,
@@ -109,7 +111,7 @@ pub(super) async fn dialed_phone_with(serial: &'static str, what: &str, tree: Fa
 /// `adb_index_test.rs`.
 pub(super) struct RegisteredLocal {
     pub(super) dir: TestDir,
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
 }
 
 impl Drop for RegisteredLocal {
@@ -129,7 +131,10 @@ pub(super) fn registered_local(what: &str) -> RegisteredLocal {
             crate::volume_host::host(),
         )),
     );
-    RegisteredLocal { dir, volume_id }
+    RegisteredLocal {
+        dir,
+        volume_id: test_volume_id(&volume_id),
+    }
 }
 
 /// Every `mv` the phone's shell was asked to run, as `(from, to)` device paths.
@@ -170,9 +175,9 @@ async fn a_file_copied_onto_a_phone_lands_whole_through_a_staging_name() {
 
     let running = start_copy_by_id(
         "copy-onto-phone",
-        local.volume_id.clone(),
+        test_volume_id(local.volume_id.as_str()),
         vec![local.dir.join("uploaded.bin")],
-        phone.volume_id.clone(),
+        test_volume_id(phone.volume_id.as_str()),
         phone.dir.to_string_lossy().into_owned(),
         VolumeCopyConfig::default(),
     )
@@ -219,9 +224,9 @@ async fn a_file_copied_off_a_phone_lands_whole() {
 
     let running = start_copy_by_id(
         "copy-off-phone",
-        phone.volume_id.clone(),
+        test_volume_id(phone.volume_id.as_str()),
         vec![on_phone],
-        local.volume_id.clone(),
+        test_volume_id(local.volume_id.as_str()),
         String::new(),
         VolumeCopyConfig::default(),
     )
@@ -366,9 +371,9 @@ async fn a_file_copied_off_a_phone_keeps_its_mode() {
 
     let running = start_copy_by_id(
         "modes-off-phone",
-        phone.volume_id.clone(),
+        test_volume_id(phone.volume_id.as_str()),
         vec![on_phone("run.sh"), on_phone("private.txt")],
-        local.volume_id.clone(),
+        test_volume_id(local.volume_id.as_str()),
         String::new(),
         VolumeCopyConfig::default(),
     )
@@ -401,7 +406,7 @@ async fn a_file_copied_off_a_phone_keeps_its_mode() {
 /// pane honest, and recording it pins exactly that report.
 struct RecordedPhone {
     fake: FakeAdbServer,
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
     listings: Arc<RecordingListings>,
     /// `adb://<serial>/sdcard`.
@@ -427,7 +432,7 @@ async fn recorded_phone(serial: &str, tree: FakeTree) -> RecordedPhone {
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
     RecordedPhone {
         fake,
-        volume_id,
+        volume_id: test_volume_id(&volume_id),
         volume,
         listings,
         sdcard,
@@ -438,7 +443,7 @@ impl RecordedPhone {
     /// Whether the pane showing `dir` was told `matches` about it.
     fn was_told(&self, dir: &Path, matches: impl Fn(&DirectoryChange) -> bool) -> bool {
         self.listings.changes().iter().any(|(volume_id, parent, change)| {
-            *volume_id == self.volume_id && Some(&*parent.wire()) == dir.to_str() && matches(change)
+            *volume_id == self.volume_id.as_str() && Some(&*parent.wire()) == dir.to_str() && matches(change)
         })
     }
 
@@ -499,9 +504,9 @@ async fn a_copy_onto_a_phones_root_is_refused_as_not_writable_rather_than_as_out
 
     let running = start_copy_by_id(
         "copy-onto-phone-root",
-        local.volume_id.clone(),
+        test_volume_id(local.volume_id.as_str()),
         vec![local.dir.join("photo.jpg")],
-        phone.volume_id.clone(),
+        test_volume_id(phone.volume_id.as_str()),
         cmdr_fs::volume::adb_app_root(SERIAL),
         VolumeCopyConfig::default(),
     )
@@ -539,7 +544,7 @@ async fn mkdir_on_a_phone_makes_the_folder_and_patches_the_pane_showing_its_pare
 
     let made = create_directory_core_on(
         app_engine().host(),
-        Some(phone.volume_id.clone()),
+        Some(test_volume_id(phone.volume_id.as_str())),
         &cmdr_operations::testing::app_path_of(Path::new(&parent)),
         "album",
     )
@@ -578,9 +583,9 @@ async fn a_move_on_a_phone_renames_on_the_device_and_patches_both_panes() {
     app_engine()
         .start_volume_move(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            phone.volume_id.clone(),
+            test_volume_id(phone.volume_id.as_str()),
             vec![cmdr_operations::testing::app_path_of(&phone.sdcard.join("a.txt"))],
-            phone.volume_id.clone(),
+            test_volume_id(phone.volume_id.as_str()),
             album.to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -623,7 +628,7 @@ async fn a_delete_on_a_phone_removes_the_file_and_patches_its_pane() {
     let state = Arc::new(new_operation_state(app_engine(), Duration::from_millis(0)));
     delete_volume_files_for_test(
         Arc::clone(&phone.volume),
-        &phone.volume_id,
+        &test_volume_id(phone.volume_id.as_str()),
         &events,
         &OperationId::from_wire("adb-delete-on-phone"),
         &state,
@@ -654,7 +659,7 @@ async fn a_delete_on_a_phone_removes_the_file_and_patches_its_pane() {
 /// the list on drop.
 struct UndialedPhone {
     fake: FakeAdbServer,
-    volume_id: String,
+    volume_id: VolumeId,
     /// `adb://<serial>/sdcard`, the spelling a pane holds.
     sdcard: PathBuf,
 }
@@ -676,7 +681,7 @@ async fn undialed_phone(serial: &str, tree: FakeTree) -> UndialedPhone {
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
     UndialedPhone {
         fake,
-        volume_id: volume_id.into_unswept(),
+        volume_id: volume_id,
         sdcard,
     }
 }
@@ -705,9 +710,9 @@ async fn a_copy_onto_a_phone_nobody_dialed_is_refused_as_not_connected() {
     let refused = app_engine()
         .start_volume_copy(
             Arc::new(CollectorEventSink::new()),
-            local.volume_id.clone(),
+            test_volume_id(local.volume_id.as_str()),
             vec![cmdr_operations::testing::app_path_of(&local.dir.join("photo.jpg"))],
-            phone.volume_id.clone(),
+            test_volume_id(phone.volume_id.as_str()),
             phone.sdcard.to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -736,9 +741,9 @@ async fn a_move_off_a_phone_nobody_dialed_is_refused_as_not_connected() {
     let refused = app_engine()
         .start_volume_move(
             Arc::new(CollectorEventSink::new()),
-            phone.volume_id.clone(),
+            test_volume_id(phone.volume_id.as_str()),
             vec![cmdr_operations::testing::app_path_of(&phone.sdcard.join("a.txt"))],
-            local.volume_id.clone(),
+            test_volume_id(local.volume_id.as_str()),
             local.dir.to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -769,7 +774,7 @@ async fn a_delete_on_a_phone_nobody_dialed_is_refused_as_not_connected() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             vec![cmdr_operations::testing::app_path_of(&phone.sdcard.join("old.txt"))],
             WriteOperationConfig::default(),
-            Some(phone.volume_id.clone()),
+            Some(test_volume_id(phone.volume_id.as_str())),
             Initiator::User,
             None,
         )
@@ -802,7 +807,7 @@ async fn mkdir_on_a_phone_nobody_dialed_is_refused_as_not_connected() {
 
     let refused = create_directory_core_on(
         app_engine().host(),
-        Some(phone.volume_id.clone()),
+        Some(test_volume_id(phone.volume_id.as_str())),
         &cmdr_operations::testing::app_path_of(&phone.sdcard),
         "album",
     )
@@ -831,10 +836,10 @@ async fn a_copy_preflight_onto_a_phone_nobody_dialed_says_it_is_not_connected() 
 
     let refused = scan_volume_for_conflicts(
         "adb-undialed-check".to_string(),
-        phone.volume_id.clone(),
+        phone.volume_id.to_string(),
         vec![],
         phone.sdcard.to_string_lossy().into_owned(),
-        Some(local.volume_id.clone()),
+        Some(local.volume_id.to_string()),
         Some(vec!["photo.jpg".to_string()]),
     )
     .await

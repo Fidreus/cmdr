@@ -1,6 +1,7 @@
 //! Deleting files on a volume one by one, for a caller that looked at each itself (a synchronize
 //! run): the lock question first, then the delete, its outages waited out and its row journaled.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -54,7 +55,7 @@ pub(crate) async fn first_locked_path(
 /// What stopped it, named as `named`.
 pub(crate) async fn delete_checked_file(
     volume: &Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     state: &Arc<WriteOperationState>,
     at: &AppPath,
     named: &AppPath,

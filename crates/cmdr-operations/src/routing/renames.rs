@@ -2,6 +2,7 @@
 //! (`Volume::rename_work`): the start a single one takes, and a batch's, which keeps a folder
 //! apart from one that took its new name. `DETAILS.md` § "Renames that run as moves".
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::destination::no_such_destination;
@@ -34,7 +35,7 @@ impl crate::Operations {
     pub async fn start_rename_by_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         renames: Vec<(AppPathBuf, String)>,
         dest_path: String,
         config: VolumeCopyConfig,
@@ -63,7 +64,7 @@ impl crate::Operations {
     pub(crate) async fn start_renames_by_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         renames: Vec<(AppPathBuf, String)>,
         dest_path: String,
         config: VolumeCopyConfig,

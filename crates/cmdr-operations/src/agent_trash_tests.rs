@@ -4,6 +4,7 @@
 //! destination runs the same walk for the agent tools' plan. A person's trash of the same tree is the control.
 #![cfg(unix)]
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -80,7 +81,7 @@ async fn the_plans_walk_names_what_a_trash_takes_along_and_asks_nothing_about_a_
     let sources = [app_path_of(&root.join("proj")), app_path_of(&root.join("LaunchAgents"))];
 
     let found = engine
-        .protected_a_move_carries("root", &sources, None, &Default::default())
+        .protected_a_move_carries(&root_volume_id(), &sources, None, &Default::default())
         .await
         .expect("it walks");
 
@@ -186,7 +187,7 @@ async fn a_cancelled_plan_walk_stops_and_fails_closed() {
     cancel.cancel();
 
     let walked = engine
-        .protected_a_move_carries("root", &[app_path_of(&root.join("proj"))], None, &cancel)
+        .protected_a_move_carries(&root_volume_id(), &[app_path_of(&root.join("proj"))], None, &cancel)
         .await;
 
     assert!(

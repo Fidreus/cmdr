@@ -12,6 +12,7 @@
 //! must equal the dedup'd source-side total.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
+use cmdr_fs::testing::test_volume_id;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -58,7 +59,7 @@ async fn volume_delete_hardlinked_files_reports_dedup_d_bytes() {
     let engine = TestOperations::new();
     engine
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     let op = engine.register_state("op", Arc::new(engine.new_operation_state(Duration::from_millis(10))));
     let sink = CollectorEventSink::new();
@@ -68,7 +69,7 @@ async fn volume_delete_hardlinked_files_reports_dedup_d_bytes() {
 
     let result = delete_volume_files_with_progress_inner(
         Arc::clone(&volume) as Arc<dyn Volume>,
-        volume_id,
+        &test_volume_id(volume_id),
         &sink,
         op.id(),
         op.state(),

@@ -4,6 +4,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -97,7 +98,7 @@ async fn a_listing_holds_a_foreground_lease_for_its_whole_duration() {
     );
 
     assert_eq!(
-        foreground::global().volume_lease_count(volume_id),
+        foreground::global().volume_lease_count(&test_volume_id(volume_id)),
         0,
         "nobody has listed this volume yet"
     );
@@ -119,7 +120,7 @@ async fn a_listing_holds_a_foreground_lease_for_its_whole_duration() {
     })
     .await;
     assert_eq!(
-        foreground::global().volume_lease_count(volume_id),
+        foreground::global().volume_lease_count(&test_volume_id(volume_id)),
         1,
         "the share must read busy while the listing is still on the wire"
     );
@@ -130,12 +131,12 @@ async fn a_listing_holds_a_foreground_lease_for_its_whole_duration() {
         .expect("a cancelled listing still returns Ok");
 
     assert_eq!(
-        foreground::global().volume_lease_count(volume_id),
+        foreground::global().volume_lease_count(&test_volume_id(volume_id)),
         0,
         "a cancelled listing gives its lease back: the pane moved on, so nobody is waiting on it"
     );
     assert!(
-        !foreground::global().idle_for_volume(volume_id, std::time::Duration::from_secs(30)),
+        !foreground::global().idle_for_volume(&test_volume_id(volume_id), std::time::Duration::from_secs(30)),
         "the listing stamped the share, so the debounce keeps background work off it afterwards"
     );
 

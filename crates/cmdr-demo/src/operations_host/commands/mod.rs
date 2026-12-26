@@ -17,6 +17,7 @@ use cmdr_fs::app_path::app_text::has_dot_dot_name_in;
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::typed_destination::{TypedDestinationRefusal, resolve_destination};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::rollback::VolumeLookup;
 use cmdr_operations::WriteOperationError;
 use serde::Deserialize;
@@ -61,7 +62,7 @@ impl DemoOperations {
     /// registered (the engine refuses that itself). ❌ Never for a source: no row spells a `..`.
     async fn box_destination(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         text: &str,
     ) -> Result<Option<AppPathBuf>, TypedDestinationRefusal> {
         if !has_dot_dot_name_in(text, PathFlavor::Posix) {
@@ -83,7 +84,7 @@ impl DemoOperations {
     /// [`Self::box_destination`] for a write start: the text as sent, or the resolved place's.
     /// A refusal names no folder to write into, as the desktop's does; its one other answer, a
     /// connection that dropped, is nothing an in-memory volume has.
-    async fn transfer_destination(&self, volume_id: &str, text: &str) -> Result<String, WriteOperationError> {
+    async fn transfer_destination(&self, volume_id: &VolumeId, text: &str) -> Result<String, WriteOperationError> {
         match self.box_destination(volume_id, text).await {
             Ok(Some(resolved)) => Ok(resolved.wire().into_owned()),
             Ok(None) => Ok(text.to_string()),

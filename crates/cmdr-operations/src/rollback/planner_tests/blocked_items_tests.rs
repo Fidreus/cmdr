@@ -5,6 +5,7 @@
 //! `delete_clearing_blockers`). macOS only: Linux has no flags to carry and no
 //! `deny` ACL entries.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -18,7 +19,7 @@ use cmdr_operation_log::types::{OpKind, RollbackState};
 /// `/` as a local volume, so the seeded rows can name the fixture's real paths.
 fn register_root(rig: &Rig) {
     rig.vm.register(
-        "root",
+        &root_volume_id(),
         Arc::new(LocalVolume::local_folder(
             "Test root",
             "/",

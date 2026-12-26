@@ -6,6 +6,7 @@
 //! file has to carry 200 lines of scaffolding.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use tokio::runtime::Handle;
@@ -85,7 +86,7 @@ impl Rig {
     }
 
     pub(super) fn register(&self, id: &str, vol: Arc<InMemoryVolume>) {
-        self.vm.register(id, vol as Arc<dyn Volume>);
+        self.vm.register(&test_volume_id(id), vol as Arc<dyn Volume>);
     }
 
     pub(super) fn read_op(&self, op_id: &str) -> OperationRow {
@@ -135,8 +136,8 @@ impl Rig {
                 kind,
                 archive_subkind: None,
                 initiator: Initiator::User,
-                source_volume_id: Some(src_vol.to_string()),
-                dest_volume_id: dst_vol.map(str::to_string),
+                source_volume_id: Some(test_volume_id(src_vol)),
+                dest_volume_id: dst_vol.map(test_volume_id),
                 item_count: items.len() as u64,
                 started_at,
                 rolls_back_op_id: None,
@@ -197,8 +198,8 @@ impl Rig {
                 kind,
                 archive_subkind: None,
                 initiator: Initiator::User,
-                source_volume_id: Some(src_vol.to_string()),
-                dest_volume_id: dst_vol.map(str::to_string),
+                source_volume_id: Some(test_volume_id(src_vol)),
+                dest_volume_id: dst_vol.map(test_volume_id),
                 item_count: items.len() as u64,
                 started_at: SEEDED_AT as i64,
                 rolls_back_op_id: None,
@@ -404,10 +405,10 @@ pub(super) fn folder_unit(seq: i64, vol: &str, src: &str, dst: &str) -> JournalI
         seq,
         entry_type: EntryType::Dir,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: vol.to_string(),
+        source_volume_id: test_volume_id(vol),
         source_dir: sd,
         source_name: sn,
-        dest_volume_id: Some(vol.to_string()),
+        dest_volume_id: Some(test_volume_id(vol)),
         dest_dir: Some(dd),
         dest_name: Some(dn),
         size: Some(96),
@@ -435,8 +436,8 @@ pub(super) fn blank_op_row() -> OperationRow {
         rolls_back_op_id: None,
         inverse_op_id: None,
         nothing_rolled_back: false,
-        source_volume_id: Some("v".to_string()),
-        dest_volume_id: Some("v".to_string()),
+        source_volume_id: Some(test_volume_id("v")),
+        dest_volume_id: Some(test_volume_id("v")),
         started_at: 0,
         ended_at: None,
         item_count: 0,
@@ -467,10 +468,10 @@ pub(super) fn file_unit(seq: i64, src_vol: &str, src: &str, dst_vol: &str, dst: 
         seq,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: src_vol.to_string(),
+        source_volume_id: test_volume_id(src_vol),
         source_dir: sd,
         source_name: sn,
-        dest_volume_id: Some(dst_vol.to_string()),
+        dest_volume_id: Some(test_volume_id(dst_vol)),
         dest_dir: Some(dd),
         dest_name: Some(dn),
         size: Some(size),
@@ -491,10 +492,10 @@ pub(super) fn dir_unit(seq: i64, vol: &str, path: &str) -> JournalItem {
         seq,
         entry_type: EntryType::Dir,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: vol.to_string(),
+        source_volume_id: test_volume_id(vol),
         source_dir: d.clone(),
         source_name: n.clone(),
-        dest_volume_id: Some(vol.to_string()),
+        dest_volume_id: Some(test_volume_id(vol)),
         dest_dir: Some(d),
         dest_name: Some(n),
         size: None,

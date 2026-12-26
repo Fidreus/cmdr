@@ -12,7 +12,7 @@
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::validation::ValidationError;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{ConflictResolution, CreateOutcome, MutationError, Operations, PlannedWrite, Reversibility};
 use schemars::JsonSchema;
@@ -255,7 +255,9 @@ fn refusal(error: MutationError, parent: &Location) -> Failure<CreateRefusal> {
         MutationError::ArchiveNotEditable | MutationError::ArchiveReadOnly => {
             Failure::Tool(CreateRefusal::ReadOnly { path: here() })
         }
-        MutationError::VolumeGone { volume_id } => Failure::Tool(CreateRefusal::VolumeUnreachable { volume_id }),
+        MutationError::VolumeGone { volume_id } => Failure::Tool(CreateRefusal::VolumeUnreachable {
+            volume_id: volume_id.to_string(),
+        }),
         MutationError::Volume { error } => match error {
             VolumeError::ReadOnly(path) => Failure::Tool(CreateRefusal::ReadOnly { path }),
             VolumeError::PermissionDenied { path, .. } => Failure::Tool(CreateRefusal::ParentNotWritable { path }),
@@ -406,12 +408,24 @@ async fn run_engine(
     match kind {
         NewEntry::Folder => {
             engine
-                .create_directory_managed_as(operation_id, Some(volume_id), parent, name, call.initiator)
+                .create_directory_managed_as(
+                    operation_id,
+                    Some(VolumeId::from_wire(volume_id)),
+                    parent,
+                    name,
+                    call.initiator,
+                )
                 .await
         }
         NewEntry::File => {
             engine
-                .create_file_managed_as(operation_id, Some(volume_id), parent, name, call.initiator)
+                .create_file_managed_as(
+                    operation_id,
+                    Some(VolumeId::from_wire(volume_id)),
+                    parent,
+                    name,
+                    call.initiator,
+                )
                 .await
         }
     }

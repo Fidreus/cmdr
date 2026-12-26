@@ -240,7 +240,7 @@ impl MultiRename {
             .host()
             .operations()
             .map_or((NameRules::POSIX, cmdr_fs::app_path::Namer::HOST), |engine| {
-                engine.naming_in_folder(volume_id.as_str(), Some(&listed))
+                engine.naming_in_folder(&volume_id, Some(&listed))
             });
         let mut sessions = self.inner.sessions.lock_ignore_poison();
         evict_to(&mut sessions, rt::now(), self.inner.max_sessions);

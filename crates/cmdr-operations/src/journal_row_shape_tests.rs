@@ -6,6 +6,8 @@
 //! `journal_capture_tests.rs` and `journal_capture_volume_tests.rs`.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -115,7 +117,7 @@ fn a_folder_copy_journals_leaves_across_and_its_folders_in_place_on_the_dest_sid
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
@@ -177,7 +179,7 @@ fn a_copy_journals_no_row_for_a_file_it_skipped_or_a_folder_it_found() {
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
@@ -233,15 +235,15 @@ async fn a_cross_volume_folder_move_journals_like_a_copy() {
     let st = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("smb-src".into(), "smb-dst".into()),
+            .with_journal_volumes(test_volume_id("smb-src"), test_volume_id("smb-dst")),
     );
     journal::open_volume_op(
         st.scope(),
         &OperationId::from_wire("op"),
         OpKind::Move,
         Initiator::User,
-        "smb-src",
-        Some("smb-dst"),
+        &test_volume_id("smb-src"),
+        Some(&test_volume_id("smb-dst")),
         0,
     );
     super::move_volumes_with_progress(
@@ -305,15 +307,15 @@ async fn a_same_volume_move_journals_a_backslash_name_as_one_name() {
     let st = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("smb-v".into(), "smb-v".into()),
+            .with_journal_volumes(test_volume_id("smb-v"), test_volume_id("smb-v")),
     );
     journal::open_volume_op(
         st.scope(),
         &OperationId::from_wire("op"),
         OpKind::Move,
         Initiator::User,
-        "smb-v",
-        Some("smb-v"),
+        &test_volume_id("smb-v"),
+        Some(&test_volume_id("smb-v")),
         1,
     );
     super::move_within_same_volume_with_progress(
@@ -430,9 +432,9 @@ fn a_search_leaf_with_no_known_landing_is_recorded_source_only() {
     );
     crate::journal_search::persist_and_note(
         st.scope(),
-        "root",
+        &root_volume_id(),
         &src,
-        "root",
+        &root_volume_id(),
         None,
         &crate::journal_search::BufferedLeaves {
             coverage: SearchCoverage::Full,
@@ -525,15 +527,15 @@ fn a_volume_items_search_leaves_join_under_its_app_paths() {
         &OperationId::from_wire("op"),
         OpKind::Move,
         Initiator::User,
-        "share",
+        &test_volume_id("share"),
         None,
         1,
     );
     crate::journal_search::persist_and_note_at(
         st.scope(),
-        "share",
+        &test_volume_id("share"),
         app_path!("/src/album"),
-        "share",
+        &test_volume_id("share"),
         Some(app_path!("/dst/album")),
         &crate::journal_search::BufferedLeaves {
             coverage: SearchCoverage::Full,
@@ -621,7 +623,7 @@ mod folder_units {
             OpKind::Move,
             Initiator::User,
             0,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         move_files_with_progress_inner(
             &CollectorEventSink::new(),

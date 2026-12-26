@@ -3,6 +3,8 @@
 //! open→write→read round-trip through the writer lives in `writer.rs` tests.
 
 use cmdr_fs::app_path::PathFlavor;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use rusqlite::Transaction;
 
 use super::migrations::{migrate_to_current, read_schema_version};
@@ -211,20 +213,20 @@ fn intern_dir_dedups_and_distinguishes_siblings() {
     let path = operation_log_db_path(dir.path());
     let conn = open_write_connection(&path).expect("write conn");
 
-    let first = intern_dir(&conn, "vol-1", "/Users/me/project").expect("intern");
-    let again = intern_dir(&conn, "vol-1", "/Users/me/project").expect("intern again");
+    let first = intern_dir(&conn, &test_volume_id("vol-1"), "/Users/me/project").expect("intern");
+    let again = intern_dir(&conn, &test_volume_id("vol-1"), "/Users/me/project").expect("intern again");
     assert_eq!(first, again, "the same path interns to the same id");
 
-    let sibling = intern_dir(&conn, "vol-1", "/Users/me/other").expect("intern sibling");
+    let sibling = intern_dir(&conn, &test_volume_id("vol-1"), "/Users/me/other").expect("intern sibling");
     assert_ne!(first, sibling, "a sibling path gets a distinct id");
 
     // The parent chain is shared: /Users/me is interned once for both leaves.
-    let parent = intern_dir(&conn, "vol-1", "/Users/me").expect("intern parent");
+    let parent = intern_dir(&conn, &test_volume_id("vol-1"), "/Users/me").expect("intern parent");
     assert_ne!(parent, first);
     assert_ne!(parent, sibling);
 
     // A different volume with the same path is a different dir.
-    let other_vol = intern_dir(&conn, "vol-2", "/Users/me/project").expect("intern other vol");
+    let other_vol = intern_dir(&conn, &test_volume_id("vol-2"), "/Users/me/project").expect("intern other vol");
     assert_ne!(first, other_vol, "same path on a different volume is a distinct dir");
 
     // The round-trips reconstruct back to the original paths.
@@ -240,8 +242,8 @@ fn intern_dir_handles_the_volume_root() {
     let path = operation_log_db_path(dir.path());
     let conn = open_write_connection(&path).expect("write conn");
 
-    let root = intern_dir(&conn, "vol-1", "/").expect("intern root");
-    let root_again = intern_dir(&conn, "vol-1", "").expect("intern empty");
+    let root = intern_dir(&conn, &test_volume_id("vol-1"), "/").expect("intern root");
+    let root_again = intern_dir(&conn, &test_volume_id("vol-1"), "").expect("intern empty");
     assert_eq!(root, root_again, "'/' and '' both resolve to the one root anchor");
     assert_eq!(reconstruct_dir_path(&conn, root).expect("path"), "/");
 }
@@ -262,18 +264,19 @@ fn intern_dir_round_trips_a_scheme_rooted_path() {
         // A file directly at the remote root.
         "mtp://device",
     ] {
-        let id = intern_dir(&conn, "remote", remote).expect("intern");
+        let id = intern_dir(&conn, &test_volume_id("remote"), remote).expect("intern");
         assert_eq!(reconstruct_dir_path(&conn, id).expect("path"), remote);
         assert_eq!(join_leaf_text(remote, "a.zip"), format!("{remote}/a.zip"));
     }
 
     // The root is one shared row: two folders under it are siblings of each other.
-    let download = intern_dir(&conn, "remote", "adb://TESTSERIAL0001/sdcard/Download").expect("intern");
-    let dcim = intern_dir(&conn, "remote", "adb://TESTSERIAL0001/sdcard/DCIM").expect("intern");
+    let download =
+        intern_dir(&conn, &test_volume_id("remote"), "adb://TESTSERIAL0001/sdcard/Download").expect("intern");
+    let dcim = intern_dir(&conn, &test_volume_id("remote"), "adb://TESTSERIAL0001/sdcard/DCIM").expect("intern");
     assert_ne!(download, dcim);
 
     // A local path is untouched by the scheme rule, colon or not.
-    let local = intern_dir(&conn, "root", "/Users/me/a:b/c").expect("intern local");
+    let local = intern_dir(&conn, &root_volume_id(), "/Users/me/a:b/c").expect("intern local");
     assert_eq!(reconstruct_dir_path(&conn, local).expect("path"), "/Users/me/a:b/c");
 }
 
@@ -304,18 +307,18 @@ fn intern_dir_keeps_case_and_normalization_twins_apart() {
     let path = operation_log_db_path(dir.path());
     let conn = open_write_connection(&path).expect("write conn");
 
-    let upper = intern_dir(&conn, "vol-1", "/srv/Media").expect("intern upper");
-    let lower = intern_dir(&conn, "vol-1", "/srv/media").expect("intern lower");
+    let upper = intern_dir(&conn, &test_volume_id("vol-1"), "/srv/Media").expect("intern upper");
+    let lower = intern_dir(&conn, &test_volume_id("vol-1"), "/srv/media").expect("intern lower");
     assert_ne!(upper, lower, "case twins intern to separate dirs");
     assert_eq!(reconstruct_dir_path(&conn, upper).expect("path"), "/srv/Media");
     assert_eq!(reconstruct_dir_path(&conn, lower).expect("path"), "/srv/media");
 
-    let composed = intern_dir(&conn, "vol-1", "/srv/Café").expect("intern NFC");
-    let decomposed = intern_dir(&conn, "vol-1", "/srv/Cafe\u{0301}").expect("intern NFD");
+    let composed = intern_dir(&conn, &test_volume_id("vol-1"), "/srv/Café").expect("intern NFC");
+    let decomposed = intern_dir(&conn, &test_volume_id("vol-1"), "/srv/Cafe\u{0301}").expect("intern NFD");
     assert_ne!(composed, decomposed, "NFC and NFD spellings intern to separate dirs");
 
     assert_eq!(
-        intern_dir(&conn, "vol-1", "/srv/media").expect("intern again"),
+        intern_dir(&conn, &test_volume_id("vol-1"), "/srv/media").expect("intern again"),
         lower,
         "the exact spelling still dedupes"
     );
@@ -340,11 +343,11 @@ fn v3_migration_keeps_merged_dirs_and_stops_merging_new_twins() {
     migrate_to_current(&conn).expect("migrate to current");
 
     assert_eq!(
-        intern_dir(&conn, "vol-1", "/srv/Media").expect("intern"),
+        intern_dir(&conn, &test_volume_id("vol-1"), "/srv/Media").expect("intern"),
         3,
         "the old row survives"
     );
-    let lower = intern_dir(&conn, "vol-1", "/srv/media").expect("intern lower");
+    let lower = intern_dir(&conn, &test_volume_id("vol-1"), "/srv/media").expect("intern lower");
     assert_ne!(lower, 3, "the other spelling no longer merges into it");
     assert_eq!(reconstruct_dir_path(&conn, lower).expect("path"), "/srv/media");
 }
@@ -788,7 +791,7 @@ fn a_stored_dir_reads_back_byte_for_byte() {
         "nfs://testnas.local/%2Fexport/x",
         "mtp://device/65537/DCIM",
     ] {
-        let id = intern_dir(&conn, "vol", path).expect("intern");
+        let id = intern_dir(&conn, &test_volume_id("vol"), path).expect("intern");
         assert_eq!(reconstruct_dir_path(&conn, id).expect("path"), path);
     }
 }
@@ -802,23 +805,30 @@ fn a_trailing_or_doubled_slash_never_reaches_a_row_and_dots_are_names() {
     let dir = tempfile::tempdir().expect("temp dir");
     let conn = open_write_connection(&operation_log_db_path(dir.path())).expect("write conn");
 
-    let plain = intern_dir(&conn, "vol", "/a/b").expect("intern");
+    let plain = intern_dir(&conn, &test_volume_id("vol"), "/a/b").expect("intern");
     for spelling in ["/a/b/", "/a//b", "/a/b//"] {
-        assert_eq!(intern_dir(&conn, "vol", spelling).expect("intern"), plain, "{spelling}");
+        assert_eq!(
+            intern_dir(&conn, &test_volume_id("vol"), spelling).expect("intern"),
+            plain,
+            "{spelling}"
+        );
     }
     // A leading `//` is the `/` root on macOS and Linux; on Windows it's a UNC share
     // (`a_drive_or_unc_path_is_one_root_name_on_windows`).
     assert_eq!(
-        intern_dir_as(&conn, "vol", "//a/b", PathFlavor::Posix).expect("intern"),
+        intern_dir_as(&conn, &test_volume_id("vol"), "//a/b", PathFlavor::Posix).expect("intern"),
         plain
     );
     assert_eq!(reconstruct_dir_path(&conn, plain).expect("path"), "/a/b");
 
-    let remote = intern_dir(&conn, "vol", "sftp://h:22/srv").expect("intern");
-    assert_eq!(intern_dir(&conn, "vol", "sftp://h:22/srv/").expect("intern"), remote);
+    let remote = intern_dir(&conn, &test_volume_id("vol"), "sftp://h:22/srv").expect("intern");
+    assert_eq!(
+        intern_dir(&conn, &test_volume_id("vol"), "sftp://h:22/srv/").expect("intern"),
+        remote
+    );
     assert_eq!(reconstruct_dir_path(&conn, remote).expect("path"), "sftp://h:22/srv");
 
-    let dotted = intern_dir(&conn, "vol", "/a/./b/../c").expect("intern");
+    let dotted = intern_dir(&conn, &test_volume_id("vol"), "/a/./b/../c").expect("intern");
     assert_ne!(dotted, plain);
     assert_eq!(reconstruct_dir_path(&conn, dotted).expect("path"), "/a/./b/../c");
 }
@@ -832,8 +842,8 @@ fn a_trailing_or_doubled_slash_never_reaches_a_row_and_dots_are_names() {
 fn a_drive_or_unc_path_is_one_root_name_on_windows() {
     let dir = tempfile::tempdir().expect("temp dir");
     let conn = open_write_connection(&operation_log_db_path(dir.path())).expect("write conn");
-    let intern = |path: &str| intern_dir_as(&conn, "vol", path, PathFlavor::Windows).expect("intern");
-    let find = |path: &str| find_dir_as(&conn, "vol", path, PathFlavor::Windows).expect("find");
+    let intern = |path: &str| intern_dir_as(&conn, &test_volume_id("vol"), path, PathFlavor::Windows).expect("intern");
+    let find = |path: &str| find_dir_as(&conn, &test_volume_id("vol"), path, PathFlavor::Windows).expect("find");
     let path_of = |id: i64| reconstruct_dir_path(&conn, id).expect("path");
 
     for path in ["C:/x/y", "C:/", "//srv/share/x", "//srv/share/", "sftp://h:22/srv"] {
@@ -878,9 +888,9 @@ fn a_drive_or_unc_path_keeps_the_posix_root_on_macos_and_linux() {
     let dir = tempfile::tempdir().expect("temp dir");
     let conn = open_write_connection(&operation_log_db_path(dir.path())).expect("write conn");
 
-    let drive = intern_dir_as(&conn, "vol", "C:/x/y", PathFlavor::Posix).expect("intern");
+    let drive = intern_dir_as(&conn, &test_volume_id("vol"), "C:/x/y", PathFlavor::Posix).expect("intern");
     assert_eq!(reconstruct_dir_path(&conn, drive).expect("path"), "/C:/x/y");
-    let unc = intern_dir_as(&conn, "vol", "//srv/share/x", PathFlavor::Posix).expect("intern");
+    let unc = intern_dir_as(&conn, &test_volume_id("vol"), "//srv/share/x", PathFlavor::Posix).expect("intern");
     assert_eq!(reconstruct_dir_path(&conn, unc).expect("path"), "/srv/share/x");
 }
 

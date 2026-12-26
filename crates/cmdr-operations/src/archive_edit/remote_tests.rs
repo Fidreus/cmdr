@@ -12,6 +12,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::future::Future;
@@ -144,7 +145,7 @@ async fn seed_temp(parent: &InMemoryVolume, temp_path: &Path, modified_at_secs: 
 async fn run_add_edit(parent: Arc<dyn Volume>, archive_path: PathBuf) -> bool {
     pull_apply_upload_swap(
         parent,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_of(&archive_path),
         running_state(),
         Default::default(),
@@ -401,14 +402,14 @@ async fn remote_edit_reap_spares_a_temp_the_ledger_records() {
     let earlier = engine.new_operation_state(Duration::from_millis(50));
     track_temp(
         &earlier,
-        Some(VolumeHome::new("remote")),
+        Some(VolumeHome::new(&test_volume_id("remote"))),
         &crate::testing::app_path_of(&recorded_temp),
     );
 
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_of(&archive_path),
         state,
         Default::default(),
@@ -443,7 +444,7 @@ async fn remote_edit_adds_an_entry_and_swaps_it_into_place() {
     // (the pulled-local temp).
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_of(&archive_path),
         state,
         Default::default(),
@@ -489,7 +490,7 @@ async fn remote_edit_cancel_before_swap_leaves_the_original_intact() {
     // before the remote is changed.
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_of(&archive_path),
         state,
         Default::default(),
@@ -539,7 +540,7 @@ async fn remote_edit_swaps_via_delete_then_rename_on_a_sibling_allowing_backend(
 
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_of(&archive_path),
         state,
         Default::default(),
@@ -599,12 +600,12 @@ async fn a_remote_edit_journals_as_a_zip_edit_never_as_an_overwrite() {
         &OperationId::from_wire(op_id),
         ArchiveSubkind::Edit,
         Initiator::User,
-        "remote",
+        &test_volume_id("remote"),
     );
 
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_of(&archive_path),
         Arc::clone(&state),
         Default::default(),
@@ -662,7 +663,7 @@ async fn add_edit_on(
 ) -> Result<(), super::EditError> {
     pull_apply_upload_swap(
         parent,
-        SWAP_VOLUME_ID,
+        &test_volume_id(SWAP_VOLUME_ID),
         crate::testing::app_path_of(&archive_path),
         state,
         Default::default(),
@@ -699,7 +700,7 @@ async fn an_operation_that_must_stay_rollbackable_refuses_a_remote_edit_before_i
     let seen = Arc::clone(&pulled);
     let result = pull_apply_upload_swap(
         parent.clone() as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_of(&archive_path),
         state,
         Default::default(),
@@ -946,7 +947,7 @@ async fn a_crash_after_any_step_of_the_swap_loses_no_archive() {
         let next_app = TestOperations::new();
         next_app
             .volumes()
-            .register(SWAP_VOLUME_ID, Arc::clone(&inner) as Arc<dyn Volume>);
+            .register(&test_volume_id(SWAP_VOLUME_ID), Arc::clone(&inner) as Arc<dyn Volume>);
         let tally = Ledger::for_test().launch_in(&data_dir, &next_app).wait();
         sweep_transfer_temps(inner.as_ref()).await;
         assert!(

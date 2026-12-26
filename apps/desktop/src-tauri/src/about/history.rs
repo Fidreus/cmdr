@@ -5,6 +5,7 @@
 //! file replaced since reads `NodeChangedSince` and one with no record reads
 //! `NoRecord`: the card never credits an item with another file's history.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 
 use cmdr_about::fact::{Fact, UnknownWhy};
@@ -101,7 +102,10 @@ fn read(
     }
     let mut answers = Vec::with_capacity(volume_ids.len());
     for volume_id in volume_ids {
-        answers.push((volume_id.to_string(), landed_at(&conn, volume_id, path, node)?));
+        answers.push((
+            volume_id.to_string(),
+            landed_at(&conn, &VolumeId::from_wire(volume_id), path, node)?,
+        ));
     }
     Ok(strongest(answers))
 }
@@ -151,8 +155,8 @@ fn fact_of(landed: LandedAt, landed_on: &str, volume_name: &dyn Fn(&str) -> Opti
         at,
         initiator: started_by(initiator),
         source_path: (!made_new).then(|| ItemText::new(&source_path)),
-        source_volume: (!made_new && source_volume_id != landed_on)
-            .then(|| volume_name(&source_volume_id))
+        source_volume: (!made_new && source_volume_id.as_str() != landed_on)
+            .then(|| volume_name(source_volume_id.as_str()))
             .flatten()
             .map(|name| ItemText::new(&name)),
         dates_changed,

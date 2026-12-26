@@ -20,8 +20,8 @@ use crate::transfer::outage_volume_test_support::OutageVolume;
 use crate::types::{CancelRollback, CancelRollbackOutcome, StagedLeftoverFate, StagedLeftovers};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, PathArithmetic, PathFlavor};
-use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, VolumeId};
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -55,13 +55,13 @@ fn make_state(engine: &TestOperations) -> Arc<WriteOperationState> {
 fn stopped_with_a_temp_on(
     engine: &TestOperations,
     ledger: &Ledger,
-    volume_id: &str,
+    volume_id: &VolumeId,
     temp: &AppPath,
 ) -> Arc<WriteOperationState> {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("cleanup-test-source".to_string(), volume_id.to_string())
+            .with_journal_volumes(test_volume_id("cleanup-test-source"), volume_id.clone())
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(QUICK_OUTAGE)
             .with_cleanup_policy(QUICK_CLEANUP),
@@ -852,7 +852,7 @@ async fn a_stop_with_the_destination_out_reports_at_once_and_the_temp_goes_once_
     let (inner, nas, volume) = nas("cleanup-test-out-at-stop");
     let temp = cmdr_fs::app_path!("/holiday.jpg.cmdr-tmp-5d2e").to_owned();
     inner.create_file(&temp, b"half a photo").await.unwrap();
-    let state = stopped_with_a_temp_on(&engine, &ledger, "cleanup-test-nas-out", &temp);
+    let state = stopped_with_a_temp_on(&engine, &ledger, &test_volume_id("cleanup-test-nas-out"), &temp);
     nas.go_away();
     nas.hang_reconnects();
 
@@ -902,7 +902,7 @@ async fn a_temp_the_destination_still_refuses_waits_in_the_ledger_for_its_next_r
     let temp = cmdr_fs::app_path!("/holiday.jpg.cmdr-tmp-6e3f").to_owned();
     vol.create_file(&temp, b"half a photo").await.unwrap();
     let volume: Arc<dyn Volume> = vol.clone();
-    let state = stopped_with_a_temp_on(&engine, &ledger, "cleanup-test-nas-refuses", &temp);
+    let state = stopped_with_a_temp_on(&engine, &ledger, &test_volume_id("cleanup-test-nas-refuses"), &temp);
 
     let leftovers = clean_abandoned_staged_writes(&volume, &state, None).await;
     engine.leftover_cleanups_settled().await;
@@ -945,7 +945,12 @@ async fn a_temp_refused_once_goes_on_the_background_retry() {
         )
         .arc();
     let volume: Arc<dyn Volume> = Arc::clone(&faulty) as Arc<dyn Volume>;
-    let state = stopped_with_a_temp_on(&engine, &ledger, "cleanup-test-nas-refuses-once", &temp);
+    let state = stopped_with_a_temp_on(
+        &engine,
+        &ledger,
+        &test_volume_id("cleanup-test-nas-refuses-once"),
+        &temp,
+    );
 
     let leftovers = clean_abandoned_staged_writes(&volume, &state, None).await;
     engine.leftover_cleanups_settled().await;
@@ -969,7 +974,7 @@ async fn tier_two_during_the_background_pass_leaves_the_record_for_the_startup_s
     let (inner, nas, volume) = nas("cleanup-test-tier-two");
     let temp = cmdr_fs::app_path!("/holiday.jpg.cmdr-tmp-8a51").to_owned();
     inner.create_file(&temp, b"half a photo").await.unwrap();
-    let state = stopped_with_a_temp_on(&engine, &ledger, "cleanup-test-nas-tier-two", &temp);
+    let state = stopped_with_a_temp_on(&engine, &ledger, &test_volume_id("cleanup-test-nas-tier-two"), &temp);
     nas.go_away();
     nas.hang_reconnects();
 
@@ -1067,7 +1072,7 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("cleanup-test-source".to_string(), VOLUME_ID.to_string())
+            .with_journal_volumes(test_volume_id("cleanup-test-source"), test_volume_id(VOLUME_ID))
             .with_in_flight_ledger(Ledger::for_test()),
     );
     let volume = Arc::new(InMemoryVolume::new("nas"));
@@ -1084,17 +1089,17 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
     }
     in_flight_temps::track_temp(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&streaming),
     );
     in_flight_temps::track_temp(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&landing),
     );
     in_flight_temps::hold_for_landing(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&landing),
         &crate::testing::app_path_of(Path::new("/landing.mov")),
         5,

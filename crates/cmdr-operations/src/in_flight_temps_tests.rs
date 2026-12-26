@@ -12,9 +12,8 @@ use crate::testing::TestOperations;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::StagingTemp;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeId, root_volume_id};
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -36,11 +35,11 @@ fn state(ledger: &Ledger) -> Arc<WriteOperationState> {
 /// A state that names `volume_id` as its destination, which is what a real
 /// volume copy or move builds and what tells the ledger where a staged partial
 /// lives.
-fn state_writing_to(ledger: &Ledger, volume_id: &str) -> Arc<WriteOperationState> {
+fn state_writing_to(ledger: &Ledger, volume_id: &VolumeId) -> Arc<WriteOperationState> {
     Arc::new(
         TestOperations::new()
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("some-source".to_string(), volume_id.to_string())
+            .with_journal_volumes(test_volume_id("some-source"), volume_id.clone())
             .with_in_flight_ledger(ledger.clone()),
     )
 }
@@ -108,9 +107,9 @@ async fn a_recorded_partial_on_a_volume_is_swept_through_that_volume() {
     let next_app = TestOperations::new();
     next_app
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
-    let state = state_writing_to(&previous_run, volume_id);
+    let state = state_writing_to(&previous_run, &test_volume_id(volume_id));
     register(&state, &orphan, Some(TempHome::Volume(volume_id)));
     previous_run.die();
 
@@ -137,7 +136,7 @@ fn a_record_whose_volume_isnt_reachable_survives_for_the_next_launch() {
 
     let volume_id = "in-flight-temps-test-nas-unplugged";
     let orphan = PathBuf::from("/photos/holiday.raw.cmdr-tmp-7777");
-    let state = state_writing_to(&previous_run, volume_id);
+    let state = state_writing_to(&previous_run, &test_volume_id(volume_id));
     register(&state, &orphan, Some(TempHome::Volume(volume_id)));
     previous_run.die();
 
@@ -156,7 +155,7 @@ fn a_record_whose_volume_isnt_reachable_survives_for_the_next_launch() {
     next_run.flush_log();
     assert!(
         read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
-            volume_id: volume_id.to_string(),
+            volume_id: test_volume_id(volume_id),
             path: app(&orphan),
         }))),
         "and it has to still be on disk, or the next launch has nothing to retry"
@@ -176,7 +175,7 @@ async fn a_deferred_record_is_swept_the_moment_its_volume_arrives() {
 
     let volume_id = "in-flight-temps-test-nas-late";
     let orphan = PathBuf::from("/photos/holiday.raw.cmdr-tmp-8888");
-    let state = state_writing_to(&previous_run, volume_id);
+    let state = state_writing_to(&previous_run, &test_volume_id(volume_id));
     register(&state, &orphan, Some(TempHome::Volume(volume_id)));
     previous_run.die();
 
@@ -191,7 +190,7 @@ async fn a_deferred_record_is_swept_the_moment_its_volume_arrives() {
     volume.create_file(&app(&orphan), b"half a photo").await.unwrap();
     next_app
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     wait_until_async(ARRIVAL_WAIT, "the arrived volume's partial to be swept", || {
         !next_run.live_paths().contains(&orphan)
@@ -229,8 +228,14 @@ async fn a_reconnect_in_place_settles_what_waits_on_that_volume_and_nothing_else
         volume.create_file(&app(&temp), b"half a photo").await.unwrap();
         engine
             .volumes()
-            .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
-        let (record, _) = track_in(&state, VolumeHome::new(volume_id), ItemKind::Temp, &app(&temp)).await;
+            .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
+        let (record, _) = track_in(
+            &state,
+            VolumeHome::new(&test_volume_id(volume_id)),
+            ItemKind::Temp,
+            &app(&temp),
+        )
+        .await;
         keep_for_arrival(&state, record);
         temps.push((volume_id, volume, temp));
     }
@@ -238,7 +243,7 @@ async fn a_reconnect_in_place_settles_what_waits_on_that_volume_and_nothing_else
         unreachable!("two volumes");
     };
 
-    engine.volumes().reconnected(reconnected_id);
+    engine.volumes().reconnected(&test_volume_id(reconnected_id));
 
     wait_until_async(ARRIVAL_WAIT, "the reconnected volume's temp to be swept", || {
         !ledger.live_paths().contains(swept)
@@ -275,9 +280,9 @@ async fn a_delete_the_volume_refuses_leaves_the_record_to_retry() {
     let next_app = TestOperations::new();
     next_app
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
-    let state = state_writing_to(&previous_run, volume_id);
+    let state = state_writing_to(&previous_run, &test_volume_id(volume_id));
     register(&state, &orphan, Some(TempHome::Volume(volume_id)));
     previous_run.die();
 
@@ -289,7 +294,7 @@ async fn a_delete_the_volume_refuses_leaves_the_record_to_retry() {
     next_run.flush_log();
     assert!(
         read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
-            volume_id: volume_id.to_string(),
+            volume_id: test_volume_id(volume_id),
             path: app(&orphan),
         }))),
         "and it must still be on disk for the next launch"
@@ -412,7 +417,7 @@ fn compaction_shrinks_the_log_without_forgetting_what_is_still_in_flight() {
     let ledger = Ledger::recording_in(&data_dir);
 
     let state = state(&ledger);
-    let home = || Some(VolumeHome::new("in-flight-temps-test-nas-churn"));
+    let home = || Some(VolumeHome::new(&test_volume_id("in-flight-temps-test-nas-churn")));
     let long_lived = PathBuf::from("/a-big-download.iso.cmdr-tmp-0000");
     track_temp(&state, home(), &app(&long_lived));
 
@@ -465,7 +470,7 @@ fn compaction_swaps_in_a_whole_new_log_rather_than_emptying_the_old_one() {
     let original_log = std::fs::File::open(&log_path).unwrap();
 
     let state = state(&ledger);
-    let home = || Some(VolumeHome::new("in-flight-temps-test-nas-swap"));
+    let home = || Some(VolumeHome::new(&test_volume_id("in-flight-temps-test-nas-swap")));
     let long_lived = PathBuf::from("/a-big-download.iso.cmdr-tmp-0000");
     track_temp(&state, home(), &app(&long_lived));
     for i in 0..400 {
@@ -525,7 +530,7 @@ fn compaction_keeps_the_records_waiting_for_a_volume() {
     let volume_id = "in-flight-temps-test-nas-compacted";
     let waiting = PathBuf::from("/photos/holiday.raw.cmdr-tmp-5555");
     register(
-        &state_writing_to(&previous_run, volume_id),
+        &state_writing_to(&previous_run, &test_volume_id(volume_id)),
         &waiting,
         Some(TempHome::Volume(volume_id)),
     );
@@ -545,7 +550,7 @@ fn compaction_keeps_the_records_waiting_for_a_volume() {
     next_run.flush_log();
     assert!(
         read_recorded(&log_path).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
-            volume_id: volume_id.to_string(),
+            volume_id: test_volume_id(volume_id),
             path: app(&waiting),
         }))),
         "a compaction mid-session must not forget the orphan waiting for its volume"
@@ -618,12 +623,12 @@ async fn a_volume_path_that_is_already_gone_is_counted_not_swallowed() {
     let next_app = TestOperations::new();
     next_app
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     // Recorded, then it landed under its real name: the file was never there
     // by the time the next launch looked.
     register(
-        &state_writing_to(&previous_run, volume_id),
+        &state_writing_to(&previous_run, &test_volume_id(volume_id)),
         &landed,
         Some(TempHome::Volume(volume_id)),
     );
@@ -719,10 +724,10 @@ async fn the_sweep_refuses_a_volume_path_that_isnt_one_of_our_scratch_files() {
     let next_app = TestOperations::new();
     next_app
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     register(
-        &state_writing_to(&previous_run, volume_id),
+        &state_writing_to(&previous_run, &test_volume_id(volume_id)),
         &precious,
         Some(TempHome::Volume(volume_id)),
     );
@@ -762,7 +767,7 @@ fn retiring_a_temp_clears_both_ledgers() {
     let ledger = Ledger::recording_in(&data_dir);
 
     let state = state(&ledger);
-    let home = || Some(VolumeHome::new("in-flight-temps-test-nas-both"));
+    let home = || Some(VolumeHome::new(&test_volume_id("in-flight-temps-test-nas-both")));
     let temp = PathBuf::from("/notes.txt.cmdr-tmp-1234");
     track_temp(&state, home(), &app(&temp));
     assert_eq!(state.in_flight_volume_temps.lock_ignore_poison().len(), 1);
@@ -786,14 +791,14 @@ fn retiring_a_temp_clears_both_ledgers() {
 
 /// A state whose destination side is a removable drive rooted at `root`, the
 /// way every transfer the dialog starts onto a USB stick is built.
-fn state_writing_to_drive(ledger: &Ledger, volume_id: &str, root: &Path) -> Arc<WriteOperationState> {
+fn state_writing_to_drive(ledger: &Ledger, volume_id: &VolumeId, root: &Path) -> Arc<WriteOperationState> {
     use crate::transfer_sides::{TransferSide, TransferSides};
     Arc::new(
         TestOperations::new()
             .new_operation_state(Duration::from_millis(50))
             .with_sides(Some(TransferSides::new(
-                TransferSide::new("root".to_string(), "Macintosh HD".to_string(), PathBuf::from("/")),
-                TransferSide::new(volume_id.to_string(), "Tëstkamera".to_string(), root.to_path_buf()),
+                TransferSide::new(root_volume_id(), "Macintosh HD".to_string(), PathBuf::from("/")),
+                TransferSide::new(volume_id.clone(), "Tëstkamera".to_string(), root.to_path_buf()),
             )))
             .with_in_flight_ledger(ledger.clone()),
     )
@@ -862,7 +867,7 @@ fn a_leftover_on_a_removable_drive_waits_for_that_drive_rather_than_being_forgot
 
     let volume_id = "in-flight-temps-test-stick-away";
     let drive_root = dir.join("Volumes").join("Testkamera");
-    let state = state_writing_to_drive(&previous_run, volume_id, &drive_root);
+    let state = state_writing_to_drive(&previous_run, &test_volume_id(volume_id), &drive_root);
     let temp = drive_root.join("footage.mov.cmdr-tmp-2468");
     track(&state, ItemKind::Temp, &temp);
     previous_run.die();
@@ -888,7 +893,7 @@ fn a_leftover_on_a_removable_drive_waits_for_that_drive_rather_than_being_forgot
     assert_eq!(kept.path().to_path_buf(), PathBuf::from("footage.mov.cmdr-tmp-2468"));
     assert_eq!(
         kept.volume_id(),
-        Some(volume_id),
+        Some(&test_volume_id(volume_id)),
         "and it names the drive it waits on, so plugging it back in settles it"
     );
     // Finding it by that relative path IS the claim: stored whole, it would read
@@ -906,7 +911,7 @@ fn a_leftover_on_the_mac_stays_local_homed() {
 
     // The destination side is the boot volume, which is what a Mac-to-Mac copy
     // and a drive-to-Mac move both carry.
-    let state = state_writing_to_drive(&ledger, "root", Path::new("/"));
+    let state = state_writing_to_drive(&ledger, &root_volume_id(), Path::new("/"));
     let temp = dir.join("notes.txt.cmdr-tmp-1357");
     track(&state, ItemKind::Temp, &temp);
 
@@ -1028,7 +1033,7 @@ impl Volume for CountingRenames {
 /// sits at its aside, recorded and waiting, while the name is empty. Answers
 /// the engine, the ledger, the volume, and the aside.
 async fn an_orphaned_aside_on_a_connected_share(
-    volume_id: &str,
+    volume_id: &VolumeId,
     refuses: bool,
 ) -> (TestOperations, Ledger, Arc<CountingRenames>, PathBuf) {
     let engine = TestOperations::new();
@@ -1071,9 +1076,12 @@ async fn an_orphaned_aside_on_a_connected_share(
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn listing_the_folder_puts_an_orphaned_aside_back_at_its_empty_name() {
     let volume_id = "in-flight-temps-test-listed-folder";
-    let (engine, ledger, volume, aside) = an_orphaned_aside_on_a_connected_share(volume_id, false).await;
+    let (engine, ledger, volume, aside) =
+        an_orphaned_aside_on_a_connected_share(&test_volume_id(volume_id), false).await;
 
-    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+    engine
+        .volumes()
+        .listed(&test_volume_id(volume_id), &app(Path::new("/device")));
 
     wait_until_async(ARRIVAL_WAIT, "the aside to be put back", || {
         !ledger.live_paths().contains(&aside)
@@ -1088,10 +1096,15 @@ async fn listing_the_folder_puts_an_orphaned_aside_back_at_its_empty_name() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn listing_another_folder_leaves_the_aside_alone() {
     let volume_id = "in-flight-temps-test-other-folder";
-    let (engine, ledger, volume, aside) = an_orphaned_aside_on_a_connected_share(volume_id, false).await;
+    let (engine, ledger, volume, aside) =
+        an_orphaned_aside_on_a_connected_share(&test_volume_id(volume_id), false).await;
 
-    engine.volumes().listed(volume_id, &app(Path::new("/elsewhere")));
-    engine.volumes().listed("another-volume", &app(Path::new("/device")));
+    engine
+        .volumes()
+        .listed(&test_volume_id(volume_id), &app(Path::new("/elsewhere")));
+    engine
+        .volumes()
+        .listed(&test_volume_id("another-volume"), &app(Path::new("/device")));
     // allowed-test-sleep: the subject is that NOTHING happens; a settle that wrongly started would have renamed by now
     tokio::time::sleep(Duration::from_millis(200)).await;
 
@@ -1105,16 +1118,21 @@ async fn listing_another_folder_leaves_the_aside_alone() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_refused_put_back_is_tried_once_per_session_by_listings() {
     let volume_id = "in-flight-temps-test-refusing-folder";
-    let (engine, ledger, volume, aside) = an_orphaned_aside_on_a_connected_share(volume_id, true).await;
+    let (engine, ledger, volume, aside) =
+        an_orphaned_aside_on_a_connected_share(&test_volume_id(volume_id), true).await;
 
-    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+    engine
+        .volumes()
+        .listed(&test_volume_id(volume_id), &app(Path::new("/device")));
     wait_until_async(ARRIVAL_WAIT, "the first listing to try", || {
         volume.renames.load(std::sync::atomic::Ordering::SeqCst) == 1
     })
     .await;
     // allowed-test-sleep: lets the refused settle hand its record back to pending before the second listing
     tokio::time::sleep(Duration::from_millis(200)).await;
-    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+    engine
+        .volumes()
+        .listed(&test_volume_id(volume_id), &app(Path::new("/device")));
     // allowed-test-sleep: the subject is that the second listing tries NOTHING; a retry would have renamed by now
     tokio::time::sleep(Duration::from_millis(200)).await;
 
@@ -1142,10 +1160,10 @@ async fn listing_the_folder_finishes_a_waiting_landing_at_its_empty_name() {
     volume.create_file(&app(&temp), b"the edit").await.unwrap();
     engine
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
     let (record, _) = track_in(
         &state,
-        VolumeHome::new(volume_id),
+        VolumeHome::new(&test_volume_id(volume_id)),
         ItemKind::Landing {
             destination: app(Path::new("/device/bundle.zip")),
             expected_size: 8,
@@ -1155,7 +1173,9 @@ async fn listing_the_folder_finishes_a_waiting_landing_at_its_empty_name() {
     .await;
     keep_for_arrival(&state, record);
 
-    engine.volumes().listed(volume_id, &app(Path::new("/device")));
+    engine
+        .volumes()
+        .listed(&test_volume_id(volume_id), &app(Path::new("/device")));
 
     wait_until_async(ARRIVAL_WAIT, "the landing to finish", || {
         !ledger.live_paths().contains(&temp)

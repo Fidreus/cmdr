@@ -2,6 +2,7 @@
 //! busy, refused, or cut off costs none of the others: each goes on its own answer, right after it,
 //! and the history says which ones went.
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -59,7 +60,7 @@ impl TroubledServer {
         });
         cell.engine
             .volumes()
-            .register(REMOTE, Arc::clone(&server) as Arc<dyn Volume>);
+            .register(&test_volume_id(REMOTE), Arc::clone(&server) as Arc<dyn Volume>);
         server
     }
 
@@ -277,7 +278,9 @@ async fn a_delete_whose_answer_was_cut_off_is_in_the_history() {
     let cell = Cell::on(TestOperations::journaling_into(&log));
     let inner = docs().await;
     let nas = OutageVolume::wrap(Arc::clone(&inner), "test-server-lane");
-    cell.engine.volumes().register(REMOTE, nas.clone() as Arc<dyn Volume>);
+    cell.engine
+        .volumes()
+        .register(&test_volume_id(REMOTE), nas.clone() as Arc<dyn Volume>);
     let sources = [posix("/docs")];
     let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
     nas.drop_at_delete_of(Path::new("/docs/b.txt"), RenameDrop::AfterTheServerPerformsIt);

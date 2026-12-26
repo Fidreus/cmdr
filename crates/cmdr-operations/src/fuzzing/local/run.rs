@@ -3,6 +3,7 @@
 //! reaches, waited on until it settles, and judged by the step oracle against
 //! what the disk held before and after it. Why each choice: `DETAILS.md`.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -232,7 +233,7 @@ async fn run(program: &Program, patience: Duration) -> Ran {
     let volumes = Arc::new(FakeVolumes::default());
     let volume = FencedVolume::around(Arc::clone(&fence), host.clone());
     volumes.register(
-        DEFAULT_VOLUME_ID,
+        &root_volume_id(),
         Arc::clone(&volume) as Arc<dyn cmdr_fs::volume::Volume>,
     );
     let engine = Operations::builder(volumes, Arc::new(RecordingEngineEvents::default()))
@@ -377,11 +378,29 @@ impl Rig {
         );
         let started = if is_move {
             self.engine
-                .start_volume_move(events, from, paths, into, dest_text, config, Initiator::User, None)
+                .start_volume_move(
+                    events,
+                    VolumeId::from_wire(from),
+                    paths,
+                    VolumeId::from_wire(into),
+                    dest_text,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             self.engine
-                .start_volume_copy(events, from, paths, into, dest_text, config, Initiator::User, None)
+                .start_volume_copy(
+                    events,
+                    VolumeId::from_wire(from),
+                    paths,
+                    VolumeId::from_wire(into),
+                    dest_text,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         let id = self.settle(&sink, started).await;

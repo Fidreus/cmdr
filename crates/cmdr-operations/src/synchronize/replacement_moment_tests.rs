@@ -5,6 +5,7 @@
 //! Cmdr named every other place something ended up (but for the run's own copies, when a crash
 //! comes right after they moved out of the way).
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
@@ -179,7 +180,10 @@ async fn stopped_at(world: World, shape: Shape, stop: Stop, at: usize, log: Arc<
         dead: Arc::clone(&dead),
     });
     swap.rig.right = Arc::clone(&counting) as Arc<dyn Volume>;
-    swap.rig.engine.volumes().register("right", Arc::clone(&swap.rig.right));
+    swap.rig
+        .engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&swap.rig.right));
     // The run stands still at its first read, before it touches the old entry, until there's
     // something to stop.
     let first = match (stop, shape) {
@@ -215,8 +219,9 @@ async fn stopped_at(world: World, shape: Shape, stop: Stop, at: usize, log: Arc<
     let mut named = Vec::new();
     if let Some(data_dir) = &data_dir {
         let next = TestOperations::new();
-        next.volumes().register("left", Arc::clone(&swap.rig.left));
-        next.volumes().register("right", inner);
+        next.volumes()
+            .register(&test_volume_id("left"), Arc::clone(&swap.rig.left));
+        next.volumes().register(&test_volume_id("right"), inner);
         let _ = Ledger::for_test().launch_in(data_dir, &next).wait();
         named = named_by_the_launch(&next);
     } else {

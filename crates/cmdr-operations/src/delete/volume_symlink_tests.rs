@@ -10,6 +10,8 @@
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -212,7 +214,7 @@ fn make_state(engine: &TestOperations) -> Arc<WriteOperationState> {
 async fn delete(
     engine: &TestOperations,
     volume: Arc<LinkRig>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     sources: &[PathBuf],
     preview_id: Option<String>,
 ) {
@@ -238,7 +240,7 @@ async fn delete(
 /// A pane's listing of `parent`, built from the volume's own listing (which
 /// sets `is_directory` on a link to a folder, as every pane's does).
 #[must_use = "bind the guard; dropping it immediately removes the listing"]
-async fn pane_shows(panes: &PaneListings, volume: &LinkRig, volume_id: &str, parent: &str) -> TestListingGuard {
+async fn pane_shows(panes: &PaneListings, volume: &LinkRig, volume_id: &VolumeId, parent: &str) -> TestListingGuard {
     let entries = volume
         .list_directory(&crate::testing::under_root(volume, parent), None)
         .await
@@ -252,7 +254,7 @@ async fn pane_shows(panes: &PaneListings, volume: &LinkRig, volume_id: &str, par
         "precondition: a pane lists the link as a folder"
     );
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(crate::testing::std_view(volume.inner.root()).join(parent))
         .entries(entries)
         .sequence(1)
@@ -265,9 +267,11 @@ async fn a_folder_link_inside_a_deleted_folder_goes_as_a_link_and_its_target_sta
     let engine = TestOperations::new();
     let vid = unique("nested");
     let volume = tree.volume(false, false);
-    engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
 
-    delete(&engine, volume, &vid, &[tree.root().join("dir")], None).await;
+    delete(&engine, volume, &test_volume_id(&vid), &[tree.root().join("dir")], None).await;
 
     tree.assert_target_intact();
     assert!(!tree.root().join("dir").exists(), "the selected folder goes");
@@ -284,7 +288,9 @@ async fn a_folder_link_a_listing_hides_inside_a_deleted_folder_goes_as_a_link_an
     let engine = TestOperations::new();
     let vid = unique("samba");
     let volume = tree.samba_volume();
-    engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
     let listed = volume
         .list_directory(&crate::testing::under_root(&*volume, "dir"), None)
         .await
@@ -295,7 +301,14 @@ async fn a_folder_link_a_listing_hides_inside_a_deleted_folder_goes_as_a_link_an
         "precondition: the listing calls the link a plain folder"
     );
 
-    delete(&engine, volume.clone(), &vid, &[tree.root().join("dir")], None).await;
+    delete(
+        &engine,
+        volume.clone(),
+        &test_volume_id(&vid),
+        &[tree.root().join("dir")],
+        None,
+    )
+    .await;
 
     tree.assert_target_intact();
     assert!(!tree.root().join("dir").exists(), "the selected folder goes");
@@ -312,9 +325,18 @@ async fn a_selected_folder_link_on_a_link_following_backend_goes_as_a_link() {
     let engine = TestOperations::new();
     let vid = unique("following");
     let volume = tree.volume(true, false);
-    engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
 
-    delete(&engine, volume, &vid, &[tree.root().join("dir/link")], None).await;
+    delete(
+        &engine,
+        volume,
+        &test_volume_id(&vid),
+        &[tree.root().join("dir/link")],
+        None,
+    )
+    .await;
 
     tree.assert_target_intact();
     tree.assert_link_gone();
@@ -327,12 +349,14 @@ async fn a_selected_folder_link_whose_parent_a_pane_shows_goes_as_a_link() {
     let engine = TestOperations::seeing(&panes);
     let vid = unique("parent_oracle");
     let volume = tree.volume(false, true);
-    engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
-    panes.show_volume(&vid, volume.clone() as Arc<dyn Volume>);
-    let _listing = pane_shows(&panes, &volume, &vid, "dir").await;
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
+    let _listing = pane_shows(&panes, &volume, &test_volume_id(&vid), "dir").await;
     let source = tree.root().join("dir/link");
 
-    delete(&engine, volume, &vid, &[source], None).await;
+    delete(&engine, volume, &test_volume_id(&vid), &[source], None).await;
 
     tree.assert_target_intact();
     tree.assert_link_gone();
@@ -347,11 +371,20 @@ async fn a_selected_folder_link_a_pane_lists_as_a_folder_goes_as_a_link() {
     let engine = TestOperations::seeing(&panes);
     let vid = unique("hidden_parent_oracle");
     let volume = tree.rig(false, true, true);
-    engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
-    panes.show_volume(&vid, volume.clone() as Arc<dyn Volume>);
-    let _listing = pane_shows_hidden_link(&panes, &volume, &vid, "dir").await;
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
+    let _listing = pane_shows_hidden_link(&panes, &volume, &test_volume_id(&vid), "dir").await;
 
-    delete(&engine, volume, &vid, &[tree.root().join("dir/link")], None).await;
+    delete(
+        &engine,
+        volume,
+        &test_volume_id(&vid),
+        &[tree.root().join("dir/link")],
+        None,
+    )
+    .await;
 
     tree.assert_target_intact();
     tree.assert_link_gone();
@@ -364,12 +397,12 @@ async fn a_delete_preview_counts_a_selected_link_a_pane_lists_as_a_folder_as_one
     let panes = PaneListings::new();
     let vid = unique("hidden_preview_count");
     let volume = tree.rig(false, true, true);
-    panes.show_volume(&vid, volume.clone() as Arc<dyn Volume>);
-    let _listing = pane_shows_hidden_link(&panes, &volume, &vid, "dir").await;
+    panes.show_volume(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
+    let _listing = pane_shows_hidden_link(&panes, &volume, &test_volume_id(&vid), "dir").await;
     let sources = [tree.root().join("dir/link")];
     let mut batch = volume.scan_for_copy_batch(&app_paths(&sources)).await.expect("scan");
 
-    count_selected_links_as_links(panes.as_ref(), volume.as_ref(), &vid, &mut batch).await;
+    count_selected_links_as_links(panes.as_ref(), volume.as_ref(), &test_volume_id(&vid), &mut batch).await;
 
     let (_, link) = &batch.per_path[0];
     assert!(!link.top_level_is_directory, "a link isn't a folder to a delete");
@@ -381,7 +414,7 @@ async fn a_delete_preview_counts_a_selected_link_a_pane_lists_as_a_folder_as_one
 async fn pane_shows_hidden_link(
     panes: &PaneListings,
     volume: &LinkRig,
-    volume_id: &str,
+    volume_id: &VolumeId,
     parent: &str,
 ) -> TestListingGuard {
     let entries = volume
@@ -394,7 +427,7 @@ async fn pane_shows_hidden_link(
         "precondition: the pane lists the link as a plain folder"
     );
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(crate::testing::std_view(volume.inner.root()).join(parent))
         .entries(entries)
         .sequence(1)
@@ -409,7 +442,9 @@ async fn a_selected_folder_link_with_a_cold_preview_goes_as_a_link() {
     let engine = TestOperations::new();
     let vid = unique("cold_preview");
     let volume = tree.volume(false, false);
-    engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), volume.clone() as Arc<dyn Volume>);
     let sources = vec![tree.root().join("dir/link")];
     let batch = volume.scan_for_copy_batch(&app_paths(&sources)).await.expect("scan");
     assert!(
@@ -429,7 +464,7 @@ async fn a_selected_folder_link_with_a_cold_preview_goes_as_a_link() {
         ),
     );
 
-    delete(&engine, volume, &vid, &sources, Some(preview_id)).await;
+    delete(&engine, volume, &test_volume_id(&vid), &sources, Some(preview_id)).await;
 
     tree.assert_target_intact();
     tree.assert_link_gone();
@@ -450,7 +485,7 @@ async fn a_delete_preview_counts_a_selected_folder_link_as_one_leaf() {
         "precondition: the scan counted keep.txt behind the link"
     );
 
-    count_selected_links_as_links(panes.as_ref(), volume.as_ref(), &vid, &mut batch).await;
+    count_selected_links_as_links(panes.as_ref(), volume.as_ref(), &test_volume_id(&vid), &mut batch).await;
 
     let (_, link) = &batch.per_path[0];
     assert!(!link.top_level_is_directory, "a link isn't a folder to a delete");

@@ -1,6 +1,7 @@
 //! An undo of a transfer between two volumes does what it says (#2453): the twins of
 //! `local_undo_tests.rs`, over two in-memory volumes.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -32,7 +33,7 @@ impl Rig {
             engine
                 .engine
                 .volumes()
-                .register(id, Arc::clone(&volume) as Arc<dyn Volume>);
+                .register(&test_volume_id(id), Arc::clone(&volume) as Arc<dyn Volume>);
             volume
         };
         let (from, to) = (volume("undo-from"), volume("undo-to"));
@@ -205,7 +206,7 @@ async fn a_move_stopped_among_empty_folders_brings_home_the_ones_that_went() {
         )
         .arc();
     let volumes = rig.engine.engine.volumes();
-    volumes.register("undo-from", Arc::clone(&refusing) as Arc<dyn Volume>);
+    volumes.register(&test_volume_id("undo-from"), Arc::clone(&refusing) as Arc<dyn Volume>);
 
     let id = rig
         .transfer(true, "/top", ConflictResolution::Skip, rig.engine.events.clone())

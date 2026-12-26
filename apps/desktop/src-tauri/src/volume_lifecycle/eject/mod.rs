@@ -290,7 +290,8 @@ async fn eject_now(
 /// Whether a write op is reading from or writing to `volume_id`, so tearing it down would cut a
 /// transfer off.
 fn is_busy(volume_id: &str) -> bool {
-    crate::operations_host::operations().is_ok_and(|ops| ops.busy_volume_ids().iter().any(|id| id == volume_id))
+    crate::operations_host::operations()
+        .is_ok_and(|ops| ops.busy_volume_ids().iter().any(|id| id.as_str() == volume_id))
 }
 
 /// Why nothing is registered under `volume_id`: a saved server nobody is

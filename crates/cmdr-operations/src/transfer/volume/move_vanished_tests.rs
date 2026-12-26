@@ -7,6 +7,7 @@
 //! sweeps ask then comes from the test's own thread.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::cell::Cell;
 use std::path::Path;
 use std::path::PathBuf;
@@ -25,7 +26,7 @@ fn state(engine: &TestOperations) -> Arc<WriteOperationState> {
     Arc::new(
         engine
             .new_operation_state(std::time::Duration::from_millis(50))
-            .with_journal_volumes("vol-source".to_string(), "vol-destination".to_string()),
+            .with_journal_volumes(test_volume_id("vol-source"), test_volume_id("vol-destination")),
     )
 }
 
@@ -126,7 +127,7 @@ async fn a_destination_that_left_before_the_sweep_keeps_every_source() {
     match failure.error {
         WriteOperationError::DeviceDisconnected { side: Some(side), .. } => {
             assert_eq!(side.role, TransferRole::Destination);
-            assert_eq!(side.volume_id, "vol-destination");
+            assert_eq!(side.volume_id, test_volume_id("vol-destination"));
             assert_eq!(side.volume_name, "Tëststick");
             assert_eq!(side.counterpart_name, "Tëstphone");
         }
@@ -263,7 +264,7 @@ async fn a_source_drive_that_left_is_not_reported_as_removed() {
     match failure.error {
         WriteOperationError::DeviceDisconnected { side: Some(side), .. } => {
             assert_eq!(side.role, TransferRole::Source);
-            assert_eq!(side.volume_id, "vol-source");
+            assert_eq!(side.volume_id, test_volume_id("vol-source"));
             assert_eq!(side.volume_name, "Tëstusb");
         }
         other => panic!("expected the source drive named as disconnected, got {other:?}"),
@@ -316,8 +317,8 @@ async fn what_went_before_the_source_drive_left_is_in_the_history() {
         &OperationId::from_wire("op-vanished"),
         cmdr_operation_log::types::OpKind::Move,
         cmdr_operation_log::types::Initiator::User,
-        "vol-source",
-        Some("vol-destination"),
+        &test_volume_id("vol-source"),
+        Some(&test_volume_id("vol-destination")),
         1,
     );
 

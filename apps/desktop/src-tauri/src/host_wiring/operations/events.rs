@@ -5,6 +5,7 @@
 //! event, which feed indexing's "a transfer trumps me" gauge, and which become a
 //! PostHog capture under which name.
 
+use cmdr_fs::volume::VolumeId;
 use serde_json::{Value, json};
 use tauri::AppHandle;
 use tauri_specta::Event as _;
@@ -49,7 +50,7 @@ impl EngineEvents for TauriEngineEvents {
         }
     }
 
-    fn volumes_busy_changed(&self, volume_ids: Vec<String>) {
+    fn volumes_busy_changed(&self, volume_ids: Vec<VolumeId>) {
         let Some(app) = &self.app else {
             return;
         };
@@ -58,11 +59,11 @@ impl EngineEvents for TauriEngineEvents {
         }
     }
 
-    fn transfer_started(&self, volume_ids: &[String]) {
+    fn transfer_started(&self, volume_ids: &[VolumeId]) {
         crate::priority::transfers::note_transfer_started(volume_ids);
     }
 
-    fn transfer_finished(&self, volume_ids: &[String]) {
+    fn transfer_finished(&self, volume_ids: &[VolumeId]) {
         crate::priority::transfers::note_transfer_finished(volume_ids);
     }
 
@@ -300,6 +301,7 @@ fn rollback_props(initiator: Initiator, narrowed: bool, report: &RollbackReport)
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     fn report(reversed: u64, skipped: u64, canceled: bool, final_state: RollbackState) -> RollbackReport {
         RollbackReport {
@@ -375,7 +377,7 @@ mod tests {
         use crate::priority::transfers::transfer_active;
 
         // The gauge is process-wide, so the volume is unique to this test.
-        let volume = vec![format!("gauge-adapter-{}", uuid::Uuid::new_v4())];
+        let volume = vec![test_volume_id(&format!("gauge-adapter-{}", uuid::Uuid::new_v4()))];
         let events = TauriEngineEvents::new(None);
 
         events.transfer_started(&volume);

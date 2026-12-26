@@ -12,6 +12,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -197,7 +198,7 @@ async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
         Duration::from_secs(30),
         pull_apply_upload_swap(
             Arc::clone(&nas) as Arc<dyn Volume>,
-            NAS_ID,
+            &test_volume_id(NAS_ID),
             crate::testing::app_path_buf(ARCHIVE),
             Arc::clone(&state),
             Default::default(),
@@ -478,7 +479,7 @@ async fn a_share_that_stays_gone_after_the_move_aside_keeps_the_original_for_its
         matches!(failure, WriteOperationError::ServerConnectionLost { .. }),
         "the error says it was the connection: {failure:?}"
     );
-    let reported = EditLeftovers::of(&ran.state, NAS_ID, None).beside(failure.clone());
+    let reported = EditLeftovers::of(&ran.state, &test_volume_id(NAS_ID), None).beside(failure.clone());
     ran.nas.become_reachable();
     let aside = assert_original_kept_aside(&ran).await;
     match reported {
@@ -510,7 +511,7 @@ async fn a_cancel_while_the_swap_waits_after_the_move_aside_keeps_the_original()
         matches!(ran.result, Err(EditError::Cancelled)),
         "reported as the cancel it is"
     );
-    let summary = EditLeftovers::of(&ran.state, NAS_ID, None).on_cancel();
+    let summary = EditLeftovers::of(&ran.state, &test_volume_id(NAS_ID), None).on_cancel();
     ran.nas.become_reachable();
     let aside = assert_original_kept_aside(&ran).await;
     assert_eq!(
@@ -560,7 +561,7 @@ async fn a_refused_upload_fails_at_once() {
     let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)));
     let result = pull_apply_upload_swap(
         Arc::clone(&faulty) as Arc<dyn Volume>,
-        NAS_ID,
+        &test_volume_id(NAS_ID),
         crate::testing::app_path_buf(ARCHIVE),
         state,
         Default::default(),
@@ -673,9 +674,10 @@ async fn a_cancel_ends_an_upload_to_a_silent_share_within_seconds() {
                 .with_in_flight_ledger(Ledger::for_test()),
         );
         let op = engine.register_state("zip-edit-silent", Arc::clone(&state));
+        let nas_id = test_volume_id(NAS_ID);
         let editing = pull_apply_upload_swap(
             Arc::clone(&nas) as Arc<dyn Volume>,
-            NAS_ID,
+            &nas_id,
             crate::testing::app_path_buf(ARCHIVE),
             Arc::clone(&state),
             Default::default(),

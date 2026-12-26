@@ -213,7 +213,9 @@ fn refusal_of(refusal: RollbackRefusal) -> Failure<RollbackToolRefusal> {
         RollbackRefusal::IsARollback => RollbackToolRefusal::IsARollback,
         RollbackRefusal::NotRollbackable(detail) => RollbackToolRefusal::NotRollbackable { detail },
         RollbackRefusal::VolumeUnavailable { volume_id } => RollbackToolRefusal::VolumeUnavailable {
-            detail: MissingVolume { volume_id },
+            detail: MissingVolume {
+                volume_id: volume_id.to_string(),
+            },
         },
         RollbackRefusal::Selection(_) => {
             return Failure::internal("a whole-operation rollback was refused for its selection");

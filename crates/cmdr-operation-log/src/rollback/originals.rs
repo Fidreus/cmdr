@@ -6,6 +6,7 @@
 //! make the copy or the archive redundant. So these answer "yes" only for an original SEEN
 //! in place; any doubt keeps what the undo would have deleted.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -122,7 +123,7 @@ fn original_date(
         if is_copied_link {
             return None;
         }
-        let dest = volumes.get(unit.dest_volume_id.as_deref()?)?;
+        let dest = volumes.get(unit.dest_volume_id.as_ref()?)?;
         (source.local_path().is_some() && dest.local_path().is_some())
             .then_some(unit.mtime)
             .flatten()
@@ -228,7 +229,7 @@ impl PackedOriginals<'_> {
             );
             return Err(SkipReason::UnverifiablePrecondition.into());
         };
-        let namer_of = |volume_id: &str| volumes.namer(volume_id);
+        let namer_of = |volume_id: &VolumeId| volumes.namer(volume_id);
         let reader = UnitReader::for_op(&conn, self.op_id, &namer_of).map_err(unread)?;
         let mut live_roots = LiveRoots::new(volumes);
         let mut listed = ListedFolder::default();
@@ -247,8 +248,8 @@ impl PackedOriginals<'_> {
                     .place_of(&conn, row.dir_id, &row.name)
                     .map_err(unread)?
                     .map_err(unplaced)?;
-                let path = live_roots.place(&volume_id, path).map_err(unplaced)?;
-                original_unchanged(volumes, &mut listed, &volume_id, &path, row)
+                let path = live_roots.place(&volume_id.clone(), path).map_err(unplaced)?;
+                original_unchanged(volumes, &mut listed, &volume_id.clone(), &path, row)
                     .await
                     .inspect_err(|reason| {
                         log::info!(
@@ -305,7 +306,7 @@ fn report_checked(runner: &dyn RollbackRunner, checked: u64, total: u64, next: O
 async fn original_unchanged(
     volumes: &dyn VolumeLookup,
     listed: &mut ListedFolder,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     row: &OriginalRow,
 ) -> Result<(), SkipReason> {
@@ -429,7 +430,7 @@ impl ListedFolder {
 /// told ([`missing_original`]); a volume that isn't connected proves nothing.
 async fn stat_original(
     volumes: &dyn VolumeLookup,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
 ) -> Result<(Arc<dyn Volume>, FileEntry), SkipReason> {
     // Through the route that serves the path: an extract's original sits inside an archive.

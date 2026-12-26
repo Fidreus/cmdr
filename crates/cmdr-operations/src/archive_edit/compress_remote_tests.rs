@@ -7,6 +7,7 @@ use super::test_support::*;
 use crate::WriteOperationPhase;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::InMemoryVolume;
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::OperationId;
@@ -29,7 +30,9 @@ async fn register_remote_parent(
     }
     vol.create_directory(dir).await.expect("seed parent dir");
     let vol = Arc::new(vol);
-    engine.volumes().register(&id, Arc::clone(&vol) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&vol) as Arc<dyn Volume>);
     (id, vol)
 }
 
@@ -77,7 +80,7 @@ async fn compress_onto_a_remote_parent_spools_then_packs_local_files() {
             Arc::clone(&source_volume),
             crate::testing::local_sources(&source_volume, &["one.txt", "two.txt"]),
             archive_path.clone(),
-            parent_id.clone(),
+            test_volume_id(&parent_id),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -202,7 +205,7 @@ async fn cancel_during_remote_close_does_not_publish_or_complete() {
             Arc::clone(&source_volume),
             crate::testing::local_sources(&source_volume, &["one.txt"]),
             archive_path.clone(),
-            parent_id.clone(),
+            test_volume_id(&parent_id),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -276,7 +279,7 @@ async fn compress_onto_a_remote_parent_overwrites_an_existing_zip_with_a_fresh_a
             Arc::clone(&source_volume),
             crate::testing::local_sources(&source_volume, &["new.txt"]),
             archive_path.clone(),
-            parent_id.clone(),
+            test_volume_id(&parent_id),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -326,7 +329,7 @@ async fn a_publication_refusal_recovers_and_names_the_displaced_original() {
             Arc::clone(&source_volume),
             crate::testing::local_sources(&source_volume, &["new.txt"]),
             archive_path.clone(),
-            parent_id.clone(),
+            test_volume_id(&parent_id),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -383,7 +386,7 @@ async fn compress_onto_an_mtp_style_remote_parent_spools_and_packs() {
             Arc::clone(&source_volume),
             crate::testing::local_sources(&source_volume, &["photo.raw"]),
             archive_path.clone(),
-            parent_id.clone(),
+            test_volume_id(&parent_id),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -430,7 +433,7 @@ async fn a_remote_source_streams_into_a_direct_local_archive() {
             source as Arc<dyn Volume>,
             vec![PathBuf::from("/folder")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -467,7 +470,9 @@ async fn same_device_mtp_source_finishes_spooling_before_the_upload_path() {
         .create_file(app_path!("/DCIM/photo.raw"), &[b'p'; 192 * 1024])
         .await
         .expect("create source");
-    engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
     let events = Arc::new(CollectorEventSink::new());
     let archive = PathBuf::from("/DCIM/photos.zip");
 
@@ -477,7 +482,7 @@ async fn same_device_mtp_source_finishes_spooling_before_the_upload_path() {
             Arc::clone(&volume) as Arc<dyn Volume>,
             vec![PathBuf::from("/DCIM/photo.raw")],
             archive.clone(),
-            id.clone(),
+            test_volume_id(&id),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -527,7 +532,9 @@ async fn register_share(engine: &TestOperations, existing: Option<&str>) -> (Str
         .expect("seed existing zip");
     }
     let vol = Arc::new(vol);
-    engine.volumes().register(&id, Arc::clone(&vol) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&vol) as Arc<dyn Volume>);
     (id, vol)
 }
 
@@ -548,7 +555,7 @@ async fn compress_to_share(engine: &TestOperations, parent_id: &str, name: &str)
             Arc::clone(&source_volume),
             crate::testing::local_sources(&source_volume, &["new.txt"]),
             in_share(name),
-            parent_id.to_string(),
+            test_volume_id(parent_id),
             ConflictResolution::Overwrite,
             0,
             None,

@@ -1,6 +1,7 @@
 //! The background pass's own rules. What a stop hands it, and how the stop
 //! reports, is pinned where the stop happens (`volume/cleanup_tests.rs`).
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -33,7 +34,10 @@ async fn an_outage_the_operation_gave_up_on_gets_one_look_and_no_wait() {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("leftover-cleanup-test-source".to_string(), VOLUME_ID.to_string())
+            .with_journal_volumes(
+                test_volume_id("leftover-cleanup-test-source"),
+                test_volume_id(VOLUME_ID),
+            )
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(OutagePolicy {
                 budget: Duration::from_secs(2),
@@ -50,7 +54,7 @@ async fn an_outage_the_operation_gave_up_on_gets_one_look_and_no_wait() {
     );
     in_flight_temps::track_temp(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&temp),
     );
     nas.go_away();
@@ -109,7 +113,10 @@ async fn a_temp_the_share_refuses_the_moment_it_is_back_goes_on_the_retries() {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("leftover-cleanup-test-source".to_string(), VOLUME_ID.to_string())
+            .with_journal_volumes(
+                test_volume_id("leftover-cleanup-test-source"),
+                test_volume_id(VOLUME_ID),
+            )
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(OutagePolicy {
                 budget: Duration::from_secs(60),
@@ -126,7 +133,7 @@ async fn a_temp_the_share_refuses_the_moment_it_is_back_goes_on_the_retries() {
     );
     in_flight_temps::track_temp(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&temp),
     );
     nas.go_away();

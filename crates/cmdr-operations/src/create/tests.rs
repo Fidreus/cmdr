@@ -9,6 +9,8 @@ use crate::host::testing::PaneListings;
 use crate::testing::{TestOperationLog, TestOperations};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::future::Future;
@@ -20,8 +22,7 @@ use tempfile::TempDir;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::ValidationError;
-use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume, VolumeError};
-use cmdr_fs::volume::{LaneKey, ListingProgress};
+use cmdr_fs::volume::{BackendKind, InMemoryVolume, LaneKey, ListingProgress, Volume, VolumeError};
 
 fn unique(label: &str) -> String {
     static N: AtomicU64 = AtomicU64::new(0);
@@ -68,7 +69,7 @@ fn instant_descriptor_marks_only_nonroot_volumes_busy() {
         host,
         cmdr_operation_log::new_operation_id(),
         WriteOperationType::CreateFile,
-        Some("root"),
+        Some(&root_volume_id()),
         "new",
     );
     assert!(root_explicit.volume_ids.is_empty());
@@ -78,10 +79,10 @@ fn instant_descriptor_marks_only_nonroot_volumes_busy() {
         host,
         cmdr_operation_log::new_operation_id(),
         WriteOperationType::CreateFolder,
-        Some("usb-42"),
+        Some(&test_volume_id("usb-42")),
         "new",
     );
-    assert_eq!(device.volume_ids, vec!["usb-42".to_string()]);
+    assert_eq!(device.volume_ids, vec![test_volume_id("usb-42")]);
     assert!(device.lanes.is_empty());
     assert_eq!(device.summary.source.as_deref(), Some("new"));
 
@@ -91,10 +92,10 @@ fn instant_descriptor_marks_only_nonroot_volumes_busy() {
         host,
         cmdr_operation_log::new_operation_id(),
         WriteOperationType::CreateFile,
-        Some("root"),
+        Some(&root_volume_id()),
         "new",
     );
-    assert_eq!(demo_root.volume_ids, vec!["root".to_string()]);
+    assert_eq!(demo_root.volume_ids, vec![root_volume_id()]);
 }
 
 // ============================================================================
@@ -228,12 +229,12 @@ async fn create_on_a_share_takes_a_reserved_name_and_refuses_what_it_cant_store(
     let share = Arc::new(share);
     engine
         .volumes()
-        .register("smb-share", Arc::clone(&share) as Arc<dyn Volume>);
+        .register(&test_volume_id("smb-share"), Arc::clone(&share) as Arc<dyn Volume>);
 
     for name in ["CON", "nul.txt"] {
         let result = create_file_core_on(
             engine.host(),
-            Some("smb-share".into()),
+            Some(test_volume_id("smb-share")),
             &crate::testing::app_path_of(Path::new("/docs")),
             name,
         )
@@ -242,7 +243,7 @@ async fn create_on_a_share_takes_a_reserved_name_and_refuses_what_it_cant_store(
     }
     let made = create_directory_core_on(
         engine.host(),
-        Some("smb-share".into()),
+        Some(test_volume_id("smb-share")),
         &crate::testing::app_path_of(Path::new("/docs")),
         "12:30",
     )
@@ -264,7 +265,7 @@ async fn create_on_a_share_takes_a_reserved_name_and_refuses_what_it_cant_store(
     ] {
         let result = create_directory_core_on(
             engine.host(),
-            Some("smb-share".into()),
+            Some(test_volume_id("smb-share")),
             &crate::testing::app_path_of(Path::new("/docs")),
             name,
         )
@@ -295,12 +296,12 @@ async fn create_on_an_opaque_backend_takes_posix_names() {
     server.create_directory(app_path!("/home")).await.expect("seed dir");
     engine
         .volumes()
-        .register("sftp-server", Arc::new(server) as Arc<dyn Volume>);
+        .register(&test_volume_id("sftp-server"), Arc::new(server) as Arc<dyn Volume>);
 
     for name in ["CON", "a:b", "trail."] {
         let made = create_file_core_on(
             engine.host(),
-            Some("sftp-server".into()),
+            Some(test_volume_id("sftp-server")),
             &crate::testing::app_path_of(Path::new("/home")),
             name,
         )
@@ -320,12 +321,12 @@ async fn a_numbered_create_on_a_server_lands_in_its_folder() {
     server.create_directory(app_path!("/home")).await.expect("seed dir");
     engine
         .volumes()
-        .register("sftp-numbered", Arc::clone(&server) as Arc<dyn Volume>);
+        .register(&test_volume_id("sftp-numbered"), Arc::clone(&server) as Arc<dyn Volume>);
 
     for want in ["pasted.txt", "pasted (1).txt"] {
         let name = engine
             .create_numbered_file(
-                Some("sftp-numbered".into()),
+                Some(test_volume_id("sftp-numbered")),
                 cmdr_fs::app_path!("/home"),
                 "pasted",
                 "txt",
@@ -365,7 +366,7 @@ async fn create_directory_unregistered_volume_errors_without_fs_write() {
     let parent = tmp.path().to_string_lossy().to_string();
     let result = create_directory_core_on(
         engine.host(),
-        Some("no-such-volume-xyz".to_string()),
+        Some(test_volume_id("no-such-volume-xyz")),
         &crate::testing::app_path_of(Path::new(&parent)),
         "would-be-folder",
     )
@@ -391,7 +392,7 @@ async fn create_file_unregistered_volume_errors_without_fs_write() {
     let parent = tmp.path().to_string_lossy().to_string();
     let result = create_file_core_on(
         engine.host(),
-        Some("no-such-volume-xyz".to_string()),
+        Some(test_volume_id("no-such-volume-xyz")),
         &crate::testing::app_path_of(Path::new(&parent)),
         "would-be-file.txt",
     )
@@ -648,10 +649,10 @@ async fn create_directory_core_maps_permission_denied_to_friendly_message() {
     let engine = TestOperations::new();
     engine
         .volumes()
-        .register(&vid, Arc::new(DeniedVolume { name: vid.clone() }));
+        .register(&test_volume_id(&vid), Arc::new(DeniedVolume { name: vid.clone() }));
     let result = create_directory_core_on(
         engine.host(),
-        Some(vid),
+        Some(test_volume_id(&vid)),
         &crate::testing::app_path_of(Path::new("/somewhere")),
         "folder",
     )
@@ -672,10 +673,10 @@ async fn create_file_core_maps_permission_denied_to_friendly_message() {
     let engine = TestOperations::new();
     engine
         .volumes()
-        .register(&vid, Arc::new(DeniedVolume { name: vid.clone() }));
+        .register(&test_volume_id(&vid), Arc::new(DeniedVolume { name: vid.clone() }));
     let result = create_file_core_on(
         engine.host(),
-        Some(vid),
+        Some(test_volume_id(&vid)),
         &crate::testing::app_path_of(Path::new("/somewhere")),
         "file.txt",
     )

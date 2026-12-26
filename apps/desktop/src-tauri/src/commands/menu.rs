@@ -15,6 +15,7 @@ use crate::menu::{
     ContextMenuShortcuts, DetachWord, MenuState, SameKindTarget, build_context_menu, build_popup,
     detach_word_for_volume_id,
 };
+use cmdr_fs::volume::VolumeId;
 use cmdr_listing::ListingId;
 use cmdr_menu::context::ContextRow;
 use cmdr_menu::context::file::{FileMenuFacts, PaneFacts, TargetFacts};
@@ -433,7 +434,8 @@ pub(super) fn breadcrumb_rows<R: Runtime>(
     // Disable the eject item while a write op touches this volume or its eject is
     // still running (the picker's inline eject button is disabled the same way).
     let eject_busy = eject_volume_id.as_ref().is_some_and(|id| {
-        crate::operations_host::operations().is_ok_and(|ops| ops.busy_volume_ids().contains(id)) || is_ejecting(id)
+        crate::operations_host::operations().is_ok_and(|ops| ops.busy_volume_ids().contains(&VolumeId::from_wire(id)))
+            || is_ejecting(id)
     });
     let detach_word = eject_volume_id
         .as_deref()

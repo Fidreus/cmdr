@@ -11,6 +11,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -363,7 +364,7 @@ async fn a_new_file_whose_name_holds_someone_elses_bytes_reads_as_taken() {
 /// The share registered on `engine` under `id`.
 async fn registered_share(engine: &TestOperations, id: &str) -> (Arc<InMemoryVolume>, Arc<OutageVolume>) {
     let (inner, share) = share(id).await;
-    engine.volumes().register(id, dyn_volume(&share));
+    engine.volumes().register(&test_volume_id(id), dyn_volume(&share));
     (inner, share)
 }
 
@@ -395,7 +396,7 @@ async fn a_managed_rename_rides_out_a_drop_and_reports_the_rename_it_made() {
         app_path!("/docs/a.txt").to_owned(),
         crate::testing::rename_target(app_path!("/docs/c.txt")),
         false,
-        "instant-managed-rename".to_owned(),
+        test_volume_id("instant-managed-rename"),
         Initiator::User,
     );
     let bring_back = async {
@@ -423,7 +424,12 @@ async fn managed_creates_ride_out_a_drop_and_make_the_entry() {
     let docs: AppPathBuf = app_path!("/docs").to_owned();
 
     share.drop_at_create_of(Path::new("/docs/new"), RenameDrop::BeforeTheServerSeesIt);
-    let creating = engine.create_directory_managed(Some(id.clone()), docs.clone(), "new".to_owned(), Initiator::User);
+    let creating = engine.create_directory_managed(
+        Some(test_volume_id(&id)),
+        docs.clone(),
+        "new".to_owned(),
+        Initiator::User,
+    );
     let bring_back = async {
         waiting_instant_op(&engine).await;
         share.reconnected_elsewhere();
@@ -433,7 +439,7 @@ async fn managed_creates_ride_out_a_drop_and_make_the_entry() {
     assert!(inner.is_directory(app_path!("/docs/new")).await.unwrap());
 
     share.drop_at_create_of(Path::new("/docs/new.txt"), RenameDrop::BeforeTheServerSeesIt);
-    let creating = engine.create_file_managed(Some(id), docs, "new.txt".to_owned(), Initiator::User);
+    let creating = engine.create_file_managed(Some(test_volume_id(&id)), docs, "new.txt".to_owned(), Initiator::User);
     let bring_back = async {
         waiting_instant_op(&engine).await;
         share.reconnected_elsewhere();
@@ -455,7 +461,7 @@ async fn cancelling_a_managed_rename_while_it_waits_ends_it_at_once() {
         app_path!("/docs/a.txt").to_owned(),
         crate::testing::rename_target(app_path!("/docs/c.txt")),
         false,
-        "instant-managed-cancel".to_owned(),
+        test_volume_id("instant-managed-cancel"),
         Initiator::User,
     );
     let cancel = async {
@@ -555,7 +561,7 @@ async fn a_waiting_managed_create_says_what_it_waits_for_under_the_id_it_was_nam
 
     let creating = engine.create_directory_managed_as(
         named.clone(),
-        Some("instant-announce".to_owned()),
+        Some(test_volume_id("instant-announce")),
         app_path!("/docs").to_owned(),
         "new".to_owned(),
         Initiator::User,
@@ -609,7 +615,7 @@ async fn a_waiting_managed_rename_says_what_it_waits_for() {
         app_path!("/docs/a.txt").to_owned(),
         crate::testing::rename_target(app_path!("/docs/c.txt")),
         false,
-        "instant-announce-rename".to_owned(),
+        test_volume_id("instant-announce-rename"),
         Initiator::User,
     );
     let bring_back = async {
@@ -646,7 +652,7 @@ async fn a_change_nobody_heard_back_about_is_not_nothing_in_the_history() {
             app_path!("/docs/a.txt").to_owned(),
             crate::testing::rename_target(to),
             false,
-            "instant-unheard".to_owned(),
+            test_volume_id("instant-unheard"),
             Initiator::User,
         )
     };
@@ -666,7 +672,7 @@ async fn a_change_nobody_heard_back_about_is_not_nothing_in_the_history() {
 
     share.drop_at_create_of(Path::new("/docs/new"), RenameDrop::AfterTheServerPerformsIt);
     let docs = app_path!("/docs").to_owned();
-    let creating = engine.create_directory_managed(Some(id), docs, "new".to_owned(), Initiator::User);
+    let creating = engine.create_directory_managed(Some(test_volume_id(&id)), docs, "new".to_owned(), Initiator::User);
     let (made, ()) = tokio::join!(creating, give_up());
     made.expect_err("nobody heard back");
     assert!(

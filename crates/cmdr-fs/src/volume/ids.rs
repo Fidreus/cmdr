@@ -133,6 +133,13 @@ pub fn root_volume_id() -> VolumeId {
     VolumeId::minted(DEFAULT_VOLUME_ID.to_owned())
 }
 
+/// [`root_volume_id`] to borrow, for a caller that falls back to the boot disk with a
+/// `&VolumeId` in hand.
+pub fn root_volume_id_ref() -> &'static VolumeId {
+    static ROOT: std::sync::LazyLock<VolumeId> = std::sync::LazyLock::new(root_volume_id);
+    &ROOT
+}
+
 /// The Network row's ID, [`NETWORK_VOLUME_ID`].
 pub fn network_volume_id() -> VolumeId {
     VolumeId::minted(NETWORK_VOLUME_ID.to_owned())

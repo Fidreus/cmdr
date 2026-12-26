@@ -1,6 +1,8 @@
 //! `name_rules_at`: the destination's format decides, by backend or by probing
 //! the path the host reaches.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -13,7 +15,9 @@ use crate::testing::TestOperations;
 
 fn register(engine: &TestOperations, id: &str, backend: BackendKind) {
     let volume = InMemoryVolume::new(id).with_backend_kind(backend);
-    engine.volumes().register(id, Arc::new(volume) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(id), Arc::new(volume) as Arc<dyn Volume>);
 }
 
 #[tokio::test]
@@ -32,7 +36,7 @@ async fn a_backend_that_serves_its_own_io_answers_by_its_kind() {
     ] {
         register(&engine, id, backend);
         assert_eq!(
-            name_rules_at(engine.host(), id, Path::new("/x")).await,
+            name_rules_at(engine.host(), &test_volume_id(id), Path::new("/x")).await,
             rules,
             "{backend:?}"
         );
@@ -43,7 +47,7 @@ async fn a_backend_that_serves_its_own_io_answers_by_its_kind() {
 async fn an_unregistered_volume_takes_posix_names() {
     let engine = TestOperations::new();
     assert_eq!(
-        name_rules_at(engine.host(), "gone", Path::new("/x")).await,
+        name_rules_at(engine.host(), &test_volume_id("gone"), Path::new("/x")).await,
         NameRules::POSIX
     );
 }
@@ -55,13 +59,15 @@ async fn only_the_host_path_api_holds_paths_to_the_host_limit() {
     let engine = TestOperations::new();
     register(&engine, "phone", BackendKind::Mtp);
     assert_eq!(
-        name_rules_at(engine.host(), "phone", Path::new("/x")).await.path_limit,
+        name_rules_at(engine.host(), &test_volume_id("phone"), Path::new("/x"))
+            .await
+            .path_limit,
         None
     );
     engine.register_local_root();
     let dir = TestDir::new("name_rules_path_limit");
     assert_eq!(
-        name_rules_at(engine.host(), "root", &dir).await.path_limit,
+        name_rules_at(engine.host(), &root_volume_id(), &dir).await.path_limit,
         Some(HOST_PATH_LIMIT)
     );
 }
@@ -76,7 +82,7 @@ async fn the_local_disk_answers_for_the_folder_it_holds() {
     let engine = TestOperations::new();
     engine.register_local_root();
     let dir = TestDir::new("name_rules_local");
-    let rules = name_rules_at(engine.host(), "root", &dir).await;
+    let rules = name_rules_at(engine.host(), &root_volume_id(), &dir).await;
     // Windows reads the scratch disk's real format (NTFS, `GetVolumeInformationW`).
     let expected = if cfg!(target_os = "windows") {
         NameFormat::Windows

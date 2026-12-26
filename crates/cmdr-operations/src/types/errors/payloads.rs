@@ -6,6 +6,7 @@
 //! move.
 
 use cmdr_archive::read::QuarantineReason;
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 /// Which half of a transfer refused the write, for [`super::WriteOperationError::ReadOnlyDevice`].
@@ -71,7 +72,9 @@ pub struct DisconnectedSide {
     /// Which half of the transfer this volume was.
     pub role: TransferRole,
     /// The volume id, so a surface can match it against its own records.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The volume's display name, for the sentence.
     pub volume_name: String,
     /// The OTHER volume's display name: where the files that made it are, or

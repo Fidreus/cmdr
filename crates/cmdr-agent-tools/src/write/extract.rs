@@ -329,7 +329,7 @@ pub(super) async fn list(
     // the engine's lexical gate), and a plain folder named `x.zip` routes nowhere.
     let probe = app_path::<ExtractRefusal>(&format!("{}/x", shown.trim_end_matches('/')), "path")?;
     let (volume, route) = engine
-        .resolve_source_volume(located.volume_id.as_str(), Some(&probe))
+        .resolve_source_volume(&located.volume_id, Some(&probe))
         .await
         .ok_or(Failure::Unavailable("sourceVolume"))?;
     if !route.is_some_and(RoutedKind::is_archive) {
@@ -404,7 +404,7 @@ pub(super) async fn list(
     let mut budget = limits.bytes;
     if let Ok(dest_at) = app_path::<ExtractRefusal>(&destination.path, "destination")
         && let Some((dest_volume, _)) = engine
-            .resolve_source_volume(destination.volume_id.as_str(), Some(&dest_at))
+            .resolve_source_volume(&destination.volume_id, Some(&dest_at))
             .await
         && let Ok(cmdr_fs::volume::SpaceInfo::Bounded { available_bytes, .. }) =
             dest_volume.get_space_info_at(&dest_at).await

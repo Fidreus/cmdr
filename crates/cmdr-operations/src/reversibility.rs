@@ -16,6 +16,7 @@
 //! "Rollbackable" is an eligibility, never a promise of full restoration: an
 //! undo skips what changed since (`partially_rolled_back`).
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
@@ -60,13 +61,13 @@ pub struct ReversibilityQuery {
     /// What it does.
     pub kind: PlannedWrite,
     /// The volume every source is on.
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// The items it takes (for a create, none).
     pub sources: Vec<AppPathBuf>,
     /// Where it lands, as `(volume id, path)`: the folder for a copy, move, or
     /// create, the archive file for a compress. `None` for a trash, a rename,
     /// and a tag.
-    pub destination: Option<(String, String)>,
+    pub destination: Option<(VolumeId, String)>,
     /// What a name already taken at the destination gets.
     pub policy: ConflictResolution,
     /// The start will carry `StartAnswers::skips_folder_merges`: a move leaves a folder that
@@ -137,7 +138,7 @@ impl crate::Operations {
         // As the write itself takes them (`serving_root.rs`).
         query.sources = self.serving_root(&query.source_volume_id).await.places(query.sources);
         if let Some((volume_id, path)) = query.destination.take() {
-            let path = self.serving_root(&volume_id).await.place_text(path);
+            let path = self.serving_root(&volume_id.clone()).await.place_text(path);
             query.destination = Some((volume_id, path));
         }
         match query.kind {
@@ -326,7 +327,7 @@ impl crate::Operations {
         &self,
         deadline: Deadline,
         query: &ReversibilityQuery,
-        dest_volume_id: &str,
+        dest_volume_id: &VolumeId,
         dest_path: &str,
     ) -> Result<Vec<ScanConflict>, ReversibilityUnknown> {
         let items = query
@@ -348,7 +349,7 @@ impl crate::Operations {
             .scan_volume_for_conflicts_within(
                 deadline,
                 check_id,
-                dest_volume_id.to_string(),
+                dest_volume_id.clone(),
                 items,
                 dest_path.to_string(),
                 Some(query.source_volume_id.clone()),

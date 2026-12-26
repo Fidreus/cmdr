@@ -8,6 +8,7 @@
 //! nextest. Ids, lanes, and volume names only need to be distinct within the
 //! one test.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -107,7 +108,8 @@ impl TestOperations {
     /// Windows) as `root`, the id a local operation names (and a `None` volume id
     /// means), so it takes the timed `Volume` path production takes.
     pub fn register_local_root(&self) {
-        self.volumes.register("root", crate::host::testing::scratch_disk_root());
+        self.volumes
+            .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
     }
 
     /// Every path this engine announced before writing it.

@@ -2,6 +2,7 @@
 //! comparison ends with its clash, and both engines' prompts end to end. A
 //! `#[path]` child of `conflict_compare.rs`, so `super::` is `conflict_compare`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -708,12 +709,14 @@ async fn volume_prompt(
     (destination, into): (Arc<dyn Volume>, &Path),
     wait: bool,
 ) -> WriteConflictEvent {
-    engine.volumes().register("src", Arc::clone(&source));
-    engine.volumes().register("dst", Arc::clone(&destination));
+    engine.volumes().register(&test_volume_id("src"), Arc::clone(&source));
+    engine
+        .volumes()
+        .register(&test_volume_id("dst"), Arc::clone(&destination));
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("src".to_owned(), "dst".to_owned()),
+            .with_journal_volumes(test_volume_id("src"), test_volume_id("dst")),
     );
     let collector = Arc::new(CollectorEventSink::new());
     let at_once = Arc::new(AnsweringAtOnce {

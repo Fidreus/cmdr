@@ -3,6 +3,7 @@
 //! order that never strands their contents (`crates/cmdr-operation-log/DETAILS.md` § "An
 //! attributes change restores the exact prior state").
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -40,7 +41,7 @@ fn changed(
         seq,
         entry_type,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "v".to_string(),
+        source_volume_id: test_volume_id("v"),
         source_dir: dir,
         source_name: name,
         dest_volume_id: None,
@@ -372,8 +373,10 @@ async fn tree_at(file_mode: u32, folder_mode: u32) -> Arc<InMemoryVolume> {
 }
 
 fn register_checked(rig: &Rig, v: &Arc<InMemoryVolume>) {
-    rig.vm
-        .register("v", Arc::new(AccessChecked { inner: Arc::clone(v) }) as Arc<dyn Volume>);
+    rig.vm.register(
+        &test_volume_id("v"),
+        Arc::new(AccessChecked { inner: Arc::clone(v) }) as Arc<dyn Volume>,
+    );
 }
 
 /// The order the undo acted in: its own rows, by `seq`.

@@ -4,6 +4,8 @@
 //! copy will actually read. Read off the local disk, such a source has no inode,
 //! walks 0 files, and the copy reuses that cached 0-file preview.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -41,14 +43,14 @@ async fn routed_volume(under: &str) -> Arc<dyn Volume> {
 }
 
 /// The files a preview of `sources` on `volume_id` counted, once it completes.
-async fn files_counted(engine: &TestOperations, volume_id: &str, sources: Vec<&AppPath>) -> usize {
+async fn files_counted(engine: &TestOperations, volume_id: &VolumeId, sources: Vec<&AppPath>) -> usize {
     let sink = Arc::new(CollectorScanPreviewSink::new());
     let started = engine
         .start_scan_preview(
             Arc::clone(&sink) as Arc<dyn ScanPreviewEventSink>,
             Uuid::new_v4().to_string(),
             sources.into_iter().map(AppPath::to_owned).collect(),
-            volume_id.into(),
+            volume_id.clone(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -76,7 +78,7 @@ async fn a_source_inside_an_archive_scans_through_the_archive_volume() {
         .volumes()
         .route(zip, RoutedKind::Archive, routed_volume("/repo/bundle.zip").await);
 
-    let counted = files_counted(&engine, "root", vec![app_path!("/repo/bundle.zip/a.txt")]).await;
+    let counted = files_counted(&engine, &root_volume_id(), vec![app_path!("/repo/bundle.zip/a.txt")]).await;
 
     assert_eq!(counted, 1, "the archive's entry, not the local disk's nothing");
 }
@@ -92,7 +94,7 @@ async fn a_source_inside_a_git_portal_scans_through_the_portal_volume() {
         routed_volume("/repo/.git/branches").await,
     );
 
-    let counted = files_counted(&engine, "root", vec![app_path!("/repo/.git/branches/a.txt")]).await;
+    let counted = files_counted(&engine, &root_volume_id(), vec![app_path!("/repo/.git/branches/a.txt")]).await;
 
     assert_eq!(counted, 1);
 }
@@ -119,7 +121,12 @@ async fn the_routed_pick_asks_only_about_the_first_source() {
         Arc::new(InMemoryVolume::new("routed")) as Arc<dyn Volume>,
     );
 
-    let counted = files_counted(&engine, "root", vec![&crate::testing::app_path_of(&plain), &inner]).await;
+    let counted = files_counted(
+        &engine,
+        &root_volume_id(),
+        vec![&crate::testing::app_path_of(&plain), &inner],
+    )
+    .await;
 
     assert_eq!(counted, 2, "both files, through the local walk the first source picked");
 }
@@ -135,40 +142,40 @@ async fn a_routed_pick_that_never_answers_falls_back_to_the_parent_after_its_bou
 
     struct Wedged(Arc<FakeVolumes>);
     impl VolumeLookup for Wedged {
-        fn get(&self, id: &str) -> Option<Arc<dyn Volume>> {
-            self.0.get(id)
+        fn get(&self, id: &VolumeId) -> Option<Arc<dyn Volume>> {
+            self.0.get(&test_volume_id(id.as_str()))
         }
     }
     impl OperationVolumes for Wedged {
-        fn resolve<'a>(&'a self, _: &'a str, _: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+        fn resolve<'a>(&'a self, _: &'a VolumeId, _: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
             Box::pin(std::future::pending())
         }
         fn routes_over_its_parent(&self, _: &AppPath) -> bool {
             true
         }
-        fn path_is_inside_archive<'a>(&'a self, v: &'a str, p: &'a AppPath) -> VolumeAnswer<'a, bool> {
+        fn path_is_inside_archive<'a>(&'a self, v: &'a VolumeId, p: &'a AppPath) -> VolumeAnswer<'a, bool> {
             self.0.path_is_inside_archive(v, p)
         }
-        fn path_crosses_archive_boundary<'a>(&'a self, v: &'a str, p: &'a AppPath) -> VolumeAnswer<'a, bool> {
+        fn path_crosses_archive_boundary<'a>(&'a self, v: &'a VolumeId, p: &'a AppPath) -> VolumeAnswer<'a, bool> {
             self.0.path_crosses_archive_boundary(v, p)
         }
-        fn find_by_root(&self, r: &AppPath) -> Option<(String, Arc<dyn Volume>)> {
+        fn find_by_root(&self, r: &AppPath) -> Option<(VolumeId, Arc<dyn Volume>)> {
             self.0.find_by_root(r)
         }
         fn forget_archive_index(&self, p: &AppPath) {
             self.0.forget_archive_index(p);
         }
-        fn on_volume_arrival(&self, l: Box<dyn Fn(&str) + Send + Sync>) {
+        fn on_volume_arrival(&self, l: Box<dyn Fn(&VolumeId) + Send + Sync>) {
             self.0.on_volume_arrival(l);
         }
-        fn unregistered<'a>(&'a self, v: &'a str) -> VolumeAnswer<'a, UnregisteredVolume> {
+        fn unregistered<'a>(&'a self, v: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
             self.0.unregistered(v)
         }
     }
 
     let fake = Arc::new(FakeVolumes::default());
     fake.register(
-        "root",
+        &root_volume_id(),
         crate::local_disk::folder_volume("Test root", "/", crate::host::testing::pane_order_host()),
     );
     let engine = crate::Operations::builder(Arc::new(Wedged(fake)), Arc::new(RecordingEngineEvents::default())).build();
@@ -180,7 +187,7 @@ async fn a_routed_pick_that_never_answers_falls_back_to_the_parent_after_its_bou
         Arc::new(CollectorScanPreviewSink::new()) as Arc<dyn ScanPreviewEventSink>,
         Uuid::new_v4().to_string(),
         vec![crate::testing::app_path_of(&plain)],
-        "root".into(),
+        root_volume_id(),
         50,
         ScanPreviewPurpose::Transfer,
         cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -204,14 +211,14 @@ async fn a_volume_nothing_answers_for_is_refused_never_walked_locally() {
             Arc::new(CollectorScanPreviewSink::new()) as Arc<dyn ScanPreviewEventSink>,
             Uuid::new_v4().to_string(),
             vec![app_path!("/sdcard/DCIM/Camera/a.jpg").to_owned()],
-            "an-unplugged-phone".into(),
+            test_volume_id("an-unplugged-phone"),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
         )
         .await;
     assert!(
-        matches!(&refused, Err(ScanPreviewRefusal::SourceNotConnected { volume_id }) if volume_id == "an-unplugged-phone"),
+        matches!(&refused, Err(ScanPreviewRefusal::SourceNotConnected { volume_id }) if volume_id.as_str() == "an-unplugged-phone"),
         "{refused:?}"
     );
 }

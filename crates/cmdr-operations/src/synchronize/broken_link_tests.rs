@@ -3,8 +3,8 @@
 //! side, though a mirror's deletes run before its copies.
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::symlink;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::testing::{symlink, test_volume_id};
+use cmdr_fs::volume::{Volume, VolumeError, root_volume_id};
 use cmdr_operation_log::types::SkipReason;
 
 use super::test_support::{Rig, both_on_this_machine, in_replacement, reasons, verdict_for, verdicts};
@@ -229,7 +229,9 @@ async fn a_stat_that_follows_links_still_names_the_link() {
         Volume::get_metadata(&server, &rig.path(Left, "gone")).await,
         Err(VolumeError::NotFound(_))
     ));
-    rig.engine.volumes().register("root", std::sync::Arc::new(server));
+    rig.engine
+        .volumes()
+        .register(&root_volume_id(), std::sync::Arc::new(server));
 
     let (events, _) = rig.run(vec![step]).await;
 
@@ -297,7 +299,7 @@ async fn a_file_that_cannot_be_read_stops_the_run_before_what_it_replaces_goes()
                 },
             )
             .arc();
-        rig.engine.volumes().register("root", source.clone());
+        rig.engine.volumes().register(&root_volume_id(), source.clone());
 
         let (events, _) = rig.run(steps).await;
 
@@ -392,7 +394,9 @@ async fn a_folder_kept_for_a_servers_broken_link_says_so() {
     let server = FollowsLinks {
         inner: std::sync::Arc::clone(&rig.left),
     };
-    rig.engine.volumes().register("root", std::sync::Arc::new(server));
+    rig.engine
+        .volumes()
+        .register(&root_volume_id(), std::sync::Arc::new(server));
 
     let (events, _) = rig.run(steps).await;
 
@@ -519,7 +523,9 @@ async fn a_server_that_names_no_nodes_loses_nothing_to_a_link_back_up_either() {
         let server = NamesNoNodes {
             inner: std::sync::Arc::clone(&rig.left),
         };
-        rig.engine.volumes().register("root", std::sync::Arc::new(server));
+        rig.engine
+            .volumes()
+            .register(&root_volume_id(), std::sync::Arc::new(server));
 
         let (events, _) = rig.run(steps).await;
 
@@ -549,7 +555,9 @@ async fn a_servers_link_back_up_never_replaces_a_file_where_links_can_be_stored(
         let server = NamesNoNodes {
             inner: std::sync::Arc::clone(&rig.left),
         };
-        rig.engine.volumes().register("root", std::sync::Arc::new(server));
+        rig.engine
+            .volumes()
+            .register(&root_volume_id(), std::sync::Arc::new(server));
 
         let (events, _) = rig.run(steps).await;
 
@@ -819,7 +827,7 @@ async fn a_mirror_onto_a_real_stick_keeps_what_an_earlier_run_copied_through_a_l
         };
         rig.engine
             .volumes()
-            .register("right", std::sync::Arc::clone(&rig.right));
+            .register(&test_volume_id("right"), std::sync::Arc::clone(&rig.right));
         rig.right_root = crate::testing::app_path_of(&stick);
         rig.file(Left, "real/deep/one.jpg", b"one").await;
         rig.file(Left, "notes.txt", b"notes").await;

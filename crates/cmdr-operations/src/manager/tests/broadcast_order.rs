@@ -8,6 +8,7 @@ use crate::types::{
     WriteConflictComparedEvent, WriteProgressEvent,
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::Initiator;
 use std::sync::{Mutex, mpsc};
@@ -35,9 +36,9 @@ impl EngineEvents for GatedQueueEvents {
         let ids = snapshot.operations.into_iter().map(|row| row.operation_id).collect();
         self.snapshots.lock_ignore_poison().push(ids);
     }
-    fn volumes_busy_changed(&self, _volume_ids: Vec<String>) {}
-    fn transfer_started(&self, _volume_ids: &[String]) {}
-    fn transfer_finished(&self, _volume_ids: &[String]) {}
+    fn volumes_busy_changed(&self, _volume_ids: Vec<VolumeId>) {}
+    fn transfer_started(&self, _volume_ids: &[VolumeId]) {}
+    fn transfer_finished(&self, _volume_ids: &[VolumeId]) {}
     fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}

@@ -2,6 +2,8 @@
 //! (`operations_rollback` asks the queue whether the next id it's given still runs), so a report
 //! that overtook the settle found the finished reversal still listed as running.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -44,9 +46,9 @@ impl EngineEvents for HeldAtTheEmptyQueue {
             let _ = self.release.lock_ignore_poison().recv_timeout(Duration::from_secs(10));
         }
     }
-    fn volumes_busy_changed(&self, _: Vec<String>) {}
-    fn transfer_started(&self, _: &[String]) {}
-    fn transfer_finished(&self, _: &[String]) {}
+    fn volumes_busy_changed(&self, _: Vec<VolumeId>) {}
+    fn transfer_started(&self, _: &[VolumeId]) {}
+    fn transfer_finished(&self, _: &[VolumeId]) {}
     fn renamed_item_back(&self, _: RenamedItemBack) {}
     fn leftovers_kept(&self, _: LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _: InstantMutationFact) {}
@@ -73,7 +75,7 @@ async fn an_undo_reports_once_its_reversal_has_left_the_queue() {
     let volumes = Arc::new(FakeVolumes::default());
     let engine = Operations::builder(volumes.clone(), events).operation_log(log).build();
     let v = Arc::new(InMemoryVolume::new("V"));
-    volumes.register("v", v.clone());
+    volumes.register(&test_volume_id("v"), v.clone());
     put(&v, "/b.txt", b"data").await;
     seed_rename(&writer, "op", vec![file_unit(0, "v", "/a.txt", "v", "/b.txt", 4)]);
 
@@ -122,7 +124,7 @@ async fn cancelling_an_undo_that_still_waits_gives_the_operation_back() {
         .pacing(Arc::clone(&pacing) as _)
         .build();
     let v = Arc::new(InMemoryVolume::new("V"));
-    volumes.register("v", v.clone());
+    volumes.register(&test_volume_id("v"), v.clone());
     let state_of = |op: &str| {
         let conn = open_read_connection(&db).expect("read conn");
         let row = read_operation(&conn, &OperationId::from_wire(op))
@@ -173,9 +175,9 @@ impl EngineEvents for StateAtEveryChange {
         let said = (snapshot.operations.len(), row.rollback_state);
         self.said.lock_ignore_poison().push(said);
     }
-    fn volumes_busy_changed(&self, _: Vec<String>) {}
-    fn transfer_started(&self, _: &[String]) {}
-    fn transfer_finished(&self, _: &[String]) {}
+    fn volumes_busy_changed(&self, _: Vec<VolumeId>) {}
+    fn transfer_started(&self, _: &[VolumeId]) {}
+    fn transfer_finished(&self, _: &[VolumeId]) {}
     fn renamed_item_back(&self, _: RenamedItemBack) {}
     fn leftovers_kept(&self, _: LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _: InstantMutationFact) {}
@@ -203,7 +205,7 @@ async fn a_waiting_retry_that_is_cancelled_leaves_a_partial_undo_to_try_again() 
     });
     let volumes = Arc::new(FakeVolumes::default());
     let v = Arc::new(InMemoryVolume::new("V"));
-    volumes.register("v", v.clone());
+    volumes.register(&test_volume_id("v"), v.clone());
     put(&v, "/d.txt", b"data").await;
     seed_rename(&writer, "op", vec![file_unit(0, "v", "/c.txt", "v", "/d.txt", 4)]);
     let op = OperationId::from_wire("op");
@@ -217,7 +219,7 @@ async fn a_waiting_retry_that_is_cancelled_leaves_a_partial_undo_to_try_again() 
     let last_said = || events.said.lock_ignore_poison().last().copied();
 
     // Nothing starts on a drive that's being ejected, so the undo waits.
-    volumes.set_ejecting("v", true);
+    volumes.set_ejecting(&test_volume_id("v"), true);
     let waiting = undo().expect("dispatch").inverse_op_id;
     assert_eq!(last_said(), Some((1, RollbackState::RollingBack)));
     assert!(undo().is_err(), "it's already rolling back");
@@ -225,7 +227,7 @@ async fn a_waiting_retry_that_is_cancelled_leaves_a_partial_undo_to_try_again() 
     engine.cancel_operation(&OperationId::from_wire(waiting));
 
     assert_eq!(last_said(), Some((0, RollbackState::PartiallyRolledBack)));
-    volumes.set_ejecting("v", false);
+    volumes.set_ejecting(&test_volume_id("v"), false);
     undo().expect("the operation is free to roll back again");
     wait_until_async(Duration::from_secs(5), "the undo to finish", || {
         last_said() == Some((0, RollbackState::RolledBack))
@@ -262,7 +264,7 @@ impl TwoBatches {
             .pacing(Arc::clone(&pacing) as _)
             .build();
         let v = Arc::new(InMemoryVolume::new("V"));
-        volumes.register("v", v.clone());
+        volumes.register(&test_volume_id("v"), v.clone());
         for (op, from, to) in [(BATCHES[0], "a", "b"), (BATCHES[1], "c", "d")] {
             let mut rows = Vec::new();
             for n in 1..=3 {
@@ -355,7 +357,7 @@ async fn cancelling_one_undo_of_a_job_stops_the_job_there() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancelling_a_waiting_undo_of_a_job_stops_the_job_before_it_starts() {
     let job = TwoBatches::seeded().await;
-    job.volumes.set_ejecting("v", true);
+    job.volumes.set_ejecting(&test_volume_id("v"), true);
     let undoing = job.undo();
     job.cancel_the_undo().await;
     let report = tokio::time::timeout(Duration::from_secs(5), undoing)

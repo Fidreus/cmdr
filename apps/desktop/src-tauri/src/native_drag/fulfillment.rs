@@ -55,6 +55,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder, Namer};
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::link_walk::{Descending, RootLinks, WalkPath, descend_into, walk_root};
 use std::path::{Path, PathBuf};
 
@@ -181,7 +182,7 @@ impl BusyGuard {
         // Before `install` nothing can be ejected mid-transfer either, so there's
         // nothing to guard.
         if let Ok(engine) = crate::operations_host::operations() {
-            engine.register_external_volume_op(&op_id, vec![volume_id.to_string()]);
+            engine.register_external_volume_op(&op_id, vec![VolumeId::from_wire(volume_id)]);
         }
         Self { op_id }
     }

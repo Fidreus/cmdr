@@ -197,9 +197,9 @@ async fn a_copy_onto_a_saved_server_nobody_connected_is_refused_as_not_connected
     let refused = app_engine()
         .start_volume_copy(
             std::sync::Arc::new(CollectorEventSink::new()),
-            source_id.clone(),
+            test_volume_id(&source_id),
             vec![cmdr_operations::testing::app_path_of(&dir.join("notes.txt"))],
-            cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").to_string(),
+            cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").clone(),
             format!("sftp://test_user_1@{host}:2222/srv/data/photos"),
             VolumeCopyConfig::default(),
             Initiator::User,

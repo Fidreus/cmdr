@@ -1,3 +1,4 @@
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::*;
@@ -87,7 +88,10 @@ async fn the_history_knows_every_file_before_the_first_is_written() {
 
     let (op, rows) = journaled(&log);
     assert_eq!((op.kind, op.execution_status), (OpKind::Tag, ExecutionStatus::Running));
-    assert_eq!((op.item_count, op.source_volume_id.as_deref()), (2, Some("v")));
+    assert_eq!(
+        (op.item_count, op.source_volume_id.as_ref()),
+        (2, Some(&test_volume_id("v")))
+    );
     assert_eq!(names(&rows, ItemOutcome::Pending), ["a.txt", "b.txt"]);
     assert_eq!(
         rows[0].tags.as_ref().map(|tags| tags.before.clone()),
@@ -189,7 +193,7 @@ async fn a_tag_write_journals_each_files_exact_prior_value() {
     assert_eq!(op.kind, OpKind::Tag);
     assert_eq!(op.initiator, Initiator::AiClient);
     assert_eq!(op.rollback_state, RollbackState::Rollbackable);
-    assert_eq!(op.source_volume_id.as_deref(), Some(DISK));
+    assert_eq!(op.source_volume_id.as_ref(), Some(&test_volume_id(DISK)));
     let items = read_operation_items(&conn, &op_id, 10).unwrap();
     assert_eq!(items.len(), 2);
     let custom_row = items[0].tags.as_ref().expect("tag values");

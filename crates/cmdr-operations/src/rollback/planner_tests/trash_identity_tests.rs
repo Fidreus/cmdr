@@ -4,6 +4,7 @@
 //! folder can sit at its recorded in-Trash path (#535).
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -212,7 +213,7 @@ async fn undoing_a_trash_whose_volume_cannot_report_an_identity_leaves_it() {
     mkdir(&v, IN_TRASH).await;
     let recorded = identity_at(&v, IN_TRASH).await;
     // `RootFenced` forwards stats and renames but keeps the trait's "can't say" answer.
-    rig.vm.register("v", RootFenced::over(&v, "/"));
+    rig.vm.register(&test_volume_id("v"), RootFenced::over(&v, "/"));
     rig.seed(
         "op",
         OpKind::Trash,

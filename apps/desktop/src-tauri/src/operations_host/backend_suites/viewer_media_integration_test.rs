@@ -167,7 +167,7 @@ fn adb_pictures_and_a_pdf_render_through_the_volume() {
                 .create_file(&cmdr_operations::testing::app_path_of(&path), &bytes),
         )
         .expect("the fixture file");
-        renders(&phone.volume_id, &path, &bytes, kind, mime);
+        renders(phone.volume_id.as_str(), &path, &bytes, kind, mime);
     }
 }
 

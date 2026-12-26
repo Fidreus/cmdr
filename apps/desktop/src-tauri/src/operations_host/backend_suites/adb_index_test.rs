@@ -9,6 +9,7 @@
 //! index (`listing_host::directory_changed` → `Index::apply_directory_change`).
 //! A recording host would pass every cell here without proving that hop.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -61,17 +62,17 @@ fn a_phone_with_photos() -> FakeTree {
 
 /// Turns indexing on the way the badge menu does and waits out the first walk,
 /// which on a phone ends Stale with its completion recorded.
-async fn index_it(index: &Index, volume_id: &str) {
+async fn index_it(index: &Index, volume_id: &VolumeId) {
     assert_eq!(
         index
-            .start_volume(&test_volume_id(volume_id))
+            .start_volume(&test_volume_id(volume_id.as_str()))
             .await
             .expect("the enable is not an error"),
         StartOutcome::Started,
         "a dialed phone over ADB starts indexing"
     );
     wait_until_async(WALK_BUDGET, "the phone's first walk to finish", || {
-        let status = index.volume_status(&test_volume_id(volume_id));
+        let status = index.volume_status(&test_volume_id(volume_id.as_str()));
         status.scan_completed_at.is_some() && status.freshness == Some(Freshness::Stale)
     })
     .await;
@@ -144,11 +145,11 @@ async fn turning_indexing_on_for_a_phone_indexes_every_file_on_it() {
     .await;
     assert_eq!(
         index.volume_id_for_path(&camera),
-        test_volume_id(&phone.volume_id),
+        test_volume_id(phone.volume_id.as_str()),
         "the phone's paths route to its own index, never the Mac's boot disk"
     );
 
-    let _ = index.forget_volume(&test_volume_id(&phone.volume_id));
+    let _ = index.forget_volume(&test_volume_id(phone.volume_id.as_str()));
 }
 
 // ── Cmdr's own writes ────────────────────────────────────────────────
@@ -178,9 +179,9 @@ async fn a_cmdr_copy_onto_a_phone_and_a_delete_on_it_patch_its_index() {
     std::fs::write(local.dir.join("uploaded.bin"), vec![1_u8; 4096]).expect("seeding the local file");
     let running = start_copy_by_id(
         "copy-onto-an-indexed-phone",
-        local.volume_id.clone(),
+        test_volume_id(local.volume_id.as_str()),
         vec![local.dir.join("uploaded.bin")],
-        phone.volume_id.clone(),
+        test_volume_id(phone.volume_id.as_str()),
         scratch.clone(),
         VolumeCopyConfig::default(),
     )
@@ -206,7 +207,7 @@ async fn a_cmdr_copy_onto_a_phone_and_a_delete_on_it_patch_its_index() {
     let state = Arc::new(new_operation_state(app_engine(), Duration::from_millis(0)));
     delete_volume_files_for_test(
         Arc::clone(&phone.volume),
-        &phone.volume_id,
+        &test_volume_id(phone.volume_id.as_str()),
         &events,
         &OperationId::from_wire("adb-index-delete"),
         &state,
@@ -225,7 +226,7 @@ async fn a_cmdr_copy_onto_a_phone_and_a_delete_on_it_patch_its_index() {
     })
     .await;
 
-    let _ = index.forget_volume(&test_volume_id(&phone.volume_id));
+    let _ = index.forget_volume(&test_volume_id(phone.volume_id.as_str()));
 }
 
 // ── An unplug mid-walk ───────────────────────────────────────────────
@@ -255,7 +256,7 @@ async fn a_phone_unplugged_mid_walk_stops_the_walk_and_reads_stale() {
     phone.fake.hold_answers();
     assert_eq!(
         index
-            .start_volume(&test_volume_id(&phone.volume_id))
+            .start_volume(&test_volume_id(phone.volume_id.as_str()))
             .await
             .expect("the enable is not an error"),
         StartOutcome::Started
@@ -273,10 +274,10 @@ async fn a_phone_unplugged_mid_walk_stops_the_walk_and_reads_stale() {
     phone.fake.release_answers();
 
     wait_until_async(WALK_BUDGET, "the unplugged walk to stop", || {
-        index.volume_status(&test_volume_id(&phone.volume_id)).freshness != Some(Freshness::Scanning)
+        index.volume_status(&test_volume_id(phone.volume_id.as_str())).freshness != Some(Freshness::Scanning)
     })
     .await;
-    let status = index.volume_status(&test_volume_id(&phone.volume_id));
+    let status = index.volume_status(&test_volume_id(phone.volume_id.as_str()));
     assert_eq!(
         status.freshness,
         Some(Freshness::Stale),
@@ -285,7 +286,7 @@ async fn a_phone_unplugged_mid_walk_stops_the_walk_and_reads_stale() {
     assert!(status.enabled, "the phone keeps its index and what the walk had read");
     assert!(status.scan_completed_at.is_none(), "and never claims the walk finished");
 
-    let _ = index.forget_volume(&test_volume_id(&phone.volume_id));
+    let _ = index.forget_volume(&test_volume_id(phone.volume_id.as_str()));
 }
 
 // ── Another phone's paths ────────────────────────────────────────────
@@ -313,17 +314,17 @@ async fn a_change_under_another_phones_path_never_lands_in_this_phones_index() {
     // The hop a listing host takes, with the volume id a phone's patch carries.
     let index_host = crate::index_host::index();
     index_host.apply_directory_change(
-        &test_volume_id(&phone.volume_id),
+        &test_volume_id(phone.volume_id.as_str()),
         cmdr_fs::app_path::AppPath::from_normalized(&other_sdcard).expect("a canonical adb path"),
         &DirectoryChange::Added(a_file(&other_sdcard, "from-another-phone.txt")),
     );
     index_host.apply_directory_change(
-        &test_volume_id(&phone.volume_id),
+        &test_volume_id(phone.volume_id.as_str()),
         cmdr_fs::app_path::AppPath::from_normalized(&lookalike_sdcard).expect("a canonical adb path"),
         &DirectoryChange::Added(a_file(&lookalike_sdcard, "from-a-lookalike-serial.txt")),
     );
     index_host.apply_directory_change(
-        &test_volume_id(&phone.volume_id),
+        &test_volume_id(phone.volume_id.as_str()),
         cmdr_fs::app_path::AppPath::from_normalized(&own_sdcard).expect("a canonical adb path"),
         &DirectoryChange::Added(a_file(&own_sdcard, "from-this-phone.txt")),
     );
@@ -342,7 +343,7 @@ async fn a_change_under_another_phones_path_never_lands_in_this_phones_index() {
         "a serial that merely extends this one's is another phone: {names:?}"
     );
 
-    let _ = index.forget_volume(&test_volume_id(&phone.volume_id));
+    let _ = index.forget_volume(&test_volume_id(phone.volume_id.as_str()));
 }
 
 // ── What a phone's walk covers ───────────────────────────────────────
@@ -377,7 +378,7 @@ async fn a_phone_walk_indexes_its_storage_once_and_never_its_system_trees() {
     let fake = crate::adb::test_support::a_listed_phone(serial, tree).await;
     let (volume_id, _volume) = crate::adb::test_support::dial(&fake, serial, "adb-index-layout").await;
 
-    index_it(&index, &volume_id).await;
+    index_it(&index, &test_volume_id(&volume_id)).await;
 
     let root = adb_app_root(serial);
     let at = |device: &str| format!("{root}{device}");
@@ -435,7 +436,7 @@ async fn a_change_under_a_tree_the_walk_keeps_out_never_lands() {
         .add_file("/data/local/tmp/scratch.bin", &[1; 64]);
     let fake = crate::adb::test_support::a_listed_phone(serial, tree).await;
     let (volume_id, _volume) = crate::adb::test_support::dial(&fake, serial, "adb-index-kept-out").await;
-    index_it(&index, &volume_id).await;
+    index_it(&index, &test_volume_id(&volume_id)).await;
 
     let root = adb_app_root(serial);
     let data_dir = format!("{root}/data");

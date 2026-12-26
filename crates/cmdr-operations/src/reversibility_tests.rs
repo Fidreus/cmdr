@@ -3,6 +3,8 @@
 //! verdict over a collision shape, then end to end over real volumes.
 //! `super::` here is `reversibility`.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -230,10 +232,12 @@ async fn rig() -> (TestOperations, Arc<InMemoryVolume>, Arc<InMemoryVolume>) {
             volume.create_file(&path(file), b"bytes").await.expect("a file");
         }
     }
-    engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
     engine
         .volumes()
-        .register("other", Arc::clone(&other) as Arc<dyn Volume>);
+        .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("other"), Arc::clone(&other) as Arc<dyn Volume>);
     (engine, mem, other)
 }
 
@@ -244,14 +248,14 @@ fn path(text: &str) -> AppPathBuf {
 fn query(
     kind: PlannedWrite,
     sources: &[&str],
-    destination: Option<(&str, &str)>,
+    destination: Option<(&VolumeId, &str)>,
     policy: ConflictResolution,
 ) -> ReversibilityQuery {
     ReversibilityQuery {
         kind,
-        source_volume_id: "mem".into(),
+        source_volume_id: test_volume_id("mem"),
         sources: sources.iter().map(|source| path(source)).collect(),
-        destination: destination.map(|(volume, place)| (volume.to_string(), place.to_string())),
+        destination: destination.map(|(volume, place)| (volume.clone(), place.to_string())),
         policy,
         skips_folder_merges: true,
     }
@@ -267,7 +271,12 @@ async fn a_tag_and_a_new_entry_in_a_plain_folder_are_rollbackable() {
     let tag = query(PlannedWrite::Tag, &["/src/a.txt"], None, ConflictResolution::Skip);
     assert_eq!(verdict(&engine, tag).await, FULLY);
     for kind in [PlannedWrite::CreateFolder, PlannedWrite::CreateFile] {
-        let create = query(kind, &[], Some(("mem", "/dest")), ConflictResolution::Skip);
+        let create = query(
+            kind,
+            &[],
+            Some((&test_volume_id("mem"), "/dest")),
+            ConflictResolution::Skip,
+        );
         assert_eq!(verdict(&engine, create).await, FULLY, "{kind:?}");
     }
 }
@@ -320,10 +329,12 @@ async fn a_trash_where_the_platform_reports_its_landing_is_rollbackable_and_linu
         local.has_trash(),
         "the premise: a local folder on the Mac's disk has a trash"
     );
-    engine.volumes().register("local", local as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("local"), local as Arc<dyn Volume>);
     let trash = ReversibilityQuery {
         kind: PlannedWrite::Trash,
-        source_volume_id: "local".into(),
+        source_volume_id: test_volume_id("local"),
         sources: vec![crate::testing::app_path_of(&dir.path().join("a.txt"))],
         destination: None,
         policy: ConflictResolution::Skip,
@@ -343,7 +354,7 @@ async fn a_compress_is_rollbackable_only_onto_a_free_name() {
     let fresh = query(
         PlannedWrite::Compress,
         &["/src/a.txt"],
-        Some(("mem", "/dest/new.zip")),
+        Some((&test_volume_id("mem"), "/dest/new.zip")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, fresh).await, FULLY);
@@ -353,7 +364,7 @@ async fn a_compress_is_rollbackable_only_onto_a_free_name() {
     let over = query(
         PlannedWrite::Compress,
         &["/src/a.txt"],
-        Some(("mem", "/dest/old.zip")),
+        Some((&test_volume_id("mem"), "/dest/old.zip")),
         ConflictResolution::Skip,
     );
     assert_eq!(
@@ -368,21 +379,21 @@ async fn a_copy_under_skip_is_rollbackable_and_under_overwrite_only_without_a_cl
     let skip = query(
         PlannedWrite::Copy,
         &["/src/a.txt"],
-        Some(("other", "/dest")),
+        Some((&test_volume_id("other"), "/dest")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, skip).await, FULLY);
     let overwrite = query(
         PlannedWrite::Copy,
         &["/src/a.txt"],
-        Some(("other", "/dest")),
+        Some((&test_volume_id("other"), "/dest")),
         ConflictResolution::Overwrite,
     );
     assert_eq!(verdict(&engine, overwrite).await, NOT(NotRollbackableReason::Overwrote));
     let no_clash = query(
         PlannedWrite::Copy,
         &["/src/b.txt"],
-        Some(("other", "/dest")),
+        Some((&test_volume_id("other"), "/dest")),
         ConflictResolution::Overwrite,
     );
     assert_eq!(verdict(&engine, no_clash).await, FULLY);
@@ -394,14 +405,14 @@ async fn a_move_on_one_volume_onto_a_same_named_folder_is_skipped_for_an_agent_a
     let merge = query(
         PlannedWrite::Move,
         &["/src/folder"],
-        Some(("mem", "/dest")),
+        Some((&test_volume_id("mem"), "/dest")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, merge).await, FULLY, "an agent's move skips the folder");
     let person_merge = query(
         PlannedWrite::Move,
         &["/src/folder"],
-        Some(("mem", "/dest")),
+        Some((&test_volume_id("mem"), "/dest")),
         ConflictResolution::Stop,
     );
     assert_eq!(
@@ -411,7 +422,7 @@ async fn a_move_on_one_volume_onto_a_same_named_folder_is_skipped_for_an_agent_a
     let file_clash = query(
         PlannedWrite::Move,
         &["/src/a.txt"],
-        Some(("mem", "/dest")),
+        Some((&test_volume_id("mem"), "/dest")),
         ConflictResolution::Skip,
     );
     assert_eq!(
@@ -427,7 +438,7 @@ async fn a_move_between_volumes_is_rollbackable_like_a_copy() {
     let across = query(
         PlannedWrite::Move,
         &["/src/folder", "/src/a.txt"],
-        Some(("other", "/dest")),
+        Some((&test_volume_id("other"), "/dest")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, across).await, FULLY);
@@ -439,7 +450,7 @@ async fn a_destination_folder_that_isnt_there_yet_holds_no_collision() {
     let into_new = query(
         PlannedWrite::Move,
         &["/src/folder"],
-        Some(("mem", "/empty/new")),
+        Some((&test_volume_id("mem"), "/empty/new")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, into_new).await, FULLY);
@@ -451,7 +462,7 @@ async fn a_place_nothing_serves_cant_be_answered() {
     let gone = query(
         PlannedWrite::Copy,
         &["/src/a.txt"],
-        Some(("gone", "/dest")),
+        Some((&test_volume_id("gone"), "/dest")),
         ConflictResolution::Skip,
     );
     assert_eq!(
@@ -463,15 +474,16 @@ async fn a_place_nothing_serves_cant_be_answered() {
 #[tokio::test]
 async fn a_destination_that_never_answers_is_unknown_inside_the_budget() {
     let (engine, _, _) = rig().await;
-    engine
-        .volumes()
-        .register("wedged", Arc::new(WedgedVolume::new("Wedged")) as Arc<dyn Volume>);
+    engine.volumes().register(
+        &test_volume_id("wedged"),
+        Arc::new(WedgedVolume::new("Wedged")) as Arc<dyn Volume>,
+    );
     // A copy that may overwrite reads the collisions (a skipping one needn't).
     let wedged = ReversibilityQuery {
         kind: PlannedWrite::Copy,
-        source_volume_id: "mem".into(),
+        source_volume_id: test_volume_id("mem"),
         sources: vec![path("/src/a.txt")],
-        destination: Some(("wedged".into(), "/dest".into())),
+        destination: Some((test_volume_id("wedged"), "/dest".into())),
         policy: ConflictResolution::Overwrite,
         skips_folder_merges: true,
     };
@@ -511,14 +523,14 @@ async fn anything_that_rewrites_an_archive_is_a_zip_edit() {
     let copy_in = query(
         PlannedWrite::Copy,
         &["/src/a.txt"],
-        Some(("mem", "/dest/box.zip")),
+        Some((&test_volume_id("mem"), "/dest/box.zip")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, copy_in).await, zip_edit, "a copy into it");
     let create_in = query(
         PlannedWrite::CreateFolder,
         &[],
-        Some(("mem", "/dest/box.zip")),
+        Some((&test_volume_id("mem"), "/dest/box.zip")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, create_in).await, zip_edit, "a new folder in it");
@@ -539,7 +551,7 @@ async fn anything_that_rewrites_an_archive_is_a_zip_edit() {
     let move_out = query(
         PlannedWrite::Move,
         &["/dest/box.zip/in.txt"],
-        Some(("mem", "/empty")),
+        Some((&test_volume_id("mem"), "/empty")),
         ConflictResolution::Skip,
     );
     assert_eq!(
@@ -555,7 +567,7 @@ async fn an_extract_is_rollbackable_on_a_copys_terms() {
     let extract = query(
         PlannedWrite::Copy,
         &["/dest/box.zip/in.txt"],
-        Some(("mem", "/empty")),
+        Some((&test_volume_id("mem"), "/empty")),
         ConflictResolution::Skip,
     );
     assert_eq!(verdict(&engine, extract).await, FULLY);
@@ -574,13 +586,15 @@ async fn a_local_move_on_one_filesystem_onto_a_same_named_folder_is_skipped_for_
     for (id, dir) in [("src-disk", &src), ("dest-disk", &dest)] {
         let volume =
             cmdr_local::LocalPosixVolume::local_folder(id, dir.path(), crate::host::testing::pane_order_host());
-        engine.volumes().register(id, Arc::new(volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(id), Arc::new(volume) as Arc<dyn Volume>);
     }
     let local_move = |sources: Vec<AppPathBuf>| ReversibilityQuery {
         kind: PlannedWrite::Move,
-        source_volume_id: "src-disk".into(),
+        source_volume_id: test_volume_id("src-disk"),
         sources,
-        destination: Some(("dest-disk".into(), dest.path().to_string_lossy().into_owned())),
+        destination: Some((test_volume_id("dest-disk"), dest.path().to_string_lossy().into_owned())),
         policy: ConflictResolution::Skip,
         skips_folder_merges: true,
     };

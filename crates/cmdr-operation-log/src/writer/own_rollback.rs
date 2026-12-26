@@ -1,6 +1,7 @@
 //! The writer's half of a rollback that was part of a cancel: each item it decided gets its
 //! outcome on the row the operation wrote for it (`capture/own_rollback.rs`).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::mpsc;
 
@@ -11,7 +12,7 @@ use crate::store::{OperationLogStoreError, find_dir, items_awaiting_reversal};
 use crate::types::{ItemOutcome, OperationId, RowRole, SkipReason};
 
 /// What became of each item, by where it had landed: volume id, then folder, then name.
-pub(crate) type DecidedItems = HashMap<String, HashMap<String, DecidedNames>>;
+pub(crate) type DecidedItems = HashMap<VolumeId, HashMap<String, DecidedNames>>;
 
 /// The items of one folder, by name: the outcome of each one's row, with the reason it was left.
 pub(crate) type DecidedNames = HashMap<String, (ItemOutcome, Option<SkipReason>)>;

@@ -1,6 +1,7 @@
 //! Where a copy or move lands, resolved once for the routes: anchored on its volume,
 //! then routed (a `.zip`, a snapshot) or the drive itself.
 
+use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::sync::Arc;
 
@@ -145,7 +146,7 @@ impl crate::Operations {
     /// showed it.
     pub(crate) async fn resolve_destination(
         &self,
-        dest_volume_id: &str,
+        dest_volume_id: &VolumeId,
         dest_path: String,
     ) -> Result<ResolvedDestination, WriteOperationError> {
         let volumes: &dyn host::OperationVolumes = self.host().volumes();

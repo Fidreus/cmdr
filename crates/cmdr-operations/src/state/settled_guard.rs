@@ -1,5 +1,6 @@
 //! The guard that tells the frontend an operation's background work is over.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
@@ -26,7 +27,7 @@ struct WriteSettledGuardInner {
     sink: Arc<dyn OperationEventSink>,
     operation_id: OperationId,
     operation_type: WriteOperationType,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     /// The operation's skip list, carried on the event, for a transfer that
     /// keeps one ([`WriteSettledGuard::reporting_skips`]).
     skips: Option<Arc<SkipList>>,
@@ -39,7 +40,7 @@ impl WriteSettledGuard {
         sink: Arc<dyn OperationEventSink>,
         operation_id: OperationId,
         operation_type: WriteOperationType,
-        volume_id: Option<String>,
+        volume_id: Option<VolumeId>,
     ) -> Self {
         Self {
             inner: Some(WriteSettledGuardInner {

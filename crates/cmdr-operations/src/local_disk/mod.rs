@@ -10,6 +10,7 @@
 //! them there, because that host's `OperationVolumes::local_disk` is `None` and
 //! every local-disk branch asks it first (`host/DETAILS.md`).
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -285,10 +286,15 @@ pub(crate) fn holds_out_of_reach(dir: &Path, name: &str) -> std::io::Result<bool
 }
 
 /// Tells the panes about a create on the local disk.
-pub(crate) fn patch_listings_after(listings: &dyn ListingHost, volume_id: &str, parent: &Path, event: MutationEvent) {
+pub(crate) fn patch_listings_after(
+    listings: &dyn ListingHost,
+    volume_id: &VolumeId,
+    parent: &Path,
+    event: MutationEvent,
+) {
     #[cfg(not(target_family = "wasm"))]
     {
-        let volume_id = cmdr_fs::volume::VolumeId::from_wire(volume_id);
+        let volume_id = volume_id.clone();
         cmdr_local::mutation::patch_listing_after_local_mutation(listings, &volume_id, parent, event);
     }
     #[cfg(target_family = "wasm")]

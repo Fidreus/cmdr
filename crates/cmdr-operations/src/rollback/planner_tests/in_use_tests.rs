@@ -1,6 +1,7 @@
 //! Something else holds an item the undo wants: it's tried again, the whole item each time
 //! (`crates/cmdr-operation-log/DETAILS.md` § "An item something else holds").
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use super::test_support::*;
@@ -31,7 +32,8 @@ async fn copied(hold: impl FnOnce(HeldVolume) -> HeldVolume) -> (Rig, Arc<InMemo
     }
     let held = Arc::new(hold(HeldVolume::over(&disk)));
     rig.register("card", Arc::new(InMemoryVolume::new("Card")));
-    rig.vm.register("disk", Arc::clone(&held) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("disk"), Arc::clone(&held) as Arc<dyn Volume>);
     rig.seed(
         "op",
         OpKind::Copy,
@@ -165,8 +167,10 @@ async fn undo_on_a_server(
             }),
     );
     let deletes = Arc::clone(&held) as Arc<dyn Volume>;
-    rig.vm
-        .register("nas", StatsThroughLinks::deleting_through(&server, deletes));
+    rig.vm.register(
+        &test_volume_id("nas"),
+        StatsThroughLinks::deleting_through(&server, deletes),
+    );
     let row = JournalItem {
         source_mtime: Some(MT as i64),
         mtime: landed_modified,
@@ -265,7 +269,8 @@ async fn a_move_back_is_tried_again() {
     let disk = Arc::new(InMemoryVolume::new("Disk"));
     put(&disk, "/landed.txt", b"photo").await;
     let held = Arc::new(HeldVolume::over(&disk).holding("/landed.txt", 2, busy_error()));
-    rig.vm.register("disk", Arc::clone(&held) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("disk"), Arc::clone(&held) as Arc<dyn Volume>);
     rig.seed(
         "one",
         OpKind::Move,
@@ -287,7 +292,8 @@ async fn an_archive_in_use_is_tried_once_more_at_the_end() {
     put(&disk, "/a.jpg", b"photo").await;
     put(&disk, "/a.zip", b"ZIP").await;
     let held = Arc::new(HeldVolume::over(&disk).holding("/a.zip", 1, busy_error()));
-    rig.vm.register("disk", Arc::clone(&held) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("disk"), Arc::clone(&held) as Arc<dyn Volume>);
     rig.seed(
         "op",
         OpKind::ArchiveEdit,

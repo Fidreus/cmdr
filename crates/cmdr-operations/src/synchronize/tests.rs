@@ -2,6 +2,7 @@
 //! and the local disk: what lands, what's held back and why, the order, the
 //! three ways a delete goes, the refusals, and what each part journals.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -479,7 +480,7 @@ async fn roots_that_overlap_on_one_volume_refuse_the_run() {
         ("/L", "/L"),
     ] {
         let mut run = rig.plan(vec![step.clone()]);
-        run.right_volume_id = rig.left_id.to_string();
+        run.right_volume_id = test_volume_id(rig.left_id);
         run.left_root = crate::testing::app_path_of(std::path::Path::new(left));
         run.right_root = crate::testing::app_path_of(std::path::Path::new(right));
         let refused = rig
@@ -493,7 +494,7 @@ async fn roots_that_overlap_on_one_volume_refuse_the_run() {
     }
     // Siblings on one volume, and the same path on two volumes, are two trees.
     let mut run = rig.plan(vec![step.clone()]);
-    run.right_volume_id = rig.left_id.to_string();
+    run.right_volume_id = test_volume_id(rig.left_id);
     run.right_root = crate::testing::app_path_of(std::path::Path::new("/Lother"));
     assert!(
         rig.engine
@@ -635,8 +636,8 @@ async fn new_copies_stay_undoable_beside_an_overwrite() {
     assert!(rows.iter().all(|r| r.kind == OpKind::Copy));
     assert_eq!(rows[0].rollback_state, RollbackState::Rollbackable, "the new copy");
     assert_eq!(rows[1].rollback_state, RollbackState::NotRollbackable, "the overwrite");
-    assert_eq!(rows[0].source_volume_id.as_deref(), Some("left"));
-    assert_eq!(rows[0].dest_volume_id.as_deref(), Some("right"));
+    assert_eq!(rows[0].source_volume_id.as_ref(), Some(&test_volume_id("left")));
+    assert_eq!(rows[0].dest_volume_id.as_ref(), Some(&test_volume_id("right")));
 }
 
 /// The local disk on one side and an in-memory volume on the other: copies

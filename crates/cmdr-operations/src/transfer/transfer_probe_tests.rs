@@ -7,6 +7,7 @@
 //! now), so every case here drives synthetic ticks instead of sleeping.
 
 use cmdr_fs::app_path;
+use cmdr_fs::volume::VolumeId;
 use std::sync::atomic::AtomicUsize;
 
 use super::super::liveness_test_support::ScriptedConnectionVolume;
@@ -1065,9 +1066,9 @@ struct TableWatchingEvents {
 
 impl EngineEvents for TableWatchingEvents {
     fn operations_changed(&self, _snapshot: OperationsChanged) {}
-    fn volumes_busy_changed(&self, _volume_ids: Vec<String>) {}
-    fn transfer_started(&self, _volume_ids: &[String]) {}
-    fn transfer_finished(&self, _volume_ids: &[String]) {}
+    fn volumes_busy_changed(&self, _volume_ids: Vec<VolumeId>) {}
+    fn transfer_started(&self, _volume_ids: &[VolumeId]) {}
+    fn transfer_finished(&self, _volume_ids: &[VolumeId]) {}
     fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}

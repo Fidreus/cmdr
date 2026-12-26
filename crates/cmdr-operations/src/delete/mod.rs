@@ -30,6 +30,7 @@ mod volume_walker;
 mod walker;
 
 pub(crate) use checked_file::{delete_checked_file, first_locked_path};
+use cmdr_fs::volume::VolumeId;
 pub(crate) use volume_walker::delete_volume_files_with_progress_inner;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use walker::delete_files_with_progress_inner;
@@ -44,7 +45,7 @@ pub(crate) use walker::delete_files_with_progress_inner;
 #[cfg(any(test, feature = "testing"))]
 pub async fn delete_volume_files_for_test(
     volume: std::sync::Arc<dyn cmdr_fs::volume::Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     events: &dyn super::event_sinks::OperationEventSink,
     operation_id: &cmdr_operation_log::types::OperationId,
     state: &std::sync::Arc<super::state::WriteOperationState>,

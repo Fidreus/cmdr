@@ -6,6 +6,8 @@
 //! volumes), and the same start without answers is the control: a person's
 //! operation behaves exactly as before.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -120,9 +122,9 @@ async fn local_copy(
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             vec![crate::testing::app_path_of(&src.join("proj"))],
-            "root".into(),
+            root_volume_id(),
             crate::testing::app_path_of(dest).into_string(),
             config,
             Initiator::AiClient,
@@ -246,10 +248,12 @@ async fn volume_fixture(engine: &TestOperations) -> (Arc<InMemoryVolume>, Arc<In
             volume.create_file(&path(file), bytes).await.expect("a file");
         }
     }
-    engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
     engine
         .volumes()
-        .register("other", Arc::clone(&other) as Arc<dyn Volume>);
+        .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("other"), Arc::clone(&other) as Arc<dyn Volume>);
     (mem, other)
 }
 
@@ -262,9 +266,9 @@ async fn a_volume_copy_with_answers_asks_nobody_and_names_each_skip() {
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "other".into(),
+            test_volume_id("other"),
             "/dest".into(),
             answered(ClashAnswer::Skip),
             Initiator::AiClient,
@@ -312,9 +316,9 @@ async fn a_volume_move_with_answers_asks_nobody_and_keeps_the_clashing_source() 
     engine
         .start_volume_move(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj/a.txt"), path("/src/proj/b.txt")],
-            "other".into(),
+            test_volume_id("other"),
             "/dest/proj".into(),
             answered(ClashAnswer::Skip),
             Initiator::AiClient,
@@ -349,9 +353,9 @@ async fn a_persons_volume_copy_still_copies_what_an_agent_would_leave_out() {
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "other".into(),
+            test_volume_id("other"),
             "/dest".into(),
             unanswered(),
             Initiator::User,
@@ -381,9 +385,9 @@ async fn a_volume_move_with_answers_leaves_protected_entries_at_the_source_and_c
     engine
         .start_volume_move(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "other".into(),
+            test_volume_id("other"),
             "/out".into(),
             answered(ClashAnswer::Skip),
             Initiator::AiClient,
@@ -430,9 +434,9 @@ async fn a_persons_volume_move_still_carries_what_an_agent_would_leave_behind() 
     engine
         .start_volume_move(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "other".into(),
+            test_volume_id("other"),
             "/out".into(),
             unanswered(),
             Initiator::User,
@@ -464,9 +468,9 @@ async fn an_agents_copy_leaves_a_link_it_would_have_to_follow_and_says_so() {
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "other".into(),
+            test_volume_id("other"),
             "/out".into(),
             answered(ClashAnswer::Skip),
             Initiator::AiClient,
@@ -494,9 +498,9 @@ async fn an_agents_move_leaves_a_link_at_the_source_where_a_move_would_follow_it
     engine
         .start_volume_move(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "other".into(),
+            test_volume_id("other"),
             "/out".into(),
             answered(ClashAnswer::Skip),
             Initiator::AiClient,
@@ -518,9 +522,9 @@ async fn a_persons_copy_of_the_same_link_is_unchanged() {
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "other".into(),
+            test_volume_id("other"),
             "/out".into(),
             unanswered(),
             Initiator::User,

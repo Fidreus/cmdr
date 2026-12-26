@@ -6,6 +6,7 @@
 //! root as `NotFound`, the way `SftpVolume` and `WebdavVolume` do, while the files
 //! stay on the "server" behind it.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -46,8 +47,10 @@ async fn an_item_a_narrowed_root_no_longer_reaches_fails_instead_of_counting_as_
     put(&server, "/share/testshare/other/a.txt", b"aaa").await;
     mkdir(&server, "/share/testshare/other/made").await;
     rig.register("src", Arc::new(InMemoryVolume::new("Src")));
-    rig.vm
-        .register("nas", RootFenced::over(&server, "/share/testshare/tmp"));
+    rig.vm.register(
+        &test_volume_id("nas"),
+        RootFenced::over(&server, "/share/testshare/tmp"),
+    );
     rig.seed(
         "op",
         OpKind::Copy,
@@ -81,8 +84,10 @@ async fn a_restore_a_narrowed_root_cuts_off_on_either_side_fails_instead_of_coun
     let server = nas_server().await;
     put(&server, "/share/testshare/other/new.txt", b"renamed").await;
     put(&server, "/share/testshare/tmp/moved.txt", b"moved").await;
-    rig.vm
-        .register("nas", RootFenced::over(&server, "/share/testshare/tmp"));
+    rig.vm.register(
+        &test_volume_id("nas"),
+        RootFenced::over(&server, "/share/testshare/tmp"),
+    );
     rig.seed(
         "op",
         OpKind::Move,
@@ -125,8 +130,10 @@ async fn an_item_missing_inside_a_narrowed_root_still_counts_as_already_gone() {
     let rig = Rig::new();
     let server = nas_server().await;
     rig.register("src", Arc::new(InMemoryVolume::new("Src")));
-    rig.vm
-        .register("nas", RootFenced::over(&server, "/share/testshare/tmp"));
+    rig.vm.register(
+        &test_volume_id("nas"),
+        RootFenced::over(&server, "/share/testshare/tmp"),
+    );
     rig.seed(
         "op",
         OpKind::Copy,

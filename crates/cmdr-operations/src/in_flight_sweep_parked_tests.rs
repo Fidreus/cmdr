@@ -1,6 +1,7 @@
 //! Which name a parked item gets back, one cell per state its folder can be in. The deaths that
 //! leave one are `rename/batch_order_tests/cut_off_tests.rs`'s.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::super::super::{ItemHome, Ledger, OperationLog, Record};
@@ -145,9 +146,9 @@ async fn it_waits_while_its_folder_isnt_there() {
 async fn it_waits_when_the_drive_with_its_id_has_no_such_folder() {
     let mut fixture = Fixture::new();
     let volumes = fixture.engine.volumes();
-    volumes.register("path-stick", crate::host::testing::scratch_disk_root());
+    volumes.register(&test_volume_id("path-stick"), crate::host::testing::scratch_disk_root());
     fixture.item.home = ItemHome::Mount {
-        volume_id: "path-stick".to_string(),
+        volume_id: test_volume_id("path-stick"),
     };
     fixture.item.path = RecordPath::Native(fixture.dir.join("not on this one").join(&fixture.private));
 
@@ -203,7 +204,10 @@ async fn it_waits_when_a_server_has_no_such_folder() {
     let app = |path: &str| RecordPath::App(AppPath::from_normalized(path).expect("canonical").to_owned());
     let mut fixture = Fixture::new();
     let share = Arc::new(InMemoryVolume::new("share"));
-    fixture.engine.volumes().register("share", share as Arc<dyn Volume>);
+    fixture
+        .engine
+        .volumes()
+        .register(&test_volume_id("share"), share as Arc<dyn Volume>);
     fixture.item = TrackedItem {
         hidden_link: false,
         kind: ItemKind::Parked {
@@ -211,7 +215,7 @@ async fn it_waits_when_a_server_has_no_such_folder() {
             onward: app("/d/Trip"),
         },
         home: ItemHome::VolumeSpace {
-            volume_id: "share".to_string(),
+            volume_id: test_volume_id("share"),
         },
         path: app(&format!("/d/{}", fixture.private)),
     };
@@ -243,7 +247,9 @@ async fn a_drive_that_cant_say_is_asked_again_later() {
         };
         let faulty = FaultyVolume::wrapping(Arc::clone(&volume)).failing_call_at(op, path, 1, refusal);
         let engine = TestOperations::new();
-        engine.volumes().register("drive", faulty.arc() as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id("drive"), faulty.arc() as Arc<dyn Volume>);
         let app = |path: &str| RecordPath::App(at(path));
         let record = Record::Tracked(TrackedItem {
             hidden_link: false,
@@ -252,7 +258,7 @@ async fn a_drive_that_cant_say_is_asked_again_later() {
                 onward: app("/d/Trip"),
             },
             home: ItemHome::VolumeSpace {
-                volume_id: "drive".to_string(),
+                volume_id: test_volume_id("drive"),
             },
             path: app(&private),
         });

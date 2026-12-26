@@ -2,7 +2,7 @@
 //! file, each naming both ends.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer};
-use cmdr_fs::volume::{LandedModified, NodeIdentity};
+use cmdr_fs::volume::{LandedModified, NodeIdentity, VolumeId};
 use cmdr_operation_log::types::{EntryType, ItemOutcome, RowRole};
 
 use super::super::journal_landed::LandedReadBack;
@@ -30,10 +30,10 @@ use super::{LandedFrom, TransferRoots, record_split_row};
 #[allow(clippy::too_many_arguments, reason = "the natural fields of a volume transfer")]
 pub(crate) fn record_volume_transfer_source(
     scope: &OpScope,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     source_namer: Namer,
     source_app: &AppPath,
-    dest_volume_id: &str,
+    dest_volume_id: &VolumeId,
     dest_app: &AppPath,
     source_is_dir: bool,
     created_files: &[WrittenFile<AppPathBuf>],
@@ -75,7 +75,7 @@ pub(crate) fn record_volume_transfer_source(
                 RowRole::RollbackUnit,
                 source_volume_id,
                 source_ends,
-                Some((dest_volume_id, dest_ends)),
+                Some((&dest_volume_id, dest_ends)),
                 leaf.identity.recorded_size().and_then(|size| i64::try_from(size).ok()),
                 match leaf.landed_modified {
                     LandedModified::Known(secs) => secs.and_then(|secs| i64::try_from(secs).ok()),
@@ -96,7 +96,7 @@ pub(crate) fn record_volume_transfer_source(
             RowRole::RollbackUnit,
             source_volume_id,
             journal_split_app(source_app),
-            Some((dest_volume_id, journal_split_app(dest_app))),
+            Some((&dest_volume_id, journal_split_app(dest_app))),
             file_size,
             landed.modified(dest_app),
             file_modified.and_then(|secs| i64::try_from(secs).ok()),
@@ -112,8 +112,8 @@ pub(crate) fn record_volume_transfer_source(
 /// proves nothing by; the undo checks that it's `node`, where one is known, and empty.
 pub(crate) fn record_moved_empty_folder(
     scope: &OpScope,
-    (source_volume_id, original): (&str, &AppPath),
-    (dest_volume_id, landed): (&str, &AppPath),
+    (source_volume_id, original): (&VolumeId, &AppPath),
+    (dest_volume_id, landed): (&VolumeId, &AppPath),
     node: Option<NodeIdentity>,
 ) {
     record_split_row(

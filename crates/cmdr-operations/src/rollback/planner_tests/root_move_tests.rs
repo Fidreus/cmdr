@@ -3,6 +3,7 @@
 //! the place it acted on.
 #![cfg(unix)] // POSIX-only cells: the rig's `InMemoryVolume` paths are POSIX-spelled.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -25,7 +26,7 @@ async fn an_undo_acts_and_journals_on_the_volumes_live_root() {
     rig.register("src", src);
     rig.register("dst", dst.clone());
     rig.vm.move_root(
-        "dst",
+        &test_volume_id("dst"),
         RootMove {
             live: "/F".to_string(),
             earlier: vec!["/E".to_string()],
@@ -87,7 +88,7 @@ async fn an_undone_compress_looks_for_its_originals_on_the_live_root() {
         rig.register("card", card);
         rig.register("disk", disk.clone());
         rig.vm.move_root(
-            "card",
+            &test_volume_id("card"),
             RootMove {
                 live: "/F".to_string(),
                 earlier: vec!["/E".to_string()],

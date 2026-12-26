@@ -6,13 +6,14 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::pin::Pin;
 
 use super::test_support::*;
-use cmdr_fs::volume::WriteMode;
-use cmdr_fs::volume::{DirectoryCreation, StreamLength, StreamWriteProgress, StreamWritten, VolumeError};
+use cmdr_fs::volume::{DirectoryCreation, StreamLength, StreamWriteProgress, StreamWritten, VolumeError, WriteMode};
 
 /// A destination volume whose streaming write ALWAYS fails: it delegates reads,
 /// metadata, and space to an inner `InMemoryVolume` but never implements
@@ -130,10 +131,10 @@ async fn move_out_lands_files_at_dest_deletes_entries_and_keeps_the_remainder() 
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("move_me.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
@@ -196,10 +197,10 @@ async fn move_out_dest_failure_deletes_nothing_and_leaves_the_archive_readable()
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("move_me.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_buf("/out"),
             move_out_config(),
@@ -257,10 +258,10 @@ async fn move_out_a_lone_skipped_source_stays_in_the_archive() {
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("move_me.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             config,
@@ -311,10 +312,10 @@ async fn move_out_cancel_leaves_the_archive_untouched() {
     let start = engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("move_me.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
@@ -382,10 +383,10 @@ async fn move_out_dir_with_a_deep_skipped_child_keeps_that_child_in_the_archive(
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("dir")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             config,
@@ -533,10 +534,10 @@ async fn move_out_partial_skip_converges_deletes_landed_keeps_skipped() {
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("a.txt"), archive.join("b.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             config,
@@ -597,10 +598,10 @@ async fn move_out_error_mid_tree_deletes_only_the_durable_prefix() {
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("a.txt"), archive.join("b.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_buf("/out"),
             move_out_config(),
@@ -653,10 +654,10 @@ async fn move_out_rollback_deletes_nothing_from_the_archive() {
     let start = engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             source_volume,
             crate::testing::app_paths_of([archive.join("move_me.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
@@ -708,10 +709,10 @@ async fn move_out_lands_tags_and_leaves_no_orphan_sidecar() {
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             archive_source_volume(&archive),
             crate::testing::app_paths_of([archive.join("tagged.txt"), archive.join("tagged-dir")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
@@ -773,10 +774,10 @@ async fn move_out_of_a_folder_keeps_the_entries_the_reader_hid_under_it() {
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             archive_source_volume(&archive),
             crate::testing::app_paths_of([archive.join("dir")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
@@ -893,10 +894,10 @@ async fn move_out_whose_rewrite_is_refused_reports_the_sources_not_removed() {
     engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             archive_source_volume(&archive),
             crate::testing::app_paths_of([archive.join("move_me.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
@@ -958,7 +959,9 @@ async fn move_out_whose_rewrite_stops_names_the_temp_it_left() {
         .await
         .unwrap();
     let nas = OutageVolume::forwarding(Arc::clone(&inner), NAS_ID);
-    engine.volumes().register(NAS_ID, Arc::clone(&nas) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(NAS_ID), Arc::clone(&nas) as Arc<dyn Volume>);
     // The share's first write is the rewrite's upload: the extract writes to `dest`.
     nas.drop_at_write(0);
     let archive = PathBuf::from("/share/a.zip");
@@ -976,10 +979,10 @@ async fn move_out_whose_rewrite_stops_names_the_temp_it_left() {
     let start = engine
         .route_archive_move_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            NAS_ID.to_string(),
+            test_volume_id(NAS_ID),
             source_volume,
             crate::testing::app_paths_of([archive.join("move_me.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest,
             crate::testing::app_path_buf("/out"),
             move_out_config(),
@@ -1068,10 +1071,10 @@ async fn move_out_journals_its_row_under_the_initiator_of_whoever_started_it() {
         let start = engine
             .route_archive_move_out(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                "root".to_string(),
+                root_volume_id(),
                 archive_source_volume(&archive),
                 crate::testing::app_paths_of([archive.join("move_me.txt")]),
-                "dest".to_string(),
+                test_volume_id("dest"),
                 dest_volume,
                 crate::testing::app_path_of(&dest_dir),
                 move_out_config(),
@@ -1139,10 +1142,10 @@ async fn move_out_canceled_partway_counts_what_is_out() {
     let started = engine
         .route_archive_move_out(
             Arc::new(sink),
-            "root".to_string(),
+            root_volume_id(),
             archive_source_volume(&archive),
             crate::testing::app_paths_of(["clash.txt", "one.txt", "two.txt"].map(|name| archive.join(name))),
-            "dest".to_string(),
+            test_volume_id("dest"),
             Arc::new(cmdr_local::LocalPosixVolume::local_folder(
                 "dest",
                 dest_dir.clone(),

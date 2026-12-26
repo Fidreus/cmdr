@@ -1,6 +1,7 @@
 //! Pause, cancel, and an answer on a running synchronize run: a click on the run's id
 //! reaches whichever part is running, and the run stops or parks between items.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -117,7 +118,7 @@ async fn refuse_long_names(rig: &mut Rig, side: SyncSide) {
     let share: Arc<dyn Volume> = FaultyVolume::wrapping(Arc::new(in_memory(name)))
         .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
         .arc();
-    rig.engine.volumes().register(id, Arc::clone(&share));
+    rig.engine.volumes().register(&test_volume_id(id), Arc::clone(&share));
     match side {
         Left => rig.left = share,
         Right => rig.right = share,
@@ -247,7 +248,9 @@ async fn a_name_refused_on_the_last_look_is_asked_about_too() {
         .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
         .refusing_them_on_lookup()
         .arc();
-    rig.engine.volumes().register("right", Arc::clone(&share));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&share));
     rig.right = share;
     rig.mkdir(Right, "").await;
 
@@ -367,7 +370,9 @@ async fn no_contents_at(rig: &mut Rig, rel: &str) {
             VolumeError::NoContent(link.as_str().to_string()),
         )
         .arc();
-    rig.engine.volumes().register("left", Arc::clone(&backup));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("left"), Arc::clone(&backup));
     rig.left = backup;
     rig.mkdir(Left, "").await;
 }

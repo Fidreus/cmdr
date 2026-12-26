@@ -14,6 +14,7 @@
 //! plain file), a cell that needs the routing stays in the app: `DETAILS.md` § "The
 //! backend suites".
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 
@@ -98,18 +99,18 @@ impl SuiteVolumes {
 
     /// Registers `volume` under `id`.
     pub(crate) fn register(&self, id: &VolumeId, volume: Arc<dyn Volume>) {
-        self.0.register(id.as_str(), volume);
+        self.0.register(&id, volume);
     }
 
     /// Tells `listener` each id that arrives, a reconnect in place included.
-    pub(crate) fn on_arrival(&self, listener: impl Fn(&str) + Send + Sync + 'static) {
+    pub(crate) fn on_arrival(&self, listener: impl Fn(&VolumeId) + Send + Sync + 'static) {
         self.0.on_volume_arrival(Box::new(listener));
     }
 
     /// Takes `id` out and retires its volume.
     pub(crate) fn unregister(&self, id: &str) {
-        let left = VolumeLookup::get(&*self.0, id);
-        self.0.unregister(id);
+        let left = VolumeLookup::get(&*self.0, &test_volume_id(id));
+        self.0.unregister(&test_volume_id(id));
         if let Some(retirement) = left.as_ref().and_then(|volume| volume.retirement()) {
             retirement.retire();
         }
@@ -117,11 +118,11 @@ impl SuiteVolumes {
 }
 
 impl VolumeLookup for SuiteVolumes {
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         VolumeLookup::get(&*self.0, volume_id)
     }
 
-    fn serving<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, Option<Arc<dyn Volume>>> {
+    fn serving<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, Option<Arc<dyn Volume>>> {
         self.0.serving(volume_id, path)
     }
 }
@@ -133,7 +134,7 @@ struct ArrivalOnReconnect;
 impl VolumeEventSink for ArrivalOnReconnect {
     fn connection_changed(&self, volume_id: &VolumeId, connection: VolumeConnection) {
         if connection == VolumeConnection::Connected {
-            VOLUMES.0.reconnected(volume_id.as_str());
+            VOLUMES.0.reconnected(&volume_id);
         }
     }
 }

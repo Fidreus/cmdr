@@ -419,7 +419,7 @@ pub(super) async fn a_folder_of_1005_objects_deletes(target: &S3Target) {
             events.clone() as Arc<dyn OperationEventSink>,
             vec![cmdr_operations::testing::app_path_of(&dir.join("folder"))],
             WriteOperationConfig::default(),
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )

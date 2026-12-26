@@ -5,6 +5,7 @@
 //! (the routed copy and move, and the same-`root` move), and no engine below
 //! checks it again.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -49,9 +50,9 @@ async fn start(
             engine
                 .start_volume_copy(
                     events,
-                    root.clone(),
+                    test_volume_id(&root),
                     crate::testing::app_paths_of(sources),
-                    root,
+                    test_volume_id(&root),
                     dest,
                     config,
                     initiator,
@@ -63,9 +64,9 @@ async fn start(
             engine
                 .start_volume_move(
                     events,
-                    root.clone(),
+                    test_volume_id(&root),
                     crate::testing::app_paths_of(sources),
-                    root,
+                    test_volume_id(&root),
                     dest,
                     config,
                     initiator,

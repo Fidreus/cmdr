@@ -2,6 +2,7 @@
 //! zip mutation continues through the archive mutator's separate routes.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::super::OperationEventSink;
@@ -57,7 +58,7 @@ impl crate::Operations {
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<std::path::PathBuf>,
         dest_zip_full_path: std::path::PathBuf,
-        parent_volume_id: String,
+        parent_volume_id: VolumeId,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
         compression_level: Option<i64>,
@@ -108,7 +109,7 @@ impl crate::Operations {
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
         dest_zip_full_path: AppPathBuf,
-        parent_volume_id: String,
+        parent_volume_id: VolumeId,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
         settings: CompressSettings,

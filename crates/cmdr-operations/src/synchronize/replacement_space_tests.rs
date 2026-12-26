@@ -2,6 +2,7 @@
 //! type replacement side by side included (#2350). ❗ A run that would fit is never turned away, nor
 //! one whose sides can't say.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -182,7 +183,9 @@ async fn a_side_that_wont_say_stops_nothing() {
     let refusal = unreadable(&rig.path(Right, ""));
     let right = StagedVolume::over(Arc::clone(&rig.right)).failing_space(refusal);
     rig.right = Arc::new(right) as Arc<dyn Volume>;
-    rig.engine.volumes().register("right", Arc::clone(&rig.right));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&rig.right));
 
     let (events, _) = rig.run(steps).await;
 

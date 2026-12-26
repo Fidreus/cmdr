@@ -4,6 +4,7 @@
 //! for good. A copy's own places: `copy_cancel_before_first_file_tests.rs`. The stop comes from
 //! the step itself, so no cell waits on a clock.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -149,7 +150,16 @@ async fn move_on_the_disk(
     let (root, sources) = ("root".to_owned(), vec![app_path_of(album)]);
     let into = app_path_of(to).wire().into_owned();
     rig.engine
-        .start_volume_move(sink, root.clone(), sources, root, into, config, Initiator::User, None)
+        .start_volume_move(
+            sink,
+            test_volume_id(&root),
+            sources,
+            test_volume_id(&root),
+            into,
+            config,
+            Initiator::User,
+            None,
+        )
         .await
 }
 
@@ -228,21 +238,41 @@ async fn a_transfer_between_volumes_stopped_at_its_first_step_says_so() {
         let to = FaultyVolume::wrapping(inner("to"))
             .failing_call(FaultyOp::CreateDirectory, 1, VolumeError::Cancelled("stopped".into()))
             .arc();
-        rig.engine.volumes().register("to", Arc::clone(&to) as Arc<dyn Volume>);
-        rig.engine.volumes().register("from", inner("from"));
+        rig.engine
+            .volumes()
+            .register(&test_volume_id("to"), Arc::clone(&to) as Arc<dyn Volume>);
+        rig.engine.volumes().register(&test_volume_id("from"), inner("from"));
         let source = AppPath::from_normalized("/a.txt").expect("canonical");
-        let volume = rig.engine.volumes().get(from).expect("registered");
+        let volume = rig.engine.volumes().get(&test_volume_id(from)).expect("registered");
         volume.create_file(source, b"a").await.expect("seed");
         let sink = Arc::clone(&rig.heard) as Arc<dyn OperationEventSink>;
         let (config, sources) = (VolumeCopyConfig::default(), vec![source.to_owned()]);
         let (from, into) = (from.to_owned(), "/new".to_owned());
         let started = if is_move {
             rig.engine
-                .start_volume_move(sink, from, sources, "to".into(), into, config, Initiator::User, None)
+                .start_volume_move(
+                    sink,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id("to"),
+                    into,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             rig.engine
-                .start_volume_copy(sink, from, sources, "to".into(), into, config, Initiator::User, None)
+                .start_volume_copy(
+                    sink,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id("to"),
+                    into,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         rig.assert_said_so(started, &what).await;

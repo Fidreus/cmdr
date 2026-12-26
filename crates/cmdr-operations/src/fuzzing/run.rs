@@ -4,6 +4,7 @@
 //! are done. What it returns ([`Ran`]) is everything a replay compares. Why each
 //! choice holds determinism: `DETAILS.md` § "Determinism".
 
+use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
@@ -225,9 +226,10 @@ async fn run(
     let trace = Arc::new(CallTrace::hooked(Arc::clone(&script) as Arc<dyn CallHook>).admitting_through(turnstile));
     let sides = world::build(&program.world, &trace, host).await;
     for (side, stack) in sides.all() {
-        engine
-            .volumes()
-            .register(sides.id(side), Arc::clone(&stack.volume) as Arc<dyn Volume>);
+        engine.volumes().register(
+            &VolumeId::from_wire(sides.id(side)),
+            Arc::clone(&stack.volume) as Arc<dyn Volume>,
+        );
     }
     let log = Arc::new(EventLog::default());
     let mut sinks = Vec::new();
@@ -409,11 +411,29 @@ impl StepContext<'_> {
         let paths = sources.clone();
         let started = if step.kind == StepKind::Move {
             self.engine
-                .start_volume_move(events, source_id, paths, dest_id, dest, config, Initiator::User, None)
+                .start_volume_move(
+                    events,
+                    VolumeId::from_wire(source_id),
+                    paths,
+                    VolumeId::from_wire(dest_id),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             self.engine
-                .start_volume_copy(events, source_id, paths, dest_id, dest, config, Initiator::User, None)
+                .start_volume_copy(
+                    events,
+                    VolumeId::from_wire(source_id),
+                    paths,
+                    VolumeId::from_wire(dest_id),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         let outcome = settle(self.engine, &sink, started).await;
@@ -455,7 +475,7 @@ impl StepContext<'_> {
                 Arc::clone(&sink) as Arc<dyn OperationEventSink>,
                 sources.clone(),
                 config,
-                Some(self.sides.id(side).to_owned()),
+                Some(VolumeId::from_wire(self.sides.id(side))),
                 Initiator::User,
                 None,
             )

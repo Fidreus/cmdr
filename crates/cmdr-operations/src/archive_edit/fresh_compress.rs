@@ -2,6 +2,7 @@
 //! producer into a tracked destination stage, validate it, then publish it.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathKind};
+use cmdr_fs::volume::root_volume_id_ref;
 use std::borrow::Cow;
 use std::future::Future;
 use std::path::PathBuf;
@@ -61,7 +62,7 @@ pub(super) async fn start(
     source_volume: Arc<dyn Volume>,
     source_paths: Vec<AppPathBuf>,
     archive_path: AppPathBuf,
-    parent_volume_id: String,
+    parent_volume_id: VolumeId,
     conflict: ConflictResolution,
     progress_interval_ms: u64,
     settings: CompressSettings,
@@ -80,7 +81,7 @@ pub(super) async fn start(
         None => (
             crate::local_disk::folder_volume("local", PathBuf::from("/"), engine.host().volume_host().clone())
                 as Arc<dyn Volume>,
-            LaneKey::new(parent_volume_id.clone()),
+            LaneKey::new(parent_volume_id.as_str()),
         ),
     };
     if !dest_volume.is_writable() {
@@ -109,11 +110,11 @@ pub(super) async fn start(
         });
     let source_volume_id = registered_source
         .as_ref()
-        .map_or_else(|| source_volume.lane_key().to_string(), |(id, _)| id.clone());
+        .map_or_else(|| source_volume.lane_key().to_string(), |(id, _)| id.to_string());
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(progress_interval_ms))
-            .with_journal_volumes(source_volume_id.clone(), parent_volume_id.clone())
+            .with_journal_volumes(VolumeId::from_wire(source_volume_id.clone()), parent_volume_id.clone())
             .leaving_out(os_junk)
             .answering(answers)
             .leaving_out_protected()
@@ -165,7 +166,7 @@ pub(super) async fn start(
             let state = state_for_task;
             let events = events_for_task;
             let task_guard = ManagedTaskGuard::new(ops.manager(), op_id.clone());
-            let settle_volume = (parent_volume_id != "root").then(|| parent_volume_id.clone());
+            let settle_volume = (parent_volume_id.as_str() != "root").then(|| parent_volume_id.clone());
             let _settled = WriteSettledGuard::new(Arc::clone(&events), op_id.clone(), COMPRESS, settle_volume)
                 .reporting_skips(&state.skips);
             // What the source keeps warm for this transfer, held until it settles
@@ -187,7 +188,7 @@ pub(super) async fn start(
                 state.scope(),
                 &op_id,
                 initiator,
-                &source_volume_id,
+                &VolumeId::from_wire(&source_volume_id),
                 &parent_volume_id,
                 source_paths.len() as u64,
             );
@@ -249,7 +250,7 @@ pub(super) async fn start(
                 if let (Some(parent), Some(name)) = (parent, label_of(archive_app)) {
                     dest_volume
                         .notify_mutation(
-                            &VolumeId::from_wire(parent_volume_id.as_str()),
+                            &parent_volume_id,
                             &parent,
                             if net_new {
                                 MutationEvent::Created(name)
@@ -322,7 +323,7 @@ async fn run(
     let report_walk = |tick: PlanProgress<'_>| hooks.emit_scan_progress(tick, Some(tick.current_dir), false);
     let read_from = crate::rt::wall_now();
     let source_archive =
-        look_at_archive_holding_the_sources(&state, settings.remember_originals_on.as_deref(), &source_paths).await;
+        look_at_archive_holding_the_sources(&state, settings.remember_originals_on.as_ref(), &source_paths).await;
     let plan = plan_sources(
         &source_volume,
         &source_paths,
@@ -338,7 +339,7 @@ async fn run(
     let openable = settle(&plan, &mut settings, &mut target, asker).await?;
     // Through the mount of a share, replacing a link writes over the archive it leads to.
     if target.replace_existing {
-        let volume_id = state.dest_volume_id().unwrap_or(cmdr_fs::volume::DEFAULT_VOLUME_ID);
+        let volume_id = state.dest_volume_id().unwrap_or(root_volume_id_ref());
         let replaced = std::slice::from_ref(&target.archive_path);
         crate::share_links::refuse_picked_links(&state, volume_id, &*target.volume, replaced)
             .await

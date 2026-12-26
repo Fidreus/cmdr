@@ -8,6 +8,7 @@
 //! seeded as the engine journals them and the acts go straight to the volume, so thousands of
 //! cells take seconds.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -474,7 +475,8 @@ async fn play(
         .await
         .expect("seed");
     let op = format!("op-{number}");
-    rig.vm.register("v", Arc::clone(&volume) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("v"), Arc::clone(&volume) as Arc<dyn Volume>);
     rig.seed(
         &op,
         OpKind::Rename,

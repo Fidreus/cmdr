@@ -6,6 +6,7 @@
 use super::test_support::*;
 use crate::host::SinkDecorator;
 use crate::types::TransferWaitReason;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 
 /// The clash the operation is parked on, read off the `write-conflict` event a
@@ -42,7 +43,7 @@ async fn start_interactive_copy_into(
             source_volume,
             vec![src_root.join(src_rel)],
             archive.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Stop,
             0,
             false,
@@ -285,7 +286,7 @@ async fn interactive_move_into_with_a_skipped_collision_keeps_the_source() {
             source_volume,
             vec![src_root.join("d")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Stop,
             0,
             true, // is_move
@@ -423,7 +424,7 @@ async fn a_clash_in_a_zip_says_it_waits_for_an_answer_and_then_that_it_does_not(
             )),
             vec![src_root.join("d")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Stop,
             0,
             false,

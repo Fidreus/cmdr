@@ -3,6 +3,7 @@
 //! what came home, and only that lets a later try delete the copy. In every other case both
 //! files stay.
 
+use cmdr_fs::testing::test_volume_id;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -76,7 +77,8 @@ impl Moved {
         mkdir(&there, "/moved").await;
         put(&there, "/moved/a.jpg", b"photo").await;
         let held = Arc::new(hold(HeldVolume::over(&there)));
-        rig.vm.register("there", Arc::clone(&held) as Arc<dyn Volume>);
+        rig.vm
+            .register(&test_volume_id("there"), Arc::clone(&held) as Arc<dyn Volume>);
         let (home, home_id) = if between == Between::TwoDrives {
             let home = Arc::new(InMemoryVolume::new("Home").with_space_info(1_000_000, 1_000_000));
             rig.register("home", Arc::clone(&home));
@@ -437,7 +439,10 @@ async fn a_home_disk_that_refuses_the_flush_keeps_the_moved_copy() {
     let home = FaultyVolume::wrapping(Arc::clone(&moved.home))
         .failing_call(FaultyOp::FlushWrites, 1, refused)
         .arc();
-    moved.rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
+    moved
+        .rig
+        .vm
+        .register(&test_volume_id("home"), Arc::clone(&home) as Arc<dyn Volume>);
 
     let report = moved.rig.rollback("op").await;
     assert!(moved.held.tried().is_empty(), "no removal tried: {report:?}");
@@ -460,7 +465,10 @@ async fn a_home_that_offers_no_flush_still_finishes_the_undo() {
         let home = FaultyVolume::wrapping(Arc::clone(&moved.home))
             .failing_call(FaultyOp::FlushWrites, 1, none)
             .arc();
-        moved.rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
+        moved
+            .rig
+            .vm
+            .register(&test_volume_id("home"), Arc::clone(&home) as Arc<dyn Volume>);
 
         let report = moved.rig.rollback("op").await;
         assert!(home.fault_fired(FaultyOp::FlushWrites), "{report:?}");
@@ -493,7 +501,7 @@ async fn a_home_drive_that_leaves_after_the_flush_keeps_the_moved_copy() {
     moved
         .rig
         .vm
-        .register("home", Arc::new(Pulled { inner }) as Arc<dyn Volume>);
+        .register(&test_volume_id("home"), Arc::new(Pulled { inner }) as Arc<dyn Volume>);
     let report = moved.rig.rollback("op").await;
     assert!(moved.held.tried().is_empty(), "no removal tried: {report:?}");
     assert_eq!(reasons(&report), [SkipReason::BothKept], "{report:?}");
@@ -505,7 +513,10 @@ async fn a_home_drive_that_leaves_after_the_flush_keeps_the_moved_copy() {
 async fn a_move_back_flushes_what_came_home() {
     let moved = Moved::new(Between::TwoDrives, OpKind::Move, |v| v).await;
     let home = FaultyVolume::wrapping(Arc::clone(&moved.home)).arc();
-    moved.rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
+    moved
+        .rig
+        .vm
+        .register(&test_volume_id("home"), Arc::clone(&home) as Arc<dyn Volume>);
     let report = moved.rig.rollback("op").await;
     assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
     moved.assert_only_home().await;
@@ -801,7 +812,8 @@ async fn an_old_link_to_the_moved_folder_on_a_server_keeps_the_only_copy() {
         refused: std::sync::atomic::AtomicBool::new(false),
     });
     for place in ["home", "there"] {
-        rig.vm.register(place, Arc::clone(&server) as Arc<dyn Volume>);
+        rig.vm
+            .register(&test_volume_id(place), Arc::clone(&server) as Arc<dyn Volume>);
     }
     rig.seed(
         "op",

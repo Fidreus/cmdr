@@ -6,6 +6,7 @@
 //! in its own module so both `volume::copy` and `volume::r#move` depend on it
 //! rather than on each other.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 
@@ -391,7 +392,7 @@ pub(super) fn write_error_event_from(
 /// `IoError` naming the id. The classification itself: `OperationVolumes::unregistered`.
 pub(crate) async fn unregistered_volume_error(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &str,
     role: PathRole,
 ) -> WriteOperationError {
@@ -412,7 +413,7 @@ impl crate::Operations {
     /// [`unregistered_volume_error`] for a SOURCE, for a caller outside the engine that
     /// checks the volume before it hands anything over (Ask Cmdr's approval bridge), so its
     /// refusal is worded exactly as a clicked copy's would be.
-    pub async fn unregistered_source_error(&self, volume_id: &str, path: &str) -> WriteOperationError {
+    pub async fn unregistered_source_error(&self, volume_id: &VolumeId, path: &str) -> WriteOperationError {
         unregistered_volume_error(self.host(), volume_id, path, PathRole::Source).await
     }
 }

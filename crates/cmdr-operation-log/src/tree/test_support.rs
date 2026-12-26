@@ -2,6 +2,7 @@
 //! summary rows by path, so a golden fixture names folders instead of dir ids.
 
 use crate::types::OperationId;
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 
 use rusqlite::Connection;
@@ -71,7 +72,7 @@ impl Journal {
                 kind,
                 archive_subkind: None,
                 initiator: Initiator::User,
-                source_volume_id: Some("v".into()),
+                source_volume_id: Some(test_volume_id("v")),
                 dest_volume_id: None,
                 item_count: 0,
                 started_at: 1,
@@ -222,10 +223,10 @@ pub(super) fn item(
         seq,
         entry_type,
         row_role,
-        source_volume_id: src.0.into(),
+        source_volume_id: test_volume_id(src.0),
         source_dir: src.1.into(),
         source_name: src.2.into(),
-        dest_volume_id: dest.map(|d| d.0.into()),
+        dest_volume_id: dest.map(|d| test_volume_id(d.0)),
         dest_dir: dest.map(|d| d.1.into()),
         dest_name: dest.map(|d| d.2.into()),
         size,

@@ -2,6 +2,8 @@ use super::*;
 use crate::scope::OpScope;
 use crate::state::IntentCell;
 use crate::testing::{TestOperationLog, TestOperations};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::ItemOutcome;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
@@ -39,7 +41,7 @@ fn local_row(row_id: &str, source: PathBuf, destination: PathBuf) -> BulkRenameR
 /// A recorder for tests that don't assert on the journal: its scope is on an
 /// engine of its own that journals nothing.
 fn test_recorder() -> BulkRenameRecorder {
-    BulkRenameRecorder::new(Arc::new(TestOperations::new().op_scope()), "root".to_string())
+    BulkRenameRecorder::new(Arc::new(TestOperations::new().op_scope()), root_volume_id())
 }
 
 fn assert_no_staging_paths(dir: &Path) {
@@ -92,9 +94,9 @@ fn an_applied_bulk_rename_journals_the_mtime_undo_verifies_on() {
         OpKind::Rename,
         Initiator::User,
         1,
-        Some("root"),
+        Some(&root_volume_id()),
     );
-    BulkRenameRecorder::new(Arc::clone(&scope), "root".to_string()).record_hop(&row, &row.source, &row.destination);
+    BulkRenameRecorder::new(Arc::clone(&scope), root_volume_id()).record_hop(&row, &row.source, &row.destination);
     super::super::super::journal::finalize_one_item(&scope, OpKind::Rename, Some(ItemEnding::landed(0)));
 
     let conn = open_read_connection(log.db()).expect("read conn");
@@ -146,7 +148,7 @@ impl UndoLoop {
             .expect("an absolute path has a root")
             .to_path_buf();
         vm.register(
-            "root",
+            &root_volume_id(),
             Arc::new(LocalVolume::local_folder(
                 "Test root",
                 &fs_root,
@@ -175,12 +177,12 @@ impl UndoLoop {
             OpKind::Rename,
             Initiator::User,
             1,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         let run = bulk_rename_local(
             std::slice::from_ref(&row),
             &IntentCell::reading(OperationIntent::Running),
-            &BulkRenameRecorder::new(Arc::clone(&scope), "root".to_string()),
+            &BulkRenameRecorder::new(Arc::clone(&scope), root_volume_id()),
         );
         assert_eq!(
             run.outcomes,
@@ -550,13 +552,13 @@ impl LandingJournal {
             OpKind::Rename,
             Initiator::Agent,
             1,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         Self { log, op_id, scope }
     }
 
     fn recorder(&self) -> BulkRenameRecorder {
-        BulkRenameRecorder::new(Arc::clone(&self.scope), "root".to_string())
+        BulkRenameRecorder::new(Arc::clone(&self.scope), root_volume_id())
     }
 
     /// The rows as the journal holds them, after finalizing so the writer flushes.
@@ -761,14 +763,19 @@ async fn the_batch_refuses_the_rows_whose_names_the_folder_refuses() {
 
     let engine = TestOperations::new();
     let share = InMemoryVolume::new("share").with_backend_kind(BackendKind::Smb);
-    engine.volumes().register("share", Arc::new(share) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("share"), Arc::new(share) as Arc<dyn Volume>);
     let long = format!("/docs/{}", "é".repeat(128));
     let rows = [
         planning_row("/docs/a.txt", "/docs/CON"),
         planning_row("/docs/b.txt", &long),
     ];
 
-    assert_eq!(refused_rows(engine.host(), "share", &rows).await, vec![false, true]);
+    assert_eq!(
+        refused_rows(engine.host(), &test_volume_id("share"), &rows).await,
+        vec![false, true]
+    );
     // A `..` target has no typed path at all: the row door refuses it, so no row holds one.
     assert_eq!(
         AppPath::from_listed_row("/docs/.."),

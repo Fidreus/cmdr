@@ -6,6 +6,7 @@
 //! Cmdr's own data). Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::testing::test_volume_id;
 use std::os::unix::fs::symlink;
 use std::sync::Arc;
 use std::time::Duration;
@@ -696,7 +697,7 @@ async fn bucket_rig(
     }
     engine
         .volumes()
-        .register("bucket", Arc::clone(&bucket) as Arc<dyn Volume>);
+        .register(&test_volume_id("bucket"), Arc::clone(&bucket) as Arc<dyn Volume>);
     let host = write_host_gated(
         &engine,
         vec![local_fact("bucket", "/", true)],

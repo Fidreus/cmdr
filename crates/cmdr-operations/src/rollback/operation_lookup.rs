@@ -1,5 +1,6 @@
 //! The volumes a reversal acts on, as its own operation sees them (`../held_volumes.rs`).
 
+use cmdr_fs::volume::VolumeId;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -15,22 +16,22 @@ use super::super::state::WriteOperationState;
 pub(super) struct OperationLookup<'a>(pub(super) &'a WriteOperationState);
 
 impl VolumeLookup for OperationLookup<'_> {
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
-        self.0.volume(volume_id)
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
+        self.0.volume(&volume_id)
     }
 
     fn serving<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Option<Arc<dyn Volume>>> + Send + 'a>> {
-        match self.0.held_volumes.switched_off(volume_id) {
+        match self.0.held_volumes.switched_off(&volume_id) {
             Some(volume) => Box::pin(async move { Some(volume) }),
             None => self.0.scope().host().volumes().serving(volume_id, path),
         }
     }
 
-    fn root_move(&self, volume_id: &str) -> Option<RootMove> {
+    fn root_move(&self, volume_id: &VolumeId) -> Option<RootMove> {
         self.0.scope().host().volumes().root_move(volume_id)
     }
 }

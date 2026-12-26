@@ -4,6 +4,7 @@ use super::*;
 use crate::file_system::volume::{InMemoryVolume, ListingProgress};
 use crate::operations_host::app_engine;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -347,7 +348,7 @@ async fn source_volume_is_busy_during_fulfillment_and_released_after() {
     // Wait until the fulfillment is mid-stream, then assert the source is busy.
     reached.notified().await;
     assert!(
-        app_engine().busy_volume_ids().contains(&volume_id),
+        app_engine().busy_volume_ids().contains(&test_volume_id(&volume_id)),
         "the source volume must be busy while the promise is streaming (eject guard)"
     );
 
@@ -356,7 +357,7 @@ async fn source_volume_is_busy_during_fulfillment_and_released_after() {
     handle.await.unwrap().expect("fulfillment should succeed");
 
     assert!(
-        !app_engine().busy_volume_ids().contains(&volume_id),
+        !app_engine().busy_volume_ids().contains(&test_volume_id(&volume_id)),
         "the source volume must clear from the busy set once the fulfillment finishes"
     );
     assert!(dest.exists());

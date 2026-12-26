@@ -27,6 +27,7 @@
 //! What the start can't close is the few milliseconds between its own re-read and the engine
 //! opening the destination: no check outside the engine can hold a place open.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -276,9 +277,9 @@ pub(super) async fn plan_up_to(
         TransferKind::Move => {
             engine
                 .move_merges_folders(
-                    &volume_id,
+                    &VolumeId::from_wire(&volume_id),
                     &source_paths,
-                    destination.volume_id.as_str(),
+                    &destination.volume_id,
                     &destination.path,
                 )
                 .await
@@ -292,9 +293,9 @@ pub(super) async fn plan_up_to(
         TransferKind::Copy => terms.landings.clone().unwrap_or_default(),
         TransferKind::Move => engine
             .protected_a_move_carries(
-                &volume_id,
+                &VolumeId::from_wire(&volume_id),
                 &source_paths,
-                Some((destination.volume_id.as_str(), &destination.path)),
+                Some((&destination.volume_id, &destination.path)),
                 cancel,
             )
             .await
@@ -335,9 +336,9 @@ pub(super) async fn plan_up_to(
         let answers = answers_for(clash_answer(policy)?, &intent, true);
         intent.leaves_behind = engine
             .a_move_leaves_behind(
-                &intent.volume_id,
+                &VolumeId::from_wire(&intent.volume_id),
                 &moving,
-                (destination.volume_id.as_str(), &destination.path),
+                (&destination.volume_id, &destination.path),
                 &answers,
                 cancel,
             )
@@ -457,7 +458,10 @@ pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str)
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
-    match engine.resolve_source_volume(volume_id, Some(&path)).await {
+    match engine
+        .resolve_source_volume(&VolumeId::from_wire(volume_id), Some(&path))
+        .await
+    {
         Some((volume, _)) => match volume.exists(&path).await {
             true => volume.is_directory(&path).await.unwrap_or(true),
             false => false,
@@ -472,7 +476,10 @@ pub(super) async fn is_taken(engine: &Operations, volume_id: &str, place: &str) 
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
-    match engine.resolve_source_volume(volume_id, Some(&path)).await {
+    match engine
+        .resolve_source_volume(&VolumeId::from_wire(volume_id), Some(&path))
+        .await
+    {
         Some((volume, _)) => volume.exists(&path).await,
         None => true,
     }
@@ -495,7 +502,7 @@ pub(super) async fn fingerprint(
     places: &[Location],
 ) -> Result<ExpectedSources, Failure<TransferRefusal>> {
     let (volume, _route) = engine
-        .resolve_source_volume(volume_id, paths.first().map(|path| &**path))
+        .resolve_source_volume(&VolumeId::from_wire(volume_id), paths.first().map(|path| &**path))
         .await
         .ok_or(Failure::Unavailable("sourceVolume"))?;
     let mut entries = Vec::with_capacity(paths.len());
@@ -737,9 +744,9 @@ pub(super) async fn start_up_to(
             engine
                 .start_volume_copy(
                     sink,
-                    intent.volume_id.clone(),
+                    VolumeId::from_wire(intent.volume_id.clone()),
                     source_paths,
-                    destination.volume_id.to_string(),
+                    destination.volume_id.clone(),
                     destination.path.clone(),
                     config,
                     call.initiator,
@@ -751,9 +758,9 @@ pub(super) async fn start_up_to(
             engine
                 .start_volume_move(
                     sink,
-                    intent.volume_id.clone(),
+                    VolumeId::from_wire(intent.volume_id.clone()),
                     source_paths,
-                    destination.volume_id.to_string(),
+                    destination.volume_id.clone(),
                     destination.path.clone(),
                     config,
                     call.initiator,

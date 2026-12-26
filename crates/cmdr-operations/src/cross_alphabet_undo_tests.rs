@@ -6,6 +6,7 @@
 //! Both landings merge into a folder that already holds a bystander, so an undo that reached
 //! past its own files would take it.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -86,8 +87,10 @@ async fn an_undo_across_alphabets_finds_every_item_and_only_those() {
                 let what = format!("{from:?} to {to:?}, moving: {moving}, {loose} loose files");
                 let rig = UndoRig::new();
                 let (source, dest) = (volume(from), volume(to));
-                rig.vm.register("src", Arc::clone(&source) as Arc<dyn Volume>);
-                rig.vm.register("dst", Arc::clone(&dest) as Arc<dyn Volume>);
+                rig.vm
+                    .register(&test_volume_id("src"), Arc::clone(&source) as Arc<dyn Volume>);
+                rig.vm
+                    .register(&test_volume_id("dst"), Arc::clone(&dest) as Arc<dyn Volume>);
                 plant(&source, &["src", FOLDER, FILE], b"top").await;
                 plant(&source, &["src", FOLDER, DEEPER, FILE], b"deep").await;
                 let mut sources = vec![at(&source, &["src", FOLDER])];
@@ -99,15 +102,15 @@ async fn an_undo_across_alphabets_finds_every_item_and_only_those() {
 
                 let op_id = "cross-alphabet";
                 let state = rig.engine.new_operation_state(Duration::ZERO);
-                let state = Arc::new(state.with_journal_volumes("src".into(), "dst".into()));
+                let state = Arc::new(state.with_journal_volumes(test_volume_id("src"), test_volume_id("dst")));
                 let kind = if moving { OpKind::Move } else { OpKind::Copy };
                 journal::open_volume_op(
                     state.scope(),
                     &OperationId::from_wire(op_id),
                     kind,
                     Initiator::User,
-                    "src",
-                    Some("dst"),
+                    &test_volume_id("src"),
+                    Some(&test_volume_id("dst")),
                     sources.len() as u64,
                 );
                 let events = Arc::new(CollectorEventSink::new());

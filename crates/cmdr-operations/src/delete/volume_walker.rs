@@ -3,6 +3,7 @@
 //! per file or `delete_files` per batch. The local-FS twin is `walker.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -180,7 +181,7 @@ async fn first_locked_file(
 /// dog.jpg" is searchable for SMB / MTP too. Delete is never rollbackable (the
 /// op finalizes `permanent_delete`), so these rows exist purely for search —
 /// one per leaf, deliberately.
-fn record_deleted_leaf(state: &Arc<WriteOperationState>, volume_id: &str, entry: &VolumeDeleteEntry) {
+fn record_deleted_leaf(state: &Arc<WriteOperationState>, volume_id: &VolumeId, entry: &VolumeDeleteEntry) {
     super::super::journal::record_volume_leaf(
         state.scope(),
         cmdr_operation_log::types::EntryType::File,
@@ -228,7 +229,7 @@ fn emit_cancelled_if_aborted(
 )]
 pub(crate) async fn delete_volume_files_with_progress_inner(
     volume: Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     events: &dyn OperationEventSink,
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
@@ -265,7 +266,7 @@ pub(crate) async fn delete_volume_files_with_progress_inner(
 )]
 pub(super) async fn delete_volume_files_with_progress_probed(
     volume: Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     events: &dyn OperationEventSink,
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,

@@ -3,6 +3,7 @@
 //! the compress: the failure names that file, ❌ never the destination, and no
 //! half-written archive stays behind.
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 
@@ -135,7 +136,7 @@ async fn compress_while(
             Arc::clone(&source.volume),
             vec![source.logs.clone()],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,

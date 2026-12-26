@@ -3,7 +3,8 @@
 //! (replaced since, no node recorded, nothing at the path) has its own answer.
 
 use crate::types::OperationId;
-use cmdr_fs::volume::NodeIdentity;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{NodeIdentity, root_volume_id};
 use rusqlite::Connection;
 
 use super::*;
@@ -45,10 +46,10 @@ fn item(source: &str, dest: &str, landed: Option<NodeIdentity>) -> JournalItem {
         seq: 0,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "nas".to_string(),
+        source_volume_id: test_volume_id("nas"),
         source_dir,
         source_name,
-        dest_volume_id: Some("root".to_string()),
+        dest_volume_id: Some(root_volume_id()),
         dest_dir: Some(dest_dir),
         dest_name: Some(dest_name),
         size: Some(1),
@@ -69,8 +70,8 @@ fn open(writer: &OperationLogWriter, op_id: &str, kind: OpKind, initiator: Initi
             kind,
             archive_subkind: None,
             initiator,
-            source_volume_id: Some("nas".to_string()),
-            dest_volume_id: Some("root".to_string()),
+            source_volume_id: Some(test_volume_id("nas")),
+            dest_volume_id: Some(root_volume_id()),
             item_count: 1,
             started_at,
             rolls_back_op_id: None,
@@ -125,7 +126,7 @@ fn copied_from_the_nas(writer: &OperationLogWriter, op_id: &str, started_at: i64
 
 fn ask(conn: &Connection, path: &str, node: NodeIdentity) -> LandedAt {
     let path = AppPath::from_normalized(path).expect("a canonical literal");
-    landed_at(conn, "root", path, node).expect("the read")
+    landed_at(conn, &root_volume_id(), path, node).expect("the read")
 }
 
 #[test]
@@ -146,7 +147,7 @@ fn the_node_an_operation_landed_names_that_operation() {
             kind: OpKind::Copy,
             initiator: Initiator::Agent,
             at: 110,
-            source_volume_id: "nas".to_string(),
+            source_volume_id: test_volume_id("nas"),
             source_path: "smb://nas/share/reports/report.pdf".to_string(),
             dates_changed: false,
         }
@@ -245,7 +246,7 @@ fn the_same_name_elsewhere_is_no_record() {
     assert_eq!(
         landed_at(
             conn,
-            "usb",
+            &test_volume_id("usb"),
             cmdr_fs::app_path!("/Users/me/Documents/report.pdf"),
             node(7)
         )
@@ -354,8 +355,8 @@ fn a_rollbacks_row_is_never_how_an_item_got_somewhere() {
             kind: OpKind::Move,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("nas".to_string()),
-            dest_volume_id: Some("root".to_string()),
+            source_volume_id: Some(test_volume_id("nas")),
+            dest_volume_id: Some(root_volume_id()),
             item_count: 1,
             started_at: 100,
             rolls_back_op_id: Some(OperationId::from_wire("original")),

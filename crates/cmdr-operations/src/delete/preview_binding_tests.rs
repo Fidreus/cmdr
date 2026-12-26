@@ -10,6 +10,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::PathBuf;
@@ -237,7 +238,9 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
         .await
         .expect("seed foreign file");
     let engine = TestOperations::new();
-    engine.volumes().register(&volume_id, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), volume.clone() as Arc<dyn Volume>);
 
     // A volume-batch-shaped preview of the file the operation was NOT asked
     // to delete.
@@ -274,7 +277,7 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
 
     let result = delete_volume_files_with_progress_inner(
         volume.clone() as Arc<dyn Volume>,
-        &volume_id,
+        &test_volume_id(&volume_id),
         events.as_ref(),
         &OperationId::from_wire(unique("vol-op")),
         &state,

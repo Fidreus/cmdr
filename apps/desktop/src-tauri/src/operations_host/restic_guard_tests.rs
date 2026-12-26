@@ -13,6 +13,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -93,7 +94,7 @@ async fn a_delete_in_the_view_refuses_and_one_in_a_lookalike_folder_runs() {
             Arc::new(CollectorEventSink::new()),
             vec![ap(IN_VIEW_FILE)],
             WriteOperationConfig::default(),
-            Some(id.clone()),
+            Some(test_volume_id(&id)),
             Initiator::User,
             None,
         )
@@ -106,7 +107,7 @@ async fn a_delete_in_the_view_refuses_and_one_in_a_lookalike_folder_runs() {
             Arc::new(CollectorEventSink::new()),
             vec![ap(&format!("{LOOKALIKE}/x.txt"))],
             WriteOperationConfig::default(),
-            Some(id),
+            Some(test_volume_id(&id)),
             Initiator::User,
             None,
         )
@@ -128,7 +129,7 @@ async fn a_delete_that_selects_the_row_refuses_whole() {
             Arc::new(CollectorEventSink::new()),
             vec![ap(&format!("{REPO}/config")), row],
             WriteOperationConfig::default(),
-            Some(id),
+            Some(test_volume_id(&id)),
             Initiator::User,
             None,
         )
@@ -147,7 +148,7 @@ async fn renames_and_new_entries_in_the_view_refuse() {
             ap(IN_VIEW_FILE),
             cmdr_operations::testing::rename_target(&ap(&format!("{IN_VIEW}/b.txt"))),
             false,
-            id.clone(),
+            test_volume_id(&id),
             Initiator::User,
         )
         .await;
@@ -155,7 +156,7 @@ async fn renames_and_new_entries_in_the_view_refuse() {
 
     let folder = engine
         .create_directory_managed(
-            Some(id.clone()),
+            Some(test_volume_id(&id)),
             cmdr_operations::testing::app_path_of(Path::new(IN_VIEW)),
             "new".to_string(),
             Initiator::User,
@@ -165,7 +166,7 @@ async fn renames_and_new_entries_in_the_view_refuse() {
 
     let file = engine
         .create_file_managed(
-            Some(id.clone()),
+            Some(test_volume_id(&id)),
             cmdr_operations::testing::app_path_of(Path::new(IN_VIEW)),
             "new.txt".to_string(),
             Initiator::User,
@@ -177,7 +178,7 @@ async fn renames_and_new_entries_in_the_view_refuse() {
     {
         let numbered = engine
             .create_numbered_file(
-                Some(id.clone()),
+                Some(test_volume_id(&id)),
                 &cmdr_operations::testing::app_path_of(Path::new(IN_VIEW)),
                 "pasted",
                 "txt",
@@ -212,7 +213,7 @@ async fn a_bulk_rename_and_a_rename_as_move_in_the_view_refuse() {
     let bulk = engine
         .start_renames(
             Arc::new(CollectorEventSink::new()),
-            id.clone(),
+            test_volume_id(&id),
             vec![row],
             Initiator::Agent,
             None,
@@ -234,7 +235,7 @@ async fn a_bulk_rename_and_a_rename_as_move_in_the_view_refuse() {
     let out = engine
         .start_rename_by_move(
             Arc::new(CollectorEventSink::new()),
-            id.clone(),
+            test_volume_id(&id),
             vec![(ap(IN_VIEW_FILE), "b.txt".to_string())],
             "/share".to_string(),
             VolumeCopyConfig::default(),
@@ -247,7 +248,7 @@ async fn a_bulk_rename_and_a_rename_as_move_in_the_view_refuse() {
     let into = engine
         .start_rename_by_move(
             Arc::new(CollectorEventSink::new()),
-            id,
+            test_volume_id(&id),
             vec![(app_path!("/share/top.txt").to_owned(), "top.txt".to_string())],
             IN_VIEW.to_string(),
             VolumeCopyConfig::default(),
@@ -269,9 +270,9 @@ async fn a_copy_or_move_into_the_view_and_a_move_out_refuse() {
     let copy_in = engine
         .start_volume_copy(
             Arc::new(CollectorEventSink::new()),
-            id.clone(),
+            test_volume_id(&id),
             vec![app_path!("/share/top.txt").to_owned()],
-            id.clone(),
+            test_volume_id(&id),
             IN_VIEW.to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -283,9 +284,9 @@ async fn a_copy_or_move_into_the_view_and_a_move_out_refuse() {
     let move_in = engine
         .start_volume_move(
             Arc::new(CollectorEventSink::new()),
-            id.clone(),
+            test_volume_id(&id),
             vec![app_path!("/share/top.txt").to_owned()],
-            id.clone(),
+            test_volume_id(&id),
             IN_VIEW.to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -297,9 +298,9 @@ async fn a_copy_or_move_into_the_view_and_a_move_out_refuse() {
     let move_out = engine
         .start_volume_move(
             Arc::new(CollectorEventSink::new()),
-            id.clone(),
+            test_volume_id(&id),
             vec![ap(IN_VIEW_FILE)],
-            id,
+            test_volume_id(&id),
             "/share".to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -336,9 +337,9 @@ async fn a_transfer_whose_sources_span_the_drive_and_the_view_refuses_whole() {
         let copy = engine
             .start_volume_copy(
                 Arc::new(CollectorEventSink::new()),
-                id.clone(),
+                test_volume_id(&id),
                 cmdr_operations::testing::app_paths_of(sources.clone()),
-                dest_id.clone(),
+                test_volume_id(&dest_id),
                 "/share/out".to_string(),
                 VolumeCopyConfig::default(),
                 Initiator::User,
@@ -352,9 +353,9 @@ async fn a_transfer_whose_sources_span_the_drive_and_the_view_refuses_whole() {
         let moved = engine
             .start_volume_move(
                 Arc::new(CollectorEventSink::new()),
-                id.clone(),
+                test_volume_id(&id),
                 cmdr_operations::testing::app_paths_of(sources),
-                dest_id.clone(),
+                test_volume_id(&dest_id),
                 "/share/out".to_string(),
                 VolumeCopyConfig::default(),
                 Initiator::User,
@@ -379,14 +380,14 @@ async fn a_copy_out_resolves_its_source_to_the_view() {
     let (id, _drive) = drive("restic-guard-copy-out").await;
 
     let (volume, route) = engine
-        .resolve_source_volume(&id, Some(&ap(IN_VIEW_FILE)))
+        .resolve_source_volume(&test_volume_id(&id), Some(&ap(IN_VIEW_FILE)))
         .await
         .expect("a source volume");
     assert_eq!(route, Some(RoutedKind::Restic));
     assert_eq!(volume.root().wire(), format!("{REPO}/Browse snapshots"));
 
     let (parent, real) = engine
-        .resolve_source_volume(&id, Some(&ap(&format!("{REPO}/config"))))
+        .resolve_source_volume(&test_volume_id(&id), Some(&ap(&format!("{REPO}/config"))))
         .await
         .expect("a source volume");
     assert_eq!(real, None, "the repo's real files are the drive's");
@@ -476,7 +477,7 @@ async fn a_write_refuses_when_the_route_cant_decide() {
 
     let folder = engine
         .create_directory_managed(
-            Some(id),
+            Some(test_volume_id(&id)),
             cmdr_operations::testing::app_path_of(Path::new(IN_VIEW)),
             "new".to_string(),
             Initiator::User,

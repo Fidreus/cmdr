@@ -14,6 +14,7 @@ use crate::types::{
     ConflictId, ConflictResolution, ConflictResolutionOutcome, TransferActivity, TransferWaitReason,
     WriteOperationPhase, WriteOperationType, WriteProgressEvent,
 };
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::atomic::Ordering;
 
@@ -734,16 +735,22 @@ fn busy_volume_ids_reflects_registered_volumes() {
     engine.status().register(
         &OperationId::from_wire(&op),
         WriteOperationType::Copy,
-        vec![usb.clone(), mtp.clone()],
+        vec![test_volume_id(&usb), test_volume_id(&mtp)],
     );
     let busy = engine.busy_volume_ids();
-    assert!(busy.contains(&usb), "source volume should be busy");
-    assert!(busy.contains(&mtp), "dest volume should be busy");
+    assert!(busy.contains(&test_volume_id(&usb)), "source volume should be busy");
+    assert!(busy.contains(&test_volume_id(&mtp)), "dest volume should be busy");
 
     engine.status().unregister(&OperationId::from_wire(&op));
     let after = engine.busy_volume_ids();
-    assert!(!after.contains(&usb), "volume should clear once the op finishes");
-    assert!(!after.contains(&mtp), "volume should clear once the op finishes");
+    assert!(
+        !after.contains(&test_volume_id(&usb)),
+        "volume should clear once the op finishes"
+    );
+    assert!(
+        !after.contains(&test_volume_id(&mtp)),
+        "volume should clear once the op finishes"
+    );
 }
 
 #[test]
@@ -756,12 +763,15 @@ fn busy_volume_ids_excludes_root() {
     engine.status().register(
         &OperationId::from_wire(&op),
         WriteOperationType::Move,
-        vec![root.clone(), usb.clone()],
+        vec![test_volume_id(&root), test_volume_id(&usb)],
     );
     let busy = engine.busy_volume_ids();
-    assert!(busy.contains(&usb), "the ejectable volume should be busy");
     assert!(
-        !busy.contains(&root),
+        busy.contains(&test_volume_id(&usb)),
+        "the ejectable volume should be busy"
+    );
+    assert!(
+        !busy.contains(&test_volume_id(&root)),
         "root is never ejectable, so it must not appear in the busy set"
     );
 
@@ -780,24 +790,24 @@ fn busy_volume_ids_stays_busy_until_all_overlapping_ops_finish() {
     engine.status().register(
         &OperationId::from_wire(&op_a),
         WriteOperationType::Copy,
-        vec![dev.clone()],
+        vec![test_volume_id(&dev)],
     );
     engine.status().register(
         &OperationId::from_wire(&op_b),
         WriteOperationType::Copy,
-        vec![dev.clone()],
+        vec![test_volume_id(&dev)],
     );
-    assert!(engine.busy_volume_ids().contains(&dev));
+    assert!(engine.busy_volume_ids().contains(&test_volume_id(&dev)));
 
     engine.status().unregister(&OperationId::from_wire(&op_a));
     assert!(
-        engine.busy_volume_ids().contains(&dev),
+        engine.busy_volume_ids().contains(&test_volume_id(&dev)),
         "still busy while the second op runs"
     );
 
     engine.status().unregister(&OperationId::from_wire(&op_b));
     assert!(
-        !engine.busy_volume_ids().contains(&dev),
+        !engine.busy_volume_ids().contains(&test_volume_id(&dev)),
         "clears only after the last op finishes"
     );
 }
@@ -826,7 +836,7 @@ fn busy_volume_ids_clears_on_panic_unwind_via_unregister() {
         engine_for_thread.status().register(
             &OperationId::from_wire(&op_for_thread),
             WriteOperationType::Delete,
-            vec![dev_for_thread],
+            vec![test_volume_id(&dev_for_thread)],
         );
         let _guard = UnregisterOnDrop(engine_for_thread, op_for_thread.clone());
         panic!("simulated op panic while the device is busy");
@@ -834,7 +844,7 @@ fn busy_volume_ids_clears_on_panic_unwind_via_unregister() {
     assert!(handle.join().is_err(), "thread should have panicked");
 
     assert!(
-        !engine.busy_volume_ids().contains(&dev),
+        !engine.busy_volume_ids().contains(&test_volume_id(&dev)),
         "unregister on unwind must clear the busy mark"
     );
 }

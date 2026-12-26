@@ -5,6 +5,7 @@
 //! frame above it. An overflow aborts the app. `transfer/volume/DETAILS.md` § "A copy fits a
 //! worker's stack".
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
@@ -89,7 +90,7 @@ fn every_transfers_future_stays_small() {
             "delete_volume_files_with_progress_inner",
             size_of_val(&delete_volume_files_with_progress_inner(
                 share(),
-                "test",
+                &test_volume_id("test"),
                 &*events,
                 &OperationId::from_wire("op"),
                 &state,
@@ -113,8 +114,12 @@ fn put_the_engine_on_this_runtime(rig: &mut Rig) {
     let host = VolumeHost::builder().runtime(Handle::current()).build();
     let log = rig.log.log().clone();
     rig.engine = TestOperations::with(|builder| builder.operation_log(log).volume_host(host));
-    rig.engine.volumes().register(rig.left_id, Arc::clone(&rig.left));
-    rig.engine.volumes().register(rig.right_id, Arc::clone(&rig.right));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id(rig.left_id), Arc::clone(&rig.left));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id(rig.right_id), Arc::clone(&rig.right));
 }
 
 /// The deepest route to a copy: a mirror that sets an old entry aside and copies the new one in.

@@ -13,18 +13,19 @@
 //! the manager's panic-safe guard. A gauge (count), not a flag: overlapping
 //! operations on one volume stay "active" until the LAST one finishes.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::{LazyLock, RwLock};
 
 use crate::ignore_poison::RwLockIgnorePoison;
 
 /// Active-operation count per volume id. A missing key means no transfer.
-static GAUGE: LazyLock<RwLock<HashMap<String, usize>>> = LazyLock::new(|| RwLock::new(HashMap::new()));
+static GAUGE: LazyLock<RwLock<HashMap<VolumeId, usize>>> = LazyLock::new(|| RwLock::new(HashMap::new()));
 
 /// Record that a write operation touching `volume_ids` started. Call exactly once
 /// per operation, paired with [`note_transfer_finished`] over the SAME ids (the
 /// write-op status cache stores them, so the pair can't drift).
-pub fn note_transfer_started(volume_ids: &[String]) {
+pub fn note_transfer_started(volume_ids: &[VolumeId]) {
     if volume_ids.is_empty() {
         return;
     }
@@ -37,7 +38,7 @@ pub fn note_transfer_started(volume_ids: &[String]) {
 /// Record that a write operation touching `volume_ids` finished (any exit path:
 /// success, cancel, error, panic-guard cleanup). Saturating: an unmatched finish
 /// (a bug) can't underflow into a permanently-busy volume.
-pub fn note_transfer_finished(volume_ids: &[String]) {
+pub fn note_transfer_finished(volume_ids: &[VolumeId]) {
     if volume_ids.is_empty() {
         return;
     }
@@ -55,65 +56,78 @@ pub fn note_transfer_finished(volume_ids: &[String]) {
 /// Whether a user-initiated write operation is touching `volume_id` right now, so
 /// background indexing on it should stand aside. An uncontended read lock over a
 /// map with one entry per busy volume (usually empty).
-pub fn transfer_active(volume_id: &str) -> bool {
+pub fn transfer_active(volume_id: &VolumeId) -> bool {
     GAUGE.read_ignore_poison().contains_key(volume_id)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     /// Volume ids are unique per test: the gauge is process-global and tests run in
     /// parallel, so shared ids would cross-talk.
     #[test]
     fn a_started_transfer_marks_its_volumes_active_until_it_finishes() {
-        let ids = vec!["test://transfers/src".to_string(), "test://transfers/dst".to_string()];
-        assert!(!transfer_active("test://transfers/src"), "nothing started yet");
+        let ids = vec![
+            test_volume_id("test://transfers/src"),
+            test_volume_id("test://transfers/dst"),
+        ];
+        assert!(
+            !transfer_active(&test_volume_id("test://transfers/src")),
+            "nothing started yet"
+        );
         note_transfer_started(&ids);
-        assert!(transfer_active("test://transfers/src"), "source is busy");
-        assert!(transfer_active("test://transfers/dst"), "destination is busy");
+        assert!(
+            transfer_active(&test_volume_id("test://transfers/src")),
+            "source is busy"
+        );
+        assert!(
+            transfer_active(&test_volume_id("test://transfers/dst")),
+            "destination is busy"
+        );
         note_transfer_finished(&ids);
-        assert!(!transfer_active("test://transfers/src"));
-        assert!(!transfer_active("test://transfers/dst"));
+        assert!(!transfer_active(&test_volume_id("test://transfers/src")));
+        assert!(!transfer_active(&test_volume_id("test://transfers/dst")));
     }
 
     /// Overlapping operations: the volume stays active until the LAST one finishes.
     /// A boolean flag instead of a count would go quiet when the FIRST op ends.
     #[test]
     fn overlapping_transfers_keep_the_volume_active_until_the_last_ends() {
-        let ids = vec!["test://transfers/overlap".to_string()];
+        let ids = vec![test_volume_id("test://transfers/overlap")];
         note_transfer_started(&ids);
         note_transfer_started(&ids);
         note_transfer_finished(&ids);
         assert!(
-            transfer_active("test://transfers/overlap"),
+            transfer_active(&test_volume_id("test://transfers/overlap")),
             "one op finished, but another still runs"
         );
         note_transfer_finished(&ids);
-        assert!(!transfer_active("test://transfers/overlap"));
+        assert!(!transfer_active(&test_volume_id("test://transfers/overlap")));
     }
 
     /// An unmatched finish must not underflow or poison future starts.
     #[test]
     fn an_unmatched_finish_is_harmless() {
-        let ids = vec!["test://transfers/unmatched".to_string()];
+        let ids = vec![test_volume_id("test://transfers/unmatched")];
         note_transfer_finished(&ids); // no matching start: a no-op
-        assert!(!transfer_active("test://transfers/unmatched"));
+        assert!(!transfer_active(&test_volume_id("test://transfers/unmatched")));
         note_transfer_started(&ids);
         assert!(
-            transfer_active("test://transfers/unmatched"),
+            transfer_active(&test_volume_id("test://transfers/unmatched")),
             "a later start still works"
         );
         note_transfer_finished(&ids);
-        assert!(!transfer_active("test://transfers/unmatched"));
+        assert!(!transfer_active(&test_volume_id("test://transfers/unmatched")));
     }
 
     /// A transfer on one volume says nothing about another (the per-volume scope
     /// every consumer depends on).
     #[test]
     fn a_transfer_on_one_volume_leaves_others_clear() {
-        note_transfer_started(&["test://transfers/busy".to_string()]);
-        assert!(!transfer_active("test://transfers/other"));
-        note_transfer_finished(&["test://transfers/busy".to_string()]);
+        note_transfer_started(&[test_volume_id("test://transfers/busy")]);
+        assert!(!transfer_active(&test_volume_id("test://transfers/other")));
+        note_transfer_finished(&[test_volume_id("test://transfers/busy")]);
     }
 }

@@ -1,6 +1,8 @@
 //! What an op's own rollback leaves in the history (`OperationJournal::record_own_rollback`): each
 //! row by where its item had landed, the state, and a tree summary that still adds up.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::collections::HashMap;
 
 use super::retract_tests::{done, open_move, staged, temp_writer};
@@ -23,7 +25,7 @@ fn rollback(left: RollbackState, items: &[(&str, &str, Ended)]) -> OwnRollback {
     }
     OwnRollback {
         left,
-        items: HashMap::from([("root".to_string(), folders)]),
+        items: HashMap::from([(root_volume_id(), folders)]),
     }
 }
 
@@ -63,7 +65,7 @@ fn every_row_a_rollback_decided_says_so_whenever_it_was_sent() {
         "/elsewhere".to_string(),
         HashMap::from([("early.txt".to_string(), BACK)]),
     )]);
-    own.items.insert("usb".to_string(), elsewhere);
+    own.items.insert(test_volume_id("usb"), elsewhere);
     journal.record_own_rollback(&op, own);
     journal.finalize(&op, done());
 

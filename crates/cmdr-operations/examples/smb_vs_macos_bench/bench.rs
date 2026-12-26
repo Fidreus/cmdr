@@ -47,6 +47,7 @@
     reason = "a macOS-only native harness timing wall-clock runs; it never builds for the browser, where `std`'s clock panics"
 )]
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
@@ -181,8 +182,8 @@ impl Target {
         Arc::new(volume)
     }
 
-    fn volume_id(&self) -> String {
-        smb_volume_id(&self.host, self.port, &self.share).into_unswept()
+    fn volume_id(&self) -> VolumeId {
+        smb_volume_id(&self.host, self.port, &self.share)
     }
 
     fn mount(&self) {

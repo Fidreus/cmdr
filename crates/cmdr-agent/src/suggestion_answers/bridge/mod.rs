@@ -21,6 +21,7 @@ mod decorator;
 #[cfg(test)]
 mod tests;
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -167,7 +168,7 @@ pub async fn approve_and_execute(
         }
     };
     let Some((source_volume, _)) = engine
-        .resolve_source_volume(&volume_id, sources.first().map(|path| &**path))
+        .resolve_source_volume(&VolumeId::from_wire(&volume_id), sources.first().map(|path| &**path))
         .await
     else {
         // The path's text, as the refusal words a clicked copy's source.
@@ -175,7 +176,9 @@ pub async fn approve_and_execute(
             .first()
             .map(|path| path.to_text().into_owned())
             .unwrap_or_default();
-        let refusal = engine.unregistered_source_error(&volume_id, &first).await;
+        let refusal = engine
+            .unregistered_source_error(&VolumeId::from_wire(&volume_id), &first)
+            .await;
         return Ok(ApprovalOutcome::Refused(ApprovalRefusal::SourceUnavailable(refusal)));
     };
     let preflight = capture_expected_sources(source_volume.as_ref(), &sources).await;
@@ -267,7 +270,11 @@ pub async fn start_reviewed_renames(
     ));
     let started = match (from_app().writes.engine)() {
         // No answers: the person who just approved the review is in the app to be asked.
-        Ok(engine) => engine.start_renames(sink, volume_id, rows, initiator, None).await,
+        Ok(engine) => {
+            engine
+                .start_renames(sink, VolumeId::from_wire(volume_id), rows, initiator, None)
+                .await
+        }
         Err(not_installed) => Err(RenameStartError::Engine { error: not_installed }),
     };
     match started {
@@ -375,7 +382,7 @@ async fn start_for(
                 events,
                 sources,
                 WriteOperationConfig::default(),
-                Some(group.source_volume_id.clone()),
+                Some(VolumeId::from_wire(group.source_volume_id.clone())),
                 group.proposer,
                 Some(expected),
             )
@@ -389,9 +396,9 @@ async fn start_for(
             engine
                 .start_volume_move(
                     events,
-                    group.source_volume_id.clone(),
+                    VolumeId::from_wire(group.source_volume_id.clone()),
                     sources,
-                    volume,
+                    VolumeId::from_wire(volume),
                     path,
                     config,
                     group.proposer,
@@ -408,9 +415,9 @@ async fn start_for(
             engine
                 .start_volume_copy(
                     events,
-                    group.source_volume_id.clone(),
+                    VolumeId::from_wire(group.source_volume_id.clone()),
                     sources,
-                    volume,
+                    VolumeId::from_wire(volume),
                     path,
                     config,
                     group.proposer,
@@ -424,9 +431,9 @@ async fn start_for(
             engine
                 .start_volume_compress(
                     events,
-                    group.source_volume_id.clone(),
+                    VolumeId::from_wire(group.source_volume_id.clone()),
                     sources,
-                    volume,
+                    VolumeId::from_wire(volume),
                     path,
                     VolumeCopyConfig::default(),
                     // An agent's suggestion never encrypts: a password is the person's to type.
@@ -452,7 +459,7 @@ async fn start_for(
                 events,
                 sources,
                 WriteOperationConfig::default(),
-                Some(group.source_volume_id.clone()),
+                Some(VolumeId::from_wire(group.source_volume_id.clone())),
                 group.proposer,
                 Some(expected),
             )
@@ -471,7 +478,13 @@ async fn start_for(
             let rows = rename_rows(&parent, ops, &sources, &expected)?;
             // Routed: where a rename copies (an S3 folder), the batch runs as one move.
             engine
-                .start_renames(events, group.source_volume_id.clone(), rows, group.proposer, None)
+                .start_renames(
+                    events,
+                    VolumeId::from_wire(group.source_volume_id.clone()),
+                    rows,
+                    group.proposer,
+                    None,
+                )
                 .await
                 .map(|started| started.operation)
                 .map_err(ApprovalRefusal::Rename)

@@ -3,6 +3,7 @@
 //! each answers within the same deadline the desktop's does, and one that
 //! outlives it answers `StillRunning` and settles on `mutation-settled`.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::{MUTATION_REPLY_DEADLINE, MutationError, MutationSettled, reply_within};
 use serde::Deserialize;
@@ -124,7 +125,8 @@ impl DemoOperations {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CreateArgs {
-    volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
     parent_path: String,
     name: String,
     initiator: Initiator,
@@ -136,7 +138,8 @@ struct RenameArgs {
     from: String,
     edited_name: String,
     force: bool,
-    volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
     initiator: Initiator,
 }
 
@@ -144,7 +147,8 @@ struct RenameArgs {
 #[serde(rename_all = "camelCase")]
 struct RenamePermissionArgs {
     path: String,
-    volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
 }
 
 #[derive(Deserialize)]
@@ -153,7 +157,8 @@ struct RenameValidityArgs {
     dir: String,
     old_name: String,
     new_name: String,
-    volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
 }
 
 #[derive(Deserialize)]

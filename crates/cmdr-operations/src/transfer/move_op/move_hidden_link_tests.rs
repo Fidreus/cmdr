@@ -2,6 +2,7 @@
 //! (#2298): the copy-then-remove goes file by file through the local engine, so it would copy the
 //! files behind the link and then remove them there.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
@@ -41,8 +42,10 @@ async fn a_move_to_another_disk_never_removes_through_a_hidden_link() {
             share.to_path_buf(),
             crate::host::testing::pane_order_host(),
         ));
-        engine.volumes().register(SHARE, mounted);
-        engine.volumes().play_share(SHARE, &app_path_of(&share), Err(why));
+        engine.volumes().register(&test_volume_id(SHARE), mounted);
+        engine
+            .volumes()
+            .play_share(&test_volume_id(SHARE), &app_path_of(&share), Err(why));
 
         let (picked, landing) = (share.join("picked"), disk.to_path_buf());
         let state = make_state(&engine, 0);
@@ -93,9 +96,11 @@ async fn a_staged_move_onto_a_switched_off_share_merges_without_a_question() {
         share.to_path_buf(),
         crate::host::testing::pane_order_host(),
     ));
-    engine.volumes().register(SHARE, mounted);
+    engine.volumes().register(&test_volume_id(SHARE), mounted);
     let off = Err(LinkDoubt::SwitchedOffForShare);
-    engine.volumes().play_share(SHARE, &app_path_of(&share), off);
+    engine
+        .volumes()
+        .play_share(&test_volume_id(SHARE), &app_path_of(&share), off);
 
     let (picked, landing) = (disk.join("album"), share.to_path_buf());
     let state = make_state(&engine, 0);
@@ -118,5 +123,5 @@ async fn a_staged_move_onto_a_switched_off_share_merges_without_a_question() {
         assert!(share.join("album").join("2024").join(name).exists(), "{name}");
     }
     assert!(!disk.join("album").exists());
-    assert_eq!(engine.volumes().times_share_was_asked(SHARE), 0);
+    assert_eq!(engine.volumes().times_share_was_asked(&test_volume_id(SHARE)), 0);
 }

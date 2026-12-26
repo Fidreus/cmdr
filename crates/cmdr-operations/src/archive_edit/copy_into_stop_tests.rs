@@ -4,6 +4,7 @@
 
 use super::super::test_support::park_holds_at;
 use super::test_support::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::OperationId;
 
@@ -45,7 +46,7 @@ async fn start_move_into(
             )),
             vec![src_root.join("d")],
             archive.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             conflict,
             0,
             true,

@@ -14,6 +14,7 @@
 //! nothing. The caller waits for the destination and then settles
 //! ([`CutOffPublish::resume`]) or gives up ([`CutOffPublish::give_up`]).
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
@@ -67,7 +68,7 @@ struct Publish {
     /// The byte count the write confirmed: what a whole temp holds.
     size: u64,
     /// The staged write's ledger home.
-    home_volume: Option<String>,
+    home_volume: Option<VolumeId>,
     replacing: Replacing,
 }
 
@@ -164,7 +165,7 @@ impl Publish {
     async fn published(self, dest_volume: &Arc<dyn Volume>) {
         super::super::super::in_flight_temps::retire_temp(
             &self.state,
-            home_of(self.home_volume.as_deref()),
+            home_of(self.home_volume.as_ref()),
             self.temp.app(),
         );
         if let Replacing::SetAside(Some(displaced)) = self.replacing {
@@ -196,7 +197,7 @@ impl Publish {
         match dest_volume.delete(self.temp.app()).await {
             Ok(()) | Err(VolumeError::NotFound(_)) => super::super::super::in_flight_temps::retire_temp(
                 &self.state,
-                home_of(self.home_volume.as_deref()),
+                home_of(self.home_volume.as_ref()),
                 self.temp.app(),
             ),
             Err(e) => log::debug!(

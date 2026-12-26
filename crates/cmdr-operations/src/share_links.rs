@@ -16,6 +16,7 @@
 //!
 //! ❗ "Couldn't ask" is never "it's a folder". `DETAILS.md` § "Links a share hides".
 
+use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -39,7 +40,10 @@ pub(crate) enum WayIn {
     AsAsked,
     /// Over the share's direct connection, which now serves this volume id. Also where its server is
     /// too old to tell every link and the person agreed to go on.
-    Direct { volume_id: String, volume: Arc<dyn Volume> },
+    Direct {
+        volume_id: VolumeId,
+        volume: Arc<dyn Volume>,
+    },
 }
 
 /// Whether `volume` could call a link a folder: a mount of the OS's, or a server whose listings
@@ -60,7 +64,7 @@ pub(crate) fn may_hide_links(volume: &dyn Volume) -> bool {
 /// nobody can tell and `accepted` is `false`. Nothing was removed.
 pub(crate) async fn way_into(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[AppPathBuf],
     accepted: bool,
 ) -> Result<WayIn, WriteOperationError> {
@@ -74,7 +78,7 @@ pub(crate) async fn way_into(
 /// As [`way_into`].
 pub(crate) async fn way_into_parts_of(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[AppPathBuf],
     accepted: bool,
 ) -> Result<WayIn, WriteOperationError> {
@@ -83,7 +87,7 @@ pub(crate) async fn way_into_parts_of(
 
 async fn way_among(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[AppPathBuf],
     accepted: bool,
     go: FoldersGo,
@@ -98,7 +102,7 @@ async fn way_among(
         return Ok(WayIn::AsAsked);
     };
     // Where a link on this computer leads to the share, only the volume that was asked reads `paths`.
-    let reads = if by_its_name { share.as_str() } else { volume_id };
+    let reads = if by_its_name { &share } else { volume_id };
     let Some(volume) = volumes.get(reads).or_else(|| volumes.get(volume_id)) else {
         return Ok(WayIn::AsAsked);
     };
@@ -157,7 +161,7 @@ async fn way_among(
             log::info!(
                 target: "share_links",
                 "nobody can tell links from folders on share={:?}; the person chose to go on",
-                cmdr_fs::log_private::LogPrivate::volume(&share)
+                cmdr_fs::log_private::LogPrivate::volume(share.as_str())
             );
             Ok(match direct.filter(|_| why.is_the_servers_word()) {
                 // A server that can't tell every link gives most of them away, through the mount none.
@@ -180,9 +184,9 @@ async fn way_among(
 /// connection. `None` where they already are, or sit on no share.
 pub(crate) async fn by_the_shares_name(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     sources: &[AppPathBuf],
-) -> Option<(String, Vec<AppPathBuf>)> {
+) -> Option<(VolumeId, Vec<AppPathBuf>)> {
     let on_a_share = |source: &AppPathBuf| host.volumes().share_at(volume_id, source).is_some();
     if sources.first().is_none_or(on_a_share) {
         return None;
@@ -201,9 +205,9 @@ pub(crate) async fn by_the_shares_name(
 }
 
 /// The share `folder` sits on or is the top of, by its own name or through a link on this computer.
-pub(crate) async fn share_of(host: &EngineHost, volume_id: &str, folder: &AppPath) -> Option<String> {
+pub(crate) async fn share_of(host: &EngineHost, volume_id: &VolumeId, folder: &AppPath) -> Option<VolumeId> {
     if let Some(share) = host.volumes().share_at(volume_id, folder) {
-        return Some(share);
+        return Some(share.clone());
     }
     let homes = homes_by_link(host, volume_id, vec![folder.to_owned()]).await;
     homes.into_iter().find_map(|home| home.share)
@@ -218,7 +222,7 @@ pub(crate) async fn share_of(host: &EngineHost, volume_id: &str, folder: &AppPat
 /// connection the operation didn't start on: starting again gets it.
 pub(crate) async fn still_as_asked(
     state: &Arc<WriteOperationState>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[AppPathBuf],
     accepted: bool,
 ) -> Result<(), WriteOperationError> {
@@ -245,7 +249,7 @@ pub(crate) fn still_as_asked_on_disk(
     sources: &[std::path::PathBuf],
 ) -> Result<(), WriteOperationError> {
     let host = state.scope().host();
-    let local = cmdr_fs::volume::DEFAULT_VOLUME_ID;
+    let local = root_volume_id_ref();
     let sources: Vec<AppPathBuf> = sources.iter().filter_map(|source| engine_app(source).ok()).collect();
     // A local disk costs one `statfs` per folder, and no trip to the runtime.
     if !may_sit_on_a_share(host, &sources) {
@@ -259,11 +263,7 @@ pub(crate) fn still_as_asked_on_disk(
 /// other that isn't a known local disk. Blocks, for as long as a share that left holds a `statfs`.
 #[cfg(not(target_family = "wasm"))]
 fn may_sit_on_a_share(host: &EngineHost, paths: &[AppPathBuf]) -> bool {
-    let known = |path: &AppPathBuf| {
-        host.volumes()
-            .share_at(cmdr_fs::volume::DEFAULT_VOLUME_ID, path)
-            .is_some()
-    };
+    let known = |path: &AppPathBuf| host.volumes().share_at(&root_volume_id(), path).is_some();
     let mounted = |folder: &AppPathBuf| {
         crate::wire_paths::os_key(folder).is_some_and(|at| cmdr_fs::dir_read::hidden_loops::may_hide_links(&at))
     };
@@ -299,7 +299,7 @@ impl From<LinkDoubt> for Untold {
 /// which of the folders in them.
 async fn tells(
     host: &EngineHost,
-    share: &str,
+    share: &VolumeId,
     volume: &Arc<dyn Volume>,
     paths: &[AppPathBuf],
     go: FoldersGo,
@@ -318,7 +318,7 @@ async fn tells(
         Ok(None) => Ok(()),
         Ok(Some(untold)) => Err(untold),
         // ❗ Switched off a moment ago, ❌ never "not reachable", which a person can go on from.
-        Err(VolumeError::DirectConnectionOff(_)) => Err(match host.volumes().connect_share(share).await {
+        Err(VolumeError::DirectConnectionOff(_)) => Err(match host.volumes().connect_share(&share).await {
             Err(which) if which.is_switched_off() => which.into(),
             _ => LinkDoubt::SwitchedOffForShare.into(),
         }),
@@ -338,7 +338,7 @@ async fn tells(
 /// [`WriteOperationError::LinkOnMount`], naming the first one. Nothing was done to any of them.
 pub(crate) async fn refuse_links_given_away(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: &dyn Volume,
     paths: &[AppPathBuf],
     cancelled: impl Fn() -> bool + Send + 'static,
@@ -374,7 +374,7 @@ pub(crate) async fn is_given_away(runtime: &cmdr_fs::rt::Runtime, volume: &dyn V
 /// `volume` acts through: a direct connection may do better there. Any other error as it is.
 pub(crate) async fn name_the_way_out(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: &dyn Volume,
     error: WriteOperationError,
 ) -> WriteOperationError {
@@ -390,7 +390,7 @@ pub(crate) async fn name_the_way_out(
 /// [`refuse_links_given_away`] for what a running operation is about to act on.
 pub(crate) async fn refuse_picked_links(
     state: &Arc<WriteOperationState>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: &dyn Volume,
     paths: &[AppPathBuf],
 ) -> Result<(), WriteOperationError> {
@@ -413,7 +413,7 @@ pub(crate) fn refuse_links_given_away_on_disk<'p>(
         return Ok(());
     };
     let host = state.scope().host();
-    let local = cmdr_fs::volume::DEFAULT_VOLUME_ID;
+    let local = root_volume_id_ref();
     let Some(volume) = host.volumes().get(local) else {
         return Ok(());
     };
@@ -430,7 +430,7 @@ pub(crate) fn name_the_way_out_on_disk(
         return error;
     }
     let host = state.scope().host();
-    let local = cmdr_fs::volume::DEFAULT_VOLUME_ID;
+    let local = root_volume_id_ref();
     match host.volumes().get(local) {
         Some(volume) => host.runtime().block_on(name_the_way_out(host, local, &*volume, error)),
         None => error,
@@ -439,10 +439,15 @@ pub(crate) fn name_the_way_out_on_disk(
 
 /// The refusal for `link`, with what keeps its share off the direct connection. Connecting is tried
 /// where the switches allow it, so another try may find it up.
-async fn link_on_mount(host: &EngineHost, volume_id: &str, volume: &dyn Volume, link: &AppPath) -> WriteOperationError {
+async fn link_on_mount(
+    host: &EngineHost,
+    volume_id: &VolumeId,
+    volume: &dyn Volume,
+    link: &AppPath,
+) -> WriteOperationError {
     let volumes = host.volumes();
     let on = one_share(host, volume_id, &[link.to_owned()]).await.ok().flatten();
-    let (share, label) = on.map_or_else(|| (volume_id.to_string(), None), |on| (on.share, on.label));
+    let (share, label) = on.map_or_else(|| (volume_id.clone(), None), |on| (on.share, on.label));
     let label = label.or_else(|| volumes.get(&share).map(|volume| volume.name().to_string()));
     let why = volumes.connect_share(&share).await.err();
     WriteOperationError::LinkOnMount {
@@ -455,7 +460,7 @@ async fn link_on_mount(host: &EngineHost, volume_id: &str, volume: &dyn Volume, 
 
 /// The share a selection sits on.
 struct OnShare {
-    share: String,
+    share: VolumeId,
     /// The paths name it by its own mount, so its volume reads them. `false` where a link on this
     /// computer leads there, or no volume serves the share yet.
     by_its_name: bool,
@@ -471,10 +476,10 @@ struct OnShare {
 /// somewhere else: it can't run over that share's connection.
 async fn one_share(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[AppPathBuf],
 ) -> Result<Option<OnShare>, WriteOperationError> {
-    let mut found: Option<Option<String>> = None;
+    let mut found: Option<Option<VolumeId>> = None;
     let mut last_parent = None;
     for path in paths {
         // One folder's items sit on one volume, so each folder is asked about once in a row.
@@ -484,7 +489,7 @@ async fn one_share(
         }
         last_parent = parent;
         let share = host.volumes().share_at(volume_id, path);
-        if *found.get_or_insert_with(|| share.clone()) != share {
+        if *found.get_or_insert_with(|| share.as_ref().cloned()) != share {
             return Err(WriteOperationError::SourcesSpanVolumes {
                 path: failed_path_text(path),
             });
@@ -492,7 +497,7 @@ async fn one_share(
     }
     if let Some(share) = found.flatten() {
         return Ok(Some(OnShare {
-            share,
+            share: share.clone(),
             by_its_name: true,
             label: None,
         }));
@@ -518,7 +523,7 @@ struct Home {
     folder: AppPathBuf,
     /// `folder` with every link on the way resolved, on a mount that isn't a local disk.
     real: Option<AppPathBuf>,
-    share: Option<String>,
+    share: Option<VolumeId>,
     /// The share's name, where no volume serves it.
     label: Option<String>,
 }
@@ -538,7 +543,7 @@ fn folders_of(paths: &[AppPathBuf]) -> Vec<AppPathBuf> {
 /// Where each of `folders` really is, on a local volume: a link on this computer can lead onto a
 /// share, and a share can be mounted that no volume serves yet. One `statfs` per folder, and
 /// nothing more on a local disk. Empty for any other volume.
-async fn homes_by_link(host: &EngineHost, volume_id: &str, folders: Vec<AppPathBuf>) -> Vec<Home> {
+async fn homes_by_link(host: &EngineHost, volume_id: &VolumeId, folders: Vec<AppPathBuf>) -> Vec<Home> {
     let volumes = host.volumes();
     let Some(root) = volumes.get(volume_id).and_then(|volume| volume.local_path()) else {
         return Vec::new();
@@ -561,7 +566,7 @@ async fn homes_by_link(host: &EngineHost, volume_id: &str, folders: Vec<AppPathB
         .map(|(folder, real)| {
             let known = real
                 .as_ref()
-                .and_then(|real| volumes.share_at(cmdr_fs::volume::DEFAULT_VOLUME_ID, real));
+                .and_then(|real| volumes.share_at(root_volume_id_ref(), real));
             let (share, label) = match (known, &real) {
                 (Some(known), _) => (Some(known), None),
                 (None, Some(real)) => volumes.mounted_share_at(real).unzip(),
@@ -633,7 +638,7 @@ impl FolderRemoval {
         let Ok(app) = engine_app(folder) else {
             return Ok(Self::OnDisk);
         };
-        let local = cmdr_fs::volume::DEFAULT_VOLUME_ID;
+        let local = root_volume_id_ref();
         if !may_sit_on_a_share(host, std::slice::from_ref(&app)) {
             return Ok(Self::OnDisk);
         }
@@ -730,7 +735,7 @@ impl crate::Operations {
     /// allowed and isn't up yet. `None` when the operation may start as asked.
     ///
     /// The start asks again, so an answer that's out of date by then costs nothing.
-    pub async fn hidden_links_guard(&self, volume_id: &str, paths: &[AppPathBuf]) -> Option<WriteOperationError> {
+    pub async fn hidden_links_guard(&self, volume_id: &VolumeId, paths: &[AppPathBuf]) -> Option<WriteOperationError> {
         way_into(self.host(), volume_id, paths, false).await.err()
     }
 }

@@ -68,6 +68,7 @@
 //! marks its volumes and then reads the busy set, so one side always sees the
 //! other. The host's `on_eject_ended` runs a pass when an eject lands.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 use std::pin::Pin;
@@ -116,7 +117,7 @@ pub(crate) struct OperationDescriptor {
     pub lanes: Vec<LaneKey>,
     /// Volume IDs to mark busy while the op runs (eject guard). Empty for pure
     /// same-`root` local ops. What `StatusCache::register` marks busy.
-    pub volume_ids: Vec<String>,
+    pub volume_ids: Vec<VolumeId>,
     /// Short source→dest summary for the queue window. Best-effort.
     pub summary: OperationSummaryText,
     /// Whether cancelling this op can also UNDO what it wrote, and if not, why.
@@ -541,7 +542,7 @@ impl OperationManager {
     /// that would read or write one waits in the queue until the eject ends,
     /// ❌ never starts under it. A transfer started mid-eject would be cut off
     /// between two files, where nothing holds the drive for the OS to refuse.
-    fn touches_an_ejecting_volume(&self, volume_ids: &[String]) -> bool {
+    fn touches_an_ejecting_volume(&self, volume_ids: &[VolumeId]) -> bool {
         volume_ids.iter().any(|id| self.host.volumes().is_ejecting(id))
     }
 
@@ -1039,7 +1040,7 @@ impl OperationManager {
 
     /// Whether any op the manager holds, Queued, Running, or Paused, names
     /// `volume_id` as its source or destination.
-    fn names_volume(&self, volume_id: &str) -> bool {
+    fn names_volume(&self, volume_id: &VolumeId) -> bool {
         self.inner
             .lock_ignore_poison()
             .records

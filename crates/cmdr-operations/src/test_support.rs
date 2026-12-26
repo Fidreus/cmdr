@@ -5,6 +5,7 @@
 //! Per-driver fixtures (fake volumes, gated sources, collector sinks) stay in
 //! their own module's `test_support`, like `transfer/test_support.rs`.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -126,7 +127,7 @@ impl QueuedOperationFixture {
     /// [`Self::park_on`], with each operation naming volumes as its source or
     /// destination: `holder` for the running one, `queued` for the one waiting.
     /// How a suite outside this module holds a transfer on a place.
-    pub fn park_naming_on(engine: &Operations, tag: &str, holder: Vec<String>, queued: Vec<String>) -> Self {
+    pub fn park_naming_on(engine: &Operations, tag: &str, holder: Vec<VolumeId>, queued: Vec<VolumeId>) -> Self {
         let manager = engine.manager();
         let lane = LaneKey::new(unique_op_id(&format!("{tag}-lane")));
         let holder_id = OperationId::from_wire(unique_op_id(&format!("{tag}-holder")));

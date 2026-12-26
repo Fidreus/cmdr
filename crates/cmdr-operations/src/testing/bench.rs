@@ -9,6 +9,7 @@
 //! [`BenchJournal`] for the journaled case), so nothing one case does reaches
 //! another. The bench gets `testing` through the crate's self dev-dependency.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -33,7 +34,7 @@ use crate::types::{
     WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationError,
     WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
-use cmdr_fs::volume::{DEFAULT_VOLUME_ID, Volume};
+use cmdr_fs::volume::Volume;
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::capture::WriterJournal;
 use cmdr_operation_log::store::{OperationLogStoreError, open_read_connection, read_operation_items};
@@ -159,7 +160,7 @@ impl BenchEngine {
     pub async fn delete_volume(
         &self,
         volume: Arc<dyn Volume>,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sources: &[cmdr_fs::app_path::AppPathBuf],
     ) -> Result<(), WriteOperationError> {
         let op_id = cmdr_operation_log::new_operation_id();
@@ -193,7 +194,7 @@ impl BenchEngine {
         let watchdog = ScanWatchdog::start(
             engine,
             preview_id.clone(),
-            ScanTarget::of(&sources, DEFAULT_VOLUME_ID),
+            ScanTarget::of(&sources, &root_volume_id()),
             SCAN_INACTIVITY_LIMIT,
             Arc::clone(&state),
             Arc::clone(&events),
@@ -252,7 +253,7 @@ impl BenchJournal {
             OpKind::Copy,
             Initiator::User,
             sources.len() as u64,
-            Some(DEFAULT_VOLUME_ID),
+            Some(&root_volume_id()),
         );
         let result = copy_files_with_progress_inner(
             &DiscardEvents,

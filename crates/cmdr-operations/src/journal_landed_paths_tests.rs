@@ -9,6 +9,7 @@
 //! redirects an operation.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -280,7 +281,7 @@ fn copy_stopped_after_one(engine: &TestOperations, work: &Path) -> (bool, Vec<St
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let sink = StopAfterFirstItem {
         inner: CollectorEventSink::new(),

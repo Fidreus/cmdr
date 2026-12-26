@@ -3,6 +3,7 @@
 //! disk. By hand, straight from the test binary, since nextest stops a test after 8 s:
 //! `cargo test -p cmdr-operations --lib move_back_cost_tests:: -- --ignored --nocapture`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -102,9 +103,10 @@ async fn undo_of(count: usize, flush: Flush) {
         flush,
         flushes: AtomicUsize::new(0),
     });
-    rig.vm.register("home", Arc::clone(&at_home) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("home"), Arc::clone(&at_home) as Arc<dyn Volume>);
     let there = Arc::new(LocalVolume::local_folder("There", there.clone(), pane_order_host()));
-    rig.vm.register("there", there);
+    rig.vm.register(&test_volume_id("there"), there);
     rig.seed(
         "op",
         OpKind::Move,

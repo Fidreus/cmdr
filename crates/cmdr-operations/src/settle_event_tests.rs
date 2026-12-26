@@ -10,6 +10,7 @@
 //! the IPC edge (`TauriEventSink`); these tests pass a `CollectorEventSink`, so
 //! the full lifecycle runs without a Tauri runtime.
 
+use cmdr_fs::testing::test_volume_id;
 use std::fs;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -118,7 +119,7 @@ fn settled_fires_once_on_normal_drop() {
             sink,
             OperationId::from_wire("op-happy"),
             WriteOperationType::Copy,
-            Some("test-vol".to_string()),
+            Some(test_volume_id("test-vol")),
         );
         // Guard drops at end of scope.
     }
@@ -127,7 +128,7 @@ fn settled_fires_once_on_normal_drop() {
     assert_eq!(settled.len(), 1, "guard must fire exactly one write-settled event");
     assert_eq!(settled[0].operation_id, "op-happy");
     assert_eq!(settled[0].operation_type, WriteOperationType::Copy);
-    assert_eq!(settled[0].volume_id.as_deref(), Some("test-vol"));
+    assert_eq!(settled[0].volume_id.as_ref(), Some(&test_volume_id("test-vol")));
 }
 
 #[test]
@@ -162,7 +163,7 @@ fn settled_fires_on_panic_unwind() {
             sink,
             OperationId::from_wire("op-panic"),
             WriteOperationType::Move,
-            Some("v".to_string()),
+            Some(test_volume_id("v")),
         );
         panic!("simulated handler panic");
     }));
@@ -195,7 +196,7 @@ fn settled_event_order_is_after_terminal_outcome_event() {
             Arc::clone(&sink),
             OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
-            Some("v1".to_string()),
+            Some(test_volume_id("v1")),
         );
         // Simulate the handler's terminal emit.
         sink.emit_cancelled(super::types::WriteCancelledEvent {

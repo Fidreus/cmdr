@@ -1,6 +1,7 @@
 //! What a rename would reach, for its dialog before anything is written: the same finding
 //! walk the operation runs (`walk.rs`), with no progress and no write, stopped by the dialog.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -29,7 +30,7 @@ impl crate::Operations {
     /// and one that left mid-walk.
     pub async fn tag_rename_count(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         rename: &TagRename,
         reach: &TagRenameReach,
         cancel: &CancellationToken,

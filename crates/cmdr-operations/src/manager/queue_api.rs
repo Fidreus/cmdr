@@ -6,6 +6,7 @@
 use super::super::Operations;
 use super::{OperationSnapshot, PauseAllOutcome, PauseOutcome, QueueMoveDirection, QueueMoveOutcome};
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 
 impl Operations {
@@ -42,7 +43,7 @@ impl Operations {
     /// Paused only): a Queued op hasn't touched the device yet, but it names the
     /// volume and will set out for it, so anything that retires the volume's id
     /// for good (a saved server moving to a new address) has to wait for it too.
-    pub fn operations_need_volume(&self, volume_id: &str) -> bool {
+    pub fn operations_need_volume(&self, volume_id: &VolumeId) -> bool {
         // Asked one after the other, ❌ never nested: the busy set takes the status
         // cache lock, and `get_operation_status` orders the two the other way.
         self.manager().names_volume(volume_id) || self.status().busy_volume_ids().iter().any(|id| id == volume_id)

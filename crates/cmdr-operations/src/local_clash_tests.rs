@@ -2,6 +2,7 @@
 //! real files through the engine's own start (#2454). `transfer/DETAILS.md` § "Self-collision
 //! (duplicating in place)".
 
+use cmdr_fs::testing::test_volume_id;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -104,11 +105,29 @@ impl Rig {
         let (from, into) = ("root".to_owned(), "root".to_owned());
         let started = if is_move {
             self.engine
-                .start_volume_move(events, from, sources, into, dest, config, Initiator::User, None)
+                .start_volume_move(
+                    events,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id(&into),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             self.engine
-                .start_volume_copy(events, from, sources, into, dest, config, Initiator::User, None)
+                .start_volume_copy(
+                    events,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id(&into),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         cmdr_fs::testing::wait_until_async(Duration::from_secs(5), "the transfer settles", || {

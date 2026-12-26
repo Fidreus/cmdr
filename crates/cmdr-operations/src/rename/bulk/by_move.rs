@@ -20,6 +20,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::twin_path;
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -67,7 +68,7 @@ impl crate::Operations {
     pub async fn start_renames(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         rows: Vec<BulkRenameRow>,
         initiator: Initiator,
         answers: Option<StartAnswers>,
@@ -179,7 +180,7 @@ impl crate::Operations {
     async fn start_batch_as_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         volume: &dyn Volume,
         rows: Vec<BulkRenameRow>,
         initiator: Initiator,

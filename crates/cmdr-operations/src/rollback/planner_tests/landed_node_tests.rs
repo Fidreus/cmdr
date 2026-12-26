@@ -11,6 +11,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -127,7 +128,7 @@ async fn undoing_a_copy_recorded_without_an_identity_removes_what_matches_its_sn
 async fn undoing_a_copy_whose_volume_cannot_report_an_identity_keeps_it() {
     let (rig, v, landed) = copied().await;
     // `RootFenced` forwards stats and deletes but keeps the trait's "can't say" answer.
-    rig.vm.register("v", RootFenced::over(&v, "/"));
+    rig.vm.register(&test_volume_id("v"), RootFenced::over(&v, "/"));
     seed_copy(&rig, Some(landed));
 
     let report = rig.rollback("op").await;

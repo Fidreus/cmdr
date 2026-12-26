@@ -15,6 +15,7 @@
 //! files wear is `cmdr_fs`'s `metadata::compare_local_metadata`. Decisions:
 //! `DETAILS.md` § "Comparing a clash's files".
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
@@ -93,7 +94,7 @@ fn compare_offer(source: SideFacts, destination: SideFacts) -> CompareOffer {
 
 /// One side of a clash, read for [`ClashCompare`].
 struct Side<'a> {
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
     file: ClashFile,
     facts: SideFacts,
 }
@@ -117,8 +118,8 @@ impl ClashCompare {
         };
         Self {
             volumes: Some(CompareVolumes {
-                source: source.volume_id.to_owned(),
-                destination: destination.volume_id.to_owned(),
+                source: source.volume_id.to_owned().to_string(),
+                destination: destination.volume_id.to_owned().to_string(),
             }),
             files: size.map(|size| ClashFiles {
                 source: source.file,
@@ -192,7 +193,7 @@ impl ClashCompare {
 }
 
 /// The ids of the two volumes a volume-engine transfer runs between.
-fn volume_ids(state: &WriteOperationState) -> Option<(&str, &str)> {
+fn volume_ids(state: &WriteOperationState) -> Option<(&VolumeId, &VolumeId)> {
     if let Some(sides) = &state.sides {
         return Some((&sides.source.volume_id, &sides.destination.volume_id));
     }

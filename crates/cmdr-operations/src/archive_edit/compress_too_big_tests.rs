@@ -15,6 +15,7 @@ use crate::types::{
     WriteOperationConfig, WriteUnopenableArchiveEvent,
 };
 use cmdr_fs::os_junk_files::OsJunkFiles;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::InMemoryVolume;
 use cmdr_operation_log::types::{Initiator, OperationId};
 
@@ -69,7 +70,7 @@ impl Compress {
         let volume_id = unique_lane_id();
         engine
             .volumes()
-            .register(&volume_id, Arc::clone(&boot_volume) as Arc<dyn Volume>);
+            .register(&test_volume_id(&volume_id), Arc::clone(&boot_volume) as Arc<dyn Volume>);
         let events = Arc::new(CollectorEventSink::new());
         let started = engine
             .compress_start_leaving_out(
@@ -77,13 +78,13 @@ impl Compress {
                 boot_volume,
                 vec![crate::testing::app_path_of(&source.join("project"))],
                 crate::testing::app_path_of(&dest.join(name)),
-                volume_id.clone(),
+                test_volume_id(&volume_id),
                 ConflictResolution::Overwrite,
                 0,
                 CompressSettings {
                     read_limits: settings.read_limits,
                     sidecars: settings.sidecars,
-                    remember_originals_on: settings.moves_originals.then_some(volume_id),
+                    remember_originals_on: settings.moves_originals.then_some(test_volume_id(&volume_id)),
                     encryption: settings.encryption,
                     ..CompressSettings::default()
                 },
@@ -573,7 +574,7 @@ async fn a_name_the_archive_cant_hold_is_refused_without_asking() {
     let volume_id = unique_lane_id();
     engine
         .volumes()
-        .register(&volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(&volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
     let events = Arc::new(CollectorEventSink::new());
     engine
         .compress_start_leaving_out(
@@ -581,7 +582,7 @@ async fn a_name_the_archive_cant_hold_is_refused_without_asking() {
             volume,
             vec![app_path("/docs")],
             app_path("/docs.zip"),
-            volume_id,
+            test_volume_id(&volume_id),
             ConflictResolution::Overwrite,
             0,
             CompressSettings {

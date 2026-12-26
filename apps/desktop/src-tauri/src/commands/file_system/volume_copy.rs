@@ -8,6 +8,7 @@
 use crate::commands::wire_path;
 use crate::file_system::ScanConflict;
 use crate::operations_host::{NotInstalled, event_sink, operations, refuse_not_installed};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operations::{
     CONFLICT_CHECK_BUDGET, CompressEncryption, OperationEventSink, Operations, SourceItemInput, VolumeCopyConfig,
     VolumeScanError, WriteOperationError, WriteOperationStartResult,
@@ -69,9 +70,9 @@ async fn copy_between_volumes_on(
     let started = engine
         .start_volume_copy(
             events,
-            source_volume_id,
+            VolumeId::from_wire(source_volume_id),
             sources.clone(),
-            dest_volume_id,
+            VolumeId::from_wire(dest_volume_id),
             dest_path,
             config.unwrap_or_default(),
             initiator,
@@ -142,9 +143,9 @@ pub(super) async fn move_between_volumes_on(
     let started = engine
         .start_volume_move(
             events,
-            source_volume_id,
+            VolumeId::from_wire(source_volume_id),
             sources.clone(),
-            dest_volume_id,
+            VolumeId::from_wire(dest_volume_id),
             dest_path,
             config.unwrap_or_default(),
             initiator,
@@ -181,7 +182,7 @@ pub async fn rename_by_move(
     engine
         .start_rename_by_move(
             events,
-            volume_id,
+            VolumeId::from_wire(volume_id),
             vec![(wire_path::start_path(&source_path)?, new_name)],
             dest_path,
             config.unwrap_or_default(),
@@ -220,9 +221,9 @@ pub async fn compress_files(
     let started = engine
         .start_volume_compress(
             events,
-            source_volume_id,
+            VolumeId::from_wire(source_volume_id),
             sources.clone(),
-            dest_volume_id,
+            VolumeId::from_wire(dest_volume_id),
             dest_zip_path,
             config.unwrap_or_default(),
             encryption,
@@ -333,7 +334,9 @@ pub async fn scan_volume_for_conflicts(
 ) -> Result<Vec<ScanConflict>, VolumeScanError> {
     // Before `install` no volume is registered, so the destination isn't found.
     let Ok(engine) = operations() else {
-        return Err(VolumeScanError::DestinationVolumeNotFound { volume_id });
+        return Err(VolumeScanError::DestinationVolumeNotFound {
+            volume_id: VolumeId::from_wire(volume_id),
+        });
     };
     // The preview names the place the write will: a typed `..` resolves as the start's does.
     let dest_path = match wire_path::box_destination(&volume_id, &dest_path).await {
@@ -349,10 +352,10 @@ pub async fn scan_volume_for_conflicts(
         .scan_volume_for_conflicts_within(
             Deadline::new(CONFLICT_CHECK_BUDGET),
             check_id,
-            volume_id,
+            VolumeId::from_wire(volume_id),
             source_items,
             dest_path,
-            source_volume_id,
+            source_volume_id.map(VolumeId::from_wire),
             source_paths,
         )
         .await

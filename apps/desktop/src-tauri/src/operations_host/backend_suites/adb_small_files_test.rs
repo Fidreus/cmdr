@@ -17,6 +17,7 @@
     reason = "the bench cell reports its measurement; run it with --no-capture"
 )]
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -99,9 +100,9 @@ async fn copy_small_files(serial: &'static str, what: &str, round_trip: Duration
     let started = Instant::now();
     let running = start_copy_by_id(
         what,
-        local.volume_id.clone(),
+        test_volume_id(local.volume_id.as_str()),
         names.iter().map(|name| local.dir.join(name)).collect(),
-        phone.volume_id.clone(),
+        test_volume_id(phone.volume_id.as_str()),
         phone.dir.to_string_lossy().into_owned(),
         VolumeCopyConfig::default(),
     )

@@ -14,6 +14,8 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -116,7 +118,7 @@ fn local_copy(engine: &TestOperations, op_id: &str, source: &Path, dest: &Path, 
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
@@ -138,7 +140,7 @@ fn local_move(engine: &TestOperations, op_id: &str, source: &Path, dest: &Path) 
         OpKind::Move,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
@@ -249,7 +251,7 @@ fn a_copy_onto_a_filesystem_with_no_lasting_identity_records_none() {
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     assert!(!st.scope().records_landed_nodes(|| false));
     copy_files_with_progress_inner(
@@ -392,15 +394,15 @@ async fn volume_transfer_with(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("share".into(), "disk".into()),
+            .with_journal_volumes(test_volume_id("share"), test_volume_id("disk")),
     );
     journal::open_volume_op(
         state.scope(),
         &OperationId::from_wire(op_id),
         kind,
         Initiator::User,
-        "share",
-        Some("disk"),
+        &test_volume_id("share"),
+        Some(&test_volume_id("disk")),
         0,
     );
     let events = Arc::new(CollectorEventSink::new());

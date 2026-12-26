@@ -14,6 +14,7 @@
 //! person waits for. So the walk has [`WalkLimits`] and looks near the top first, and one that
 //! hits them says so ([`LeftBehind::complete`]).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -273,9 +274,9 @@ impl crate::Operations {
     /// answer to show, ❌ never a permission: a yes to it lets nothing through.
     pub async fn a_move_leaves_behind(
         &self,
-        source_volume_id: &str,
+        source_volume_id: &VolumeId,
         sources: &[AppPathBuf],
-        destination: (&str, &str),
+        destination: (&VolumeId, &str),
         answers: &StartAnswers,
         cancel: &CancellationToken,
     ) -> Option<LeftBehind> {
@@ -293,9 +294,9 @@ impl crate::Operations {
     /// [`Self::a_move_leaves_behind`] within `limits`.
     pub(crate) async fn left_behind_within(
         &self,
-        source_volume_id: &str,
+        source_volume_id: &VolumeId,
         sources: &[AppPathBuf],
-        (dest_volume_id, dest_path): (&str, &str),
+        (dest_volume_id, dest_path): (&VolumeId, &str),
         answers: &StartAnswers,
         limits: &WalkLimits,
         cancel: &CancellationToken,

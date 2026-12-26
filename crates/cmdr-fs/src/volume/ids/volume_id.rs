@@ -72,6 +72,14 @@ impl Serialize for VolumeId {
     }
 }
 
+/// Binds the id as its text. ❌ No `FromSql`: a row's id comes back through
+/// [`from_wire`](VolumeId::from_wire), where a search finds it.
+impl rusqlite::ToSql for VolumeId {
+    fn to_sql(&self, assign: rusqlite::types::Assign) -> rusqlite::Result<()> {
+        self.0.to_sql(assign)
+    }
+}
+
 impl specta::Type for VolumeId {
     fn definition(types: &mut specta::Types) -> specta::datatype::DataType {
         <String as specta::Type>::definition(types)

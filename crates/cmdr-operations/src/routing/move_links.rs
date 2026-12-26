@@ -4,6 +4,7 @@
 //! A folder that leaves its share goes file by file, so every one counts. One that stays on it is
 //! renamed whole, links and all, and only merges, file by file, into a folder already there.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic as _};
@@ -24,13 +25,13 @@ impl crate::Operations {
     /// As [`way_into`]. An unregistered or unreachable destination is the route's to refuse.
     pub(super) async fn move_sources(
         &self,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         sources: Vec<AppPathBuf>,
-        (dest_volume_id, dest_path): (&str, &str),
+        (dest_volume_id, dest_path): (&VolumeId, &str),
         leaves: &TransferLeaves,
         accepted: bool,
         may_rename: bool,
-    ) -> Result<(String, Vec<AppPathBuf>), WriteOperationError> {
+    ) -> Result<(VolumeId, Vec<AppPathBuf>), WriteOperationError> {
         let host = self.host();
         let keyed: Vec<AppPathBuf> = sources.iter().map(|source| start_key(source)).collect();
         let from = match keyed.first().and_then(|first| first.parent()) {
@@ -38,11 +39,11 @@ impl crate::Operations {
             None => None,
         };
         let Some(share) = from else {
-            return Ok((source_volume_id, sources));
+            return Ok((source_volume_id.clone(), sources));
         };
         // What's inside a zip on the share is the zip's own, and goes by rewriting it.
         if first_routed(host, &source_volume_id, &sources).await.is_some() {
-            return Ok((source_volume_id, sources));
+            return Ok((source_volume_id.clone(), sources));
         }
         let mut taken_apart = keyed.clone();
         if let Ok(landing) = self.resolve_destination(dest_volume_id, dest_path.to_string()).await
@@ -62,19 +63,19 @@ impl crate::Operations {
             false => None,
         };
         let (asked_on, taken_apart) = renamed.unwrap_or_else(|| (source_volume_id.clone(), taken_apart));
-        match way_into(host, &asked_on, &taken_apart, accepted).await? {
+        match way_into(host, &asked_on.clone(), &taken_apart, accepted).await? {
             WayIn::AsAsked => {
                 if !accepted {
                     host.volumes().connect_share_soon(&source_volume_id).await;
                 }
-                Ok((source_volume_id, sources))
+                Ok((source_volume_id.clone(), sources))
             }
             WayIn::Direct { volume_id, .. } => {
                 let all = match may_rename {
                     true => by_the_shares_name(host, &source_volume_id, &keyed).await,
                     false => None,
                 };
-                Ok((volume_id, all.map_or(sources, |(_, renamed)| renamed)))
+                Ok((volume_id.clone(), all.map_or(sources, |(_, renamed)| renamed)))
             }
         }
     }

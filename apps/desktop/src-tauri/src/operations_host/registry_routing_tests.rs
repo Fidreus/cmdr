@@ -9,6 +9,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -101,7 +102,10 @@ async fn resolve_source_treats_the_zip_file_itself_as_a_plain_file() {
     // volume, `is_inside = false` (NOT the ArchiveVolume, which would scan its
     // contents instead of copying the file).
     let (vol, route) = engine
-        .resolve_source_volume(&parent_id, Some(&cmdr_operations::testing::app_path_of(&zip)))
+        .resolve_source_volume(
+            &test_volume_id(&parent_id),
+            Some(&cmdr_operations::testing::app_path_of(&zip)),
+        )
         .await
         .expect("source volume");
     assert_eq!(route, None, "the .zip file itself is not archive-inner");
@@ -111,7 +115,7 @@ async fn resolve_source_treats_the_zip_file_itself_as_a_plain_file() {
     // an EXTRACT reachable as an ordinary copy.
     let (inner_vol, inner_route) = engine
         .resolve_source_volume(
-            &parent_id,
+            &test_volume_id(&parent_id),
             Some(&cmdr_operations::testing::app_path_of(&zip.join("entry.txt"))),
         )
         .await
@@ -155,7 +159,7 @@ async fn resolve_source_routes_a_snapshot_path_to_the_git_portal() {
 
     let (volume, route) = engine
         .resolve_source_volume(
-            &parent_id,
+            &test_volume_id(&parent_id),
             Some(&cmdr_operations::testing::app_path_of(
                 &dir.join(".git/branches/main/README.md"),
             )),
@@ -174,7 +178,7 @@ async fn resolve_source_routes_a_snapshot_path_to_the_git_portal() {
     // and deleting them keeps working.
     let (parent, real_route) = engine
         .resolve_source_volume(
-            &parent_id,
+            &test_volume_id(&parent_id),
             Some(&cmdr_operations::testing::app_path_of(&dir.join(".git/config"))),
         )
         .await
@@ -206,9 +210,9 @@ async fn a_copy_onto_an_id_nothing_knows_still_reads_as_a_missing_volume() {
     let refused = engine
         .start_volume_copy(
             Arc::new(CollectorEventSink::new()),
-            source_id.clone(),
+            test_volume_id(&source_id),
             vec![app_path!("/a.txt").to_owned()],
-            "no-provider-or-saved-server-knows-this".to_string(),
+            test_volume_id("no-provider-or-saved-server-knows-this"),
             "/photos".to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -241,9 +245,9 @@ async fn a_copy_from_an_id_nothing_knows_reads_as_a_source_no_longer_connected()
     let refused = engine
         .start_volume_copy(
             Arc::new(CollectorEventSink::new()),
-            "an-unplugged-phone-nothing-lists".to_string(),
+            test_volume_id("an-unplugged-phone-nothing-lists"),
             vec![app_path!("/sdcard/DCIM/a.jpg").to_owned()],
-            dest_id.clone(),
+            test_volume_id(&dest_id),
             "/".to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -295,7 +299,7 @@ async fn rename_managed_routes_an_in_archive_rename_to_the_edit_driver() {
             cmdr_operations::testing::app_path_of(&from),
             cmdr_operations::testing::rename_target(&cmdr_operations::testing::app_path_of(&to)),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -318,7 +322,7 @@ async fn rename_managed_routes_an_in_archive_rename_to_the_edit_driver() {
             cmdr_operations::testing::app_path_of(&zip.join("old.txt")),
             cmdr_operations::testing::rename_target(&cmdr_operations::testing::app_path_of(&outside)),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -348,7 +352,7 @@ async fn archive_inner_exists_detects_a_duplicate_in_a_remote_archive() {
     assert!(
         archive_inner_exists(
             engine.host(),
-            &parent_id,
+            &test_volume_id(&parent_id),
             cmdr_fs::app_path!("/device/bundle.zip"),
             "existing.txt"
         )
@@ -358,7 +362,7 @@ async fn archive_inner_exists_detects_a_duplicate_in_a_remote_archive() {
     assert!(
         !archive_inner_exists(
             engine.host(),
-            &parent_id,
+            &test_volume_id(&parent_id),
             cmdr_fs::app_path!("/device/bundle.zip"),
             "not_there.txt"
         )
@@ -405,7 +409,7 @@ mod an_open_listing_inside_the_zip {
             write_multi_zip(&path, entries);
             let parent = unique_lane_id();
             let volume: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
-            engine.volumes().register(&parent, Arc::clone(&volume));
+            engine.volumes().register(&test_volume_id(&parent), Arc::clone(&volume));
             // The listing engine resolves the pane's archive path through the app's registry.
             get_volume_manager().register(&test_volume_id(&parent), volume);
             assert!(
@@ -460,7 +464,7 @@ mod an_open_listing_inside_the_zip {
         let events = Arc::new(CollectorEventSink::new());
         let request = ArchiveEditRequest {
             archive_path: cmdr_operations::testing::app_path_of(&zip.path),
-            parent_volume_id: zip.parent.clone(),
+            parent_volume_id: test_volume_id(&zip.parent),
             changeset: Changeset {
                 adds: vec![AddEntry {
                     inner_path: "added.txt".to_string(),
@@ -502,7 +506,7 @@ mod an_open_listing_inside_the_zip {
             &engine,
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             &[cmdr_operations::testing::app_path_of(&zip.path.join("drop.txt"))],
-            &zip.parent,
+            &test_volume_id(&zip.parent),
             0,
             None,
         )

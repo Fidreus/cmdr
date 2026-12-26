@@ -4,6 +4,7 @@
 //!
 //! The stop lands at an exact removal (`WatchedSource`), ❌ never by the clock.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeMap;
 
 use super::*;
@@ -82,7 +83,7 @@ impl MoveRun {
         let mut state = self
             .engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("src".into(), "dst".into());
+            .with_journal_volumes(test_volume_id("src"), test_volume_id("dst"));
         // One batch for the whole move, so every removal comes after every copy.
         state.barriers = cmdr_fs::durable::DeviceBarriers::with_interval(Duration::MAX);
         let state = Arc::new(state);
@@ -97,8 +98,8 @@ impl MoveRun {
             &OperationId::from_wire(OP),
             OpKind::Move,
             Initiator::User,
-            "src",
-            Some("dst"),
+            &test_volume_id("src"),
+            Some(&test_volume_id("dst")),
             2,
         );
         let ended = move_volumes_with_progress(
@@ -172,8 +173,8 @@ impl MoveRun {
     /// Undoes it the way the app does: the gate decides, then the engine runs.
     async fn undo(&self) -> RollbackReport {
         let volumes = FakeVolumes::default();
-        volumes.register("src", Arc::clone(&self.memory) as Arc<dyn Volume>);
-        volumes.register("dst", Arc::clone(&self.dest) as Arc<dyn Volume>);
+        volumes.register(&test_volume_id("src"), Arc::clone(&self.memory) as Arc<dyn Volume>);
+        volumes.register(&test_volume_id("dst"), Arc::clone(&self.dest) as Arc<dyn Volume>);
         let writer = self.log.writer();
         let plan = rollback_operation(&volumes, writer, &OperationId::from_wire(OP), |_| Ok(()))
             .expect("a half-finished move can be undone");

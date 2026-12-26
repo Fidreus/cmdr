@@ -10,6 +10,8 @@
 //! existence bit, and a path that stopped announcing fails on a missing entry.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -75,7 +77,7 @@ impl Rig {
     /// volume id take the timed `Volume` path production takes.
     fn with_root_volume(self) -> Self {
         self.volumes.register(
-            "root",
+            &root_volume_id(),
             Arc::new(cmdr_local::LocalVolume::local_folder(
                 "Test root",
                 "/",
@@ -344,7 +346,7 @@ async fn a_rename_announces_both_ends_before_the_syscall() {
             crate::testing::app_path_of(&rig.join("src/a.txt")),
             crate::testing::rename_target(&crate::testing::app_path_of(&rig.join("src/b.txt"))),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -405,7 +407,7 @@ async fn a_bulk_rename_announces_both_ends_of_every_hop() {
     rig.engine
         .start_bulk_rename(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             rows,
             Initiator::User,
         )
@@ -442,7 +444,7 @@ async fn an_archive_edit_announces_its_temp_then_the_archive_it_replaces() {
     let request = ArchiveEditRequest {
         archive_path: crate::testing::app_path_of(&archive),
         // A unique parent keeps the op off every shared lane.
-        parent_volume_id: format!("announce-archive-{}", uuid::Uuid::new_v4()),
+        parent_volume_id: test_volume_id(&format!("announce-archive-{}", uuid::Uuid::new_v4())),
         changeset: Changeset {
             adds: vec![AddEntry {
                 inner_path: "added.txt".to_string(),
@@ -490,7 +492,7 @@ async fn a_fresh_compress_announces_its_zip_and_temp_before_they_exist() {
             crate::testing::local_sources(&source, &["a.txt"]),
             rig.join("dst/a.zip"),
             // A unique parent keeps the op off every shared lane.
-            format!("announce-compress-{}", uuid::Uuid::new_v4()),
+            test_volume_id(&format!("announce-compress-{}", uuid::Uuid::new_v4())),
             ConflictResolution::Stop,
             0,
             None,

@@ -6,6 +6,7 @@
 //! deleted and every op still `pending`.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,13 +33,15 @@ async fn a_volume_delete_reports_each_top_level_source_once_it_is_gone() {
     volume.create_file(app_path!("/old.iso"), b"iso").await.expect("file");
     let engine = TestOperations::new();
     let volume_id = format!("volume-source-done-{}", std::process::id());
-    engine.volumes().register(&volume_id, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), volume.clone() as Arc<dyn Volume>);
     let events = Arc::new(CollectorEventSink::new());
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
 
     let result = delete_volume_files_with_progress_inner(
         volume.clone() as Arc<dyn Volume>,
-        &volume_id,
+        &test_volume_id(&volume_id),
         events.as_ref(),
         &OperationId::from_wire("op-volume-source-done"),
         &state,

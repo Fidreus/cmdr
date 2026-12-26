@@ -4,6 +4,7 @@
 use super::*;
 use crate::testing::TestOperations;
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 
 /// Two rules govern which frames go out, and both matter: the throttle keeps a
 /// million-item reversal from emitting an event per item, and the "landed on
@@ -172,8 +173,9 @@ async fn the_attributes_act_lands_the_target_and_refuses_another_node() {
     let current = volume.read_attributes(app_path!("/a.txt")).await.unwrap();
     let engine = TestOperations::new();
     let reversal = Reversal::on(&engine, "attributes-act");
+    let id = test_volume_id("v");
     let act = |target| InverseAct::WriteAttributes {
-        volume_id: "v",
+        volume_id: &id,
         volume: &volume,
         path: app_path!("/a.txt"),
         target,
@@ -233,7 +235,7 @@ async fn only_an_item_that_may_be_hidden_is_left_to_the_sweep() {
         let runner = reversal.runner();
 
         let item = HiddenItem {
-            volume_id: "drive",
+            volume_id: &test_volume_id("drive"),
             volume: &volume,
             private,
             before,

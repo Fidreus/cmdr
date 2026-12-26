@@ -18,6 +18,7 @@
 use super::super::super::endings::{LeftOut, NotLanded};
 use super::super::super::reversal::is_undone;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::future::Future;
@@ -168,10 +169,10 @@ impl crate::Operations {
     pub(crate) async fn copy_between_volumes(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_volume: Arc<dyn Volume>,
         dest_path: AppPathBuf,
         config: VolumeCopyConfig,
@@ -346,7 +347,7 @@ impl crate::Operations {
                     Arc::clone(&events),
                     op_id.clone(),
                     WriteOperationType::Copy,
-                    Some(source_volume_name),
+                    Some(VolumeId::from_wire(source_volume_name)),
                 )
                 .reporting_skips(&state.skips);
                 // What the source keeps warm for this copy (a restic repo's index),

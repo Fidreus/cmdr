@@ -8,6 +8,7 @@
 //! `CMDR_WEBDAV_TEST_URL` (`apps/desktop/test/webdav-servers/README.md` § "Against a
 //! server of your own").
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -45,8 +46,9 @@ async fn webdav_integration_a_new_file_lands_and_a_taken_name_keeps_its_file() {
     seed(remote.as_ref(), &dir, &[("notes.txt", b"the user's notes")]).await;
 
     for (who, name) in [(Initiator::User, "by-hand.txt"), (Initiator::Agent, "by-agent.txt")] {
-        let create =
-            |name: &str| suite_engine().create_file_managed(Some(id.clone()), app_path_of(&dir), name.to_string(), who);
+        let create = |name: &str| {
+            suite_engine().create_file_managed(Some(test_volume_id(&id)), app_path_of(&dir), name.to_string(), who)
+        };
         create(name).await.expect("a new empty file lands");
         let taken = create("notes.txt").await;
         assert!(
@@ -79,7 +81,12 @@ async fn webdav_integration_a_new_folder_on_a_taken_name_changes_nothing() {
 
     for name in ["notes.txt", "album"] {
         let taken = suite_engine()
-            .create_directory_managed(Some(id.clone()), app_path_of(&dir), name.to_string(), Initiator::User)
+            .create_directory_managed(
+                Some(test_volume_id(&id)),
+                app_path_of(&dir),
+                name.to_string(),
+                Initiator::User,
+            )
             .await;
         assert!(
             matches!(taken, Err(MutationError::AlreadyExists { .. })),

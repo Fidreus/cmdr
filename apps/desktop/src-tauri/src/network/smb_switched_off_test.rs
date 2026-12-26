@@ -9,6 +9,7 @@
 //! ❗ Each test has its process to itself (nextest), so the settings it flips are its own.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -275,10 +276,10 @@ async fn copy_onto(
     copy_between_volumes(
         engine,
         Arc::clone(events) as Arc<dyn OperationEventSink>,
-        local.id.clone(),
+        test_volume_id(&local.id),
         Arc::clone(&local.volume),
         names.iter().map(|name| app_path_of(&local.dir.join(name))).collect(),
-        share.id.clone(),
+        test_volume_id(&share.id),
         Arc::clone(&share.direct),
         share.direct.root().to_owned(),
         VolumeCopyConfig::default(),
@@ -306,9 +307,9 @@ async fn bring(
         engine
             .start_volume_move(
                 events,
-                share.id.clone(),
+                test_volume_id(&share.id),
                 sources,
-                local.id.clone(),
+                test_volume_id(&local.id),
                 dest.wire().into_owned(),
                 VolumeCopyConfig::default(),
                 Initiator::User,
@@ -320,10 +321,10 @@ async fn bring(
         copy_between_volumes(
             engine,
             events,
-            share.id.clone(),
+            test_volume_id(&share.id),
             Arc::clone(&share.direct),
             sources,
-            local.id.clone(),
+            test_volume_id(&local.id),
             Arc::clone(&local.volume),
             dest,
             VolumeCopyConfig::default(),
@@ -601,7 +602,7 @@ async fn a_waiting_operation_ends_the_same_way_when_its_turn_comes() {
                 Arc::clone(&deletes) as Arc<dyn OperationEventSink>,
                 vec![share.at("keep.txt")],
                 WriteOperationConfig::default(),
-                Some(share.id.clone()),
+                Some(test_volume_id(&share.id)),
                 Initiator::User,
                 None,
             )

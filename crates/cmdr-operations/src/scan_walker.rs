@@ -158,7 +158,7 @@ pub(super) fn walk_sources_with_per_path<E>(
     last_progress_time: &mut Instant,
     visited: &mut HashSet<PathBuf>,
     seen_inodes: &mut HashSet<u64>,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     ctx: &WalkContext<'_, E>,
 ) -> Result<Vec<(PathBuf, CopyScanResult)>, E> {
     let mut per_path = Vec::with_capacity(sources.len());
@@ -262,7 +262,7 @@ pub(super) fn walk_dir_recursive<E>(
     last_progress_time: &mut Instant,
     visited: &mut HashSet<PathBuf>,
     seen_inodes: &mut HashSet<u64>,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     ctx: &WalkContext<'_, E>,
 ) -> Result<(), E> {
     let mut walk = Walk {
@@ -274,7 +274,7 @@ pub(super) fn walk_dir_recursive<E>(
         last_progress_time,
         visited,
         seen_inodes,
-        volume_id: volume_id.map(VolumeId::from_wire),
+        volume_id: volume_id.cloned(),
         ctx,
         guard: LoopGuard::default(),
     };

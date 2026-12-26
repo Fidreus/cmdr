@@ -3,6 +3,7 @@
 //! was pure delay (19 s for 200,000 files). A move the probe can't prove a rename keeps
 //! waiting, as before. Driven through the real `local_move_start` and manager.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -63,7 +64,7 @@ async fn start_move(
                 preview_id: Some(preview_id.to_string()),
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,

@@ -2,6 +2,7 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_local::LocalPosixVolume;
 use cmdr_operation_log::types::OperationId;
 use std::ops::ControlFlow;
@@ -467,7 +468,7 @@ impl GatedRun {
         let destination = Arc::new(GatedDestination::new(inner, gate, direct, script));
         engine
             .volumes()
-            .register(&id, Arc::clone(&destination) as Arc<dyn Volume>);
+            .register(&test_volume_id(&id), Arc::clone(&destination) as Arc<dyn Volume>);
         let events = Arc::new(CollectorEventSink::new());
         let start = engine
             .compress_start(
@@ -475,7 +476,7 @@ impl GatedRun {
                 Arc::clone(&source),
                 crate::testing::local_sources(&source, &["big.bin"]),
                 PathBuf::from("/share/archive.zip"),
-                id.clone(),
+                test_volume_id(&id),
                 ConflictResolution::Overwrite,
                 0,
                 None,
@@ -611,7 +612,7 @@ async fn cancel_reaches_a_producer_waiting_on_a_hung_remote_source() {
             source,
             vec![PathBuf::from("/stuck.bin")],
             archive.clone(),
-            super::super::test_support::unique_lane_id(),
+            test_volume_id(&super::super::test_support::unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -670,7 +671,7 @@ async fn a_file_whose_name_holds_a_backslash_compresses_and_validates() {
             Arc::clone(&source),
             crate::testing::local_sources(&source, &["a\\b.txt"]),
             archive.clone(),
-            super::super::test_support::unique_lane_id(),
+            test_volume_id(&super::super::test_support::unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -716,7 +717,7 @@ async fn compress_local_selection(
                 .map(|name| source_dir.join(cmdr_fs::native_text::os_path_buf(*name)))
                 .collect(),
             archive.clone(),
-            super::super::test_support::unique_lane_id(),
+            test_volume_id(&super::super::test_support::unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,

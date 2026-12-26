@@ -27,6 +27,7 @@ use super::rename_merge_test_support::{exists, local_volume, make_state, mkdir, 
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, VolumeCopyConfig, WriteOperationError};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
@@ -533,7 +534,7 @@ async fn journaled_same_volume_move_answering(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(0))
-            .with_journal_volumes("v".into(), "v".into())
+            .with_journal_volumes(test_volume_id("v"), test_volume_id("v"))
             .answering(answers),
     );
     journal::open_volume_op(
@@ -541,8 +542,8 @@ async fn journaled_same_volume_move_answering(
         &OperationId::from_wire(op_id),
         OpKind::Move,
         Initiator::User,
-        "v",
-        Some("v"),
+        &test_volume_id("v"),
+        Some(&test_volume_id("v")),
         sources.len() as u64,
     );
     let events = Arc::new(CollectorEventSink::new());

@@ -10,6 +10,7 @@
 //! summaries built through the real aggregate (`summary::aggregate_op`), so a seed of
 //! millions of rows costs seconds, not the writer's minutes.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -80,7 +81,7 @@ impl Writer<'_> {
         if let Some(&id) = self.dirs.get(path) {
             return id;
         }
-        let id = intern_dir(self.conn, "v", path).expect("intern");
+        let id = intern_dir(self.conn, &test_volume_id("v"), path).expect("intern");
         self.dirs.insert(path.to_string(), id);
         id
     }

@@ -2,6 +2,7 @@
 //! anything, and named for the person when it stays held. All three places that put one back:
 //! a displaced entry, a landing that didn't work, and a volume's displaced destination.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -37,7 +38,7 @@ impl Op {
         let ledger = Ledger::for_test();
         let state = TestOperations::new()
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("put-back-source".into(), "put-back-dest".into())
+            .with_journal_volumes(test_volume_id("put-back-source"), test_volume_id("put-back-dest"))
             .with_in_flight_ledger(ledger.clone());
         let op = Self {
             dir: TestDir::new(tag),

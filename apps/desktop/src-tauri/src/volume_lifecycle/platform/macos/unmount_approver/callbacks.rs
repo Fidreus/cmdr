@@ -4,6 +4,7 @@
 //! delivery order. ❌ The ask path touches no filesystem and takes no SQLite connection: the one
 //! wait it makes is the gate's own, bounded by the chain's deadline.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -42,7 +43,7 @@ pub(crate) trait Host: Send + Sync + 'static {
     /// Whether the volume has a local external index right now.
     fn is_indexing(&self, volume_id: &str) -> bool;
     /// The volumes a write op is busy on.
-    fn busy_volume_ids(&self) -> Vec<String>;
+    fn busy_volume_ids(&self) -> Vec<VolumeId>;
     /// Whether Cmdr's own eject of the volume is in flight. Such a volume is the flight's to stop
     /// and to resume.
     fn is_ejecting(&self, volume_id: &str) -> bool;
@@ -405,7 +406,7 @@ impl Approver {
 
     fn is_busy(&self, ids: &[String]) -> bool {
         let busy = self.host.busy_volume_ids();
-        ids.iter().any(|id| busy.contains(id))
+        ids.iter().any(|id| busy.contains(&VolumeId::from_wire(id)))
     }
 
     /// DiskArbitration's queue went quiet: no unmount is pending any more, and whatever an ask

@@ -6,6 +6,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::create::{create_directory_core_on, create_file_core_on};
@@ -16,8 +17,7 @@ use crate::testing::TestOperations;
 fn canonical(text: &str) -> AppPathBuf {
     AppPath::from_normalized(text).expect("canonical test text").to_owned()
 }
-use cmdr_fs::volume::InMemoryVolume;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 
 const CAFE_NFC: &str = "caf\u{e9}.txt";
@@ -31,7 +31,9 @@ async fn share(engine: &TestOperations, label: &str) -> (String, Arc<InMemoryVol
     let id = format!("look-alike-{label}");
     let volume = Arc::new(InMemoryVolume::new(&id).with_composed_new_names());
     volume.create_directory(app_path!("/dir")).await.unwrap();
-    engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
     (id, volume)
 }
 
@@ -61,7 +63,7 @@ async fn a_new_folder_and_a_new_file_go_out_composed() {
 
     create_directory_core_on(
         engine.host(),
-        Some(id.clone()),
+        Some(test_volume_id(&id)),
         &crate::testing::app_path_of(std::path::Path::new("/dir")),
         FOTOK_NFD,
     )
@@ -69,7 +71,7 @@ async fn a_new_folder_and_a_new_file_go_out_composed() {
     .unwrap();
     create_file_core_on(
         engine.host(),
-        Some(id),
+        Some(test_volume_id(&id)),
         &crate::testing::app_path_of(std::path::Path::new("/dir")),
         CAFE_NFD,
     )
@@ -90,14 +92,14 @@ async fn a_new_folder_or_file_is_refused_beside_its_look_alike() {
 
     let file = create_file_core_on(
         engine.host(),
-        Some(id.clone()),
+        Some(test_volume_id(&id)),
         &crate::testing::app_path_of(std::path::Path::new("/dir")),
         CAFE_NFC,
     )
     .await;
     let folder = create_directory_core_on(
         engine.host(),
-        Some(id),
+        Some(test_volume_id(&id)),
         &crate::testing::app_path_of(std::path::Path::new("/dir")),
         FOTOK_NFC,
     )
@@ -121,7 +123,7 @@ async fn a_rename_target_goes_out_composed() {
             app_path!("/dir/a.txt").to_owned(),
             crate::testing::rename_target(&canonical(&format!("/dir/{CAFE_NFD}"))),
             false,
-            id,
+            test_volume_id(&id),
             Initiator::User,
         )
         .await
@@ -151,7 +153,7 @@ async fn a_rename_onto_a_look_alike_is_refused_unless_forced_and_then_replaces_i
             app_path!("/dir/a.txt").to_owned(),
             crate::testing::rename_target(&canonical(&format!("/dir/{CAFE_NFC}"))),
             false,
-            id.clone(),
+            test_volume_id(&id),
             Initiator::User,
         )
         .await;
@@ -168,7 +170,7 @@ async fn a_rename_onto_a_look_alike_is_refused_unless_forced_and_then_replaces_i
             app_path!("/dir/a.txt").to_owned(),
             crate::testing::rename_target(&canonical(&format!("/dir/{CAFE_NFC}"))),
             true,
-            id,
+            test_volume_id(&id),
             Initiator::User,
         )
         .await
@@ -199,7 +201,7 @@ async fn respelling_a_name_is_not_a_clash_with_itself() {
             cmdr_fs::app_path!("/dir").to_owned(),
             CAFE_NFD.into(),
             CAFE_NFC.into(),
-            id.clone(),
+            test_volume_id(&id),
         )
         .await
         .priced(|_| false);
@@ -210,7 +212,7 @@ async fn respelling_a_name_is_not_a_clash_with_itself() {
             canonical(&format!("/dir/{CAFE_NFD}")),
             crate::testing::rename_target(&canonical(&format!("/dir/{CAFE_NFC}"))),
             false,
-            id,
+            test_volume_id(&id),
             Initiator::User,
         )
         .await
@@ -232,7 +234,7 @@ async fn the_live_rename_check_reports_a_look_alike() {
             cmdr_fs::app_path!("/dir").to_owned(),
             "a.txt".into(),
             CAFE_NFC.into(),
-            id,
+            test_volume_id(&id),
         )
         .await
         .priced(|_| false);
@@ -256,7 +258,7 @@ async fn the_live_rename_check_reports_the_name_a_typed_one_composes_onto() {
             cmdr_fs::app_path!("/dir").to_owned(),
             "a.txt".into(),
             CAFE_NFD.into(),
-            id,
+            test_volume_id(&id),
         )
         .await
         .priced(|_| false);

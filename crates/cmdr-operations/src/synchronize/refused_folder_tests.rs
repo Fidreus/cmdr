@@ -2,6 +2,7 @@
 //! `.DS_Store` the comparison left out is enough): one question about the folder, whose
 //! answer covers everything under it, and a count that says what stayed behind.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -36,7 +37,9 @@ async fn rig_with_a_short_name_limit(on_lookup: bool) -> Rig {
     } else {
         share.arc()
     };
-    rig.engine.volumes().register("right", Arc::clone(&share));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&share));
     rig.right = share;
     rig.mkdir(Right, "").await;
     rig
@@ -235,7 +238,9 @@ async fn a_delete_never_reads_a_refused_name_as_already_gone() {
         .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
         .refusing_them_on_lookup()
         .arc();
-    rig.engine.volumes().register("right", Arc::clone(&refusing));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&refusing));
     rig.right = refusing;
 
     let (events, _) = rig.run(vec![step]).await;

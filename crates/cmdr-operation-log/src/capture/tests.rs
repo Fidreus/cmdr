@@ -6,6 +6,7 @@ use super::*;
 use crate::store::{open_read_connection, operation_log_db_path, read_operation};
 use crate::types::OperationId;
 use crate::types::{EntryType, Initiator, ItemOutcome, test_op_id};
+use cmdr_fs::volume::root_volume_id;
 
 // ── Pure eligibility (the per-kind table) ───────────────────────────────────
 
@@ -191,7 +192,7 @@ fn open_op(op_id: &str, kind: OpKind) -> OpenOperation {
         kind,
         archive_subkind: None,
         initiator: Initiator::User,
-        source_volume_id: Some("root".to_string()),
+        source_volume_id: Some(root_volume_id()),
         dest_volume_id: None,
         item_count: 0,
         started_at: 1,
@@ -205,10 +206,10 @@ fn leaf(seq: i64, name: &str, overwrote: bool) -> JournalItem {
         seq,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "root".to_string(),
+        source_volume_id: root_volume_id(),
         source_dir: "/src".to_string(),
         source_name: name.to_string(),
-        dest_volume_id: Some("root".to_string()),
+        dest_volume_id: Some(root_volume_id()),
         dest_dir: Some("/dst".to_string()),
         dest_name: Some(name.to_string()),
         size: Some(10),

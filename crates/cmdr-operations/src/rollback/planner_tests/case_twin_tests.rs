@@ -7,6 +7,7 @@
 //! Linux, S3, or case-sensitive APFS. The case-insensitive side runs on the real
 //! macOS temp dir, the only place that folds case for real.
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -133,7 +134,7 @@ async fn undoing_a_case_only_rename_on_a_case_insensitive_volume_restores_it() {
 
     let rig = Rig::new();
     rig.vm.register(
-        "root",
+        &root_volume_id(),
         Arc::new(cmdr_local::LocalVolume::local_folder(
             "Test root",
             "/",

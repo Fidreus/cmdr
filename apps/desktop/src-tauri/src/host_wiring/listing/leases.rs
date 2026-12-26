@@ -11,6 +11,6 @@ pub(crate) struct AppLeases;
 
 impl ForegroundLeases for AppLeases {
     fn hold(&self, volume_id: &VolumeId) -> ForegroundHold {
-        ForegroundHold::new(crate::priority::foreground::lease_foreground_on(volume_id.as_str()))
+        ForegroundHold::new(crate::priority::foreground::lease_foreground_on(&volume_id))
     }
 }

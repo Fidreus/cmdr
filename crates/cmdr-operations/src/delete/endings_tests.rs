@@ -1,6 +1,7 @@
 //! What a delete says of each item it was given (#2528): a stopped one names how many are gone, the
 //! number its history has, and one that left before it started isn't among them.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -128,7 +129,7 @@ async fn a_volume_delete_stopped_at_any_point_says_what_is_gone() {
 
         let ended = delete_volume_files_with_progress_inner(
             Arc::clone(&volume) as Arc<dyn Volume>,
-            "nas",
+            &test_volume_id("nas"),
             &events,
             &OperationId::from_wire("op"),
             &state,
@@ -207,7 +208,7 @@ async fn a_delete_of_empty_folders_beside_an_item_that_left_counts_the_folders()
             let config = WriteOperationConfig::default();
             delete_volume_files_with_progress_inner(
                 volume,
-                "nas",
+                &test_volume_id("nas"),
                 &events,
                 &OperationId::from_wire("op"),
                 &state,

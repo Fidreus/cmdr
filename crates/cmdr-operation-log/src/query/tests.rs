@@ -4,6 +4,7 @@
 //! paged operation detail.
 
 use crate::types::OperationId;
+use cmdr_fs::testing::test_volume_id;
 use rusqlite::Connection;
 
 use super::*;
@@ -48,7 +49,7 @@ fn journal_op(
             kind,
             archive_subkind: None,
             initiator,
-            source_volume_id: Some("vol-1".to_string()),
+            source_volume_id: Some(test_volume_id("vol-1")),
             dest_volume_id: None,
             item_count: items.len() as u64,
             started_at,
@@ -92,7 +93,7 @@ fn journal_inverse_of(writer: &OperationLogWriter, inverse_op_id: &str, original
             kind: OpKind::Delete,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("vol-1".to_string()),
+            source_volume_id: Some(test_volume_id("vol-1")),
             dest_volume_id: None,
             item_count: 0,
             started_at,
@@ -108,7 +109,7 @@ fn leaf(seq: i64, dir: &str, name: &str, role: RowRole) -> JournalItem {
         seq,
         entry_type: EntryType::File,
         row_role: role,
-        source_volume_id: "vol-1".to_string(),
+        source_volume_id: test_volume_id("vol-1"),
         source_dir: dir.to_string(),
         source_name: name.to_string(),
         dest_volume_id: None,
@@ -617,7 +618,7 @@ fn get_operation_returns_header_and_paged_items() {
     assert_eq!(detail.items.len(), 2, "first page of two");
     assert_eq!(detail.items[0].seq, 0);
     assert_eq!(detail.items[0].source_path, "/home/docs/a.txt", "dir prefix resolved");
-    assert_eq!(detail.items[0].source_volume_id, "vol-1");
+    assert_eq!(detail.items[0].source_volume_id, test_volume_id("vol-1"));
 
     let page2 = get_operation(store.conn(), &test_op_id("op"), 2, 2)
         .expect("get")

@@ -18,6 +18,7 @@
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::archive_format::{ArchiveFormat, format_for_name};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{ConflictResolution, PlannedWrite, Reversibility, StartAnswers, VolumeCopyConfig};
 use schemars::JsonSchema;
@@ -304,9 +305,9 @@ async fn start(
     let started = engine
         .start_volume_compress(
             sink,
-            intent.volume_id.clone(),
+            VolumeId::from_wire(intent.volume_id.clone()),
             source_paths,
-            archive.volume_id.to_string(),
+            archive.volume_id.clone(),
             archive.path.clone(),
             config,
             None,

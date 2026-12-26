@@ -5,6 +5,7 @@
 //! `move_out`, `driver`) layer their planning and drivers on top of these.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPath, RelativeAppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::ffi::OsStr;
 use std::sync::Arc;
@@ -101,7 +102,7 @@ pub(super) fn read_only_error(path: &AppPath, side: ReadOnlySide) -> WriteOperat
 /// `parent_volume_id` is the drive holding the archive, as the routing site resolved it.
 pub(crate) async fn ensure_archive_writable(
     host: &EngineHost,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: &AppPath,
     side: ReadOnlySide,
 ) -> Result<(), WriteOperationError> {
@@ -136,7 +137,11 @@ pub(crate) fn ensure_zip_writable(archive_path: &AppPath, side: ReadOnlySide) ->
 /// the person's own entries (`Changeset::document`). By the format the host
 /// registered it with, the same answer [`ensure_archive_writable`] reads; with
 /// nothing routed there, by the built-in name.
-pub(crate) async fn is_document_container(host: &EngineHost, parent_volume_id: &str, archive_path: &AppPath) -> bool {
+pub(crate) async fn is_document_container(
+    host: &EngineHost,
+    parent_volume_id: &VolumeId,
+    archive_path: &AppPath,
+) -> bool {
     match registered_archive_format(host, parent_volume_id, archive_path).await {
         Some(format) => format == ArchiveFormat::Ooxml,
         None => matches!(verdict_of(archive_path), Some(NameVerdict::Known(ArchiveFormat::Ooxml))),
@@ -148,7 +153,7 @@ pub(crate) async fn is_document_container(host: &EngineHost, parent_volume_id: &
 /// archive is routed there.
 pub(crate) async fn registered_archive_format(
     host: &EngineHost,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: &AppPath,
 ) -> Option<ArchiveFormat> {
     let resolved = host.volumes().resolve(parent_volume_id, archive_path).await;
@@ -203,7 +208,7 @@ fn verdict_of(path: &AppPath) -> Option<NameVerdict> {
 /// through its normal error path rather than being masked here.
 pub async fn archive_inner_exists(
     host: &EngineHost,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: &AppPath,
     inner_path: &str,
 ) -> bool {

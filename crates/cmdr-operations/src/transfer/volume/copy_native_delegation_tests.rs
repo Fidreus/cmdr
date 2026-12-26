@@ -8,7 +8,7 @@ use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalVolume;
 
 /// A real local volume that offers no export streams, as Windows' does today.
@@ -54,10 +54,10 @@ async fn a_copy_between_two_local_volumes_needs_no_export_streams() {
     TestOperations::new()
         .copy_between_volumes(
             events,
-            "source".to_string(),
+            test_volume_id("source"),
             source,
             crate::testing::app_paths_of(vec![src_dir.join("notes.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             dest,
             crate::testing::app_path_of(&PathBuf::from("/")),
             VolumeCopyConfig::default(),

@@ -4,6 +4,7 @@
 //! the preview had counted the repeat as a second item.
 #![cfg(unix)] // The local POSIX disk the starts run on here.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -84,9 +85,9 @@ async fn a_copy_whose_list_repeats_a_path_copies_it_once() {
     engine
         .start_volume_copy(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             app_paths_of(repeated(&files)),
-            "root".into(),
+            root_volume_id(),
             dest.display().to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -153,7 +154,7 @@ async fn the_preview_counts_a_repeated_path_once() {
             Arc::clone(&sink) as Arc<dyn ScanPreviewEventSink>,
             Uuid::new_v4().to_string(),
             app_paths_of(repeated(&files)),
-            "root".into(),
+            root_volume_id(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -187,7 +188,7 @@ async fn the_conflict_check_reports_a_repeated_item_once() {
         .scan_volume_for_conflicts_within(
             cmdr_fs::deadline::Deadline::new(WAIT),
             String::from("test-check"),
-            "root".into(),
+            root_volume_id(),
             vec![
                 item("a.eml"),
                 item("a.eml"),
@@ -196,7 +197,7 @@ async fn the_conflict_check_reports_a_repeated_item_once() {
                 item("c.eml"),
             ],
             dest.display().to_string(),
-            Some("root".into()),
+            Some(root_volume_id()),
             Some(app_paths_of(repeated(&files))),
         )
         .await

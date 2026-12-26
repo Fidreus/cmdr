@@ -6,6 +6,7 @@
 //! engine's start (the home-folder guard, leaves, source binding, lanes and sides) drive this
 //! entry because it takes its `volume_ids`, `lanes`, and `sides` as arguments.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -42,7 +43,7 @@ impl Operations {
         sources: Vec<AppPathBuf>,
         destination: AppPathBuf,
         config: WriteOperationConfig,
-        volume_ids: Vec<String>,
+        volume_ids: Vec<VolumeId>,
         lanes: Option<Vec<LaneKey>>,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
@@ -52,7 +53,7 @@ impl Operations {
         let mut clock = crate::StartClock::new("move start");
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
         let sources = distinct_sources(sources);
-        let root = cmdr_fs::volume::DEFAULT_VOLUME_ID;
+        let root = root_volume_id_ref();
         #[cfg(not(target_family = "wasm"))]
         if self.host().volumes().local_disk(root).is_some() {
             clock.lap(&format!("collapsing repeats of {} sources", sources.len()));
@@ -88,9 +89,9 @@ impl Operations {
         let _ = (volume_ids, lanes, sides);
         self.start_volume_move(
             events,
-            root.into(),
+            root.clone(),
             sources,
-            root.into(),
+            root.clone(),
             start_key(&destination).wire().into_owned(),
             VolumeCopyConfig::from(&config),
             initiator,

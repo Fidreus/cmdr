@@ -18,6 +18,7 @@
 //! `transfer/volume/look_alike_tests.rs`, `rename/bulk/look_alike_tests.rs`.
 
 use super::suite_host::suite_engine;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operations::testing::CollectorEventSink;
 use cmdr_operations::{BulkRenameRow, ConflictResolution, MutationError, SourceFingerprint};
 use std::path::{Path, PathBuf};
@@ -262,7 +263,7 @@ pub(super) async fn an_existing_decomposed_entry_keeps_its_exact_bytes(remote: A
     let registered = Registered::new(&remote, "look-alike-existing-delete");
     let deleted = delete_on(
         &remote,
-        &registered.id,
+        &test_volume_id(&registered.id),
         "look-alike-existing-delete",
         &[dir.join(CAFE_NFD)],
         None,
@@ -360,7 +361,7 @@ pub(super) async fn a_rename_never_lands_on_a_taken_name(remote: Arc<dyn Volume>
             cmdr_operations::testing::app_path_of(&dir.join(from)),
             cmdr_operations::testing::rename_target(&cmdr_operations::testing::app_path_of(&dir.join(to))),
             false,
-            registered.id.clone(),
+            test_volume_id(&registered.id),
             Initiator::User,
         )
     };
@@ -437,7 +438,7 @@ pub(super) async fn a_bulk_rename_skips_a_look_alike(remote: Arc<dyn Volume>, di
     cmdr_operations::testing::start_bulk_rename(
         suite_engine(),
         events.clone() as Arc<dyn cmdr_operations::OperationEventSink>,
-        registered.id.clone(),
+        test_volume_id(&registered.id),
         rows,
         Initiator::Agent,
     )

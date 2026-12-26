@@ -5,6 +5,7 @@
 //! place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::testing::test_volume_id;
 use std::os::unix::fs::symlink;
 use std::sync::Arc;
 use std::time::Duration;
@@ -102,7 +103,9 @@ async fn a_copy_lands_on_an_in_memory_volume_with_both_policies() {
         )
         .await
         .expect("seed");
-        engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
         let host = write_host_gated(
             &engine,
             vec![local_fact("root", "/", true), local_fact("mem", "/", true)],
@@ -434,7 +437,9 @@ async fn a_link_a_destination_cant_hold_stays_behind_as_a_link() {
                 .await
                 .expect("seed");
         }
-        engine.volumes().register(id, Arc::clone(volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(id), Arc::clone(volume) as Arc<dyn Volume>);
     }
     mem.create_file(AppPath::from_normalized("/src/proj/a.txt").expect("canonical"), b"a")
         .await

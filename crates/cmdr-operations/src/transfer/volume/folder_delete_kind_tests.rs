@@ -12,6 +12,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -123,12 +124,12 @@ async fn the_delete_walk_deletes_its_folders_as_folders() {
     let spy = FolderDeleteSpy::seeded().await;
     let volume: Arc<dyn Volume> = spy.clone();
     let engine = TestOperations::new();
-    engine.volumes().register("spy", volume.clone());
+    engine.volumes().register(&test_volume_id("spy"), volume.clone());
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(0)));
 
     crate::delete::delete_volume_files_with_progress_inner(
         volume,
-        "spy",
+        &test_volume_id("spy"),
         &CollectorEventSink::new(),
         &OperationId::from_wire("folder-kind-delete"),
         &state,

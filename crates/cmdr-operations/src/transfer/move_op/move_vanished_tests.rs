@@ -5,6 +5,7 @@
 //! mount table first. These drive the engine with the table answered by
 //! `transfer_sides::test_hook`, so no test needs a real drive.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::fs;
 
@@ -27,12 +28,12 @@ fn state_between(engine: &TestOperations, source_root: &Path, dest_root: &Path) 
             .new_operation_state(std::time::Duration::from_millis(200))
             .with_sides(Some(TransferSides::new(
                 TransferSide::new(
-                    "vol-mac".to_string(),
+                    test_volume_id("vol-mac"),
                     "Macintosh HD".to_string(),
                     source_root.to_path_buf(),
                 ),
                 TransferSide::new(
-                    "vol-stick".to_string(),
+                    test_volume_id("vol-stick"),
                     "Tëstkamera".to_string(),
                     dest_root.to_path_buf(),
                 ),

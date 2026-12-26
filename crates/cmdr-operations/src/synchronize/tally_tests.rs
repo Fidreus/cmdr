@@ -1,5 +1,6 @@
 //! What a run's steps and its copy engine say together, counted once.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::ExecutionStatus;
 use cmdr_operation_log::types::OperationId;
 
@@ -81,8 +82,8 @@ fn each_call_on_a_parts_state_starts_its_record_over() {
         overwrite: false,
     };
     let volumes = PartVolumes {
-        left: "left",
-        right: "right",
+        left: &test_volume_id("left"),
+        right: &test_volume_id("right"),
     };
     let mut parts = Parts::minted(vec![(kind, 2)]);
     let mut open = || {

@@ -13,6 +13,7 @@
 
 use super::super::super::endings::{ItemEnding, LeftOut, NotLanded, Stayed};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
@@ -104,7 +105,7 @@ impl crate::Operations {
     pub(super) async fn move_within_same_volume(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
         dest_path: AppPathBuf,
@@ -175,7 +176,7 @@ impl crate::Operations {
                     Arc::clone(&events),
                     op_id.clone(),
                     WriteOperationType::Move,
-                    Some(volume_name),
+                    Some(VolumeId::from_wire(volume_name)),
                 )
                 .reporting_skips(&state.skips);
 
@@ -311,7 +312,7 @@ async fn moves_by_copy(
 #[allow(clippy::too_many_arguments, reason = "the fields of one journaled moved item")]
 fn journal_same_volume_moved_item(
     scope: &crate::scope::OpScope,
-    journal_volumes: Option<&(String, String)>,
+    journal_volumes: Option<&(VolumeId, VolumeId)>,
     overwritten_sources: &std::sync::Mutex<HashSet<AppPathBuf>>,
     merge_overwrote: &std::sync::atomic::AtomicBool,
     entry_type: cmdr_operation_log::types::EntryType,

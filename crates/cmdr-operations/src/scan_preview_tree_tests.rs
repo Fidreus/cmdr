@@ -6,6 +6,7 @@ use crate::testing::{TestOperations, app_path_of};
 use crate::transfer_tree::TreeOrder;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::PathArithmetic;
+use cmdr_fs::testing::test_volume_id;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -33,7 +34,7 @@ fn watchdog(engine: &TestOperations, preview_id: &str, sources: &[PathBuf]) -> A
     ScanWatchdog::start(
         engine,
         preview_id.to_string(),
-        ScanTarget::of(sources, "test"),
+        ScanTarget::of(sources, &test_volume_id("test")),
         Duration::from_secs(600),
         fresh_state(),
         Arc::new(CollectorScanPreviewSink::new()) as Arc<dyn ScanPreviewEventSink>,
@@ -185,7 +186,7 @@ async fn a_transfer_preview_of_a_volume_records_its_tree() {
         preview_id.clone(),
         typed,
         Arc::new(volume) as Arc<dyn Volume>,
-        String::from("tree-volume"),
+        test_volume_id(&String::from("tree-volume")),
         fresh_state(),
         ScanPreviewPurpose::Transfer,
         watchdog(&engine, &preview_id, &sources),

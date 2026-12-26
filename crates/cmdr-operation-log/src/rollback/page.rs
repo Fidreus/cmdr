@@ -1,5 +1,6 @@
 //! Which of one page's journal rows a run takes.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -26,7 +27,7 @@ pub(super) struct GivenBack {
     pub(super) size: Option<i64>,
     pub(super) mtime: Option<i64>,
     /// Given back only if nothing is at this place (a volume and a path) any more.
-    pub(super) left: Option<(String, AppPathBuf)>,
+    pub(super) left: Option<(VolumeId, AppPathBuf)>,
 }
 
 pub(super) fn admit_page(

@@ -27,6 +27,7 @@
 //! `top_level_only` with a typed reason so the honest gap stays distinguishable.
 //! The host's index answer applies those gates (Cmdr's: `host_wiring::operations::index`).
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, PathArithmetic};
@@ -56,7 +57,7 @@ pub const SEARCH_LEAF_CAP: usize = 50_000;
 /// `abs_source` is the subtree root's absolute path.
 pub(super) fn enumerate_subtree_for_search(
     index: &dyn host::OperationIndex,
-    volume_id: &str,
+    volume_id: &VolumeId,
     abs_source: &Path,
     cap: usize,
 ) -> BufferedLeaves {
@@ -77,9 +78,9 @@ pub(super) fn enumerate_subtree_for_search(
 /// verdict notes nothing (the op opens `Full`); a downgrade notes worst-wins.
 pub(super) fn persist_and_note(
     scope: &super::scope::OpScope,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     abs_source: &Path,
-    dest_volume_id: &str,
+    dest_volume_id: &VolumeId,
     top_level_dest: Option<&Path>,
     buffered: &BufferedLeaves,
 ) {
@@ -109,7 +110,7 @@ pub(super) fn persist_and_note(
 /// (`index_absent`).
 pub(super) fn enumerate_subtree_for_search_at(
     index: &dyn host::OperationIndex,
-    volume_id: &str,
+    volume_id: &VolumeId,
     abs_source: &AppPath,
     cap: usize,
 ) -> BufferedLeaves {
@@ -125,9 +126,9 @@ pub(super) fn enumerate_subtree_for_search_at(
 /// coverage notes it (`search_row_incomplete`), ❌ never written as a look-alike.
 pub(super) fn persist_and_note_at(
     scope: &super::scope::OpScope,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     abs_source: &AppPath,
-    dest_volume_id: &str,
+    dest_volume_id: &VolumeId,
     top_level_dest: Option<&AppPath>,
     buffered: &BufferedLeaves,
 ) {

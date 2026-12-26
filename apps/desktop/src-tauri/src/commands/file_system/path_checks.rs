@@ -65,7 +65,7 @@ pub async fn get_name_rules(volume_id: Option<String>, dir: String) -> NameRules
     let engine = engine.clone();
     // The engine probes a local folder at its native spelling (`to_native`).
     blocking_with_timeout(NAME_RULES_TIMEOUT, NameRules::POSIX, move || {
-        engine.naming_in_folder(volume_id.as_str(), dir.as_deref()).0
+        engine.naming_in_folder(&volume_id, dir.as_deref()).0
     })
     .await
 }
@@ -101,10 +101,12 @@ async fn destination_folder(volume_id: &str, dir: &str) -> Option<cmdr_fs::app_p
 pub async fn find_stream_left_behind(preview_id: String, volume_id: String, dir: String) -> Option<String> {
     let engine = crate::operations_host::operations().ok()?.clone();
     let dir = destination_folder(&volume_id, &dir).await?;
-    tokio::task::spawn_blocking(move || engine.find_stream_left_behind(&preview_id, &volume_id, &dir))
-        .await
-        .ok()
-        .flatten()
+    tokio::task::spawn_blocking(move || {
+        engine.find_stream_left_behind(&preview_id, &VolumeId::from_wire(&volume_id), &dir)
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 /// Returns `TimedOut<bool>` so the frontend can distinguish a real "doesn't exist"

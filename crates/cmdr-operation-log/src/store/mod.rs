@@ -27,6 +27,7 @@ mod rename_names;
 mod rollback_unit;
 mod tree_indexes;
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::Namer;
@@ -151,8 +152,8 @@ pub struct OperationRow {
     /// would be untrue. `false` in every other state. Resolved like
     /// [`Self::inverse_op_id`], not a column.
     pub nothing_rolled_back: bool,
-    pub source_volume_id: Option<String>,
-    pub dest_volume_id: Option<String>,
+    pub source_volume_id: Option<VolumeId>,
+    pub dest_volume_id: Option<VolumeId>,
     pub started_at: i64,
     pub ended_at: Option<i64>,
     pub item_count: u64,
@@ -373,8 +374,8 @@ pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow,
         // holds a `Row`, not the connection it came from.
         inverse_op_id: None,
         nothing_rolled_back: false,
-        source_volume_id: row.get(8)?,
-        dest_volume_id: row.get(9)?,
+        source_volume_id: row.get::<_, Option<String>>(8)?.map(VolumeId::from_wire),
+        dest_volume_id: row.get::<_, Option<String>>(9)?.map(VolumeId::from_wire),
         started_at: row.get(10)?,
         ended_at,
         item_count: row.get::<_, i64>(12)? as u64,
@@ -535,10 +536,12 @@ const AWAITS_REVERSAL_SQL: &str =
 /// Resolve an interned `dir_id` to `(volume_id, full path)`. The path is
 /// [`reconstruct_dir_path`]; the volume id is read from the dir row itself (every
 /// dir in a chain shares the volume, so the leaf's row is enough).
-pub(super) fn resolve_dir(conn: &Connection, dir_id: i64) -> Result<(String, String), OperationLogStoreError> {
-    let volume_id: String = conn
+pub(super) fn resolve_dir(conn: &Connection, dir_id: i64) -> Result<(VolumeId, String), OperationLogStoreError> {
+    let volume_id = conn
         .prepare_cached("SELECT volume_id FROM dirs WHERE dir_id = ?1")?
-        .query_row(rusqlite::params![dir_id], |row| row.get(0))?;
+        .query_row(rusqlite::params![dir_id], |row| {
+            row.get::<_, String>(0).map(VolumeId::from_wire)
+        })?;
     let path = reconstruct_dir_path(conn, dir_id)?;
     Ok((volume_id, path))
 }
@@ -557,7 +560,7 @@ pub(crate) fn read_rollback_units_page(
     op_id: &OperationId,
     before_seq: i64,
     limit: u32,
-    namer_of: &(dyn Fn(&str) -> Option<Namer> + Sync),
+    namer_of: &(dyn Fn(&VolumeId) -> Option<Namer> + Sync),
 ) -> Result<Vec<UnitReading>, OperationLogStoreError> {
     let reader = UnitReader::for_op(conn, op_id, namer_of)?;
     read_rollback_rows_page(conn, op_id, before_seq, limit)?

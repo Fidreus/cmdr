@@ -1,5 +1,6 @@
 //! A scan preview's vocabulary: which dialog it walks for, and how a start answers.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use super::HomeFolderRelation;
@@ -45,7 +46,11 @@ pub enum ScanPreviewRefusal {
     /// search-results pane still showing its files. Walking the path on the Mac
     /// instead is what this exists to stop: it can only fail, and the dialog
     /// would then offer a Retry that never works.
-    SourceNotConnected { volume_id: String },
+    SourceNotConnected {
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
+    },
     /// A delete or trash preview over the person's own home folder, or a folder
     /// holding it. The delete itself would refuse the same way
     /// (`WriteOperationError::HomeFolder`), so the dialog shows why and offers no

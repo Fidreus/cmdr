@@ -139,7 +139,7 @@ impl TerminalEffects for AppTerminalEffects<'_> {
 /// that left before its operation stopped was in use then, and its event says so.
 fn volume_it_lost(error: &WriteOperationError) -> Option<String> {
     match error {
-        WriteOperationError::DeviceDisconnected { side: Some(side), .. } => Some(side.volume_id.clone()),
+        WriteOperationError::DeviceDisconnected { side: Some(side), .. } => Some(side.volume_id.to_string()),
         WriteOperationError::DeviceDisconnected { path, side: None }
         | WriteOperationError::ServerConnectionLost { path, .. } => crate::volume_registry::get_volume_manager()
             .mount_id_for_path(path)

@@ -225,7 +225,7 @@ fn scan_sources_internal(
     // the `"root"` volume. Passing it threads the oracle through: when the source
     // (or any subdirectory we recurse into) is open in a pane with a live FSEvents
     // watcher, the walker skips the disk read for that level.
-    let volume_id = Some(cmdr_fs::volume::DEFAULT_VOLUME_ID);
+    let volume_id = Some(cmdr_fs::volume::root_volume_id_ref());
 
     for source in sources {
         let source_root = source.parent().unwrap_or(source);

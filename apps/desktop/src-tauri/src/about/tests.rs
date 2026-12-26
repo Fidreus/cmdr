@@ -1,6 +1,7 @@
 //! The host end to end with plain threads: what the card's channel carries, in
 //! what order, and what a cancel or a budget does to it.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -767,10 +768,10 @@ async fn copy_with_cmdr(
     cmdr_operations::testing::copy_between_volumes(
         &engine,
         Arc::clone(&events) as Arc<dyn cmdr_operations::OperationEventSink>,
-        HISTORY_DISK.to_string(),
+        test_volume_id(HISTORY_DISK),
         disk(),
         vec![cmdr_operations::testing::app_path_of(source)],
-        HISTORY_DISK.to_string(),
+        test_volume_id(HISTORY_DISK),
         disk(),
         cmdr_operations::testing::app_path_of(into),
         cmdr_operations::VolumeCopyConfig::default(),

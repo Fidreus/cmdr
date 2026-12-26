@@ -19,6 +19,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -493,10 +494,10 @@ async fn a_bound_cross_volume_copy_skips_the_source_that_changed_while_it_waited
     engine
         .copy_between_volumes(
             events,
-            "share".to_string(),
+            test_volume_id("share"),
             Arc::clone(&source),
             crate::testing::app_paths_of(vec![reviewed.clone(), stale.clone()]),
-            "phone".to_string(),
+            test_volume_id("phone"),
             Arc::clone(&dest),
             crate::testing::app_path_of(&PathBuf::from("/incoming")),
             super::types::VolumeCopyConfig::default(),

@@ -183,7 +183,7 @@ impl Demo {
             runtime: page_runtime(),
         });
         let operations = DemoOperations::new(
-            volume_id.clone(),
+            VolumeId::from_wire(volume_id.clone()),
             Arc::clone(&volume),
             volume_host,
             &listings,

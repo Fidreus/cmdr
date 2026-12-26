@@ -3,6 +3,7 @@
 //! changed. Copies are in `hidden_loop_tests.rs`, deletes in `delete/link_delete_tests.rs`.
 #![cfg(unix)] // `LocalPosixVolume`, and modes.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
@@ -259,13 +260,13 @@ async fn a_change_of_attributes_never_reaches_through_a_hidden_link_back_up() {
             let (dir, inside, beside) = album("hidden-loop-attributes");
             let _hidden = hide_links_under(&dir, ids);
             let engine = TestOperations::new();
-            engine.volumes().register("share", mounted_share(&dir));
+            engine.volumes().register(&test_volume_id("share"), mounted_share(&dir));
             let events = Arc::new(CollectorEventSink::new());
 
             engine
                 .start_change_attributes(
                     Arc::clone(&events) as _,
-                    "share".to_string(),
+                    test_volume_id("share"),
                     vec![app_path_of(&dir.join(selected))],
                     AttributesConfig {
                         change: AttributeChange::NONE.with_mode(0o044, BitChange::Off),
@@ -312,13 +313,13 @@ async fn a_tag_rename_never_reaches_through_a_hidden_link_back_up() {
         }
         let _hidden = hide_links_under(&dir, ids);
         let engine = TestOperations::new();
-        engine.volumes().register("share", mounted_share(&dir));
+        engine.volumes().register(&test_volume_id("share"), mounted_share(&dir));
         let events = Arc::new(CollectorEventSink::new());
 
         engine
             .start_tag_rename(
                 Arc::clone(&events) as _,
-                "share".to_string(),
+                test_volume_id("share"),
                 TagRenameConfig {
                     rename: TagRename::new("Work", "Job", None).unwrap(),
                     reach: TagRenameReach::FolderAndInside(app_path_of(&dir.join("album"))),

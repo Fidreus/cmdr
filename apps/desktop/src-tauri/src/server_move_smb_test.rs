@@ -5,6 +5,7 @@
 //! `server_moves_test.rs`'s `203.0.113.x`: the stores are process-global, so a shared
 //! address is two cells racing one entry.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::*;
@@ -200,7 +201,7 @@ async fn an_operation_on_a_share_refuses_the_move() {
     let id = "smb-198-18-0-50-busy";
     let host = saved_host(mounted_row("198.18.0.50", 445, "busy-test", id));
     let _copy =
-        QueuedOperationFixture::park_naming_on(app_engine(), "smb-move-running", vec![id.to_string()], Vec::new());
+        QueuedOperationFixture::park_naming_on(app_engine(), "smb-move-running", vec![test_volume_id(id)], Vec::new());
 
     let outcome = move_host(host, SmbServer::new("198.18.0.51", 445), &[], no_manual_entry).await;
 
@@ -350,7 +351,7 @@ async fn eject_and_save_refuses_a_running_operation_before_touching_a_mount() {
     let _copy = QueuedOperationFixture::park_naming_on(
         app_engine(),
         "smb-eject-and-save-running",
-        vec![ids[0].to_string()],
+        vec![test_volume_id(ids[0])],
         Vec::new(),
     );
 

@@ -6,6 +6,7 @@
 //! The dialog gets this summary, ❌ never a state per item: a ⌘A over 200,000 rows stays a
 //! handful of numbers on the wire.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -250,7 +251,7 @@ impl crate::Operations {
     /// every start's guard does (`home_folder.rs`).
     pub async fn attributes_summary(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         items: Vec<AppPathBuf>,
         cancel: &CancellationToken,
     ) -> Option<AttributesSummary> {

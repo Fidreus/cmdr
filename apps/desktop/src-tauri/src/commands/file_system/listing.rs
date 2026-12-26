@@ -105,7 +105,7 @@ pub async fn list_directory_start_streaming(
     // Foreground activity: the user navigated THIS volume. Attributing it is what
     // lets the NAS index scan and SMB transfers back off for the share the user is
     // actually browsing, without a local navigation slowing an unrelated share.
-    crate::priority::foreground::note_foreground_activity_on(&volume_id);
+    crate::priority::foreground::note_foreground_activity_on(&VolumeId::from_wire(&volume_id));
     // A pane on an SMB share macOS mounted, and Cmdr hasn't upgraded yet, tries the
     // direct connection in the background. Returns at once (issue #123).
     crate::network::smb_pane_upgrade::upgrade_on_pane_open(&volume_id);
@@ -123,7 +123,7 @@ pub async fn list_directory_start_streaming(
     // An original a failed swap left aside in this folder goes back to its name
     // now, not at the drive's next arrival: the user opened the folder it's
     // missing from. One lock when nothing waits; the settle runs in the background.
-    crate::operations_host::announce_folder_listed(&volume_id, &path);
+    crate::operations_host::announce_folder_listed(&VolumeId::from_wire(&volume_id), &path);
     listings().start(ListingRequest {
         id: ListingId::from_wire(listing_id.as_str()),
         volume_id: VolumeId::from_wire(volume_id),

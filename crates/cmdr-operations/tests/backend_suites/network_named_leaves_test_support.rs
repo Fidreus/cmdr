@@ -8,6 +8,7 @@
 //! destination, so a landing or an undo that read the original name instead of
 //! the chosen one would touch the wrong file.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -81,9 +82,9 @@ impl Rig {
                 self.engine
                     .start_volume_copy(
                         events,
-                        from,
+                        test_volume_id(&from),
                         cmdr_operations::testing::app_paths_of(sources),
-                        to,
+                        test_volume_id(&to),
                         dest,
                         config,
                         Initiator::User,
@@ -95,9 +96,9 @@ impl Rig {
                 self.engine
                     .start_volume_move(
                         events,
-                        from,
+                        test_volume_id(&from),
                         cmdr_operations::testing::app_paths_of(sources),
-                        to,
+                        test_volume_id(&to),
                         dest,
                         config,
                         Initiator::User,

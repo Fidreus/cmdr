@@ -5,6 +5,8 @@
 //! Both sides are this machine's disk, as two volumes, so links are carried and lead where the OS
 //! says. `broken_link_tests.rs` has the sides that can't hold links, and the cells that play a server.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -333,7 +335,7 @@ async fn a_target_that_goes_during_the_run_keeps_the_real_entry() {
         let first = rig.path(Left, "first.txt");
         let held = Arc::new(StagedVolume::over(Arc::clone(&rig.left)).holding_open(first, 1));
         rig.left = Arc::clone(&held) as _;
-        rig.engine.volumes().register("root", Arc::clone(&rig.left));
+        rig.engine.volumes().register(&root_volume_id(), Arc::clone(&rig.left));
         let (events, _) = rig.start(steps).await;
         held.reached().await;
 
@@ -359,7 +361,9 @@ async fn a_scratch_link_the_drive_would_not_remove_at_once_still_goes() {
         let refused = VolumeError::FileInUse("the scratch link".into());
         let drive = Arc::new(StagedVolume::over(Arc::clone(&rig.right)).failing_scratch_delete(nth, refused));
         rig.right = Arc::clone(&drive) as _;
-        rig.engine.volumes().register("right", Arc::clone(&rig.right));
+        rig.engine
+            .volumes()
+            .register(&test_volume_id("right"), Arc::clone(&rig.right));
 
         let (events, _) = rig.run(steps).await;
 
@@ -382,7 +386,9 @@ async fn a_cancel_while_a_scratch_link_stands_leaves_only_the_old_entry() {
             let steps = replacing(&rig, "x", &only_copy, &how, &["x"]).await;
             let drive = Arc::new(StagedVolume::over(Arc::clone(&rig.right)).holding_scratch_delete(nth));
             rig.right = Arc::clone(&drive) as _;
-            rig.engine.volumes().register("right", Arc::clone(&rig.right));
+            rig.engine
+                .volumes()
+                .register(&test_volume_id("right"), Arc::clone(&rig.right));
             let (events, started) = rig.start(steps).await;
             drive.reached().await;
 
@@ -422,14 +428,16 @@ async fn a_scratch_link_a_crash_left_behind_goes_at_the_next_launch() {
         let plain = Arc::clone(&rig.right);
         let drive = Arc::new(StagedVolume::over(Arc::clone(&plain)).holding_scratch_delete(nth));
         rig.right = Arc::clone(&drive) as _;
-        rig.engine.volumes().register("right", Arc::clone(&rig.right));
+        rig.engine
+            .volumes()
+            .register(&test_volume_id("right"), Arc::clone(&rig.right));
         let _ = rig.start(steps).await;
         drive.reached().await;
         ledger.die();
         assert_eq!(names(&rig).len(), 2, "{what}: it stands beside the old entry");
 
         let next = TestOperations::new();
-        next.volumes().register("right", plain);
+        next.volumes().register(&test_volume_id("right"), plain);
         let _ = Ledger::for_test().launch_in(&data_dir, &next).wait();
 
         assert_eq!(names(&rig), ["x"], "{what}");
@@ -627,7 +635,7 @@ async fn a_link_nobody_can_look_up_keeps_the_real_entry() {
             raw_os_error: None,
         };
         rig.left = Arc::new(StagedVolume::over(Arc::clone(&rig.left)).failing_open(at, 1, refusal)) as _;
-        rig.engine.volumes().register("root", Arc::clone(&rig.left));
+        rig.engine.volumes().register(&root_volume_id(), Arc::clone(&rig.left));
 
         let (events, _) = rig.run(steps).await;
 
@@ -651,7 +659,7 @@ async fn a_link_to_a_file_nobody_may_read_still_replaces() {
     };
     let refused = Arc::new(StagedVolume::over(Arc::clone(&rig.left)).failing_open(at, 1, refusal));
     rig.left = Arc::clone(&refused) as _;
-    rig.engine.volumes().register("root", Arc::clone(&rig.left));
+    rig.engine.volumes().register(&root_volume_id(), Arc::clone(&rig.left));
 
     let (events, _) = rig.run(steps).await;
 

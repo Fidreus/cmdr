@@ -8,6 +8,7 @@
 #![cfg(unix)] // Builds on `restic::test_repo`, which is POSIX (modes, symlinks, a FIFO)
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -98,7 +99,7 @@ async fn a_copy_out_lands_a_file_and_a_folder_with_their_dates_and_modes() {
     let sources = vec![drive.backed_up.join("notes.txt"), drive.backed_up.join("docs")];
     let (source, route) = engine
         .resolve_source_volume(
-            &drive.volume_id,
+            &test_volume_id(&drive.volume_id),
             Some(&cmdr_operations::testing::app_path_of(&sources[0])),
         )
         .await
@@ -151,11 +152,11 @@ async fn a_move_out_is_refused_before_a_byte_is_written() {
     let refused = engine
         .start_volume_move(
             Arc::new(CollectorEventSink::new()),
-            drive.volume_id.clone(),
+            test_volume_id(&drive.volume_id),
             vec![cmdr_operations::testing::app_path_of(
                 &drive.backed_up.join("notes.txt"),
             )],
-            dest_id,
+            test_volume_id(&dest_id),
             dest_root.to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -192,11 +193,11 @@ async fn cancelling_the_pre_scan_of_a_whole_snapshot_ends_the_copy_with_nothing_
     let started = engine
         .start_volume_copy(
             events.clone(),
-            drive.volume_id.clone(),
+            test_volume_id(&drive.volume_id),
             vec![cmdr_operations::testing::app_path_of(
                 &drive.repo.join("Browse snapshots/latest"),
             )],
-            dest_id,
+            test_volume_id(&dest_id),
             dest_root.to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -239,7 +240,7 @@ async fn a_copy_out_with_no_password_asks_for_one_and_goes_through_after_the_unl
     let copy = || async {
         let (source, _route) = engine
             .resolve_source_volume(
-                &drive.volume_id,
+                &test_volume_id(&drive.volume_id),
                 Some(&cmdr_operations::testing::app_path_of(&sources[0])),
             )
             .await
@@ -286,7 +287,7 @@ async fn a_special_file_in_a_snapshot_is_skipped_and_its_siblings_land() {
     let sources = vec![drive.backed_up.join("docs")];
     let (source, _route) = engine
         .resolve_source_volume(
-            &drive.volume_id,
+            &test_volume_id(&drive.volume_id),
             Some(&cmdr_operations::testing::app_path_of(&sources[0])),
         )
         .await
@@ -347,7 +348,7 @@ async fn a_restore_lands_links_as_links_verbatim_nested_and_selected() {
     let sources = vec![drive.backed_up.join("docs"), drive.backed_up.join("alone")];
     let (source, _route) = engine
         .resolve_source_volume(
-            &drive.volume_id,
+            &test_volume_id(&drive.volume_id),
             Some(&cmdr_operations::testing::app_path_of(&sources[0])),
         )
         .await
@@ -406,7 +407,7 @@ async fn a_restore_onto_a_destination_with_no_links_counts_each_as_a_skip() {
         let sources = vec![source_path];
         let (source, _route) = engine
             .resolve_source_volume(
-                &drive.volume_id,
+                &test_volume_id(&drive.volume_id),
                 Some(&cmdr_operations::testing::app_path_of(&sources[0])),
             )
             .await
@@ -446,7 +447,7 @@ async fn a_symlink_in_a_snapshot_doesnt_stop_its_folder_from_copying_out() {
     let sources = vec![drive.backed_up.join("docs")];
     let (source, _route) = engine
         .resolve_source_volume(
-            &drive.volume_id,
+            &test_volume_id(&drive.volume_id),
             Some(&cmdr_operations::testing::app_path_of(&sources[0])),
         )
         .await

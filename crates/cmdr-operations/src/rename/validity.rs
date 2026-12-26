@@ -9,6 +9,7 @@
 //! hears the answer.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use super::super::ScanCostFacts;
@@ -147,7 +148,7 @@ impl crate::Operations {
         dir: AppPathBuf,
         old_name: String,
         new_name: String,
-        volume_id: String,
+        volume_id: VolumeId,
     ) -> RenameValidityCheck {
         use cmdr_fs::validation::{validate_filename, validate_path_length, validate_path_length_text};
 
@@ -268,7 +269,7 @@ impl crate::Operations {
 /// verdict asks first only for size or an unfinished count.
 async fn rename_by_move(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     old_path: &AppPath,
 ) -> Option<(RenameByMove, Option<ScanCostFacts>)> {
     // Plain `get`: the drive's own rename cost (an in-zip rename is an archive edit).
@@ -367,7 +368,7 @@ pub fn same_local_file(left: (&Path, &std::fs::Metadata), right: (&Path, &std::f
 /// Answers `(has_conflict, is_case_only_rename, conflict)`, like [`check_sibling_conflict`].
 async fn check_sibling_conflict_via_volume(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     ends: &RenameEnds<'_>,
 ) -> (bool, bool, Option<ConflictFileInfo>) {
     let (new_app, old_app) = (ends.new, ends.old);
@@ -418,7 +419,7 @@ async fn check_sibling_conflict_via_volume(
 pub(super) async fn lands_on_itself(
     host: &EngineHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     from: &AppPath,
     to: &AppPath,
 ) -> bool {
@@ -454,7 +455,7 @@ pub(super) async fn lands_on_itself(
 async fn found_the_source_itself(
     host: &EngineHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     ends: &RenameEnds<'_>,
 ) -> bool {
     // Split by the app path: a POSIX server's `a\b.txt` is one name on every host.

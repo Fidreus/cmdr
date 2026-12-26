@@ -8,6 +8,7 @@
 //! covers exactly them. The start holds to what a person agreed to, and the engine walks again
 //! after admission and refuses what the yes didn't cover, before anything goes.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::{NotRollbackableReason, OperationId};
 use cmdr_operations::{
     ClashAnswer, ConflictResolution, PlannedWrite, Reversibility, ReversibilityUnknown, WriteOperationConfig,
@@ -101,7 +102,7 @@ pub(crate) async fn plan(
 
     // A trash takes a folder whole: every protected entry under one is a question for a person.
     let carried = engine
-        .protected_a_move_carries(&volume_id, &source_paths, None, cancel)
+        .protected_a_move_carries(&VolumeId::from_wire(&volume_id), &source_paths, None, cancel)
         .await
         .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?;
     for caution in carried_cautions(&**gate, &sources, None, &carried)

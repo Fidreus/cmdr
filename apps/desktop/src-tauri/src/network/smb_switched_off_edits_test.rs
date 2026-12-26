@@ -10,6 +10,7 @@
 //! gets settled. (A plain folder standing in for the system mount doesn't hold it.)
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
 
@@ -156,10 +157,10 @@ async fn overwrite(share: &Share, local: &Local, events: &Arc<CollectorEventSink
     copy_between_volumes(
         engine,
         Arc::clone(events) as Arc<dyn OperationEventSink>,
-        local.id.clone(),
+        test_volume_id(&local.id),
         Arc::clone(&local.volume),
         vec![app_path_of(&local.dir.join("report.bin"))],
-        share.id.clone(),
+        test_volume_id(&share.id),
         Arc::clone(&share.direct),
         share.direct.root().to_owned(),
         VolumeCopyConfig {
@@ -193,7 +194,7 @@ async fn a_delete_stops_where_it_was() {
                     Arc::clone(&events) as Arc<dyn OperationEventSink>,
                     ["a.txt", "b.txt", "c.txt"].map(|name| share.at(name)).to_vec(),
                     WriteOperationConfig::default(),
-                    Some(share.id.clone()),
+                    Some(test_volume_id(&share.id)),
                     Initiator::User,
                     None,
                 )
@@ -243,7 +244,7 @@ async fn a_batch_rename_that_trades_names_strands_no_file() {
             cmdr_operations::testing::start_bulk_rename(
                 &engine,
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                share.id.clone(),
+                test_volume_id(&share.id),
                 rows,
                 Initiator::User,
             )
@@ -314,7 +315,7 @@ async fn a_zip_edit_leaves_a_whole_zip_and_a_second_try_finishes() {
                         &engine,
                         Arc::clone(&again) as Arc<dyn OperationEventSink>,
                         &[share.at("box.zip/goes.txt")],
-                        &share.id,
+                        &test_volume_id(&share.id),
                         0,
                         None,
                     )
@@ -348,11 +349,12 @@ async fn a_zip_edit_leaves_a_whole_zip_and_a_second_try_finishes() {
 /// Starts the zip edit and switches off at the held request, if it comes to one.
 async fn delete_from_zip(share: &Share, hold: &Hold, events: &Arc<CollectorEventSink>, engine: &Operations) -> bool {
     let sources = [share.at("box.zip/goes.txt")];
+    let id = test_volume_id(&share.id);
     let start = cmdr_operations::testing::route_archive_delete(
         engine,
         Arc::clone(events) as Arc<dyn OperationEventSink>,
         &sources,
-        &share.id,
+        &id,
         0,
         None,
     );
@@ -417,9 +419,9 @@ async fn a_move_into_an_archive_never_loses_an_original() {
             let started = engine
                 .start_volume_compress(
                     Arc::clone(&compress) as Arc<dyn OperationEventSink>,
-                    share.id.clone(),
+                    test_volume_id(&share.id),
                     files.iter().map(|(name, _)| share.at(name)).collect(),
-                    dest_id,
+                    test_volume_id(&dest_id),
                     dest.wire().into_owned(),
                     VolumeCopyConfig {
                         remember_originals: true,
@@ -443,7 +445,7 @@ async fn a_move_into_an_archive_never_loses_an_original() {
                             packed_by: Some(started.operation_id),
                             ..WriteOperationConfig::default()
                         },
-                        Some(share.id.clone()),
+                        Some(test_volume_id(&share.id)),
                         Initiator::User,
                         None,
                     )
@@ -567,9 +569,9 @@ async fn start_move_off(
     engine
         .start_volume_move(
             Arc::clone(events) as Arc<dyn OperationEventSink>,
-            share.id.clone(),
+            test_volume_id(&share.id),
             names.iter().map(|name| share.at(name)).collect(),
-            local.id.clone(),
+            test_volume_id(&local.id),
             app_path_of(&local.dir).wire().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,

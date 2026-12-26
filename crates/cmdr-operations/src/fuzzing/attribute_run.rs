@@ -4,6 +4,7 @@
 //! step's act carries what the engine journaled and the order its writes reached the volume,
 //! so the oracle's clauses A1–A7 judge it.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -163,7 +164,7 @@ impl StepContext<'_> {
             .engine
             .start_change_attributes(
                 Arc::clone(&sink) as Arc<dyn OperationEventSink>,
-                volume.clone(),
+                VolumeId::from_wire(volume.clone()),
                 sources.clone(),
                 AttributesConfig {
                     change,

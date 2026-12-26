@@ -10,7 +10,8 @@ use super::tests::make_state;
 use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_local::LocalPosixVolume;
 use std::path::Path;
 
@@ -701,10 +702,10 @@ mod quarantine {
         engine
             .route_archive_move_out(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                "root".to_string(),
+                root_volume_id(),
                 local_archive_volume(&zip_path, cmdr_archive::ArchiveFormat::Zip),
                 crate::testing::app_paths_of([zip_path.join("readme.txt"), zip_path.join("docs")]),
-                "dest".to_string(),
+                test_volume_id("dest"),
                 local_dest(dest_dir.path()),
                 crate::testing::app_path_of(dest_dir.path()),
                 VolumeCopyConfig {

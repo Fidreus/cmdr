@@ -11,6 +11,7 @@
 //! folder it's extracted to, ❌ never a check of where a target points: it's made as it is.
 
 use super::super::super::endings::{LeftOut, NotLanded};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -113,7 +114,7 @@ pub(super) struct LinkPass<'a> {
     pub(super) config: &'a VolumeCopyConfig,
     pub(super) apply_to_all: &'a Mutex<ApplyToAll>,
     pub(super) links: &'a LinkCarry,
-    pub(super) journal_volumes: &'a Option<(String, String)>,
+    pub(super) journal_volumes: &'a Option<(VolumeId, VolumeId)>,
     pub(super) leaf_ledger: &'a Arc<LeafProgressLedger>,
     pub(super) displaced: &'a DisplacedLedger,
     pub(super) copied_paths: &'a Mutex<Vec<WrittenFile<AppPathBuf>>>,

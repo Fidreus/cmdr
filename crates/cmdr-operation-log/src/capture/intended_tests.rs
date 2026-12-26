@@ -1,6 +1,7 @@
 //! Rows recorded before their items are written: in the history before the first write, invisible
 //! there until something is known of them, and settled into what happened.
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use super::*;
@@ -16,7 +17,7 @@ fn tagged(name: &str, after: &[u8]) -> JournalItem {
         seq: 0,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "root".into(),
+        source_volume_id: root_volume_id(),
         source_dir: "/work".into(),
         source_name: name.into(),
         dest_volume_id: None,
@@ -42,7 +43,7 @@ fn header(op_id: &str) -> OpenOperation {
         kind: OpKind::Tag,
         archive_subkind: None,
         initiator: Initiator::User,
-        source_volume_id: Some("root".into()),
+        source_volume_id: Some(root_volume_id()),
         dest_volume_id: None,
         item_count: 0,
         started_at: 1,

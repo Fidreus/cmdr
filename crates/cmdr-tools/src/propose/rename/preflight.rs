@@ -15,6 +15,7 @@
 
 use crate::from_app::from_app;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -222,7 +223,9 @@ async fn folder_name_rules(proposal: &RenameProposal) -> NameRules {
     let engine = engine.clone();
     let volume_id = proposal.volume_id.clone();
     cmdr_fs::deadline::blocking_with_timeout(NAME_RULES_TIMEOUT, NameRules::POSIX, move || {
-        engine.naming_in_folder(&volume_id, folder.as_deref()).0
+        engine
+            .naming_in_folder(&VolumeId::from_wire(&volume_id), folder.as_deref())
+            .0
     })
     .await
 }

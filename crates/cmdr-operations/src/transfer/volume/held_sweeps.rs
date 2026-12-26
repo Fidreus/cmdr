@@ -11,6 +11,7 @@
 //! "Cross-volume move".
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -92,7 +93,7 @@ pub(super) struct HeldSweeps {
     pub(super) locked: Arc<LockedPlan>,
     pub(super) left_in_source: Arc<Mutex<LeftInSource>>,
     pub(super) displaced: Arc<DisplacedLedger>,
-    pub(super) journal_volumes: Option<(String, String)>,
+    pub(super) journal_volumes: Option<(VolumeId, VolumeId)>,
     /// Asked between a barrier and its first delete, and after a sweep that
     /// read something as already gone (`local_mounts.rs`).
     mounts: LocalMounts,
@@ -121,7 +122,7 @@ impl HeldSweeps {
         locked: Arc<LockedPlan>,
         left_in_source: Arc<Mutex<LeftInSource>>,
         displaced: Arc<DisplacedLedger>,
-        journal_volumes: Option<(String, String)>,
+        journal_volumes: Option<(VolumeId, VolumeId)>,
     ) -> Self {
         let interval = state.barriers.interval();
         let mounts = LocalMounts::capture(&*source_volume, &*dest_volume, journal_volumes.as_ref());
@@ -429,7 +430,7 @@ impl HeldSweeps {
     /// again. One of `empty` has no file to bring it home, so its row names where it came from.
     fn record_folders(
         &self,
-        (src_vol, dst_vol): (&str, &str),
+        (src_vol, dst_vol): (&VolumeId, &VolumeId),
         held: &HeldSource,
         folders: &[AppPathBuf],
         empty: &HashSet<AppPathBuf>,
@@ -464,8 +465,8 @@ impl HeldSweeps {
     /// One row per landed file of `held` among `files`, each naming its own original.
     fn record(
         &self,
-        src_vol: &str,
-        dst_vol: &str,
+        src_vol: &VolumeId,
+        dst_vol: &VolumeId,
         held: &HeldSource,
         files: &[WrittenFile<AppPathBuf>],
         landed: &crate::journal_landed::LandedReadBack,

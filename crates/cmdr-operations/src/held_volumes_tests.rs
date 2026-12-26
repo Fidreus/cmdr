@@ -4,6 +4,7 @@
 //! The registry swap is the real one's shape: the id answers with another volume over the
 //! same files (the OS mount), and a wrong answer would show as those files changing.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -44,7 +45,9 @@ impl Queue {
             files.create_file(&path, name.as_bytes()).await.unwrap();
         }
         let direct = OutageVolume::wrap(Arc::clone(&files), SHARE);
-        engine.volumes().register(SHARE, Arc::clone(&direct) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(SHARE), Arc::clone(&direct) as Arc<dyn Volume>);
         Self {
             engine,
             files,
@@ -91,7 +94,7 @@ impl Queue {
         self.direct.switch_off();
         self.engine
             .volumes()
-            .register(SHARE, Arc::clone(&self.files) as Arc<dyn Volume>);
+            .register(&test_volume_id(SHARE), Arc::clone(&self.files) as Arc<dyn Volume>);
         drop(self.release.take());
         let sink = Arc::clone(&self.sink);
         wait_until_async(WAIT, "the operation to settle", move || {
@@ -140,7 +143,7 @@ async fn a_waiting_delete_deletes_nothing_over_the_mount() {
             queue.events(),
             app_paths_of(["/dir"]),
             WriteOperationConfig::default(),
-            Some(SHARE.to_string()),
+            Some(test_volume_id(SHARE)),
             Initiator::User,
             None,
         )
@@ -167,7 +170,7 @@ async fn a_waiting_batch_rename_renames_nothing_over_the_mount() {
     crate::testing::start_bulk_rename(
         &queue.engine,
         queue.events(),
-        SHARE.to_string(),
+        test_volume_id(SHARE),
         vec![row],
         Initiator::User,
     )
@@ -184,8 +187,8 @@ fn a_volume_nobody_can_switch_off_is_not_held() {
     let drive: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("drive"));
     let share: Arc<dyn Volume> = OutageVolume::wrap(Arc::new(InMemoryVolume::new("docs")), SHARE);
     held.note(vec![
-        ("drive".to_string(), Arc::clone(&drive)),
-        (SHARE.to_string(), Arc::clone(&share)),
+        (test_volume_id("drive"), Arc::clone(&drive)),
+        (test_volume_id(SHARE), Arc::clone(&share)),
     ]);
     assert_eq!(Arc::strong_count(&drive), 1);
     assert_eq!(Arc::strong_count(&share), 2);
@@ -214,8 +217,14 @@ async fn a_batch_rename_cut_off_mid_trade_leaves_no_file_under_cmdrs_own_name() 
             }
             queue.direct.switch_off_at_the_drop();
             queue.direct.drop_at_rename(renames_before, side);
-            crate::testing::start_bulk_rename(&queue.engine, queue.events(), SHARE.to_string(), rows, Initiator::User)
-                .expect("it starts");
+            crate::testing::start_bulk_rename(
+                &queue.engine,
+                queue.events(),
+                test_volume_id(SHARE),
+                rows,
+                Initiator::User,
+            )
+            .expect("it starts");
             let sink = Arc::clone(&queue.sink);
             wait_until_async(WAIT, "the batch to settle", move || {
                 !sink.settled.lock_ignore_poison().is_empty()
@@ -226,7 +235,7 @@ async fn a_batch_rename_cut_off_mid_trade_leaves_no_file_under_cmdrs_own_name() 
             queue
                 .engine
                 .volumes()
-                .register(SHARE, Arc::clone(&queue.files) as Arc<dyn Volume>);
+                .register(&test_volume_id(SHARE), Arc::clone(&queue.files) as Arc<dyn Volume>);
             let visible = async {
                 while queue.names().await.iter().any(|name| name.starts_with('.')) {
                     tokio::task::yield_now().await;
@@ -248,10 +257,10 @@ async fn a_waiting_copy_writes_nothing_over_the_mount() {
     crate::testing::copy_between_volumes(
         &queue.engine,
         queue.events(),
-        "laptop".to_string(),
+        test_volume_id("laptop"),
         laptop,
         app_paths_of(["/new.txt"]),
-        SHARE.to_string(),
+        test_volume_id(SHARE),
         Arc::clone(&queue.direct) as Arc<dyn Volume>,
         app_path_buf("/dir"),
         VolumeCopyConfig::default(),
@@ -277,14 +286,14 @@ async fn a_waiting_undo_takes_nothing_back_over_the_mount_and_a_new_one_does() {
     queue
         .engine
         .volumes()
-        .register("laptop", Arc::clone(&laptop) as Arc<dyn Volume>);
+        .register(&test_volume_id("laptop"), Arc::clone(&laptop) as Arc<dyn Volume>);
     let copy = crate::testing::copy_between_volumes(
         &queue.engine,
         queue.events(),
-        "laptop".to_string(),
+        test_volume_id("laptop"),
         laptop,
         app_paths_of(["/new.txt"]),
-        SHARE.to_string(),
+        test_volume_id(SHARE),
         Arc::clone(&queue.direct) as Arc<dyn Volume>,
         app_path_buf("/dir"),
         VolumeCopyConfig::default(),
@@ -311,7 +320,7 @@ async fn a_waiting_undo_takes_nothing_back_over_the_mount_and_a_new_one_does() {
     queue
         .engine
         .volumes()
-        .register(SHARE, Arc::clone(&queue.files) as Arc<dyn Volume>);
+        .register(&test_volume_id(SHARE), Arc::clone(&queue.files) as Arc<dyn Volume>);
     drop(queue.release.take());
     let report = waiting.await.expect("the undo ends");
     assert_eq!(report.restored, 0, "{report:?}");

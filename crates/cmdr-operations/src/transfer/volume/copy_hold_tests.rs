@@ -11,7 +11,7 @@ use crate::types::{OperationSummaryText, RollbackSupport, VolumeCopyConfig, Writ
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::{Initiator, OperationId};
 use std::path::PathBuf;
@@ -86,10 +86,10 @@ async fn paused_copy(
     let started = engine
         .copy_between_volumes(
             sink,
-            "backup".to_string(),
+            test_volume_id("backup"),
             Arc::clone(source) as Arc<dyn Volume>,
             crate::testing::app_paths_of(vec![PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
-            "disk".to_string(),
+            test_volume_id("disk"),
             Arc::clone(dest),
             crate::testing::app_path_of(&PathBuf::from("/")),
             VolumeCopyConfig::default(),

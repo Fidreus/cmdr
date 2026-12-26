@@ -2,6 +2,7 @@
 //! every original is still in place, unchanged (`crates/cmdr-operation-log/DETAILS.md` § "A
 //! compress's originals must still be there").
 
+use cmdr_fs::volume::VolumeId;
 use std::time::UNIX_EPOCH;
 
 use cmdr_operation_log::types::{EntryType, ItemOutcome, RowRole};
@@ -18,7 +19,7 @@ const ORIGINALS_BATCH: usize = 512;
 /// reads as "packed nothing" and never as "didn't say".
 pub(crate) fn record_packed_originals<'a>(
     scope: &OpScope,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     originals: impl ExactSizeIterator<Item = PackedOriginal<'a>>,
 ) {
     let Some(journal) = scope.journal() else { return };
@@ -33,7 +34,7 @@ pub(crate) fn record_packed_originals<'a>(
                 EntryType::File
             },
             row_role: RowRole::SearchOnly,
-            source_volume_id: source_volume_id.to_string(),
+            source_volume_id: source_volume_id.clone(),
             source_dir,
             source_name,
             dest_volume_id: None,

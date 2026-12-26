@@ -3,6 +3,7 @@
 //! these pass the typed refusal straight through.
 
 use crate::volume_lifecycle::eject::{self, EjectError, EjectOutcome};
+use cmdr_fs::volume::VolumeId;
 
 /// Ejects a volume. Picks the right teardown for the volume's kind.
 ///
@@ -33,7 +34,7 @@ pub async fn eject_all_on_disk(volume_id: String) -> Result<EjectOutcome, EjectE
 /// `volumes-busy-changed` event. Used to disable Eject for a busy device.
 #[tauri::command]
 #[specta::specta]
-pub fn get_busy_volume_ids() -> Vec<String> {
+pub fn get_busy_volume_ids() -> Vec<VolumeId> {
     crate::operations_host::operations()
         .map(cmdr_operations::Operations::busy_volume_ids)
         .unwrap_or_default()

@@ -5,6 +5,8 @@
 //! journal, and the real gate; the planner's own edges are in
 //! `rollback/planner_tests/copy_original_tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -190,11 +192,19 @@ impl Copied {
         let state = Arc::new(
             self.engine
                 .new_operation_state(Duration::ZERO)
-                .with_journal_volumes("from".into(), "to".into()),
+                .with_journal_volumes(test_volume_id("from"), test_volume_id("to")),
         );
         if let (Route::Local, End::Disk(from), End::Disk(to)) = (route, &self.from, &self.to) {
-            self.vm.register("root", crate::host::testing::scratch_disk_root());
-            journal::open_local_op(state.scope(), &op_id, OpKind::Copy, Initiator::User, 1, Some("root"));
+            self.vm
+                .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
+            journal::open_local_op(
+                state.scope(),
+                &op_id,
+                OpKind::Copy,
+                Initiator::User,
+                1,
+                Some(&root_volume_id()),
+            );
             let sources: Vec<_> = selected.iter().map(|name| from.path().join(name)).collect();
             copy_files_with_progress_inner(
                 &CollectorEventSink::new(),
@@ -206,15 +216,15 @@ impl Copied {
             )
             .expect("the copy ran");
         } else {
-            self.vm.register("from", self.from.volume());
-            self.vm.register("to", self.to.volume());
+            self.vm.register(&test_volume_id("from"), self.from.volume());
+            self.vm.register(&test_volume_id("to"), self.to.volume());
             journal::open_volume_op(
                 state.scope(),
                 &op_id,
                 OpKind::Copy,
                 Initiator::User,
-                "from",
-                Some("to"),
+                &test_volume_id("from"),
+                Some(&test_volume_id("to")),
                 selected.len() as u64,
             );
             let sources: Vec<AppPathBuf> = selected.iter().map(|name| self.from.at(name)).collect();

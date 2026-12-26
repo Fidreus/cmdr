@@ -25,6 +25,7 @@
 //!   folder (one `stat` per distinct parent) is a folder above the home
 //!   (`ParentVerdicts`), so 200,000 siblings cost one `stat`.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Component, Path, PathBuf};
 
 use super::Operations;
@@ -55,8 +56,8 @@ impl Operations {
     /// and file-identity checks (a source with no native form, a scheme path, names nothing
     /// there); on a host with no disk (the browser demo) each is compared with the home
     /// folder as app paths, which hold no `.`, `..`, or trailing `/` to fold.
-    pub(crate) fn home_folder_hit(&self, volume_id: &str, sources: &[AppPathBuf]) -> Option<HomeFolderHit> {
-        if volume_id != cmdr_fs::volume::DEFAULT_VOLUME_ID {
+    pub(crate) fn home_folder_hit(&self, volume_id: &VolumeId, sources: &[AppPathBuf]) -> Option<HomeFolderHit> {
+        if volume_id.as_str() != cmdr_fs::volume::DEFAULT_VOLUME_ID {
             return None;
         }
         if self.host().volumes().local_disk(volume_id).is_some() {
@@ -76,7 +77,7 @@ impl Operations {
     /// before any confirm UI renders.
     pub fn home_folder_guard(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sources: &[AppPathBuf],
         action: HomeFolderAction,
     ) -> Option<WriteOperationError> {
@@ -89,7 +90,7 @@ impl Operations {
     }
 
     /// [`Self::home_folder_guard`] for an instant rename, as its typed refusal.
-    pub(crate) fn home_folder_rename_guard(&self, volume_id: &str, from: &AppPath) -> Result<(), MutationError> {
+    pub(crate) fn home_folder_rename_guard(&self, volume_id: &VolumeId, from: &AppPath) -> Result<(), MutationError> {
         match self.home_folder_hit(volume_id, &[from.to_owned()]) {
             Some(hit) => Err(MutationError::HomeFolder {
                 path: hit.path,

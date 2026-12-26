@@ -6,6 +6,7 @@
 //! is, so every caller keeps its `types::WriteOperationError` path. Same floor
 //! rule: ❌ nothing here may `use` a `cmdr-operations` sibling.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use super::{LinkDoubt, RecoveredOriginal, StagedLeftovers};
@@ -311,7 +312,9 @@ pub enum WriteOperationError {
     /// the other, right beside it.
     FoldersMayBeLinks {
         path: String,
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
         share: String,
         why: LinkDoubt,
         #[serde(default)]
@@ -331,7 +334,9 @@ pub enum WriteOperationError {
     /// which could act on the link itself, from being used.
     LinkOnMount {
         path: String,
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
         share: String,
         why: LinkDoubt,
     },

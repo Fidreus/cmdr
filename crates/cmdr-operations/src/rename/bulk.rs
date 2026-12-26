@@ -7,6 +7,7 @@
 
 use super::super::state::IntentCell;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io;
@@ -172,7 +173,7 @@ impl crate::Operations {
     pub(crate) fn start_bulk_rename(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         rows: Vec<BulkRenameRow>,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, RenameStartError> {
@@ -256,7 +257,7 @@ impl crate::Operations {
                     Arc::clone(&events_for_task),
                     operation_id_for_task.clone(),
                     WriteOperationType::Rename,
-                    settled_volume,
+                    settled_volume.map(VolumeId::from_wire),
                 );
                 super::super::journal::open_volume_op(
                     state_for_task.scope(),

@@ -5,6 +5,7 @@
 //! policy skips it, and a skip keeps a move's source.
 
 use super::test_support::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 
 /// Runs a copy/move INTO `archive` of local dir `src_rel` under `policy`,
@@ -31,7 +32,7 @@ async fn run_into(
             source_volume,
             vec![src_root.join(src_rel)],
             archive.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             policy,
             0,
             is_move,
@@ -266,7 +267,7 @@ async fn run_batch_into(
             source_volume,
             sources,
             archive.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             policy,
             0,
             is_move,

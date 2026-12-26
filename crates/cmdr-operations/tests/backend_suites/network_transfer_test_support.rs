@@ -17,6 +17,8 @@
 //! assertion reports as a pass.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -339,10 +341,10 @@ pub(super) async fn start_copy_on<S: CopySource>(
     let started = cmdr_operations::testing::copy_between_volumes(
         engine,
         events,
-        format!("{label}-source"),
+        test_volume_id(&format!("{label}-source")),
         source,
         sources,
-        format!("{label}-dest"),
+        test_volume_id(&format!("{label}-dest")),
         dest,
         dest_app,
         config,
@@ -366,9 +368,9 @@ pub(super) async fn start_copy_on<S: CopySource>(
 #[allow(dead_code, reason = "the app's phone cells call it, which compile this file too")]
 pub(super) async fn start_copy_by_id(
     label: &str,
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     source_paths: Vec<PathBuf>,
-    dest_volume_id: String,
+    dest_volume_id: VolumeId,
     dest_path: String,
     config: VolumeCopyConfig,
 ) -> RunningCopy {

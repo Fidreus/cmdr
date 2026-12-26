@@ -44,6 +44,7 @@
 //! `remote_tests` and `remote_outage_tests`.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::volume::VolumeId;
 use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
@@ -117,7 +118,7 @@ const REMOTE_TEMP_REAP_MIN_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 /// against a real remote volume.
 pub async fn pull_apply_upload_swap<T, F>(
     parent: Arc<dyn Volume>,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
     commit: RemoteCommit,
@@ -222,7 +223,7 @@ where
 /// file of a copy.
 async fn place_local_file(
     parent: &Arc<dyn Volume>,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     upload: Upload<'_>,
     remote_path: &AppPath,
     state: &Arc<WriteOperationState>,
@@ -581,7 +582,7 @@ async fn swap_into_place(
 async fn reap_remote_temps(
     state: &WriteOperationState,
     parent: &dyn Volume,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: &AppPath,
 ) {
     // Split by the app path: on Windows `Path` read a POSIX server's `a\b.zip` as `b.zip`

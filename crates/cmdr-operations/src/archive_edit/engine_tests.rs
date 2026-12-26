@@ -5,6 +5,7 @@ use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 
 #[test]
@@ -106,7 +107,7 @@ fn every_emitted_phase_of_a_compress_reaches_the_status_cache() {
 fn a_cancelled_edit_names_the_landing_its_stop_kept() {
     let engine = TestOperations::new();
     let nas: Arc<dyn Volume> = Arc::new(cmdr_fs::volume::InMemoryVolume::new("Testnas"));
-    engine.volumes().register("archive-terminal-nas", nas);
+    engine.volumes().register(&test_volume_id("archive-terminal-nas"), nas);
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     state
         .kept_landings
@@ -120,7 +121,7 @@ fn a_cancelled_edit_names_the_landing_its_stop_kept() {
         &OperationId::from_wire("archive-terminal-cancel"),
         WriteOperationType::ArchiveEdit,
         Err(EditError::Cancelled),
-        EditLeftovers::of(&state, "archive-terminal-nas", None),
+        EditLeftovers::of(&state, &test_volume_id("archive-terminal-nas"), None),
         &MutationProgress::default(),
     );
 
@@ -149,7 +150,7 @@ fn a_cancelled_edit_names_the_landing_its_stop_kept() {
 fn a_failed_edit_names_the_new_archive_its_stop_kept_beside_its_cause() {
     let engine = TestOperations::new();
     let nas: Arc<dyn Volume> = Arc::new(cmdr_fs::volume::InMemoryVolume::new("Testnas"));
-    engine.volumes().register("archive-terminal-nas", nas);
+    engine.volumes().register(&test_volume_id("archive-terminal-nas"), nas);
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     state
         .rescued_landings
@@ -167,7 +168,7 @@ fn a_failed_edit_names_the_new_archive_its_stop_kept_beside_its_cause() {
         &OperationId::from_wire("archive-terminal-error"),
         WriteOperationType::ArchiveEdit,
         Err(EditError::Op(cause)),
-        EditLeftovers::of(&state, "archive-terminal-nas", None),
+        EditLeftovers::of(&state, &test_volume_id("archive-terminal-nas"), None),
         &MutationProgress::default(),
     );
 
@@ -211,7 +212,9 @@ async fn a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_
     let ledger = Ledger::for_test();
     let inner = Arc::new(InMemoryVolume::new("Testnas"));
     let nas = OutageVolume::wrap(Arc::clone(&inner), NAS_ID);
-    engine.volumes().register(NAS_ID, Arc::clone(&nas) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(NAS_ID), Arc::clone(&nas) as Arc<dyn Volume>);
     let temp = PathBuf::from("/share/bundle.zip.cmdr-tmp-77aa");
     inner
         .create_file(app_path!("/share/bundle.zip.cmdr-tmp-77aa"), b"half an archive")
@@ -236,7 +239,7 @@ async fn a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_
     );
     in_flight_temps::track_temp(
         &state,
-        Some(VolumeHome::new(NAS_ID)),
+        Some(VolumeHome::new(&test_volume_id(NAS_ID))),
         &crate::testing::app_path_of(&temp),
     );
     nas.go_away();
@@ -248,7 +251,7 @@ async fn a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_
         &OperationId::from_wire("archive-terminal-temp-left"),
         WriteOperationType::ArchiveEdit,
         Err(EditError::Cancelled),
-        EditLeftovers::of(&state, NAS_ID, None),
+        EditLeftovers::of(&state, &test_volume_id(NAS_ID), None),
         &MutationProgress::default(),
     );
     tokio::time::timeout(Duration::from_secs(5), engine.leftover_cleanups_settled())

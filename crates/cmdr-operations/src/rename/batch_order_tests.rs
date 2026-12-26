@@ -3,6 +3,8 @@
 //! one that copies (an object store), on the disk, and stopped partway, then undone. Every item carries its own old name as its
 //! content, so an item that's lost, merged into another, or under the wrong name shows.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -132,16 +134,16 @@ impl Desk {
     /// Runs `renames` (names in `/d`) over `drive`, rows read before it's registered.
     async fn run(&self, drive: Arc<dyn Volume>, renames: &[(&str, &str)]) -> Ran {
         let rows = rows(drive.as_ref(), renames).await;
-        self.engine.volumes().register(DRIVE, drive);
-        self.run_rows(DRIVE, rows).await
+        self.engine.volumes().register(&test_volume_id(DRIVE), drive);
+        self.run_rows(&test_volume_id(DRIVE), rows).await
     }
 
     /// Runs `rows` over the drive registered as `volume_id`.
-    async fn run_rows(&self, volume_id: &str, rows: Vec<BulkRenameRow>) -> Ran {
+    async fn run_rows(&self, volume_id: &VolumeId, rows: Vec<BulkRenameRow>) -> Ran {
         let events = Arc::new(CollectorEventSink::new());
         let started = self
             .engine
-            .start_renames(events.clone(), volume_id.to_string(), rows, Initiator::User, None)
+            .start_renames(events.clone(), volume_id.clone(), rows, Initiator::User, None)
             .await
             .expect("the batch starts");
         settled(&events).await;
@@ -370,7 +372,9 @@ async fn a_chain_cancelled_partway_keeps_every_item_apart_and_undoes() {
         let rows = rows(volume.as_ref(), CHAIN).await;
         let log = TestOperationLog::opened("batch-order-cancel");
         let engine = TestOperations::journaling_into(&log);
-        engine.volumes().register(DRIVE, Arc::clone(&volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(DRIVE), Arc::clone(&volume) as Arc<dyn Volume>);
         let events = Arc::new(CollectorEventSink::new());
         let cancelling = Arc::new(CancelsAt {
             engine: (*engine).clone(),
@@ -378,7 +382,7 @@ async fn a_chain_cancelled_partway_keeps_every_item_apart_and_undoes() {
             at: at_item,
         });
         let started = engine
-            .start_renames(cancelling, DRIVE.to_string(), rows, Initiator::User, None)
+            .start_renames(cancelling, test_volume_id(DRIVE), rows, Initiator::User, None)
             .await
             .expect("the batch starts");
         settled(&events).await;
@@ -451,8 +455,8 @@ async fn on_the_disk_names_that_depend_on_each_other_land_and_undo_puts_each_one
         let rows = rows_on_disk(&dir, batch.renames);
         desk.engine
             .volumes()
-            .register(volume_id, crate::host::testing::scratch_disk_root());
-        let ran = desk.run_rows(volume_id, rows).await;
+            .register(&test_volume_id(volume_id), crate::host::testing::scratch_disk_root());
+        let ran = desk.run_rows(&test_volume_id(volume_id), rows).await;
         assert_eq!(held_on_disk(&dir), batch.after, "{what}");
 
         assert_eq!(ran.undo().await, 0, "{what}: undo left something");
@@ -476,11 +480,11 @@ async fn on_the_disk_an_edited_item_and_a_taken_name_stay_and_are_counted() {
         let engine = TestOperations::new();
         engine
             .volumes()
-            .register(volume_id, crate::host::testing::scratch_disk_root());
+            .register(&test_volume_id(volume_id), crate::host::testing::scratch_disk_root());
         let events = Arc::new(CollectorEventSink::new());
 
         engine
-            .start_renames(events.clone(), volume_id.to_string(), rows, Initiator::User, None)
+            .start_renames(events.clone(), test_volume_id(volume_id), rows, Initiator::User, None)
             .await
             .expect("the batch starts");
         settled(&events).await;

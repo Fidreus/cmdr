@@ -8,6 +8,7 @@
 //! a name back (`in_flight_sweep_parked.rs`): at the next launch, when its drive comes back, or,
 //! for one an operation couldn't put back itself, right after that operation.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -86,7 +87,7 @@ impl ParkedItems {
     /// [`Self::park_local`] for an item on `volume`, registered as `volume_id`.
     pub(crate) async fn park_on(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         volume: &dyn Volume,
         parked: &AppPath,
         from: &AppPath,
@@ -120,7 +121,7 @@ impl ParkedItems {
         Ok(Parked(record))
     }
 
-    fn space_of(&self, volume_id: &str, volume: &dyn Volume) -> Space {
+    fn space_of(&self, volume_id: &VolumeId, volume: &dyn Volume) -> Space {
         let Some(root) = volume.local_path() else {
             return Space::OfVolume(VolumeHome::new(volume_id));
         };
@@ -151,8 +152,8 @@ impl ParkedItems {
     /// finalized, since the sweep then writes the rows of the finished operation.
     pub(crate) fn release(&self) {
         for record in std::mem::take(&mut *self.left.lock_ignore_poison()) {
-            let Some(volume_id) = record.volume_id().map(str::to_string) else {
-                sweep::settle_in_background(&self.ledger, &self.host, "root", vec![record]);
+            let Some(volume_id) = record.volume_id().cloned() else {
+                sweep::settle_in_background(&self.ledger, &self.host, &root_volume_id(), vec![record]);
                 continue;
             };
             self.ledger.store().pending.insert(record);

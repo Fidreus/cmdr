@@ -7,6 +7,7 @@
 //! `staged_write_landing_aside.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::super::super::in_flight_temps::{self, TrackedRecord};
@@ -72,7 +73,7 @@ pub(super) struct Landing {
     size: u64,
     /// The volume whose path space the temp is recorded in (the staged
     /// write's).
-    home_volume: Option<String>,
+    home_volume: Option<VolumeId>,
     recorded: Recorded,
     /// A swap's original, from the moment its aside is recorded until the swap
     /// settles it ([`swap_through_an_aside`]).
@@ -123,7 +124,7 @@ impl Landing {
         final_path: AppPathBuf,
         name: LandingName,
         size: u64,
-        home_volume: Option<String>,
+        home_volume: Option<VolumeId>,
     ) -> Self {
         Self {
             state: Arc::clone(state),
@@ -177,7 +178,7 @@ impl Landing {
     }
 
     fn home(&self) -> Option<in_flight_temps::VolumeHome> {
-        home_of(self.home_volume.as_deref())
+        home_of(self.home_volume.as_ref())
     }
 
     /// The temp stopped being anything of ours: it landed, or it's gone.

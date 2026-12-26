@@ -5,6 +5,7 @@
 //! so a rule the engine learns (a new reason, a new kind) reaches every write at once.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::NotRollbackableReason;
 use cmdr_operations::{
     ConflictResolution, Operations, PlannedWrite, Reversibility, ReversibilityQuery, ReversibilityUnknown,
@@ -29,11 +30,11 @@ pub(super) async fn plan(
     let reversibility = engine
         .plan_reversibility(ReversibilityQuery {
             kind,
-            source_volume_id: volume_id.clone(),
+            source_volume_id: VolumeId::from_wire(volume_id.clone()),
             sources: source_paths,
             destination: destination
                 .as_ref()
-                .map(|place| (place.volume_id.to_string(), place.path.clone())),
+                .map(|place| (place.volume_id.clone(), place.path.clone())),
             policy,
             // An agent's start answers with `StartAnswers::skipping_clashes()`, which skips folder merges.
             skips_folder_merges: true,

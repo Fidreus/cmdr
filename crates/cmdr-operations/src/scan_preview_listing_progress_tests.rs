@@ -19,6 +19,7 @@
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -205,7 +206,7 @@ async fn run_oracle_aware_batch_scan_forwards_dirs_and_bytes_from_backend() {
         ..ListingProgress::default()
     };
     let vol = Arc::new(ProgressEmittingVolume::new("emit-vol", emit));
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     let sources = vec![
         cmdr_fs::app_path!("/anywhere/a").to_owned(),
@@ -218,7 +219,7 @@ async fn run_oracle_aware_batch_scan_forwards_dirs_and_bytes_from_backend() {
     let _ = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -269,7 +270,7 @@ async fn dirs_and_bytes_baseline_shifts_across_parent_groups() {
         ..ListingProgress::default()
     };
     let vol = Arc::new(ProgressEmittingVolume::new("baseline-vol", emit));
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Two sources, two different parent directories → two groups, two scan calls.
     let sources = vec![
@@ -283,7 +284,7 @@ async fn dirs_and_bytes_baseline_shifts_across_parent_groups() {
     let _ = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,

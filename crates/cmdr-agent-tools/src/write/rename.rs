@@ -20,6 +20,7 @@
 //! forced rename over a file can't be undone (#2100). The new names ride the intent
 //! (`WriteIntent::new_names`), so what a person says yes to is exactly what runs.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
@@ -303,7 +304,10 @@ async fn rename_copies(
 ) -> Result<bool, Failure<TransferRefusal>> {
     // Resolved by path: an entry inside a zip is the archive's own, one call to start. A volume
     // that left is the rename's own refusal.
-    let Some((volume, _)) = engine.resolve_source_volume(volume_id, Some(source)).await else {
+    let Some((volume, _)) = engine
+        .resolve_source_volume(&VolumeId::from_wire(volume_id), Some(source))
+        .await
+    else {
         return Ok(false);
     };
     match volume.rename_work(source).await {
@@ -330,7 +334,7 @@ async fn rename_in_one_call(
             source.clone(),
             RenameTarget::edited_name(new_name.to_string()),
             false,
-            intent.volume_id.clone(),
+            VolumeId::from_wire(intent.volume_id.clone()),
             call.initiator,
         )
         .await
@@ -436,7 +440,13 @@ async fn start(host: &Host, call: &CallCtx, request: &RenameRequest) -> Result<R
     // as an agent's move does. A taken name keeps its owner, the batch executor's rule too.
     let answers = answers_for(ClashAnswer::Skip, &intent, call.agreed().is_some());
     let started = engine
-        .start_renames(sink, volume_id, rows, call.initiator, Some(answers))
+        .start_renames(
+            sink,
+            VolumeId::from_wire(volume_id),
+            rows,
+            call.initiator,
+            Some(answers),
+        )
         .await
         .map_err(|error| match error {
             RenameStartError::Engine { error } => {

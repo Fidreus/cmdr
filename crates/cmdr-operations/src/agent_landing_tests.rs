@@ -5,6 +5,8 @@
 //! hit out (counted `protected`), and lands the rest. Both engines, through the public starts an
 //! agent's tool calls; a person's copy of the same tree is the control.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -153,9 +155,9 @@ async fn local_transfer_to(
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             vec![crate::testing::app_path_of(&root.join("downloads/app"))],
-            "root".into(),
+            root_volume_id(),
             crate::testing::app_path_of(&root.join(dest)).into_string(),
             config,
             Initiator::AiClient,
@@ -180,9 +182,9 @@ async fn local_transfer(
         engine
             .start_volume_move(
                 sink,
-                "root".into(),
+                root_volume_id(),
                 sources,
-                "root".into(),
+                root_volume_id(),
                 dest,
                 config,
                 Initiator::AiClient,
@@ -193,9 +195,9 @@ async fn local_transfer(
         engine
             .start_volume_copy(
                 sink,
-                "root".into(),
+                root_volume_id(),
                 sources,
-                "root".into(),
+                root_volume_id(),
                 dest,
                 config,
                 Initiator::AiClient,
@@ -273,12 +275,12 @@ async fn copy_with(
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             sources
                 .iter()
                 .map(|rel| crate::testing::app_path_of(&root.join(rel)))
                 .collect(),
-            "root".into(),
+            root_volume_id(),
             crate::testing::app_path_of(&root.join(dest)).into_string(),
             VolumeCopyConfig {
                 answers: Some(answers),
@@ -479,10 +481,12 @@ async fn volume_tree(engine: &TestOperations) -> (Arc<InMemoryVolume>, Arc<InMem
         .create_file(&path("/code/app/.git/HEAD"), b"ref: refs/heads/main")
         .await
         .expect("a repo");
-    engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
     engine
         .volumes()
-        .register("other", Arc::clone(&other) as Arc<dyn Volume>);
+        .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("other"), Arc::clone(&other) as Arc<dyn Volume>);
     (mem, other)
 }
 
@@ -494,9 +498,9 @@ async fn volume_transfer(engine: &TestOperations, config: VolumeCopyConfig, move
         engine
             .start_volume_move(
                 sink,
-                "mem".into(),
+                test_volume_id("mem"),
                 sources,
-                "other".into(),
+                test_volume_id("other"),
                 "/code".into(),
                 config,
                 Initiator::AiClient,
@@ -507,9 +511,9 @@ async fn volume_transfer(engine: &TestOperations, config: VolumeCopyConfig, move
         engine
             .start_volume_copy(
                 sink,
-                "mem".into(),
+                test_volume_id("mem"),
                 sources,
-                "other".into(),
+                test_volume_id("other"),
                 "/code".into(),
                 config,
                 Initiator::AiClient,
@@ -583,9 +587,9 @@ async fn rename_within(engine: &TestOperations, answers: Option<StartAnswers>) -
     engine
         .start_volume_move(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "mem".into(),
+            test_volume_id("mem"),
             vec![path("/src/proj")],
-            "mem".into(),
+            test_volume_id("mem"),
             "/out".into(),
             config,
             Initiator::AiClient,
@@ -616,7 +620,9 @@ async fn rename_tree_on(engine: &TestOperations, mem: InMemoryVolume) -> Arc<InM
     mem.create_file(&path("/src/proj/deploy/.ssh/id_ed25519"), b"PRIVATE")
         .await
         .expect("a key");
-    engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
     mem
 }
 
@@ -682,7 +688,12 @@ async fn a_persons_rename_inside_one_volume_is_unchanged() {
 /// What the plan says a move of `/src/proj` into `/out` inside `mem` would carry along.
 async fn planned_to_carry(engine: &TestOperations) -> Vec<String> {
     engine
-        .protected_a_move_carries("mem", &[path("/src/proj")], Some(("mem", "/out")), &Default::default())
+        .protected_a_move_carries(
+            &test_volume_id("mem"),
+            &[path("/src/proj")],
+            Some((&test_volume_id("mem"), "/out")),
+            &Default::default(),
+        )
         .await
         .expect("the plan reads the tree")
         .iter()
@@ -752,7 +763,12 @@ async fn a_plan_that_cannot_tell_how_a_source_renames_fails_closed() {
     rename_tree_on(&engine, InMemoryVolume::new("Mem").with_object_store_renames()).await;
 
     let unchecked = engine
-        .protected_a_move_carries("mem", &[path("/src/gone")], Some(("mem", "/out")), &Default::default())
+        .protected_a_move_carries(
+            &test_volume_id("mem"),
+            &[path("/src/gone")],
+            Some((&test_volume_id("mem"), "/out")),
+            &Default::default(),
+        )
         .await;
 
     assert_eq!(

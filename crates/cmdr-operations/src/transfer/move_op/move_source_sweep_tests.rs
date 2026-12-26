@@ -18,6 +18,7 @@ use crate::state::{CachedScanResult, FileInfo};
 use crate::testing::TestOperations;
 use crate::types::ConflictResolution;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::CopyScanResult;
 use std::fs;
 
@@ -533,7 +534,7 @@ fn move_a_folder_of_five(
         fs::write(file, b"bytes").unwrap();
     }
     seed_preview(&engine, "five", &folder, &files, vec![folder.clone()]);
-    let side = |id: &str, root: &Path| TransferSide::new(id.to_string(), id.to_string(), root.to_path_buf());
+    let side = |id: &str, root: &Path| TransferSide::new(test_volume_id(id), id.to_string(), root.to_path_buf());
     let state = Arc::new(
         engine
             .new_operation_state(std::time::Duration::ZERO)

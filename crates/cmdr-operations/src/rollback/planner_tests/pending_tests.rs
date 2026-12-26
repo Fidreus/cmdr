@@ -2,6 +2,7 @@
 //! of it: a pending row is undone only where the file holds exactly what the write would have left
 //! (`crates/cmdr-operation-log/DETAILS.md` § "A metadata write is recorded before it happens").
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -32,7 +33,7 @@ fn row(seq: i64, path: &str, outcome: ItemOutcome) -> JournalItem {
         seq,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "v".to_string(),
+        source_volume_id: test_volume_id("v"),
         source_dir,
         source_name,
         dest_volume_id: None,

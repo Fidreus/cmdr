@@ -4,6 +4,7 @@
 //! root. Undo reads exactly these two ends, so a row whose destination reads as its
 //! source (an earlier pass's first CI run) makes undo skip every file.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
@@ -232,7 +233,7 @@ async fn journaled_rows(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("src".into(), "dst".into()),
+            .with_journal_volumes(test_volume_id("src"), test_volume_id("dst")),
     );
     let op_id = format!("{:?}-{}", transfer, shape.name);
     let kind = match transfer {
@@ -244,8 +245,8 @@ async fn journaled_rows(
         &OperationId::from_wire(op_id.as_str()),
         kind,
         Initiator::User,
-        "src",
-        Some("dst"),
+        &test_volume_id("src"),
+        Some(&test_volume_id("dst")),
         shape.sources.len() as u64,
     );
     let sources: Vec<AppPathBuf> = shape.sources.iter().map(|source| typed(source)).collect();

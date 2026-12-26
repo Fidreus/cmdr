@@ -2,6 +2,7 @@
 //! the acts (`inverse.rs`, `tags.rs`), the runner's progress, and the bookkeeping all
 //! share, kept in a leaf so none of them depends on another for them.
 
+use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::path::Path;
 
@@ -15,7 +16,7 @@ use super::ItemResult;
 
 /// The (volume, path) a removal inverse targets: the item's dest (the copy /
 /// created path), falling back to source when no dest was recorded.
-pub(super) fn removal_target<P>(unit: &RollbackUnit<P>) -> (&str, &P) {
+pub(super) fn removal_target<P>(unit: &RollbackUnit<P>) -> (&VolumeId, &P) {
     match (&unit.dest_volume_id, &unit.dest_path) {
         (Some(vol), Some(path)) => (vol, path),
         _ => (&unit.source_volume_id, &unit.source_path),

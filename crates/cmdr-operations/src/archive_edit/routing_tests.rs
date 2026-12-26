@@ -7,6 +7,8 @@ use super::test_support::*;
 use super::*;
 use crate::types::CompressFormat;
 use crate::types::ReadOnlySide;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 
 /// The guard carries the caller's side through, because a tar has the same two
 /// directions a `.git` snapshot does: you can copy OUT of one but not move out
@@ -108,7 +110,7 @@ async fn ensure_zip_writable_admits_every_document_container() {
             assert!(ensure_zip_writable(&path, side).is_ok(), "{name} ({side:?})");
         }
         assert!(
-            routing::is_document_container(engine.host(), "root", &path).await,
+            routing::is_document_container(engine.host(), &root_volume_id(), &path).await,
             "{name}"
         );
         assert!(creatable_format(&path).is_err(), "Compress makes no fresh {name}");
@@ -117,7 +119,8 @@ async fn ensure_zip_writable_admits_every_document_container() {
     // keep the sidecars worth keeping.
     for name in ["/x/real.zip", "/x/issue_1.cbz"] {
         assert!(
-            !routing::is_document_container(engine.host(), "root", &crate::testing::app_path_buf(name)).await,
+            !routing::is_document_container(engine.host(), &root_volume_id(), &crate::testing::app_path_buf(name))
+                .await,
             "{name}"
         );
     }
@@ -149,13 +152,16 @@ async fn a_remote_archive_finds_its_inner_path() {
     );
 
     let archive = cmdr_fs::app_path!("/share/a.zip");
-    assert!(archive_inner_exists(engine.host(), &id, archive, "dir/x.txt").await);
+    assert!(archive_inner_exists(engine.host(), &test_volume_id(&id), archive, "dir/x.txt").await);
     // The index's spellings of the same entry answer alike.
     for same in ["dir/x.txt/", "dir//x.txt", "./dir/x.txt"] {
-        assert!(archive_inner_exists(engine.host(), &id, archive, same).await, "{same}");
+        assert!(
+            archive_inner_exists(engine.host(), &test_volume_id(&id), archive, same).await,
+            "{same}"
+        );
     }
-    assert!(!archive_inner_exists(engine.host(), &id, archive, "dir/y.txt").await);
-    assert!(!archive_inner_exists(engine.host(), &id, archive, "../a.zip").await);
+    assert!(!archive_inner_exists(engine.host(), &test_volume_id(&id), archive, "dir/y.txt").await);
+    assert!(!archive_inner_exists(engine.host(), &test_volume_id(&id), archive, "../a.zip").await);
 }
 
 /// An inner path whose name isn't text names no entry, so it answers none, ❌ never the
@@ -223,10 +229,18 @@ async fn an_added_name_is_writable_only_when_its_registered_format_is_a_zip() {
     }
 
     let side = ReadOnlySide::Destination;
-    assert!(ensure_archive_writable(engine.host(), &id, zipped, side).await.is_ok());
-    assert!(ensure_archive_writable(engine.host(), &id, letter, side).await.is_ok());
+    assert!(
+        ensure_archive_writable(engine.host(), &test_volume_id(&id), zipped, side)
+            .await
+            .is_ok()
+    );
+    assert!(
+        ensure_archive_writable(engine.host(), &test_volume_id(&id), letter, side)
+            .await
+            .is_ok()
+    );
     for path in [packed, cmdr_fs::app_path!("/share/unrouted.ktmod")] {
-        let err = ensure_archive_writable(engine.host(), &id, path, side)
+        let err = ensure_archive_writable(engine.host(), &test_volume_id(&id), path, side)
             .await
             .expect_err("read-only");
         assert!(matches!(err, WriteOperationError::ReadOnlyDevice { .. }), "{err:?}");
@@ -237,13 +251,18 @@ async fn an_added_name_is_writable_only_when_its_registered_format_is_a_zip() {
     );
     // The document question reads the same registered format: an added Docs & packs
     // name registered as a document keeps a document's guards, an added zip doesn't.
-    assert!(routing::is_document_container(engine.host(), &id, letter).await);
-    assert!(!routing::is_document_container(engine.host(), &id, zipped).await);
+    assert!(routing::is_document_container(engine.host(), &test_volume_id(&id), letter).await);
+    assert!(!routing::is_document_container(engine.host(), &test_volume_id(&id), zipped).await);
     // A built-in name with nothing routed still answers by its suffix.
     assert!(
-        ensure_archive_writable(engine.host(), &id, cmdr_fs::app_path!("/share/real.zip"), side)
-            .await
-            .is_ok()
+        ensure_archive_writable(
+            engine.host(),
+            &test_volume_id(&id),
+            cmdr_fs::app_path!("/share/real.zip"),
+            side
+        )
+        .await
+        .is_ok()
     );
 }
 

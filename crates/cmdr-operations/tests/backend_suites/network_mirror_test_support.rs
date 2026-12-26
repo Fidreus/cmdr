@@ -3,6 +3,7 @@
 //! servers (`crates/cmdr-operations/src/synchronize/replacement_moment_tests.rs`); these show that a
 //! real one renames, copies, and refuses the way those doubles do.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -39,8 +40,8 @@ struct Mirror {
 impl Mirror {
     fn new(left: Arc<dyn Volume>, left_root: PathBuf, remote: Arc<dyn Volume>, dir: PathBuf) -> Self {
         let engine = TestOperations::new();
-        engine.volumes().register("left", Arc::clone(&left));
-        engine.volumes().register("right", Arc::clone(&remote));
+        engine.volumes().register(&test_volume_id("left"), Arc::clone(&left));
+        engine.volumes().register(&test_volume_id("right"), Arc::clone(&remote));
         Self {
             engine,
             left,
@@ -88,9 +89,9 @@ impl Mirror {
     async fn start(&mut self) -> (Arc<CollectorEventSink>, SyncStarted) {
         let events = Arc::new(CollectorEventSink::new());
         let run = SyncRun {
-            left_volume_id: "left".into(),
+            left_volume_id: test_volume_id("left"),
             left_root: place_on(&*self.left, &self.left_root),
-            right_volume_id: "right".into(),
+            right_volume_id: test_volume_id("right"),
             right_root: place_on(&*self.remote, &self.dir),
             steps: std::mem::take(&mut self.steps),
             progress_interval_ms: 0,

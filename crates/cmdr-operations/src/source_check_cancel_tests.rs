@@ -4,6 +4,7 @@
 //! changed since it was reviewed, and the cancel lands while the check says so. The same run
 //! without the cancel is the control: nothing left to do is `Done`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -111,9 +112,9 @@ async fn start(
             engine
                 .start_volume_copy(
                     events,
-                    from.into(),
+                    test_volume_id(from),
                     sources,
-                    to.into(),
+                    test_volume_id(to),
                     destination,
                     config,
                     by,
@@ -126,9 +127,9 @@ async fn start(
             engine
                 .start_volume_move(
                     events,
-                    from.into(),
+                    test_volume_id(from),
                     sources,
-                    to.into(),
+                    test_volume_id(to),
                     destination,
                     config,
                     by,
@@ -145,7 +146,7 @@ async fn start(
         Route::LocalDelete | Route::VolumeDelete => {
             let config = WriteOperationConfig::default();
             engine
-                .delete_files_start(events, sources, config, Some(from.into()), by, expected)
+                .delete_files_start(events, sources, config, Some(test_volume_id(from)), by, expected)
                 .await
         }
     }
@@ -166,7 +167,9 @@ async fn run(route: Route, changed: bool, cancels: bool) -> (Arc<CollectorEventS
         volume.create_directory(app_path!("/from")).await.expect("seed");
         volume.create_directory(app_path!("/to")).await.expect("seed");
         volume.create_file(app_path!("/from/a.txt"), b"a").await.expect("seed");
-        engine.volumes().register(id, Arc::new(volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(id), Arc::new(volume) as Arc<dyn Volume>);
     }
     let (source, destination) = match route {
         Route::LocalCopy | Route::LocalMove | Route::LocalTrash | Route::LocalDelete => {

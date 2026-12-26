@@ -10,6 +10,7 @@
 use super::test_support::*;
 use crate::host::testing::FakeVolumes;
 use crate::rollback::Reversal;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::query::{BackfillRegistry, OperationTreeRequest, operation_tree};
 use cmdr_operation_log::rollback::{RollbackRefusal, RollbackReport, execute_rollback, rollback_operation};
@@ -75,18 +76,21 @@ impl CompressedRig {
         let engine = TestOperations::journaling_into(&log);
         let volumes = FakeVolumes::default();
         for registry in [engine.volumes().as_ref(), &volumes] {
-            registry.register("card", local("Card", &source));
-            registry.register("backup", local("Backup", &backup));
+            registry.register(&test_volume_id("card"), local("Card", &source));
+            registry.register(&test_volume_id("backup"), local("Backup", &backup));
         }
 
         let archive = backup.join("bundle.zip");
         let start = engine
             .compress_start(
                 Arc::new(CollectorEventSink::new()) as Arc<dyn OperationEventSink>,
-                engine.volumes().get("card").expect("the source volume"),
+                engine
+                    .volumes()
+                    .get(&test_volume_id("card"))
+                    .expect("the source volume"),
                 vec![source.join("one.txt"), source.join("album")],
                 archive.clone(),
-                "backup".to_string(),
+                test_volume_id("backup"),
                 ConflictResolution::Stop,
                 0,
                 None,
@@ -254,14 +258,19 @@ async fn undoing_a_compress_keeps_the_archive_when_an_original_changed_since() {
 async fn undoing_a_compress_keeps_the_archive_when_the_originals_drive_isnt_connected() {
     let rig = CompressedRig::new().await;
     let unplugged = FakeVolumes::default();
-    unplugged.register("backup", rig.volumes.get("backup").expect("the archive's volume"));
+    unplugged.register(
+        &test_volume_id("backup"),
+        rig.volumes
+            .get(&test_volume_id("backup"))
+            .expect("the archive's volume"),
+    );
 
     let refusal = rig.undo_on(&unplugged).await.expect_err("the gate refuses");
 
     assert_eq!(
         refusal,
         RollbackRefusal::VolumeUnavailable {
-            volume_id: "card".to_string()
+            volume_id: test_volume_id("card")
         }
     );
     assert_eq!(std::fs::read(&rig.archive).expect("kept"), rig.archive_bytes);

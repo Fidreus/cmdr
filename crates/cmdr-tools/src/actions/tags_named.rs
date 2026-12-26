@@ -3,6 +3,7 @@
 //! managed operation the rename dialog starts.
 
 use crate::from_app::{TagEdits, TagRenameAsk, TagRenameWhere, TagWriteAsk, from_app};
+use cmdr_fs::volume::VolumeId;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Runtime};
 
@@ -136,7 +137,7 @@ pub(super) async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx
         .await
         .map_err(|e| ToolError::internal(format!("Couldn't start the rename: {e:?}")))?;
     let started = engine
-        .start_tag_rename(events, volume_id, config, ctx.caller().initiator())
+        .start_tag_rename(events, VolumeId::from_wire(volume_id), config, ctx.caller().initiator())
         .await
         .map_err(|e| ToolError::internal(format!("Couldn't start the rename: {e:?}")))?;
     crate::hosted::operation_credit::credit_to_caller(

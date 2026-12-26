@@ -6,6 +6,7 @@
 //! `move_op/`) plus the open/finalize bracket, complementing the pure
 //! eligibility/completeness unit tests in `cmdr_operation_log::capture`.
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -62,7 +63,7 @@ fn grouped_copy_journals_leaf_files_and_created_dir_rows() {
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
@@ -129,7 +130,7 @@ fn a_copy_waiting_on_a_clash_has_its_landed_files_in_the_history() {
         OpKind::Copy,
         Initiator::User,
         3,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
@@ -200,7 +201,7 @@ fn a_finished_same_fs_move_reports_the_items_it_moved() {
         OpKind::Move,
         Initiator::User,
         1,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
@@ -264,7 +265,7 @@ fn local_copy_header_carries_planned_count_items_done_and_dest_volume() {
         OpKind::Copy,
         Initiator::User,
         1,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
@@ -305,8 +306,8 @@ fn local_copy_header_carries_planned_count_items_done_and_dest_volume() {
         "items_done reflects the completed files"
     );
     assert_eq!(
-        row.dest_volume_id.as_deref(),
-        Some("root"),
+        row.dest_volume_id.as_ref(),
+        Some(&root_volume_id()),
         "a local copy's destination is the local FS volume"
     );
 }
@@ -332,7 +333,7 @@ fn overwriting_copy_finalizes_not_rollbackable() {
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig {
@@ -381,7 +382,7 @@ fn same_fs_move_journals_the_top_level_item_as_rollback_unit() {
         OpKind::Move,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
@@ -434,7 +435,7 @@ fn initiator_threads_from_the_op_into_the_journal_row() {
             OpKind::Copy,
             initiator,
             0,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         let events = CollectorEventSink::new();
         copy_files_with_progress_inner(
@@ -768,7 +769,7 @@ fn capture_stays_off_the_hot_path_under_writer_load() {
                 kind: OpKind::Delete,
                 archive_subkind: None,
                 initiator: Initiator::User,
-                source_volume_id: Some("root".into()),
+                source_volume_id: Some(root_volume_id()),
                 dest_volume_id: None,
                 item_count: 0,
                 started_at: 1,
@@ -832,7 +833,7 @@ fn bench_persist_throughput() {
             kind: OpKind::Delete,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("root".into()),
+            source_volume_id: Some(root_volume_id()),
             dest_volume_id: None,
             item_count: 0,
             started_at: 1,
@@ -845,7 +846,7 @@ fn bench_persist_throughput() {
             seq: i as i64,
             entry_type: EntryType::File,
             row_role: RowRole::SearchOnly,
-            source_volume_id: "root".into(),
+            source_volume_id: root_volume_id(),
             source_dir: "/x".into(),
             source_name: format!("f{i}.jpg"),
             dest_volume_id: None,
@@ -944,7 +945,7 @@ fn bench_same_fs_move_latency_delta() {
                 OpKind::Move,
                 Initiator::User,
                 0,
-                Some("root"),
+                Some(&root_volume_id()),
             );
             move_files_with_progress_inner(
                 &events,
@@ -990,7 +991,7 @@ fn same_fs_move_dir_records_search_leaves() {
         OpKind::Move,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let events = CollectorEventSink::new();
     move_files_with_progress_inner(

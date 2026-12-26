@@ -15,6 +15,8 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -46,7 +48,7 @@ fn state(engine: &TestOperations) -> Arc<WriteOperationState> {
 /// Every distinct `volume_id` among the dirs referenced by `op_id`'s item rows.
 /// Scoped to the op rather than the whole `dirs` table, so the claim is about
 /// this operation's rows alone.
-fn dir_volume_ids(conn: &rusqlite::Connection, op_id: &str) -> Vec<String> {
+fn dir_volume_ids(conn: &rusqlite::Connection, op_id: &str) -> Vec<VolumeId> {
     let mut stmt = conn
         .prepare(
             "SELECT DISTINCT d.volume_id FROM dirs d WHERE d.dir_id IN (
@@ -57,7 +59,7 @@ fn dir_volume_ids(conn: &rusqlite::Connection, op_id: &str) -> Vec<String> {
         )
         .expect("prepare");
 
-    stmt.query_map([op_id], |r| r.get::<_, String>(0))
+    stmt.query_map([op_id], |r| r.get::<_, String>(0).map(VolumeId::from_wire))
         .expect("query")
         .collect::<Result<Vec<_>, _>>()
         .expect("collect")
@@ -80,15 +82,15 @@ async fn volume_copy_journals_under_the_real_volume_ids_not_root() {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("smb-src".into(), "smb-dst".into()),
+            .with_journal_volumes(test_volume_id("smb-src"), test_volume_id("smb-dst")),
     );
     journal::open_volume_op(
         state.scope(),
         &OperationId::from_wire(op_id),
         OpKind::Copy,
         Initiator::AiClient,
-        "smb-src",
-        Some("smb-dst"),
+        &test_volume_id("smb-src"),
+        Some(&test_volume_id("smb-dst")),
         0,
     );
     copy_volumes_with_progress(
@@ -110,8 +112,8 @@ async fn volume_copy_journals_under_the_real_volume_ids_not_root() {
         .expect("read")
         .expect("op row");
     // The operation header carries the REAL volume ids + the AI-client provenance.
-    assert_eq!(row.source_volume_id.as_deref(), Some("smb-src"));
-    assert_eq!(row.dest_volume_id.as_deref(), Some("smb-dst"));
+    assert_eq!(row.source_volume_id.as_ref(), Some(&test_volume_id("smb-src")));
+    assert_eq!(row.dest_volume_id.as_ref(), Some(&test_volume_id("smb-dst")));
     assert_eq!(row.initiator, Initiator::AiClient);
     assert_eq!(row.kind, OpKind::Copy);
     // No overwrite ⇒ rollbackable.
@@ -124,14 +126,14 @@ async fn volume_copy_journals_under_the_real_volume_ids_not_root() {
     // The honesty invariant: every interned dir is on a REAL volume, never "root".
     let vols = dir_volume_ids(&conn, op_id);
     assert!(
-        vols.iter().all(|v| v == "smb-src" || v == "smb-dst"),
+        vols.iter().all(|v| v.as_str() == "smb-src" || v.as_str() == "smb-dst"),
         "volume copy dirs must carry the real volume ids, got {vols:?}"
     );
     assert!(
-        !vols.iter().any(|v| v == "root"),
+        !vols.iter().any(|v| v.as_str() == "root"),
         "a volume op must never journal under root"
     );
-    assert!(vols.iter().any(|v| v == "smb-src") && vols.iter().any(|v| v == "smb-dst"));
+    assert!(vols.iter().any(|v| v.as_str() == "smb-src") && vols.iter().any(|v| v.as_str() == "smb-dst"));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -155,15 +157,15 @@ async fn overwriting_volume_copy_finalizes_not_rollbackable() {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("smb-src".into(), "smb-dst".into()),
+            .with_journal_volumes(test_volume_id("smb-src"), test_volume_id("smb-dst")),
     );
     journal::open_volume_op(
         state.scope(),
         &OperationId::from_wire(op_id),
         OpKind::Copy,
         Initiator::User,
-        "smb-src",
-        Some("smb-dst"),
+        &test_volume_id("smb-src"),
+        Some(&test_volume_id("smb-dst")),
         0,
     );
     copy_volumes_with_progress(
@@ -207,15 +209,15 @@ async fn cross_volume_move_journals_per_leaf_move_rows() {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("smb-src".into(), "smb-dst".into()),
+            .with_journal_volumes(test_volume_id("smb-src"), test_volume_id("smb-dst")),
     );
     journal::open_volume_op(
         state.scope(),
         &OperationId::from_wire(op_id),
         OpKind::Move,
         Initiator::User,
-        "smb-src",
-        Some("smb-dst"),
+        &test_volume_id("smb-src"),
+        Some(&test_volume_id("smb-dst")),
         0,
     );
     move_volumes_with_progress(
@@ -251,10 +253,10 @@ async fn cross_volume_move_journals_per_leaf_move_rows() {
     assert!(files.iter().all(|i| i.row_role == RowRole::RollbackUnit));
     let vols = dir_volume_ids(&conn, op_id);
     assert!(
-        !vols.iter().any(|v| v == "root"),
+        !vols.iter().any(|v| v.as_str() == "root"),
         "a cross-volume move must never journal under root"
     );
-    assert!(vols.iter().any(|v| v == "smb-src") && vols.iter().any(|v| v == "smb-dst"));
+    assert!(vols.iter().any(|v| v.as_str() == "smb-src") && vols.iter().any(|v| v.as_str() == "smb-dst"));
     assert_file_rows_carry_their_landed_mtime(jdb, op_id, &*landed_on, 2).await;
 }
 
@@ -273,13 +275,13 @@ async fn volume_delete_journals_per_leaf_under_the_real_volume_id() {
         &OperationId::from_wire(op_id),
         OpKind::Delete,
         Initiator::User,
-        "smb-src",
+        &test_volume_id("smb-src"),
         None,
         0,
     );
     super::delete::delete_volume_files_with_progress_inner(
         volume as Arc<dyn Volume>,
-        "smb-src",
+        &test_volume_id("smb-src"),
         &CollectorEventSink::new(),
         &OperationId::from_wire(op_id),
         &state,
@@ -306,7 +308,7 @@ async fn volume_delete_journals_per_leaf_under_the_real_volume_id() {
     let vols = dir_volume_ids(&conn, op_id);
     assert_eq!(
         vols,
-        vec!["smb-src".to_string()],
+        vec![test_volume_id("smb-src")],
         "the delete must journal under the real volume id"
     );
 }
@@ -349,8 +351,8 @@ impl VolumeLoop {
         let source = in_memory("Src");
         let dest = Arc::new(dest.with_space_info(1_000_000, 900_000));
         let vm = FakeVolumes::default();
-        vm.register("smb-src", Arc::clone(&source) as Arc<dyn Volume>);
-        vm.register("smb-dst", Arc::clone(&dest) as Arc<dyn Volume>);
+        vm.register(&test_volume_id("smb-src"), Arc::clone(&source) as Arc<dyn Volume>);
+        vm.register(&test_volume_id("smb-dst"), Arc::clone(&dest) as Arc<dyn Volume>);
 
         VolumeLoop {
             engine,
@@ -424,7 +426,7 @@ impl VolumeLoop {
         let state = Arc::new(
             self.engine
                 .new_operation_state(Duration::ZERO)
-                .with_journal_volumes("smb-src".into(), "smb-dst".into()),
+                .with_journal_volumes(test_volume_id("smb-src"), test_volume_id("smb-dst")),
         );
         let events = make_events(state.intent().clone());
         journal::open_volume_op(
@@ -432,8 +434,8 @@ impl VolumeLoop {
             &OperationId::from_wire(self.op_id.as_str()),
             OpKind::Copy,
             Initiator::User,
-            "smb-src",
-            Some("smb-dst"),
+            &test_volume_id("smb-src"),
+            Some(&test_volume_id("smb-dst")),
             sources.len() as u64,
         );
         let paths: Vec<std::path::PathBuf> = sources.iter().map(std::path::PathBuf::from).collect();

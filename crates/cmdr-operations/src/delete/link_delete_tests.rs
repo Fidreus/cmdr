@@ -9,6 +9,8 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::PathBuf;
@@ -67,7 +69,7 @@ impl Drive {
 async fn delete(
     engine: &TestOperations,
     volume: Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     sources: &[PathBuf],
     config: WriteOperationConfig,
 ) -> Result<(), super::super::types::WriteOperationError> {
@@ -77,7 +79,7 @@ async fn delete(
         volume,
         volume_id,
         &sink,
-        &OperationId::from_wire(volume_id),
+        &OperationId::from_wire(volume_id.as_str()),
         &state,
         &crate::testing::app_paths_of(sources),
         &config,
@@ -93,7 +95,7 @@ async fn a_link_inside_the_selected_folder_is_removed_and_its_target_kept() {
     let result = delete(
         &engine,
         Arc::clone(&drive.volume),
-        "link-nested",
+        &test_volume_id("link-nested"),
         &[drive.path("project")],
         WriteOperationConfig::default(),
     )
@@ -118,7 +120,7 @@ async fn a_selected_link_with_no_preview_is_removed_and_its_target_kept() {
     let result = delete(
         &engine,
         Arc::clone(&drive.volume),
-        "link-top-level",
+        &test_volume_id("link-top-level"),
         &[drive.path("project/data")],
         WriteOperationConfig::default(),
     )
@@ -162,7 +164,7 @@ async fn a_selected_link_a_cold_preview_called_a_folder_is_removed_and_its_targe
     let result = delete(
         &engine,
         Arc::clone(&drive.volume),
-        "link-cold-preview",
+        &test_volume_id("link-cold-preview"),
         &[link],
         WriteOperationConfig {
             preview_id: Some("preview-link".to_string()),
@@ -207,8 +209,10 @@ async fn a_selected_link_its_pane_listing_shows_as_a_folder_is_removed_and_its_t
         inner: Arc::clone(&drive.volume),
     });
     let volume_id = "link-parent-hint";
-    engine.volumes().register(volume_id, Arc::clone(&watched));
-    panes.show_volume(volume_id, Arc::clone(&watched));
+    engine
+        .volumes()
+        .register(&test_volume_id(volume_id), Arc::clone(&watched));
+    panes.show_volume(&test_volume_id(volume_id), Arc::clone(&watched));
     // What a pane shows for the link: a folder, with the link bit set.
     let project = drive.path("project");
     let link_entry = FileEntry::test_row("data", drive.path("project/data").display().to_string(), true, true);
@@ -222,7 +226,7 @@ async fn a_selected_link_its_pane_listing_shows_as_a_folder_is_removed_and_its_t
     let result = delete(
         &engine,
         watched,
-        volume_id,
+        &test_volume_id(volume_id),
         &[drive.path("project/data")],
         WriteOperationConfig::default(),
     )
@@ -249,7 +253,7 @@ async fn a_hidden_link_back_up_refuses_the_delete_before_anything_is_removed() {
         let result = delete(
             &TestOperations::new(),
             crate::hidden_loop_tests::mounted_share(&drive.dir),
-            "link-hidden-loop",
+            &test_volume_id("link-hidden-loop"),
             &[drive.path("project/notes.txt"), drive.path("project")],
             WriteOperationConfig::default(),
         )
@@ -315,7 +319,7 @@ async fn a_selected_hidden_link_back_up_refuses_as_a_loop() {
         let result = delete(
             &engine,
             crate::hidden_loop_tests::mounted_share(&drive.dir),
-            "link-hidden-loop-itself",
+            &test_volume_id("link-hidden-loop-itself"),
             std::slice::from_ref(&up),
             WriteOperationConfig {
                 preview_id: previewed.then(|| "preview-loop".to_string()),
@@ -348,7 +352,7 @@ async fn real_folders_that_share_one_id_on_a_mounted_share_are_deleted() {
     let result = delete(
         &TestOperations::new(),
         share,
-        "link-one-id",
+        &test_volume_id("link-one-id"),
         &[dir.join("data")],
         WriteOperationConfig::default(),
     )
@@ -373,7 +377,7 @@ async fn a_selected_link_back_up_the_mount_shows_as_a_link_is_removed() {
         let result = delete(
             &engine,
             Arc::clone(&drive.volume),
-            "link-shown-loop",
+            &test_volume_id("link-shown-loop"),
             std::slice::from_ref(&up),
             WriteOperationConfig {
                 preview_id: previewed.then(|| "preview-shown-loop".to_string()),
@@ -407,8 +411,10 @@ async fn a_selected_hidden_link_back_up_a_pane_listing_calls_a_folder_is_named_i
             inner: Arc::clone(&drive.volume),
         });
         let volume_id = "link-hidden-loop-hint";
-        engine.volumes().register(volume_id, Arc::clone(&watched));
-        panes.show_volume(volume_id, Arc::clone(&watched));
+        engine
+            .volumes()
+            .register(&test_volume_id(volume_id), Arc::clone(&watched));
+        panes.show_volume(&test_volume_id(volume_id), Arc::clone(&watched));
         let row = FileEntry::test_row("up", up.display().to_string(), true, false);
         let _listing = TestListing::new()
             .volume(volume_id)
@@ -420,7 +426,7 @@ async fn a_selected_hidden_link_back_up_a_pane_listing_calls_a_folder_is_named_i
         let result = delete(
             &engine,
             watched,
-            volume_id,
+            &test_volume_id(volume_id),
             std::slice::from_ref(&up),
             WriteOperationConfig::default(),
         )

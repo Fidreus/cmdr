@@ -2,6 +2,7 @@
 //! settle guard, journal open, find, write, terminal event, settle. Modeled on Change
 //! attributes' (`attributes/start.rs`).
 
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -45,15 +46,17 @@ impl crate::Operations {
     pub async fn start_tag_rename(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         config: TagRenameConfig,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         self.adopt_unregistered(&volume_id).await;
         let roots = roots_of(&config.reach);
         let Some(volume) = self.host().volumes().get(&volume_id) else {
-            let first = roots.first().map_or_else(|| volume_id.clone(), |p| failed_path_text(p));
-            return Err(unregistered_volume_error(self.host(), &volume_id, &first, PathRole::Source).await);
+            let first = roots
+                .first()
+                .map_or_else(|| volume_id.to_string(), |p| failed_path_text(p));
+            return Err(unregistered_volume_error(self.host(), &volume_id, first.as_str(), PathRole::Source).await);
         };
         refuse_unrunnable(self, &volume, &volume_id, &roots).await?;
 
@@ -108,7 +111,7 @@ fn roots_of(reach: &TagRenameReach) -> Vec<AppPathBuf> {
 async fn refuse_unrunnable(
     ops: &crate::Operations,
     volume: &Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     roots: &[AppPathBuf],
 ) -> Result<(), WriteOperationError> {
     let routed = first_routed(ops.host(), volume_id, roots).await.is_some();
@@ -128,7 +131,7 @@ struct Admitted {
     operation_id: OperationId,
     state: Arc<WriteOperationState>,
     volume: Arc<dyn Volume>,
-    volume_id: String,
+    volume_id: VolumeId,
     config: TagRenameConfig,
     initiator: Initiator,
 }

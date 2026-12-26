@@ -4,6 +4,7 @@
 use cmdr_about::fact::{Fact, UnknownWhy};
 use cmdr_about::provenance::{CmdrOperation, LandedBy, StartedBy};
 use cmdr_about::text::ItemText;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::NodeIdentity;
 use cmdr_operation_log::store::{OperationLogStore, operation_log_db_path};
 use cmdr_operation_log::types::OperationId;
@@ -78,8 +79,8 @@ impl Journal {
                 kind,
                 archive_subkind: None,
                 initiator,
-                source_volume_id: Some(source_volume.to_string()),
-                dest_volume_id: Some(dest_volume.to_string()),
+                source_volume_id: Some(test_volume_id(source_volume)),
+                dest_volume_id: Some(test_volume_id(dest_volume)),
                 item_count: 1,
                 started_at,
                 rolls_back_op_id: None,
@@ -93,10 +94,10 @@ impl Journal {
                     seq: 0,
                     entry_type: EntryType::File,
                     row_role: RowRole::RollbackUnit,
-                    source_volume_id: source_volume.to_string(),
+                    source_volume_id: test_volume_id(source_volume),
                     source_dir,
                     source_name,
-                    dest_volume_id: Some(dest_volume.to_string()),
+                    dest_volume_id: Some(test_volume_id(dest_volume)),
                     dest_dir: Some(dest_dir),
                     dest_name: Some(dest_name),
                     size: Some(1),

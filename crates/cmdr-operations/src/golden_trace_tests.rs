@@ -10,6 +10,7 @@
 //! golden` only when a change is MEANT to move what an operation says.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 
 use cmdr_operation_log::OperationLog;
@@ -59,7 +60,7 @@ impl Rig {
 
     fn volume_world(&self) -> VolumeWorld {
         VolumeWorld::new(Operations::clone(&self.engine), self.db.clone(), |id, volume| {
-            self.engine.volumes().register(id, volume)
+            self.engine.volumes().register(&test_volume_id(id), volume)
         })
     }
 }

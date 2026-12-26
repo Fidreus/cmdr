@@ -23,6 +23,7 @@
 //!   never reaches. So a canceled/failed op stays rollbackable for
 //!   what it reached.
 
+use cmdr_fs::volume::VolumeId;
 #[cfg(any(test, feature = "testing"))]
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -118,8 +119,12 @@ pub trait OperationJournal: Send + Sync {
     /// Safe from any thread: it holds the op's send-order lock, which `record_items` holds across
     /// taking a batch and sending it, so no batch can land after the retraction that should have
     /// covered it.
-    fn retract_sources(&self, op_id: &OperationId, volume_id: &str, sources: Vec<(String, String)>)
-    -> Option<Vec<u64>>;
+    fn retract_sources(
+        &self,
+        op_id: &OperationId,
+        volume_id: &VolumeId,
+        sources: Vec<(String, String)>,
+    ) -> Option<Vec<u64>>;
 
     /// Hear what a rollback that was part of this op's cancel did, so the history knows it as it
     /// knows a Roll back of its own: without this, the op would still be offered for an undo of
@@ -525,7 +530,7 @@ impl OperationJournal for WriterJournal {
     fn retract_sources(
         &self,
         op_id: &OperationId,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sources: Vec<(String, String)>,
     ) -> Option<Vec<u64>> {
         let sources = SourceItem::on_volume(volume_id, sources);
@@ -683,7 +688,7 @@ pub struct CapturingJournal {
     /// Every rollback that was part of a cancel, keyed by `op_id`.
     pub own_rollbacks: Mutex<Vec<(OperationId, OwnRollback)>>,
     /// Every retraction asked for, as `(op_id, volume id, "dir/name")`.
-    pub retractions: Mutex<Vec<(OperationId, String, String)>>,
+    pub retractions: Mutex<Vec<(OperationId, VolumeId, String)>>,
     /// The operations whose rows are held right now ([`OperationJournal::hold_rows`]).
     pub held: Mutex<HashSet<OperationId>>,
 }
@@ -725,7 +730,7 @@ impl OperationJournal for CapturingJournal {
     fn retract_sources(
         &self,
         op_id: &OperationId,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sources: Vec<(String, String)>,
     ) -> Option<Vec<u64>> {
         let sources = SourceItem::on_volume(volume_id, sources);

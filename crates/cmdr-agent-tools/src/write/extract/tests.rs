@@ -5,6 +5,7 @@
 //! (`tool_cells/extract_path_tests.rs`). Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_archive::test_fixtures::{
@@ -650,7 +651,7 @@ async fn journaled_extract(name: &str, bytes: &[u8], format: ArchiveFormat, pers
             let at = app_text::parse(&archive.to_string_lossy()).expect("an app path");
             let probe = app_text::parse(&format!("{}/x", archive.to_string_lossy())).expect("a path");
             let (served, _) = engine
-                .resolve_source_volume("root", Some(&probe))
+                .resolve_source_volume(&root_volume_id(), Some(&probe))
                 .await
                 .expect("a volume");
             served.list_directory_as_source(&at).await.expect("a listing")
@@ -660,9 +661,9 @@ async fn journaled_extract(name: &str, bytes: &[u8], format: ArchiveFormat, pers
         engine
             .start_volume_copy(
                 sink,
-                "root".to_string(),
+                root_volume_id(),
                 sources,
-                "root".to_string(),
+                root_volume_id(),
                 root.join("out").to_string_lossy().into_owned(),
                 cmdr_operations::VolumeCopyConfig::default(),
                 Initiator::User,

@@ -8,6 +8,8 @@
 #![cfg(unix)] // POSIX symlinks and the OS's own `..` resolution through one.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -86,7 +88,9 @@ impl LinkTree {
             );
             let volume =
                 LocalVolume::local_folder("Test", self.dir.to_path_buf(), crate::host::testing::pane_order_host());
-            engine.volumes().register(&id, Arc::new(volume) as Arc<dyn Volume>);
+            engine
+                .volumes()
+                .register(&test_volume_id(&id), Arc::new(volume) as Arc<dyn Volume>);
             id
         });
         let events = Arc::new(CollectorEventSink::new());
@@ -95,7 +99,7 @@ impl LinkTree {
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
                 vec![self.wire(rel)],
                 WriteOperationConfig::default(),
-                volume_id,
+                volume_id.map(VolumeId::from_wire),
                 Initiator::User,
                 None,
             )

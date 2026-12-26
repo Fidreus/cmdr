@@ -3,6 +3,7 @@
 //! does for a non-root owner, list links as folders (Samba, #613), swap an item between the
 //! scan and its write, and hold a write until the test lets it go.
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -309,7 +310,7 @@ impl Rig {
         let volume = Arc::new(wrap(TestVolume::new(Arc::clone(&store))));
         engine
             .volumes()
-            .register(VOLUME_ID, Arc::clone(&volume) as Arc<dyn Volume>);
+            .register(&test_volume_id(VOLUME_ID), Arc::clone(&volume) as Arc<dyn Volume>);
         Self {
             engine,
             log,
@@ -325,7 +326,7 @@ impl Rig {
         let engine = TestOperations::journaling_into(&log);
         engine
             .volumes()
-            .register(VOLUME_ID, Arc::clone(&self.volume) as Arc<dyn Volume>);
+            .register(&test_volume_id(VOLUME_ID), Arc::clone(&self.volume) as Arc<dyn Volume>);
         Self {
             engine,
             log,
@@ -376,7 +377,7 @@ impl Rig {
             .engine
             .start_change_attributes(
                 Arc::clone(&events) as _,
-                VOLUME_ID.to_string(),
+                test_volume_id(VOLUME_ID),
                 sources.iter().map(|source| app(source)).collect(),
                 config,
                 Initiator::User,

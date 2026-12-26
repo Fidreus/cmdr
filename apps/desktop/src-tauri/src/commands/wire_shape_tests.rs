@@ -9,6 +9,7 @@
 //! `cmdr_fs::deadline`.
 
 use crate::file_system::volume::reconnect_error::ReconnectError;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_listing::FuzzyJumpError;
 use cmdr_operations::VolumeScanError;
 use serde_json::json;
@@ -29,14 +30,14 @@ fn a_reconnect_refusal_carries_the_volumes_own_answer_rather_than_a_sentence() {
 fn a_scan_refusal_says_whether_the_destination_is_gone_or_not_connected() {
     assert_eq!(
         serde_json::to_value(VolumeScanError::DestinationVolumeNotConnected {
-            volume_id: "mtp-1:65537".to_string()
+            volume_id: test_volume_id("mtp-1:65537")
         })
         .unwrap(),
         json!({ "type": "destinationVolumeNotConnected", "volumeId": "mtp-1:65537" })
     );
     assert_eq!(
         serde_json::to_value(VolumeScanError::DestinationVolumeNotFound {
-            volume_id: "smb-testshare".to_string()
+            volume_id: test_volume_id("smb-testshare")
         })
         .unwrap(),
         json!({ "type": "destinationVolumeNotFound", "volumeId": "smb-testshare" })

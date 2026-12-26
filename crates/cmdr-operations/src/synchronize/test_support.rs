@@ -1,6 +1,8 @@
 //! A two-folder rig for the synchronize run's cells: two volumes, a root on
 //! each, fixtures, and the plan's steps captured the way the app captures them.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -57,8 +59,8 @@ impl Rig {
         let engine = TestOperations::journaling_into(&log);
         let left: Arc<dyn Volume> = Arc::new(left);
         let right: Arc<dyn Volume> = Arc::new(right);
-        engine.volumes().register("left", Arc::clone(&left));
-        engine.volumes().register("right", Arc::clone(&right));
+        engine.volumes().register(&test_volume_id("left"), Arc::clone(&left));
+        engine.volumes().register(&test_volume_id("right"), Arc::clone(&right));
         let rig = Self {
             engine,
             log,
@@ -88,8 +90,8 @@ impl Rig {
         let tmp = TestDir::new("synchronize_local");
         let left = crate::host::testing::scratch_disk_root();
         let right: Arc<dyn Volume> = Arc::new(right);
-        engine.volumes().register("root", Arc::clone(&left));
-        engine.volumes().register("right", Arc::clone(&right));
+        engine.volumes().register(&root_volume_id(), Arc::clone(&left));
+        engine.volumes().register(&test_volume_id("right"), Arc::clone(&right));
         let left_root = app_path_of(&tmp.join("L"));
         let rig = Self {
             engine,
@@ -213,9 +215,9 @@ impl Rig {
 
     pub(super) fn plan(&self, steps: Vec<SyncStep>) -> SyncRun {
         SyncRun {
-            left_volume_id: self.left_id.to_string(),
+            left_volume_id: test_volume_id(self.left_id),
             left_root: self.left_root.clone(),
-            right_volume_id: self.right_id.to_string(),
+            right_volume_id: test_volume_id(self.right_id),
             right_root: self.right_root.clone(),
             steps,
             progress_interval_ms: 0,
@@ -254,7 +256,9 @@ pub(super) async fn both_on_this_machine(apart: bool) -> Rig {
         .expect("joins");
     if apart {
         rig.right = crate::host::testing::scratch_disk_root();
-        rig.engine.volumes().register("right", Arc::clone(&rig.right));
+        rig.engine
+            .volumes()
+            .register(&test_volume_id("right"), Arc::clone(&rig.right));
     } else {
         rig.right = Arc::clone(&rig.left);
         rig.right_id = "root";

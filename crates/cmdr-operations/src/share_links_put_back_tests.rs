@@ -7,6 +7,7 @@ use crate::in_flight_temps::ParkedItems;
 use crate::state::WriteOperationState;
 use crate::transfer::volume::displace_destination;
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
+use cmdr_fs::testing::test_volume_id;
 
 /// The ledger's file in the app's data folder.
 const LEDGER: &str = "in-flight-temps.log";
@@ -24,13 +25,13 @@ impl FirstApp {
         let data = TestDir::new("put-back-data");
         engine.claim_ledger(Some(&data)).expect("the first claim").wait();
         let direct = Rig::volume(&rig.share, Reached::Directly, &rig.questions);
-        engine.volumes().register(SHARE, Arc::clone(&direct));
+        engine.volumes().register(&test_volume_id(SHARE), Arc::clone(&direct));
         Self { engine, data, direct }
     }
 
     fn state(&self) -> Arc<WriteOperationState> {
         let state = self.engine.new_operation_state(Duration::ZERO);
-        Arc::new(state.with_journal_volumes(SHARE.into(), SHARE.into()))
+        Arc::new(state.with_journal_volumes(test_volume_id(SHARE), test_volume_id(SHARE)))
     }
 
     /// The next launch, with the share on its mount, once the launch sweep is through.
@@ -39,7 +40,7 @@ impl FirstApp {
         std::fs::copy(self.data.join(LEDGER), left.join(LEDGER)).expect("the ledger is there");
         let next = TestOperations::new();
         let mount = Rig::volume(&rig.share, Reached::Mounted, &rig.questions);
-        next.volumes().register(SHARE, mount);
+        next.volumes().register(&test_volume_id(SHARE), mount);
         next.claim_ledger(Some(&left)).expect("the next claim").wait();
         next
     }
@@ -58,7 +59,7 @@ async fn hide(app: &FirstApp, rig: &Rig, rel: &str, by_a_batch_rename: bool) {
     let private = app_path_of(&rig.at(&format!("picked/{BULK_RENAME_TEMP_PREFIX}7-{}", uuid::Uuid::new_v4())));
     let onward = app_path_of(&rig.at("picked/swapped"));
     let parked = ParkedItems::of(state.scope())
-        .park_on(SHARE, &*app.direct, &private, &from, &onward)
+        .park_on(&test_volume_id(SHARE), &*app.direct, &private, &from, &onward)
         .await;
     drop(parked.expect("written down"));
     app.direct
@@ -86,7 +87,7 @@ async fn a_hidden_link_waits_for_the_connection_and_leaves_what_it_leads_to() {
             assert!(!rig.at("picked/mine").exists(), "{what}: nothing else took its name");
 
             let direct = Rig::volume(&rig.share, Reached::Directly, &rig.questions);
-            next.volumes().register(SHARE, direct);
+            next.volumes().register(&test_volume_id(SHARE), direct);
             wait_until_async(WAIT, "the link to be back", || is_link(&rig.at("picked/mine"))).await;
             rig.assert_target_kept(&what);
         }

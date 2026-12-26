@@ -14,6 +14,8 @@
 //! take an `S3Target`, so `s3_live_engine_test.rs` runs the same bodies against
 //! real accounts.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -62,13 +64,13 @@ fn at(volume: &S3Volume, key: &str) -> PathBuf {
 
 /// Starts `from` → `new_name` in its own folder through the rename route,
 /// returning the sink and the operation id.
-async fn start(volume_id: &str, from: PathBuf, new_name: &str) -> (Arc<CollectorEventSink>, OperationId) {
+async fn start(volume_id: &VolumeId, from: PathBuf, new_name: &str) -> (Arc<CollectorEventSink>, OperationId) {
     let events = Arc::new(CollectorEventSink::new());
     let parent = from.parent().expect("a parent").display().to_string();
     let started = suite_engine()
         .start_rename_by_move(
             events.clone(),
-            volume_id.to_string(),
+            volume_id.clone(),
             vec![(cmdr_operations::testing::app_path_of(&from), new_name.to_string())],
             parent,
             VolumeCopyConfig::default(),
@@ -104,7 +106,12 @@ pub(super) async fn a_folder_of_1005_objects_renames_through_the_engine(target: 
     target.seed(target.bucket(), &seeds).await;
     take_sent_requests(&volume).await;
 
-    let (events, _) = start(&volume_id, at(&volume, &format!("{prefix}folder")), "renamed").await;
+    let (events, _) = start(
+        &test_volume_id(&volume_id),
+        at(&volume, &format!("{prefix}folder")),
+        "renamed",
+    )
+    .await;
     settle(&events, "the folder rename to settle").await;
 
     // ❗ One HEAD per object, the source's (its date and headers, for the
@@ -155,7 +162,7 @@ pub(super) async fn a_big_file_renames_by_multipart_copy_keeping_its_date(target
         )
         .await;
 
-    let (events, _) = start(&volume_id, at(&volume, &from_key), "renamed.mov").await;
+    let (events, _) = start(&test_volume_id(&volume_id), at(&volume, &from_key), "renamed.mov").await;
     settle(&events, "the big file's rename to settle").await;
 
     let to_key = format!("{prefix}renamed.mov");
@@ -194,7 +201,7 @@ pub(super) async fn a_paused_then_cancelled_rename_keeps_the_source_whole(target
     let from_key = format!("{prefix}kept.bin");
     target.seed(target.bucket(), &[object(&from_key, &bytes)]).await;
 
-    let (events, operation_id) = start(&volume_id, at(&volume, &from_key), "gone.bin").await;
+    let (events, operation_id) = start(&test_volume_id(&volume_id), at(&volume, &from_key), "gone.bin").await;
     assert!(
         cmdr_operations::testing::pause_write_operation(suite_engine(), &operation_id)
             || !events.settled.lock_ignore_poison().is_empty()
@@ -235,7 +242,7 @@ pub(super) async fn a_paused_rename_resumes_and_lands(target: &S3Target) {
     let from_key = format!("{prefix}a.bin");
     target.seed(target.bucket(), &[object(&from_key, &bytes)]).await;
 
-    let (events, operation_id) = start(&volume_id, at(&volume, &from_key), "b.bin").await;
+    let (events, operation_id) = start(&test_volume_id(&volume_id), at(&volume, &from_key), "b.bin").await;
     assert!(
         cmdr_operations::testing::pause_write_operation(suite_engine(), &operation_id),
         "the rename should still be running to pause"
@@ -285,7 +292,7 @@ pub(super) async fn a_batch_with_a_folder_renames_as_one_move(target: &S3Target)
     let events = Arc::new(CollectorEventSink::new());
 
     let started = suite_engine()
-        .start_renames(events.clone(), volume_id, rows, Initiator::Agent, None)
+        .start_renames(events.clone(), test_volume_id(&volume_id), rows, Initiator::Agent, None)
         .await
         .expect("the batch starts");
     assert_eq!(

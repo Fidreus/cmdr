@@ -3,6 +3,7 @@
 //! (the window), `copy_concurrent_source.rs`, `copy_concurrent_task.rs`, and
 //! `copy_concurrent_settle.rs`.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -55,7 +56,7 @@ pub(super) struct ConcurrentCopy<'a> {
     pub(super) progress_interval: Duration,
     /// Real (source, dest) volume ids for the operation-log journal. `None` for
     /// the both-local shortcut and in tests that install no journal.
-    pub(super) journal_volumes: &'a Option<(String, String)>,
+    pub(super) journal_volumes: &'a Option<(VolumeId, VolumeId)>,
     pub(super) op_probe: &'a Option<Arc<OperationProbe>>,
     pub(super) leaf_ledger: Arc<LeafProgressLedger>,
     pub(super) last_progress_mutex: Arc<std::sync::Mutex<Instant>>,

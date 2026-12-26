@@ -3,6 +3,7 @@
 //! between, a moved copy goes only once a flush that covers its file at home succeeded and the
 //! file is there to see. `came_home_tests.rs` has the same rules for one file.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::pin::Pin;
@@ -275,8 +276,10 @@ impl Moved {
         }
         let seen = Arc::new(Seen::default());
         let (home, there) = (Watched::on(&home, &seen), Watched::on(&there, &seen));
-        rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
-        rig.vm.register("there", Arc::clone(&there) as Arc<dyn Volume>);
+        rig.vm
+            .register(&test_volume_id("home"), Arc::clone(&home) as Arc<dyn Volume>);
+        rig.vm
+            .register(&test_volume_id("there"), Arc::clone(&there) as Arc<dyn Volume>);
         rig.seed(
             "op",
             OpKind::Move,
@@ -473,7 +476,7 @@ async fn a_drive_connected_again_vouches_only_for_its_own_files() {
     let connects_again = async {
         let _reached = reached.acquire().await.expect("reached");
         let again = Watched::on(&moved.home.disk, &moved.seen);
-        moved.rig.vm.register("home", again as Arc<dyn Volume>);
+        moved.rig.vm.register(&test_volume_id("home"), again as Arc<dyn Volume>);
         gate.add_permits(1);
     };
     let (report, ()) = tokio::join!(moved.rig.rollback("op"), connects_again);
@@ -590,7 +593,10 @@ async fn files_that_go_home_to_a_server_are_finished_one_by_one() {
     let server = InMemoryVolume::new("Server").with_backend_kind(BackendKind::Sftp);
     let server = Watched::on(&Arc::new(server.with_space_info(1_000_000, 1_000_000)), &moved.seen);
     mkdir(&server.disk, "/home").await;
-    moved.rig.vm.register("home", Arc::clone(&server) as Arc<dyn Volume>);
+    moved
+        .rig
+        .vm
+        .register(&test_volume_id("home"), Arc::clone(&server) as Arc<dyn Volume>);
     let (at_home, there) = (Arc::clone(&server.disk), Arc::clone(&moved.there.disk));
     moved.there.hook("read", move |_, _| {
         assert!(names_under(&at_home, "/home").is_disjoint(&names_under(&there, "/moved")));

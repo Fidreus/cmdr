@@ -21,6 +21,7 @@
 mod attributes;
 mod last_look;
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -144,7 +145,7 @@ struct Tally {
 
 struct Sweep<'s> {
     volume: &'s Arc<dyn Volume>,
-    volume_id: &'s str,
+    volume_id: &'s VolumeId,
     events: &'s dyn OperationEventSink,
     operation_id: &'s OperationId,
     state: &'s Arc<WriteOperationState>,
@@ -169,7 +170,7 @@ struct Sweep<'s> {
 )]
 pub(super) async fn delete_packed_originals(
     volume: &Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     events: &dyn OperationEventSink,
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,

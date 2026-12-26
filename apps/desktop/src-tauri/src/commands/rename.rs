@@ -118,7 +118,7 @@ pub async fn check_rename_permission(path: String, volume_id: Option<String>) ->
         Duration::from_secs(2),
         || MutationError::TimedOut,
         |detail| MutationError::Unexpected { detail: detail.into() },
-        engine.check_rename_permission_for_volume(path_buf, volume_id_str.into_unswept()),
+        engine.check_rename_permission_for_volume(path_buf, volume_id_str),
     )
     .await
 }
@@ -176,7 +176,7 @@ async fn check_rename_validity_with(
         async move {
             // Priced inside the budget, as before: the estimate reads the cached price table.
             let check = engine
-                .check_rename_validity_impl(expanded_dir, old_name, new_name, volume_id_str.to_string())
+                .check_rename_validity_impl(expanded_dir, old_name, new_name, volume_id_str.clone())
                 .await;
             Ok(check.priced(|facts| {
                 !s3_costs::rounds_to_zero(&s3_costs::estimate_rename(
@@ -254,14 +254,7 @@ pub(crate) async fn rename_file_replying(
     reply_within(
         MUTATION_REPLY_DEADLINE,
         Some(operation_id.clone()),
-        engine.rename_managed_as(
-            operation_id,
-            from_path,
-            to_path,
-            force,
-            volume_id_str.into_unswept(),
-            initiator,
-        ),
+        engine.rename_managed_as(operation_id, from_path, to_path, force, volume_id_str, initiator),
         on_settled,
     )
     .await

@@ -37,6 +37,7 @@
 //! [`operation_tree`] answers one window of an operation's tree with its selection
 //! normalized and counted; the logic is `src/tree/` (`DETAILS.md` § "The tree view").
 
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 
 use super::store::fold_name;
@@ -149,9 +150,9 @@ pub struct OperationItemView {
     pub seq: i64,
     pub entry_type: EntryType,
     pub row_role: RowRole,
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     pub source_path: String,
-    pub dest_volume_id: Option<String>,
+    pub dest_volume_id: Option<VolumeId>,
     pub dest_path: Option<String>,
     pub size: Option<i64>,
     pub mtime: Option<i64>,
@@ -177,9 +178,9 @@ fn view_from_row(conn: &Connection, item: &OperationItemRow) -> Result<Operation
         seq: item.seq,
         entry_type: item.entry_type,
         row_role: item.row_role,
-        source_volume_id,
+        source_volume_id: source_volume_id,
         source_path,
-        dest_volume_id,
+        dest_volume_id: dest_volume_id,
         dest_path,
         size: item.size,
         mtime: item.mtime,

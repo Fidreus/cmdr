@@ -13,6 +13,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -120,7 +121,7 @@ fn start_watchdog(
     ScanWatchdog::start(
         engine,
         preview_id.to_string(),
-        ScanTarget::of(sources, "test"),
+        ScanTarget::of(sources, &test_volume_id("test")),
         limit,
         fresh_state(),
         Arc::new(CollectorScanPreviewSink::new()) as Arc<dyn ScanPreviewEventSink>,
@@ -194,7 +195,7 @@ async fn a_volume_walk_that_finds_its_source_gone_names_it() {
         Arc::new(VanishedVolume {
             inner: InMemoryVolume::new("Vanished"),
         }) as Arc<dyn Volume>,
-        String::from("scanfail-vanished"),
+        test_volume_id(&String::from("scanfail-vanished")),
         fresh_state(),
         crate::ScanPreviewPurpose::Transfer,
         watchdog,
@@ -221,7 +222,7 @@ async fn a_walk_that_stops_answering_names_what_it_was_walking() {
     let watchdog = ScanWatchdog::start(
         &engine,
         preview_id.clone(),
-        ScanTarget::of(&[crate::testing::start_native_of(source)], "wedged"),
+        ScanTarget::of(&[crate::testing::start_native_of(source)], &test_volume_id("wedged")),
         Duration::from_millis(200),
         Arc::clone(&state),
         Arc::clone(&sink),
@@ -232,7 +233,7 @@ async fn a_walk_that_stops_answering_names_what_it_was_walking() {
         preview_id,
         sources,
         Arc::new(WedgedVolume::new("Wedged")) as Arc<dyn Volume>,
-        String::from("wedged"),
+        test_volume_id(&String::from("wedged")),
         state,
         crate::ScanPreviewPurpose::Transfer,
         watchdog,

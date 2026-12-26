@@ -2,6 +2,7 @@
 //! desktop's own rule (`cmdr_fs::typed_destination`), so the dialog's checks and the copy all name
 //! one folder. The desktop's twin: `commands/wire_path_destination_test.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::volume::{InMemoryVolume, WriteAccess};
@@ -149,7 +150,8 @@ async fn the_existence_checks_look_in_the_parent_a_dot_dot_names() {
 async fn the_write_access_is_the_parents() {
     let (demo, _events) = demo();
     let volume = InMemoryVolume::new("Drive").with_write_access_under("/open", WriteAccess::Writable);
-    demo.operations().register_volume("drive", Arc::new(volume));
+    demo.operations()
+        .register_volume(&test_volume_id("drive"), Arc::new(volume));
     for (dest, access) in [
         ("/open", WriteAccess::Writable),
         ("/open/..", WriteAccess::Unknown),

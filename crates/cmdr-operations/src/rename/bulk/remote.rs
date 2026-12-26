@@ -6,6 +6,7 @@
 //! server goes in that moment, nobody would find the file there. So it's in the ledger before it
 //! moves (`in_flight_parked.rs`), which gives it a name back.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -25,7 +26,7 @@ pub(super) async fn bulk_rename_remote(
     host: &EngineHost,
     volume: &Arc<dyn Volume>,
     rows: &[BulkRenameRow],
-    volume_id: &str,
+    volume_id: &VolumeId,
     state: &WriteOperationState,
     recorder: &BulkRenameRecorder,
 ) -> BulkRenameRun {
@@ -72,7 +73,7 @@ pub(super) async fn bulk_rename_remote(
 /// What a rotation works with.
 struct OnVolume<'a> {
     volume: &'a dyn Volume,
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
     recorder: &'a BulkRenameRecorder,
     state: &'a WriteOperationState,
 }

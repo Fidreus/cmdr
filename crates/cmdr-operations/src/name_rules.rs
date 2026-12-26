@@ -12,6 +12,7 @@
 //! phone and every other backend refuse only what no filesystem takes, and
 //! leave the rest, path length included, to the device or server.
 
+use cmdr_fs::volume::VolumeId;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -38,7 +39,7 @@ enum Probe {
 }
 
 /// Which question answers for `dir` on `volume_id`. No I/O.
-fn probe_for(host: &EngineHost, volume_id: &str, dir: &Path) -> Probe {
+fn probe_for(host: &EngineHost, volume_id: &VolumeId, dir: &Path) -> Probe {
     if host.volumes().local_disk(volume_id).is_some() {
         return Probe::LocalPath(dir.to_path_buf());
     }
@@ -128,7 +129,7 @@ fn answers_for_a_refused_name(kind: FilesystemKind) -> bool {
 /// unregistered volume, or a probe that can't answer, gets
 /// [`NameRules::POSIX`]'s characters (a local one raised to the host's own
 /// refusals): the write itself still answers for what the destination refuses.
-pub(crate) async fn name_rules_at(host: &EngineHost, volume_id: &str, dir: &Path) -> NameRules {
+pub(crate) async fn name_rules_at(host: &EngineHost, volume_id: &VolumeId, dir: &Path) -> NameRules {
     match probe_for(host, volume_id, dir) {
         Probe::Known(kind) => backend_rules(kind),
         Probe::LocalPath(path) => host
@@ -153,7 +154,7 @@ fn unprobed_local_rules() -> NameRules {
 /// OS); a volume serving its own I/O answers by its backend, so its folder needs none. A
 /// local folder with no native spelling (a row-spelled value, the browser build) gets the
 /// rules a probe that can't answer gets.
-pub(crate) async fn name_rules_in(host: &EngineHost, volume_id: &str, dir: &AppPath) -> NameRules {
+pub(crate) async fn name_rules_in(host: &EngineHost, volume_id: &VolumeId, dir: &AppPath) -> NameRules {
     if let Some(native) = dir.native_if_any() {
         return name_rules_at(host, volume_id, &native).await;
     }
@@ -162,7 +163,7 @@ pub(crate) async fn name_rules_in(host: &EngineHost, volume_id: &str, dir: &AppP
 
 /// The rules for a folder with no native spelling on `volume_id`: its backend's, and for a
 /// local disk the rules a probe that can't answer gets. No I/O.
-fn rules_with_no_native_folder(host: &EngineHost, volume_id: &str) -> NameRules {
+fn rules_with_no_native_folder(host: &EngineHost, volume_id: &VolumeId) -> NameRules {
     match probe_for(host, volume_id, Path::new("")) {
         Probe::Known(kind) => backend_rules(kind),
         Probe::LocalPath(_) | Probe::Unanswerable => unprobed_local_rules(),
@@ -342,7 +343,7 @@ pub(crate) fn in_a_windows_class(name: &str) -> bool {
 /// its warning: the editors showed it before the person committed.
 pub(crate) async fn check_new_name(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &AppPath,
     name: &str,
 ) -> Result<Option<PortabilityWarning>, MutationError> {
@@ -381,7 +382,11 @@ impl crate::Operations {
     /// literally through (`app_path::typed_spelling`). One question, so a host building new
     /// names from typed text (Multi-Rename's sheet) asks once; a pair, so the crate's root
     /// promises no new type for it. ❗ Blocks as [`Self::name_rules_in_folder`] does.
-    pub fn naming_in_folder(&self, volume_id: &str, dir: Option<&AppPath>) -> (NameRules, cmdr_fs::app_path::Namer) {
+    pub fn naming_in_folder(
+        &self,
+        volume_id: &VolumeId,
+        dir: Option<&AppPath>,
+    ) -> (NameRules, cmdr_fs::app_path::Namer) {
         (
             self.name_rules_in_folder(volume_id, dir),
             self.namer_of_volume(volume_id),
@@ -399,7 +404,7 @@ impl crate::Operations {
     /// ❗ Blocks for one local mount probe, so ❌ never call it on an async worker:
     /// Multi-Rename's open already runs on the blocking pool, and the IPC command
     /// hands it one.
-    pub(crate) fn name_rules_in_folder(&self, volume_id: &str, dir: Option<&AppPath>) -> NameRules {
+    pub(crate) fn name_rules_in_folder(&self, volume_id: &VolumeId, dir: Option<&AppPath>) -> NameRules {
         let Some(native) = dir.and_then(AppPath::native_if_any) else {
             return rules_with_no_native_folder(self.host(), volume_id);
         };

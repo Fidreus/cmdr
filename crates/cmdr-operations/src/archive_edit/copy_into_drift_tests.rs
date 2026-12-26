@@ -12,6 +12,7 @@
 //! originals go after it.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Mutex;
 
 use futures_util::FutureExt;
@@ -92,7 +93,7 @@ async fn move_into(
             source_volume,
             vec![source],
             archive.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true,
@@ -127,7 +128,10 @@ async fn a_remote_source_keeps_what_changed_or_appeared_during_a_move_into_a_zip
     write_multi_zip(&archive, &[("placeholder.txt", b"x")]);
     let (source_id, source) =
         register_remote_source(&engine, &[("d/draft.txt", b"first draft"), ("d/report.txt", b"report")]).await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let edited = Arc::clone(&source);
     let events = EditOnFirstProgress::new(move || {

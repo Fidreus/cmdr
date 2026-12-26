@@ -2,6 +2,8 @@
 //! builds has to come out of `redact::redact_line` with nothing personal left in
 //! it, and the redactor is app policy.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 
 use cmdr_operations::testing::ScanTarget;
@@ -11,7 +13,10 @@ use cmdr_operations::testing::ScanTarget;
 /// root` as prose and shipped `trip` (ERR-UK5NH). The user-facing label stays plain.
 #[test]
 fn the_log_label_keys_the_source_so_a_report_redacts_it_whole() {
-    let one = ScanTarget::of(&[PathBuf::from("/Users/test_user_1/Pictures/Summer trip")], "root");
+    let one = ScanTarget::of(
+        &[PathBuf::from("/Users/test_user_1/Pictures/Summer trip")],
+        &root_volume_id(),
+    );
     let line = format!("scan preview 3 started: {}", one.log_label);
     assert_eq!(
         crate::redact::redact_line(&line),
@@ -24,7 +29,7 @@ fn the_log_label_keys_the_source_so_a_report_redacts_it_whole() {
             PathBuf::from("/Volumes/testshare/Photos/Summer trip"),
             PathBuf::from("/Volumes/testshare/b"),
         ],
-        "smb-1",
+        &test_volume_id("smb-1"),
     );
     let line = format!("scan preview 4 started: {}", two.log_label);
     assert_eq!(
@@ -32,5 +37,8 @@ fn the_log_label_keys_the_source_so_a_report_redacts_it_whole() {
         r#"scan preview 4 started: path="/Volumes/<volume>/<dir>/<dir>" and 1 more on volume smb-1"#
     );
 
-    assert_eq!(ScanTarget::of(&[], "root").log_label, "nothing on volume root");
+    assert_eq!(
+        ScanTarget::of(&[], &root_volume_id()).log_label,
+        "nothing on volume root"
+    );
 }

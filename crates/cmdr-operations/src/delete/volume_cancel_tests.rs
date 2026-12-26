@@ -13,6 +13,7 @@
 //! is regression-safe.
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::PathBuf;
@@ -242,7 +243,9 @@ async fn mtp_listing_cancels_promptly_when_intent_flips() {
     let vol_name = unique("listing-cancel");
     let vol = Arc::new(CancellingVolume::new(&vol_name, children));
     let engine = TestOperations::new();
-    engine.volumes().register(&vol_name, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vol_name), vol.clone() as Arc<dyn Volume>);
 
     let op_id = unique("op");
     let op = engine.register_state(&op_id, Arc::new(engine.new_operation_state(Duration::from_millis(50))));
@@ -269,7 +272,7 @@ async fn mtp_listing_cancels_promptly_when_intent_flips() {
     let config = WriteOperationConfig::default();
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vol_name,
+        &test_volume_id(&vol_name),
         &sink,
         &OperationId::from_wire(&op_id),
         &state,
@@ -391,7 +394,9 @@ async fn volume_cancel_emits_write_settled_event() {
     let vol_name = unique("settle-cancel");
     let vol = Arc::new(CancellingVolume::new(&vol_name, children));
     let engine = TestOperations::new();
-    engine.volumes().register(&vol_name, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vol_name), vol.clone() as Arc<dyn Volume>);
 
     let op_id = unique("op");
     let op = engine.register_state(&op_id, Arc::new(engine.new_operation_state(Duration::from_millis(50))));
@@ -420,12 +425,12 @@ async fn volume_cancel_emits_write_settled_event() {
             sink_for_guard,
             OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
-            Some(vol_name.clone()),
+            Some(test_volume_id(&vol_name)),
         );
 
         let result = delete_volume_files_with_progress_inner(
             vol.clone() as Arc<dyn Volume>,
-            &vol_name,
+            &test_volume_id(&vol_name),
             &*sink,
             &OperationId::from_wire(&op_id),
             &state,
@@ -448,7 +453,7 @@ async fn volume_cancel_emits_write_settled_event() {
     let settled = inner_collector.settled.lock().unwrap();
     assert_eq!(settled.len(), 1, "settle must fire exactly once after cancel");
     assert_eq!(settled[0].operation_id, op_id);
-    assert_eq!(settled[0].volume_id.as_deref(), Some(vol_name.as_str()));
+    assert_eq!(settled[0].volume_id.as_ref(), Some(&test_volume_id(&vol_name)));
 
     // Sanity: the order vec, if non-empty, ends with "settled" (the guard
     // drops last in the test scope).
@@ -477,7 +482,9 @@ async fn volume_complete_emits_write_settled_event() {
     let vol_name = unique("settle-complete");
     let vol = Arc::new(CancellingVolume::new(&vol_name, children));
     let engine = TestOperations::new();
-    engine.volumes().register(&vol_name, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vol_name), vol.clone() as Arc<dyn Volume>);
 
     let op_id = unique("op");
     let op = engine.register_state(&op_id, Arc::new(engine.new_operation_state(Duration::from_millis(50))));
@@ -493,12 +500,12 @@ async fn volume_complete_emits_write_settled_event() {
             sink_for_guard,
             OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
-            Some(vol_name.clone()),
+            Some(test_volume_id(&vol_name)),
         );
 
         let result = delete_volume_files_with_progress_inner(
             vol.clone() as Arc<dyn Volume>,
-            &vol_name,
+            &test_volume_id(&vol_name),
             &*inner_collector,
             &OperationId::from_wire(&op_id),
             &state,
@@ -597,7 +604,9 @@ async fn volume_error_emits_write_settled_event() {
         inner: InMemoryVolume::new(&vol_name),
     });
     let engine = TestOperations::new();
-    engine.volumes().register(&vol_name, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vol_name), vol.clone() as Arc<dyn Volume>);
 
     let op_id = unique("op");
     let op = engine.register_state(&op_id, Arc::new(engine.new_operation_state(Duration::from_millis(50))));
@@ -613,12 +622,12 @@ async fn volume_error_emits_write_settled_event() {
             sink_for_guard,
             OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
-            Some(vol_name.clone()),
+            Some(test_volume_id(&vol_name)),
         );
 
         let _result = delete_volume_files_with_progress_inner(
             vol.clone() as Arc<dyn Volume>,
-            &vol_name,
+            &test_volume_id(&vol_name),
             &*inner_collector,
             &OperationId::from_wire(&op_id),
             &state,

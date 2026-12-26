@@ -8,6 +8,7 @@
 //! demo, a test) meets the refusal.
 
 use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, Namer, PathArithmetic};
+use cmdr_fs::volume::VolumeId;
 
 use super::super::mutation_error::MutationError;
 
@@ -93,7 +94,7 @@ impl crate::Operations {
     /// The alphabet `volume_id`'s names spell in (`Volume::namer`), which a typed
     /// escape-range character is escaped through; this host's own for a volume that isn't
     /// registered (the local disk's answer).
-    pub(crate) fn namer_of_volume(&self, volume_id: &str) -> Namer {
+    pub(crate) fn namer_of_volume(&self, volume_id: &VolumeId) -> Namer {
         self.host()
             .volumes()
             .get(volume_id)

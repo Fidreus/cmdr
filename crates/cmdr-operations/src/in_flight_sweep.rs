@@ -60,6 +60,7 @@
 //! roots at `/` in its own namespace, so guessing from the path is how a sweep
 //! points `remove_file` at the user's Mac.
 
+use cmdr_fs::volume::VolumeId;
 use std::borrow::{Borrow, Cow};
 use std::path::Path;
 use std::sync::Arc;
@@ -93,8 +94,8 @@ pub(super) fn persisted_orphans(ledger: &Ledger, host: &EngineHost, locals: &[Re
         if host.volumes().get(&volume_id).is_none() {
             continue;
         }
-        let claimed = ledger.claim_pending(&volume_id);
-        tally.add(runtime.block_on(on_volume(ledger, host, &volume_id, claimed)));
+        let claimed = ledger.claim_pending(&volume_id.clone());
+        tally.add(runtime.block_on(on_volume(ledger, host, &volume_id.clone(), claimed)));
     }
     // ASSIGNED, not added: a record a reachable volume then refused is already
     // back in `pending`, so counting both would report it twice. What's still
@@ -120,7 +121,7 @@ pub(super) fn persisted_orphans(ledger: &Ledger, host: &EngineHost, locals: &[Re
 /// mount for 30-120 s. On a runtime worker that parks a thread the whole app
 /// shares. "It's only a handful of records" is today's shape, not a property: a
 /// drive back from a long trip can carry many.
-pub(super) fn on_volume_arrival(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str) {
+pub(super) fn on_volume_arrival(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &VolumeId) {
     let claimed = ledger.claim_pending(volume_id);
     settle_in_background(ledger, host, volume_id, claimed);
 }
@@ -128,11 +129,16 @@ pub(super) fn on_volume_arrival(ledger: &Ledger, host: &Arc<EngineHost>, volume_
 /// Settles `claimed`, records waiting on `volume_id`, off the caller's thread:
 /// the arrival's and a folder listing's shared tail, so the two can't drift.
 #[cfg(not(target_family = "wasm"))]
-pub(super) fn settle_in_background(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str, claimed: Vec<Record>) {
+pub(super) fn settle_in_background(
+    ledger: &Ledger,
+    host: &Arc<EngineHost>,
+    volume_id: &VolumeId,
+    claimed: Vec<Record>,
+) {
     if claimed.is_empty() {
         return;
     }
-    let volume_id = volume_id.to_string();
+    let volume_id = volume_id.clone();
     let ledger = ledger.clone();
     let host = Arc::clone(host);
     let runtime = host.runtime();
@@ -156,11 +162,16 @@ pub(super) fn persisted_orphans(_ledger: &Ledger, _host: &EngineHost, _locals: &
 /// The browser build's background settle: the same rules, awaited on the
 /// page's event loop (no blocking pool, no `block_on`).
 #[cfg(target_family = "wasm")]
-pub(super) fn settle_in_background(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str, claimed: Vec<Record>) {
+pub(super) fn settle_in_background(
+    ledger: &Ledger,
+    host: &Arc<EngineHost>,
+    volume_id: &VolumeId,
+    claimed: Vec<Record>,
+) {
     if claimed.is_empty() {
         return;
     }
-    let volume_id = volume_id.to_string();
+    let volume_id = volume_id.clone();
     let ledger = ledger.clone();
     let host = Arc::clone(host);
     drop(host.runtime().spawn(async move {
@@ -175,7 +186,7 @@ pub(super) fn settle_in_background(ledger: &Ledger, host: &Arc<EngineHost>, volu
 /// arrives (this session or a later launch) the sweep tries again. ❌ Never
 /// reconnects or authenticates: the volume is used exactly as the registry hands
 /// it over.
-async fn on_volume(ledger: &Ledger, host: &EngineHost, volume_id: &str, records: Vec<Record>) -> SweepTally {
+async fn on_volume(ledger: &Ledger, host: &EngineHost, volume_id: &VolumeId, records: Vec<Record>) -> SweepTally {
     let mut tally = SweepTally::default();
     let records = without_superseded(ledger, records);
     // ❗ In the set's order: a landing before the aside its swap left

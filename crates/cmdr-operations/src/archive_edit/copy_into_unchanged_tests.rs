@@ -2,6 +2,7 @@
 //! no rewrite, no temp, no upload (#2251). It still completes and reports its skips, and a move
 //! still deletes no source. A copy that adds only an empty folder changes something, so it lands.
 
+use cmdr_fs::testing::test_volume_id;
 use std::time::SystemTime;
 
 use cmdr_local::LocalVolume;
@@ -58,7 +59,7 @@ async fn copy_folder(
             source,
             vec![src_root.join("d")],
             archive.to_path_buf(),
-            parent_id,
+            test_volume_id(&parent_id),
             conflict,
             0,
             is_move,
@@ -127,7 +128,7 @@ async fn a_copy_that_skips_everything_writes_nothing_to_the_server() {
         let parent = FaultyVolume::wrapping(inner).arc();
         engine
             .volumes()
-            .register(&parent_id, Arc::clone(&parent) as Arc<dyn Volume>);
+            .register(&test_volume_id(&parent_id), Arc::clone(&parent) as Arc<dyn Volume>);
         let tmp = tempfile::tempdir().expect("tempdir");
 
         let complete = copy_skipping(&engine, tmp.path(), &archive, parent_id, is_move).await;

@@ -4,6 +4,7 @@
 
 use crate::rt::Instant;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -235,7 +236,7 @@ pub struct WriteOperationState {
     /// here — the op's shared context — because the `*_with_progress` bodies that
     /// own the per-leaf record points don't take the volume ids as params (they're
     /// called from ~80 test sites), mirroring how `op_id` reaches them.
-    pub journal_volumes: Option<(String, String)>,
+    pub journal_volumes: Option<(VolumeId, VolumeId)>,
     /// The two volumes this transfer runs between, captured when it started:
     /// `None` for an operation with no second side (a delete, a trash) and for
     /// the engine tests that drive an engine directly.
@@ -400,7 +401,7 @@ impl WriteOperationState {
     /// or part-way: the registry's, unless a person switched the direct connection this
     /// operation started on off since. Then it's that one, whose every call answers so,
     /// ❌ never the OS mount that took its place (`held_volumes.rs`).
-    pub(crate) fn volume(&self, volume_id: &str) -> Option<Arc<dyn cmdr_fs::volume::Volume>> {
+    pub(crate) fn volume(&self, volume_id: &VolumeId) -> Option<Arc<dyn cmdr_fs::volume::Volume>> {
         self.held_volumes
             .switched_off(volume_id)
             .or_else(|| self.scope.host().volumes().get(volume_id))
@@ -627,8 +628,8 @@ impl WriteOperationState {
     /// Set the volume-transfer journal target (see [`journal_volumes`](Self::journal_volumes)).
     /// Chained before wrapping the state in an `Arc`, so the per-leaf record points
     /// in the volume copy/move bodies journal under the REAL volume ids.
-    pub fn with_journal_volumes(mut self, source_volume_id: String, dest_volume_id: String) -> Self {
-        self.journal_volumes = Some((source_volume_id, dest_volume_id));
+    pub fn with_journal_volumes(mut self, source_volume_id: VolumeId, dest_volume_id: VolumeId) -> Self {
+        self.journal_volumes = Some((source_volume_id.clone(), dest_volume_id.clone()));
         self
     }
 
@@ -766,14 +767,14 @@ impl WriteOperationState {
     /// one; a local-FS operation doesn't (it stages through `overwrite.rs`,
     /// which records against the local filesystem explicitly), and neither do
     /// the tests that build a bare state.
-    pub(super) fn dest_volume_id(&self) -> Option<&str> {
-        self.journal_volumes.as_ref().map(|(_, dest)| dest.as_str())
+    pub(super) fn dest_volume_id(&self) -> Option<&VolumeId> {
+        self.journal_volumes.as_ref().map(|(_, dest)| dest)
     }
 
     /// The volume a transfer reads from, `None` for an operation that never named one, as
     /// [`dest_volume_id`](Self::dest_volume_id) says.
-    pub(super) fn source_volume_id(&self) -> Option<&str> {
-        self.journal_volumes.as_ref().map(|(source, _)| source.as_str())
+    pub(super) fn source_volume_id(&self) -> Option<&VolumeId> {
+        self.journal_volumes.as_ref().map(|(source, _)| source)
     }
 
     /// Records that `files` files worth `bytes` were credited to the progress

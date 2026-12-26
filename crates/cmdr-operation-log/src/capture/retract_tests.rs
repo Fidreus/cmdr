@@ -7,6 +7,8 @@ use super::*;
 use crate::store::{open_read_connection, operation_log_db_path, read_operation, read_operation_items};
 use crate::tree::summary::{aggregate_op, read_tree_dirs};
 use crate::types::{EntryType, Initiator, ItemOutcome, OperationId, test_op_id};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 
 pub(super) fn temp_writer() -> (tempfile::TempDir, OperationLogWriter, std::path::PathBuf) {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -22,8 +24,8 @@ pub(super) fn open_move(journal: &WriterJournal, op_id: &str) {
         kind: OpKind::Move,
         archive_subkind: None,
         initiator: Initiator::Agent,
-        source_volume_id: Some("root".into()),
-        dest_volume_id: Some("root".into()),
+        source_volume_id: Some(root_volume_id()),
+        dest_volume_id: Some(root_volume_id()),
         item_count: 0,
         started_at: 1,
         rolls_back_op_id: None,
@@ -37,10 +39,10 @@ pub(super) fn staged(seq: i64, src_dir: &str, name: &str, dest_dir: &str) -> Jou
         seq,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "root".into(),
+        source_volume_id: root_volume_id(),
         source_dir: src_dir.into(),
         source_name: name.into(),
-        dest_volume_id: Some("root".into()),
+        dest_volume_id: Some(root_volume_id()),
         dest_dir: Some(dest_dir.into()),
         dest_name: Some(name.into()),
         size: Some(10),
@@ -107,7 +109,7 @@ fn a_retracted_source_leaves_the_op_rollbackable_with_only_the_rows_that_landed(
     journal.record_items(&op, clash(41..60));
 
     assert_eq!(
-        journal.retract_sources(&op, "root", picked("album")),
+        journal.retract_sources(&op, &root_volume_id(), picked("album")),
         Some(vec![59]),
         "every row of the source, durable and buffered"
     );
@@ -140,7 +142,7 @@ fn a_retraction_stops_at_the_end_of_the_name_and_the_edge_of_the_volume() {
     open_move(&journal, "op-edge");
 
     let other_volume = JournalItem {
-        source_volume_id: "other".into(),
+        source_volume_id: test_volume_id("other"),
         ..staged(3, "/src/album", "x.txt", "/dst/album")
     };
     journal.record_items(
@@ -153,7 +155,11 @@ fn a_retraction_stops_at_the_end_of_the_name_and_the_edge_of_the_volume() {
         ],
     );
     journal.flush_by_timer();
-    assert!(journal.retract_sources(&op, "root", picked("album")).is_some());
+    assert!(
+        journal
+            .retract_sources(&op, &root_volume_id(), picked("album"))
+            .is_some()
+    );
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 
@@ -174,7 +180,7 @@ fn retracting_a_source_nothing_recorded_changes_nothing() {
     journal.flush_by_timer();
 
     assert_eq!(
-        journal.retract_sources(&op, "root", picked("nowhere")),
+        journal.retract_sources(&op, &root_volume_id(), picked("nowhere")),
         Some(vec![0]),
         "nothing matched, and it says so"
     );
@@ -198,7 +204,9 @@ fn a_retraction_the_writer_cant_make_is_reported_so_the_caller_voids_the_op() {
     writer.shutdown();
 
     assert!(
-        journal.retract_sources(&op, "root", picked("album")).is_none(),
+        journal
+            .retract_sources(&op, &root_volume_id(), picked("album"))
+            .is_none(),
         "a writer that's gone can't say the rows are gone"
     );
 }
@@ -216,7 +224,11 @@ fn a_retracted_folder_row_marks_the_summary_unbuilt_rather_than_leaving_it_wrong
     journal.record_items(&op, vec![folder, staged(1, "/src/album", "a.txt", "/dst/album")]);
     journal.flush_by_timer();
     // A folder's own `self_seq` can't be unset by a delta.
-    assert!(journal.retract_sources(&op, "root", picked("album")).is_some());
+    assert!(
+        journal
+            .retract_sources(&op, &root_volume_id(), picked("album"))
+            .is_some()
+    );
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 
@@ -241,7 +253,7 @@ fn a_retraction_stops_at_the_end_of_the_name_and_the_edge_of_the_volume_in_the_b
     let op = OperationId::from_wire("op-edge-buffered");
     open_move(&journal, "op-edge-buffered");
     let other_volume = JournalItem {
-        source_volume_id: "other".into(),
+        source_volume_id: test_volume_id("other"),
         ..staged(3, "/src/album", "x.txt", "/dst/album")
     };
     journal.record_items(
@@ -254,7 +266,10 @@ fn a_retraction_stops_at_the_end_of_the_name_and_the_edge_of_the_volume_in_the_b
         ],
     );
 
-    assert_eq!(journal.retract_sources(&op, "root", picked("album")), Some(vec![1]));
+    assert_eq!(
+        journal.retract_sources(&op, &root_volume_id(), picked("album")),
+        Some(vec![1])
+    );
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 
@@ -306,7 +321,9 @@ fn a_retraction_on_another_thread_never_lets_a_batch_land_after_it() {
             })
         };
         assert!(
-            journal.retract_sources(&op, "root", picked("album")).is_some(),
+            journal
+                .retract_sources(&op, &root_volume_id(), picked("album"))
+                .is_some(),
             "round {round}"
         );
         filler.join().expect("the filler finished");
@@ -353,7 +370,10 @@ fn one_retraction_takes_back_many_sources_and_counts_each() {
     );
 
     let sources = ["one.txt", "album", "nowhere"].map(picked).concat();
-    assert_eq!(journal.retract_sources(&op, "root", sources), Some(vec![1, 3, 0]));
+    assert_eq!(
+        journal.retract_sources(&op, &root_volume_id(), sources),
+        Some(vec![1, 3, 0])
+    );
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 

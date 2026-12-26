@@ -15,6 +15,7 @@
 //! Callers reach all of this through `state::` — see the re-export there.
 
 use cmdr_fs::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 
@@ -46,7 +47,7 @@ struct OperationStatusInternal {
     /// same-`root` local ops (root is never ejectable). Populated only for
     /// cross-volume copy/move and volume-aware delete, where an ejectable
     /// USB / DMG / SMB / MTP volume can be involved.
-    volume_ids: Vec<String>,
+    volume_ids: Vec<VolumeId>,
 }
 
 /// One engine's status cache and the busy-volume set it drives.
@@ -59,7 +60,7 @@ pub(crate) struct StatusCache {
     /// Last busy set reported, so a progress update that doesn't change
     /// membership reports nothing (the cache changes on every progress tick,
     /// but the busy set only changes when an op starts or finishes).
-    last_reported_busy: std::sync::Mutex<HashSet<String>>,
+    last_reported_busy: std::sync::Mutex<HashSet<VolumeId>>,
     /// Where the transfer gauge pair and the busy-set changes go.
     events: Arc<dyn EngineEvents>,
     /// `volumes-busy-changed` reports that got past the dedupe, ever, counted
@@ -121,7 +122,7 @@ impl StatusCache {
         &self,
         operation_id: &OperationId,
         operation_type: WriteOperationType,
-        volume_ids: Vec<String>,
+        volume_ids: Vec<VolumeId>,
     ) {
         let now = crate::rt::wall_now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -171,7 +172,7 @@ impl StatusCache {
     /// Computes the current set of busy volume IDs: the union of every active
     /// operation's touched volumes, minus the default `root` volume (never
     /// ejectable, so marking it busy is pointless noise).
-    fn compute_busy_volume_ids(&self) -> HashSet<String> {
+    fn compute_busy_volume_ids(&self) -> HashSet<VolumeId> {
         self.entries
             .read_ignore_poison()
             .values()
@@ -184,8 +185,8 @@ impl StatusCache {
     /// Returns the busy volume IDs (sorted, for a stable payload / bootstrap).
     /// Used by the `get_busy_volume_ids` bootstrap command, the `eject_volume`
     /// guard, and the native breadcrumb-menu builder.
-    pub(super) fn busy_volume_ids(&self) -> Vec<String> {
-        let mut ids: Vec<String> = self.compute_busy_volume_ids().into_iter().collect();
+    pub(super) fn busy_volume_ids(&self) -> Vec<VolumeId> {
+        let mut ids: Vec<VolumeId> = self.compute_busy_volume_ids().into_iter().collect();
         ids.sort();
         ids
     }
@@ -209,7 +210,7 @@ impl StatusCache {
         if *last == current {
             return;
         }
-        let mut volume_ids: Vec<String> = current.iter().cloned().collect();
+        let mut volume_ids: Vec<VolumeId> = current.iter().cloned().collect();
         volume_ids.sort();
         *last = current;
         #[cfg(test)]
@@ -279,7 +280,7 @@ impl Operations {
     /// `#[cfg(target_os = "macos")]`. On other targets this would be dead code
     /// under `#![deny(unused)]`.
     #[cfg(target_os = "macos")]
-    pub fn register_external_volume_op(&self, op_id: &OperationId, volume_ids: Vec<String>) {
+    pub fn register_external_volume_op(&self, op_id: &OperationId, volume_ids: Vec<VolumeId>) {
         self.status().register(op_id, WriteOperationType::Copy, volume_ids);
     }
 
@@ -292,7 +293,7 @@ impl Operations {
     /// Returns the busy volume IDs (sorted, for a stable payload / bootstrap).
     /// Used by the `get_busy_volume_ids` bootstrap command, the `eject_volume`
     /// guard, and the native breadcrumb-menu builder.
-    pub fn busy_volume_ids(&self) -> Vec<String> {
+    pub fn busy_volume_ids(&self) -> Vec<VolumeId> {
         self.status().busy_volume_ids()
     }
 }

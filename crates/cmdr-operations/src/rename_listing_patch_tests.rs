@@ -8,14 +8,14 @@
 
 #![cfg(unix)] // The local POSIX volume and its byte escapes
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppNameBuf, AppPathBuf, PathArithmetic};
 use cmdr_fs::testing::AppTestDir;
-use cmdr_fs::volume::DirectoryChange;
-use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::RecordingListings;
+use cmdr_fs::volume::{DirectoryChange, Volume};
 use cmdr_operation_log::types::Initiator;
 
 use super::Operations;
@@ -28,7 +28,7 @@ async fn a_local_rename_patches_the_pane_with_the_renamed_files_own_row() {
     let host = VolumeHost::builder().listings(listings.clone()).build();
     let volumes = Arc::new(FakeVolumes::default());
     volumes.register(
-        "root",
+        &root_volume_id(),
         Arc::new(cmdr_local::LocalVolume::local_folder("Test root", "/", host)) as Arc<dyn Volume>,
     );
     let engine = Operations::builder(volumes as _, Arc::new(RecordingEngineEvents::default())).build();
@@ -44,7 +44,7 @@ async fn a_local_rename_patches_the_pane_with_the_renamed_files_own_row() {
             from,
             crate::testing::rename_target(&to),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await

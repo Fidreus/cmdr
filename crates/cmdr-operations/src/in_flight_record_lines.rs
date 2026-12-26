@@ -2,6 +2,7 @@
 //! shape's stored text into its record in the line's spelling (`LineSpelling`). Its parent,
 //! `in_flight_records.rs`, says what a record IS; this says how its line reads.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::{AppPathBuf, Namer, NotAnAppPath, PathFlavor, is_escape};
@@ -88,7 +89,11 @@ fn is_posix_rooted(text: &str) -> bool {
 #[serde(untagged)]
 pub(super) enum StoredTemp {
     Local(PathBuf),
-    OnVolume { volume_id: String, path: PathBuf },
+    OnVolume {
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        volume_id: VolumeId,
+        path: PathBuf,
+    },
 }
 
 impl RecordedTemp {

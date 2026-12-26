@@ -1,6 +1,7 @@
 //! A copy or move INTO a new folder the destination would hold under another name is refused
 //! before anything is made, on every engine; one that's really there takes its files.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -222,7 +223,7 @@ async fn a_compress_into_such_a_folder_is_refused_before_anything_is_written() {
     let stick: Arc<dyn Volume> = Arc::new(FatOnLinux::over(in_memory("Stick")));
     stick.create_directory(&app("/dir")).await.expect("the user's folder");
     let engine = TestOperations::new();
-    engine.volumes().register("stick", Arc::clone(&stick));
+    engine.volumes().register(&test_volume_id("stick"), Arc::clone(&stick));
     let events = Arc::new(CollectorEventSink::new());
 
     engine
@@ -231,7 +232,7 @@ async fn a_compress_into_such_a_folder_is_refused_before_anything_is_written() {
             source,
             vec!["/a.txt".into()],
             "/dir./packed.zip".into(),
-            "stick".into(),
+            test_volume_id("stick"),
             ConflictResolution::Overwrite,
             0,
             None,

@@ -20,6 +20,7 @@
     reason = "a native harness timing wall-clock runs; it never builds for the browser, where `std`'s clock panics"
 )]
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -62,10 +63,10 @@ async fn main() {
             .scan_volume_for_conflicts_within(
                 Deadline::new(CONFLICT_CHECK_BUDGET),
                 format!("bench-{run}"),
-                String::from("root"),
+                test_volume_id(&String::from("root")),
                 items.clone(),
                 dest.clone(),
-                Some(String::from("root")),
+                Some(test_volume_id(&String::from("root"))),
                 Some(source_paths.clone()),
             )
             .await;

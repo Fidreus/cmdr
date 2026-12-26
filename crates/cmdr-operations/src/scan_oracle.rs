@@ -68,7 +68,7 @@ pub(super) struct SubtreeTotals {
 pub(super) async fn scan_subtree_with_oracle(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     is_cancelled: &(dyn Fn() -> bool + Sync),
     pause: Option<&super::scan_bridge::ScanPause>,
@@ -80,7 +80,7 @@ pub(super) async fn scan_subtree_with_oracle(
     let scan = OracleScan {
         listings,
         volume,
-        volume_id: VolumeId::from_wire(volume_id),
+        volume_id: volume_id.clone(),
         is_cancelled,
         pause,
         on_progress,

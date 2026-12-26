@@ -8,6 +8,7 @@
 //! for the sweep that next reaches it, which puts the file back.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -62,7 +63,7 @@ async fn share(lane: &str, meanwhile: Meanwhile) -> Share {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("displaced-destination-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("displaced-destination-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(OutagePolicy {
                 budget,
@@ -156,7 +157,7 @@ impl Share {
     /// The share answers again and registers, so its arrival sweep runs.
     async fn arrives(&self) {
         self.nas.reconnected_elsewhere();
-        self.engine.volumes().register(NAS_ID, self.volume());
+        self.engine.volumes().register(&test_volume_id(NAS_ID), self.volume());
     }
 }
 

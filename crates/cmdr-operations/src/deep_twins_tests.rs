@@ -5,6 +5,8 @@
 //! The mount is played (`cmdr_fs::testing::PlayedTwin`), so each engine meets it on every OS. The
 //! real thing: `mounted_twins_test.rs`. The starts' own refusals: `twin_names_tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -702,9 +704,9 @@ impl Share {
         let sink = Arc::clone(&events) as _;
         let start = (self.engine).start_volume_copy(
             sink,
-            from.into(),
+            test_volume_id(from),
             vec![picked],
-            to.into(),
+            test_volume_id(to),
             into,
             config,
             Initiator::User,
@@ -788,9 +790,9 @@ async fn a_move_into_a_new_archive_leaves_the_other_twin_in_its_folder() {
     let (sink, picked) = (Arc::clone(&events) as _, vec![app_path_of(&share.picked())]);
     let start = (share.engine).start_volume_compress(
         sink,
-        "root".into(),
+        root_volume_id(),
         picked.clone(),
-        "root".into(),
+        root_volume_id(),
         zip,
         config,
         None,
@@ -807,7 +809,7 @@ async fn a_move_into_a_new_archive_leaves_the_other_twin_in_its_folder() {
     };
     let sink = Arc::clone(&events) as _;
     (share.engine)
-        .delete_files_start(sink, picked, config, Some("root".into()), Initiator::User, None)
+        .delete_files_start(sink, picked, config, Some(root_volume_id()), Initiator::User, None)
         .await
         .expect("it starts");
     self::settled(&events).await;
@@ -848,9 +850,9 @@ impl Share {
         (self.engine)
             .start_volume_compress(
                 events,
-                "root".into(),
+                root_volume_id(),
                 vec![app_path_of(&self.picked())],
-                "root".into(),
+                root_volume_id(),
                 app_path_of(zip).wire().into_owned(),
                 VolumeCopyConfig::default(),
                 None,
@@ -876,9 +878,9 @@ impl Share {
         let sink = Arc::clone(&events) as _;
         let start = (self.engine).start_volume_move(
             sink,
-            from.into(),
+            test_volume_id(from),
             vec![picked],
-            to.into(),
+            test_volume_id(to),
             into,
             config,
             Initiator::User,
@@ -992,8 +994,14 @@ async fn no_delete_or_trash_calls_a_file_no_lookup_finds_already_gone() {
             let start = (share.engine).trash_files_start(sink, picked, None, config, Initiator::User, None);
             start.await.expect("it starts");
         } else {
-            let start =
-                (share.engine).delete_files_start(sink, picked, config, Some(volume.into()), Initiator::User, None);
+            let start = (share.engine).delete_files_start(
+                sink,
+                picked,
+                config,
+                Some(test_volume_id(volume)),
+                Initiator::User,
+                None,
+            );
             start.await.expect("it starts");
         }
         settled(&events).await;
@@ -1032,7 +1040,7 @@ async fn no_transfer_says_a_picked_file_no_lookup_finds_is_missing() {
             },
             ..VolumeCopyConfig::default()
         };
-        let (from, to, sources) = ("root".into(), to.into(), vec![picked]);
+        let (from, to, sources) = (root_volume_id(), test_volume_id(to), vec![picked]);
         let engine = &share.engine;
         let started = if way.starts_with("copy") {
             engine
@@ -1086,7 +1094,7 @@ impl Share {
                 sink,
                 preview.clone(),
                 sources,
-                "root".into(),
+                root_volume_id(),
                 50,
                 purpose,
                 OsJunkFiles::Include,
@@ -1109,7 +1117,7 @@ impl Share {
                 Arc::clone(&events) as _,
                 preview.clone(),
                 vec![app_path_of(&self.picked())],
-                volume.into(),
+                test_volume_id(volume),
                 50,
                 purpose,
                 OsJunkFiles::Include,
@@ -1127,7 +1135,7 @@ impl Share {
     fn register_own_volume(&self) {
         let host = cmdr_fs::volume::host::VolumeHost::detached();
         let volume = crate::local_disk::folder_volume("Share", self.root.join("share"), host);
-        self.engine.volumes().register("smb-1", volume);
+        self.engine.volumes().register(&test_volume_id("smb-1"), volume);
     }
 
     async fn delete_picked(&self, volume: &str, preview_id: Option<String>) -> Arc<CollectorEventSink> {
@@ -1142,7 +1150,7 @@ impl Share {
                 Arc::clone(&events) as _,
                 vec![app_path_of(&self.picked())],
                 config,
-                Some(volume.into()),
+                Some(test_volume_id(volume)),
                 Initiator::User,
                 None,
             )
@@ -1155,7 +1163,9 @@ impl Share {
     /// Another server, which keeps names byte for byte.
     fn server(&self) -> Arc<InMemoryVolume> {
         let server = Arc::new(InMemoryVolume::new("server").with_space_info(10_000_000, 10_000_000));
-        self.engine.volumes().register("server", Arc::clone(&server) as _);
+        self.engine
+            .volumes()
+            .register(&test_volume_id("server"), Arc::clone(&server) as _);
         server
     }
 

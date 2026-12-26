@@ -5,6 +5,7 @@
 //! originals and the delete that names it, and changes the source in between or
 //! while the compress writes.
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -146,7 +147,7 @@ impl Cell {
             cmdr_fs::mount_layout::boot_volume_root(),
             crate::host::testing::pane_order_host(),
         );
-        engine.volumes().register(LOCAL, boot_volume);
+        engine.volumes().register(&test_volume_id(LOCAL), boot_volume);
         Self {
             engine,
             tmp: TestDir::on_system_drive("packed"),
@@ -182,7 +183,7 @@ impl Cell {
         }
         self.engine
             .volumes()
-            .register(REMOTE, Arc::clone(&server) as Arc<dyn Volume>);
+            .register(&test_volume_id(REMOTE), Arc::clone(&server) as Arc<dyn Volume>);
         server
     }
 
@@ -219,9 +220,9 @@ impl Cell {
         self.engine
             .start_volume_compress(
                 Arc::clone(events) as Arc<dyn OperationEventSink>,
-                volume.to_string(),
+                test_volume_id(volume),
                 sources.to_vec(),
-                LOCAL.to_string(),
+                test_volume_id(LOCAL),
                 app_path_of(&self.local(archive)).wire().into_owned(),
                 VolumeCopyConfig {
                     remember_originals: true,
@@ -253,7 +254,7 @@ impl Cell {
                     progress_interval_ms: 0,
                     ..WriteOperationConfig::default()
                 },
-                Some(volume.to_string()),
+                Some(test_volume_id(volume)),
                 Initiator::User,
                 None,
             )
@@ -398,7 +399,7 @@ async fn a_file_that_grew_stays_even_when_its_server_never_says_so() {
         .server(&[("/docs/a.txt", b"aaaa"), ("/docs/live.log", b"line")])
         .await;
     cell.engine.volumes().register(
-        REMOTE,
+        &test_volume_id(REMOTE),
         Arc::new(ListsOldSizes {
             inner: Arc::clone(&server),
         }) as Arc<dyn Volume>,
@@ -648,7 +649,9 @@ async fn a_file_saved_while_the_server_was_away_stays() {
     let cell = Cell::new();
     let inner = cell.server(&[("/docs/a.txt", b"aaaa"), ("/docs/b.txt", b"bbbb")]).await;
     let nas = OutageVolume::wrap(Arc::clone(&inner), "test-server-lane");
-    cell.engine.volumes().register(REMOTE, nas.clone() as Arc<dyn Volume>);
+    cell.engine
+        .volumes()
+        .register(&test_volume_id(REMOTE), nas.clone() as Arc<dyn Volume>);
     let sources = [posix("/docs")];
     let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
     nas.drop_at_delete_of(Path::new("/docs/b.txt"), RenameDrop::BeforeTheServerSeesIt);

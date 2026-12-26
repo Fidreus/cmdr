@@ -3,6 +3,8 @@
 //! lost or replaced, and the person was told which one got its name back. Undoing the rename
 //! afterwards takes home what the history knows, and claims nothing else.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
@@ -53,7 +55,9 @@ impl<'a> FirstApp<'a> {
         let data = TestDir::new("cut-off-data");
         let left = TestDir::new("cut-off-left");
         engine.claim_ledger(Some(&data)).expect("the first claim").wait();
-        engine.volumes().register(DRIVE, Arc::clone(drive) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(DRIVE), Arc::clone(drive) as Arc<dyn Volume>);
         let (ledger, kept) = (data.join(LEDGER), left.join(LEDGER));
         drive.on_death(move || {
             std::fs::copy(&ledger, &kept).expect("the ledger is there");
@@ -68,7 +72,7 @@ impl<'a> FirstApp<'a> {
 
     async fn start(&self, rows: Vec<BulkRenameRow>, events: &Arc<CollectorEventSink>) -> String {
         self.engine
-            .start_renames(events.clone(), DRIVE.to_string(), rows, Initiator::User, None)
+            .start_renames(events.clone(), test_volume_id(DRIVE), rows, Initiator::User, None)
             .await
             .expect("the batch starts")
             .operation
@@ -82,7 +86,11 @@ impl<'a> FirstApp<'a> {
         let log = OperationLog::detached();
         let builder_log = log.clone();
         let engine = TestOperations::with(|builder| builder.operation_log(builder_log));
-        let register = || engine.volumes().register(DRIVE, Arc::clone(volume) as Arc<dyn Volume>);
+        let register = || {
+            engine
+                .volumes()
+                .register(&test_volume_id(DRIVE), Arc::clone(volume) as Arc<dyn Volume>)
+        };
         if drive == Drive::ThereAtLaunch {
             register();
         }
@@ -354,7 +362,7 @@ async fn the_drive_goes_at_every_step(batch: &Batch) {
             were_hidden += usize::from(stuck.is_some());
 
             drive.lives_on();
-            app.engine.volumes().reconnected(DRIVE);
+            app.engine.volumes().reconnected(&test_volume_id(DRIVE));
             no_leftovers(&app.engine).await;
 
             let held = holds(&volume).await;
@@ -515,7 +523,7 @@ async fn on_the_startup_disk_a_rename_cut_off_at_any_step_hides_nothing() {
             engine
                 .start_renames(
                     events.clone(),
-                    "root".to_string(),
+                    root_volume_id(),
                     rows_on_disk(&dir, batch.renames),
                     Initiator::User,
                     None,
@@ -561,14 +569,21 @@ async fn a_mounted_drives_record_is_the_drives_own() {
     });
     let writes = Arc::clone(&dying);
     let engine = TestOperations::with(|builder| builder.own_writes(writes));
-    engine
-        .volumes()
-        .register("mounted-drive", crate::host::testing::scratch_disk_root());
+    engine.volumes().register(
+        &test_volume_id("mounted-drive"),
+        crate::host::testing::scratch_disk_root(),
+    );
     engine.claim_ledger(Some(&data)).expect("the first claim").wait();
     let rows = rows_on_disk(&dir, &[("a", "b"), ("b", "a")]);
     let events = Arc::new(CollectorEventSink::new());
     engine
-        .start_renames(events.clone(), "mounted-drive".to_string(), rows, Initiator::User, None)
+        .start_renames(
+            events.clone(),
+            test_volume_id("mounted-drive"),
+            rows,
+            Initiator::User,
+            None,
+        )
         .await
         .expect("the batch starts");
     dying.died.notified().await;
@@ -579,8 +594,10 @@ async fn a_mounted_drives_record_is_the_drives_own() {
     let next = TestOperations::new();
     next.claim_ledger(Some(&left)).expect("the claim").wait();
     assert!(hidden(&held_on_disk(&dir)).is_some(), "it waits for its drive");
-    next.volumes()
-        .register("mounted-drive", crate::host::testing::scratch_disk_root());
+    next.volumes().register(
+        &test_volume_id("mounted-drive"),
+        crate::host::testing::scratch_disk_root(),
+    );
     no_leftovers(&next).await;
 
     assert_eq!(held_on_disk(&dir), ["a=a", "b=b"]);

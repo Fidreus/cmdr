@@ -1,6 +1,7 @@
 //! The Change attributes dialog's summary: mixed bits, intersected models, links, items left
 //! out, and the pure fold behind it.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 
 use cmdr_fs::metadata::{
@@ -15,7 +16,7 @@ use super::{AttributesSummary, BitSummary, Fold, Read};
 async fn summary_of(rig: &Rig, paths: &[&str]) -> AttributesSummary {
     rig.engine
         .attributes_summary(
-            VOLUME_ID,
+            &test_volume_id(VOLUME_ID),
             paths.iter().map(|p| app(p)).collect(),
             &CancellationToken::new(),
         )
@@ -136,7 +137,11 @@ async fn an_unregistered_volume_answers_nothing() {
 
     let summary = rig
         .engine
-        .attributes_summary("not-registered", vec![app("/a.txt")], &CancellationToken::new())
+        .attributes_summary(
+            &test_volume_id("not-registered"),
+            vec![app("/a.txt")],
+            &CancellationToken::new(),
+        )
         .await;
 
     assert!(summary.is_none());
@@ -152,7 +157,7 @@ async fn a_cancelled_summary_answers_nothing() {
 
     let summary = rig
         .engine
-        .attributes_summary(VOLUME_ID, vec![app("/a.txt")], &cancel)
+        .attributes_summary(&test_volume_id(VOLUME_ID), vec![app("/a.txt")], &cancel)
         .await;
 
     assert!(summary.is_none());

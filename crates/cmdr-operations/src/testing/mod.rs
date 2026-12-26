@@ -9,6 +9,7 @@
 //! Gated items count apart from the public surface's ceilings, so this list is
 //! the place a test-only reach goes, ❌ never the public list above it.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -249,7 +250,7 @@ pub async fn route_archive_delete(
     engine: &Operations,
     events: Arc<dyn OperationEventSink>,
     sources: &[cmdr_fs::app_path::AppPathBuf],
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     progress_interval_ms: u64,
     preview_id: Option<String>,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
@@ -277,7 +278,7 @@ pub async fn compress_start(
     source_volume: Arc<dyn Volume>,
     source_paths: Vec<PathBuf>,
     dest_zip_full_path: PathBuf,
-    parent_volume_id: String,
+    parent_volume_id: VolumeId,
     conflict: ConflictResolution,
     progress_interval_ms: u64,
     compression_level: Option<i64>,
@@ -308,10 +309,10 @@ pub async fn compress_start(
 pub async fn copy_between_volumes(
     engine: &Operations,
     events: Arc<dyn OperationEventSink>,
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     source_volume: Arc<dyn Volume>,
     source_paths: Vec<cmdr_fs::app_path::AppPathBuf>,
-    dest_volume_id: String,
+    dest_volume_id: VolumeId,
     dest_volume: Arc<dyn Volume>,
     dest_path: cmdr_fs::app_path::AppPathBuf,
     config: VolumeCopyConfig,
@@ -339,7 +340,7 @@ pub async fn copy_between_volumes(
 pub fn start_bulk_rename(
     engine: &Operations,
     events: Arc<dyn OperationEventSink>,
-    volume_id: String,
+    volume_id: VolumeId,
     rows: Vec<BulkRenameRow>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, RenameStartError> {

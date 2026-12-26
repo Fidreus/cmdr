@@ -1,6 +1,7 @@
 //! "Move into the archive" for files on a mounted share (#2538): the compress and the delete that
 //! names it. The moves between drives have cells of their own beside their engines.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -43,9 +44,9 @@ pub(super) async fn move_into_a_new_archive(
     let packed_by = engine
         .start_volume_compress(
             events.clone(),
-            VOLUME.to_string(),
+            test_volume_id(VOLUME),
             sources.to_vec(),
-            VOLUME.to_string(),
+            test_volume_id(VOLUME),
             app_path_of(archive).wire().into_owned(),
             VolumeCopyConfig {
                 remember_originals: true,
@@ -68,7 +69,7 @@ pub(super) async fn move_into_a_new_archive(
                 packed_by: Some(packed_by),
                 ..WriteOperationConfig::default()
             },
-            Some(VOLUME.to_string()),
+            Some(test_volume_id(VOLUME)),
             Initiator::User,
             None,
         )
@@ -84,7 +85,7 @@ pub(super) fn engine() -> TestOperations {
         cmdr_fs::mount_layout::boot_volume_root(),
         crate::host::testing::pane_order_host(),
     );
-    engine.volumes().register(VOLUME, boot);
+    engine.volumes().register(&test_volume_id(VOLUME), boot);
     engine
 }
 

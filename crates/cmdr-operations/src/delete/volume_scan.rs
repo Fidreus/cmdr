@@ -107,7 +107,7 @@ impl VolumeScanTracker {
 )]
 pub(super) async fn scan_volume_recursive(
     volume: &Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     hint: Option<Listed>,
     entries: &mut Vec<VolumeDeleteEntry>,
@@ -120,7 +120,7 @@ pub(super) async fn scan_volume_recursive(
 ) -> Result<(), WriteOperationError> {
     use std::sync::atomic::Ordering;
 
-    let volume_id = VolumeId::from_wire(volume_id);
+    let volume_id = volume_id.clone();
     let scan = DeleteScan {
         volume,
         volume_id: &volume_id,
@@ -417,7 +417,7 @@ impl DeleteScan<'_> {
 pub(super) fn listed_in_parent_listing(
     state: &WriteOperationState,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     source: &AppPath,
 ) -> Option<Listed> {
     entry_in_parent_listing(state.scope().host().listings(), volume, volume_id, source).map(|entry| {

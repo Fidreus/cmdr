@@ -19,6 +19,7 @@
 //! every function takes an `Arc<dyn OperationEventSink>` and the commands are thin
 //! wrappers that build one and pass it in.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -41,8 +42,7 @@ use super::types::{
 };
 use super::wire_paths::{distinct_sources, start_key, start_native, start_native_on, start_natives};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::RoutedKind;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{RoutedKind, Volume};
 use cmdr_operation_log::types::Initiator;
 use destination::ResolvedDestination;
 pub use destination::resolve_dest_path;
@@ -193,7 +193,7 @@ impl crate::Operations {
     /// MOVE: an archive can delete the source entries afterwards, a snapshot can't.
     pub async fn resolve_source_volume(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         first_path: Option<&AppPath>,
     ) -> Option<(Arc<dyn Volume>, Option<RoutedKind>)> {
         let manager = self.host().volumes();
@@ -222,7 +222,7 @@ impl crate::Operations {
     /// `volume_id`.
     pub(crate) async fn one_source_volume(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sources: &[AppPathBuf],
     ) -> Result<(Arc<dyn Volume>, Option<RoutedKind>), WriteOperationError> {
         if let Some(path) = self.source_on_another_volume(volume_id, sources).await {
@@ -298,7 +298,7 @@ fn route_cannot_hold_a_binding(route: &str) -> WriteOperationError {
 /// first source (`unregistered_volume_error`).
 async fn source_volume_missing(
     host: &host::EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     source_paths: &[AppPathBuf],
 ) -> WriteOperationError {
     let path = source_paths
@@ -309,7 +309,7 @@ async fn source_volume_missing(
 
 /// The refusal for a destination volume that isn't registered, named by the
 /// destination the caller sent.
-async fn dest_volume_missing(host: &host::EngineHost, volume_id: &str, dest_path: &str) -> WriteOperationError {
+async fn dest_volume_missing(host: &host::EngineHost, volume_id: &VolumeId, dest_path: &str) -> WriteOperationError {
     unregistered_volume_error(host, volume_id, dest_path, PathRole::Destination).await
 }
 
@@ -328,9 +328,9 @@ impl crate::Operations {
     async fn route_volume_copy(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -431,9 +431,9 @@ impl crate::Operations {
     async fn route_volume_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -465,7 +465,9 @@ impl crate::Operations {
         // engine, then a batch `{ delete }` archive rewrite once the extract lands).
         // A snapshot source (git or restic) has no delete to pair with the copy,
         // so it's refused below rather than routed anywhere.
-        let (source_volume, source_route) = self.one_source_volume(&source_volume_id, &typed_sources).await?;
+        let (source_volume, source_route) = self
+            .one_source_volume(&source_volume_id.clone(), &typed_sources)
+            .await?;
 
         // A snapshot can be copied out of, never moved out of: `.git/branches/…` has
         // no file to remove once the copy lands, and neither has a restic
@@ -508,7 +510,14 @@ impl crate::Operations {
         )?;
 
         let lands_in = (!into_zip).then_some((dest_volume.as_ref(), &*dest_app));
-        refuse_twin_transfer(self.host(), &source_volume_id, &typed_sources, lands_in, &config.leaves).await?;
+        refuse_twin_transfer(
+            self.host(),
+            &source_volume_id.clone(),
+            &typed_sources,
+            lands_in,
+            &config.leaves,
+        )
+        .await?;
         #[cfg(not(target_family = "wasm"))]
         clock.lap("the home-folder guard, the volumes, the leaves, and the names");
         if out_of_zip || into_zip {
@@ -586,9 +595,9 @@ impl crate::Operations {
     pub async fn start_volume_copy(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -642,9 +651,9 @@ impl crate::Operations {
     pub async fn start_volume_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -712,9 +721,9 @@ impl crate::Operations {
     pub async fn start_volume_compress(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_zip_path: String,
         config: VolumeCopyConfig,
         encryption: Option<CompressEncryption>,
@@ -791,7 +800,7 @@ impl crate::Operations {
             CompressSettings {
                 level: config.compression_level,
                 encryption,
-                remember_originals_on: config.remember_originals.then_some(source_volume_id),
+                remember_originals_on: config.remember_originals.then_some(source_volume_id.clone()),
                 // `compress_start_leaving_out` sets it from the destination's name.
                 ..CompressSettings::default()
             },

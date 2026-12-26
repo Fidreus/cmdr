@@ -12,6 +12,7 @@
 //! Paths are used here for one thing only, picking between two sides that have
 //! BOTH left.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::{ExecutionStatus, OperationId};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -27,7 +28,7 @@ use super::types::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TransferSide {
     /// The volume id the operation was started with.
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     /// The display name as it read at start. ❗ The one chance to capture it.
     pub(crate) volume_name: String,
     /// The volume's root, which is what the mount table is asked about.
@@ -42,7 +43,7 @@ pub(crate) struct TransferSide {
 impl TransferSide {
     /// A side that is a mount, as a test states it before pulling it.
     /// Production captures with [`Self::at_start`].
-    pub(crate) fn new(volume_id: String, volume_name: String, root: PathBuf) -> Self {
+    pub(crate) fn new(volume_id: VolumeId, volume_name: String, root: PathBuf) -> Self {
         Self {
             volume_id,
             volume_name,
@@ -53,7 +54,7 @@ impl TransferSide {
 
     /// A side as the transfer finds it when it starts: watched only if the
     /// mount table lists its root then, or can't be read (no guess either way).
-    pub(crate) fn at_start(volume_id: String, volume_name: String, root: PathBuf) -> Self {
+    pub(crate) fn at_start(volume_id: VolumeId, volume_name: String, root: PathBuf) -> Self {
         let mut side = Self::new(volume_id, volume_name, root);
         side.watched = side.is_listed() != Some(false);
         side

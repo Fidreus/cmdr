@@ -11,6 +11,7 @@
 //! … as one managed, journaled create.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 
 use crate::operations_host::{operations, refuse_instant_not_installed};
 use cmdr_operation_log::types::Initiator;
@@ -77,7 +78,14 @@ pub(crate) async fn write_content_on(
     content: PastedContent,
 ) -> Result<PastedClipboardFile, MutationError> {
     let name = engine
-        .create_numbered_file(volume_id, dir, "pasted", content.ext, &content.bytes, Initiator::User)
+        .create_numbered_file(
+            volume_id.map(VolumeId::from_wire),
+            dir,
+            "pasted",
+            content.ext,
+            &content.bytes,
+            Initiator::User,
+        )
         .await?;
     Ok(PastedClipboardFile {
         name,

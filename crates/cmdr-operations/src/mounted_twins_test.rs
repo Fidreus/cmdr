@@ -28,6 +28,8 @@
 //! umount /tmp/twins && docker stop twins
 //! ```
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::os::unix::fs::{DirEntryExt, MetadataExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -115,9 +117,9 @@ async fn neither_twin_can_be_deleted_moved_renamed_or_copied() {
             "move" => (engine)
                 .start_volume_move(
                     events(),
-                    root.clone(),
+                    test_volume_id(&root),
                     vec![row(name)],
-                    root,
+                    test_volume_id(&root),
                     out,
                     config,
                     Initiator::User,
@@ -128,9 +130,9 @@ async fn neither_twin_can_be_deleted_moved_renamed_or_copied() {
             "copy" => (engine)
                 .start_volume_copy(
                     events(),
-                    root.clone(),
+                    test_volume_id(&root),
                     vec![row(name)],
-                    root,
+                    test_volume_id(&root),
                     out,
                     config,
                     Initiator::User,
@@ -140,7 +142,9 @@ async fn neither_twin_can_be_deleted_moved_renamed_or_copied() {
                 .err(),
             _ => {
                 let to = rename_target(&app_path_of(&folder(name).join("renamed.txt")));
-                let renamed = engine.rename_managed(row(name), to, false, root, Initiator::User).await;
+                let renamed = engine
+                    .rename_managed(row(name), to, false, test_volume_id(&root), Initiator::User)
+                    .await;
                 assert!(
                     matches!(renamed, Err(MutationError::SharesItsName { .. })),
                     "{renamed:?}"
@@ -169,9 +173,9 @@ async fn nothing_lands_beside_a_file_the_mount_cannot_open() {
     let copied = (engine)
         .start_volume_copy(
             Arc::new(CollectorEventSink::new()),
-            root.clone(),
+            test_volume_id(&root),
             vec![app_path_of(&from.join(TYPED))],
-            root.clone(),
+            test_volume_id(&root),
             folder("alone").to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -183,7 +187,12 @@ async fn nothing_lands_beside_a_file_the_mount_cannot_open() {
         "{copied:?}"
     );
     let created = (engine)
-        .create_file_managed(Some(root), app_path_of(&folder("alone")), TYPED.into(), Initiator::User)
+        .create_file_managed(
+            Some(test_volume_id(&root)),
+            app_path_of(&folder("alone")),
+            TYPED.into(),
+            Initiator::User,
+        )
         .await;
     assert!(
         matches!(created, Err(MutationError::NameOutOfReach { .. })),
@@ -216,7 +225,7 @@ async fn an_undo_puts_back_the_file_its_operation_took() {
         cmdr_operation_log::types::OpKind::Move,
         Initiator::User,
         1,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     crate::transfer::move_op::move_files_with_progress_inner(
         &*events,
@@ -313,9 +322,9 @@ async fn moved(engine: &TestOperations, case: &str, to: &str, into: String) -> A
     (engine)
         .start_volume_move(
             Arc::clone(&events) as _,
-            "root".into(),
+            root_volume_id(),
             vec![picked(case)],
-            to.into(),
+            test_volume_id(to),
             into,
             config,
             Initiator::User,
@@ -335,9 +344,9 @@ async fn copied(engine: &TestOperations, source: AppPathBuf, into: &Path) -> Arc
     (engine)
         .start_volume_copy(
             Arc::clone(&events) as _,
-            "root".into(),
+            root_volume_id(),
             vec![source],
-            "root".into(),
+            root_volume_id(),
             into.to_string_lossy().into_owned(),
             config,
             Initiator::User,
@@ -365,7 +374,9 @@ fn names_in(dir: &Path) -> Vec<String> {
 async fn a_deep_move_takes_the_twin_that_opens_and_leaves_the_other() {
     let engine = engine();
     let server = Arc::new(InMemoryVolume::new("server").with_space_info(10_000_000, 10_000_000));
-    engine.volumes().register("server", Arc::clone(&server) as _);
+    engine
+        .volumes()
+        .register(&test_volume_id("server"), Arc::clone(&server) as _);
     let disk = TestDir::new("mounted-deep-twins-move");
     let merges = folder("deep/out");
     std::fs::create_dir_all(merges.join("letters/old")).expect("a folder to merge into");
@@ -431,9 +442,9 @@ async fn a_deep_copy_and_a_compress_say_what_they_left_out() {
     let compress = |to: PathBuf, events: Arc<CollectorEventSink>| {
         engine.start_volume_compress(
             events,
-            "root".into(),
+            root_volume_id(),
             vec![picked("zip")],
-            "root".into(),
+            root_volume_id(),
             app_path_of(&to).wire().into_owned(),
             VolumeCopyConfig::default(),
             None,
@@ -501,9 +512,9 @@ async fn a_sync_leaves_the_pair_and_does_the_rest() {
         replacement: None,
     };
     let run = SyncRun {
-        left_volume_id: "root".into(),
+        left_volume_id: root_volume_id(),
         left_root: app_path_of(&shared),
-        right_volume_id: "root".into(),
+        right_volume_id: root_volume_id(),
         right_root: app_path_of(&disk),
         steps: vec![delete(ROW), delete("plain.txt"), copy],
         progress_interval_ms: 50,

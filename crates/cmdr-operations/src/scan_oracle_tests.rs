@@ -3,6 +3,7 @@
 //! that nests a future (or a progress closure) per level aborts this test binary.
 
 use cmdr_fs::os_junk_files::OsJunkFiles;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::ListingProgress;
 use std::collections::HashSet;
 use std::sync::Mutex;
@@ -34,7 +35,7 @@ fn a_chain_thousands_of_levels_deep_scans_on_a_scan_workers_stack() {
             let totals = scan_subtree_with_oracle(
                 &*panes,
                 &volume,
-                "chain",
+                &test_volume_id("chain"),
                 &cmdr_fs::testing::app_path_of_wire(TOP),
                 &|| false,
                 None,

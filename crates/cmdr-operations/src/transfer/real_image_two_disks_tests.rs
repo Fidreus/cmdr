@@ -3,6 +3,7 @@
 //! Each cell runs through the engine's own starts, journaled, both with a volume per drive (how a
 //! pane sends it) and with both drives under `root`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -65,7 +66,7 @@ impl Drives {
     fn know(&self, rig: &Journaled) {
         for id in [TELLS_CAPITALS_APART, TAKES_THEM_FOR_ONE] {
             let volume = LocalVolume::local_folder(id, self.root(id), pane_order_host());
-            rig.engine.volumes().register(id, Arc::new(volume));
+            rig.engine.volumes().register(&test_volume_id(id), Arc::new(volume));
         }
     }
 }
@@ -388,7 +389,13 @@ async fn a_rename_to_other_capitals_works_on_both_drives_and_takes_nothing() {
 
             let started = rig
                 .engine
-                .start_renames(rig.events.clone(), id.to_owned(), vec![row], Initiator::User, answers)
+                .start_renames(
+                    rig.events.clone(),
+                    test_volume_id(id),
+                    vec![row],
+                    Initiator::User,
+                    answers,
+                )
                 .await;
 
             if started.is_ok() {

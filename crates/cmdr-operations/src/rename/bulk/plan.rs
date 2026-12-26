@@ -4,6 +4,7 @@
 //! look-alike) dropped, and the rest ordered into direct steps, case-only steps,
 //! and cycles. The hops themselves live in `bulk.rs`.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 
 use super::super::super::look_alike::{ListedFolders, NewEntry};
@@ -176,7 +177,7 @@ pub(super) async fn settle_remote_conflicts(
     outcomes: &mut [BulkRenameOutcome],
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) {
     let mut folders = ListedFolders::with_pane_listings(listings, volume, volume_id);
     loop {

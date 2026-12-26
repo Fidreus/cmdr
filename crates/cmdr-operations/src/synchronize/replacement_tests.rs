@@ -1,6 +1,7 @@
 //! However a run ends, the old entry of a type replacement or its full replacement is there
 //! under its name (#2350): on the local disk, a server, and an object store, both ways round.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -175,7 +176,7 @@ async fn a_server_that_drops_brings_the_old_entry_back_with_it(world: World, sha
     settled(&events).await;
     server.become_reachable();
     server.reconnected_elsewhere();
-    swap.rig.engine.volumes().reconnected("right");
+    swap.rig.engine.volumes().reconnected(&test_volume_id("right"));
     wait_until_async(WAIT, "the sweep to settle what waited for the server", || {
         swap.rig.engine.stores().ledger().live_paths().is_empty()
     })
@@ -264,7 +265,7 @@ async fn a_finished_folder_is_never_taken_apart(world: World, swap: &Swap, what:
     };
     let state = engine
         .new_operation_state(std::time::Duration::ZERO)
-        .with_journal_volumes(id.into(), id.into())
+        .with_journal_volumes(test_volume_id(id), test_volume_id(id))
         .with_in_flight_ledger(ledger.clone());
     let state = Arc::new(state);
     let held = |destination| ItemKind::HeldForFolder {
@@ -276,7 +277,7 @@ async fn a_finished_folder_is_never_taken_apart(world: World, swap: &Swap, what:
     let done = ItemKind::VolumeAside {
         destination: place.clone(),
     };
-    let _ = in_flight_temps::track_in(&state, VolumeHome::new(id), done, old.aside_app()).await;
+    let _ = in_flight_temps::track_in(&state, VolumeHome::new(&test_volume_id(id)), done, old.aside_app()).await;
     for (rel, bytes) in [("photos/a.jpg", b"new a"), ("photos/deep/b.jpg", b"new b")] {
         swap.rig.file(swap.to, rel, bytes).await;
     }
@@ -300,7 +301,7 @@ async fn a_restart_gathers_a_folder_that_was_half_set_aside() {
     let id = swap.rig.right_id;
     let state = engine
         .new_operation_state(std::time::Duration::ZERO)
-        .with_journal_volumes(id.into(), id.into())
+        .with_journal_volumes(test_volume_id(id), test_volume_id(id))
         .with_in_flight_ledger(ledger.clone());
     let place = swap.rig.path(swap.to, "photos");
     let kind = ItemKind::VolumeAside {
@@ -345,7 +346,7 @@ async fn a_server_that_drops_at_the_set_aside_loses_nothing() {
                 }
                 server.become_reachable();
                 server.reconnected_elsewhere();
-                swap.rig.engine.volumes().reconnected("right");
+                swap.rig.engine.volumes().reconnected(&test_volume_id("right"));
                 settled(&events).await;
                 wait_until_async(WAIT, "every record to settle", || ledger.live_paths().is_empty()).await;
 
@@ -364,8 +365,10 @@ async fn a_server_that_drops_at_the_set_aside_loses_nothing() {
 /// The next launch, on the same two volumes, its sweep done.
 fn relaunch(swap: &Swap, data_dir: &TestDir) -> TestOperations {
     let next = TestOperations::new();
-    next.volumes().register(swap.rig.left_id, Arc::clone(&swap.rig.left));
-    next.volumes().register(swap.rig.right_id, Arc::clone(&swap.rig.right));
+    next.volumes()
+        .register(&test_volume_id(swap.rig.left_id), Arc::clone(&swap.rig.left));
+    next.volumes()
+        .register(&test_volume_id(swap.rig.right_id), Arc::clone(&swap.rig.right));
     let _ = Ledger::for_test().launch_in(data_dir, &next).wait();
     next
 }

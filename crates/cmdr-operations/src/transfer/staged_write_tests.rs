@@ -14,6 +14,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::app_path::{Namer, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
 use std::sync::Mutex;
@@ -52,7 +53,7 @@ async fn land_unrecorded(
         .ok()
         .and_then(|entry| entry.size)
         .unwrap_or(0);
-    let home_volume = state.dest_volume_id().map(str::to_owned);
+    let home_volume = state.dest_volume_id().cloned();
     let final_path = final_path.to_owned();
     match land(dest, Landing::new(&state, temp, final_path, landing, size, home_volume)).await {
         Ok(()) => Ok(()),
@@ -878,7 +879,10 @@ fn state_recording_into(engine: &TestOperations, ledger: &Ledger) -> Arc<WriteOp
     Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("staged-write-test-source".to_string(), LEDGER_VOLUME_ID.to_string())
+            .with_journal_volumes(
+                test_volume_id("staged-write-test-source"),
+                test_volume_id(LEDGER_VOLUME_ID),
+            )
             .with_in_flight_ledger(ledger.clone()),
     )
 }

@@ -2,6 +2,8 @@
 //! log re-reads a row the moment `operations-changed` no longer lists it, so a row
 //! that still read `running` then would stay that way on screen.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -43,9 +45,9 @@ impl EngineEvents for JournalAsTheyLeave {
             self.left.lock_ignore_poison().push(ending);
         }
     }
-    fn volumes_busy_changed(&self, _: Vec<String>) {}
-    fn transfer_started(&self, _: &[String]) {}
-    fn transfer_finished(&self, _: &[String]) {}
+    fn volumes_busy_changed(&self, _: Vec<VolumeId>) {}
+    fn transfer_started(&self, _: &[VolumeId]) {}
+    fn transfer_finished(&self, _: &[VolumeId]) {}
     fn renamed_item_back(&self, _: RenamedItemBack) {}
     fn leftovers_kept(&self, _: LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _: InstantMutationFact) {}
@@ -72,22 +74,37 @@ async fn an_operation_leaves_the_queue_with_its_ending_journaled() {
         .operation_log(log)
         .build();
     let server = Arc::new(InMemoryVolume::new("Server"));
-    volumes.register("server", Arc::clone(&server) as Arc<dyn Volume>);
+    volumes.register(&test_volume_id("server"), Arc::clone(&server) as Arc<dyn Volume>);
     let on_server = Some("server".to_string());
     let root = app_path!("/").to_owned();
 
-    let folder = engine.create_directory_managed(on_server.clone(), root.clone(), "new".into(), Initiator::User);
+    let folder = engine.create_directory_managed(
+        on_server.clone().map(VolumeId::from_wire),
+        root.clone(),
+        "new".into(),
+        Initiator::User,
+    );
     folder.await.expect("a new folder");
-    let file = engine.create_file_managed(on_server.clone(), root.clone(), "a.txt".into(), Initiator::User);
+    let file = engine.create_file_managed(
+        on_server.clone().map(VolumeId::from_wire),
+        root.clone(),
+        "a.txt".into(),
+        Initiator::User,
+    );
     file.await.expect("a new file");
-    let taken = engine.create_file_managed(on_server, root, "a.txt".into(), Initiator::User);
+    let taken = engine.create_file_managed(
+        on_server.map(VolumeId::from_wire),
+        root,
+        "a.txt".into(),
+        Initiator::User,
+    );
     taken.await.expect_err("a taken name");
     engine
         .rename_managed(
             app_path!("/a.txt").to_owned(),
             rename_target(app_path!("/b.txt")),
             false,
-            "server".into(),
+            test_volume_id("server"),
             Initiator::User,
         )
         .await
@@ -98,7 +115,7 @@ async fn an_operation_leaves_the_queue_with_its_ending_journaled() {
         server,
         vec![PathBuf::from("/b.txt")],
         dir.path().join("b.zip"),
-        "local".into(),
+        test_volume_id("local"),
         ConflictResolution::Stop,
         0,
         None,

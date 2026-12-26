@@ -7,6 +7,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 #[cfg(target_os = "macos")]
 use cmdr_fs::app_path::{AppName, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -45,7 +46,7 @@ async fn drive_with_routes(label: &str) -> (TestOperations, String, Arc<InMemory
         .unwrap();
     engine
         .volumes()
-        .register(&volume_id, Arc::clone(&drive) as Arc<dyn Volume>);
+        .register(&test_volume_id(&volume_id), Arc::clone(&drive) as Arc<dyn Volume>);
     let portal: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("main"));
     engine.volumes().route(
         AppPath::from_normalized(BRANCHES).expect("canonical"),
@@ -88,7 +89,7 @@ async fn a_bulk_rename_under_dot_git_refuses() {
     let result = engine
         .start_renames(
             Arc::new(CollectorEventSink::new()),
-            volume_id,
+            test_volume_id(&volume_id),
             rows,
             Initiator::Agent,
             None,
@@ -114,7 +115,7 @@ async fn a_bulk_rename_inside_an_archive_refuses() {
     let result = engine
         .start_renames(
             Arc::new(CollectorEventSink::new()),
-            volume_id,
+            test_volume_id(&volume_id),
             rows,
             Initiator::Agent,
             None,
@@ -133,7 +134,7 @@ async fn a_rename_as_move_out_of_dot_git_refuses() {
     let result = engine
         .start_rename_by_move(
             Arc::new(CollectorEventSink::new()),
-            volume_id,
+            test_volume_id(&volume_id),
             vec![(crate::testing::app_path_of(&from), "b.txt".to_string())],
             "/repo/.git/branches/main".to_string(),
             VolumeCopyConfig::default(),
@@ -157,7 +158,7 @@ async fn a_rename_as_move_into_an_archive_refuses() {
     let result = engine
         .start_rename_by_move(
             Arc::new(CollectorEventSink::new()),
-            volume_id,
+            test_volume_id(&volume_id),
             vec![(app_path!("/repo/top.txt").to_owned(), "top.txt".to_string())],
             ZIP.to_string(),
             VolumeCopyConfig::default(),
@@ -183,7 +184,7 @@ async fn an_instant_rename_under_dot_git_refuses() {
             crate::testing::app_path_of(&from),
             crate::testing::rename_target(app_path!("/repo/.git/branches/main/b.txt")),
             false,
-            volume_id,
+            test_volume_id(&volume_id),
             Initiator::User,
         )
         .await;
@@ -206,7 +207,7 @@ async fn a_new_folder_under_dot_git_refuses() {
 
     let result = engine
         .create_directory_managed(
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             crate::testing::app_path_of(Path::new(&"/repo/.git/branches/main".to_string())),
             "new".to_string(),
             Initiator::User,
@@ -231,7 +232,7 @@ async fn a_new_file_under_dot_git_refuses() {
 
     let result = engine
         .create_file_managed(
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             crate::testing::app_path_of(Path::new(&"/repo/.git/branches/main".to_string())),
             "new.txt".to_string(),
             Initiator::User,
@@ -258,7 +259,7 @@ async fn a_numbered_create_inside_an_archive_or_dot_git_refuses() {
     for dir in [ZIP, "/repo/.git/branches/main"] {
         let result = engine
             .create_numbered_file(
-                Some(volume_id.clone()),
+                Some(test_volume_id(&volume_id)),
                 AppPath::from_normalized(dir).unwrap(),
                 "pasted",
                 "txt",
@@ -300,7 +301,7 @@ async fn a_delete_under_dot_git_refuses() {
             Arc::new(CollectorEventSink::new()),
             vec![crate::testing::app_path_of(&doomed)],
             WriteOperationConfig::default(),
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::Agent,
             None,
         )
@@ -337,7 +338,7 @@ async fn a_write_inside_an_unanswered_archive_refuses_for_the_connection() {
             Arc::new(CollectorEventSink::new()),
             vec![inside.to_owned()],
             WriteOperationConfig::default(),
-            Some(volume_id.clone()),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )
@@ -352,7 +353,7 @@ async fn a_write_inside_an_unanswered_archive_refuses_for_the_connection() {
             inside.to_owned(),
             crate::testing::rename_target(app_path!("/repo/silent.zip/out.txt")),
             false,
-            volume_id.clone(),
+            test_volume_id(&volume_id),
             Initiator::User,
         )
         .await
@@ -360,7 +361,12 @@ async fn a_write_inside_an_unanswered_archive_refuses_for_the_connection() {
     assert!(is_unanswered(&renamed), "{renamed:?}");
 
     let created = engine
-        .create_directory_managed(Some(volume_id), archive.to_owned(), "new".to_string(), Initiator::User)
+        .create_directory_managed(
+            Some(test_volume_id(&volume_id)),
+            archive.to_owned(),
+            "new".to_string(),
+            Initiator::User,
+        )
         .await
         .map(|_| ());
     assert!(is_unanswered(&created), "{created:?}");

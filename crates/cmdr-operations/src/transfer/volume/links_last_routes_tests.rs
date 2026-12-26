@@ -1,6 +1,7 @@
 //! The routes that reach the copy engine more than once in one operation, held to the same bar as
 //! one copy (`links_last_attack_tests.rs`).
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,8 +25,8 @@ use cmdr_fs::testing::wait_until_async;
 async fn synchronize(scene: &Scene, dest: Arc<dyn Volume>, rels: &[&str]) -> Vec<(String, Option<SkipReason>)> {
     let engine = TestOperations::new();
     let zip = scene.source();
-    engine.volumes().register("zip", Arc::clone(&zip));
-    engine.volumes().register("disk", Arc::clone(&dest));
+    engine.volumes().register(&test_volume_id("zip"), Arc::clone(&zip));
+    engine.volumes().register(&test_volume_id("disk"), Arc::clone(&dest));
     let (left_root, right_root) = (zip.root().to_owned(), crate::testing::app_path_of(Path::new("/")));
     let under = |root: &AppPathBuf, rel: &str| {
         root.join_relative(RelativeAppPath::new(rel).expect("plain names"))
@@ -50,9 +51,9 @@ async fn synchronize(scene: &Scene, dest: Arc<dyn Volume>, rels: &[&str]) -> Vec
     }
     let events = Arc::new(CollectorEventSink::new());
     let run = SyncRun {
-        left_volume_id: "zip".to_string(),
+        left_volume_id: test_volume_id("zip"),
         left_root,
-        right_volume_id: "disk".to_string(),
+        right_volume_id: test_volume_id("disk"),
         right_root,
         steps,
         progress_interval_ms: 0,

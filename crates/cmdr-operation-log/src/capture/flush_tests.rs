@@ -3,6 +3,7 @@
 //!
 //! No cell waits on real time: a stepped journal's clock moves only when a cell moves it.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::time::Duration;
 
@@ -19,8 +20,8 @@ fn header(op_id: &OperationId, kind: OpKind) -> OpenOperation {
         kind,
         archive_subkind: None,
         initiator: Initiator::User,
-        source_volume_id: Some("root".into()),
-        dest_volume_id: Some("root".into()),
+        source_volume_id: Some(root_volume_id()),
+        dest_volume_id: Some(root_volume_id()),
         item_count: 0,
         started_at: 1,
         rolls_back_op_id: None,
@@ -33,10 +34,10 @@ fn row(name: &str) -> JournalItem {
         seq: 0,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "root".into(),
+        source_volume_id: root_volume_id(),
         source_dir: "/src".into(),
         source_name: name.into(),
-        dest_volume_id: Some("root".into()),
+        dest_volume_id: Some(root_volume_id()),
         dest_dir: Some("/dst".into()),
         dest_name: Some(name.into()),
         size: Some(10),
@@ -257,7 +258,10 @@ fn rows_taken_back_are_never_flushed_and_their_neighbors_are() {
     let op = disk.start("op", OpKind::Move);
     disk.journal.record_items(&op, vec![row("skipped"), row("kept")]);
     let skipped = vec![("/src".to_string(), "skipped".to_string())];
-    assert_eq!(disk.journal.retract_sources(&op, "root", skipped), Some(vec![1]));
+    assert_eq!(
+        disk.journal.retract_sources(&op, &root_volume_id(), skipped),
+        Some(vec![1])
+    );
     disk.journal.flush_by_timer();
     disk.writer.flush_blocking().expect("flush");
     let conn = open_read_connection(&disk.path).expect("read conn");
@@ -301,7 +305,10 @@ fn rows_still_held_when_their_operation_ends_are_written_unless_taken_back() {
     disk.journal.hold_rows(&op);
     disk.journal.record_items(&op, vec![row("landed"), row("never")]);
     let never = vec![("/src".to_string(), "never".to_string())];
-    assert_eq!(disk.journal.retract_sources(&op, "root", never), Some(vec![1]));
+    assert_eq!(
+        disk.journal.retract_sources(&op, &root_volume_id(), never),
+        Some(vec![1])
+    );
     let outcome = disk.journal.finalize(&op, ended(OpKind::Move));
     assert_eq!(outcome.rollback_unit_rows, 1);
     assert_eq!(disk.written(&op), ["landed"]);

@@ -27,6 +27,7 @@ use super::network_look_alike_test_support::{
 };
 use super::smb_test_support::fixture;
 use super::suite_host::suite_engine;
+use cmdr_fs::testing::test_volume_id;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
@@ -105,7 +106,7 @@ async fn smb_integration_a_case_only_rename_asks_nothing_and_lands() {
             cmdr_operations::testing::app_path_of(&dir),
             "c.txt".into(),
             "C.txt".into(),
-            registered.id.clone(),
+            test_volume_id(&registered.id),
         )
         .await
         .priced(|_| false);
@@ -119,7 +120,7 @@ async fn smb_integration_a_case_only_rename_asks_nothing_and_lands() {
             cmdr_operations::testing::app_path_of(&dir.join("c.txt")),
             cmdr_operations::testing::rename_target(&cmdr_operations::testing::app_path_of(&dir.join("C.txt"))),
             false,
-            registered.id.clone(),
+            test_volume_id(&registered.id),
             Initiator::User,
         )
         .await

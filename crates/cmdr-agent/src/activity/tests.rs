@@ -1,6 +1,7 @@
 //! The activity view's backend: which calls earn a row, the cursor math, and the merged page over
 //! every store (an in-memory `main.db`, a temp operation log, and security log lines).
 
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::store::{OperationLogStore, open_read_connection, operation_log_db_path};
 use cmdr_operation_log::types::{
     ExecutionStatus, Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState, SearchCoverage,
@@ -177,7 +178,7 @@ fn journal(writer: &OperationLogWriter, op_id: &str, initiator: Initiator, start
             kind: OpKind::Copy,
             archive_subkind: None,
             initiator,
-            source_volume_id: Some("root".to_string()),
+            source_volume_id: Some(root_volume_id()),
             dest_volume_id: None,
             item_count: 1,
             started_at,

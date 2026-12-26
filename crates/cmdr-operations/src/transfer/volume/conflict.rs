@@ -23,6 +23,7 @@
 
 use super::super::super::endings::LeftOut;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::root_volume_id_ref;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -738,7 +739,7 @@ async fn apply_volume_conflict_resolution(
             // Through the mount of a share, replacing a link writes over what it leads to. Asked
             // before a byte is written. A folder that meets a folder replaces nothing.
             if !(dest_is_dir && source_is_directory) {
-                let volume_id = state.dest_volume_id().unwrap_or(cmdr_fs::volume::DEFAULT_VOLUME_ID);
+                let volume_id = state.dest_volume_id().unwrap_or(root_volume_id_ref());
                 refuse_picked_links(state, volume_id, &**dest_volume, &[dest_app.to_owned()])
                     .await
                     .map_err(|refusal| PathedVolumeError::refused(dest_app, refusal))?;

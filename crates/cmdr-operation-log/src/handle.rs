@@ -7,6 +7,7 @@
 //! once its data dir is known. Two handles share nothing: a test builds its own.
 //! `DETAILS.md` § "The seam: an operation's journal, fixed at open".
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
@@ -290,7 +291,7 @@ impl OpJournal {
     /// Take back the rows recorded for `sources` and everything under them
     /// ([`OperationJournal::retract_sources`]): how many rows went for each, `None` when the log
     /// couldn't say. An unjournaled operation has nothing recorded, so it took zero.
-    pub fn retract_sources(&self, volume_id: &str, sources: Vec<(String, String)>) -> Option<Vec<u64>> {
+    pub fn retract_sources(&self, volume_id: &VolumeId, sources: Vec<(String, String)>) -> Option<Vec<u64>> {
         match &self.journal {
             Some(journal) => journal.retract_sources(&self.op_id, volume_id, sources),
             None => Some(vec![0; sources.len()]),

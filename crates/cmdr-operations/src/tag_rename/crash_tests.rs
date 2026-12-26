@@ -2,6 +2,7 @@
 //! cancel, a file retagged by someone else, a share that leaves. On the in-memory volume, so every
 //! OS runs them. The same mechanism's fuller cells: `attributes/crash_tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -106,7 +107,9 @@ impl Rig {
 
     fn over(log: TestOperationLog, share: Arc<Share>) -> Self {
         let engine = TestOperations::journaling_into(&log);
-        engine.volumes().register("v", Arc::clone(&share) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id("v"), Arc::clone(&share) as Arc<dyn Volume>);
         Self { engine, log, share }
     }
 
@@ -123,7 +126,7 @@ impl Rig {
         };
         let started = self
             .engine
-            .start_tag_rename(Arc::clone(&events) as _, "v".into(), config, Initiator::User)
+            .start_tag_rename(Arc::clone(&events) as _, test_volume_id("v"), config, Initiator::User)
             .await
             .expect("starts");
         (OperationId::from_wire(&started.operation_id), events)

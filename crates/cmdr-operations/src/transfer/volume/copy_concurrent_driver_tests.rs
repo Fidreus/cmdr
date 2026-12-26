@@ -40,7 +40,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::STAGING_TEMP_MARKER;
-use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError, VolumeReadStream};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError, VolumeId, VolumeReadStream};
 use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -159,7 +159,7 @@ struct Harness {
     pre_skips: PreSkips,
     source_hints: HashMap<AppPathBuf, SourceHint>,
     dest_index: Option<DestNameIndex>,
-    journal_volumes: Option<(String, String)>,
+    journal_volumes: Option<(VolumeId, VolumeId)>,
     op_probe: Option<Arc<OperationProbe>>,
     files_done: Arc<AtomicUsize>,
     leaf_ledger: Arc<LeafProgressLedger>,

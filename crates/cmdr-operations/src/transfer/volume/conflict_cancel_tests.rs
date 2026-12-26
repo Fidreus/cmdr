@@ -4,6 +4,7 @@
 //! notice, or it parks on a question nobody is there to answer. A `#[path]` child
 //! of `conflict.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -58,12 +59,14 @@ async fn a_cancel_landing_before_the_question_is_up_ends_the_operation() {
         engine: Arc::clone(&engine),
         operation: operation.clone(),
     });
-    engine.volumes().register("src", Arc::clone(&source));
-    engine.volumes().register("dst", Arc::clone(&destination));
+    engine.volumes().register(&test_volume_id("src"), Arc::clone(&source));
+    engine
+        .volumes()
+        .register(&test_volume_id("dst"), Arc::clone(&destination));
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("src".to_owned(), "dst".to_owned()),
+            .with_journal_volumes(test_volume_id("src"), test_volume_id("dst")),
     );
     let _registered = engine.register_state("op-late-cancel", Arc::clone(&state));
     let events = CollectorEventSink::new();

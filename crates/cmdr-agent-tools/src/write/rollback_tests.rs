@@ -7,6 +7,7 @@
 //! and refuses. Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -622,7 +623,7 @@ async fn a_tag_edit_that_is_still_being_written_is_running_not_beyond_undo() {
         kind: OpKind::Tag,
         archive_subkind: None,
         initiator: Initiator::Agent,
-        source_volume_id: Some("root".into()),
+        source_volume_id: Some(root_volume_id()),
         dest_volume_id: None,
         item_count: 2,
         started_at: 1,

@@ -3,6 +3,7 @@
 //! may be there. `start_rename_as_move` is called straight, which is what a taken name between
 //! the check and the move's start looks like.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -53,9 +54,11 @@ async fn an_agents_rename_as_a_move_never_asks_and_never_merges() {
                 builder.operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
             });
             let volume = store().await;
-            engine.volumes().register(STORE, Arc::clone(&volume) as Arc<dyn Volume>);
+            engine
+                .volumes()
+                .register(&test_volume_id(STORE), Arc::clone(&volume) as Arc<dyn Volume>);
 
-            start_rename_as_move(&engine, from, to, false, STORE, initiator)
+            start_rename_as_move(&engine, from, to, false, &test_volume_id(STORE), initiator)
                 .await
                 .expect("it starts");
             wait_until_async(WAIT, "the rename to settle with nobody answering", || {

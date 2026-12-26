@@ -1,6 +1,7 @@
 //! Whether one volume serves a whole batch of sources (`Operations::source_on_another_volume`),
 //! and the gate that keeps the question cheap over a huge selection ([`SourceGate`]).
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder, PathArithmetic};
@@ -66,7 +67,11 @@ impl crate::Operations {
     ///
     /// ❗ It tells ROUTES apart, not disks: a plain path is `volume_id`'s, whatever is mounted
     /// or linked there (`DETAILS.md` § "Routing a transfer").
-    pub(crate) async fn source_on_another_volume(&self, volume_id: &str, paths: &[AppPathBuf]) -> Option<AppPathBuf> {
+    pub(crate) async fn source_on_another_volume(
+        &self,
+        volume_id: &VolumeId,
+        paths: &[AppPathBuf],
+    ) -> Option<AppPathBuf> {
         let manager = self.host().volumes();
         let mut gate = SourceGate::new(manager);
         let mut routes_met: Vec<Arc<dyn Volume>> = Vec::new();

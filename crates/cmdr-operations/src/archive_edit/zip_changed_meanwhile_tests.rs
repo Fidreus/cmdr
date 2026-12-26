@@ -9,6 +9,7 @@ use crate::testing::{app_path_buf, app_path_of};
 use crate::transfer::volume::failed_path_text;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::{AppName, AppPathBuf, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::{InMemoryVolume, VolumeError};
@@ -151,10 +152,10 @@ async fn a_move_into_a_zip_saved_meanwhile_keeps_every_original() {
         engine
             .route_archive_copy_into(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                engine.volumes().get(&source_id).expect("the source"),
+                engine.volumes().get(&test_volume_id(&source_id)).expect("the source"),
                 vec![PathBuf::from("d")],
                 zip.path.clone(),
-                zip.parent_id.clone(),
+                test_volume_id(&zip.parent_id),
                 ConflictResolution::Overwrite,
                 0,
                 true,
@@ -195,10 +196,10 @@ async fn a_zip_saved_while_the_edit_is_planned_stays() {
         engine
             .route_archive_copy_into(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                engine.volumes().get(&source_id).expect("the source"),
+                engine.volumes().get(&test_volume_id(&source_id)).expect("the source"),
                 vec![PathBuf::from("notes.txt")],
                 zip.path.clone(),
-                zip.parent_id.clone(),
+                test_volume_id(&zip.parent_id),
                 ConflictResolution::Overwrite,
                 0,
                 false,
@@ -253,10 +254,10 @@ async fn a_move_out_of_a_zip_saved_meanwhile_keeps_its_entries() {
         engine
             .route_archive_move_out(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                zip.parent_id.clone(),
+                test_volume_id(&zip.parent_id),
                 zip.as_a_folder(),
                 vec![zip.notes()],
-                "dest".to_string(),
+                test_volume_id("dest"),
                 Arc::new(SavedAtTheFlush {
                     inner: Arc::clone(&dest),
                     zip: Arc::clone(&zip),
@@ -300,7 +301,7 @@ async fn a_delete_in_a_zip_saved_meanwhile_takes_nothing() {
             .route_archive_delete(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
                 &[zip.notes()],
-                &zip.parent_id,
+                &test_volume_id(&zip.parent_id),
                 0,
                 None,
                 None,
@@ -344,10 +345,10 @@ async fn a_move_that_needs_no_rewrite_keeps_its_folder_when_the_zip_changed() {
         engine
             .route_archive_copy_into(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                engine.volumes().get(&source_id).expect("the source"),
+                engine.volumes().get(&test_volume_id(&source_id)).expect("the source"),
                 vec![PathBuf::from("box")],
                 zip.path.clone(),
-                zip.parent_id.clone(),
+                test_volume_id(&zip.parent_id),
                 ConflictResolution::Overwrite,
                 0,
                 true,
@@ -399,7 +400,7 @@ async fn a_refused_edit_has_the_panes_read_the_zip_again() {
             .route_archive_delete(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
                 &[zip.notes()],
-                &zip.parent_id,
+                &test_volume_id(&zip.parent_id),
                 0,
                 None,
                 None,

@@ -6,6 +6,7 @@
 //! and `on_settled`. That lifecycle lives here rather than inline in the module
 //! facade, beside the walker it drives.
 
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -43,7 +44,7 @@ impl super::super::Operations {
         events: Arc<dyn OperationEventSink>,
         sources: Vec<AppPathBuf>,
         config: WriteOperationConfig,
-        volume_id: String,
+        volume_id: VolumeId,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> WriteOperationStartResult {
@@ -56,7 +57,7 @@ impl super::super::Operations {
         let lane = volume
             .as_ref()
             .map(|volume| volume.lane_key())
-            .unwrap_or_else(|| LaneKey::new(volume_id.clone()));
+            .unwrap_or_else(|| LaneKey::new(volume_id.as_str()));
         let mut summary = path_summary_at(&sources, config.source_kinds);
         // The volume names where the items are, the way a person reads it; an
         // unregistered one (it surfaces as not-found on admission) keeps the raw path.
@@ -111,7 +112,7 @@ struct DeferredDelete {
     events: Arc<dyn OperationEventSink>,
     operation_id: OperationId,
     state: Arc<WriteOperationState>,
-    volume_id: String,
+    volume_id: VolumeId,
     sources: Vec<AppPathBuf>,
     config: WriteOperationConfig,
     initiator: Initiator,
@@ -146,7 +147,7 @@ async fn drive_volume_delete(op: DeferredDelete) {
         operation_id.clone(),
         WriteOperationType::Delete,
         // The local disk's id is no volume to settle (a compress's originals can be on it).
-        (volume_id != cmdr_fs::volume::DEFAULT_VOLUME_ID).then(|| volume_id.clone()),
+        (volume_id.as_str() != cmdr_fs::volume::DEFAULT_VOLUME_ID).then(|| volume_id.clone()),
     );
 
     // Wait out the confirming dialog's scan before journaling or touching the
@@ -200,7 +201,7 @@ async fn run_volume_delete(
     events: &dyn OperationEventSink,
     op_id: &OperationId,
     state: &Arc<WriteOperationState>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     sources: Vec<AppPathBuf>,
     config: &WriteOperationConfig,
     expected_sources: Option<&ExpectedSources>,

@@ -11,6 +11,8 @@
 //!
 //! The rig and its seeding helpers live in `test_support`, shared with `undo_tests`.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -723,8 +725,8 @@ async fn a_canceled_original_op_rolls_back_exactly_its_completed_items() {
             kind: OpKind::Copy,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("src".into()),
-            dest_volume_id: Some("dst".into()),
+            source_volume_id: Some(test_volume_id("src")),
+            dest_volume_id: Some(test_volume_id("dst")),
             item_count: 2, // two were planned...
             started_at: SEEDED_AT as i64,
             rolls_back_op_id: None,
@@ -787,7 +789,8 @@ async fn a_restore_recreates_the_folder_the_move_emptied() {
     )
     .expect("pin mtime");
     let original = work.path().join("src/album/song.txt");
-    rig.vm.register("root", crate::host::testing::scratch_disk_root());
+    rig.vm
+        .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
     rig.seed(
         "op",
         OpKind::Move,
@@ -862,8 +865,8 @@ async fn a_folder_copy_and_its_rollback_report_the_same_item_count() {
             kind: OpKind::Copy,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("src".into()),
-            dest_volume_id: Some("dst".into()),
+            source_volume_id: Some(test_volume_id("src")),
+            dest_volume_id: Some(test_volume_id("dst")),
             item_count: 1,
             started_at: SEEDED_AT as i64,
             rolls_back_op_id: None,
@@ -955,8 +958,8 @@ async fn a_housekeeping_directory_does_not_hide_a_skipped_file_in_the_inverse_he
             kind: OpKind::Copy,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("src".into()),
-            dest_volume_id: Some("dst".into()),
+            source_volume_id: Some(test_volume_id("src")),
+            dest_volume_id: Some(test_volume_id("dst")),
             item_count: 2,
             started_at: SEEDED_AT as i64,
             rolls_back_op_id: None,

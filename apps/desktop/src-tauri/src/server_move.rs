@@ -351,7 +351,7 @@ async fn follow_unfinished_writes(from: S3ConnectionParams, to: S3ConnectionPara
 fn operations_need_any(places: &[VolumeId]) -> bool {
     places
         .iter()
-        .any(|place| crate::operations_host::operations().is_ok_and(|ops| ops.operations_need_volume(place.as_str())))
+        .any(|place| crate::operations_host::operations().is_ok_and(|ops| ops.operations_need_volume(&place)))
 }
 
 /// Marks `places` as left behind at the old address, once the store holds the

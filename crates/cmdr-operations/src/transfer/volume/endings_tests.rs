@@ -2,6 +2,7 @@
 //! reason on the completion event, one count whichever driver ran, and what the history's header
 //! says. The local engines' twin is `../endings_tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -398,10 +399,10 @@ async fn a_move_that_stops_says_how_many_items_it_had_moved() {
     let started = engine
         .move_between_volumes(
             Arc::clone(&events) as _,
-            "share".to_string(),
+            test_volume_id("share"),
             Arc::clone(&volume),
             app_path_bufs(["/src/a.txt", "/src/clash.txt", "/src/b.txt"]),
-            "share".to_string(),
+            test_volume_id("share"),
             Arc::clone(&volume),
             app_path_buf("/dst"),
             skipping(),
@@ -477,10 +478,10 @@ async fn journaled(verb: WriteOperationType, bound: Option<ExpectedSources>) -> 
         engine
             .copy_between_volumes(
                 sink,
-                from,
+                test_volume_id(&from),
                 source,
                 sources,
-                to,
+                test_volume_id(&to),
                 dest,
                 root,
                 skipping(),
@@ -492,10 +493,10 @@ async fn journaled(verb: WriteOperationType, bound: Option<ExpectedSources>) -> 
         engine
             .move_between_volumes(
                 sink,
-                from,
+                test_volume_id(&from),
                 source,
                 sources,
-                to,
+                test_volume_id(&to),
                 dest,
                 root,
                 skipping(),

@@ -5,6 +5,7 @@ use crate::operations_host::{
     refuse_scan_preview_not_installed, wire,
 };
 use crate::settled::broadcast_settled;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operations::{
     ConflictId, ConflictResolution, ConflictResolutionOutcome, LockedSourcesAnswer, LockedSourcesAnswerOutcome,
     MUTATION_REPLY_DEADLINE, MutationError, MutationReply, MutationSettled, OperationEventSink, ScanPreviewPurpose,
@@ -115,11 +116,23 @@ async fn create_entry_replying(
     let reply_id = Some(operation_id.clone());
     match kind {
         NewEntry::Folder => {
-            let work = engine.create_directory_managed_as(operation_id, volume_id, parent, name, initiator);
+            let work = engine.create_directory_managed_as(
+                operation_id,
+                volume_id.map(VolumeId::from_wire),
+                parent,
+                name,
+                initiator,
+            );
             reply_within(MUTATION_REPLY_DEADLINE, reply_id, work, on_settled).await
         }
         NewEntry::File => {
-            let work = engine.create_file_managed_as(operation_id, volume_id, parent, name, initiator);
+            let work = engine.create_file_managed_as(
+                operation_id,
+                volume_id.map(VolumeId::from_wire),
+                parent,
+                name,
+                initiator,
+            );
             reply_within(MUTATION_REPLY_DEADLINE, reply_id, work, on_settled).await
         }
     }
@@ -206,7 +219,14 @@ async fn delete_files_with(
     // driver inside `delete_files_start` (a `{ delete }` changeset), so no
     // rejection here. The `.zip` file itself deletes on the normal path.
     engine
-        .delete_files_start(events, sources, config, volume_id, initiator, None)
+        .delete_files_start(
+            events,
+            sources,
+            config,
+            volume_id.map(VolumeId::from_wire),
+            initiator,
+            None,
+        )
         .await
 }
 
@@ -313,7 +333,7 @@ pub async fn start_scan_preview(
             events,
             preview_id,
             sources,
-            volume_id,
+            VolumeId::from_wire(volume_id),
             progress_interval,
             purpose,
             os_junk_files.unwrap_or_default(),

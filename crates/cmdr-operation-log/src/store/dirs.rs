@@ -1,6 +1,7 @@
 //! Dir interning: every directory prefix stored once, forever, as a `dirs` row
 //! (`DETAILS.md` § Schema), and the walk back to a full path.
 
+use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 
 use cmdr_fs::app_path::PathFlavor;
@@ -21,7 +22,7 @@ use super::{OperationLogStoreError, fold_name};
 /// Runs on a write-capable connection — inside the writer thread's transaction
 /// in production, or directly in tests. Idempotent: the same `(volume_id, path)`
 /// always returns the same id.
-pub(crate) fn intern_dir(conn: &Connection, volume_id: &str, path: &str) -> Result<i64, OperationLogStoreError> {
+pub(crate) fn intern_dir(conn: &Connection, volume_id: &VolumeId, path: &str) -> Result<i64, OperationLogStoreError> {
     intern_dir_as(conn, volume_id, path, PathFlavor::HOST)
 }
 
@@ -29,7 +30,7 @@ pub(crate) fn intern_dir(conn: &Connection, volume_id: &str, path: &str) -> Resu
 /// host's rules on every OS.
 pub(crate) fn intern_dir_as(
     conn: &Connection,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &str,
     flavor: PathFlavor,
 ) -> Result<i64, OperationLogStoreError> {
@@ -57,9 +58,11 @@ pub(crate) fn intern_child_dir(
     if name.is_empty() {
         return Ok(parent_dir_id);
     }
-    let volume_id: String = conn
+    let volume_id = conn
         .prepare_cached("SELECT volume_id FROM dirs WHERE dir_id = ?1")?
-        .query_row(rusqlite::params![parent_dir_id], |row| row.get(0))?;
+        .query_row(rusqlite::params![parent_dir_id], |row| {
+            row.get::<_, String>(0).map(VolumeId::from_wire)
+        })?;
     intern_one(conn, &volume_id, Some(parent_dir_id), name)
 }
 
@@ -150,7 +153,7 @@ fn split_scheme_root(path: &str) -> (Option<&str>, &str) {
 /// `name_folded` rides along as a plain column.
 fn intern_one(
     conn: &Connection,
-    volume_id: &str,
+    volume_id: &VolumeId,
     parent: Option<i64>,
     name: &str,
 ) -> Result<i64, OperationLogStoreError> {
@@ -178,14 +181,18 @@ fn intern_one(
 /// operation ever recorded it. The read-only twin of [`intern_dir`]: the same
 /// walk, by the same EXACT names, inserting nothing. Each step is one lookup on
 /// the `dirs_identity` index.
-pub(crate) fn find_dir(conn: &Connection, volume_id: &str, path: &str) -> Result<Option<i64>, OperationLogStoreError> {
+pub(crate) fn find_dir(
+    conn: &Connection,
+    volume_id: &VolumeId,
+    path: &str,
+) -> Result<Option<i64>, OperationLogStoreError> {
     find_dir_as(conn, volume_id, path, PathFlavor::HOST)
 }
 
 /// [`find_dir`], reading `path`'s root by `flavor`'s rules, as [`intern_dir_as`] does.
 pub(crate) fn find_dir_as(
     conn: &Connection,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &str,
     flavor: PathFlavor,
 ) -> Result<Option<i64>, OperationLogStoreError> {

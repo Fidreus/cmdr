@@ -10,6 +10,7 @@
 //! (`operations_host::test_engine`): the portal's routing lives in the app's
 //! volume registry, which a test's fake registry doesn't route through.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -64,7 +65,7 @@ async fn renaming_the_worktrees_row_refuses_and_leaves_gits_folder() {
                 &dir.join(".git/worktrees-old"),
             )),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -89,7 +90,7 @@ async fn renaming_a_real_entry_onto_a_category_path_refuses() {
                 &dir.join(".git/worktrees"),
             )),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -114,7 +115,7 @@ async fn a_bulk_rename_of_the_worktrees_row_refuses() {
     let result = super::test_engine()
         .start_renames(
             Arc::new(CollectorEventSink::new()),
-            "root".to_string(),
+            root_volume_id(),
             rows,
             Initiator::User,
             None,
@@ -149,7 +150,7 @@ async fn a_real_entry_under_dot_git_still_renames() {
                 &dir.join(".git/description.old"),
             )),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;

@@ -10,6 +10,7 @@
 //!   and exFAT drivers hold links, so its stick refuses them through the seam too, and `macos_stick`
 //!   pins what a link does there with nothing pretended.
 
+use cmdr_fs::volume::root_volume_id;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -203,10 +204,10 @@ impl Rig {
     /// Journals `run` as `kind`, then undoes it from the history.
     async fn and_undo(&self, kind: OpKind, run: impl FnOnce(&Arc<WriteOperationState>)) -> RollbackReport {
         let volumes = FakeVolumes::default();
-        volumes.register("root", crate::host::testing::scratch_disk_root());
+        volumes.register(&root_volume_id(), crate::host::testing::scratch_disk_root());
         let state = self.state();
         let id = OperationId::from_wire("op");
-        journal::open_local_op(state.scope(), &id, kind, Initiator::User, 1, Some("root"));
+        journal::open_local_op(state.scope(), &id, kind, Initiator::User, 1, Some(&root_volume_id()));
         run(&state);
         journal::finalize_op_recorded(state.scope(), kind, ExecutionStatus::Done, &state.endings);
         let writer = self.log.writer();
@@ -450,7 +451,14 @@ async fn a_move_stopped_anywhere_loses_nothing(rig: &Rig) {
         let op_id = format!("stopped-{stop_at}");
         let state = rig.state();
         let id = OperationId::from_wire(&op_id);
-        journal::open_local_op(state.scope(), &id, OpKind::Move, Initiator::User, 1, Some("root"));
+        journal::open_local_op(
+            state.scope(),
+            &id,
+            OpKind::Move,
+            Initiator::User,
+            1,
+            Some(&root_volume_id()),
+        );
         let events = Arc::new(StopAt {
             state: Arc::clone(&state),
             seen: AtomicUsize::new(0),
@@ -498,7 +506,7 @@ async fn a_move_stopped_anywhere_loses_nothing(rig: &Rig) {
 
         // Undone where there's something to undo, then set up afresh for the next stop.
         let volumes = FakeVolumes::default();
-        volumes.register("root", crate::host::testing::scratch_disk_root());
+        volumes.register(&root_volume_id(), crate::host::testing::scratch_disk_root());
         if let Ok(plan) = rollback_operation(&volumes, rig.log.writer(), &id, |_plan| Ok(())) {
             let reversal = Reversal::on(&rig.engine, "links-left-out");
             let writer = rig.log.writer();

@@ -17,7 +17,7 @@ use super::types::{HomeFolderRelation, TrashRefusalKind};
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, write_plain};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use serde::{Deserialize, Serialize};
 
 /// A typed refusal from `rename_file`, `create_directory`, `create_file`, or
@@ -80,7 +80,9 @@ pub enum MutationError {
     /// backend left to ask.
     VolumeGone {
         /// The id that no longer resolves.
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// The path crosses into an archive that can't be opened for editing right now.
     ArchiveNotEditable,
@@ -270,7 +272,7 @@ impl From<VolumeError> for MutationError {
 /// The classification: `OperationVolumes::unregistered`.
 pub(crate) async fn unregistered_volume_refusal(
     volumes: &dyn host::OperationVolumes,
-    volume_id: String,
+    volume_id: VolumeId,
     path_text: String,
 ) -> MutationError {
     match volumes.unregistered(&volume_id).await {

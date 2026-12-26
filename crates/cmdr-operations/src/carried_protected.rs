@@ -23,6 +23,7 @@
 //! the link. A folder that can't be read fails closed (the walk's error), since a rename would
 //! carry whatever it holds.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
@@ -349,9 +350,9 @@ impl crate::Operations {
     /// answers `true`, the stricter reading for the question.
     pub async fn move_merges_folders(
         &self,
-        source_volume_id: &str,
+        source_volume_id: &VolumeId,
         sources: &[AppPathBuf],
-        dest_volume_id: &str,
+        dest_volume_id: &VolumeId,
         dest_path: &str,
     ) -> bool {
         let (Ok((source_volume, _)), Ok(destination)) = (
@@ -377,9 +378,9 @@ impl crate::Operations {
     /// admission and refuses what the person's yes didn't cover.
     pub async fn protected_a_move_carries(
         &self,
-        source_volume_id: &str,
+        source_volume_id: &VolumeId,
         sources: &[AppPathBuf],
-        destination: Option<(&str, &str)>,
+        destination: Option<(&VolumeId, &str)>,
         cancel: &tokio_util::sync::CancellationToken,
     ) -> Result<Vec<CarriedProtected>, CarryUnchecked> {
         let Some(protected) = self.host().protected_entries().cloned() else {

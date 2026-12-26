@@ -8,12 +8,13 @@
 
 use super::*;
 use crate::error_classification::classify_io_error;
+use cmdr_fs::testing::test_volume_id;
 
 fn sides() -> TransferSides {
     TransferSides::new(
-        TransferSide::new("vol-mac".to_string(), "Macintosh HD".to_string(), "/".into()),
+        TransferSide::new(test_volume_id("vol-mac"), "Macintosh HD".to_string(), "/".into()),
         TransferSide::new(
-            "vol-stick".to_string(),
+            test_volume_id("vol-stick"),
             "Tëstkamera".to_string(),
             "/Volumes/Stick".into(),
         ),

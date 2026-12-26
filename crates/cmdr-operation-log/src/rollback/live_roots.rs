@@ -5,6 +5,7 @@
 //! progress line, the skip report, the inverse op's journal rows, and the act itself all
 //! name the same place. The host is asked once per volume per run, not once per item.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -18,7 +19,7 @@ use cmdr_fs::volume::app_paths::RootMove;
 /// One run's view of where each volume's recorded paths move.
 pub(super) struct LiveRoots<'a> {
     volumes: &'a dyn VolumeLookup,
-    moves: HashMap<String, Option<RootMove>>,
+    moves: HashMap<VolumeId, Option<RootMove>>,
 }
 
 /// A rebased path that names no app path: the live root can't hold the recorded names.
@@ -64,18 +65,18 @@ impl<'a> LiveRoots<'a> {
 
     /// `path` on `volume_id` where the undo finds it now, refused like a unit's
     /// ([`Self::rebase`]) when the live root can't hold it.
-    pub(super) fn place(&mut self, volume_id: &str, path: AppPathBuf) -> Result<AppPathBuf, SkipReason> {
+    pub(super) fn place(&mut self, volume_id: &VolumeId, path: AppPathBuf) -> Result<AppPathBuf, SkipReason> {
         match self.moved(volume_id, &path) {
             Ok(moved) => Ok(moved.unwrap_or(path)),
             Err(Unplaceable) => Err(SkipReason::UnreadablePath),
         }
     }
 
-    fn moved(&mut self, volume_id: &str, path: &AppPath) -> Result<Option<AppPathBuf>, Unplaceable> {
+    fn moved(&mut self, volume_id: &VolumeId, path: &AppPath) -> Result<Option<AppPathBuf>, Unplaceable> {
         let volumes = self.volumes;
         let Some(root_move) = self
             .moves
-            .entry(volume_id.to_string())
+            .entry(volume_id.clone())
             .or_insert_with(|| volumes.root_move(volume_id))
             .as_ref()
         else {
@@ -90,6 +91,7 @@ impl<'a> LiveRoots<'a> {
 
 #[cfg(test)]
 mod tests {
+    use cmdr_fs::testing::test_volume_id;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -114,13 +116,13 @@ mod tests {
     }
 
     impl VolumeLookup for MovedDrive {
-        fn get(&self, _volume_id: &str) -> Option<Arc<dyn Volume>> {
+        fn get(&self, _volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
             None
         }
 
-        fn root_move(&self, volume_id: &str) -> Option<RootMove> {
+        fn root_move(&self, volume_id: &VolumeId) -> Option<RootMove> {
             self.asked.fetch_add(1, Ordering::Relaxed);
-            (volume_id == "vol-moved").then(|| RootMove {
+            (volume_id.as_str() == "vol-moved").then(|| RootMove {
                 live: format!("{ROOT}/Volumes/New"),
                 earlier: vec![format!("{ROOT}/Volumes/Old")],
             })
@@ -131,7 +133,7 @@ mod tests {
     struct Unmoved;
 
     impl VolumeLookup for Unmoved {
-        fn get(&self, _volume_id: &str) -> Option<Arc<dyn Volume>> {
+        fn get(&self, _volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
             None
         }
     }
@@ -140,9 +142,9 @@ mod tests {
         UnitReading::Read(RollbackUnit {
             seq: 1,
             entry_type: EntryType::File,
-            source_volume_id: source_volume.to_string(),
+            source_volume_id: test_volume_id(source_volume),
             source_path: source.to_owned(),
-            dest_volume_id: Some(dest_volume.to_string()),
+            dest_volume_id: Some(test_volume_id(dest_volume)),
             dest_path: Some(dest.to_owned()),
             size: Some(3),
             mtime: Some(7),
@@ -201,10 +203,10 @@ mod tests {
     fn a_move_onto_a_root_that_names_no_app_path_refuses_the_unit() {
         struct Broken;
         impl VolumeLookup for Broken {
-            fn get(&self, _volume_id: &str) -> Option<Arc<dyn Volume>> {
+            fn get(&self, _volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
                 None
             }
-            fn root_move(&self, _volume_id: &str) -> Option<RootMove> {
+            fn root_move(&self, _volume_id: &VolumeId) -> Option<RootMove> {
                 Some(RootMove {
                     live: "relative/root".to_string(),
                     earlier: vec![format!("{ROOT}/Volumes/Old")],

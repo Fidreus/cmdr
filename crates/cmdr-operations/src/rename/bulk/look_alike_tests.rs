@@ -11,6 +11,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPathBuf, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -22,8 +23,7 @@ use super::BulkRenameRow;
 use crate::testing::TestOperations;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::InMemoryVolume;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 
 const CAFE_NFC: &str = "caf\u{e9}.txt";
@@ -46,7 +46,9 @@ async fn volume(engine: &TestOperations, label: &str, composes: bool) -> (String
     }
     let volume = Arc::new(volume);
     volume.create_directory(app_path!("/dir")).await.unwrap();
-    engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
     (id, volume)
 }
 
@@ -80,7 +82,7 @@ async fn run(engine: &TestOperations, id: &str, rows: Vec<BulkRenameRow>) -> usi
     engine
         .start_bulk_rename(
             Arc::clone(&sink) as Arc<dyn OperationEventSink>,
-            id.to_string(),
+            test_volume_id(id),
             rows,
             Initiator::Agent,
         )

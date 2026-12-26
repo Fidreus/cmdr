@@ -4,6 +4,7 @@
 //! anything is made or looked up, and what's in `dir` stays as it was.
 #![cfg(unix)] // Only macOS and Linux hold a new folder to the rules (`refused_destination.rs`).
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -31,7 +32,9 @@ const THEIRS: &[u8] = b"the user's own bytes";
 async fn rig_with_a_stick(with_dir: bool) -> Rig {
     let mut rig = Rig::mem_mem().await;
     let stick: Arc<dyn Volume> = Arc::new(FatOnLinux::over(in_memory("Right")));
-    rig.engine.volumes().register("right", Arc::clone(&stick));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&stick));
     rig.right = stick;
     rig.mkdir(Right, "").await;
     if with_dir {
@@ -219,7 +222,9 @@ async fn a_stick_mounted_inside_the_folder_answers_for_its_own_names_only() {
     for stick_first in [false, true] {
         let mut rig = Rig::mem_mem().await;
         let disk: Arc<dyn Volume> = Arc::new(FatOnLinux::mounted_at(in_memory("Right"), rig.path(Right, "stick")));
-        rig.engine.volumes().register("right", Arc::clone(&disk));
+        rig.engine
+            .volumes()
+            .register(&test_volume_id("right"), Arc::clone(&disk));
         rig.right = disk;
         rig.mkdir(Right, "").await;
         rig.file(Right, "stick/dir/a.txt", THEIRS).await;
