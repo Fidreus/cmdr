@@ -91,10 +91,12 @@ therefore tested by asserting on the FTS index directly
 
 ## The cost meter and the NULL-in-PK trap
 
-`cost_meter` is keyed `(day, conversation_id, provider, model)` and accumulates via `ON CONFLICT DO UPDATE SET col = col
-
-- excluded.col`. `conversation_id`is NOT NULL because SQLite treats NULLs as distinct in a PK/UNIQUE: a nullable column in the PK would make every write a fresh insert (never an upsert), silently duplicating rows and double-counting.`priced` ANDs on conflict, so a day/thread/model that ever took an unpriced contribution reads unpriced — its cost is then an honest lower bound ("unknown"), never a silent $0 (spec §2.4). The per-day cross-thread rollup (`cost_summary`) sums with `GROUP
-  BY day`and reads`fully_priced`from`MIN(priced)`.
+`cost_meter` is keyed `(day, conversation_id, provider, model)`, and its upsert adds each contribution to the row's
+counters. `conversation_id` is NOT NULL because SQLite treats NULLs as distinct in a PK/UNIQUE: a nullable column in the
+PK would make every write a fresh insert (never an upsert), silently duplicating rows and double-counting. `priced` ANDs
+on conflict, so a day/thread/model that ever took an unpriced contribution reads unpriced: its cost is then an honest
+lower bound ("unknown"), never a silent $0 (spec §2.4). The per-day cross-thread rollup (`cost_summary`) sums with
+`GROUP BY day` and reads `fully_priced` from `MIN(priced)`.
 
 `proactive_tokens_for_day` is the third reader: the wake loop's daily ceiling (`crates/cmdr-agent/src/wake/DETAILS.md` §
 The three seatbelts) asks what the agent has spent on its own initiative today, prompt plus completion. ⚠️ **It JOINs
