@@ -43,6 +43,11 @@ pub(super) enum Listings {
     NumberedParts,
     /// Without `getcontentlength`.
     WithoutLengths,
+    /// The members first and the collection after them: RFC 4918 promises no order.
+    MembersFirst,
+    /// The first member alone, then the collection again with a `507`: the server's word
+    /// that there's more than it lists.
+    CutShort,
     /// With this status, and nothing listed.
     Refused(&'static str),
     /// Closes the connection, with no answer.
@@ -108,6 +113,11 @@ pub(super) fn row(key: &str, node: &Node, hides_length: bool) -> String {
          <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>",
         href.join("/")
     )
+}
+
+/// The `response` that says the listing of the collection at `key` ends early.
+pub(super) fn cut_short(key: &str) -> String {
+    format!("<D:response><D:href>{key}/</D:href><D:status>HTTP/1.1 507 Insufficient Storage</D:status></D:response>")
 }
 
 /// How an upload's body ended, as the server saw it.

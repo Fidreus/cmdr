@@ -116,7 +116,8 @@ impl Volume for WebdavVolume {
         Box::pin(async move { self.noting(self.list_directory_impl(path, on_progress, cancel)).await })
     }
 
-    /// One `multistatus` holds the folder, and one cut short is an error.
+    /// One `multistatus` holds the folder, and one cut short is an error, whether the
+    /// connection cut it or the server says so itself (`query.rs::propfind`).
     fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
         Box::pin(async { false })
     }

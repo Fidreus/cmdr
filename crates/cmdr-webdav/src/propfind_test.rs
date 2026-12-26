@@ -98,6 +98,7 @@ fn a_nextcloud_listing_yields_decoded_hrefs_and_typed_props() {
             quota_used: None,
             oc_size: None,
             nc_creation_time: None,
+            cut_short: false,
         }
     );
 }
@@ -303,4 +304,24 @@ fn a_proppatch_answer_says_whether_every_property_took() {
     assert_eq!(super::every_propstat_succeeded(took).ok(), Some(true));
     assert_eq!(super::every_propstat_succeeded(refused).ok(), Some(false));
     assert!(super::every_propstat_succeeded("<html/>").is_err());
+}
+
+/// A `response` with a status of its own and no `propstat`: a `507` says the listing ends
+/// early, anything else is about that one member.
+#[test]
+fn only_a_507_of_a_responses_own_says_the_listing_ends_early() {
+    let with = |status: &str| {
+        let body = format!(
+            r#"<d:multistatus xmlns:d="DAV:"><d:response><d:href>/x/</d:href><d:status>HTTP/1.1 {status}</d:status></d:response></d:multistatus>"#
+        );
+        parse_multistatus(&body).expect("a multistatus")[0].cut_short
+    };
+    assert!(with("507 Insufficient Storage"));
+    assert!(!with("403 Forbidden"));
+    assert!(
+        parse_multistatus(NEXTCLOUD)
+            .unwrap()
+            .iter()
+            .all(|entry| !entry.cut_short)
+    );
 }

@@ -847,7 +847,9 @@ A hostile or broken server can stream an answer forever, so every buffered body 
 with a cap, ❌ never `.text()` / `.bytes()`. An announced `Content-Length` past the cap is refused before a byte is
 read; a streamed overrun stops at the cap. `MAX_LISTING_BODY` (128 MiB, about 200,000 children at 500–700 bytes each)
 bounds a PROPFIND; `MAX_PROBE_BODY` (1 MiB) bounds the connect probe's `Depth: 0`. A listing past its cap is a typed
-`PropfindOutcome::TooLarge`, which `volume/query.rs` answers as an `IoError`. Streaming reads and writes (GET, PUT) are
+`PropfindOutcome::TooLarge`, which `volume/query.rs` answers as an `IoError`. So is one the server says it cut short
+itself (a `response` with a `507` of its own, RFC 6578's form): what it left out would read as missing, and
+`listings_end_early` answers `false` on the strength of it (`query_test.rs`). Streaming reads and writes (GET, PUT) are
 never buffered, so they carry no cap.
 
 What fits under the cap still reaches `propfind.rs`, so the parser is fuzzed: the `fuzzing` feature exposes

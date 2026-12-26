@@ -132,11 +132,13 @@ impl WebdavVolume {
         let remote = self.to_remote_path(path)?;
         let client = self.clone_client().await?;
         let listing = self.propfind(&client, &remote, false, Depth::One).await?;
-        if wanted == Wanted::OnlyAFolder && !listing.first().is_some_and(|p| p.is_collection) {
+        // ❗ First: past it there's one entry at most, so `first` is the resource itself.
+        refuse_if_held(&listing, &remote)?;
+        let is_collection = listing.first().is_some_and(|p| p.is_collection);
+        if wanted == Wanted::OnlyAFolder && !is_collection {
             return Err(VolumeError::NotFound(remote.to_string()));
         }
-        refuse_if_held(&listing, &remote)?;
-        if listing.first().is_some_and(|p| p.is_collection) {
+        if is_collection {
             self.delete_collection(Arc::clone(&client), &remote).await?;
         } else {
             let request = client
