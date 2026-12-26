@@ -15,6 +15,7 @@ use crate::metadata::{
     AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataCaps,
     MetadataClasses, MetadataReport,
 };
+use crate::volume::Answering;
 use crate::volume::RealPath;
 use crate::volume::{
     BackendKind, ConnectionState, CopyScanResult, IndexWalk, LaneKey, NodeIdentity, Presence, RenameWork, ScanConflict,
@@ -202,6 +203,11 @@ impl Volume for InMemoryVolume {
         })
     }
 
+    /// It lists what it holds.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
@@ -211,6 +217,11 @@ impl Volume for InMemoryVolume {
             self.breathe().await;
             self.stat_with(path, |entry| self.as_listed(entry.clone()))
         })
+    }
+
+    /// Each entry says what it is.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
     }
 
     fn presence<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Presence> + Send + 'a>> {
@@ -242,11 +253,30 @@ impl Volume for InMemoryVolume {
         Box::pin(async move { self.stat_with(path, |metadata| metadata.is_directory) })
     }
 
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: crate::volume::FoldersGo,
+    ) -> Answering<'a, Result<Option<crate::volume::FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
     fn read_link_target<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Option<PathBuf>, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.stat_entry_with(path, |entry| entry.link_target.clone()) })
+    }
+
+    /// Its links are leaves, which nothing here follows.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async { RealPath::CantSay })
+    }
+
+    /// Its links are leaves, which nothing here follows.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<crate::file_identity::FileId>> {
+        Box::pin(async { None })
     }
 
     fn can_hold_links(&self) -> bool {
@@ -503,16 +533,11 @@ impl Volume for InMemoryVolume {
         self.delete_node(path, false)
     }
 
-    /// Its links are leaves, which nothing here follows.
-    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
-        Box::pin(async { RealPath::CantSay })
-    }
-
     fn delete_directory<'a>(
         &'a self,
         path: &'a AppPath,
         _cancel: Option<&'a CancellationToken>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+    ) -> Answering<'a, Result<(), VolumeError>> {
         self.delete_node(path, true)
     }
 
@@ -712,6 +737,11 @@ impl Volume for InMemoryVolume {
         })
     }
 
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
     fn supports_streaming(&self) -> bool {
         true
     }
@@ -811,6 +841,11 @@ impl Volume for InMemoryVolume {
                 version: InMemoryVersion::of(entry),
             }) as Box<dyn VolumeReadStream>)
         })
+    }
+
+    /// The person's own links, each copied as the walk meets it.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     /// The same bytes from `offset`, once the entry still holds the very bytes
@@ -977,6 +1012,11 @@ impl Volume for InMemoryVolume {
         })
     }
 
+    /// Memory is the drive.
+    fn flush_writes(&self) -> Answering<'_, Result<crate::volume::Flushed, VolumeError>> {
+        Box::pin(async { Ok(crate::volume::Flushed::OnTheDrive) })
+    }
+
     fn continues_writes(&self) -> bool {
         self.continues_writes
     }
@@ -1005,6 +1045,11 @@ impl Volume for InMemoryVolume {
                 .or(self.space_info)
                 .ok_or(VolumeError::NotSupported)
         })
+    }
+
+    /// It lists what it holds.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     /// The deepest [`with_space_info_under`](Self::with_space_info_under) subtree
@@ -1087,61 +1132,6 @@ impl Volume for InMemoryVolume {
         Box::pin(async move {
             let dest_entries = self.list_directory(dest_path, None).await?;
             Ok(crate::volume::scan_walk::conflicts_against(source_items, &dest_entries))
-        })
-    }
-}
-
-impl InMemoryVolume {
-    /// One file or empty folder; with `only_a_folder`, a file at the name stays and reads `NotFound`.
-    fn delete_node<'a>(
-        &'a self,
-        path: &'a AppPath,
-        only_a_folder: bool,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(async move {
-            let result: Result<(), VolumeError> = async {
-                // A device breathes at every call (`with_yielding`; a no-op otherwise).
-                self.breathe().await;
-                if self.delete_fails {
-                    return Err(VolumeError::IoError {
-                        message: "injected delete failure".into(),
-                        raw_os_error: None,
-                    });
-                }
-
-                let mut entries = self.entries.write().map_err(|_| VolumeError::IoError {
-                    message: "Lock poisoned".into(),
-                    raw_os_error: None,
-                })?;
-
-                let normalized = self.normalize(path).into_owned();
-
-                // `Volume::delete`'s contract is "file or EMPTY directory only"
-                // (LocalPosix uses `std::fs::remove_dir`, which fails `ENOTEMPTY`;
-                // SMB returns STATUS_DIRECTORY_NOT_EMPTY). Honor it here, because
-                // real data-safety logic LEANS on the refusal: the same-volume
-                // rename-merge preserves a skipped child's source purely by letting
-                // its parent's cleanup delete fail, and the volume move's source
-                // sweep relies on the same shape. A test double that deleted a
-                // non-empty directory would orphan the children in the map and let
-                // every such regression pass silently.
-                let is_a_file = |entry: &InMemoryEntry| !entry.metadata.is_directory || entry.metadata.is_symlink;
-                if only_a_folder && entries.get(&normalized).is_some_and(is_a_file) {
-                    return Err(VolumeError::NotFound(shown(&normalized)));
-                }
-                Self::refuse_if_held(&entries, &normalized)?;
-
-                entries
-                    .remove(&normalized)
-                    .ok_or_else(|| VolumeError::NotFound(shown(&normalized)))?;
-                self.touch_parent_of(&mut entries, &normalized);
-                Ok(())
-            }
-            .await;
-            if result.is_ok() {
-                self.patch_deleted(&self.normalize(path)).await;
-            }
-            result
         })
     }
 }

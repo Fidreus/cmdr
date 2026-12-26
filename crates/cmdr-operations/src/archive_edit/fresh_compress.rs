@@ -733,7 +733,7 @@ async fn upload_spool(
     {
         // The stage's device barrier before it's reported whole
         // (`Volume::flush_writes`; nothing on a remote backend).
-        Ok(written) => dest_volume.flush_writes().await.map(|()| written),
+        Ok(written) => dest_volume.flush_writes().await.map(|_| written),
         Err(error) => Err(error),
     };
     match written {

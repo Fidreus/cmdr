@@ -6,6 +6,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::RealPath;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::time::Duration;
@@ -76,11 +77,21 @@ impl Volume for NfsVolume {
         Box::pin(async move { self.noting(self.list_for_pane(path, on_progress, cancel)).await })
     }
 
+    /// `READDIRPLUS` goes on until the server says it's the end, and one cut short is an error.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.get_metadata_impl(path)).await })
+    }
+
+    /// Every entry's type comes with its attributes, `NF3LNK` for a link.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
     }
 
     /// Kept rather than taken from the trait default, which routes through the
@@ -100,6 +111,12 @@ impl Volume for NfsVolume {
         Box::pin(async move { self.noting(self.entry_kind_impl(path)).await })
     }
 
+    /// Links are followed here, one LOOKUP at a time, and only the node at the end is
+    /// kept ([`reached_node`](Volume::reached_node)).
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async { RealPath::CantSay })
+    }
+
     /// `fsid` + `fileid` of what a following LOOKUP reaches, for the copy's
     /// link-loop check. A failed lookup is "can't say", never a lost connection.
     fn reached_node<'a>(
@@ -107,6 +124,20 @@ impl Volume for NfsVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Option<cmdr_fs::file_identity::FileId>> + Send + 'a>> {
         Box::pin(self.reached_node_impl(path))
+    }
+
+    /// NFSv3 has no creation time, which tells a reused number from the file it was.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     // ── The byte path ────────────────────────────────────────────────
@@ -139,6 +170,11 @@ impl Volume for NfsVolume {
             let stream = self.open_read_stream_impl(path, 0).await?;
             Ok(Box::new(stream) as Box<dyn VolumeReadStream>)
         }))
+    }
+
+    /// The person's own links, each copied as the walk meets it.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     #[allow(
@@ -216,21 +252,6 @@ impl Volume for NfsVolume {
         Box::pin(async move { self.noting(self.delete_impl(path)).await })
     }
 
-    /// Links are followed here, one LOOKUP at a time, and only the node at the end is
-    /// kept ([`reached_node`](Volume::reached_node)).
-    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
-        Box::pin(async { RealPath::CantSay })
-    }
-
-    /// One request, which can't be cut short, so there's nothing to cancel.
-    fn delete_directory<'a>(
-        &'a self,
-        path: &'a AppPath,
-        _cancel: Option<&'a CancellationToken>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(async move { self.noting(self.delete_directory_impl(path)).await })
-    }
-
     fn rename<'a>(
         &'a self,
         from: &'a AppPath,
@@ -243,6 +264,15 @@ impl Volume for NfsVolume {
     /// A forced rename is one `RENAME`, which replaces its target atomically.
     fn supports_atomic_replace_rename(&self) -> bool {
         true
+    }
+
+    /// One request, which can't be cut short, so there's nothing to cancel.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        Box::pin(async move { self.noting(self.delete_directory_impl(path)).await })
     }
 
     /// ❗ `write_is_single_shot` keeps its `false` default, so the transfer
@@ -260,6 +290,11 @@ impl Volume for NfsVolume {
             self.noting(self.write_from_stream_impl(dest, mode, length, stream, on_progress))
                 .await
         })
+    }
+
+    /// Every span ends in a COMMIT, or was answered `FILE_SYNC`, before its write counts.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::OnTheDrive) })
     }
 
     fn metadata_caps(&self) -> MetadataCaps {
@@ -336,6 +371,11 @@ impl Volume for NfsVolume {
         })
     }
 
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
     // ── Lifecycle ────────────────────────────────────────────────────
 
     fn retirement(&self) -> Option<&Retirement> {
@@ -410,6 +450,11 @@ impl Volume for NfsVolume {
     /// `FSSTAT` on the export's root: what THIS identity may still write.
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         Box::pin(self.noting(self.get_space_info_impl()))
+    }
+
+    /// A name the listing leaves out is one no path can hold (`/` in it, or `..`), so no other drive has it.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     fn space_poll_interval(&self) -> Option<Duration> {

@@ -25,6 +25,7 @@ use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::metadata::MetadataCaps;
 use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::scan_walk::{self, ScanSource, Walking};
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, PasswordForgotten,
     PasswordLocked, ScanBoundary, SpaceInfo, TransferHold, UnlockOutcome, Volume, VolumeError, VolumeId,
@@ -388,22 +389,28 @@ impl Volume for ResticVolume {
         BackendKind::Restic
     }
 
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
     fn root(&self) -> &AppPath {
         &self.root
     }
 
-    /// A snapshot's links are leaves, which nothing here follows.
-    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
-        Box::pin(async { RealPath::CantSay })
+    /// Nothing here can be moved or undone.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
-    /// Nothing here can be deleted.
-    fn delete_directory<'a>(
-        &'a self,
-        _path: &'a AppPath,
-        _cancel: Option<&'a CancellationToken>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(async { Err(VolumeError::NotSupported) })
+    /// Nothing is written here.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::ItsWord) })
+    }
+
+    /// Nothing can be made here.
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        false
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -452,6 +459,11 @@ impl Volume for ResticVolume {
         })
     }
 
+    /// A snapshot's tree is read whole or not at all.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn max_concurrent_scan_listings(&self) -> usize {
         MAX_CONCURRENT_SCAN_LISTINGS
     }
@@ -465,6 +477,11 @@ impl Volume for ResticVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.metadata(path).await })
+    }
+
+    /// Each node of the tree says what it is.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
     }
 
     /// The target the backup recorded, raw bytes included. A folder of the view
@@ -485,6 +502,25 @@ impl Volume for ResticVolume {
         })
     }
 
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// A snapshot's links are leaves, which nothing here follows.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async { RealPath::CantSay })
+    }
+
+    /// A snapshot's links are leaves.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
+    }
+
     // ---- Read-only: a backup is changed with `restic`, not with a file manager
 
     /// ❌ Never flip this to track "the user can write to the repo". They can,
@@ -492,6 +528,15 @@ impl Volume for ResticVolume {
     /// content-addressed history; there is nothing here to write to.
     fn is_writable(&self) -> bool {
         false
+    }
+
+    /// Nothing here can be deleted.
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
     /// `create_file`, `create_directory`, `delete`, `rename`, and
@@ -531,6 +576,11 @@ impl Volume for ResticVolume {
             let stream = self.open_file(path).await?;
             Ok(Box::new(stream) as Box<dyn VolumeReadStream>)
         })
+    }
+
+    /// The links of the person's own backup.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     fn read_range<'a>(
@@ -605,6 +655,11 @@ impl Volume for ResticVolume {
     /// full" to the pre-copy space check.
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.parent.get_space_info().await })
+    }
+
+    /// It lists what it holds.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     /// The parent's answer for the filesystem holding the repo, whatever `path`

@@ -271,7 +271,7 @@ impl<V: Volume + 'static> FaultyVolume<V> {
 }
 
 impl<V: Volume + 'static> Volume for FaultyVolume<V> {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     forward_volume_methods!(
         inner => name,
         root,
@@ -302,7 +302,7 @@ impl<V: Volume + 'static> Volume for FaultyVolume<V> {
         supports_atomic_replace_rename, supports_copy_within, copy_within, may_copy_on_server_from,
         // So a move over a wrapped object store copies then deletes, as it does unwrapped. Its
         // batched `delete_files` stays the trait's loop over `delete`, where the fault is.
-        rename_work, renames_can_copy, resolved_path,
+        rename_work, renames_can_copy, resolved_path, backend_kind, listings_end_early, node_identity, reached_node, tells_links_apart, undecided_folder, unlisted_files, unknown_length_files,
     );
 
     fn read_link_target<'a>(
@@ -506,7 +506,7 @@ impl<V: Volume + 'static> Volume for FaultyVolume<V> {
         }
     }
 
-    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
+    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::Flushed, VolumeError>> + Send + '_>> {
         match self.fault_for(
             FaultyOp::FlushWrites,
             AppPath::from_normalized("/").expect("a canonical literal"),

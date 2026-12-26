@@ -67,11 +67,12 @@ struct CompressNas {
 }
 
 impl Volume for CompressNas {
-    forward_volume_methods!(outage =>
-        name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        list_directory, get_metadata, exists, is_directory, create_file, create_directory,
-        create_directory_all, delete, rename, get_space_info, open_read_stream,
-        create_directory_errors_on_existing_dir, apply_metadata, delete_directory, resolved_path,
+    forward_volume_methods!(
+        outage => name, root, lane_key, connection_state, connection_generation, attempt_reconnect, list_directory,
+        get_metadata, exists, is_directory, create_file, create_directory, create_directory_all, delete, rename,
+        get_space_info, open_read_stream, create_directory_errors_on_existing_dir, apply_metadata, delete_directory,
+        resolved_path, links_land_last, listings_end_early, node_identity, reached_node, tells_links_apart,
+        undecided_folder, unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

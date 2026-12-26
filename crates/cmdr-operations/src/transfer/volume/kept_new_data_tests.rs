@@ -225,21 +225,11 @@ struct CancelsAtTheFirstWrite {
 
 impl Volume for CancelsAtTheFirstWrite {
     forward_volume_methods!(
-        inner => name,
-        root,
-        list_directory,
-        get_metadata,
-        exists,
-        is_directory,
-        create_directory,
-        create_directory_all,
-        create_file,
-        delete,
-        rename,
-        get_space_info,
-        supports_streaming,
-        open_read_stream,
-        create_directory_errors_on_existing_dir, delete_directory, resolved_path,
+        inner => name, root, list_directory, get_metadata, exists, is_directory, create_directory, create_directory_all,
+        create_file, delete, rename, get_space_info, supports_streaming, open_read_stream,
+        create_directory_errors_on_existing_dir, delete_directory, resolved_path, backend_kind, links_land_last,
+        listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart, undecided_folder,
+        unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

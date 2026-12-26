@@ -25,8 +25,12 @@ use std::sync::atomic::AtomicBool;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::file_identity::FileId;
 use cmdr_fs::held_folder::HeldFolder;
-use cmdr_fs::volume::{ListingProgress, Volume, VolumeError, VolumeRandomReader};
+use cmdr_fs::volume::{
+    BackendKind, CancellationToken, Flushed, FolderTwins, FoldersGo, ListingProgress, NodeIdentity, RealPath, Volume,
+    VolumeError, VolumeRandomReader,
+};
 use cmdr_grants::Containment;
 
 use super::modified_secs;
@@ -179,7 +183,6 @@ impl HeldDisk {
 type Answer<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
 impl Volume for HeldDisk {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "Disk"
     }
@@ -195,6 +198,62 @@ impl Volume for HeldDisk {
     /// ❗ `false`: the archive layer then reads through this volume, ❌ never the path.
     fn supports_local_fs_access(&self) -> bool {
         false
+    }
+
+    /// This computer's disk, by handles instead of paths.
+    fn backend_kind(&self) -> BackendKind {
+        BackendKind::Local
+    }
+
+    // ❗ Files are read from here, one at a time, and nothing is listed, changed, or followed, so what a change to a
+    // drive rests on gets the answer that lets nothing go on.
+
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(async { true })
+    }
+
+    fn unlisted_files(&self) -> usize {
+        0
+    }
+
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>> {
+        Box::pin(async { 0 })
+    }
+
+    fn tells_links_apart<'a>(&'a self) -> Answer<'a, bool> {
+        Box::pin(async { Ok(false) })
+    }
+
+    fn undecided_folder<'a>(&'a self, _picked: &'a [AppPathBuf], _go: FoldersGo) -> Answer<'a, Option<FolderTwins>> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
+    fn links_land_last(&self) -> bool {
+        false
+    }
+
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
+    }
+
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {
+        Box::pin(async { None })
+    }
+
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answer<'a, Option<NodeIdentity>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        false
+    }
+
+    fn delete_directory<'a>(&'a self, _path: &'a AppPath, _cancel: Option<&'a CancellationToken>) -> Answer<'a, ()> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
+    fn flush_writes(&self) -> Answer<'_, Flushed> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
     fn list_directory<'a>(

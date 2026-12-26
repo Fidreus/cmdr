@@ -251,15 +251,16 @@ struct HostileTempListing {
 }
 
 impl Volume for HostileTempListing {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     crate::forward_volume_methods!(
-        inner => name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        get_metadata, exists, is_directory, create_file, create_directory, create_directory_all,
-        apply_metadata, metadata_caps, folder_metadata, clear_blockers, rename, get_space_info, local_path,
-        supports_streaming, supports_unknown_length_writes, supports_export, supports_local_fs_access,
-        operations_are_local, max_concurrent_ops, create_directory_errors_on_existing_dir, scan_for_copy,
-        scan_for_copy_batch, scan_for_conflicts, open_read_stream, write_from_stream, write_is_single_shot,
-        publishes_writes_whole, resolved_path,
+        inner => name, root, lane_key, connection_state, connection_generation, attempt_reconnect, get_metadata, exists,
+        is_directory, create_file, create_directory, create_directory_all, apply_metadata, metadata_caps,
+        folder_metadata, clear_blockers, rename, get_space_info, local_path, supports_streaming,
+        supports_unknown_length_writes, supports_export, supports_local_fs_access, operations_are_local,
+        max_concurrent_ops, create_directory_errors_on_existing_dir, scan_for_copy, scan_for_copy_batch,
+        scan_for_conflicts, open_read_stream, write_from_stream, write_is_single_shot, publishes_writes_whole,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        tells_links_apart, undecided_folder, unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -1049,19 +1050,12 @@ fn gone() -> VolumeError {
 }
 
 impl Volume for GoesSilentAfter {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     crate::forward_volume_methods!(
-        inner => name,
-        root,
-        lane_key,
-        local_path,
-        supports_streaming,
-        supports_local_fs_access,
-        operations_are_local,
-        create_directory_errors_on_existing_dir,
-        supports_unknown_length_writes,
-        write_is_single_shot,
-        publishes_writes_whole, resolved_path,
+        inner => name, root, lane_key, local_path, supports_streaming, supports_local_fs_access, operations_are_local,
+        create_directory_errors_on_existing_dir, supports_unknown_length_writes, write_is_single_shot,
+        publishes_writes_whole, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, tells_links_apart, undecided_folder, unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -1166,27 +1160,12 @@ struct RenameLandsButErrs {
 
 impl Volume for RenameLandsButErrs {
     crate::forward_volume_methods!(
-        inner => name,
-        root,
-        lane_key,
-        list_directory,
-        get_metadata,
-        exists,
-        is_directory,
-        create_file,
-        create_directory,
-        create_directory_all,
-        delete,
-        open_read_stream,
-        write_from_stream,
-        local_path,
-        supports_streaming,
-        supports_local_fs_access,
-        operations_are_local,
-        create_directory_errors_on_existing_dir,
-        supports_unknown_length_writes,
-        write_is_single_shot,
-        publishes_writes_whole, delete_directory, resolved_path,
+        inner => name, root, lane_key, list_directory, get_metadata, exists, is_directory, create_file,
+        create_directory, create_directory_all, delete, open_read_stream, write_from_stream, local_path,
+        supports_streaming, supports_local_fs_access, operations_are_local, create_directory_errors_on_existing_dir,
+        supports_unknown_length_writes, write_is_single_shot, publishes_writes_whole, delete_directory, resolved_path,
+        backend_kind, links_land_last, listings_end_early, node_identity, reached_node, tells_links_apart,
+        undecided_folder, unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -1255,19 +1234,12 @@ impl ClearsThenDiesOnAForcedRename {
 }
 
 impl Volume for ClearsThenDiesOnAForcedRename {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     crate::forward_volume_methods!(
-        inner => name,
-        root,
-        lane_key,
-        local_path,
-        supports_streaming,
-        supports_local_fs_access,
-        operations_are_local,
-        create_directory_errors_on_existing_dir,
-        supports_unknown_length_writes,
-        write_is_single_shot,
-        publishes_writes_whole, resolved_path,
+        inner => name, root, lane_key, local_path, supports_streaming, supports_local_fs_access, operations_are_local,
+        create_directory_errors_on_existing_dir, supports_unknown_length_writes, write_is_single_shot,
+        publishes_writes_whole, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, tells_links_apart, undecided_folder, unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

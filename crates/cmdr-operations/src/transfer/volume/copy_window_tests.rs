@@ -80,7 +80,11 @@ impl CapVolume {
 }
 
 impl Volume for CapVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         &self.name
     }
@@ -176,7 +180,11 @@ fn the_ceiling_still_binds_however_high_a_backend_reports() {
 fn a_backend_that_declares_nothing_still_bounds_its_peer() {
     struct Undeclared;
     impl Volume for Undeclared {
-        cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+        cmdr_fs::plain_volume_answers!(plain =>
+            delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+            reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+            create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+        );
         fn name(&self) -> &str {
             "undeclared"
         }

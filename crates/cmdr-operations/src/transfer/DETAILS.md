@@ -1695,11 +1695,11 @@ ETA's barrier time (`durable/tests.rs::time_spent_leaves_the_passs_file_syncs_ou
   `copy/copy_tests.rs::local_copy_fsyncs_its_created_directories_and_completes_unconfirmed_on_a_flush_failure` and
   `a_local_copy_whose_flush_holds_completes_with_nothing_unconfirmed`.
 - **Volume engine** (`volume/copy.rs`, `volume/move_cross.rs`): each file's `write_from_stream` hands it to the drive (a
-  sync per file, above), and the destination's `Volume::flush_writes` is the closing barrier (default `Ok`: a remote
-  backend's write is the server's or device's to keep once answered; `LocalPosixVolume` runs its `DeviceBarriers` pass,
-  `cmdr-local`'s `DETAILS.md`). The volume copy runs it before `write-complete`, and a refusal completes with
-  `durability_unconfirmed` like the local copy. Archive move-out runs it before deleting anything from the archive,
-  covering both a clean extract and the durable prefix a failed one leaves. Pinned by
+  sync per file, above), and the destination's `Volume::flush_writes` is the closing barrier (a remote backend's write
+  is the server's or device's to keep once answered; `LocalPosixVolume` runs its `DeviceBarriers` pass, `cmdr-local`'s
+  `DETAILS.md`). The volume copy runs it before `write-complete`, and a refusal completes with `durability_unconfirmed`
+  like the local copy. Archive move-out runs it before deleting anything from the archive, covering both a clean extract
+  and the durable prefix a failed one leaves. Pinned by
   `volume/move_failure_tests.rs::a_move_whose_destination_wont_confirm_its_flush_keeps_the_source` and its copy twin,
   through `FaultyOp::FlushWrites`.
 - **Cross-volume move** (`volume/move_cross.rs`, `volume/held_sweeps.rs`): **barrier each batch, sweep after it.** The

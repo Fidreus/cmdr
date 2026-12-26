@@ -325,7 +325,11 @@ impl Instrumented {
 type Fut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 impl Volume for Instrumented {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -384,7 +388,11 @@ pub(super) struct SameNameSiblings {
 }
 
 impl Volume for SameNameSiblings {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -462,7 +470,11 @@ impl RefusesToList {
 }
 
 impl Volume for RefusesToList {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -569,7 +581,11 @@ struct GoesAway {
 }
 
 impl Volume for GoesAway {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -684,7 +700,11 @@ impl StopsAnswering {
 }
 
 impl Volume for StopsAnswering {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }

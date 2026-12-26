@@ -54,7 +54,11 @@ struct FailingListVolume {
 type ListFut<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
 impl Volume for FailingListVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -107,7 +111,11 @@ struct CountingDisconnectVolume {
 }
 
 impl Volume for CountingDisconnectVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -170,7 +178,11 @@ pub(super) struct ConcurrencyTrackingVolume {
 }
 
 impl Volume for ConcurrencyTrackingVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -214,7 +226,11 @@ struct RootFailsVolume {
 }
 
 impl Volume for RootFailsVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }

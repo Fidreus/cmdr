@@ -416,9 +416,11 @@ struct CountingStats {
 }
 
 impl Volume for CountingStats {
-    crate::forward_volume_methods!(inner =>
-        name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        list_directory, exists, delete, delete_directory, resolved_path,
+    crate::forward_volume_methods!(
+        inner => name, root, lane_key, connection_state, connection_generation, attempt_reconnect, list_directory,
+        exists, delete, delete_directory, resolved_path, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -469,9 +471,11 @@ struct WatchedCountingStats {
 }
 
 impl Volume for WatchedCountingStats {
-    crate::forward_volume_methods!(inner =>
-        name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        list_directory, exists, delete, get_metadata, is_directory, delete_directory, resolved_path,
+    crate::forward_volume_methods!(
+        inner => name, root, lane_key, connection_state, connection_generation, attempt_reconnect, list_directory,
+        exists, delete, get_metadata, is_directory, delete_directory, resolved_path, links_land_last,
+        listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart, undecided_folder,
+        unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -527,9 +531,11 @@ struct Batching {
 }
 
 impl Volume for Batching {
-    crate::forward_volume_methods!(inner =>
-        name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        list_directory, get_metadata, exists, is_directory, delete, delete_directory, resolved_path,
+    crate::forward_volume_methods!(
+        inner => name, root, lane_key, connection_state, connection_generation, attempt_reconnect, list_directory,
+        get_metadata, exists, is_directory, delete, delete_directory, resolved_path, links_land_last,
+        listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart, undecided_folder,
+        unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

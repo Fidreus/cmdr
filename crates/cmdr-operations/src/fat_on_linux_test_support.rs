@@ -81,11 +81,13 @@ impl FatOnLinux {
 }
 
 impl Volume for FatOnLinux {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     forward_volume_methods!(
         inner => name, root, is_writable, lane_key, get_space_info, supports_streaming, supports_export,
         operations_are_local, create_directory_errors_on_existing_dir, metadata_caps, max_concurrent_ops,
-        supports_unknown_length_writes, supports_atomic_replace_rename, flush_writes, resolved_path,
+        supports_unknown_length_writes, supports_atomic_replace_rename, flush_writes, resolved_path, backend_kind,
+        links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart,
+        undecided_folder, unlisted_files, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

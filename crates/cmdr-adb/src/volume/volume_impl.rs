@@ -7,8 +7,6 @@
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::Presence;
-use cmdr_fs::volume::RealPath;
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
@@ -16,9 +14,10 @@ use std::time::Duration;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{
-    BatchScanResult, CopyScanResult, DirectoryCreation, EntryKind, LaneKey, ListingProgress, MutationEvent, Retirement,
-    ScanBoundary, ScanConflict, SignInShape, SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress,
-    StreamWritten, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
+    Answering, BatchScanResult, CopyScanResult, DirectoryCreation, EntryKind, Flushed, FolderTwins, FoldersGo, LaneKey,
+    ListingProgress, MutationEvent, NodeIdentity, Presence, RealPath, Retirement, ScanBoundary, ScanConflict,
+    SignInShape, SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, Volume, VolumeError,
+    VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
 };
 use cmdr_fs::volume::{patching, scan_walk};
 use tokio_util::sync::CancellationToken;
@@ -87,6 +86,12 @@ impl Volume for AdbVolume {
         self.inner.host.settings().max_concurrent_operations(BACKEND)
     }
 
+    /// `STAT` numbers the link and never what it leads to; [`resolved_path`](Volume::resolved_path) says where
+    /// that is.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
+    }
+
     /// Eight, never the index walk's wide budget: the knee a real phone
     /// measured, where a walk stops getting faster and the pane's own listings
     /// start slowing down (`network_scanner/DETAILS.md` § "A backend's own
@@ -118,6 +123,12 @@ impl Volume for AdbVolume {
         Box::pin(async move { self.noting(self.list_directory_impl(path, on_progress, cancel)).await })
     }
 
+    /// A `LIST` ends with its own `DONE`, and one cut short is an error. An empty one from a folder the
+    /// phone refused is told apart by the listing.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn list_directory_for_scan<'a>(
         &'a self,
         path: &'a AppPath,
@@ -137,6 +148,11 @@ impl Volume for AdbVolume {
         Box::pin(async move { self.noting(self.get_metadata_impl(path)).await })
     }
 
+    /// The sync service's `STAT` is an `lstat`.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
+    }
+
     /// One bare `STAT`: the trait default's `get_metadata` also runs a shell
     /// `readlink` to follow a link, which this question never needs.
     fn entry_kind<'a>(
@@ -144,6 +160,20 @@ impl Volume for AdbVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.entry_kind_impl(path)).await })
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// The device's own `readlink -f`. Not `noting`-wrapped, as `presence` isn't.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(self.resolved_path_impl(path))
     }
 
     /// Kept rather than taken from the trait default: the default routes through
@@ -180,6 +210,11 @@ impl Volume for AdbVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         self.open_read_stream_at_offset(path, 0)
+    }
+
+    /// The person's own links, each copied as the walk meets it.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     #[allow(
@@ -291,17 +326,12 @@ impl Volume for AdbVolume {
         }))
     }
 
-    /// The device's own `readlink -f`. Not `noting`-wrapped, as `presence` isn't.
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
-        Box::pin(self.resolved_path_impl(path))
-    }
-
     /// `rmdir` alone, which refuses a file and a link (`writes.rs`).
     fn delete_directory<'a>(
         &'a self,
         path: &'a AppPath,
         cancel: Option<&'a CancellationToken>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+    ) -> Answering<'a, Result<(), VolumeError>> {
         Box::pin(self.noting(async move {
             if cancel.is_some_and(CancellationToken::is_cancelled) {
                 return Err(VolumeError::Cancelled(path.wire().into_owned().into()));
@@ -319,6 +349,11 @@ impl Volume for AdbVolume {
         Box::pin(async move { self.noting(self.rename_impl(from, to, force)).await })
     }
 
+    /// The phone's shared storage is served through FUSE, whose numbers aren't known to outlast a reboot.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
     fn write_from_stream<'a>(
         &'a self,
         dest: &'a AppPath,
@@ -331,6 +366,11 @@ impl Volume for AdbVolume {
             let write = self.write_from_stream_impl(dest, mode, length, stream, on_progress);
             self.noting(write).await
         })
+    }
+
+    /// A push ends in the phone's `OKAY`, and the sync service has no flush.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::ItsWord) })
     }
 
     fn supports_unknown_length_writes(&self) -> bool {
@@ -376,6 +416,11 @@ impl Volume for AdbVolume {
         boundary: &'a ScanBoundary<'a>,
     ) -> Pin<Box<dyn Future<Output = Result<BatchScanResult, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(scan_walk::scan_trees(self, paths, boundary)).await })
+    }
+
+    /// Every row carries a size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
     }
 
     fn scan_for_conflicts<'a>(
@@ -472,6 +517,11 @@ impl Volume for AdbVolume {
     /// root, which is a read-only system image reporting 0 free.
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         Box::pin(self.noting(self.df_space(shell::SHARED_STORAGE)))
+    }
+
+    /// A name the listing leaves out is one no path can hold (`/` in it, or `..`), so no other drive has it.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     /// `df -k` on `path` itself, so an SD card or the system image answers for

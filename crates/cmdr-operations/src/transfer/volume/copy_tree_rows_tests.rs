@@ -416,12 +416,14 @@ struct StatFailsAfterCleanup {
 }
 
 impl Volume for StatFailsAfterCleanup {
-    cmdr_fs::plain_volume_answers!(delete_directory);
-    forward_volume_methods!(inner =>
-        name, root, list_directory, get_metadata, is_directory, create_file, create_directory,
-        create_directory_all, rename, get_space_info, supports_streaming, supports_export,
-        operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream, open_read_stream, resolved_path,
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
+    forward_volume_methods!(
+        inner => name, root, list_directory, get_metadata, is_directory, create_file, create_directory,
+        create_directory_all, rename, get_space_info, supports_streaming, supports_export, operations_are_local,
+        max_concurrent_ops, scan_for_copy, supports_unknown_length_writes, write_from_stream, open_read_stream,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

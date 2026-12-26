@@ -42,11 +42,11 @@ crate::forward_volume_methods!(impl Volume for Counted, inner => every_other_met
         self
     }
 
-    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
+    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::Flushed, VolumeError>> + Send + '_>> {
         Box::pin(async {
             self.flushes.fetch_add(1, Ordering::Relaxed);
             match self.flush {
-                Flush::Free => Ok(()),
+                Flush::Free => Ok(cmdr_fs::volume::Flushed::OnTheDrive),
                 Flush::Real => self.inner.flush_writes().await,
                 Flush::LikeAMacs => {
                     // allowed-test-sleep: the cost being measured, not a wait for anything.

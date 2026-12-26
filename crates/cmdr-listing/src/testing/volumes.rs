@@ -169,7 +169,11 @@ fn decode_coverage(raw: u8) -> WatchCoverage {
 }
 
 impl Volume for WatchCoverageVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     forward_to_inner!(
         name,
         root,
@@ -250,7 +254,11 @@ impl SpelledVolume {
 }
 
 impl Volume for SpelledVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     forward_to_inner!(name, root, as_any, get_metadata, exists, is_directory);
 
     fn list_directory<'a>(
@@ -333,7 +341,11 @@ impl ScriptedListVolume {
 }
 
 impl Volume for ScriptedListVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     forward_to_inner!(
         name,
         root,

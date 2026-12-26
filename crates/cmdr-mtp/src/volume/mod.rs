@@ -11,6 +11,7 @@
 mod cancel;
 mod mapping;
 mod move_rename;
+mod mutations;
 mod scan;
 mod streams;
 /// The two instruments a test outside this backend reads it with.

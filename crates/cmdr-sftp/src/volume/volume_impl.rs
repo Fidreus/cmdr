@@ -14,6 +14,7 @@ use cmdr_fs::metadata::{
 };
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::RealPath;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -126,11 +127,21 @@ impl Volume for SftpVolume {
         Box::pin(async move { self.noting(self.list_directory_impl(path, on_progress, cancel)).await })
     }
 
+    /// `READDIR` goes on until the server says it's the end, and one cut short is an error.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.get_metadata_impl(path)).await })
+    }
+
+    /// `SSH_FXP_LSTAT` describes the link itself.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
     }
 
     /// Kept rather than taken from the trait default: the default routes through
@@ -139,6 +150,15 @@ impl Volume for SftpVolume {
     /// reconnect. An existence question stays a question.
     fn presence<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Presence> + Send + 'a>> {
         Box::pin(async move { self.presence_impl(path).await })
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     fn entry_kind<'a>(
@@ -160,6 +180,11 @@ impl Volume for SftpVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<AppPathBuf, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.parent_for_dot_dot_impl(path)).await })
+    }
+
+    /// SFTP v3 has no number for a file; [`resolved_path`](Volume::resolved_path) says where a link leads.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
     }
 
     /// Not `noting`-wrapped, as `presence` isn't: "can't say" is an answer here.
@@ -218,6 +243,11 @@ impl Volume for SftpVolume {
             let stream = self.open_read_stream_impl(path, READ_WINDOW_DEPTH).await?;
             Ok(Box::new(stream) as Box<dyn VolumeReadStream>)
         }))
+    }
+
+    /// The person's own links, each copied as the walk meets it.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     /// The stream again from `offset`, once the file's `fstat` still names the
@@ -387,7 +417,7 @@ impl Volume for SftpVolume {
         &'a self,
         path: &'a AppPath,
         _cancel: Option<&'a CancellationToken>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+    ) -> Answering<'a, Result<(), VolumeError>> {
         Box::pin(async move { self.noting(self.delete_directory_impl(path)).await })
     }
 
@@ -400,6 +430,11 @@ impl Volume for SftpVolume {
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.rename_impl(from, to, force)).await })
+    }
+
+    /// SFTP v3 has no number for a file.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     /// The window an upload runs through. ❗ `write_is_single_shot` keeps its
@@ -417,6 +452,11 @@ impl Volume for SftpVolume {
             self.noting(self.write_from_stream_impl(dest, mode, length, stream, on_progress))
                 .await
         })
+    }
+
+    /// SFTP v3 has no flush, and `fsync@openssh.com` isn't spent (`DETAILS.md`).
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::ItsWord) })
     }
 
     fn supports_unknown_length_writes(&self) -> bool {
@@ -555,6 +595,11 @@ impl Volume for SftpVolume {
         cmdr_fs::volume::BackendKind::Sftp
     }
 
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
     /// What an attended sign-in may ask for, ❗ derived from the rung the LAST
     /// dial landed on rather than the first.
     ///
@@ -632,6 +677,11 @@ impl Volume for SftpVolume {
     /// `statvfs@openssh.com` (`DETAILS.md` § "The `Volume` answers").
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         Box::pin(self.noting(self.space_info_impl(self.root())))
+    }
+
+    /// A name the listing leaves out is one no path can hold (`/` in it, or `..`), so no other drive has it.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     /// The filesystem the destination folder is on, which on a server with

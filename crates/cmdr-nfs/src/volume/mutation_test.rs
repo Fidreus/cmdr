@@ -175,7 +175,7 @@ async fn a_folders_delete_leaves_a_file_or_a_link_of_its_name_alone() {
     for name in ["/file.txt", "/link"] {
         let kept = volume.delete_directory(&at(&volume, name), None).await;
         assert!(matches!(kept, Err(VolumeError::NotFound(_))), "{name}: got {kept:?}");
-        assert!(fake.exists(name), "{name} stays");
+        assert!(fake.exists(name), "it stays: {name}");
     }
     volume.delete_directory(&at(&volume, "/empty"), None).await.unwrap();
     assert!(!fake.exists("/empty"));

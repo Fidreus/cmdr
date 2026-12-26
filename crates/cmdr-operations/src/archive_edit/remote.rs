@@ -480,7 +480,7 @@ async fn upload_archive(
     {
         // The upload's device barrier before the swap trusts it
         // (`Volume::flush_writes`; nothing on a remote backend).
-        Ok(written) => parent.flush_writes().await.map(|()| written),
+        Ok(written) => parent.flush_writes().await.map(|_| written),
         Err(err) => Err(err),
     };
     match written {

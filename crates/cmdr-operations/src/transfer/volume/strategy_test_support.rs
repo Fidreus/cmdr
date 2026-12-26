@@ -98,7 +98,11 @@ pub(super) struct SlowSource {
 }
 
 impl Volume for SlowSource {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "slow-source"
     }
@@ -163,7 +167,11 @@ pub(super) struct FailOnceStaleDest {
 }
 
 impl Volume for FailOnceStaleDest {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "fail-once-stale-dest"
     }
@@ -311,21 +319,11 @@ impl FlakyDest {
 
 impl Volume for FlakyDest {
     forward_volume_methods!(
-        inner => name,
-        root,
-        max_concurrent_ops,
-        list_directory,
-        get_metadata,
-        exists,
-        is_directory,
-        create_directory,
-        create_directory_all,
-        create_file,
-        delete,
-        rename,
-        get_space_info,
-        open_read_stream,
-        create_directory_errors_on_existing_dir, delete_directory, resolved_path,
+        inner => name, root, max_concurrent_ops, list_directory, get_metadata, exists, is_directory, create_directory,
+        create_directory_all, create_file, delete, rename, get_space_info, open_read_stream,
+        create_directory_errors_on_existing_dir, delete_directory, resolved_path, backend_kind, links_land_last,
+        listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart, undecided_folder,
+        unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -403,8 +401,12 @@ impl RecursiveDeleteVolume {
 }
 
 impl Volume for RecursiveDeleteVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory);
-    forward_volume_methods!(inner => name, root, list_directory, get_metadata, exists, is_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
+    forward_volume_methods!(
+        inner => name, root, list_directory, get_metadata, exists, is_directory, resolved_path, backend_kind,
+        links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart,
+        undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -458,31 +460,17 @@ impl UndeletableSource {
 }
 
 impl Volume for UndeletableSource {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     // The scan/conflict surface a SOURCE volume needs comes along here too: the
     // trait's defaults are `NotSupported`, which fails the transfer long before
     // its delete phase.
     forward_volume_methods!(
-        inner => name,
-        root,
-        max_concurrent_ops,
-        list_directory,
-        get_metadata,
-        exists,
-        is_directory,
-        create_directory,
-        create_directory_all,
-        create_file,
-        rename,
-        get_space_info,
-        open_read_stream,
-        create_directory_errors_on_existing_dir,
-        supports_unknown_length_writes, write_from_stream,
-        supports_export,
-        operations_are_local,
-        supports_local_fs_access,
-        scan_for_copy,
-        scan_for_conflicts, resolved_path,
+        inner => name, root, max_concurrent_ops, list_directory, get_metadata, exists, is_directory, create_directory,
+        create_directory_all, create_file, rename, get_space_info, open_read_stream,
+        create_directory_errors_on_existing_dir, supports_unknown_length_writes, write_from_stream, supports_export,
+        operations_are_local, supports_local_fs_access, scan_for_copy, scan_for_conflicts, resolved_path, backend_kind,
+        links_land_last, listings_end_early, node_identity, reached_node, tells_links_apart, undecided_folder,
+        unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -549,7 +537,11 @@ impl WedgedThenWorkingDest {
 }
 
 impl Volume for WedgedThenWorkingDest {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -643,7 +635,11 @@ pub(super) struct WedgedOpenSource {
 }
 
 impl Volume for WedgedOpenSource {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "wedged-open-source"
     }
@@ -741,21 +737,11 @@ impl TierOneWitnessDest {
 
 impl Volume for TierOneWitnessDest {
     forward_volume_methods!(
-        inner => name,
-        root,
-        max_concurrent_ops,
-        list_directory,
-        get_metadata,
-        exists,
-        is_directory,
-        create_directory,
-        create_directory_all,
-        create_file,
-        delete,
-        rename,
-        get_space_info,
-        open_read_stream,
-        create_directory_errors_on_existing_dir, delete_directory, resolved_path,
+        inner => name, root, max_concurrent_ops, list_directory, get_metadata, exists, is_directory, create_directory,
+        create_directory_all, create_file, delete, rename, get_space_info, open_read_stream,
+        create_directory_errors_on_existing_dir, delete_directory, resolved_path, backend_kind, links_land_last,
+        listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart, undecided_folder,
+        unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -901,7 +887,11 @@ pub(super) struct ReleasingSource {
 }
 
 impl Volume for ReleasingSource {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "releasing-source"
     }
@@ -1027,7 +1017,11 @@ pub(super) struct YieldingSource {
 }
 
 impl Volume for YieldingSource {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "yielding-source"
     }
@@ -1118,7 +1112,11 @@ pub(super) struct NeverPendingYieldSource {
 }
 
 impl Volume for NeverPendingYieldSource {
-    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "never-pending-yield-source"
     }

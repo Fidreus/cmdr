@@ -10,8 +10,8 @@ missing udev rule (`resources/99-cmdr-mtp.rules`) reads as `PermissionDenied`. T
   and storage vocabulary that crosses IPC).
 - `connection/`: the per-device session layer. Its `CLAUDE.md` holds the locks, caches, and wire gotchas; read it before
   touching anything under there.
-- `volume/`: `MtpVolume`, one storage area behind the `Volume` trait, split as `volume_impl` / `streams` / `mapping` /
-  `scan` / `cancel`, plus `testing` (the `list_directory` counter and the read-window override).
+- `volume/`: `MtpVolume`, one storage area behind the `Volume` trait, split as `volume_impl` / `mutations` / `streams` /
+  `mapping` / `scan` / `cancel`, plus `testing` (the `list_directory` counter and the read-window override).
 - `virtual_device.rs`: the fixture-backed fake phone, behind the `virtual-device` feature. `testing.rs` is what drives
   it: register, connect, prime, tear down, over whichever manager the caller passes.
 
