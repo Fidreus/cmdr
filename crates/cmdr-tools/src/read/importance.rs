@@ -37,9 +37,9 @@ const DEFAULT_TOP_N: usize = 20;
 
 /// A store row's place on the wire: its path joined onto the volume's root (from
 /// the one root rule, so an offline share answers under its last root).
-fn app_location(volume_id: &str, store_path: &str, root: &str) -> Option<Location> {
+fn app_location(volume_id: &VolumeId, store_path: &str, root: &str) -> Option<Location> {
     from_store_path(store_path, root).map(|path| Location {
-        volume_id: VolumeId::from_wire(volume_id),
+        volume_id: volume_id.clone(),
         path,
     })
 }
@@ -75,7 +75,7 @@ fn is_zero(n: &usize) -> bool {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VolumeOverviewOut {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     /// The volume's current recompute generation (its scored-ness age marker).
@@ -88,7 +88,7 @@ pub struct VolumeOverviewOut {
     /// Volume ids proven to be the same share as this one; its rows are answered
     /// on whichever member a read prefers.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub same_share_as: Vec<String>,
+    pub same_share_as: Vec<VolumeId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -160,8 +160,8 @@ pub(crate) fn build_important_folders(
             score: agent_score(f.score),
             why: f.why,
             folded: f.folded,
-            via: (target.id != f.volume_id.as_str()).then(|| Via {
-                volume_id: f.volume_id.to_string(),
+            via: (target.id.as_str() != f.volume_id.as_str()).then(|| Via {
+                volume_id: f.volume_id.clone(),
             }),
         };
         match placed.iter_mut().find(|kept| kept.location == row.location) {
@@ -180,7 +180,7 @@ pub(crate) fn build_important_folders(
             .map(|v| VolumeOverviewOut {
                 unplaced: facts.get(v.volume_id.as_str()).is_none(),
                 same_share_as: facts.same_share_as(v.volume_id.as_str()),
-                volume_id: v.volume_id.into_unswept(),
+                volume_id: v.volume_id,
                 kind: v.kind.map(|k| k.to_string()),
                 generation: v.generation,
                 folder_count: v.folder_count,
@@ -193,27 +193,27 @@ pub(crate) fn build_important_folders(
 /// volume the facts can place.
 struct PlacedScope {
     /// The volume the call asked about, by `volumeId` or by where `under` resolved.
-    named: Option<String>,
-    volume_id: Option<String>,
+    named: Option<VolumeId>,
+    volume_id: Option<VolumeId>,
     /// The `under` folder as an app location, echoed in the result.
     under: Option<Location>,
     /// The same folder in the store's path space, what the read filters by.
     under_in_store: Option<String>,
-    placed: Vec<String>,
+    placed: Vec<VolumeId>,
 }
 
 impl PlacedScope {
     /// Whether the read covers `volume_id`'s store.
-    fn reads(&self, volume_id: &str) -> bool {
+    fn reads(&self, volume_id: &VolumeId) -> bool {
         match &self.volume_id {
             Some(id) => id == volume_id,
-            None => self.placed.iter().any(|id| id == volume_id),
+            None => self.placed.iter().any(|id| id.as_str() == volume_id.as_str()),
         }
     }
 
     fn ranked(&self) -> RankedScope<'_> {
         RankedScope {
-            volume: self.volume_id.as_deref(),
+            volume: self.volume_id.as_ref().map(VolumeId::as_str),
             under: self.under_in_store.as_deref(),
             among: Some(&self.placed),
         }
@@ -222,16 +222,20 @@ impl PlacedScope {
 
 /// Place `volumeId` + `under` through the resolver. A bare `under` scopes the read
 /// to the one live volume that holds it.
-fn place_scope(facts: &VolumeFacts, volume_id: Option<&str>, under: Option<&str>) -> Result<PlacedScope, LocationMiss> {
+fn place_scope(
+    facts: &VolumeFacts,
+    volume_id: Option<&VolumeId>,
+    under: Option<&str>,
+) -> Result<PlacedScope, LocationMiss> {
     let placed = facts.volumes.iter().map(|v| v.id.clone()).collect();
     let Some(under) = under else {
         if let Some(id) = volume_id
-            && facts.get(id).is_none()
+            && facts.get(id.as_str()).is_none()
         {
             // No folder was asked about, so the miss echoes an empty path.
             return Err(LocationMiss::UnknownVolume {
                 requested: LocationInput {
-                    volume_id: Some(id.to_string()),
+                    volume_id: Some(id.clone()),
                     path: String::new(),
                 },
             });
@@ -241,7 +245,7 @@ fn place_scope(facts: &VolumeFacts, volume_id: Option<&str>, under: Option<&str>
     let resolved = resolve(
         facts,
         &LocationInput {
-            volume_id: volume_id.map(str::to_string),
+            volume_id: volume_id.cloned(),
             path: under.to_string(),
         },
     )?;
@@ -249,7 +253,7 @@ fn place_scope(facts: &VolumeFacts, volume_id: Option<&str>, under: Option<&str>
     let volume_id = resolved.location.volume_id.clone();
     Ok(scope_on(
         facts,
-        Some(volume_id.as_str()),
+        Some(&volume_id),
         Some(resolved.location),
         under_in_store,
         placed,
@@ -261,13 +265,15 @@ fn place_scope(facts: &VolumeFacts, volume_id: Option<&str>, under: Option<&str>
 /// share-relative, so `under` reads the same in each member's store.
 fn scope_on(
     facts: &VolumeFacts,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     under: Option<Location>,
     under_in_store: Option<String>,
-    placed: Vec<String>,
+    placed: Vec<VolumeId>,
 ) -> PlacedScope {
-    let group = volume_id.map(|id| facts.redirect_group_ids(id)).unwrap_or_default();
-    let named = volume_id.map(str::to_string);
+    let group = volume_id
+        .map(|id| facts.redirect_group_ids(id.as_str()))
+        .unwrap_or_default();
+    let named = volume_id.cloned();
     match (volume_id, group.len() > 1) {
         (Some(_), true) => PlacedScope {
             named,
@@ -308,20 +314,20 @@ pub(crate) async fn execute_important_folders(params: &Value) -> ToolResult {
 /// testable without an app.
 pub(crate) fn important_folders_on(data_dir: &Path, facts: &VolumeFacts, params: &Value, now: u64) -> ToolResult {
     let str_param = |key: &str| params.get(key).and_then(Value::as_str).filter(|s| !s.is_empty());
-    let scope = match place_scope(facts, str_param("volumeId"), str_param("under")) {
+    let scope = match place_scope(
+        facts,
+        str_param("volumeId").map(VolumeId::from_wire).as_ref(),
+        str_param("under"),
+    ) {
         Ok(scope) => scope,
         Err(miss) => return to_value(&LocationMissResult::from(miss)),
     };
     let overview = snapshot_overview(data_dir);
-    let stores: Vec<VolumeOverview> = overview
-        .iter()
-        .filter(|v| scope.reads(v.volume_id.as_str()))
-        .cloned()
-        .collect();
+    let stores: Vec<VolumeOverview> = overview.iter().filter(|v| scope.reads(&v.volume_id)).cloned().collect();
     let threshold = params.get("threshold").and_then(Value::as_f64);
     if stores.is_empty() {
         let mut result = build_important_folders(Vec::new(), false, overview, facts, scope.under);
-        result.empty = Some(unscored_reason(facts, scope.named.as_deref()));
+        result.empty = Some(unscored_reason(facts, scope.named.as_ref().map(VolumeId::as_str)));
         return to_value(&result);
     }
 

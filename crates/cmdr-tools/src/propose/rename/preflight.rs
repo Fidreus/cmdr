@@ -223,9 +223,7 @@ async fn folder_name_rules(proposal: &RenameProposal) -> NameRules {
     let engine = engine.clone();
     let volume_id = proposal.volume_id.clone();
     cmdr_fs::deadline::blocking_with_timeout(NAME_RULES_TIMEOUT, NameRules::POSIX, move || {
-        engine
-            .naming_in_folder(&VolumeId::from_wire(&volume_id), folder.as_deref())
-            .0
+        engine.naming_in_folder(&volume_id.clone(), folder.as_deref()).0
     })
     .await
 }
@@ -337,8 +335,8 @@ fn expired_preflight() -> BulkRenamePreflight {
 /// Whether preflight scans with `std::fs` on a pool thread (the boot disk) or awaits the volume's
 /// own `get_metadata` (everything else). Preflight's question only: the plan boundary stats every
 /// volume the same way, through the volume (`sources.rs`).
-pub(super) fn volume_uses_local_paths(volume_id: &str) -> bool {
-    volume_id == "root"
+pub(super) fn volume_uses_local_paths(volume_id: &VolumeId) -> bool {
+    volume_id.as_str() == "root"
 }
 
 /// What a check knows before it touches a file: the rows, the ones allowed, and their sources.

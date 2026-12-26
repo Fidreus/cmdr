@@ -557,7 +557,7 @@ async fn a_rename_the_review_started_settles_its_group_and_its_thread_line() {
         reporting,
         Arc::clone(&collector) as Arc<dyn OperationEventSink>,
         claimed,
-        "root".to_string(),
+        root_volume_id(),
         rows,
         cmdr_operation_log::types::Initiator::Agent,
         None,

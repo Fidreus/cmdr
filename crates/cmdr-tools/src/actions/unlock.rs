@@ -64,7 +64,7 @@ pub async fn execute_unlock<R: Runtime>(app: &AppHandle<R>, params: &Value) -> T
     // An agent's unlock never saves to the Keychain: that's the person's call,
     // made with the dialog's checkbox.
     let outcome = (from_app().volumes.unlock)(UnlockAsk {
-        volume_id: prompt.parent_volume_id.to_string(),
+        volume_id: prompt.parent_volume_id.clone(),
         path: prompt.archive_path.clone(),
         password,
         budget: UNLOCK_BUDGET,

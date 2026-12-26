@@ -10,13 +10,14 @@ use super::super::{
 };
 use crate::propose::evidence::{EvidenceSource, RenameEvidence};
 use cmdr_fs::validation::NameRules;
+use cmdr_fs::volume::root_volume_id;
 
 #[test]
 fn cycle_warnings_mark_only_closed_dependency_components() {
     let proposal = RenameProposal {
         proposal_id: "proposal".into(),
         revision: 0,
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         rows: vec![
             proposal_row("chain-a", "/x/a", "b"),
             proposal_row("chain-b", "/x/b", "free"),
@@ -101,7 +102,7 @@ fn local_preflight_blocks_a_source_that_no_longer_exists() {
     let proposal = RenameProposal {
         proposal_id: "proposal".into(),
         revision: 0,
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         rows: vec![proposal_row("row", &app_text(&missing), "renamed.png")],
     };
 
@@ -130,7 +131,7 @@ fn the_folders_name_rules_block_or_warn_per_row() {
     let proposal = RenameProposal {
         proposal_id: "proposal".into(),
         revision: 0,
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         rows: vec![
             proposal_row("reserved", &file("a.png"), "con.png"),
             proposal_row("too-long", &file("b.png"), &format!("{}.png", "é".repeat(126))),
@@ -161,7 +162,7 @@ fn a_check_stopped_before_its_first_row_answers_nothing() {
     let proposal = RenameProposal {
         proposal_id: "proposal".into(),
         revision: 0,
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         rows: vec![proposal_row("row", "/definitely/not/there.png", "renamed.png")],
     };
     let checks = RenameChecks::default();
@@ -179,7 +180,7 @@ fn duplicate_final_targets_block_every_row_in_the_group() {
         &RenameProposal {
             proposal_id: "proposal".into(),
             revision: 0,
-            volume_id: "root".into(),
+            volume_id: root_volume_id(),
             rows: vec![first.clone(), second.clone()],
         },
         &["first".into(), "second".into()],

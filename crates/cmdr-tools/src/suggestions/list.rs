@@ -7,6 +7,7 @@
 //! whole turn's budget on the answer. `get_suggestion_group` pages the ops.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -68,7 +69,7 @@ pub struct GroupSummaryOut {
     pub display_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rationale: Option<String>,
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// The shared destination folder, the rename parent, or the archive path. Absent for
     /// trash and delete, which bind no target at all.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -290,7 +291,7 @@ pub fn to_group_summary(summary: GroupSummary) -> GroupSummaryOut {
         status: group.status,
         display_name: group.display_name,
         rationale: group.rationale,
-        source_volume_id: group.source_volume_id.to_string(),
+        source_volume_id: group.source_volume_id.clone(),
         destination: group.destination.map(|path| path.wire().into_owned()),
         runs_as,
         reversible: group.reversible,

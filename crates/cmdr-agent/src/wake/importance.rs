@@ -170,7 +170,7 @@ mod tests {
         ] {
             write_db(
                 dir.path(),
-                volume_id,
+                &test_volume_id(volume_id),
                 &[("/projects/cmdr", scored_signals(PathClass::ProjectRoot, now))],
                 now,
             );
@@ -221,7 +221,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         write_db(
             dir.path(),
-            ROOT_VOLUME_ID,
+            &root_volume_id(),
             &[("/projects/cmdr", scored_signals(PathClass::ProjectRoot, 1_000_000))],
             1_000_000,
         );

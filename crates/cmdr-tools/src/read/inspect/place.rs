@@ -8,6 +8,7 @@
 //! volume facts at all.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 
 use super::FileRow;
@@ -19,7 +20,7 @@ use cmdr_agent_tools::place::{LocationInput, LocationMiss, NearbyVolume, VolumeF
 pub struct InspectRow {
     /// Absent when no volume holds the path (`noVolumeAtPath`, `unsupportedVolume`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub volume_id: Option<String>,
+    pub volume_id: Option<VolumeId>,
     #[serde(flatten)]
     pub row: FileRow,
 }
@@ -84,7 +85,10 @@ fn owned(row: FileRow, owner: &dyn Fn(&str) -> Option<String>) -> InspectRow {
         FileRow::UnsupportedVolume { .. } | FileRow::NoVolumeAtPath { .. } => None,
         _ => owner(row.path()),
     };
-    InspectRow { volume_id, row }
+    InspectRow {
+        volume_id: volume_id.map(VolumeId::from_wire),
+        row,
+    }
 }
 
 /// The volume registry's owner of `path`: the deepest registered root over it,

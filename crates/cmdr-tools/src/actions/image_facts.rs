@@ -298,7 +298,7 @@ pub async fn execute_image_facts<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, 
         None => None,
     };
     if let Some(views) = &views {
-        volumes.retain(|volume| views.covers_volume(volume, None));
+        volumes.retain(|volume| views.covers_volume(&VolumeId::from_wire(volume), None));
     }
 
     // Per-volume coverage from `media_index`'s own derivation (one source of truth).

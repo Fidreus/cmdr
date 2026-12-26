@@ -3,13 +3,13 @@
 
 use crate::from_app::from_app;
 use cmdr_agent_tools::Space;
-use cmdr_fs::volume::SpaceInfo;
+use cmdr_fs::volume::{SpaceInfo, VolumeId};
 
 /// The poller's cache.
 pub(super) struct AppSpace;
 
 impl Space for AppSpace {
-    fn space(&self, volume_id: &str) -> Option<SpaceInfo> {
-        (from_app().volumes.cached_space)(volume_id)
+    fn space(&self, volume_id: &VolumeId) -> Option<SpaceInfo> {
+        (from_app().volumes.cached_space)(&volume_id)
     }
 }

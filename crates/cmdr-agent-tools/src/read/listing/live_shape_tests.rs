@@ -113,14 +113,14 @@ fn a_folder_past_the_cap_keeps_the_first_ten_thousand_and_says_the_total_is_a_fl
 fn facts_for(root: &str) -> VolumeFacts {
     VolumeFacts {
         volumes: vec![VolumeFact {
-            id: "lan".to_string(),
+            id: test_volume_id("lan"),
             name: "testshare on testnas".to_string(),
             kind: VolumeKind::Smb,
             root: root.to_string(),
             live: true,
             connection_state: None,
             earlier_roots: Vec::new(),
-            index: IndexSources::none("lan"),
+            index: IndexSources::none(&test_volume_id("lan")),
             share: None,
         }],
         mount_areas: Vec::new(),
@@ -133,7 +133,7 @@ async fn an_offset_past_the_cap_is_refused_before_anything_is_read() {
     let resolved = resolve(
         &facts,
         &LocationInput {
-            volume_id: Some("lan".to_string()),
+            volume_id: Some(test_volume_id("lan")),
             path: "/Volumes/testshare-1/scans".to_string(),
         },
     )

@@ -6,6 +6,7 @@
 //! `model::for_agent` behind `model::gate_within`, so the tool can't skip the
 //! sensitive gate either.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -127,7 +128,7 @@ fn stopped(request: &AboutRequest) -> Box<LocationMissResult> {
     Box::new(LocationMissResult {
         miss: MissToken::Cancelled,
         location: crate::location::resolve::LocationInput {
-            volume_id: request.volume_id.clone(),
+            volume_id: request.volume_id.clone().map(VolumeId::from_wire),
             path: request.path.clone(),
         },
         detail: STOPPED.to_string(),

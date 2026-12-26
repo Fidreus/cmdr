@@ -52,7 +52,7 @@ pub(in crate::resources) async fn build(
         let found = match on_another_disk(data_dir, facts, &place) {
             Some(place) => snapshot_path_on(data_dir, &place.volume_id, &place.in_store, now_secs),
             None => {
-                let in_store = boot.store_path_on(ROOT_VOLUME_ID, &place);
+                let in_store = boot.store_path_on(&root_volume_id(), &place);
                 snapshot_path_on(data_dir, &root_volume_id(), &in_store, now_secs)
             }
         };
@@ -73,15 +73,14 @@ pub(in crate::resources) async fn build(
         under,
         among: None,
     };
-    if let Some(volume) = volume.filter(|volume| !views.covers_volume(volume, None)) {
+    if let Some(volume) = volume.filter(|volume| !views.covers_volume(&VolumeId::from_wire(*volume), None)) {
         // Word for word what a volume with no scores gets.
-        return Ok(super::no_data_for(volume));
+        return Ok(super::no_data_for(&VolumeId::from_wire(volume)));
     }
     let (volume, under) = ground.in_store(data_dir, volume, under).await?;
-    let inside: Vec<String> = scored_volume_ids(data_dir)
+    let inside: Vec<VolumeId> = scored_volume_ids(data_dir)
         .into_iter()
-        .filter(|id| views.covers_volume(id.as_str(), None))
-        .map(VolumeId::into_unswept)
+        .filter(|id| views.covers_volume(id, None))
         .collect();
     let scope = RankedScope {
         volume: volume.as_deref(),
@@ -91,7 +90,7 @@ pub(in crate::resources) async fn build(
     let keep = |volume_id: &VolumeId, path: &str| ground.shows(volume_id, path);
     let as_the_app_names_them = |mut folders: Vec<RankedFolder>| {
         for folder in &mut folders {
-            folder.path = boot.app_path_of(folder.volume_id.as_str(), &folder.path);
+            folder.path = boot.app_path_of(&folder.volume_id, &folder.path);
         }
         folders
     };
@@ -136,7 +135,7 @@ impl Ground<'_> {
     /// Whether a store's row is a folder the caller hears about.
     fn shows(&self, volume_id: &VolumeId, in_store: &str) -> bool {
         let path = match volume_id.as_str() {
-            ROOT_VOLUME_ID => Some(self.boot.app_path_of(ROOT_VOLUME_ID, in_store)),
+            ROOT_VOLUME_ID => Some(self.boot.app_path_of(&root_volume_id(), in_store)),
             other => self
                 .facts
                 .get(other)
@@ -183,7 +182,7 @@ impl Ground<'_> {
         let mut lines = overview_usage();
         let scored: Vec<VolumeId> = scored_volume_ids(data_dir)
             .into_iter()
-            .filter(|id| self.views.covers_volume(id.as_str(), None))
+            .filter(|id| self.views.covers_volume(&id, None))
             .collect();
         if scored.is_empty() {
             lines.push("No importance data for the places you've been given.".to_string());

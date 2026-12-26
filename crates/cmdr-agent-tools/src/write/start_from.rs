@@ -40,6 +40,7 @@ fn refuse_unasked(
 
 #[cfg(all(test, unix))] // the rig places real temp paths under `/`
 mod tests {
+    use cmdr_fs::volume::root_volume_id;
     use cmdr_operations::{ConflictResolution, PlannedWrite, ReversibilityUnknown};
 
     use super::*;
@@ -54,7 +55,7 @@ mod tests {
         let mut intent = super::super::intent::plan(
             engine,
             PlannedWrite::Rename { forced: false },
-            "root".into(),
+            root_volume_id(),
             Vec::new(),
             Vec::new(),
             None,
@@ -90,7 +91,7 @@ mod tests {
         let mut intent = super::super::intent::plan(
             engine,
             PlannedWrite::Copy,
-            "root".into(),
+            root_volume_id(),
             Vec::new(),
             Vec::new(),
             None,

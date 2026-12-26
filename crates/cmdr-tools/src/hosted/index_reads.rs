@@ -11,32 +11,32 @@ use cmdr_index::store::{DirStats, EntryRow};
 pub struct AppIndexReads;
 
 impl IndexReads for AppIndexReads {
-    fn list_children(&self, volume_id: &str, path: &str) -> Result<Option<Vec<EntryRow>>, String> {
+    fn list_children(&self, volume_id: &VolumeId, path: &str) -> Result<Option<Vec<EntryRow>>, String> {
         (from_app().engines.index)()
-            .list_children(&VolumeId::from_wire(volume_id), path)
+            .list_children(volume_id, path)
             .map_err(|e| e.to_string())
     }
 
-    fn entry(&self, volume_id: &str, path: &str) -> Result<Option<EntryRow>, String> {
+    fn entry(&self, volume_id: &VolumeId, path: &str) -> Result<Option<EntryRow>, String> {
         (from_app().engines.index)()
-            .entry(&VolumeId::from_wire(volume_id), path)
+            .entry(volume_id, path)
             .map_err(|e| e.to_string())
     }
 
-    fn dir_stats(&self, volume_id: &str, path: &str) -> Result<Option<DirStats>, String> {
+    fn dir_stats(&self, volume_id: &VolumeId, path: &str) -> Result<Option<DirStats>, String> {
         (from_app().engines.index)()
-            .dir_stats(&VolumeId::from_wire(volume_id), path)
+            .dir_stats(volume_id, path)
             .map_err(|e| e.to_string())
     }
 
-    fn dir_stats_batch(&self, volume_id: &str, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
+    fn dir_stats_batch(&self, volume_id: &VolumeId, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
         (from_app().engines.index)()
-            .dir_stats_batch(&VolumeId::from_wire(volume_id), paths)
+            .dir_stats_batch(volume_id, paths)
             .map_err(|e| e.to_string())
     }
 
-    fn volume_status(&self, volume_id: &str) -> IndexVolumeFact {
-        let status = (from_app().engines.index)().volume_status(&VolumeId::from_wire(volume_id));
+    fn volume_status(&self, volume_id: &VolumeId) -> IndexVolumeFact {
+        let status = (from_app().engines.index)().volume_status(volume_id);
         IndexVolumeFact {
             enabled: status.enabled,
             freshness: status.freshness,
@@ -45,14 +45,14 @@ impl IndexReads for AppIndexReads {
         }
     }
 
-    fn walked_roots(&self, volume_id: &str) -> Vec<String> {
+    fn walked_roots(&self, volume_id: &VolumeId) -> Vec<String> {
         (from_app().engines.index)()
-            .status(&VolumeId::from_wire(volume_id))
+            .status(volume_id)
             .map(|s| s.walked_roots)
             .unwrap_or_default()
     }
 
-    fn scan_skips(&self, volume_id: &str, path: &str) -> bool {
-        (from_app().engines.index)().scan_skips(&VolumeId::from_wire(volume_id), path)
+    fn scan_skips(&self, volume_id: &VolumeId, path: &str) -> bool {
+        (from_app().engines.index)().scan_skips(volume_id, path)
     }
 }

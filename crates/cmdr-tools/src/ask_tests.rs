@@ -208,7 +208,7 @@ fn external(direct: bool) -> ToolCtx {
 
 fn eject_facts(name: &str) -> AskFacts {
     AskFacts::Eject {
-        volume_id: "disk2".into(),
+        volume_id: "disk2".to_string(),
         name: name.into(),
         whole_disk: false,
     }

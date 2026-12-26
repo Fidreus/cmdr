@@ -5,6 +5,7 @@
 //!
 //! Nothing here makes a grant in an app: the lookup is built, no book is written.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -396,14 +397,14 @@ impl Mounts<'_> {
 
 pub(super) fn volume(id: &str, root: &str, kind: VolumeKind) -> VolumeFact {
     VolumeFact {
-        id: id.into(),
+        id: VolumeId::from_wire(id),
         name: format!("Test {id}"),
         kind,
         root: root.into(),
         live: true,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&VolumeId::from_wire(id)),
         share: None,
     }
 }

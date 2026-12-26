@@ -219,7 +219,11 @@ pub(crate) async fn gather_for(request: &AboutRequest, started: Started) -> Resu
     let facts = crate::location::facts::now().await;
     let input = LocationInput {
         // A search result is a real file: place its bare path.
-        volume_id: request.volume_id.clone().filter(|id| id != SEARCH_RESULTS_VOLUME),
+        volume_id: request
+            .volume_id
+            .clone()
+            .filter(|id| id != SEARCH_RESULTS_VOLUME)
+            .map(VolumeId::from_wire),
         path: request.path.clone(),
     };
     let resolved = resolve(&facts, &input).map_err(NoCard::unplaced)?;
@@ -455,7 +459,7 @@ fn image_place(resolved: &ResolvedLocation, path: &str) -> Option<ImagePlace> {
     Some(ImagePlace::new(
         crate::config::standalone_app_data_dir()?,
         resolved.location.volume_id.as_str(),
-        &resolved.index.volume_id,
+        resolved.index.volume_id.as_str(),
         path,
     ))
 }

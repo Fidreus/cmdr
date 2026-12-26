@@ -3,6 +3,7 @@
 //! onto another volume refuses with the place it really leads to. OS-neutral: real links over
 //! `AppTestDir`, skipped where this process can't make one.
 
+use cmdr_fs::testing::test_volume_id;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -372,14 +373,14 @@ fn a_non_unicode_physical_name_compares_by_its_own_escaped_path() {
 
 fn local_fact(id: &str, root: &AppPath) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Local,
         root: root.wire().into_owned(),
         live: true,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -411,7 +412,7 @@ async fn a_named_volume_judges_the_place_a_dot_dot_through_a_link_lands_on() {
     let placed = resolve(
         &facts,
         &LocationInput {
-            volume_id: Some("a".into()),
+            volume_id: Some(test_volume_id("a")),
             path: path.clone(),
         },
     );

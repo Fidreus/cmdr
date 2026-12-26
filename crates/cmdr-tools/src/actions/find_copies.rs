@@ -24,6 +24,7 @@
 //! - No hash and no byte ever reaches the model: only places and counts.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -258,7 +259,7 @@ async fn link_check(candidate: &Place) -> LinkCheck {
 /// One index to search, and the scope paths on it (`None`: the whole volume).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Area {
-    pub index_volume_id: String,
+    pub index_volume_id: VolumeId,
     pub name: String,
     pub include_paths: Option<Vec<String>>,
 }
@@ -267,7 +268,7 @@ pub struct Area {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NotSearched {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub name: String,
     /// `notConnected` (nothing can read its bytes), `notIndexed` (nothing lists its sizes), or
     /// `indexUnreadable` (its index wouldn't open or answer; logged).
@@ -298,7 +299,7 @@ pub fn areas_everywhere(facts: &VolumeFacts) -> (Vec<Area>, Vec<NotSearched>) {
             continue;
         }
         let name = facts
-            .get(index_id)
+            .get(index_id.as_str())
             .map_or_else(|| volume.name.clone(), |owner| owner.name.clone());
         areas.push(Area {
             index_volume_id: index_id.clone(),
@@ -370,7 +371,7 @@ enum Found {
 async fn search_area(size: u64, area: &Area) -> Found {
     let query = size_query(size, area);
     let volume_id = area.index_volume_id.clone();
-    let answer = tokio::task::spawn_blocking(move || (from_app().search.on_volume)(&query, &volume_id)).await;
+    let answer = tokio::task::spawn_blocking(move || (from_app().search.on_volume)(&query, volume_id.as_str())).await;
     match answer {
         Ok(None) => Found::Skipped("notIndexed"),
         Ok(Some(Err(message))) => {
@@ -404,12 +405,12 @@ async fn search_area(size: u64, area: &Area) -> Found {
 /// volume holding it: `resolve` answers it as the folder a pane enters, which has no bytes to
 /// compare. Only a place a route serves (inside an archive, a repo's `.git` trees) goes through
 /// its route.
-async fn reader_of(volume_id: &str, path: &AppPath) -> Option<Arc<dyn Volume>> {
+async fn reader_of(volume_id: &VolumeId, path: &AppPath) -> Option<Arc<dyn Volume>> {
     let volumes = from_app().volumes;
     if (volumes.routes_over_its_parent)(path) {
-        (volumes.resolve)(volume_id, path).await.volume
+        (volumes.resolve)(&volume_id, path).await.volume
     } else {
-        (volumes.get)(volume_id)
+        (volumes.get)(&volume_id)
     }
 }
 
@@ -439,7 +440,7 @@ pub async fn place_original(facts: &VolumeFacts, input: &LocationInput) -> Resul
     let Ok(path) = cmdr_fs::app_path::app_text::read_on_volume(&resolved.location.path) else {
         return Err(missed(MissToken::NotFound, "That isn't a file path Cmdr can read."));
     };
-    let Some(volume) = reader_of(resolved.location.volume_id.as_str(), &path).await else {
+    let Some(volume) = reader_of(&resolved.location.volume_id, &path).await else {
         return Err(missed(
             MissToken::Unreachable,
             "That volume isn't answering right now. It may have been disconnected.",
@@ -585,7 +586,7 @@ impl Run<'_> {
         let Ok(app_path) = cmdr_fs::app_path::app_text::read_on_volume(&resolved.location.path) else {
             return Placed::Unreadable;
         };
-        match reader_of(resolved.location.volume_id.as_str(), &app_path).await {
+        match reader_of(&resolved.location.volume_id, &app_path).await {
             Some(volume) => Placed::Candidate(Place::new(resolved.location, volume, app_path)),
             None => Placed::Unreadable,
         }

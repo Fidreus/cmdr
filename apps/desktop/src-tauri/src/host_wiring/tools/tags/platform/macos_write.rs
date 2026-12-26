@@ -1,6 +1,7 @@
 //! The one Finder tag write behind the pane `tag` tool and the agents' `Tags` seam.
 
 use cmdr_fs::entry::TagRef;
+use cmdr_fs::volume::VolumeId;
 use futures_util::future::{BoxFuture, FutureExt};
 
 use crate::file_system::tag_editor::{TagRenameRequest, TagRenameScope};
@@ -19,15 +20,42 @@ const RENAME_PROGRESS_INTERVAL_MS: u64 = 200;
 /// Writes what `ask` says and journals it as one operation.
 pub(crate) fn write(ask: TagWriteAsk) -> BoxFuture<'static, TagsWritten> {
     async move {
-        let volume_id = ask.volume_id.as_deref();
+        let volume_id = ask.volume_id.as_ref();
         let mut written = TagWrites::by(ask.initiator);
         let applied = match &ask.edits {
-            TagEdits::Set(colors) => apply_tag_action(volume_id, TagVerb::Set, &ask.paths, colors, &mut written).await,
-            TagEdits::Toggle(colors) => {
-                apply_tag_action(volume_id, TagVerb::Toggle, &ask.paths, colors, &mut written).await
+            TagEdits::Set(colors) => {
+                apply_tag_action(
+                    volume_id.map(VolumeId::as_str),
+                    TagVerb::Set,
+                    &ask.paths,
+                    colors,
+                    &mut written,
+                )
+                .await
             }
-            TagEdits::Clear => apply_tag_action(volume_id, TagVerb::Clear, &ask.paths, &[], &mut written).await,
-            TagEdits::Named(edits) => edit_tags(volume_id, ask.paths.clone(), edits, &mut written).await,
+            TagEdits::Toggle(colors) => {
+                apply_tag_action(
+                    volume_id.map(VolumeId::as_str),
+                    TagVerb::Toggle,
+                    &ask.paths,
+                    colors,
+                    &mut written,
+                )
+                .await
+            }
+            TagEdits::Clear => {
+                apply_tag_action(
+                    volume_id.map(VolumeId::as_str),
+                    TagVerb::Clear,
+                    &ask.paths,
+                    &[],
+                    &mut written,
+                )
+                .await
+            }
+            TagEdits::Named(edits) => {
+                edit_tags(volume_id.map(VolumeId::as_str), ask.paths.clone(), edits, &mut written).await
+            }
         };
         // What landed stays in the history, even when a later file refused: those files changed.
         let operation_id = written.finish_off_thread(applied.is_ok()).await;
@@ -71,7 +99,8 @@ pub(crate) fn rename_config(ask: TagRenameAsk) -> BoxFuture<'static, Result<TagR
         },
         folder: ask.folder,
     };
-    crate::file_system::tag_editor::rename_config(ask.volume_id, request, RENAME_PROGRESS_INTERVAL_MS).boxed()
+    crate::file_system::tag_editor::rename_config(ask.volume_id.to_string(), request, RENAME_PROGRESS_INTERVAL_MS)
+        .boxed()
 }
 
 /// Applies the tag mutation and returns the resulting per-path tag sets so the

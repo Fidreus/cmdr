@@ -2,6 +2,7 @@
 //! the privacy gate (`gate.rs`) and the read itself (`live.rs`), so neither
 //! depends on the other for its vocabulary.
 
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use crate::place::{Location, LocationMissResult, MissToken};
@@ -49,7 +50,7 @@ pub(crate) enum Stall {
 /// Another live volume, for telling a link that leaves this one where it lands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct OtherVolume {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub name: String,
     pub root: String,
 }

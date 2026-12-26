@@ -139,7 +139,7 @@ pub trait ServerSaver: Send + Sync {
 pub enum ServerApprovalOutcome {
     /// Saved. `volume_id` is the saved place's (`None` for an SMB add: its share learns one at
     /// its first mount).
-    Saved { volume_id: Option<String> },
+    Saved { volume_id: Option<VolumeId> },
     /// The group was amended since the card the user approved from. Nothing changed.
     ListChanged,
     /// It already left `pending`.
@@ -268,7 +268,7 @@ fn ssh_name_still_holds(draft: &ServerDraft, saver: &dyn ServerSaver) -> Result<
 /// The one save a claimed card comes to, and the id of the place it saves.
 struct PlannedSave {
     save: ServerSave,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
 }
 
 /// Check a claimed card against what's saved now, and turn it into its save. Pure. A refusal
@@ -295,7 +295,7 @@ fn plan_save(claimed: &ClaimedServer, saved: &SavedServers) -> Result<PlannedSav
         };
         return Ok(PlannedSave {
             save,
-            volume_id: placed.place_id,
+            volume_id: placed.place_id.map(VolumeId::from_wire),
         });
     };
     let (row, place) = saved.place(&VolumeId::from_wire(&edit.editing)).ok_or_else(gone)?;
@@ -328,7 +328,7 @@ fn plan_save(claimed: &ClaimedServer, saved: &SavedServers) -> Result<PlannedSav
     };
     Ok(PlannedSave {
         save,
-        volume_id: Some(edit.editing.clone()),
+        volume_id: Some(VolumeId::from_wire(edit.editing.clone())),
     })
 }
 

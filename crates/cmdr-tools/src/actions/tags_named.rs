@@ -60,7 +60,7 @@ pub(super) async fn execute_named<R: Runtime>(
     ctx.refuse_if_the_pane_moved(&state.path, &paths)?;
 
     let written = (from_app().tags.write)(TagWriteAsk {
-        volume_id: state.volume_id.as_ref().map(ToString::to_string),
+        volume_id: state.volume_id.as_ref().cloned(),
         paths: paths.clone(),
         edits: TagEdits::Named(edits),
         initiator: ctx.caller().initiator(),
@@ -120,7 +120,7 @@ pub(super) async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx
         .filter(|()| !cmdr_fs::finder_tags::same_tag_name(&from, &to))
         .and_then(|()| (from_app().tags.color_of)(&to));
     let ask = TagRenameAsk {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         from,
         to,
         merge_color,

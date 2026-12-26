@@ -127,8 +127,8 @@ pub(super) fn place_source_groups<'a>(
     facts: &VolumeFacts,
     volume_id: Option<&String>,
     paths: impl IntoIterator<Item = &'a str>,
-) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
-    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
+) -> Result<BTreeMap<VolumeId, Vec<Location>>, Box<PlacedMiss>> {
+    let mut groups: BTreeMap<VolumeId, Vec<Location>> = BTreeMap::new();
     for path in paths {
         let input = LocationInput {
             volume_id: volume_id_of(volume_id.cloned()),
@@ -136,7 +136,7 @@ pub(super) fn place_source_groups<'a>(
         };
         let placed = place(facts, &input, Side::Source)?;
         groups
-            .entry(placed.location.volume_id.to_string())
+            .entry(placed.location.volume_id.clone())
             .or_default()
             .push(placed.location);
     }
@@ -178,7 +178,7 @@ pub(super) async fn seams_over(host: &Host) -> Result<Seams<'_>, Failure<Transfe
 }
 
 /// A call's sources: the one volume they sit on, the places, and the app paths.
-pub(super) type PlacedSources = (String, Vec<Location>, Vec<AppPathBuf>);
+pub(super) type PlacedSources = (VolumeId, Vec<Location>, Vec<AppPathBuf>);
 
 /// Place a call's sources, hold them to one volume (one call is one operation and one undo), and
 /// refuse a volume's root. A path that can't be placed is the miss the call answers.
@@ -277,7 +277,7 @@ pub(super) async fn plan_up_to(
         TransferKind::Move => {
             engine
                 .move_merges_folders(
-                    &VolumeId::from_wire(&volume_id),
+                    &volume_id.clone(),
                     &source_paths,
                     &destination.volume_id,
                     &destination.path,
@@ -293,7 +293,7 @@ pub(super) async fn plan_up_to(
         TransferKind::Copy => terms.landings.clone().unwrap_or_default(),
         TransferKind::Move => engine
             .protected_a_move_carries(
-                &VolumeId::from_wire(&volume_id),
+                &volume_id.clone(),
                 &source_paths,
                 Some((&destination.volume_id, &destination.path)),
                 cancel,
@@ -336,7 +336,7 @@ pub(super) async fn plan_up_to(
         let answers = answers_for(clash_answer(policy)?, &intent, true);
         intent.leaves_behind = engine
             .a_move_leaves_behind(
-                &VolumeId::from_wire(&intent.volume_id),
+                &intent.volume_id.clone(),
                 &moving,
                 (&destination.volume_id, &destination.path),
                 &answers,
@@ -434,8 +434,8 @@ async fn cautions_of(
     if folders_merge {
         for (source, leaf) in sources.iter().zip(leaves) {
             let landing = format!("{folder}/{leaf}");
-            if is_folder(engine, source.volume_id.as_str(), &source.path).await
-                && is_folder(engine, destination.volume_id.as_str(), &landing).await
+            if is_folder(engine, &source.volume_id, &source.path).await
+                && is_folder(engine, &destination.volume_id, &landing).await
             {
                 landings.push(landing);
             }
@@ -454,14 +454,11 @@ async fn cautions_of(
 
 /// Whether a folder is at `place` (app text) on `volume_id` now. A place that can't be read
 /// counts as one: the stricter answer, since it can only add a question.
-pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_folder(engine: &Operations, volume_id: &VolumeId, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
-    match engine
-        .resolve_source_volume(&VolumeId::from_wire(volume_id), Some(&path))
-        .await
-    {
+    match engine.resolve_source_volume(volume_id, Some(&path)).await {
         Some((volume, _)) => match volume.exists(&path).await {
             true => volume.is_directory(&path).await.unwrap_or(true),
             false => false,
@@ -472,14 +469,11 @@ pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str)
 
 /// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
 /// as taken: the stricter answer, since it can only add a skip to what the dry run says.
-pub(super) async fn is_taken(engine: &Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_taken(engine: &Operations, volume_id: &VolumeId, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
-    match engine
-        .resolve_source_volume(&VolumeId::from_wire(volume_id), Some(&path))
-        .await
-    {
+    match engine.resolve_source_volume(volume_id, Some(&path)).await {
         Some((volume, _)) => volume.exists(&path).await,
         None => true,
     }
@@ -497,12 +491,12 @@ fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
 /// refuses, ❌ never silently dropped: a transfer of nothing must not answer "started".
 pub(super) async fn fingerprint(
     engine: &Operations,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[AppPathBuf],
     places: &[Location],
 ) -> Result<ExpectedSources, Failure<TransferRefusal>> {
     let (volume, _route) = engine
-        .resolve_source_volume(&VolumeId::from_wire(volume_id), paths.first().map(|path| &**path))
+        .resolve_source_volume(volume_id, paths.first().map(|path| &**path))
         .await
         .ok_or(Failure::Unavailable("sourceVolume"))?;
     let mut entries = Vec::with_capacity(paths.len());
@@ -657,11 +651,11 @@ pub(super) async fn start_up_to(
                 let mut meets = Vec::with_capacity(intent.sources.len());
                 for source in &intent.sources {
                     let landing = format!("{folder}/{}", leaf_of(&source.path));
-                    meets.push(match is_taken(engine, destination.volume_id.as_str(), &landing).await {
+                    meets.push(match is_taken(engine, &destination.volume_id, &landing).await {
                         false => Meets::Nothing,
                         true if intent.folders_merge
-                            && is_folder(engine, source.volume_id.as_str(), &source.path).await
-                            && is_folder(engine, destination.volume_id.as_str(), &landing).await =>
+                            && is_folder(engine, &source.volume_id, &source.path).await
+                            && is_folder(engine, &destination.volume_id, &landing).await =>
                         {
                             Meets::Folder
                         }
@@ -744,7 +738,7 @@ pub(super) async fn start_up_to(
             engine
                 .start_volume_copy(
                     sink,
-                    VolumeId::from_wire(intent.volume_id.clone()),
+                    intent.volume_id.clone(),
                     source_paths,
                     destination.volume_id.clone(),
                     destination.path.clone(),
@@ -758,7 +752,7 @@ pub(super) async fn start_up_to(
             engine
                 .start_volume_move(
                     sink,
-                    VolumeId::from_wire(intent.volume_id.clone()),
+                    intent.volume_id.clone(),
                     source_paths,
                     destination.volume_id.clone(),
                     destination.path.clone(),

@@ -1,5 +1,6 @@
 //! A folder-importance index with rows a test chose, for the cells here and the app's.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use cmdr_fs::testing::test_volume_id;
@@ -19,8 +20,8 @@ pub fn scored_signals(path_class: PathClass, now: u64) -> FolderSignals {
 /// Write an `importance-{volume_id}.db` under `dir` with the given `(path, signals)`
 /// rows at generation 1. Each row's stored score is the scorer's own output for its
 /// signals, so `explain`'s recomputed breakdown matches the stored scalar.
-pub fn write_db(dir: &Path, volume_id: &str, rows: &[(&str, FolderSignals)], now: u64) {
-    let db_path = importance_db_path(dir, &test_volume_id(volume_id));
+pub fn write_db(dir: &Path, volume_id: &VolumeId, rows: &[(&str, FolderSignals)], now: u64) {
+    let db_path = importance_db_path(dir, &test_volume_id(volume_id.as_str()));
     let writer = ImportanceWriter::spawn(&db_path).expect("spawn writer");
     let weight_rows: Vec<WeightRow> = rows
         .iter()

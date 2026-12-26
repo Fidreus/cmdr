@@ -23,6 +23,7 @@ use crate::host::{Host, IndexReads};
 use crate::place::{ResolvedLocation, VolumeFacts, volume_not_connected};
 use crate::read::inside;
 use crate::tool::Failure;
+use cmdr_fs::volume::VolumeId;
 
 /// What a live read needs besides the host's seams: the call and the read's budgets,
 /// injected so the tests can shrink the deadline.
@@ -50,7 +51,7 @@ pub(crate) async fn answer_read(
     let readers = facts.readers(resolved);
 
     for reader in readers.iter().filter(|r| r.live) {
-        let index_id = reader.index.volume_id.as_str();
+        let index_id = &reader.index.volume_id;
         // Before the rows: a rescan that ends in between doesn't vouch for rows read without it.
         let mut view = connected_view(host, call, index, reader);
         let rows = index
@@ -84,7 +85,7 @@ pub(crate) async fn answer_read(
     let mut offline: Vec<&ResolvedLocation> = readers.iter().filter(|r| r.index.stored).collect();
     offline.sort_by_key(|r| std::cmp::Reverse(r.index.stored_as_of));
     for reader in offline {
-        let index_id = reader.index.volume_id.as_str();
+        let index_id = &reader.index.volume_id;
         let rows = index
             .list_children(index_id, &reader.location.path)
             .map_err(Failure::internal)?;
@@ -94,7 +95,7 @@ pub(crate) async fn answer_read(
                 enabled: false,
                 freshness: None,
                 missed: None,
-                block: volume_block(host, call, reader.location.volume_id.as_str()),
+                block: volume_block(host, call, &reader.location.volume_id),
                 walked_roots: Vec::new(),
                 reach: IndexReach::Offline {
                     name: reader.name.clone(),
@@ -124,7 +125,7 @@ fn accountable(call: &CallCtx, mut reading: Reading) -> Reading {
 
 /// The volume's name, capacity, and free space, as the host last measured them. No space for a caller with a
 /// grant: it counts everything on the volume.
-fn volume_block(host: &Host, call: &CallCtx, volume_id: &str) -> VolumeBlock {
+fn volume_block(host: &Host, call: &CallCtx, volume_id: &VolumeId) -> VolumeBlock {
     let space = host.space().filter(|_| call.scope.is_none());
     VolumeBlock::new(volume_id.to_string(), space.and_then(|space| space.space(volume_id)))
 }
@@ -136,7 +137,7 @@ fn connected_view(host: &Host, call: &CallCtx, index: &dyn IndexReads, reader: &
         missed: status.missed_on(Some(std::slice::from_ref(&reader.location.path))),
         enabled: status.enabled,
         freshness: status.freshness,
-        block: volume_block(host, call, reader.location.volume_id.as_str()),
+        block: volume_block(host, call, &reader.location.volume_id),
         walked_roots: Vec::new(),
         reach: IndexReach::Connected,
     }

@@ -1,5 +1,6 @@
 //! Tests for `ask_plans.rs`: what each plan asks about, and that every `Sensitive` tool has one.
 
+use cmdr_fs::testing::test_volume_id;
 use serde_json::json;
 
 use super::*;
@@ -404,9 +405,12 @@ fn a_wrong_request_id_is_not_this_requests_answer() {
 async fn a_registered_volume_outside_the_listing_is_asked_about_by_name() {
     use cmdr_fs::volume::InMemoryVolume;
     let id = "vol-test-ask-name-0001";
-    crate::test_support::register(id, std::sync::Arc::new(InMemoryVolume::new("Test drive 1")));
+    crate::test_support::register(
+        &test_volume_id(id),
+        std::sync::Arc::new(InMemoryVolume::new("Test drive 1")),
+    );
 
-    let name = volume_name(id).await;
+    let name = volume_name(&test_volume_id(id)).await;
 
     assert_eq!(name, "Test drive 1");
 }
@@ -416,7 +420,7 @@ async fn a_registered_volume_outside_the_listing_is_asked_about_by_name() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unknown_volume_is_asked_about_by_its_id() {
     assert_eq!(
-        volume_name("vol-test-nobody-knows-0002").await,
+        volume_name(&test_volume_id("vol-test-nobody-knows-0002")).await,
         "vol-test-nobody-knows-0002"
     );
 }

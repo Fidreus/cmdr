@@ -1,6 +1,8 @@
 //! Serde helpers for the model-facing JSON: the terse-field predicates, and the shown
 //! form of an app path's or name's text. `crates/cmdr-tools/DETAILS.md` § "An agent's path".
 
+use cmdr_fs::volume::VolumeId;
+
 /// `serde(skip_serializing_if)` predicate for a `bool` field that should only
 /// serialize when `true` (keeps the model-facing JSON terse). The stdlib `Not::not`
 /// takes `bool` by value, not `&bool`, so serde needs this shim.
@@ -48,7 +50,7 @@ pub fn shown_location<S: serde::Serializer>(
     #[derive(serde::Serialize)]
     #[serde(rename_all = "camelCase")]
     struct ShownLocation<'a> {
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         #[serde(serialize_with = "shown")]
         path: &'a str,
         #[serde(skip_serializing_if = "is_false")]
@@ -56,7 +58,7 @@ pub fn shown_location<S: serde::Serializer>(
     }
     serde::Serialize::serialize(
         &ShownLocation {
-            volume_id: location.volume_id.as_str(),
+            volume_id: &location.volume_id,
             path: &location.path,
             unaddressable: holds_escape(&location.path),
         },

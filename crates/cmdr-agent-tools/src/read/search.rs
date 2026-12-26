@@ -13,6 +13,7 @@
 //!
 //! ❗ Pinned byte for byte by the app's golden cells (`apps/desktop/src-tauri/src/tool_cells/tests/search_golden_tests.rs`).
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -141,7 +142,7 @@ pub(crate) enum SearchRefusal {
         detail: String,
     },
     /// The scope names paths on more than one volume.
-    ScopeSpansVolumes { volume_ids: Vec<String> },
+    ScopeSpansVolumes { volume_ids: Vec<VolumeId> },
     /// Under a grant: the place the call names is outside it, or the volume is, or nobody has one of that id.
     OutsideGrant { field: &'static str, path: String },
     /// The engine refuses the query (an invalid pattern, or one that narrows nothing while ground
@@ -183,7 +184,7 @@ impl WireRefusal for SearchRefusal {
                 detail: "Invalid date 'yesterday'".to_string(),
             },
             Self::ScopeSpansVolumes {
-                volume_ids: vec!["root".to_string(), "test-volume".to_string()],
+                volume_ids: vec![root_volume_id(), VolumeId::from_wire("test-volume")],
             },
             Self::OutsideGrant {
                 field: "/volumeId",
@@ -248,10 +249,16 @@ impl Tool for SearchTool {
         // facts.
         let volume_id = request.volume_id.as_deref().filter(|id| !id.is_empty());
         let placement = if let Some(ground) = &call.scope {
-            granted::place_inside(host, ground.as_ref(), volume_id, include_paths).await?
+            granted::place_inside(
+                host,
+                ground.as_ref(),
+                volume_id.map(VolumeId::from_wire).as_ref(),
+                include_paths,
+            )
+            .await?
         } else if volume_id.is_some() || include_paths.is_some() {
             let facts = host.volume_facts().await.ok_or(Failure::Unavailable("volumeFacts"))?;
-            match place(&facts, volume_id, include_paths) {
+            match place(&facts, volume_id.map(VolumeId::from_wire).as_ref(), include_paths) {
                 Ok(placement) => placement,
                 Err(miss) => return Ok(SearchAnswer::Missed(miss)),
             }
@@ -464,18 +471,18 @@ async fn run_live(
             // What the index may have missed is judged on the ground asked about, `None` for the
             // whole volume.
             let asked = query.include_paths.clone().filter(|paths| !paths.is_empty());
-            let standing = |volume_id: &str| -> Option<IndexVolumeFact> {
+            let standing = |volume_id: &VolumeId| -> Option<IndexVolumeFact> {
                 let standing = index.as_ref()?.volume_status(volume_id);
                 Some(match &ground {
                     Some(ground) => granted::standing_inside(ground.as_ref(), standing),
                     None => standing,
                 })
             };
-            let missed_on = |volume_id: &str| standing(volume_id)?.missed_on(asked.as_deref());
+            let missed_on = |volume_id: &VolumeId| standing(volume_id)?.missed_on(asked.as_deref());
             // Before the run too: a rescan that ends during it doesn't vouch for the rows it had read.
             let before = seam
                 .volume_of(&query, on_index.as_deref())
-                .and_then(|volume_id| missed_on(&volume_id));
+                .and_then(|volume_id| missed_on(&VolumeId::from_wire(&volume_id)));
             let (answer, not_indexed) = match ground.clone() {
                 Some(ground) => {
                     let (answer, folders) = seam.run_within(query, on_index.as_deref(), budget, ground)?;
@@ -486,7 +493,7 @@ async fn run_live(
             let missed = if walked_whole(&answer) {
                 None
             } else {
-                before.or_else(|| missed_on(answer.target_volume_id.as_str()))
+                before.or_else(|| missed_on(&answer.target_volume_id))
             };
             Ok((answer, missed, not_indexed))
         })

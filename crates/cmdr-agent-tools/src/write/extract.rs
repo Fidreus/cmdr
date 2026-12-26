@@ -395,7 +395,7 @@ pub(super) async fn list(
             continue;
         };
         let landing = format!("{}/{}", destination.path.trim_end_matches('/'), entry.name.wire());
-        if is_folder(engine, destination.volume_id.as_str(), &landing).await {
+        if is_folder(engine, &destination.volume_id, &landing).await {
             landings.extend(protected_landings(&**gate, &index, &top, &landing));
         }
     }

@@ -14,6 +14,7 @@
 //! ❗ A never-grantable place is skipped where the sum meets it. One further down, in a folder the grant
 //! holds whole, is in that folder's total: finding it would take a walk.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_index::store::{DirStats, EntryRow};
@@ -59,7 +60,7 @@ impl InsideIndex {
     }
 
     /// The total of what's inside `path`, a folder that holds one left out.
-    fn sum(&self, volume_id: &str, path: &str) -> Result<Option<DirStats>, String> {
+    fn sum(&self, volume_id: &VolumeId, path: &str) -> Result<Option<DirStats>, String> {
         let Some(rows) = self.index.list_children(volume_id, path)? else {
             return Ok(None);
         };
@@ -111,7 +112,7 @@ impl InsideIndex {
 }
 
 impl IndexReads for InsideIndex {
-    fn list_children(&self, volume_id: &str, path: &str) -> Result<Option<Vec<EntryRow>>, String> {
+    fn list_children(&self, volume_id: &VolumeId, path: &str) -> Result<Option<Vec<EntryRow>>, String> {
         if !self.ground.holds(path) {
             return Ok(None);
         }
@@ -128,14 +129,14 @@ impl IndexReads for InsideIndex {
         Ok(rows)
     }
 
-    fn entry(&self, volume_id: &str, path: &str) -> Result<Option<EntryRow>, String> {
+    fn entry(&self, volume_id: &VolumeId, path: &str) -> Result<Option<EntryRow>, String> {
         match self.ground.holds(path) {
             true => self.index.entry(volume_id, path),
             false => Ok(None),
         }
     }
 
-    fn dir_stats(&self, volume_id: &str, path: &str) -> Result<Option<DirStats>, String> {
+    fn dir_stats(&self, volume_id: &VolumeId, path: &str) -> Result<Option<DirStats>, String> {
         if !self.ground.holds(path) {
             return Ok(None);
         }
@@ -145,7 +146,7 @@ impl IndexReads for InsideIndex {
         }
     }
 
-    fn dir_stats_batch(&self, volume_id: &str, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
+    fn dir_stats_batch(&self, volume_id: &VolumeId, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
         let whole = |path: &String| self.ground.holds(path) && !self.ground.leaves_out_below(path);
         let asked: Vec<String> = paths.iter().filter(|path| whole(path)).cloned().collect();
         let mut answers = self.index.dir_stats_batch(volume_id, &asked)?.into_iter();
@@ -158,19 +159,19 @@ impl IndexReads for InsideIndex {
             .collect()
     }
 
-    fn volume_status(&self, volume_id: &str) -> IndexVolumeFact {
+    fn volume_status(&self, volume_id: &VolumeId) -> IndexVolumeFact {
         let mut status = self.index.volume_status(volume_id);
         status.rescans_due.retain(|folder| self.concerns(folder));
         status
     }
 
-    fn walked_roots(&self, volume_id: &str) -> Vec<String> {
+    fn walked_roots(&self, volume_id: &VolumeId) -> Vec<String> {
         let mut roots = self.index.walked_roots(volume_id);
         roots.retain(|folder| self.concerns(folder));
         roots
     }
 
-    fn scan_skips(&self, volume_id: &str, path: &str) -> bool {
+    fn scan_skips(&self, volume_id: &VolumeId, path: &str) -> bool {
         self.index.scan_skips(volume_id, path)
     }
 }

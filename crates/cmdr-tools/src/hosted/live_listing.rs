@@ -3,6 +3,7 @@
 //! it, archives included.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -15,15 +16,15 @@ use cmdr_fs::volume::{ResolvedVolume, Volume};
 pub(super) struct AppLiveListing;
 
 impl LiveListing for AppLiveListing {
-    fn volume(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
-        (from_app().volumes.get)(volume_id)
+    fn volume(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
+        (from_app().volumes.get)(&volume_id)
     }
 
     fn resolve_for_listing<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
-        Box::pin((from_app().volumes.resolve_to_list)(volume_id, path))
+        Box::pin((from_app().volumes.resolve_to_list)(&volume_id, path))
     }
 }

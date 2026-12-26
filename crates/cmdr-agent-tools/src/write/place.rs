@@ -3,6 +3,7 @@
 //! pointing at `connect_volume`, ❌ never a try.
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor, app_text};
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 
 use crate::host::Host;
@@ -67,8 +68,8 @@ pub(super) fn app_path<R: WireRefusal>(text: &str, field: &'static str) -> Resul
 }
 
 /// A `volumeId` as the location contract reads it: an empty one counts as absent.
-pub(super) fn volume_id_of(given: Option<String>) -> Option<String> {
-    given.filter(|id| !id.is_empty())
+pub(super) fn volume_id_of(given: Option<String>) -> Option<VolumeId> {
+    given.filter(|id| !id.is_empty()).map(VolumeId::from_wire)
 }
 
 /// An app path's last name.

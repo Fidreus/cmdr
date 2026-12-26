@@ -49,14 +49,14 @@ mod tests {
     fn this_computer_has_a_ground_of_its_own() {
         let volumes = VolumeFacts {
             volumes: vec![VolumeFact {
-                id: "root".into(),
+                id: root_volume_id(),
                 name: "root".into(),
                 kind: VolumeKind::Local,
                 root: Path::new("/").to_string_lossy().into_owned(),
                 live: true,
                 connection_state: None,
                 earlier_roots: Vec::new(),
-                index: IndexSources::none("root"),
+                index: IndexSources::none(&root_volume_id()),
                 share: None,
             }],
             mount_areas: Vec::new(),

@@ -4,6 +4,7 @@
 //! engine hook over a real journal, a fake person listening on the event the dialog listens on.
 #![cfg(unix)]
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -55,14 +56,14 @@ fn rig(label: &str) -> Rig {
     let engine = crate::operations_host::test_engine_journaling_protecting(&log, protected_entries(), sink);
     let facts = VolumeFacts {
         volumes: vec![VolumeFact {
-            id: "root".into(),
+            id: root_volume_id(),
             name: "Test root".into(),
             kind: VolumeKind::Local,
             root: "/".into(),
             live: true,
             connection_state: None,
             earlier_roots: Vec::new(),
-            index: IndexSources::none("root"),
+            index: IndexSources::none(&root_volume_id()),
             share: None,
         }],
         mount_areas: vec!["/Volumes".into()],

@@ -28,7 +28,7 @@ use cmdr_search::query::format_size;
 /// data so the text builders stay pure and testable.
 #[derive(Debug, Clone)]
 pub(crate) struct VolumeIndexingSnapshot {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// `local` / `smb` / `mtp`, or `None` when the volume has no registered
     /// instance (kind is carried by the instance).
     pub kind: Option<&'static str>,
@@ -428,7 +428,7 @@ pub(crate) fn build_volume_debug_text(snap: &VolumeIndexingSnapshot, now_unix_s:
 }
 
 /// What `?volume=` says for a volume with no index.
-pub(crate) fn no_index_text(volume_id: &str) -> String {
+pub(crate) fn no_index_text(volume_id: &VolumeId) -> String {
     format!("No index found for volume '{volume_id}'.")
 }
 
@@ -555,7 +555,7 @@ fn collect_volume_snapshot(volume_id: &VolumeId, with_debug: bool) -> VolumeInde
     };
 
     VolumeIndexingSnapshot {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         kind,
         enabled: status.enabled,
         freshness: status.freshness,
@@ -598,11 +598,11 @@ pub(crate) fn snapshot_indexing() -> Vec<VolumeIndexingSnapshot> {
 /// Snapshot one volume with debug detail for `?volume=<id>`, or `None` when the
 /// volume isn't a known (registered) index — an honest "no index" beats showing
 /// another volume's global phase timeline.
-pub(crate) fn snapshot_volume_indexing(volume_id: &str) -> Option<VolumeIndexingSnapshot> {
+pub(crate) fn snapshot_volume_indexing(volume_id: &VolumeId) -> Option<VolumeIndexingSnapshot> {
     let volume_id = (from_app().engines.index)()
         .volume_ids()
         .into_iter()
-        .find(|id| id.as_str() == volume_id)?;
+        .find(|id| id == volume_id)?;
     Some(collect_volume_snapshot(&volume_id, true))
 }
 

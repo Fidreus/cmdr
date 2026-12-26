@@ -18,7 +18,6 @@
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::archive_format::{ArchiveFormat, format_for_name};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{ConflictResolution, PlannedWrite, Reversibility, StartAnswers, VolumeCopyConfig};
 use schemars::JsonSchema;
@@ -220,7 +219,7 @@ pub(crate) async fn plan(
         .await
         .map_err(Failure::Tool)?;
     let identity = identity_of(&**gate, &destination).await.map_err(Failure::Tool)?;
-    if is_taken(engine, destination.volume_id.as_str(), &destination.path).await {
+    if is_taken(engine, &destination.volume_id, &destination.path).await {
         return Err(Failure::Tool(TransferRefusal::DestinationExists {
             path: destination.path.clone(),
         }));
@@ -280,7 +279,7 @@ async fn start(
     check_sources(&**gate, &intent.sources).await.map_err(Failure::Tool)?;
     check_new_path(&**gate, &archive.path).await.map_err(Failure::Tool)?;
     // An archive born since reads as taken first (the place's node changed too, but this says why).
-    if is_taken(engine, archive.volume_id.as_str(), &archive.path).await {
+    if is_taken(engine, &archive.volume_id, &archive.path).await {
         return Err(Failure::Tool(TransferRefusal::DestinationExists { path: archive.path }));
     }
     hold_destination(&**gate, &archive, &planned_identity)
@@ -305,7 +304,7 @@ async fn start(
     let started = engine
         .start_volume_compress(
             sink,
-            VolumeId::from_wire(intent.volume_id.clone()),
+            intent.volume_id.clone(),
             source_paths,
             archive.volume_id.clone(),
             archive.path.clone(),

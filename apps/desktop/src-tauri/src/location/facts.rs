@@ -258,7 +258,7 @@ const MOUNT_AREAS: &[&str] = &["/media", "/run/media"];
 const MOUNT_AREAS: &[&str] = &[];
 
 fn known(volumes: &[VolumeFact], id: &str) -> bool {
-    volumes.iter().any(|v| v.id == id)
+    volumes.iter().any(|v| v.id.as_str() == id)
 }
 
 /// What a not-live volume's index database records about its last walk, read off
@@ -345,11 +345,11 @@ fn fact(
         live: index().volume_status(&index_id).enabled,
         stored: crate::search::volumes::has_searchable_index(index_id.as_str()),
         stored_as_of: stored.and_then(|stored| stored.completed_at),
-        volume_id: index_id.into_unswept(),
+        volume_id: index_id,
     };
     VolumeFact {
         earlier_roots: ROOT_HISTORY.earlier_roots(&id, &root),
-        id,
+        id: VolumeId::from_wire(id),
         name,
         kind,
         root,

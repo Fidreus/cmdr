@@ -3,6 +3,7 @@
 //! folder standing in for its mount, a registry that flags routing, a privacy rule that guards a
 //! folder, and an index that holds nothing (or the app's real one).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::Path;
@@ -37,23 +38,23 @@ impl VolumeFactsSource for FixedFacts {
 pub struct NoIndex;
 
 impl IndexReads for NoIndex {
-    fn list_children(&self, _volume_id: &str, _path: &str) -> Result<Option<Vec<EntryRow>>, String> {
+    fn list_children(&self, _volume_id: &VolumeId, _path: &str) -> Result<Option<Vec<EntryRow>>, String> {
         Ok(None)
     }
 
-    fn entry(&self, _volume_id: &str, _path: &str) -> Result<Option<EntryRow>, String> {
+    fn entry(&self, _volume_id: &VolumeId, _path: &str) -> Result<Option<EntryRow>, String> {
         Ok(None)
     }
 
-    fn dir_stats(&self, _volume_id: &str, _path: &str) -> Result<Option<DirStats>, String> {
+    fn dir_stats(&self, _volume_id: &VolumeId, _path: &str) -> Result<Option<DirStats>, String> {
         Ok(None)
     }
 
-    fn dir_stats_batch(&self, _volume_id: &str, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
+    fn dir_stats_batch(&self, _volume_id: &VolumeId, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
         Ok(paths.iter().map(|_| None).collect())
     }
 
-    fn volume_status(&self, _volume_id: &str) -> IndexVolumeFact {
+    fn volume_status(&self, _volume_id: &VolumeId) -> IndexVolumeFact {
         IndexVolumeFact {
             enabled: false,
             freshness: None,
@@ -62,11 +63,11 @@ impl IndexReads for NoIndex {
         }
     }
 
-    fn walked_roots(&self, _volume_id: &str) -> Vec<String> {
+    fn walked_roots(&self, _volume_id: &VolumeId) -> Vec<String> {
         Vec::new()
     }
 
-    fn scan_skips(&self, _volume_id: &str, _path: &str) -> bool {
+    fn scan_skips(&self, _volume_id: &VolumeId, _path: &str) -> bool {
         false
     }
 }
@@ -105,7 +106,7 @@ pub enum Route {
 
 /// Volumes by id, no route over any of them (the app's cells list through a real registry).
 pub struct Volumes {
-    by_id: HashMap<String, Arc<dyn Volume>>,
+    by_id: HashMap<VolumeId, Arc<dyn Volume>>,
     route: Route,
     /// Whether anything asked for a route.
     pub routed: Arc<AtomicBool>,
@@ -113,9 +114,9 @@ pub struct Volumes {
 
 impl Volumes {
     /// One volume, registered under `volume_id`.
-    pub fn of(volume_id: &str, volume: Arc<dyn Volume>, route: Route) -> Self {
+    pub fn of(volume_id: &VolumeId, volume: Arc<dyn Volume>, route: Route) -> Self {
         Self {
-            by_id: HashMap::from([(volume_id.to_string(), volume)]),
+            by_id: HashMap::from([(volume_id.clone(), volume)]),
             route,
             routed: Arc::new(AtomicBool::new(false)),
         }
@@ -132,13 +133,13 @@ impl Volumes {
 }
 
 impl LiveListing for Volumes {
-    fn volume(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn volume(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         self.by_id.get(volume_id).cloned()
     }
 
     fn resolve_for_listing<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
         self.routed.store(true, Ordering::SeqCst);

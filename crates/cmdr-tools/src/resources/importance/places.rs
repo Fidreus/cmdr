@@ -34,8 +34,8 @@ impl BootDisk {
 
     /// `path` as `volume_id`'s store keeps it. A path off the boot disk comes back as is:
     /// it has no row there, and its name can still say why it floors.
-    pub(super) fn store_path_on(&self, volume_id: &str, path: &str) -> String {
-        match volume_id {
+    pub(super) fn store_path_on(&self, volume_id: &VolumeId, path: &str) -> String {
+        match volume_id.as_str() {
             ROOT_VOLUME_ID => to_store_path(path, &self.root).unwrap_or_else(|| path.to_string()),
             _ => path.to_string(),
         }
@@ -50,8 +50,8 @@ impl BootDisk {
     }
 
     /// A store row's path as the app names it.
-    pub(super) fn app_path_of(&self, volume_id: &str, store_path: &str) -> String {
-        match volume_id {
+    pub(super) fn app_path_of(&self, volume_id: &VolumeId, store_path: &str) -> String {
+        match volume_id.as_str() {
             ROOT_VOLUME_ID => from_store_path(store_path, &self.root).unwrap_or_else(|| store_path.to_string()),
             _ => store_path.to_string(),
         }

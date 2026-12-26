@@ -28,7 +28,7 @@ fn migrated_conn() -> Connection {
 /// Stage `rows` as one group and read the proposal back, the way every later step does.
 fn staged(conn: &Connection, rows: Vec<RenameDraftRow>) -> RenameProposal {
     let draft = RenameDraft {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         parent: "/shots".into(),
         rows,
     };
@@ -653,7 +653,7 @@ async fn a_staged_rename_plan_freezes_each_rows_creation_snapshot() {
     volume.set_modified_at(Path::new("/shots/a.png"), Some(1_700_000_000));
     let volume: std::sync::Arc<dyn Volume> = std::sync::Arc::new(volume);
     let mut draft = RenameDraft {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         parent: "/shots".into(),
         rows: vec![
             draft_row("/shots/a.png", "b.png", EvidenceSource::Filename, "the old name"),
@@ -663,7 +663,7 @@ async fn a_staged_rename_plan_freezes_each_rows_creation_snapshot() {
 
     // The plan's existence check is what freezes the snapshot: one stat per row, both jobs.
     let rejected = super::super::sources::check_sources(
-        "root",
+        &root_volume_id(),
         volume,
         &mut draft.rows,
         true,

@@ -102,7 +102,7 @@ pub(crate) struct RankedScope<'a> {
     pub under: Option<&'a str>,
     /// With no `volume`, read only these volume ids: the ones a caller can place
     /// (the agent's rows need a root to join onto). `None` reads every scored one.
-    pub among: Option<&'a [String]>,
+    pub among: Option<&'a [VolumeId]>,
 }
 
 /// How much higher than an ancestor in the list a descendant must score to keep its
@@ -185,7 +185,7 @@ fn kind_token(volume_id: &VolumeId) -> Option<&'static str> {
 /// absent — the read guard handles that).
 pub(crate) fn snapshot_path(data_dir: &Path, boot: &BootDisk, path: &str, now_secs: u64) -> PathImportance {
     for volume_id in scored_volume_ids(data_dir) {
-        let in_store = boot.store_path_on(volume_id.as_str(), path);
+        let in_store = boot.store_path_on(&volume_id, path);
         let found = snapshot_path_on(data_dir, &volume_id, &in_store, now_secs);
         if matches!(found, PathImportance::Scored { .. }) {
             return found;
@@ -194,7 +194,7 @@ pub(crate) fn snapshot_path(data_dir: &Path, boot: &BootDisk, path: &str, now_se
 
     // No stored row on any volume: derive floored vs unscored from the path alone.
     let index = ImportanceIndex::open(data_dir, &root_volume_id(), SignalSet::all());
-    match index.lookup(&boot.store_path_on(ROOT_VOLUME_ID, path)) {
+    match index.lookup(&boot.store_path_on(&root_volume_id(), path)) {
         Ok(WeightLookup::Floored(reason)) => PathImportance::Floored { reason },
         _ => PathImportance::Unscored,
     }
@@ -231,16 +231,20 @@ fn ranked_volumes(data_dir: &Path, scope: RankedScope<'_>) -> Result<Vec<VolumeI
     match scope.volume {
         Some(v) => match all.into_iter().find(|id| id.as_str() == v) {
             Some(id) => Ok(vec![id]),
-            None => Err(no_data_for(v)),
+            None => Err(no_data_for(&VolumeId::from_wire(v))),
         },
         None => Ok(all
             .into_iter()
-            .filter(|id| scope.among.is_none_or(|among| among.iter().any(|a| a == id.as_str())))
+            .filter(|id| {
+                scope
+                    .among
+                    .is_none_or(|among| among.iter().any(|a| a.as_str() == id.as_str()))
+            })
             .collect()),
     }
 }
 
-fn no_data_for(volume_id: &str) -> String {
+fn no_data_for(volume_id: &VolumeId) -> String {
     format!("No importance data for volume '{volume_id}'.")
 }
 
@@ -730,7 +734,7 @@ fn build_on(boot: &BootDisk, data_dir: &Path, facts: &VolumeFacts, q: &Query, no
     };
     let as_the_app_names_them = |mut folders: Vec<RankedFolder>| {
         for folder in &mut folders {
-            folder.path = boot.app_path_of(folder.volume_id.as_str(), &folder.path);
+            folder.path = boot.app_path_of(&folder.volume_id, &folder.path);
         }
         folders
     };

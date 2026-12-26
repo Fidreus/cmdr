@@ -5,6 +5,8 @@ use crate::resources::indexing::{
     VolumeIndexingDebug, VolumeIndexingSnapshot, build_indexing_text, build_volume_debug_text, format_duration_human,
     freshness_token, status_token,
 };
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_index::ActivityPhase;
 use cmdr_index::Freshness;
 use cmdr_index::StepsAheadMs;
@@ -41,9 +43,9 @@ fn a_paused_volume_reads_paused_not_off() {
 }
 
 /// A registered volume with sensible defaults; individual tests override fields.
-fn base_snapshot(volume_id: &str, kind: &'static str) -> VolumeIndexingSnapshot {
+fn base_snapshot(volume_id: &VolumeId, kind: &'static str) -> VolumeIndexingSnapshot {
     VolumeIndexingSnapshot {
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         kind: Some(kind),
         enabled: true,
         freshness: Some(Freshness::Fresh),
@@ -69,7 +71,7 @@ fn base_snapshot(volume_id: &str, kind: &'static str) -> VolumeIndexingSnapshot 
 /// A local volume a quarter of the way through a calibrated change check, with
 /// the steps after the walk remembered from the last one.
 fn walking_with_history() -> VolumeIndexingSnapshot {
-    let mut root = base_snapshot("root", "local");
+    let mut root = base_snapshot(&root_volume_id(), "local");
     root.freshness = Some(Freshness::Scanning);
     root.activity_phase = ActivityPhase::Scanning;
     root.scanning = true;
@@ -132,7 +134,7 @@ fn no_overall_line_for_a_first_index_or_an_idle_volume() {
     let text = build_indexing_text(&[phased], 1_000_000);
     assert!(!text.contains("overall:"), "got: {text}");
 
-    let idle = base_snapshot("root", "local");
+    let idle = base_snapshot(&root_volume_id(), "local");
     let text = build_indexing_text(&[idle], 1_000_000);
     assert!(!text.contains("overall:"), "got: {text}");
 }
@@ -142,7 +144,7 @@ fn no_overall_line_for_a_first_index_or_an_idle_volume() {
 /// agent deciding whether to search has to be able to tell the two apart.
 #[test]
 fn a_drive_covered_in_phases_says_what_it_has_rather_than_where_a_pipeline_is() {
-    let mut root = base_snapshot("root", "local");
+    let mut root = base_snapshot(&root_volume_id(), "local");
     root.freshness = Some(Freshness::Scanning);
     root.activity_phase = ActivityPhase::Scanning;
     root.scanning = true;
@@ -170,7 +172,7 @@ fn test_empty_state() {
 
 #[test]
 fn test_default_view_fresh_volume() {
-    let mut smb = base_snapshot("smb-nas", "smb");
+    let mut smb = base_snapshot(&test_volume_id("smb-nas"), "smb");
     // Completed 5 minutes (300 s) before "now", took 4m 12s.
     smb.scan_completed_at = Some(1_000_000 - 300);
     smb.scan_duration_ms = Some(252_000);
@@ -192,7 +194,7 @@ fn test_default_view_fresh_volume() {
 
 #[test]
 fn test_default_view_scanning_volume_has_progress_and_checklist() {
-    let mut root = base_snapshot("root", "local");
+    let mut root = base_snapshot(&root_volume_id(), "local");
     root.freshness = Some(Freshness::Scanning);
     root.activity_phase = ActivityPhase::Scanning;
     root.phase_duration_ms = 10_000; // 10 s elapsed
@@ -223,7 +225,7 @@ fn test_default_view_scanning_volume_has_progress_and_checklist() {
 
 #[test]
 fn test_checklist_marks_earlier_steps_done() {
-    let mut root = base_snapshot("root", "local");
+    let mut root = base_snapshot(&root_volume_id(), "local");
     root.freshness = Some(Freshness::Scanning);
     root.activity_phase = ActivityPhase::Reconciling;
     root.scanning = false; // aggregation/reconcile phase, scan counts no longer live
@@ -240,7 +242,7 @@ fn test_checklist_marks_earlier_steps_done() {
 
 #[test]
 fn test_off_volume_shows_only_status() {
-    let mut vol = base_snapshot("smb-gone", "smb");
+    let mut vol = base_snapshot(&test_volume_id("smb-gone"), "smb");
     vol.enabled = false;
     vol.freshness = None;
 
@@ -253,8 +255,8 @@ fn test_off_volume_shows_only_status() {
 
 #[test]
 fn test_multi_volume_ordering_and_count() {
-    let root = base_snapshot("root", "local");
-    let smb = base_snapshot("smb-nas", "smb");
+    let root = base_snapshot(&root_volume_id(), "local");
+    let smb = base_snapshot(&test_volume_id("smb-nas"), "smb");
     let text = build_indexing_text(&[root, smb], 1_000_000);
     assert!(
         text.starts_with("Indexing status for 2 registered indexes ("),
@@ -267,7 +269,7 @@ fn test_multi_volume_ordering_and_count() {
 
 #[test]
 fn test_deep_view_includes_debug_detail() {
-    let mut root = base_snapshot("root", "local");
+    let mut root = base_snapshot(&root_volume_id(), "local");
     root.activity_phase = ActivityPhase::Live;
     root.debug = Some(VolumeIndexingDebug {
         watcher_active: true,
@@ -315,7 +317,7 @@ fn test_deep_view_includes_debug_detail() {
 fn test_deep_view_without_debug_is_just_summary() {
     // A snapshot with `debug: None` still renders its summary (defensive: the
     // deep path only fills debug when the volume is registered).
-    let root = base_snapshot("root", "local");
+    let root = base_snapshot(&root_volume_id(), "local");
     let text = build_volume_debug_text(&root, 1_000_000);
     assert!(text.contains("root (local):"), "got: {text}");
     assert!(!text.contains("debug:"), "got: {text}");

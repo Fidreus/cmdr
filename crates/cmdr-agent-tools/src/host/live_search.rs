@@ -3,6 +3,7 @@
 //! to its one volume, loading the arena, and walking what the index can't answer for are the
 //! host's.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -18,7 +19,7 @@ pub enum LiveSearchError {
     /// search covers one drive at a time.
     ScopeSpansVolumes {
         /// Every volume the scope's paths live on.
-        volume_ids: Vec<String>,
+        volume_ids: Vec<VolumeId>,
     },
     /// The run's thread wouldn't spawn. The message is the whole sentence.
     CouldntStart(String),

@@ -57,7 +57,7 @@ const MAX_RENAME_ROWS: u32 = super::plan::MAX_RENAMES as u32;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenameDraft {
     /// The one volume every source lives on.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The one folder every source lives in. A rename group binds a shared parent because
     /// `start_bulk_rename` refuses a row that would change it.
     pub parent: String,
@@ -87,7 +87,7 @@ pub struct RenameProposal {
     /// The one volume every row lives on. A GROUP field, never a per-row one: a rename group
     /// binds one source volume, so "do all these rows agree about their volume?" is a question
     /// that can't be asked here, let alone answered wrong.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub rows: Vec<RenameProposalRow>,
     /// The group's `revision` (every amend bumps it). The review sends back the one it showed,
     /// and preflight and apply refuse a different one as `listChanged`.
@@ -126,7 +126,7 @@ pub struct RenameProposalRowSnapshot {
     /// resolves the path from the stored proposal by row id and never from the client.
     pub source_path: String,
     /// Which volume `source_path` lives on, so the viewer can pull a file on a remote parent.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// Why this name, for the review dialog's evidence column. The frontend maps `source`
     /// to a localized label and renders `detail` as PLAIN TEXT (it's model-authored, so
     /// never `{@html}`); its length is bounded by the evidence check.
@@ -150,7 +150,7 @@ impl RenameProposal {
 impl RenameProposalRow {
     /// The row as the dialog shows it. It takes the volume from its PROPOSAL, the only place a
     /// rename's volume exists.
-    pub fn snapshot(&self, volume_id: &str) -> RenameProposalRowSnapshot {
+    pub fn snapshot(&self, volume_id: &VolumeId) -> RenameProposalRowSnapshot {
         RenameProposalRowSnapshot {
             row_id: self.row_id.clone(),
             source_name: Path::new(&self.source_path)
@@ -160,7 +160,7 @@ impl RenameProposalRow {
                 .to_string(),
             destination_name: self.destination_name.clone(),
             source_path: self.source_path.clone(),
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             evidence: self.evidence.clone(),
             coverage: self.coverage.clone(),
         }
@@ -280,7 +280,7 @@ pub fn stage(
                 })
                 .collect(),
         },
-        source_volume_id: VolumeId::from_wire(draft.volume_id.clone()),
+        source_volume_id: draft.volume_id.clone(),
         display_name: display_name(&draft.parent, draft.rows.len()),
         rationale: None,
         selector: None,
@@ -362,7 +362,7 @@ pub fn load(conn: &Connection, proposal_id: &str) -> Result<Option<RenameProposa
     }
     Ok(Some(RenameProposal {
         proposal_id: group_id.to_string(),
-        volume_id: group.source_volume_id.to_string(),
+        volume_id: group.source_volume_id.clone(),
         rows,
         revision: group.revision,
     }))

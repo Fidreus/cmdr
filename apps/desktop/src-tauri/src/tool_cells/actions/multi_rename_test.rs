@@ -247,7 +247,7 @@ fn a_proposal_stages_the_ready_rows_as_one_pending_rename_group() {
     assert_eq!(Counts::of(&rows).problems, 1, "gone.jpg is Missing");
 
     let group = rename_group(
-        "root",
+        &root_volume_id(),
         dir(),
         &rows,
         &folder,
@@ -303,7 +303,7 @@ fn a_drive_folders_rows_join_with_the_app_paths_slash() {
         .expect("a canonical drive folder");
     let entries = vec![file("a.jpg")];
     let rows = preview_of(json!({ "nameMask": "[N]_x" }), &entries, &["a.jpg"]);
-    let group = rename_group("root", folder, &rows, &entries, None, Initiator::Agent).expect("a ready row");
+    let group = rename_group(&root_volume_id(), folder, &rows, &entries, None, Initiator::Agent).expect("a ready row");
     let GroupIntent::Rename { parent, renames } = group.intent else {
         panic!("a rename group");
     };
@@ -314,7 +314,8 @@ fn a_drive_folders_rows_join_with_the_app_paths_slash() {
     let entries = vec![file("a\\b.jpg")];
     let rows = preview_of(json!({ "nameMask": "[N]_x" }), &entries, &["a\\b.jpg"]);
     assert_eq!(
-        rename_group("root", folder, &rows, &entries, None, Initiator::Agent).expect_err("not one name under a drive"),
+        rename_group(&root_volume_id(), folder, &rows, &entries, None, Initiator::Agent)
+            .expect_err("not one name under a drive"),
         ProposalRefusal::NameNotJoinable {
             name: "a\\b.jpg".to_owned()
         }
@@ -326,7 +327,7 @@ fn a_batch_with_nothing_ready_is_refused_rather_than_staged_empty() {
     let folder = vec![file("a.jpg")];
     let rows = preview_of(json!({}), &folder, &["a.jpg"]);
     assert_eq!(
-        rename_group("root", dir(), &rows, &folder, None, Initiator::Agent).expect_err("nothing ready"),
+        rename_group(&root_volume_id(), dir(), &rows, &folder, None, Initiator::Agent).expect_err("nothing ready"),
         ProposalRefusal::NothingReady
     );
 }
@@ -568,7 +569,7 @@ mod media {
         let held = Held::of(rig.scope());
         let named = async |held: Option<&Held>| {
             let (names, siblings) = (["photo.jpg".to_string()], [photo.clone()]);
-            let loader = loader_for(held, &folder, "root".into(), &tokio::runtime::Handle::current());
+            let loader = loader_for(held, &folder, root_volume_id(), &tokio::runtime::Handle::current());
             let media = read_media(&folder, &names, &siblings, &[], loader, MAX_MEDIA_READS).await;
             let compiled = compile(
                 &parse_request(&json!({ "nameMask": "[=exif.taken:YMD]" }))

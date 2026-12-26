@@ -1077,7 +1077,7 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
     }
     let intent = |reversibility, carried: Vec<CarriedProtected>| WriteIntent {
         kind: PlannedWrite::Move,
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         sources: Vec::new(),
         destination: None,
         policy: ConflictResolution::Skip,

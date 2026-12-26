@@ -262,7 +262,8 @@ async fn a_named_source_freezes_what_its_volume_says_about_it() {
     let volume: Arc<dyn Volume> = Arc::new(volume);
 
     let mut planned = super::plan_sweep(&trash_call(), super::NOW, &super::local_facts()).expect("the call is valid");
-    super::super::snapshot::freeze_named_sources(&mut planned, |id| (id == "root").then(|| volume.clone())).await;
+    super::super::snapshot::freeze_named_sources(&mut planned, |id| (id.as_str() == "root").then(|| volume.clone()))
+        .await;
     let mut unregistered =
         super::plan_sweep(&trash_call(), super::NOW, &super::local_facts()).expect("the call is valid");
     super::super::snapshot::freeze_named_sources(&mut unregistered, |_| None).await;

@@ -1,7 +1,7 @@
 //! What each read says when its fresh index may have missed changes (#2152), through the tools'
 //! own handlers over one fake index, so the three can't come to disagree.
 
-use cmdr_fs::volume::root_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -23,15 +23,15 @@ use crate::test_support::{TEST_RESULT_TOKENS, agent_call};
 pub(in crate::read) struct Standing(pub(in crate::read) Arc<Mutex<IndexVolumeFact>>);
 
 impl IndexReads for Standing {
-    fn list_children(&self, _: &str, _: &str) -> Result<Option<Vec<EntryRow>>, String> {
+    fn list_children(&self, _: &VolumeId, _: &str) -> Result<Option<Vec<EntryRow>>, String> {
         Ok(Some(vec![row("a.txt", false)]))
     }
 
-    fn entry(&self, _: &str, path: &str) -> Result<Option<EntryRow>, String> {
+    fn entry(&self, _: &VolumeId, path: &str) -> Result<Option<EntryRow>, String> {
         Ok(Some(row(path.rsplit('/').next().unwrap_or_default(), true)))
     }
 
-    fn dir_stats(&self, _: &str, path: &str) -> Result<Option<DirStats>, String> {
+    fn dir_stats(&self, _: &VolumeId, path: &str) -> Result<Option<DirStats>, String> {
         Ok(Some(DirStats {
             path: path.to_string(),
             recursive_size: 1_000,
@@ -47,19 +47,19 @@ impl IndexReads for Standing {
         }))
     }
 
-    fn dir_stats_batch(&self, volume_id: &str, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
+    fn dir_stats_batch(&self, volume_id: &VolumeId, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
         paths.iter().map(|path| self.dir_stats(volume_id, path)).collect()
     }
 
-    fn volume_status(&self, _: &str) -> IndexVolumeFact {
+    fn volume_status(&self, _: &VolumeId) -> IndexVolumeFact {
         self.0.lock().expect("the standing").clone()
     }
 
-    fn walked_roots(&self, _: &str) -> Vec<String> {
+    fn walked_roots(&self, _: &VolumeId) -> Vec<String> {
         Vec::new()
     }
 
-    fn scan_skips(&self, _: &str, _: &str) -> bool {
+    fn scan_skips(&self, _: &VolumeId, _: &str) -> bool {
         false
     }
 }
@@ -144,7 +144,7 @@ impl VolumeFactsSource for BootDisk {
         Box::pin(async {
             VolumeFacts {
                 volumes: vec![VolumeFact {
-                    id: "root".to_string(),
+                    id: root_volume_id(),
                     name: "Test drive".to_string(),
                     kind: VolumeKind::Local,
                     root: "/".to_string(),
@@ -152,7 +152,7 @@ impl VolumeFactsSource for BootDisk {
                     connection_state: None,
                     earlier_roots: Vec::new(),
                     index: IndexSources {
-                        volume_id: "root".to_string(),
+                        volume_id: root_volume_id(),
                         live: true,
                         stored: true,
                         stored_as_of: None,

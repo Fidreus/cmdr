@@ -5,6 +5,7 @@
 //! shape (`crates/cmdr-tools/DETAILS.md` § The location contract):
 //! `{ miss, location, detail, root?, nearby?, sameShareAs? }`.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use super::resolve::{LocationInput, LocationMiss, NearbyVolume, ResolvedLocation, VolumeFacts, nearby};
@@ -46,7 +47,7 @@ impl LocationMissResult {
         Self {
             miss,
             location: LocationInput {
-                volume_id: Some(location.volume_id.to_string()),
+                volume_id: Some(location.volume_id.clone()),
                 path: location.path.clone(),
             },
             detail,
@@ -79,7 +80,7 @@ pub struct LocationMissResult {
     /// already did, so one listed here is a hint: another account, or one that
     /// isn't connected either.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub same_share_as: Option<Vec<String>>,
+    pub same_share_as: Option<Vec<VolumeId>>,
 }
 
 impl From<LocationMiss> for LocationMissResult {
@@ -89,7 +90,7 @@ impl From<LocationMiss> for LocationMissResult {
                 miss: MissToken::UnknownVolume,
                 detail: format!(
                     "No volume has the id `{}`. Call list_volumes for the ids, or send the path alone.",
-                    requested.volume_id.as_deref().unwrap_or_default()
+                    requested.volume_id.as_ref().map(VolumeId::as_str).unwrap_or_default()
                 ),
                 location: requested,
                 root: None,
@@ -144,7 +145,7 @@ pub fn volume_not_connected(facts: &VolumeFacts, resolved: &ResolvedLocation) ->
     LocationMissResult {
         miss: MissToken::VolumeNotConnected,
         location: LocationInput {
-            volume_id: Some(resolved.location.volume_id.to_string()),
+            volume_id: Some(resolved.location.volume_id.clone()),
             path: resolved.location.path.clone(),
         },
         detail,

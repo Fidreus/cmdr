@@ -5,6 +5,7 @@
 //! and who asked; the host answers what landed. A host without tags (every platform but macOS)
 //! supplies no seam, and `tag_items` answers "unavailable".
 
+use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 
@@ -45,7 +46,7 @@ pub enum TagColor {
 #[derive(Debug, Clone)]
 pub struct TagChange {
     /// The volume every path is on.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The files, as app paths.
     pub paths: Vec<String>,
     /// What to do to their tags.

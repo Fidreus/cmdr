@@ -9,6 +9,7 @@
 //! the user never sees a partial plan they'd read as complete.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
@@ -48,7 +49,8 @@ struct RenamePlanInput {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct RenameInput {
     source_path: String,
-    volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    volume_id: VolumeId,
     destination_name: String,
     /// Required: what this name is based on. A row can't be staged without it, so a
     /// content-derived name always carries something the backend can check and the user
@@ -454,7 +456,7 @@ pub(super) async fn check_plan(
     facts: &VolumeFacts,
     ledger: &ImageFactsLedger,
     evidence_scope: EvidenceScope,
-    volume_for: impl Fn(&str) -> Option<Arc<dyn Volume>>,
+    volume_for: impl Fn(&VolumeId) -> Option<Arc<dyn Volume>>,
     reads_through_links: bool,
     deadline: &Deadline,
 ) -> Result<RenameDraft, ProposalRefusal> {
@@ -532,7 +534,7 @@ pub(super) fn plan_draft(
         }
     }
     let draft = RenameDraft {
-        volume_id: placed.volume_id.to_string(),
+        volume_id: placed.volume_id.clone(),
         parent: placed.path,
         rows,
     };
@@ -552,7 +554,7 @@ fn moved_onto(folder: &str, source: &str) -> Option<String> {
 /// A plan's rows, sorted into the ones its own checks pass and the ones they reject.
 struct PlannedRows {
     /// The volume MOST rows name.
-    volume_id: String,
+    volume_id: VolumeId,
     /// The folder MOST plain rows sit in.
     parent: String,
     rows: Vec<RenameDraftRow>,
@@ -604,7 +606,7 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
             .and_then(|path| path.file_name().map(|name| destination_key(&name.wire())))
             .unwrap_or_default();
         let problem = own_problem(&rename.source_path, &rename.volume_id, &rename.destination_name)
-            .or_else(|| (rename.volume_id != volume_id).then_some(RowProblem::OtherVolume))
+            .or_else(|| (rename.volume_id.as_str() != volume_id).then_some(RowProblem::OtherVolume))
             .or_else(|| (row_parent != parent).then_some(RowProblem::OtherFolder))
             .or_else(|| (!source_names.insert(source_name)).then_some(RowProblem::RepeatedSource))
             .or_else(|| {
@@ -623,7 +625,7 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
         }
     }
     PlannedRows {
-        volume_id,
+        volume_id: VolumeId::from_wire(volume_id),
         parent,
         rows,
         rejections,
@@ -641,11 +643,11 @@ fn is_plain(rename: &RenameInput) -> bool {
 /// read tools' typed miss. Any connected volume's folder qualifies; no pane has to show it.
 pub(super) fn place_folder(
     facts: &VolumeFacts,
-    volume_id: &str,
+    volume_id: &VolumeId,
     parent: &str,
 ) -> Result<Location, Box<LocationMissResult>> {
     let input = LocationInput {
-        volume_id: Some(volume_id.to_string()),
+        volume_id: Some(volume_id.clone()),
         path: parent.to_string(),
     };
     let resolved = resolve(facts, &input).map_err(|miss| Box::new(miss.into()))?;

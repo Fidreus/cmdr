@@ -9,6 +9,7 @@
 //! thread → [`Claimed::spend`]. A claim dropped before its spend goes back, so a refused send
 //! keeps the card. Nothing here calls a model. Docs: `DETAILS.md` § Continue in Ask Cmdr.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::VecDeque;
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -134,7 +135,7 @@ fn snapshot(watched: &Watched) -> Option<HandOff> {
             gathered_at: shown.gathered_at,
             utc_offset_secs: cmdr_agent::chat::session::local_offset().seconds(),
             item: HandedItem {
-                volume_id,
+                volume_id: VolumeId::from_wire(volume_id),
                 path,
                 name,
                 is_folder,

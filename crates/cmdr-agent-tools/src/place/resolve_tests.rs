@@ -10,7 +10,7 @@ const LAN: &str = "smb-192-168-50-10-445-testshare-test_user_3";
 
 fn volume(id: &str, name: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: name.to_string(),
         kind,
         root: root.to_string(),
@@ -21,7 +21,7 @@ fn volume(id: &str, name: &str, kind: VolumeKind, root: &str, live: bool) -> Vol
             (_, false) => Some(ConnectionState::Saved),
         },
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -60,7 +60,7 @@ fn bare(path: &str) -> LocationInput {
 
 fn named(id: &str, path: &str) -> LocationInput {
     LocationInput {
-        volume_id: Some(id.to_string()),
+        volume_id: Some(test_volume_id(id)),
         path: path.to_string(),
     }
 }
@@ -94,7 +94,7 @@ fn a_bare_path_under_a_dead_mount_point_is_no_volume_at_path_with_candidates() {
     assert_eq!(lan.connection_state, Some("os_mount"));
     assert_eq!(nearby[1].candidate.path, "/Volumes/testshare/documents");
     assert!(
-        !nearby.iter().any(|n| n.volume_id == "root"),
+        !nearby.iter().any(|n| n.volume_id.as_str() == "root"),
         "the boot disk doesn't hold a mount area"
     );
 }

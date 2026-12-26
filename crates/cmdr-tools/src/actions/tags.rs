@@ -96,7 +96,7 @@ async fn execute_tag_macos<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params
         Verb::Clear => TagEdits::Clear,
     };
     let written = (from_app().tags.write)(TagWriteAsk {
-        volume_id: state.volume_id.as_ref().map(ToString::to_string),
+        volume_id: state.volume_id.as_ref().cloned(),
         paths: paths.clone(),
         edits,
         initiator: ctx.caller().initiator(),

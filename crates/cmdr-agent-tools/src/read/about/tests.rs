@@ -3,6 +3,7 @@
 //! tool result. The app's golden cells (`apps/desktop/src-tauri/src/tool_cells/tests/about_item_golden_tests.rs`) pin the same
 //! answers through its dispatch.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 use std::pin::Pin;
@@ -190,7 +191,7 @@ async fn a_miss_is_an_answer() {
         Err(Box::new(LocationMissResult {
             miss: MissToken::UnknownVolume,
             location: LocationInput {
-                volume_id: Some("nope".to_string()),
+                volume_id: Some(test_volume_id("nope")),
                 path: "/x".to_string(),
             },
             detail: "No volume has the id `nope`.".to_string(),
@@ -225,7 +226,7 @@ async fn the_host_is_asked_the_place_and_who_started_the_turn() {
 
     let asked = log.asked.lock().expect("the log");
     assert_eq!(asked[0].0.path, "~/a");
-    assert_eq!(asked[0].0.volume_id.as_deref(), Some("root"));
+    assert_eq!(asked[0].0.volume_id.as_ref(), Some(&root_volume_id()));
     assert!(!asked[0].1, "a turn Cmdr started asks as Cmdr's");
     assert_eq!(asked[1].0.volume_id, None, "an empty volumeId counts as absent");
     assert!(asked[1].1);

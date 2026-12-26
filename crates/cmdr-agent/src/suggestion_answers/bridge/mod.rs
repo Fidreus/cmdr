@@ -246,7 +246,7 @@ pub async fn start_reviewed_renames(
     reporting_conn: Connection,
     events: Arc<dyn OperationEventSink>,
     claimed: ClaimedGroup,
-    volume_id: String,
+    volume_id: VolumeId,
     rows: Vec<BulkRenameRow>,
     initiator: Initiator,
     memory: Option<MemoryStore>,
@@ -268,11 +268,7 @@ pub async fn start_reviewed_renames(
     ));
     let started = match (from_app().writes.engine)() {
         // No answers: the person who just approved the review is in the app to be asked.
-        Ok(engine) => {
-            engine
-                .start_renames(sink, VolumeId::from_wire(volume_id), rows, initiator, None)
-                .await
-        }
+        Ok(engine) => engine.start_renames(sink, volume_id, rows, initiator, None).await,
         Err(not_installed) => Err(RenameStartError::Engine { error: not_installed }),
     };
     match started {

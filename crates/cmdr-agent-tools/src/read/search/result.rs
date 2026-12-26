@@ -15,6 +15,7 @@
 //! the model would otherwise have to get right every time, and the fields
 //! stay beside it because each one is a different sentence to the user.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::pluralize::{grouped, pluralize, pluralize_grouped};
@@ -192,7 +193,7 @@ pub(crate) struct SearchCoverage {
 pub(crate) struct SearchResult {
     /// The ONE volume this run covered. A search never fans out, so an answer
     /// speaks for this drive and no other.
-    pub target_volume_id: String,
+    pub target_volume_id: VolumeId,
     /// Every match the run counted, INCLUDING the ones past the row cap and past
     /// the size cut.
     ///
@@ -279,7 +280,7 @@ pub(crate) fn shape_answer(
         budget,
     );
     SearchResult {
-        target_volume_id: answer.target_volume_id.to_string(),
+        target_volume_id: answer.target_volume_id.clone(),
         match_count: answer.match_count,
         match_count_human,
         returned: fitted.items.len(),

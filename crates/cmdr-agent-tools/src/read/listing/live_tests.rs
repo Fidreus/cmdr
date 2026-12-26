@@ -3,6 +3,7 @@
 
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35).
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 use std::os::unix::fs::symlink;
@@ -259,7 +260,7 @@ fn a_link_onto_another_volume_is_refused_and_names_where_it_lands() {
     symlink(theirs.join("photos"), ours.join("photos")).expect("link");
     let (root, their_root) = (physical(&ours), physical(&theirs));
     let other = OtherVolume {
-        volume_id: "theirs".to_string(),
+        volume_id: test_volume_id("theirs"),
         name: "Their drive".to_string(),
         root: their_root.clone(),
     };
@@ -291,7 +292,7 @@ fn a_link_on_the_boot_disk_onto_a_deeper_volume_is_refused() {
     let share_root = physical(&share);
     let ask = LiveTarget {
         others: vec![OtherVolume {
-            volume_id: "nas".to_string(),
+            volume_id: test_volume_id("nas"),
             name: "testshare".to_string(),
             root: share_root.clone(),
         }],
@@ -299,7 +300,7 @@ fn a_link_on_the_boot_disk_onto_a_deeper_volume_is_refused() {
     };
     assert!(matches!(
         gate_local(&ask, answered().as_ref()),
-        Err(LiveMiss::LeadsOffVolume { to: Some(OtherVolume { ref volume_id, .. }), .. }) if volume_id == "nas"
+        Err(LiveMiss::LeadsOffVolume { to: Some(OtherVolume { ref volume_id, .. }), .. }) if volume_id.as_str() == "nas"
     ));
 }
 
@@ -378,7 +379,7 @@ async fn a_read_past_its_deadline_is_abandoned_and_holds_its_slot_until_it_retur
     // A bound of its own: a regression here would hang the suite, not fail it.
     let answer = tokio::time::timeout(
         Duration::from_secs(5),
-        run_bounded(&runtime, &volume_id, FAST, &turn, stuck.read()),
+        run_bounded(&runtime, &test_volume_id(&volume_id), FAST, &turn, stuck.read()),
     )
     .await
     .expect("the deadline answers within five seconds");
@@ -409,7 +410,13 @@ async fn a_slot_frees_after_the_turns_current_thread_runtime_is_dropped() {
             .enable_all()
             .build()
             .expect("a turn's runtime");
-        let answer = turn.block_on(run_bounded(&host, &id, FAST, &CancellationToken::new(), read));
+        let answer = turn.block_on(run_bounded(
+            &host,
+            &test_volume_id(&id),
+            FAST,
+            &CancellationToken::new(),
+            read,
+        ));
         drop(turn);
         answer
     })
@@ -438,7 +445,7 @@ async fn a_second_read_while_the_first_is_stuck_answers_at_once() {
     let stuck = Stuck::new();
     let first = run_bounded(
         &Runtime::current(),
-        &volume_id,
+        &test_volume_id(&volume_id),
         FAST,
         &CancellationToken::new(),
         stuck.read(),
@@ -450,7 +457,7 @@ async fn a_second_read_while_the_first_is_stuck_answers_at_once() {
     let never_runs = |_stop| -> BoxedRead { panic!("a second read must not start behind a stuck one") };
     let second = run_bounded(
         &Runtime::current(),
-        &volume_id,
+        &test_volume_id(&volume_id),
         FAST,
         &CancellationToken::new(),
         never_runs,
@@ -472,7 +479,7 @@ async fn a_read_that_stops_when_asked_still_reads_as_the_deadline() {
     };
     let answer = run_bounded(
         &Runtime::current(),
-        &volume_id,
+        &test_volume_id(&volume_id),
         FAST,
         &CancellationToken::new(),
         stoppable,
@@ -497,7 +504,14 @@ async fn stop_answers_cancelled_mid_read_and_the_slot_frees_when_the_read_return
     let stopper = turn.clone();
     tokio::spawn(async move { stopper.cancel() });
     let started = now();
-    let answer = run_bounded(&Runtime::current(), &volume_id, budget, &turn, stuck.read()).await;
+    let answer = run_bounded(
+        &Runtime::current(),
+        &test_volume_id(&volume_id),
+        budget,
+        &turn,
+        stuck.read(),
+    )
+    .await;
     assert_eq!(answer.err(), Some(LiveMiss::Cancelled));
     assert!(started.elapsed() < budget.timeout, "Stop doesn't wait out the read");
     assert!(
@@ -531,7 +545,8 @@ async fn dropping_the_call_tells_the_read_to_stop() {
     };
     // An AI client hanging up drops the call mid-read.
     let runtime = Runtime::current();
-    let call = run_bounded(&runtime, &volume_id, budget, &turn, read);
+    let id = test_volume_id(&volume_id);
+    let call = run_bounded(&runtime, &id, budget, &turn, read);
     assert!(tokio::time::timeout(Duration::from_millis(20), call).await.is_err());
     wait_until_async(
         Duration::from_secs(5),
@@ -545,7 +560,14 @@ async fn dropping_the_call_tells_the_read_to_stop() {
 async fn a_read_that_answers_in_time_is_the_answer() {
     let volume_id = unique_test_id("live-ok");
     let quick = |_stop| -> BoxedRead { Box::pin(async { Err(LiveMiss::NotFound) }) };
-    let answer = run_bounded(&Runtime::current(), &volume_id, FAST, &CancellationToken::new(), quick).await;
+    let answer = run_bounded(
+        &Runtime::current(),
+        &test_volume_id(&volume_id),
+        FAST,
+        &CancellationToken::new(),
+        quick,
+    )
+    .await;
     assert_eq!(answer.err(), Some(LiveMiss::NotFound));
 }
 

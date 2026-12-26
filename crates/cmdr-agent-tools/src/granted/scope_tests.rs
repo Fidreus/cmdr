@@ -2,6 +2,8 @@
 //! are, and that a fact it can't have means no scope.
 #![cfg(unix)]
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::os::unix::fs::symlink;
 
 use crate::place::{IndexSources, VolumeFact};
@@ -11,14 +13,14 @@ use cmdr_fs::testing::TestDir;
 
 fn fact(id: &str, root: &Path, kind: VolumeKind) -> VolumeFact {
     VolumeFact {
-        id: id.into(),
+        id: test_volume_id(id),
         name: id.into(),
         kind,
         root: root.to_string_lossy().into_owned(),
         live: true,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }

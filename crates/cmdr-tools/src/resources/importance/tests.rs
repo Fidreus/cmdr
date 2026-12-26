@@ -5,6 +5,7 @@
 //! (the formatting an agent reads). The builders are the risky part — a wrong label
 //! silently misleads an agent — so they're asserted hardest.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 
 use super::fixture::{scored_signals, write_db};
@@ -23,7 +24,7 @@ fn scored_path_reports_score_and_why() {
     let path = "/Users/test/Downloads";
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[(path, scored_signals(PathClass::UserContent, now))],
         now,
     );
@@ -57,7 +58,7 @@ fn floored_path_reports_the_reason() {
     // A scored sibling so the volume DB exists, plus a node_modules that floors.
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/Users/test/proj", scored_signals(PathClass::ProjectRoot, now))],
         now,
     );
@@ -83,7 +84,7 @@ fn floored_under_ancestor_reports_that_reason() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/Users/test/proj", scored_signals(PathClass::ProjectRoot, now))],
         now,
     );
@@ -105,7 +106,7 @@ fn unscored_path_says_so() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/Users/test/proj", scored_signals(PathClass::ProjectRoot, now))],
         now,
     );
@@ -143,7 +144,7 @@ fn top_n_ranks_highest_first_across_volumes() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[
             ("/a", low_score_signals()),
             ("/b", scored_signals(PathClass::ProjectRoot, now)),
@@ -152,7 +153,7 @@ fn top_n_ranks_highest_first_across_volumes() {
     );
     write_db(
         dir.path(),
-        "smb-share",
+        &test_volume_id("smb-share"),
         &[("/mnt/c", scored_signals(PathClass::UserContent, now))],
         now,
     );
@@ -176,13 +177,13 @@ fn top_n_on_a_named_volume_scopes_to_it() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/a", scored_signals(PathClass::UserContent, now))],
         now,
     );
     write_db(
         dir.path(),
-        "smb-share",
+        &test_volume_id("smb-share"),
         &[("/mnt/c", scored_signals(PathClass::UserContent, now))],
         now,
     );
@@ -195,7 +196,7 @@ fn top_n_on_a_named_volume_scopes_to_it() {
 #[test]
 fn top_n_on_an_unknown_volume_errors_honestly() {
     let dir = tempfile::tempdir().expect("temp dir");
-    write_db(dir.path(), "root", &[("/a", low_score_signals())], 1_000);
+    write_db(dir.path(), &root_volume_id(), &[("/a", low_score_signals())], 1_000);
     let err = snapshot_top(dir.path(), 5, on_volume("nope"), 1_000).expect_err("unknown volume errors");
     assert!(err.contains("nope"), "the error names the volume: {err}");
 }
@@ -212,7 +213,7 @@ fn threshold_caps_rows_and_flags_truncation() {
         .iter()
         .map(|p| (p.as_str(), scored_signals(PathClass::UserContent, now)))
         .collect();
-    write_db(dir.path(), "root", &rows, now);
+    write_db(dir.path(), &root_volume_id(), &rows, now);
 
     let (folders, truncated) = snapshot_threshold(dir.path(), 0.0, RankedScope::default(), now).expect("threshold");
     assert_eq!(folders.len(), THRESHOLD_ROW_CAP, "capped at the row cap");
@@ -229,7 +230,7 @@ fn threshold_below_cap_is_not_truncated() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[
             ("/high", scored_signals(PathClass::ProjectRoot, now)),
             ("/low", low_score_signals()),
@@ -339,7 +340,7 @@ fn a_window_folded_away_widens_until_it_fills() {
         .collect();
     rows.push(("/Users/test/p", scored_signals(PathClass::ProjectRoot, now)));
     rows.push(("/Users/test/Documents", low_score_signals()));
-    write_db(dir.path(), "root", &rows, now);
+    write_db(dir.path(), &root_volume_id(), &rows, now);
 
     let folders = snapshot_top(dir.path(), 2, RankedScope::default(), now).expect("top");
     assert_eq!(
@@ -384,7 +385,7 @@ fn under_reads_only_that_subtree_through_the_snapshot() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[
             ("/Users/test/Documents", scored_signals(PathClass::UserContent, now)),
             ("/Users/test/Documents/tax", scored_signals(PathClass::UserContent, now)),
@@ -427,7 +428,7 @@ fn no_score_an_agent_reads_counts_the_visits() {
         let mut signals = FolderSignals::neutral();
         signals.path_class = PathClass::UserContent;
         signals.visit_count = Some(visits);
-        write_db(dir.path(), "root", &[(path, signals)], now);
+        write_db(dir.path(), &root_volume_id(), &[(path, signals)], now);
 
         let one = build_path_text(path, &snapshot_path(dir.path(), &BootDisk::here(), path, now));
         let top = snapshot_top(dir.path(), 5, RankedScope::default(), now).expect("a ranking");
@@ -485,7 +486,7 @@ fn overview_lists_each_scored_volume() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[
             ("/a", scored_signals(PathClass::UserContent, now)),
             ("/b", low_score_signals()),
@@ -530,7 +531,7 @@ fn dispatch_routes_each_mode() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/Users/test/proj", scored_signals(PathClass::ProjectRoot, now))],
         now,
     );
@@ -581,7 +582,7 @@ async fn tilde_in_a_path_expands_to_home() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[(&row, scored_signals(PathClass::UserContent, now))],
         now,
     );
@@ -654,7 +655,7 @@ fn windows_boot() -> BootDisk {
 fn write_windows_dbs(dir: &Path, now: u64) {
     write_db(
         dir,
-        "root",
+        &root_volume_id(),
         &[
             (
                 "/Users/test_user_1/Documents",
@@ -666,7 +667,7 @@ fn write_windows_dbs(dir: &Path, now: u64) {
     );
     write_db(
         dir,
-        "drive-e",
+        &test_volume_id("drive-e"),
         &[(
             "/Users/test_user_1/Documents",
             scored_signals(PathClass::UserContent, now),
@@ -740,14 +741,14 @@ fn a_ranking_under_a_drive_letter_reads_that_disk_and_names_rows_with_it() {
 /// The boot disk at `boot_root`, and a drive connected at `drive_root`.
 fn a_boot_disk_and_a_drive(boot_root: &str, drive_root: &str) -> VolumeFacts {
     let volume = |id: &str, root: &str| VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Local,
         root: root.to_string(),
         live: true,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     };
     VolumeFacts {
@@ -764,13 +765,13 @@ fn a_folder_on_another_drive_finds_its_score() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/projects", scored_signals(PathClass::ProjectRoot, now))],
         now,
     );
     write_db(
         dir.path(),
-        "drive-e",
+        &test_volume_id("drive-e"),
         &[("/projects/cmdr", scored_signals(PathClass::ProjectRoot, now))],
         now,
     );
@@ -812,7 +813,7 @@ fn a_volume_with_no_store_of_its_own_reads_the_boot_disks() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/Users/test/Cloud/plans", scored_signals(PathClass::UserContent, now))],
         now,
     );
@@ -874,7 +875,7 @@ fn a_ranking_never_folds_into_this_machines_home_folder() {
     let documents = format!("{home}/Documents");
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[
             (&home, scored_signals(PathClass::ProjectRoot, now)),
             (&documents, scored_signals(PathClass::UserContent, now)),
@@ -899,7 +900,7 @@ fn rows_left_out_never_crowd_out_the_kept_ones() {
         .map(|path| (path.as_str(), scored_signals(PathClass::ProjectRoot, now)))
         .collect();
     rows.push(("/b", low_score_signals()));
-    write_db(dir.path(), "root", &rows, now);
+    write_db(dir.path(), &root_volume_id(), &rows, now);
     let inside = |_: &VolumeId, path: &str| path == "/b";
     let scope = RankedScope::default();
     let top = snapshot_top_of(dir.path(), 5, scope, now, Some(&inside)).expect("top");
@@ -913,8 +914,8 @@ fn rows_left_out_never_crowd_out_the_kept_ones() {
 fn a_posix_boot_disk_leaves_every_path_alone() {
     let boot = posix_boot();
     for path in ["/Users/test/Documents", "/", "/Volumes/backup/x"] {
-        assert_eq!(boot.store_path_on("root", path), path);
-        assert_eq!(boot.app_path_of("root", path), path);
+        assert_eq!(boot.store_path_on(&root_volume_id(), path), path);
+        assert_eq!(boot.app_path_of(&root_volume_id(), path), path);
         assert_eq!(boot.store_scope(None, Some(path)), (None, Some(path.to_string())));
     }
 }

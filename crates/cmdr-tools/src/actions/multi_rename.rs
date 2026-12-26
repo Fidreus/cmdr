@@ -300,7 +300,7 @@ pub enum ProposalRefusal {
 /// looked like in the listing, for the bridge's drift check at approval. Each source is the
 /// app path's own join, so a drive folder's row reads `C:/x/a.jpg` on Windows too.
 pub fn rename_group(
-    volume_id: &str,
+    volume_id: &VolumeId,
     folder: &AppPath,
     rows: &[PreviewRow],
     siblings: &[FileEntry],
@@ -336,7 +336,7 @@ pub fn rename_group(
     Ok(NewGroup {
         proposer,
         intent: GroupIntent::Rename { parent, renames },
-        source_volume_id: VolumeId::from_wire(volume_id),
+        source_volume_id: volume_id.clone(),
         display_name,
         rationale,
         selector: None,
@@ -619,14 +619,14 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
         media_fields_admitted(ctx.caller())?;
         // What a person's open sheet read went through links.
         let open = match ctx.reads_through_links() {
-            true => (from_app().renames.media_over)(volume_id.as_str(), &folder),
+            true => (from_app().renames.media_over)(&volume_id, &folder),
             false => Vec::new(),
         };
         // No one watches this read's progress: the call's answer is its end.
         let runtime = tokio::runtime::Handle::current();
         let held = granted.as_ref().map(|(held, _)| held);
         let loader = gated(
-            loader_for(held, &folder, volume_id.to_string(), &runtime),
+            loader_for(held, &folder, volume_id.clone(), &runtime),
             &refused,
             ctx.reads_through_links(),
         );
@@ -673,7 +673,7 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
 
     let counts = Counts::of(&rows);
     let group = match rename_group(
-        volume_id.as_str(),
+        &volume_id,
         &folder,
         &rows,
         &siblings,

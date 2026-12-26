@@ -1,13 +1,14 @@
 //! What the dialog hears back from a server card's approve.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 #[test]
 fn each_approval_outcome_maps_to_the_answer_the_dialog_acts_on() {
     let cases = [
         (
             ServerApprovalOutcome::Saved {
-                volume_id: Some("sftp-1".into()),
+                volume_id: Some(test_volume_id("sftp-1")),
             },
             ServerApprovalResultView::Saved {
                 volume_id: Some("sftp-1".into()),

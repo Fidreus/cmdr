@@ -5,6 +5,7 @@
 //! ([`run_bounded`]: a deadline, a cooperative stop, then abandonment),
 //! and nothing walks: one `get_metadata` per entry, a link reported as a link and never followed.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
@@ -38,7 +39,7 @@ pub(crate) struct StatAsk {
     /// The registered volume.
     pub volume: Arc<dyn Volume>,
     /// Its id, which the one-read-per-volume slot is keyed by.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The volume's root and its neighbours, for the gate. Its own `path` is replaced per place.
     pub target: LiveTarget,
     /// The places to stat, as app paths on the volume.
@@ -128,6 +129,7 @@ async fn stat_one(
 
 #[cfg(test)]
 mod tests {
+    use cmdr_fs::testing::test_volume_id;
     use std::sync::Arc;
     use std::time::Duration;
 
@@ -162,7 +164,7 @@ mod tests {
         }
     }
 
-    fn ask(volume_id: &str, paths: &[&str]) -> StatAsk {
+    fn ask(volume_id: &VolumeId, paths: &[&str]) -> StatAsk {
         let volume = InMemoryVolume::with_entries(
             "mem",
             vec![
@@ -173,7 +175,7 @@ mod tests {
         );
         StatAsk {
             volume: Arc::new(volume),
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             target: LiveTarget {
                 root: "/".to_string(),
                 path: String::new(),
@@ -197,7 +199,7 @@ mod tests {
         let answers = stat_places(
             host.runtime(),
             ask(
-                "stat-kinds",
+                &test_volume_id("stat-kinds"),
                 &["/docs/a.txt", "/docs", "/docs/current", "/docs/missing"],
             ),
             &CancellationToken::new(),
@@ -232,7 +234,7 @@ mod tests {
         stop.cancel();
         let answers = stat_places(
             host.runtime(),
-            ask("stat-stopped", &["/docs", "/docs/a.txt"]),
+            ask(&test_volume_id("stat-stopped"), &["/docs", "/docs/a.txt"]),
             &stop,
             CFG,
         )
@@ -244,10 +246,10 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_volume_with_a_read_in_flight_answers_busy() {
         let host = host_without_engine();
-        let _held = super::super::live::Slot::claim("stat-busy").expect("free");
+        let _held = super::super::live::Slot::claim(&test_volume_id("stat-busy")).expect("free");
         let answers = stat_places(
             host.runtime(),
-            ask("stat-busy", &["/docs"]),
+            ask(&test_volume_id("stat-busy"), &["/docs"]),
             &CancellationToken::new(),
             CFG,
         )

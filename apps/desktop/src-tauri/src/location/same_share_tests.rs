@@ -7,6 +7,7 @@ use crate::location::resolve::{IndexSources, ResolvedLocation, VolumeFact, Volum
 use crate::location::share_identity::{ShareIdentity, from_stored};
 use crate::network::server_guid::GuidProof;
 use cmdr_agent_tools::place::VolumeKind;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::ConnectionState;
 
 const BOX: &str = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
@@ -17,7 +18,7 @@ const SAMBA_BOX: &str = "70736172-6562-7272-7970-690000000000";
 
 fn share(id: &str, root: &str, live: bool, identity: ShareIdentity) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Smb,
         root: root.to_string(),
@@ -28,7 +29,7 @@ fn share(id: &str, root: &str, live: bool, identity: ShareIdentity) -> VolumeFac
             ConnectionState::Saved
         }),
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: Some(identity),
     }
 }
@@ -70,8 +71,8 @@ fn one_guid_and_one_share_name_ignoring_case_is_one_share() {
         ),
     ]);
 
-    assert_eq!(facts.same_share_as("ts"), ["lan"]);
-    assert_eq!(facts.same_share_as("lan"), ["ts"]);
+    assert_eq!(facts.same_share_as("ts"), [test_volume_id("lan")]);
+    assert_eq!(facts.same_share_as("lan"), [test_volume_id("ts")]);
 }
 
 #[test]
@@ -103,7 +104,7 @@ fn a_name_derived_guid_never_makes_two_shares_one() {
     assert!(facts.same_share_as("lan").is_empty());
     assert_eq!(facts.readers(&asked).len(), 1, "only the volume asked reads");
     assert_eq!(facts.preferred_member("ts").map(|v| v.id.as_str()), Some("ts"));
-    assert_eq!(facts.redirect_group_ids("ts"), ["ts"]);
+    assert_eq!(facts.redirect_group_ids("ts"), [test_volume_id("ts")]);
     assert_eq!(
         facts.connect_target("ts", |_| None).map(|v| v.id.as_str()),
         Some("ts"),
@@ -128,7 +129,7 @@ fn papers_on(facts: &VolumeFacts, id: &str, root: &str) -> ResolvedLocation {
     crate::location::resolve::resolve(
         facts,
         &crate::location::resolve::LocationInput {
-            volume_id: Some(id.to_string()),
+            volume_id: Some(test_volume_id(id)),
             path: format!("{root}/documents"),
         },
     )

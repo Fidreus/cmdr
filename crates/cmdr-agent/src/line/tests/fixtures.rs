@@ -26,7 +26,7 @@ fn on_root(path: &str) -> Location {
 
 fn on_root_row(row: FileRow) -> InspectRow {
     InspectRow {
-        volume_id: Some("root".into()),
+        volume_id: Some(root_volume_id()),
         row,
     }
 }
@@ -280,7 +280,7 @@ pub(super) fn location_miss() -> Value {
     to_json(&LocationMissResult {
         miss: cmdr_agent_tools::place::MissToken::VolumeNotConnected,
         location: LocationInput {
-            volume_id: Some("smb-testshare".into()),
+            volume_id: Some(test_volume_id("smb-testshare")),
             path: "/Volumes/testshare/documents".into(),
         },
         detail: "testshare isn't connected. connect_volume can connect it.".into(),

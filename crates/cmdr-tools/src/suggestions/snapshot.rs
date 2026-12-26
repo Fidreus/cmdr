@@ -31,13 +31,13 @@ pub(crate) fn snapshot_deadline() -> Deadline {
 /// The creation snapshot of each of `paths` on `volume`, in order. A volume nobody registered
 /// (`None`) answers `None` for every path, which the review words as "no record".
 pub(crate) async fn freeze_paths(
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: Option<Arc<dyn Volume>>,
     paths: Vec<String>,
     deadline: &Deadline,
 ) -> Vec<Option<OpSnapshot>> {
     match volume {
-        Some(volume) => stat_sources(&VolumeId::from_wire(volume_id), volume, paths, deadline)
+        Some(volume) => stat_sources(volume_id, volume, paths, deadline)
             .await
             .into_iter()
             .map(|stat| stat.snapshot())
@@ -50,7 +50,7 @@ pub(crate) async fn freeze_paths(
 /// for each group's source volume.
 pub(super) async fn freeze_named_sources(
     planned: &mut PlannedSweep,
-    volume_for: impl Fn(&str) -> Option<Arc<dyn Volume>>,
+    volume_for: impl Fn(&VolumeId) -> Option<Arc<dyn Volume>>,
 ) {
     let deadline = snapshot_deadline();
     for group in &mut planned.groups {

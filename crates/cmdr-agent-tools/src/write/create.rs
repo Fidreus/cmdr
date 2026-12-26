@@ -113,7 +113,7 @@ pub(crate) enum CreateRefusal {
     /// The volume is full.
     StorageFull,
     /// The volume went away or didn't answer: a share that dropped, a phone unplugged.
-    VolumeUnreachable { volume_id: String },
+    VolumeUnreachable { volume_id: VolumeId },
 }
 
 impl WireRefusal for CreateRefusal {
@@ -159,7 +159,7 @@ impl WireRefusal for CreateRefusal {
             Self::WriteTargetUnchecked,
             Self::StorageFull,
             Self::VolumeUnreachable {
-                volume_id: String::new(),
+                volume_id: VolumeId::from_wire(String::new()),
             },
         ]
     }
@@ -256,7 +256,7 @@ fn refusal(error: MutationError, parent: &Location) -> Failure<CreateRefusal> {
             Failure::Tool(CreateRefusal::ReadOnly { path: here() })
         }
         MutationError::VolumeGone { volume_id } => Failure::Tool(CreateRefusal::VolumeUnreachable {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         }),
         MutationError::Volume { error } => match error {
             VolumeError::ReadOnly(path) => Failure::Tool(CreateRefusal::ReadOnly { path }),
@@ -266,7 +266,7 @@ fn refusal(error: MutationError, parent: &Location) -> Failure<CreateRefusal> {
             | VolumeError::DeviceDisconnected(_)
             | VolumeError::DeviceSessionReset(_)
             | VolumeError::ConnectionTimeout(_) => Failure::Tool(CreateRefusal::VolumeUnreachable {
-                volume_id: parent.volume_id.to_string(),
+                volume_id: parent.volume_id.clone(),
             }),
             other => Failure::internal(MutationError::Volume { error: other }),
         },
@@ -293,13 +293,13 @@ async fn plan_one(
     host: &Host,
     kind: NewEntry,
     parent: String,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     name: &str,
 ) -> Result<Planned, Failure<CreateRefusal>> {
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let facts = volume_facts(host).await?;
     let input = LocationInput {
-        volume_id: volume_id_of(volume_id),
+        volume_id: volume_id_of(volume_id.map(|id| id.to_string())),
         path: parent,
     };
     let placed = match place(&facts, &input, Side::Destination) {
@@ -322,7 +322,7 @@ async fn plan_one(
     let intent = plan(
         engine,
         kind.planned(),
-        parent_place.volume_id.to_string(),
+        parent_place.volume_id.clone(),
         Vec::new(),
         Vec::new(),
         Some(parent_place.clone()),
@@ -342,7 +342,7 @@ async fn create(
     call: &CallCtx,
     kind: NewEntry,
     parent: String,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     name: String,
     dry_run: bool,
 ) -> Result<CreateAnswer, Failure<CreateRefusal>> {
@@ -365,7 +365,7 @@ async fn create(
         engine,
         kind,
         operation_id.clone(),
-        parent_place.volume_id.to_string(),
+        parent_place.volume_id.clone(),
         parent_app,
         name.clone(),
         call,
@@ -400,7 +400,7 @@ async fn run_engine(
     engine: &Operations,
     kind: NewEntry,
     operation_id: OperationId,
-    volume_id: String,
+    volume_id: VolumeId,
     parent: AppPathBuf,
     name: String,
     call: &CallCtx,
@@ -408,24 +408,12 @@ async fn run_engine(
     match kind {
         NewEntry::Folder => {
             engine
-                .create_directory_managed_as(
-                    operation_id,
-                    Some(VolumeId::from_wire(volume_id)),
-                    parent,
-                    name,
-                    call.initiator,
-                )
+                .create_directory_managed_as(operation_id, Some(volume_id), parent, name, call.initiator)
                 .await
         }
         NewEntry::File => {
             engine
-                .create_file_managed_as(
-                    operation_id,
-                    Some(VolumeId::from_wire(volume_id)),
-                    parent,
-                    name,
-                    call.initiator,
-                )
+                .create_file_managed_as(operation_id, Some(volume_id), parent, name, call.initiator)
                 .await
         }
     }
@@ -449,7 +437,7 @@ impl Tool for CreateFolderTool {
             call,
             NewEntry::Folder,
             request.parent.0,
-            request.volume_id,
+            request.volume_id.map(VolumeId::from_wire),
             request.name,
             request.dry_run.unwrap_or(false),
         )
@@ -479,7 +467,7 @@ impl Tool for CreateFileTool {
             call,
             NewEntry::File,
             request.parent.0,
-            request.volume_id,
+            request.volume_id.map(VolumeId::from_wire),
             request.name,
             request.dry_run.unwrap_or(false),
         )
@@ -506,16 +494,22 @@ pub async fn create_file(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnsw
 pub(super) async fn plan_create(host: &Host, params: &Value, file: bool) -> Result<Option<WriteIntent>, ToolFailure> {
     let planned = if file {
         let request = decode_request::<CreateFileRequest>(params)?;
-        plan_one(host, NewEntry::File, request.parent.0, request.volume_id, &request.name)
-            .await
-            .map_err(|failure| failure_for::<CreateFileRequest, _>(failure, params))?
+        plan_one(
+            host,
+            NewEntry::File,
+            request.parent.0,
+            request.volume_id.map(VolumeId::from_wire),
+            &request.name,
+        )
+        .await
+        .map_err(|failure| failure_for::<CreateFileRequest, _>(failure, params))?
     } else {
         let request = decode_request::<CreateFolderRequest>(params)?;
         plan_one(
             host,
             NewEntry::Folder,
             request.parent.0,
-            request.volume_id,
+            request.volume_id.map(VolumeId::from_wire),
             &request.name,
         )
         .await

@@ -1,6 +1,7 @@
 //! Which volume each `inspect_file` row is on, and the rows no volume holds.
 
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{ConnectionState, root_volume_id};
 use serde_json::Value;
 
 use super::*;
@@ -13,7 +14,7 @@ const LAN: &str = "smb-192-168-50-10-445-testshare-test_user_3";
 
 fn share(id: &str, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: format!("testshare ({id})"),
         kind: VolumeKind::Smb,
         root: root.to_string(),
@@ -24,7 +25,7 @@ fn share(id: &str, root: &str, live: bool) -> VolumeFact {
             ConnectionState::Saved
         }),
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -34,14 +35,14 @@ fn facts() -> VolumeFacts {
     VolumeFacts {
         volumes: vec![
             VolumeFact {
-                id: "root".to_string(),
+                id: root_volume_id(),
                 name: "Macintosh HD".to_string(),
                 kind: VolumeKind::Local,
                 root: "/".to_string(),
                 live: true,
                 connection_state: None,
                 earlier_roots: Vec::new(),
-                index: IndexSources::none("root"),
+                index: IndexSources::none(&root_volume_id()),
                 share: None,
             },
             share(TAILSCALE, "/Volumes/testshare", false),

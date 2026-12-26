@@ -193,7 +193,7 @@ async fn gated(
         stopped(cancel)?;
         let landing = landing.wire().into_owned();
         check_new_path(&***gate, &landing).await.map_err(Failure::Tool)?;
-        if is_folder(engine, source.volume_id.as_str(), &source.path).await {
+        if is_folder(engine, &source.volume_id, &source.path).await {
             folder_landings.push(landing);
         }
     }
@@ -299,15 +299,12 @@ fn is_case_only(source: &AppPathBuf, new_name: &str) -> bool {
 /// follows.
 async fn rename_copies(
     engine: &Operations,
-    volume_id: &str,
+    volume_id: &VolumeId,
     source: &AppPathBuf,
 ) -> Result<bool, Failure<TransferRefusal>> {
     // Resolved by path: an entry inside a zip is the archive's own, one call to start. A volume
     // that left is the rename's own refusal.
-    let Some((volume, _)) = engine
-        .resolve_source_volume(&VolumeId::from_wire(volume_id), Some(source))
-        .await
-    else {
+    let Some((volume, _)) = engine.resolve_source_volume(volume_id, Some(source)).await else {
         return Ok(false);
     };
     match volume.rename_work(source).await {
@@ -334,7 +331,7 @@ async fn rename_in_one_call(
             source.clone(),
             RenameTarget::edited_name(new_name.to_string()),
             false,
-            VolumeId::from_wire(intent.volume_id.clone()),
+            intent.volume_id.clone(),
             call.initiator,
         )
         .await
@@ -440,13 +437,7 @@ async fn start(host: &Host, call: &CallCtx, request: &RenameRequest) -> Result<R
     // as an agent's move does. A taken name keeps its owner, the batch executor's rule too.
     let answers = answers_for(ClashAnswer::Skip, &intent, call.agreed().is_some());
     let started = engine
-        .start_renames(
-            sink,
-            VolumeId::from_wire(volume_id),
-            rows,
-            call.initiator,
-            Some(answers),
-        )
+        .start_renames(sink, volume_id, rows, call.initiator, Some(answers))
         .await
         .map_err(|error| match error {
             RenameStartError::Engine { error } => {

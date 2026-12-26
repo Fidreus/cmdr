@@ -1,6 +1,7 @@
 //! Async tool handlers: network and settings.
 
 use crate::from_app::{DirectConnection, WhyCredentials, from_app};
+use cmdr_fs::volume::VolumeId;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Runtime};
 
@@ -59,7 +60,9 @@ pub async fn execute_upgrade_smb_to_direct<R: Runtime>(
         .and_then(|v| v.as_str())
         .ok_or_else(|| ToolError::invalid_params("Missing 'volumeId' parameter"))?;
     if let Some(scope) = ctx.scope()
-        && !GrantedViews::open(app, ctx, scope).await?.lists_volume(volume_id, None)
+        && !GrantedViews::open(app, ctx, scope)
+            .await?
+            .lists_volume(&VolumeId::from_wire(volume_id), None)
     {
         return Err(outside_grant("/volumeId", volume_id));
     }

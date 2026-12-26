@@ -31,14 +31,14 @@ use cmdr_suggested_ops::facts::{SourceStat, stat_sources};
 /// anything, so the plan names the wrong folder or invented names. Reported in the same answer
 /// as the folders, so the model doesn't learn it one retry later.
 pub(super) async fn check_sources(
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: Arc<dyn Volume>,
     rows: &mut [RenameDraftRow],
     reads_through_links: bool,
     deadline: &Deadline,
 ) -> Vec<RowRejection> {
     let paths = rows.iter().map(|row| row.source_path.clone()).collect();
-    let stats = stat_sources(&VolumeId::from_wire(volume_id), volume, paths, deadline).await;
+    let stats = stat_sources(volume_id, volume, paths, deadline).await;
     let mut rejections = Vec::new();
     let mut missing = Vec::new();
     let mut files = 0;

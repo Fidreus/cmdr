@@ -2,6 +2,7 @@
 //! (`search::run_live_collected`: the index half, then the walk, folded into one answer), and this
 //! machine's home folder (the calendar is the host's `days`).
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -28,7 +29,8 @@ impl LiveSearch for AppLiveSearch {
     ) -> Result<(LiveAnswer, Vec<String>), LiveSearchError> {
         let holding = Arc::clone(&ground);
         let inside = Arc::new(move |path: &str| ground.holds(path));
-        let holding_outside = Arc::new(move |volume_id: &str| holding.holding_ground_outside(volume_id));
+        let holding_outside =
+            Arc::new(move |volume_id: &str| holding.holding_ground_outside(&VolumeId::from_wire(volume_id)));
         search::run_granted_collected(query, on_index, budget, inside, holding_outside).map_err(refused)
     }
 
@@ -44,7 +46,9 @@ impl LiveSearch for AppLiveSearch {
 fn refused(error: CollectedSearchError) -> LiveSearchError {
     match error {
         CollectedSearchError::ScopeSpansVolumes(ScopeError::SpansMultipleVolumes { volume_ids }) => {
-            LiveSearchError::ScopeSpansVolumes { volume_ids }
+            LiveSearchError::ScopeSpansVolumes {
+                volume_ids: volume_ids.into_iter().map(VolumeId::from_wire).collect(),
+            }
         }
         CollectedSearchError::CouldntStart(message) => LiveSearchError::CouldntStart(message),
     }

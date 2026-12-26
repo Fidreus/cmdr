@@ -17,6 +17,7 @@
 //!
 //! ❗ Pinned by the app's golden cells (`apps/desktop/src-tauri/src/tool_cells/tests/folder_sizes_golden_tests.rs`).
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
@@ -187,7 +188,7 @@ impl Tool for FolderSizes {
                 let mut pending: Vec<Pending> = Vec::with_capacity(paths.len());
                 for path in paths {
                     let input = LocationInput {
-                        volume_id: volume_id.clone(),
+                        volume_id: volume_id.clone().map(VolumeId::from_wire),
                         path,
                     };
                     pending.push(match resolve(&facts_for_reads, &input) {
@@ -302,14 +303,14 @@ fn size_from_index(
     facts: &VolumeFacts,
     resolved: &ResolvedLocation,
     days: &dyn LocalDays,
-    walked: &mut HashMap<String, Vec<String>>,
+    walked: &mut HashMap<VolumeId, Vec<String>>,
 ) -> Result<Pending, Failure<NoRefusal>> {
     let readers = facts.readers(resolved);
     for reader in readers.iter().filter(|r| r.live) {
-        let index_id = reader.index.volume_id.as_str();
+        let index_id = &reader.index.volume_id;
         let status = index.volume_status(index_id);
         let roots = walked
-            .entry(index_id.to_string())
+            .entry(index_id.clone())
             .or_insert_with(|| index.walked_roots(index_id));
         let missed = status.missed_on(Some(std::slice::from_ref(&reader.location.path)));
         let covered = coverage(status.enabled, status.freshness, true, missed);
@@ -352,7 +353,7 @@ fn size_from_index(
 fn read_entry(
     index: &dyn IndexReads,
     reader: &ResolvedLocation,
-    index_id: &str,
+    index_id: &VolumeId,
     walked_roots: &[String],
     covered: Coverage,
 ) -> Result<Option<Found>, Failure<NoRefusal>> {
@@ -422,11 +423,11 @@ async fn finish_with_stats(
     facts: &VolumeFacts,
     pending: Vec<Pending>,
 ) -> Result<Vec<Row>, Failure<NoRefusal>> {
-    let mut by_volume: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    let mut by_volume: BTreeMap<VolumeId, Vec<usize>> = BTreeMap::new();
     for (slot, wait) in pending.iter().enumerate() {
         if let Pending::Stat { reader, .. } = wait {
             by_volume
-                .entry(reader.location.volume_id.to_string())
+                .entry(reader.location.volume_id.clone())
                 .or_default()
                 .push(slot);
         }
@@ -513,7 +514,7 @@ fn row_from_stat(
             return Row::Missed(Box::new(miss.into_result(
                 location,
                 &reader.name,
-                reconnects(facts, location.volume_id.as_str()),
+                reconnects(facts, &location.volume_id),
             )));
         }
         // Not reached: every waiting path is stat'ed.
@@ -656,7 +657,9 @@ fn row_wire(row: &Row) -> RowWire<'_> {
                 detail: why.detail(),
             }),
             coverage: &found.coverage,
-            via: found.via.clone().map(|volume_id| Via { volume_id }),
+            via: found.via.clone().map(|volume_id| Via {
+                volume_id: VolumeId::from_wire(volume_id),
+            }),
         }),
     }
 }

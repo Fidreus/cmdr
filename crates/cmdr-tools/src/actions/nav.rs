@@ -132,7 +132,7 @@ pub(super) struct SelectableVolume {
 #[cfg(any(target_os = "macos", test))]
 pub(super) fn resolve_volume_selector(
     rows: &[SelectableVolume],
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     volume_name: Option<&str>,
 ) -> Result<SelectableVolume, ToolError> {
     let servers = SelectableVolume {
@@ -151,7 +151,7 @@ pub(super) fn resolve_volume_selector(
         return rows
             .iter()
             .chain(std::iter::once(&servers))
-            .find(|row| row.id == id)
+            .find(|row| row.id == id.as_str())
             .cloned()
             .ok_or_else(|| {
                 ToolError::refused(
@@ -569,7 +569,7 @@ pub async fn execute_nav_command_with_params<R: Runtime>(
                         is_favorite: location.category == cmdr_fs::volume::LocationCategory::Favorite,
                     })
                     .collect();
-                resolve_volume_selector(&rows, requested_id, requested_name)?
+                resolve_volume_selector(&rows, requested_id.map(VolumeId::from_wire).as_ref(), requested_name)?
             };
             #[cfg(not(target_os = "macos"))]
             let selected = SelectableVolume {

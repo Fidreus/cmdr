@@ -43,7 +43,7 @@ fn original(disk: &Disk, path: &str, size: u64) -> Original {
 
 fn candidate(disk: &Disk, path: &str) -> Place {
     let location = Location {
-        volume_id: test_volume_id(&disk.id.clone()),
+        volume_id: test_volume_id(&disk.id),
         path: path.to_string(),
     };
     Place::new(location, Arc::clone(&disk.volume) as Arc<dyn Volume>, app(path))
@@ -104,7 +104,7 @@ async fn only_the_same_bytes_make_a_copy() {
         tally,
         Tally {
             copies: vec![copy_at(Location {
-                volume_id: test_volume_id(&nas.id.clone()),
+                volume_id: test_volume_id(&nas.id),
                 path: "/archive/invoice.pdf".to_string(),
             })],
             same_size_different: 1,
@@ -259,7 +259,7 @@ impl Folder {
     fn fact(&self) -> VolumeFact {
         VolumeFact {
             root: self.path("x").trim_end_matches("/x").to_string(),
-            ..fact(&self.id, true, IndexSources::none(&self.id))
+            ..fact(&self.id, true, IndexSources::none(&test_volume_id(&self.id)))
         }
     }
 }
@@ -402,7 +402,7 @@ async fn an_entry_inside_an_archive_is_still_a_file_of_its_own() {
 #[tokio::test]
 async fn two_files_whose_names_differ_only_in_form_or_case_stay_two_files() {
     let disk = Disk::new("exact-names");
-    let volume = || fact_at(&disk.id, "/", IndexSources::none(&disk.id));
+    let volume = || fact_at(&disk.id, "/", IndexSources::none(&test_volume_id(&disk.id)));
     for (asked, other) in [
         ("/form/caf\u{e9}.jpg", "/form/cafe\u{301}.jpg"),
         ("/case/Photo.jpg", "/case/photo.jpg"),
@@ -444,7 +444,7 @@ async fn the_same_share_at_another_address_holds_no_copy() {
         .await
     };
     let row = |path: &str| Location {
-        volume_id: test_volume_id(&vpn.id.clone()),
+        volume_id: test_volume_id(&vpn.id),
         path: path.to_string(),
     };
 
@@ -500,7 +500,7 @@ async fn one_backup_at_two_addresses_is_one_copy() {
     vpn.file(on_vpn, INVOICE, 1).await;
     let answer = async |lan_guid, vpn_guid| {
         let facts = vec![
-            fact_at(&here.id, "/", IndexSources::none(&here.id)),
+            fact_at(&here.id, "/", IndexSources::none(&test_volume_id(&here.id))),
             share_fact(&lan, "/Volumes/testshare", lan_guid),
             share_fact(&vpn, "/Volumes/testshare-1", vpn_guid),
         ];
@@ -585,7 +585,7 @@ fn share_fact(disk: &Disk, root: &str, guid: Option<&str>) -> VolumeFact {
     VolumeFact {
         kind: VolumeKind::Smb,
         share: Some(testshare(guid)),
-        ..fact_at(&disk.id, root, IndexSources::none(&disk.id))
+        ..fact_at(&disk.id, root, IndexSources::none(&test_volume_id(&disk.id)))
     }
 }
 
@@ -598,7 +598,7 @@ fn fact_at(id: &str, root: &str, index: IndexSources) -> VolumeFact {
 
 fn fact(id: &str, live: bool, index: IndexSources) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: format!("{id} name"),
         kind: VolumeKind::Local,
         root: format!("/{id}"),
@@ -615,7 +615,7 @@ fn everywhere_is_each_connected_index_once_and_names_every_volume_it_skips() {
     let indexed = |id: &str| IndexSources {
         live: true,
         stored: true,
-        ..IndexSources::none(id)
+        ..IndexSources::none(&test_volume_id(id))
     };
     let facts = VolumeFacts {
         volumes: vec![
@@ -623,7 +623,7 @@ fn everywhere_is_each_connected_index_once_and_names_every_volume_it_skips() {
             // A cloud drive lives in the boot disk's index: searched once, with it.
             fact("cloud", true, indexed("root")),
             fact("nas", true, indexed("nas")),
-            fact("phone", true, IndexSources::none("phone")),
+            fact("phone", true, IndexSources::none(&test_volume_id("phone"))),
             fact("usb", false, indexed("usb")),
         ],
         mount_areas: Vec::new(),
@@ -641,7 +641,7 @@ fn everywhere_is_each_connected_index_once_and_names_every_volume_it_skips() {
 #[test]
 fn the_size_search_asks_for_files_of_exactly_that_size_outside_recycle_folders() {
     let area = Area {
-        index_volume_id: "nas".to_string(),
+        index_volume_id: test_volume_id("nas"),
         name: "NAS".to_string(),
         include_paths: Some(vec!["/Volumes/nas/archive".to_string()]),
     };
@@ -675,7 +675,7 @@ fn answer_over(nas: Standing, copies: usize) -> Value {
         ..FileAnswer::with_status(&input, "checked")
     };
     let area = |id: &str| Area {
-        index_volume_id: id.to_string(),
+        index_volume_id: test_volume_id(id),
         name: format!("{id} name"),
         include_paths: None,
     };
@@ -762,7 +762,7 @@ fn a_rescan_that_ends_mid_call_doesnt_vouch_for_the_searches_before_it() {
 
 fn whole_nas() -> Area {
     Area {
-        index_volume_id: "nas".to_string(),
+        index_volume_id: test_volume_id("nas"),
         name: "nas name".to_string(),
         include_paths: None,
     }

@@ -69,7 +69,7 @@ impl<'a> GroupPlacer<'a> {
             .into_iter()
             .map(|reader| SleepingIndex {
                 root: Location {
-                    volume_id: VolumeId::from_wire(reader.index.volume_id),
+                    volume_id: reader.index.volume_id,
                     path: reader.location.path,
                 },
                 from_root: reader.root,
@@ -88,7 +88,7 @@ impl<'a> GroupPlacer<'a> {
         input: LocationInput,
     ) -> Result<(ResolvedLocation, ResolvedLocation), GroupProblem> {
         let input = LocationInput {
-            volume_id: input.volume_id.filter(|id| !id.is_empty()),
+            volume_id: input.volume_id.filter(|id| !id.as_str().is_empty()),
             path: input.path,
         };
         let resolved = resolve(self.facts, &input).map_err(|miss| missed(field, miss.into()))?;
@@ -119,7 +119,7 @@ impl<'a> GroupPlacer<'a> {
     pub(super) fn sources<'p>(
         &mut self,
         field: PlaceField,
-        volume_id: &str,
+        volume_id: &VolumeId,
         paths: impl IntoIterator<Item = &'p mut String>,
     ) -> Result<String, GroupProblem> {
         let mut on: Option<String> = None;
@@ -127,7 +127,7 @@ impl<'a> GroupPlacer<'a> {
             let placed = self.place(
                 field,
                 LocationInput {
-                    volume_id: Some(volume_id.to_string()),
+                    volume_id: Some(volume_id.clone()),
                     path: std::mem::take(path),
                 },
             )?;
@@ -146,12 +146,15 @@ impl<'a> GroupPlacer<'a> {
         };
         let one_move = self.readdressed.iter().all(|(a, m)| a == asked && m == member);
         let share = self.facts.same_share_as(asked);
-        let named_a_member = self.direct.iter().any(|id| id == asked || share.contains(id));
+        let named_a_member = self
+            .direct
+            .iter()
+            .any(|id| id == asked || share.contains(&VolumeId::from_wire(id)));
         if !one_move || named_a_member {
             return Err(GroupProblem::MixedReaddress);
         }
         Ok(Some(Via {
-            volume_id: asked.clone(),
+            volume_id: VolumeId::from_wire(asked.clone()),
         }))
     }
 }

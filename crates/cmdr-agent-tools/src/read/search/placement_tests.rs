@@ -1,6 +1,7 @@
 //! Table tests for where a `search` call covers.
 
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{ConnectionState, root_volume_id};
 use cmdr_search::translate::FixedZone;
 use serde_json::Value;
 
@@ -15,7 +16,7 @@ const DRIVE_ROOT: &str = "/Users/me/Library/CloudStorage/GoogleDrive";
 
 fn volume(id: &str, root: &str, live: bool, index: IndexSources) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: format!("{id} name"),
         kind: if id.starts_with("smb-") {
             VolumeKind::Smb
@@ -38,7 +39,7 @@ fn facts() -> VolumeFacts {
     let root_index = || IndexSources {
         live: true,
         stored: true,
-        ..IndexSources::none("root")
+        ..IndexSources::none(&root_volume_id())
     };
     VolumeFacts {
         volumes: vec![
@@ -50,11 +51,21 @@ fn facts() -> VolumeFacts {
                 IndexSources {
                     stored: true,
                     stored_as_of: Some(1_790_000_000),
-                    ..IndexSources::none(TAILSCALE)
+                    ..IndexSources::none(&test_volume_id(TAILSCALE))
                 },
             ),
-            volume(LAN, "/Volumes/testshare-1", true, IndexSources::none(LAN)),
-            volume(ATTIC, "/Volumes/attic", false, IndexSources::none(ATTIC)),
+            volume(
+                LAN,
+                "/Volumes/testshare-1",
+                true,
+                IndexSources::none(&test_volume_id(LAN)),
+            ),
+            volume(
+                ATTIC,
+                "/Volumes/attic",
+                false,
+                IndexSources::none(&test_volume_id(ATTIC)),
+            ),
             volume(DRIVE, DRIVE_ROOT, true, root_index()),
         ],
         mount_areas: vec!["/Volumes".to_string()],
@@ -71,7 +82,7 @@ fn wire(miss: Box<LocationMissResult>) -> Value {
 
 #[test]
 fn a_volume_id_with_no_scope_covers_that_volumes_root() {
-    let placed = place(&facts(), Some(LAN), None).expect("a live share");
+    let placed = place(&facts(), Some(&test_volume_id(LAN)), None).expect("a live share");
     assert_eq!(placed.include_paths, scope(&["/Volumes/testshare-1"]));
     assert_eq!(placed.on_index.as_deref(), Some(LAN));
     assert_eq!(placed.offline, None);
@@ -81,7 +92,7 @@ fn a_volume_id_with_no_scope_covers_that_volumes_root() {
 /// disk still isn't reported as a gap nobody asked about.
 #[test]
 fn the_boot_disk_by_id_with_no_scope_is_the_unscoped_search() {
-    let placed = place(&facts(), Some("root"), None).expect("the boot disk");
+    let placed = place(&facts(), Some(&root_volume_id()), None).expect("the boot disk");
     assert_eq!(placed.include_paths, None);
     assert_eq!(placed.on_index.as_deref(), Some("root"));
 }
@@ -90,14 +101,19 @@ fn the_boot_disk_by_id_with_no_scope_is_the_unscoped_search() {
 /// index, scoped to the drive's root.
 #[test]
 fn a_cloud_drive_by_id_searches_its_root_on_the_index_that_holds_it() {
-    let placed = place(&facts(), Some(DRIVE), None).expect("a live cloud drive");
+    let placed = place(&facts(), Some(&test_volume_id(DRIVE)), None).expect("a live cloud drive");
     assert_eq!(placed.include_paths, scope(&[DRIVE_ROOT]));
     assert_eq!(placed.on_index.as_deref(), Some("root"));
 }
 
 #[test]
 fn a_share_that_isnt_connected_answers_from_its_index_on_disk() {
-    let placed = place(&facts(), Some(TAILSCALE), scope(&["/Volumes/testshare/documents"])).expect("indexed earlier");
+    let placed = place(
+        &facts(),
+        Some(&test_volume_id(TAILSCALE)),
+        scope(&["/Volumes/testshare/documents"]),
+    )
+    .expect("indexed earlier");
     assert_eq!(placed.include_paths, scope(&["/Volumes/testshare/documents"]));
     assert_eq!(placed.on_index.as_deref(), Some(TAILSCALE));
     let offline = placed.offline.expect("says it's offline");
@@ -114,7 +130,7 @@ fn a_share_that_isnt_connected_answers_from_its_index_on_disk() {
 
 #[test]
 fn a_share_that_isnt_connected_with_no_index_is_volume_not_connected() {
-    let miss = place(&facts(), Some(ATTIC), None).expect_err("nothing can answer for it");
+    let miss = place(&facts(), Some(&test_volume_id(ATTIC)), None).expect_err("nothing can answer for it");
     let wire = wire(miss);
     assert_eq!(wire["miss"], "volumeNotConnected");
     assert_eq!(wire["location"]["volumeId"], ATTIC);
@@ -157,7 +173,7 @@ fn other_bare_scopes_route_as_before() {
 fn a_scope_off_the_named_volume_is_path_outside_volume() {
     let miss = place(
         &facts(),
-        Some(LAN),
+        Some(&test_volume_id(LAN)),
         scope(&["/Volumes/testshare-1/documents", "/Users/me"]),
     )
     .expect_err("the second path isn't on the share");
@@ -168,6 +184,6 @@ fn a_scope_off_the_named_volume_is_path_outside_volume() {
 
 #[test]
 fn an_unknown_volume_id_is_unknown_volume() {
-    let miss = place(&facts(), Some("smb-nowhere"), None).expect_err("no such volume");
+    let miss = place(&facts(), Some(&test_volume_id("smb-nowhere")), None).expect_err("no such volume");
     assert_eq!(wire(miss)["miss"], "unknownVolume");
 }

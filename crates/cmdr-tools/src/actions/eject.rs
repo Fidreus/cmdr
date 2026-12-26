@@ -13,6 +13,7 @@
 //! too). The message beside it is for a human reading a transcript.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use serde_json::{Value, json};
 
 use super::{ToolError, ToolResult};
@@ -38,7 +39,7 @@ pub async fn execute_eject(params: &Value) -> ToolResult {
         Ok(outcome) => Ok(json!({
             "outcome": outcome_tag(outcome),
             "volumeId": volume_id,
-            "message": success_message(outcome, volume_id),
+            "message": success_message(outcome, &VolumeId::from_wire(volume_id)),
         })),
         Err(error) => {
             let mut refusal = ToolError::refused(refusal_tag(&error), format!("Couldn't detach {volume_id}: {error}"))
@@ -84,7 +85,7 @@ fn outcome_tag(outcome: cmdr_fs::volume::eject::EjectOutcome) -> &'static str {
 }
 
 /// The human half of a successful answer, for someone reading the transcript.
-fn success_message(outcome: cmdr_fs::volume::eject::EjectOutcome, volume_id: &str) -> String {
+fn success_message(outcome: cmdr_fs::volume::eject::EjectOutcome, volume_id: &VolumeId) -> String {
     use cmdr_fs::volume::eject::EjectOutcome;
 
     match outcome {

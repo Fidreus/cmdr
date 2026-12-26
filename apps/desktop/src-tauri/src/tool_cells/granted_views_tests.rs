@@ -2,8 +2,7 @@
 //! `resources/read`): what's outside is left out, and the view reads the same whatever is there.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
-use cmdr_fs::volume::root_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_index::IndexVolumeKind;
 use cmdr_operations::testing::QueuedOperationFixture;
 use serde_json::{Value, json};
@@ -231,8 +230,8 @@ async fn importance_ranks_counts_and_scores_only_whats_inside() {
             .map(|path| (path.trim_end_matches('/'), scored_signals(PathClass::ProjectRoot, now)))
             .collect();
         // Into the same files: a reader keeps its connection, and one to a file that's gone reads the old rows.
-        write_db(&data, "root", &rows, now);
-        write_db(&data, "smb-nas", &rows, now);
+        write_db(&data, &root_volume_id(), &rows, now);
+        write_db(&data, &test_volume_id("smb-nas"), &rows, now);
     };
     let uris = [
         "cmdr://importance".to_string(),

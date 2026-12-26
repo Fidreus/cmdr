@@ -7,6 +7,7 @@
 
 use crate::from_app::from_app;
 use cmdr_fs::app_path::app_text::read_on_volume;
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -95,7 +96,7 @@ impl RowRejection {
 
 /// The checks a row passes on its own, with no I/O and no other row: a plain path, outside the
 /// read-only views, and a valid new name. `None` when it passes them all.
-pub(super) fn own_problem(source_path: &str, volume_id: &str, destination_name: &str) -> Option<RowProblem> {
+pub(super) fn own_problem(source_path: &str, volume_id: &VolumeId, destination_name: &str) -> Option<RowProblem> {
     if !is_plain_path(source_path) {
         return Some(RowProblem::NotAPlainPath);
     }
@@ -111,7 +112,7 @@ pub(super) fn own_problem(source_path: &str, volume_id: &str, destination_name: 
     // And a restic backup's snapshots, for the same reason. Confirmed, ❌ not the bare name: a
     // real folder called `Browse snapshots` outside a repo holds real files a plan may rename.
     // From the hub's memo, no I/O.
-    if read_on_volume(source_path).is_ok_and(|path| (from_app().volumes.in_restic_view)(volume_id, &path)) {
+    if read_on_volume(source_path).is_ok_and(|path| (from_app().volumes.in_restic_view)(&volume_id, &path)) {
         return Some(RowProblem::InsideBackupSnapshots);
     }
     if super::plan::validate_destination_name(destination_name).is_err() {

@@ -19,7 +19,7 @@ use crate::place::Location;
 pub(super) async fn plan(
     engine: &Operations,
     kind: PlannedWrite,
-    volume_id: String,
+    volume_id: VolumeId,
     sources: Vec<Location>,
     source_paths: Vec<AppPathBuf>,
     destination: Option<Location>,
@@ -30,7 +30,7 @@ pub(super) async fn plan(
     let reversibility = engine
         .plan_reversibility(ReversibilityQuery {
             kind,
-            source_volume_id: VolumeId::from_wire(volume_id.clone()),
+            source_volume_id: volume_id.clone(),
             sources: source_paths,
             destination: destination
                 .as_ref()

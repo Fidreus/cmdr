@@ -49,7 +49,7 @@ pub struct Servers {
 
 /// A dial of one saved place.
 pub struct DialAsk {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// Names this attempt.
     pub attempt_id: String,
 }
@@ -62,7 +62,7 @@ pub struct AddedServer {
 
 /// One saved share.
 pub struct SavedShare {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub share_name: String,
     pub last_connected_at: String,
 }
@@ -125,7 +125,7 @@ impl Servers {
             dial: |ask| {
                 async move {
                     Err(cmdr_saved_servers::SavedPlaceRefusal::NoSuchServer {
-                        volume_id: VolumeId::from_wire(ask.volume_id),
+                        volume_id: ask.volume_id,
                     })
                 }
                 .boxed()

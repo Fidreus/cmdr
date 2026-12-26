@@ -42,6 +42,7 @@
 //! is the pipeline that fills them.
 
 use cmdr_fs::byte_size::format_size;
+use cmdr_fs::volume::VolumeId;
 use cmdr_sort::DirectorySortMode;
 use std::sync::Arc;
 
@@ -531,7 +532,7 @@ impl Tool for ListDir {
         let opts = ListOptions::of(&request);
         // An empty `volumeId` counts as absent.
         let input = LocationInput {
-            volume_id: request.volume_id.filter(|id| !id.is_empty()),
+            volume_id: request.volume_id.filter(|id| !id.is_empty()).map(VolumeId::from_wire),
             path: request.path,
         };
         let Some(facts) = inside::volume_facts(host, call).await else {
@@ -550,7 +551,12 @@ impl Tool for ListDir {
             Reading::Missed(miss) => wire(miss),
         };
         if let (Some(asked), Some(object)) = (answer.via, value.as_object_mut()) {
-            object.insert("via".to_string(), wire(&Via { volume_id: asked }));
+            object.insert(
+                "via".to_string(),
+                wire(&Via {
+                    volume_id: VolumeId::from_wire(asked),
+                }),
+            );
         }
         value
     }
@@ -572,7 +578,7 @@ fn answer_from_index(
     index: &dyn IndexReads,
     shaping: &Shaping<'_>,
     location: &Location,
-    index_id: &str,
+    index_id: &VolumeId,
     rows: &[cmdr_index::store::EntryRow],
     volume: &VolumeView,
     opts: &ListOptions,
@@ -607,7 +613,7 @@ fn answer_from_index(
 /// than the one that listed it.
 struct IndexedFolder<'a> {
     index: &'a dyn IndexReads,
-    index_id: &'a str,
+    index_id: &'a VolumeId,
     path: &'a str,
 }
 

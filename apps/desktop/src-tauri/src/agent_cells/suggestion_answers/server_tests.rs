@@ -145,7 +145,7 @@ async fn each_protocol_saves_through_the_real_stores_lists_back_and_dials_nothin
             panic!("{protocol:?} saved with an id, got {outcome:?}");
         };
         assert!(
-            CoreSaver.saved().place(&test_volume_id(&id)).is_some(),
+            CoreSaver.saved().place(&test_volume_id(id.as_str())).is_some(),
             "{protocol:?} lists back as {id}"
         );
         assert!(manager.get(&id).is_none(), "{protocol:?} registered nothing");

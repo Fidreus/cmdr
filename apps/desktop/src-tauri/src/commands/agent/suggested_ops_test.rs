@@ -260,14 +260,14 @@ fn a_re_addressed_destination_is_named_as_the_volume_written_to() {
     use cmdr_tools::resources::volumes::VolumeKind;
 
     let nas = |id: &str, root: &str, live: bool| VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Smb,
         root: root.to_string(),
         live,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: Some(share_identity::from_stored(
             Some(("6ba7b810-9dad-11d1-80b4-00c04fd430c8", GuidProof::Authenticated)),
             "testshare",

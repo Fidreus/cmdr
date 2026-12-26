@@ -88,7 +88,7 @@ fn every_outcome_has_its_own_tag_and_sentence() {
     );
 
     for outcome in outcomes {
-        let message = success_message(outcome, "vol-1");
+        let message = success_message(outcome, &test_volume_id("vol-1"));
         assert!(
             message.contains("vol-1"),
             "an outcome's sentence names the volume it's about, got {message:?}"

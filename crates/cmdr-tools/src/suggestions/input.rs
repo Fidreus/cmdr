@@ -16,6 +16,7 @@
 //! names themselves are checked by `names.rs`, on the placed group.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -69,7 +70,8 @@ pub(super) struct GroupInput {
     pub parent: Option<String>,
     /// The volume every source lives on. Required with `paths` / `renames`, refused with a
     /// selector (whose root already names one).
-    pub source_volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    pub source_volume_id: Option<VolumeId>,
     /// The group's title in the review dialog. Required with `paths` / `renames`, refused
     /// with a selector (whose pattern names the group).
     pub display_name: Option<String>,
@@ -194,13 +196,13 @@ impl NamedShape {
 /// the sources rather than on every group.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ExplicitNaming {
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     pub display_name: String,
 }
 
 impl ExplicitNaming {
     /// The same naming, on the volume its sources were placed on.
-    fn on(self, source_volume_id: String) -> Self {
+    fn on(self, source_volume_id: VolumeId) -> Self {
         Self {
             source_volume_id,
             ..self
@@ -397,7 +399,7 @@ pub(super) fn plan_sweep(
 /// it as missing anyway.
 pub(super) fn check_own_names(
     planned: &PlannedSweep,
-    volume_for: impl Fn(&str) -> Option<Arc<dyn Volume>>,
+    volume_for: impl Fn(&VolumeId) -> Option<Arc<dyn Volume>>,
 ) -> Result<(), PlanRefusal> {
     let mut refusals = Vec::new();
     for (index, group) in planned.groups.iter().enumerate() {
@@ -422,8 +424,8 @@ pub(super) fn check_own_names(
             PlannedOps::Sources { .. } | PlannedOps::Rename { .. } => continue,
         };
         let (Some(source_volume), Some(dest_volume)) = (
-            volume_for(source_volume_id),
-            volume_for(destination.location().volume_id.as_str()),
+            volume_for(&source_volume_id),
+            volume_for(&destination.location().volume_id),
         ) else {
             continue;
         };
@@ -517,7 +519,7 @@ fn plan_group(
             PlannedOps::Named {
                 shape,
                 ops,
-                naming: naming.on(on),
+                naming: naming.on(VolumeId::from_wire(on)),
             }
         }
         (Some(renames), _, _) => {
@@ -541,7 +543,7 @@ fn plan_group(
             PlannedOps::Rename {
                 parent,
                 renames,
-                naming: naming.on(on),
+                naming: naming.on(VolumeId::from_wire(on)),
             }
         }
         (None, Some(paths), _) => {
@@ -562,7 +564,7 @@ fn plan_group(
                 shape,
                 sources: PlannedSources::Paths {
                     ops,
-                    naming: naming.on(on),
+                    naming: naming.on(VolumeId::from_wire(on)),
                 },
             }
         }
@@ -596,7 +598,7 @@ fn plan_group(
 /// The volume and title a hand-listed group must carry, or the typed refusal naming the one
 /// that's missing.
 fn explicit_naming(
-    source_volume_id: Option<String>,
+    source_volume_id: Option<VolumeId>,
     display_name: Option<String>,
 ) -> Result<ExplicitNaming, GroupProblem> {
     Ok(ExplicitNaming {

@@ -4,6 +4,7 @@
 use super::*;
 use crate::location::facts::RootHistory;
 use cmdr_agent_tools::place::VolumeKind;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::ConnectionState;
 
 const TAILSCALE: &str = "smb-100-64-0-10-445-testshare-test_user_3";
@@ -11,7 +12,7 @@ const LAN: &str = "smb-192-168-50-10-445-testshare-test_user_3";
 
 fn volume(id: &str, name: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: name.to_string(),
         kind,
         root: root.to_string(),
@@ -22,7 +23,7 @@ fn volume(id: &str, name: &str, kind: VolumeKind, root: &str, live: bool) -> Vol
             (_, false) => Some(ConnectionState::Saved),
         },
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -54,7 +55,7 @@ fn facts() -> VolumeFacts {
 
 fn named(id: &str, path: &str) -> LocationInput {
     LocationInput {
-        volume_id: Some(id.to_string()),
+        volume_id: Some(test_volume_id(id)),
         path: path.to_string(),
     }
 }
@@ -67,7 +68,11 @@ fn a_named_live_volume_whose_root_moved_rebases_the_path() {
     history.record(LAN, "/Volumes/testshare-1");
     history.record(LAN, "/Volumes/testshare-2");
     let mut facts = facts();
-    let lan = facts.volumes.iter_mut().find(|v| v.id == LAN).expect("the LAN share");
+    let lan = facts
+        .volumes
+        .iter_mut()
+        .find(|v| v.id.as_str() == LAN)
+        .expect("the LAN share");
     lan.root = "/Volumes/testshare-2".to_string();
     lan.earlier_roots = history.earlier_roots(LAN, "/Volumes/testshare-2");
 

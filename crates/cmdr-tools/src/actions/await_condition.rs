@@ -283,7 +283,7 @@ async fn await_index_status(params: &Value, timeout_s: u64, views: Option<&Grant
     // After `indexing enable`, the volume IS registered (the enable tool's ordering
     // contract returns only once freshness has left its pre-scan state), so a
     // legitimate enable → await chain still passes this gate.
-    let covered = views.is_none_or(|views| views.covers_volume(volume_id.as_str(), None));
+    let covered = views.is_none_or(|views| views.covers_volume(&volume_id, None));
     if !covered || !(from_app().engines.index)().volume_ids().contains(&volume_id) {
         return Err(ToolError::invalid_params(format!(
             "Unknown volume '{volume_id}': no index is registered for it, so index_status can't reach '{target}'. Enable indexing first (indexing enable), or see cmdr://state volumes for indexable ids."
