@@ -305,7 +305,7 @@ archive-inner (archives are read-only this phase): the command rejects it with `
 matching the write-path guards. Covered by `commands/file_viewer.rs` tests; the extraction, cap, cleanup, and media
 paths by `materialize_test.rs`, and the git half by
 `file_viewer::session_test::opens_a_file_out_of_a_git_snapshot_and_reads_its_lines` plus
-`cmdr_tools::read::inspect::git_snapshot_tests`.
+`tool_cells::read::inspect::git_snapshot_tests`.
 
 ### A cloud-only file
 

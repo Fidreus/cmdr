@@ -1627,9 +1627,9 @@ name search shows one; `get_operation` still reads one by id.
   `rolling_back` state machine"), `OperationRow.inverse_op_id` (`store::fill_beside_the_row`) is how the dialog's
   `RollbackControls` find the running reversal, and retention guards a rolling-back op's inverse target.
 - Pinned by `crates/cmdr-operations/src/rollback/planner_tests/redo_tests.rs` (move, rename, copy, and a stored
-  `rollbackable` refused first), `tag_tests.rs::the_undo_of_a_tag_write_is_never_rolled_back`, the MCP cell
-  `tools/actions/operation_log/tests.rs::what_the_journal_refuses_is_typed_with_no_dialog`, and
-  `query/tests.rs::neither_the_feed_nor_a_search_lists_a_rollback`.
+  `rollbackable` refused first), `tag_tests.rs::the_undo_of_a_tag_write_is_never_rolled_back`, the agent cell
+  `crates/cmdr-agent-tools/src/write/rollback_tests.rs::what_the_journal_refuses_comes_back_typed_and_changes_nothing`,
+  and `query/tests.rs::neither_the_feed_nor_a_search_lists_a_rollback`.
 
 ### A volume whose root moved
 

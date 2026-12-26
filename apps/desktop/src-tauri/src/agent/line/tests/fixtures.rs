@@ -304,7 +304,7 @@ pub(super) fn connect(outcome: ConnectOutcome) -> Value {
     })
 }
 
-/// `search` (`tools/actions/search/result.rs::SearchResult`).
+/// `search` (`crates/cmdr-agent-tools/src/read/search/result.rs`).
 pub(super) fn search(match_count: u64, returned: usize, complete: bool, capped: bool) -> Value {
     let entries: Vec<Value> = (0..returned)
         .map(|i| {
@@ -368,7 +368,7 @@ pub(super) fn image_facts() -> Value {
     })
 }
 
-/// `operations_list` (`tools/actions/operation_log.rs`).
+/// `operations_list` (`crates/cmdr-agent-tools/src/jobs/`).
 pub(super) fn operations_list() -> Value {
     json!({ "operations": [{ "operationId": "op-1" }], "count": 1, "total": 3, "returned": 1, "truncated": true })
 }

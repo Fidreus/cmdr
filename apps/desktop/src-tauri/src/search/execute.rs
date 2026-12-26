@@ -155,7 +155,7 @@ fn one_of_each(paths: &[String]) -> Vec<String> {
 }
 
 /// The target for a query its caller already placed on one volume's index
-/// (`tools/actions/search/placement.rs`), so its paths aren't routed again.
+/// (`crates/cmdr-agent-tools/src/read/search/placement.rs`), so its paths aren't routed again.
 ///
 /// The one case path routing can't express: a share that isn't connected. Its
 /// locations sit under its last root (`/Volumes/testshare`), which routes to the boot

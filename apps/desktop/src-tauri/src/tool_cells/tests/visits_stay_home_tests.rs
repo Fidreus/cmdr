@@ -5,7 +5,7 @@
 //! The walk comes from the tool table and the resource registry, so a new tool or view is in it
 //! the day it lands, and a new required parameter fails here until [`value_for`] has a value for it.
 //! A tool whose own store isn't here (search's index, the photo index) only refuses in this walk, so
-//! [`only_known_code_reads_the_visit_signal`] holds the code behind it: nothing but the places
+//! `only_known_code_reads_the_visit_signal` (`../visit_signal_tests.rs`) holds the code behind it: nothing but the places
 //! listed there can put a visit into an answer, a log line, or a report.
 
 use std::collections::BTreeMap;

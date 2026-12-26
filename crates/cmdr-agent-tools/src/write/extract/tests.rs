@@ -2,7 +2,7 @@
 //! hostile input: every cell that lands entries runs a real zip, tar, or 7z through the real
 //! archive reader, the transfer layer's gate (`FsGate`: the host's rules in miniature), and the
 //! engine. The real rules, over the app's own volume routing, have their cells in the app
-//! (`tools/extract_tests.rs`). Unix only: the cells place real temp paths under `/`.
+//! (`tool_cells/extract_path_tests.rs`). Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
 use std::sync::Arc;

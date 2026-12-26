@@ -40,7 +40,7 @@ pub struct Via {
 }
 
 /// How well a share member can answer a read, best first. A folder-independent
-/// order; `list_dir` refines it per folder (the app's `tools/read/listing.rs`).
+/// order; `list_dir` refines it per folder (`read/listing/`).
 fn standing(volume: &VolumeFact) -> (u8, u64) {
     match (volume.live, volume.index.live, volume.index.stored) {
         (true, true, _) => (3, 0),

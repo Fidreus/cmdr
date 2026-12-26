@@ -39,7 +39,7 @@ HOST="127.0.0.1"
 # The client has to outlast the server's own longest wait, so a call ends with
 # Cmdr's typed answer instead of a curl timeout: a tool that a person confirms
 # first holds its reply for up to five minutes (`ASK_EXPIRY` in
-# `tools/ask.rs`), and a search up to its `maxWaitSeconds` (120 max).
+# `crates/cmdr-tools/src/ask.rs`), and a search up to its `maxWaitSeconds` (120 max).
 TIMEOUT="${CMDR_MCP_TIMEOUT:-310}"
 
 resolve_data_dir() {

@@ -1,7 +1,7 @@
 //! The ONE walk from a request's path to the place it physically is, asking before it touches.
 //!
 //! Two doors go through it: `list_dir`'s live gate (`read/listing/gate.rs`) and the host's path door
-//! for a caller with a grant (the app's `tools/scope_door.rs`), whose check is the grant's scope.
+//! for a caller with a grant (`crates/cmdr-tools/src/agent_path/scoped.rs`), whose check is the grant's scope.
 //! Both need every place on the way judged BEFORE an `lstat`, because an `lstat` that follows is
 //! already the leak: it raises macOS's own prompt, and its answer (there, or not there) is what a
 //! scoped caller may not learn about a place outside. `std::fs::canonicalize` would look first and

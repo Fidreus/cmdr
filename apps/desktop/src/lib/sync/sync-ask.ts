@@ -1,6 +1,6 @@
 /**
- * Validate-parses the `propose_sync` tool's `mcp-sync` payload (`src-tauri/src/tools/actions/
- * sync.rs`): `{ left: { volumeId, path }, right: …, mode, options, proposal }` (`proposal` is the id the backend holds the
+ * Validate-parses the `propose_sync` tool's `mcp-sync` payload (
+ * `crates/cmdr-tools/src/actions/sync.rs`): `{ left: { volumeId, path }, right: …, mode, options, proposal }` (`proposal` is the id the backend holds the
  * proposal under; the dialog only carries it to `sync_open`). Every field is checked, ❌
  * never `as`-cast: a malformed folder is dropped (the dialog then uses that pane's folder), an
  * unknown mode or option is left out (the dialog's default stands). Who asked (`initiator`,
