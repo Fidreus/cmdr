@@ -1,7 +1,7 @@
 //! Dir interning: every directory prefix stored once, forever, as a `dirs` row
 //! (`DETAILS.md` § Schema), and the walk back to a full path.
 
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{VolumeId, path_volume_id};
 use std::borrow::Cow;
 
 use cmdr_fs::app_path::PathFlavor;
@@ -216,6 +216,30 @@ pub(crate) fn find_dir_as(
         dir = child;
     }
     Ok(Some(dir))
+}
+
+/// The drive a stored source is filed under. No id starts with `/`: one that does is the queue lane
+/// a compress out of an archive or a snapshot on a local disk wrote there up to 0.66.0, which is
+/// that disk's path. Read as is, it named a drive nobody could connect, so the undo refused.
+pub(super) fn filed_source_drive(stored: String) -> VolumeId {
+    if stored.starts_with('/') {
+        path_volume_id(&stored)
+    } else {
+        VolumeId::from_wire(stored)
+    }
+}
+
+/// Resolve an interned `dir_id` to `(volume_id, full path)`. The path is
+/// [`reconstruct_dir_path`]; the volume id is read from the dir row itself (every
+/// dir in a chain shares the volume, so the leaf's row is enough), by [`filed_source_drive`].
+pub(crate) fn resolve_dir(conn: &Connection, dir_id: i64) -> Result<(VolumeId, String), OperationLogStoreError> {
+    let volume_id = conn
+        .prepare_cached("SELECT volume_id FROM dirs WHERE dir_id = ?1")?
+        .query_row(rusqlite::params![dir_id], |row| {
+            row.get::<_, String>(0).map(filed_source_drive)
+        })?;
+    let path = reconstruct_dir_path(conn, dir_id)?;
+    Ok((volume_id, path))
 }
 
 /// Reconstruct a dir's full path by walking `parent_dir_id` to the volume root.
