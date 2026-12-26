@@ -594,6 +594,30 @@ filter = 'test(transfer::) & test(deep_tree_tests::)'
 slow-timeout = { period = "30s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# Tests whose SIZE is the subject, all of it CPU or many small disk calls: every tool from
+# every origin, five million changes, 400 folder levels, every spelling of a path, a damaged
+# byte at every spot, a thousand files, 24 random programs, silences of up to ten minutes on
+# a paused clock, and a copy that is stopped, journaled, and undone over a scripted server.
+# 0.4 to 3.8 s two at a time on an M3 Max (2026-12-26), but under load (CI's macOS job, a full
+# run on a busy Mac) they passed the global 8 s cap and were stopped while still working.
+# The undone copy is the odd one: 0.2 s alone, so if it ever nears 30 s, look for a hang.
+# 30 s still ends one.
+# ❌ Not `replay_shard_*`: that one has a hang of its own (#2494), which more time would hide.
+filter = '''
+    test(a_turn_cmdr_started_reaches_nothing_else_either_way)
+  + test(five_million_changes_in_one_folder_coalesce_to_one_exact_bundle)
+  + test(a_folder_four_hundred_levels_deep_lands_whole_on_the_promise_queues_stack)
+  + test(no_spelling_of_a_place_outside_tells_whether_its_there_)
+  + test(no_flipped_byte_panics)
+  + test(a_server_is_asked_about_many_files_at_once)
+  + test(random_programs_run_to_the_end_and_record_their_interrupts)
+  + test(a_file_that_gains_bytes_each_time_outlasts_any_number_of_silences)
+  + test(an_upload_waits_out_a_silence_of_a_second_a_minute_and_ten_minutes)
+  + test(an_interrupted_copy_can_be_undone_afterwards)
+'''
+slow-timeout = { period = "30s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # SELF-HEALING real-FSEvents tests — no retries. Each keeps producing the
 # observable mutation until the watch delivers, so neither the just-registered
 # arming window nor a lone coalesced/dropped event can starve it, all inside one
