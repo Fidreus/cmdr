@@ -305,12 +305,20 @@ impl crate::Operations {
                     // extract (`is_cancelled` true, extract `Ok`); both route here.
                     let cancelled = state.intent().is_cancelled()
                         || matches!(&extract, Err(f) if matches!(f.error, WriteOperationError::Cancelled { .. }));
+                    // The archive keeps every entry on a cancel, what is out included, so the
+                    // message must not say that only "the rest" is still in it.
+                    let still_in_archive =
+                        (moved.landed() > 0).then(|| u32::try_from(inner_by_source.len()).unwrap_or(u32::MAX));
                     if cancelled {
+                        let rollback = CancelRollback::none();
                         events.emit_cancelled(WriteCancelledEvent {
                             operation_id: op_id.to_string(),
                             operation_type: WriteOperationType::Move,
                             files_processed: moved.landed(),
-                            rollback: CancelRollback::none(),
+                            rollback: match still_in_archive {
+                                Some(count) => rollback.with_originals_still_in_place(count),
+                                None => rollback,
+                            },
                         });
                         break 'run ExecutionStatus::Canceled;
                     }
@@ -450,7 +458,7 @@ impl crate::Operations {
                                 operation_id: op_id.to_string(),
                                 operation_type: WriteOperationType::Move,
                                 files_processed: moved.landed(),
-                                rollback: left.on_cancel(),
+                                rollback: left.with_originals(still_in_archive).on_cancel(),
                             });
                             ExecutionStatus::Canceled
                         }

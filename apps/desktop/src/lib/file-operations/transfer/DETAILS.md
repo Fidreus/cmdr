@@ -1656,9 +1656,11 @@ asked for (`cancelPressedHere`) waits: one from the queue window or an MCP agent
 it undid in its own toast, and the fallback closes (`dismiss()`, the last-resort timer, a settle with no terminal event)
 skip it, since each is already a way out. The copy says what happened to the files handled so far, per operation type
 (`canceledAlertMessage`), a delete's how many are gone for good, and a move's how many are in their new place
-(`transfer-done-summary.ts::canceledMessage`), the numbers the operation log has. A move that FAILED partway says it at
-the end of its error dialog (`transfer-error-so-far.ts`). Pinned by `transfer-progress-state.svelte.test.ts` § cancel
-and `TransferProgressDialog.cancel-settle.test.ts`; E2E specs press Cancel through `cancelTransferFromDialog`.
+(`transfer-done-summary.ts::canceledMessage`), the numbers the operation log has. A move that stopped while clearing its
+originals has items in both places, so the alert says how many originals are left (`originalsStillInPlace`), and the
+toast after OK leaves that line out. A move that FAILED partway says it at the end of its error dialog
+(`transfer-error-so-far.ts`). Pinned by `transfer-progress-state.svelte.test.ts` § cancel and
+`TransferProgressDialog.cancel-settle.test.ts`; E2E specs press Cancel through `cancelTransferFromDialog`.
 
 **Teardown stops nothing.** A close is a detach: `ModalDialog`'s `onclose` (× and MCP close) goes to `detach()`, which
 hands a still-running operation to the queue window (exactly as the Queue button does) and otherwise just stops

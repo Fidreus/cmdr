@@ -1165,8 +1165,14 @@ async fn move_out_canceled_partway_counts_what_is_out() {
     let out = ["one.txt", "two.txt"].map(|name| dest_dir.join(name).exists());
     let out = out.into_iter().filter(|there| *there).count();
     assert!(out > 0, "the first one is out");
-    assert_eq!(events.cancelled.lock_ignore_poison()[0].files_processed, out);
+    let canceled = events.cancelled.lock_ignore_poison()[0].clone();
+    assert_eq!(canceled.files_processed, out);
     assert!(read_entry(&archive, "one.txt").is_some(), "the zip keeps everything");
+    assert_eq!(
+        canceled.rollback.originals_still_in_place.map(|kept| kept.count),
+        Some(3),
+        "so the message has to say that what is out is in the zip too"
+    );
     let conn = cmdr_operation_log::store::open_read_connection(log.db()).expect("read conn");
     let row = cmdr_operation_log::store::read_operation(&conn, &OperationId::from_wire(&started.operation_id))
         .expect("read op");

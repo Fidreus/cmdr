@@ -11679,9 +11679,9 @@ export type CancelRollback = {
    */
   stagedLeftovers: StagedLeftovers[]
   /**
-   *  The originals a landed cross-FS move, or a move into a zip that's already
-   *  written, was still clearing when it stopped. `None` everywhere else, which
-   *  is every other operation Cmdr can cancel.
+   *  The originals a landed cross-FS move, a move into a zip that's already
+   *  written, or a move out of a zip hadn't cleared when it stopped. `None`
+   *  everywhere else, which is every other operation Cmdr can cancel.
    *
    *  Independent of `outcome` for the reason [`OriginalsStillInPlace`] gives,
    *  and the READOUT owes it a line even though `outcome` is `NotRolledBack`
@@ -22187,12 +22187,13 @@ export type OperationsChanged = {
  *  this the readout stays silent on all of it, which is the one reading a user
  *  who pressed Rollback must not be left with.
  *
- *  Set by the three moves that copy before they delete: the local cross-FS
+ *  Set by the moves that copy before they delete: the local cross-FS
  *  move's phase-4 source sweep (`transfer/move_op/cross_fs.rs`), once the whole
  *  copy is at the destination and durable, the cross-volume move
  *  (`transfer/volume/held_sweeps.rs`), once it kept a landed original, which it
- *  can while it still copies, and a move into a zip (`archive_edit/copy_into.rs`), once
- *  the zip holds everything.
+ *  can while it still copies, a move into a zip (`archive_edit/copy_into.rs`), once
+ *  the zip holds everything, and a move out of one (`archive_edit/move_out.rs`), once
+ *  anything is out: a canceled one leaves every entry in the zip.
  */
 export type OriginalsStillInPlace = {
   /**
