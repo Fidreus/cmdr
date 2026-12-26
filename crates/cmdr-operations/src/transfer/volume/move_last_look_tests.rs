@@ -322,6 +322,8 @@ struct LinkedSource {
     inner: Arc<InMemoryVolume>,
     /// When the link is pointed elsewhere, if ever.
     due: Mutex<Option<LinkMoment>>,
+    /// Somebody takes the link away then, and points it nowhere.
+    only_taken: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -354,6 +356,7 @@ impl LinkedSource {
         Arc::new(Self {
             inner: Arc::new(inner),
             due: Mutex::new(due),
+            only_taken: false,
         })
     }
 
@@ -363,6 +366,9 @@ impl LinkedSource {
         }
         let link = app_path_buf(LINK);
         self.inner.delete(&link).await.expect("the old link goes");
+        if self.only_taken {
+            return;
+        }
         self.inner
             .create_symlink(&link, std::path::Path::new("/elsewhere.txt"))
             .await
@@ -456,6 +462,22 @@ async fn a_folders_link_nobody_touched_goes_with_it() {
         source.inner.exists(&app_path_buf("/target.txt")).await,
         "what it led to is no original"
     );
+}
+
+/// Somebody took the link while a neighbor's file went: nothing of it is left to delete, and the
+/// move is done with it, as with a file that's gone.
+#[tokio::test(start_paused = true)]
+async fn a_folders_link_somebody_took_meanwhile_is_no_problem() {
+    let source = LinkedSource::new(Some(LinkMoment::NeighborWent)).await;
+    let mut source = Arc::into_inner(source).expect("nobody else has it");
+    source.only_taken = true;
+    let source = Arc::new(source);
+
+    let stayed = move_volume_away(Arc::clone(&source) as Arc<dyn Volume>, &["/docs"]).await;
+
+    assert!(source.due.lock_ignore_poison().is_none(), "precondition");
+    assert!(stayed.is_none(), "{stayed:?}");
+    assert!(!source.inner.exists(&app_path_buf("/docs")).await);
 }
 
 /// Moves the local folder `folder` to another volume, and answers what the completion says stayed.

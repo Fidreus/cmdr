@@ -350,6 +350,14 @@ impl Sweep<'_> {
                 Ok(true)
             } else {
                 match kind_of(self.volume, entry, &path_app).await {
+                    // Somebody took it since the listing, so it keeps nothing.
+                    Err(e) if matches!(e.volume_error(), VolumeError::NotFound(_)) => {
+                        if ledger.carried(&path_app) {
+                            self.removals.asked_for(std::slice::from_ref(&path_app.into_owned()));
+                        }
+                        left.read_gone = true;
+                        Ok(false)
+                    }
                     Err(e) => Err(e),
                     Ok(EntryKind::Directory) if ledger.walked_dirs.contains(&*path_app) => {
                         return Advanced::Into(SweptFolder {
