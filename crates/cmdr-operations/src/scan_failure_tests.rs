@@ -13,7 +13,6 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -27,7 +26,7 @@ use super::scan_cache::ScanPreviewState;
 use super::scan_preview::{run_scan_preview, run_volume_scan_preview};
 use super::scan_watchdog::{ScanTarget, ScanWatchdog};
 use super::types::WriteOperationError;
-use cmdr_fs::testing::{WedgedVolume, wait_until_async};
+use cmdr_fs::testing::{WedgedVolume, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, InMemoryVolume, ListingProgress, ScanBoundary, Volume, VolumeError,
 };

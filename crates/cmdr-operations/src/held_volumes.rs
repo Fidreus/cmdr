@@ -13,10 +13,9 @@
 //! registry, as always. Only a switched-off one answers as itself: every call on it
 //! fails with the reason, so the operation ends there and says why.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::{Arc, OnceLock};
 
-use cmdr_fs::volume::{ConnectionState, Volume};
+use cmdr_fs::volume::{ConnectionState, Volume, VolumeId};
 
 /// The volumes one operation names that a person can switch off, as they were when it was
 /// registered.

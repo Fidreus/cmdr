@@ -3,14 +3,13 @@
 //! a FAT stick, so `drop_all_for_test` plays one: the copy itself then runs on NTFS, and the count
 //! is off the source either way.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 use super::*;
 use crate::event_sinks::CollectorEventSink;

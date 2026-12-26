@@ -2,12 +2,11 @@
 //! `.DS_Store` the comparison left out is enough): one question about the folder, whose
 //! answer covers everything under it, and a count that says what stayed behind.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::SkipReason;
 

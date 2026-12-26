@@ -7,8 +7,6 @@
 
 use crate::Operations;
 use crate::testing::TestOperations;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -21,8 +19,8 @@ use super::scan_cache::{ScanOutcome, ScanPreviewState};
 use super::scan_preview::{run_scan_preview, run_volume_scan_preview};
 use super::scan_watchdog::{ScanTally, ScanTarget, ScanWatchdog};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, WedgedVolume, wait_until_async};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{TestDir, WedgedVolume, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{Volume, root_volume_id};
 
 /// How long a test waits for the watchdog to publish. Generous against the
 /// 200 ms limits below: these run on a loaded box.

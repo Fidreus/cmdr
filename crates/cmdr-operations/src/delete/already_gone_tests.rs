@@ -7,7 +7,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::future::Future;
@@ -27,7 +26,7 @@ use super::super::types::{
 use super::walker::delete_files_with_progress_inner;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{CopyScanResult, EntryKind, InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::types::Initiator;
 

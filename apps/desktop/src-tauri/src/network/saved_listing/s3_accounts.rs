@@ -35,7 +35,7 @@ pub(super) fn s3_accounts(
         let account_id = cmdr_saved_servers::s3_account_id(&params);
         let place = SavedPlace {
             connected: manager.get(&volume_id).is_some(),
-            volume_id: volume_id,
+            volume_id,
             name: s3_known_places::place_label(&entry),
             pinned: entry.pinned,
             app_root,

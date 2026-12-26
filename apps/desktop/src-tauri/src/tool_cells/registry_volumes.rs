@@ -1,6 +1,5 @@
 //! A live listing over a volume registry of its own, so a cell's paths take the routes a pane's do.
 
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -8,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_agent_tools::LiveListing;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId};
 
 use crate::volume_registry::VolumeManager;
 

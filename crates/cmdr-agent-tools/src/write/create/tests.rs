@@ -4,11 +4,10 @@
 #![cfg(unix)]
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, root_volume_id};
 use cmdr_operation_log::store::{open_read_connection, read_operation, recent_operations};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
 use cmdr_operations::testing::{TestOperationLog, TestOperations};

@@ -14,7 +14,6 @@
 //! person waits for. So the walk has [`WalkLimits`] and looks near the top first, and one that
 //! hits them says so ([`LeftBehind::complete`]).
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -23,7 +22,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::deadline::timeout_detached_typed;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError, VolumeId};
 use tokio_util::sync::CancellationToken;
 
 use crate::host::ProtectedEntries;

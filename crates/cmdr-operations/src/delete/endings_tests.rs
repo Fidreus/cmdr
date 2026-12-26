@@ -1,7 +1,6 @@
 //! What a delete says of each item it was given (#2528): a stopped one names how many are gone, the
 //! number its history has, and one that left before it started isn't among them.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -9,7 +8,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::{ExecutionStatus, SkipReason};
 

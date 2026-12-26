@@ -8,8 +8,6 @@
 #![cfg(unix)] // POSIX symlinks and the OS's own `..` resolution through one.
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,8 +17,8 @@ use super::super::event_sinks::CollectorEventSink;
 use super::super::testing::TestOperations;
 use super::super::types::WriteOperationConfig;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;
 

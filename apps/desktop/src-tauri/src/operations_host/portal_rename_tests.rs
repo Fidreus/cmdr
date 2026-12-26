@@ -10,13 +10,12 @@
 //! (`operations_host::test_engine`): the portal's routing lives in the app's
 //! volume registry, which a test's fake registry doesn't route through.
 
-use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::file_system::git;
 use crate::volume_registry::get_volume_manager;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, root_volume_id};
 use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;

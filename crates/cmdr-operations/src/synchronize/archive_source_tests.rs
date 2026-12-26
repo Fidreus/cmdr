@@ -2,7 +2,6 @@
 //! the comparison did. Through the drive underneath, no entry is there, so every copy read as
 //! "changed since the review" and nothing arrived.
 
-use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -12,7 +11,7 @@ use cmdr_fs::app_path::{AppPathBuf, RelativeAppPath};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{RoutedKind, Volume};
+use cmdr_fs::volume::{RoutedKind, Volume, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use super::test_support::settled;

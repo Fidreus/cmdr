@@ -57,7 +57,7 @@ impl LocalMounts {
 
 /// One side, and whether it's a mount the table can watch.
 fn side(volume: &dyn Volume, id: Option<&VolumeId>) -> (TransferSide, bool) {
-    let id = id.cloned().unwrap_or_else(|| path_volume_id(volume.root().as_str()));
+    let id = id.cloned().unwrap_or_else(|| path_volume_id(&volume.root().wire()));
     let name = volume.name().to_string();
     // The mount as the OS spelled it (`native_root`), which the mount table is asked about.
     match volume.local_path().and_then(|mount| native_root(&mount)) {

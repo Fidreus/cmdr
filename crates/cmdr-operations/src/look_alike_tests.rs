@@ -1,7 +1,6 @@
 //! The look-alike finder: form-only matches, exact names, and when it lists.
 
 use cmdr_fs::app_path;
-use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -10,7 +9,7 @@ use crate::create::create_directory_core_on;
 use crate::host::testing::PaneListings;
 use crate::mutation_error::MutationError;
 use crate::testing::TestOperations;
-use cmdr_fs::testing::unique_test_id;
+use cmdr_fs::testing::{test_volume_id, unique_test_id};
 use cmdr_fs::volume::{InMemoryVolume, WatchCoverage};
 use cmdr_listing::testing::{TestListing, TestListingGuard, WatchCoverageVolume};
 

@@ -2,14 +2,13 @@
 //! a Roll back from the history, so nothing that's home already is offered for an undo again. For a
 //! copy and a move on the disk, and a copy between two volumes.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, RelativeAppPath};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::rollback::RollbackRefusal;
 use cmdr_operation_log::types::{ItemOutcome, NotRollbackableReason, OperationId, RollbackState, SkipReason};

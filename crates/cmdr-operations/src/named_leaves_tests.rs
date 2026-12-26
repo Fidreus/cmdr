@@ -8,7 +8,6 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path;
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,7 +21,7 @@ use super::types::{
 use crate::testing::TestOperations;
 use crate::types::TransferLeaves;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, LaneKey, RoutedKind, Volume};
 use cmdr_operation_log::types::{Initiator, OperationId};
 

@@ -7,13 +7,12 @@
 //! [`MultiRename::builder`](crate::MultiRename::builder) once.
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operations::Operations;
 use futures_util::future::BoxFuture;
 

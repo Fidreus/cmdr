@@ -2,7 +2,6 @@
 //! volume's positioned reads ([`super::volume_source`]). Sits above both readers, which
 //! know nothing of each other. `DETAILS.md` § "Byte sources".
 
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -16,7 +15,7 @@ use super::volume_error::map_volume_error;
 use super::volume_source::{PositionedRead, open_on_volume, size_on_volume};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 /// Where a session's file lives, so the session can open it again: a reload, or a file
 /// replaced under it, needs a fresh handle rather than the one it holds.

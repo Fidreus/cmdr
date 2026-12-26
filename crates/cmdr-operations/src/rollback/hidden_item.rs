@@ -41,7 +41,7 @@ impl HiddenItems {
         let record = self
             .records
             .park_on(
-                &item.volume_id,
+                item.volume_id,
                 item.volume.as_ref(),
                 item.private,
                 item.before,

@@ -3,7 +3,6 @@
 //! disk. By hand, straight from the test binary, since nextest stops a test after 8 s:
 //! `cargo test -p cmdr-operations --lib move_back_cost_tests:: -- --ignored --nocapture`.
 
-use cmdr_fs::testing::test_volume_id;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use super::test_support::*;
 use crate::host::testing::pane_order_host;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::{OpKind, RollbackState};

@@ -1,7 +1,6 @@
 //! A copy or move INTO a new folder the destination would hold under another name is refused
 //! before anything is made, on every engine; one that's really there takes its files.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -9,7 +8,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 

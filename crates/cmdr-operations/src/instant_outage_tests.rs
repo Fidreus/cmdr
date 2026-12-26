@@ -11,7 +11,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,7 +21,7 @@ use crate::outage_slot::OutagePolicy;
 use crate::testing::{TestOperationLog, TestOperations};
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::silent_server_test_support::SilentServer;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume};
 use cmdr_operation_log::query::recent_operations;
 use cmdr_operation_log::store::open_read_connection;

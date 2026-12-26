@@ -9,13 +9,12 @@
 //! links are real and following one really reads its target. A person's copy of the same tree is
 //! the control: unchanged.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;

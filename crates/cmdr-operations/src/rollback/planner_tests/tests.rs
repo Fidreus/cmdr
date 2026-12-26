@@ -12,13 +12,12 @@
 //! The rig and its seeding helpers live in `test_support`, shared with `undo_tests`.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 
 use super::test_support::*;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::rollback::*;
 use cmdr_operation_log::store::{open_read_connection, read_inverse_op, read_operation_items};
 use cmdr_operation_log::types::{

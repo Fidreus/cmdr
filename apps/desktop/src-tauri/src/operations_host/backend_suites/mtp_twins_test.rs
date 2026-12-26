@@ -9,6 +9,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -134,7 +135,7 @@ async fn bulk_rename(volume: Arc<dyn Volume>, rows: Vec<(AppPathBuf, AppPathBuf)
     cmdr_operations::testing::start_bulk_rename(
         app_engine(),
         events.clone() as Arc<dyn cmdr_operations::OperationEventSink>,
-        registered.id.clone(),
+        test_volume_id(&registered.id.clone()),
         bulk_rows,
         Initiator::User,
     )

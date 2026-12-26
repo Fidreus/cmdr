@@ -7,7 +7,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -21,7 +20,7 @@ use super::transfer::copy::copy_files_with_progress_inner;
 use super::types::{VolumeCopyConfig, WriteOperationConfig};
 use crate::testing::{TestOperationLog, TestOperations};
 
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_operation_log::store::{OperationItemRow, open_read_connection, read_operation_items, reconstruct_dir_path};
 use cmdr_operation_log::types::{EntryType, ExecutionStatus, Initiator, OpKind, RowRole};
 

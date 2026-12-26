@@ -1,13 +1,12 @@
 //! Pause, cancel, and an answer on a running synchronize run: a click on the run's id
 //! reaches whichever part is running, and the run stops or parks between items.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_operation_log::store::{open_read_connection, read_operation_items};
 use cmdr_operation_log::types::{Initiator, ItemOutcome, OperationId, SkipReason};

@@ -3,7 +3,6 @@
 //! does for a non-root owner, list links as folders (Samba, #613), swap an item between the
 //! scan and its write, and hold a write until the test lets it go.
 
-use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -14,7 +13,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{AttributeChange, AttributeRefusal, AttributeState, AttributeWriteError, BitChange};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, ListingProgress, Volume, VolumeError};
 use cmdr_operation_log::store::{
     OperationItemRow, OperationRow, open_read_connection, read_operation, read_operation_items, reconstruct_dir_path,

@@ -3,12 +3,11 @@
 //! every dial outcome in the model's vocabulary.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use futures_util::future::{BoxFuture, FutureExt};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;

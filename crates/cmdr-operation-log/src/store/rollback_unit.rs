@@ -203,9 +203,9 @@ impl<'a> UnitReader<'a> {
         let stored = RollbackUnit {
             seq: item.seq,
             entry_type: item.entry_type,
-            source_volume_id: source_volume_id,
+            source_volume_id,
             source_path: (),
-            dest_volume_id: dest_volume_id,
+            dest_volume_id,
             dest_path: None,
             size: item.size,
             mtime: item.mtime,
@@ -241,7 +241,7 @@ impl<'a> UnitReader<'a> {
         name: &str,
     ) -> Result<Result<(VolumeId, AppPathBuf), SkipReason>, OperationLogStoreError> {
         let (volume_id, dir) = resolve_dir(conn, dir_id)?;
-        let path = self.path_of(&volume_id.clone(), &join_leaf_text(&dir, name));
+        let path = self.path_of(&volume_id, &join_leaf_text(&dir, name));
         Ok(path.map(|path| (volume_id, path)))
     }
 

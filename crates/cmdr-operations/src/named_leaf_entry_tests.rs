@@ -5,7 +5,6 @@
 //! (the routed copy and move, and the same-`root` move), and no engine below
 //! checks it again.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -13,7 +12,7 @@ use super::event_sinks::{CollectorEventSink, OperationEventSink};
 use super::types::{VolumeCopyConfig, WriteOperationConfig, WriteOperationError, WriteOperationStartResult};
 use crate::testing::TestOperations;
 use crate::types::TransferLeaves;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 /// The starts a leaf can arrive through.

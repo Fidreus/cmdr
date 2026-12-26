@@ -3,14 +3,13 @@
 //! onto another volume refuses with the place it really leads to. OS-neutral: real links over
 //! `AppTestDir`, skipped where this process can't make one.
 
-use cmdr_fs::testing::test_volume_id;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::{skip_without_symlinks, symlink};
+use cmdr_fs::testing::{skip_without_symlinks, symlink, test_volume_id};
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_local::LocalVolume;

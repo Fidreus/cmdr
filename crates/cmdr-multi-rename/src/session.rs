@@ -249,7 +249,7 @@ impl MultiRename {
             session_id.clone(),
             Session {
                 listing_id: listing_id.clone(),
-                volume_id: volume_id,
+                volume_id,
                 folder: listed.clone(),
                 name_rules,
                 namer,

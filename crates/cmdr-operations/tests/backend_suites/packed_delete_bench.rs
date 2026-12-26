@@ -10,13 +10,12 @@
 //!
 //! `CMDR_BENCH_FILES` (default 2,000) and `CMDR_BENCH_REPS` (default 5) are optional.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::CollectorEventSink;

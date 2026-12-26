@@ -3,7 +3,6 @@
 //! and a slow share answers a scrollbar drag inside the fetch deadline.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -17,7 +16,7 @@ use super::volume_source::{BLOCK_BYTES, PositionedRead, VolumeSource};
 use super::{SeekTarget, ViewerError};
 use crate::session_test_support::viewer;
 use crate::testing::test_volumes;
-use cmdr_fs::testing::wait_until;
+use cmdr_fs::testing::{test_volume_id, wait_until};
 use cmdr_fs::volume::{ListingProgress, Volume, VolumeError, VolumeRandomReader};
 
 /// Every synthetic row is 15 digits plus a newline.

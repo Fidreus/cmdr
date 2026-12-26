@@ -5,8 +5,6 @@
 //! The mount is played (`cmdr_fs::testing::PlayedTwin`), so each engine meets it on every OS. The
 //! real thing: `mounted_twins_test.rs`. The starts' own refusals: `twin_names_tests.rs`.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,8 +12,8 @@ use std::time::Duration;
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic as _};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::testing::{PlayedTwin, TestDir, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::testing::{PlayedTwin, TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
 use crate::event_sinks::{CollectorEventSink, CollectorScanPreviewSink};

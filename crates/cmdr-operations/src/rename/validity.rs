@@ -9,7 +9,6 @@
 //! hears the answer.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use super::super::ScanCostFacts;
@@ -20,7 +19,7 @@ use cmdr_fs::name_fold::fold_name;
 
 use super::super::look_alike::{ListedFolders, NewEntry, place_new_entry};
 use super::super::name_rules::name_rules_in;
-use cmdr_fs::volume::{RenameWork, SubtreeTally, Volume};
+use cmdr_fs::volume::{RenameWork, SubtreeTally, Volume, VolumeId};
 
 /// Result of a rename validity check.
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]

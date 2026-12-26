@@ -92,10 +92,7 @@ async fn a_listing_holds_a_foreground_lease_for_its_whole_duration() {
 
     let volume = Arc::new(WaitsForCancel::new());
     let started = Arc::clone(&volume.started);
-    get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id(volume_id),
-        Arc::clone(&volume) as Arc<dyn Volume>,
-    );
+    get_volume_manager().register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     assert_eq!(
         foreground::global().volume_lease_count(&test_volume_id(volume_id)),

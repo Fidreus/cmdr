@@ -8,7 +8,6 @@
 //! `seq DESC`, is access-safe both ways. ❌ Never collect rows and journal them at the end.
 //! `DETAILS.md` § "Access order" and § "Recorded a chunk ahead".
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -17,7 +16,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::dir_read::hidden_loops::Place;
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::metadata::{AttributeChange, AttributeModel, AttributeState, AttributesChange};
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 use cmdr_operation_log::types::EntryType;
 use cmdr_operation_log::writer::JournalItem;
 

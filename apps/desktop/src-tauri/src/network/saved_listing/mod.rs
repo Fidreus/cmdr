@@ -45,7 +45,7 @@ pub(crate) fn listing(
         };
         let place = SavedPlace {
             connected: manager.get(&volume_id).is_some(),
-            volume_id: volume_id,
+            volume_id,
             name: entry.label(),
             pinned: entry.pinned,
             app_root,
@@ -74,7 +74,7 @@ pub(crate) fn listing(
         };
         let place = SavedPlace {
             connected: manager.get(&volume_id).is_some(),
-            volume_id: volume_id,
+            volume_id,
             name: entry.label(),
             pinned: entry.pinned,
             app_root,

@@ -3,7 +3,6 @@
 //! (the window), `copy_concurrent_source.rs`, `copy_concurrent_task.rs`, and
 //! `copy_concurrent_settle.rs`.
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -19,7 +18,7 @@ use super::copy::CopyCells;
 use super::preflight::SourceHint;
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// Everything the concurrent driver needs from its caller.
 ///

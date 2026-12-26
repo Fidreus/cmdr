@@ -64,7 +64,7 @@ fn split_uri_with_query() {
 fn an_open_listing_doesnt_say_when_it_was_opened() {
     let opened = |id: &str, path: &str, age_ms: u128| ListingSummary {
         listing_id: test_listing_id(id),
-        volume_id: cmdr_fs::testing::test_volume_id("root"),
+        volume_id: test_volume_id("root"),
         path: AppPath::from_normalized(path).expect("an app path").to_owned(),
         entry_count: 3,
         age_ms,

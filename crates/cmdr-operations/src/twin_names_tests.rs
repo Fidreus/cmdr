@@ -4,13 +4,12 @@
 //! The doubled listing is pretended (`cmdr_fs::testing::PretendListing`), so each door is held on
 //! every OS. The real thing, on a share macOS mounted: `mounted_twins_test.rs`.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::{PretendListing, TestDir};
+use cmdr_fs::testing::{PretendListing, TestDir, test_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use crate::OperationEventSink;

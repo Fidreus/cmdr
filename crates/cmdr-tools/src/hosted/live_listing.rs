@@ -3,21 +3,20 @@
 //! it, archives included.
 
 use crate::from_app::from_app;
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
 use cmdr_agent_tools::LiveListing;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId};
 
 /// The app's own registry.
 pub(super) struct AppLiveListing;
 
 impl LiveListing for AppLiveListing {
     fn volume(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
-        (from_app().volumes.get)(&volume_id)
+        (from_app().volumes.get)(volume_id)
     }
 
     fn resolve_for_listing<'a>(
@@ -25,6 +24,6 @@ impl LiveListing for AppLiveListing {
         volume_id: &'a VolumeId,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
-        Box::pin((from_app().volumes.resolve_to_list)(&volume_id, path))
+        Box::pin((from_app().volumes.resolve_to_list)(volume_id, path))
     }
 }

@@ -3,7 +3,6 @@
 //! per file or `delete_files` per batch. The local-FS twin is `walker.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -25,7 +24,7 @@ use super::outage::{EntryStop, Listed, Removed, delete_entry};
 use super::volume_loops;
 use super::volume_scan::{VolumeDeleteEntry, VolumeScanTracker, listed_in_parent_listing, scan_volume_recursive};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 
 /// Counts each top-level source's entries down as the delete removes them, so
 /// `source_item_done` fires once per source, after its LAST entry (a

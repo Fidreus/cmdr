@@ -1,12 +1,11 @@
 //! What a batch rename tells its engine as it goes: each hop announced before it
 //! lands and journaled the moment it has, through the batch's own scope.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::super::super::in_flight_temps::ParkedItems;
 use super::super::super::scope::OpScope;

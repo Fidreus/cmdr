@@ -3,16 +3,14 @@
 //! Into another archive they never go at all.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, and links read off a real disk.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 
 use super::test_support::*;
 use cmdr_archive::test_fixtures::{LinkItem, LinksFormat, links_archive};
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, LinkPointsAt};
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::SkipReason;
 
 const APP: &[LinkItem<'_>] = &[

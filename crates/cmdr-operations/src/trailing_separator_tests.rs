@@ -8,14 +8,12 @@
 #![cfg(unix)] // POSIX symlinks and their trailing-slash resolution.
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 use cmdr_local::LocalPosixVolume;
 use cmdr_operation_log::types::Initiator;
 

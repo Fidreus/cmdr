@@ -16,13 +16,12 @@
 //! backend finds a name by its own bytes (`look_alike.rs`). `DETAILS.md` § "Two files under one
 //! listed name".
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, Namer, PathArithmetic};
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 use super::host::EngineHost;
 use super::mutation_error::MutationError;

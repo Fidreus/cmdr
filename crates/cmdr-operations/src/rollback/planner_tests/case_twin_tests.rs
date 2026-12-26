@@ -7,11 +7,10 @@
 //! Linux, S3, or case-sensitive APFS. The case-insensitive side runs on the real
 //! macOS temp dir, the only place that folds case for real.
 
-use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::{OpKind, RollbackState, SkipReason};
 
 /// The batch-lowercase case from #511: `IMG_0001.JPG` was renamed to `img_0001.jpg`,

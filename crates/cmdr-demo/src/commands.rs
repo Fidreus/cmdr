@@ -132,7 +132,6 @@ impl Demo {
     /// The engines over `tree`, reporting every event to `sink`.
     pub fn new(tree: DemoTree, sink: Arc<dyn EventSink>) -> Result<Self, TreeError> {
         let volume_id = tree.volume_id.clone();
-        let listed_as = volume_id.clone();
         let home = tree.home.clone();
         // Late-bound: the volume patches the panes, which list the volume.
         let panes = Arc::new(BackendListings::default());
@@ -142,7 +141,7 @@ impl Demo {
                 .with_bandwidth(DEVICE_BYTES_PER_SEC)
                 .with_yielding(DEVICE_SLICE)
                 .with_capacity(capacity)
-                .with_pane_patches(listed_as.clone(), Arc::clone(&panes) as _),
+                .with_pane_patches(volume_id.clone(), Arc::clone(&panes) as _),
         );
         // The drive index's stand-in, for the panes, the dialogs, the status bar, and ⌘F.
         let sizes = Arc::new(FolderSizes::new(Arc::clone(&store)));
@@ -158,7 +157,7 @@ impl Demo {
         );
         let events = Arc::new(DemoEvents::new(Arc::clone(&sink)));
         let volumes = Arc::new(OneVolume {
-            volume_id: listed_as,
+            volume_id: volume_id.clone(),
             volume: Arc::clone(&volume),
         });
         let listings = Listings::builder(volumes, Arc::clone(&events) as _)

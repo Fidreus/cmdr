@@ -1,14 +1,12 @@
 //! `name_rules_at`: the destination's format decides, by backend or by probing
 //! the path the host reaches.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::validation::{HOST_PATH_LIMIT, LengthLimit, NameFormat, NameRules, NameTier};
-use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume};
+use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume, root_volume_id};
 
 use super::{DestinationNames, HeldNames, name_rules_at};
 use crate::testing::TestOperations;

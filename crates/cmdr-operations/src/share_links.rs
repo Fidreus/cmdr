@@ -16,12 +16,11 @@
 //!
 //! ❗ "Couldn't ask" is never "it's a folder". `DETAILS.md` § "Links a share hides".
 
-use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
-use cmdr_fs::volume::{EntryKind, FoldersGo, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, FoldersGo, Volume, VolumeError, VolumeId, root_volume_id, root_volume_id_ref};
 
 use crate::held_volumes::is_switched_off;
 use crate::host::EngineHost;
@@ -318,7 +317,7 @@ async fn tells(
         Ok(None) => Ok(()),
         Ok(Some(untold)) => Err(untold),
         // ❗ Switched off a moment ago, ❌ never "not reachable", which a person can go on from.
-        Err(VolumeError::DirectConnectionOff(_)) => Err(match host.volumes().connect_share(&share).await {
+        Err(VolumeError::DirectConnectionOff(_)) => Err(match host.volumes().connect_share(share).await {
             Err(which) if which.is_switched_off() => which.into(),
             _ => LinkDoubt::SwitchedOffForShare.into(),
         }),

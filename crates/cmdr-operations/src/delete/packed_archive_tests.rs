@@ -3,7 +3,6 @@
 //! a person's yes, the undo for a press in the history. So whichever comes second must find the
 //! other copy still there, or keep its own.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_operation_log::rollback::{RollbackReport, VolumeLookup, execute_rollback, rollback_operation};
@@ -16,7 +15,7 @@ use super::packed_sweep_tests::{
 use crate::rollback::Reversal;
 use crate::testing::{TestOperationLog, TestOperations, app_path_of};
 use cmdr_fs::app_path;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 
 /// Undoes operation `op_id` the way the history's "Roll back" does: the gate, then the engine. The
 /// operation's last event goes out before its history row is finished, and the gate reads that row.

@@ -4,7 +4,6 @@
 //! The registry swap is the real one's shape: the id answers with another volume over the
 //! same files (the OS mount), and a wrong answer would show as those files changing.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -19,7 +18,7 @@ use crate::types::{RollbackSupport, VolumeCopyConfig, WriteOperationConfig, Writ
 use crate::{BulkRenameRow, WriteErrorEvent};
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::{Initiator, OperationId};
 

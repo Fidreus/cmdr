@@ -4,14 +4,13 @@
 //! for good. A copy's own places: `copy_cancel_before_first_file_tests.rs`. The stop comes from
 //! the step itself, so no cell waits on a clock.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::rollback::VolumeLookup;
 use cmdr_operation_log::store::{open_read_connection, read_operation};

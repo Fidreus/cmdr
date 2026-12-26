@@ -2,13 +2,12 @@
 //! the acts (`inverse.rs`, `tags.rs`), the runner's progress, and the bookkeeping all
 //! share, kept in a leaf so none of them depends on another for them.
 
-use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::path::Path;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::super::store::RollbackUnit;
 use super::super::types::SkipReason;

@@ -112,7 +112,7 @@ pub(super) fn own_problem(source_path: &str, volume_id: &VolumeId, destination_n
     // And a restic backup's snapshots, for the same reason. Confirmed, ❌ not the bare name: a
     // real folder called `Browse snapshots` outside a repo holds real files a plan may rename.
     // From the hub's memo, no I/O.
-    if read_on_volume(source_path).is_ok_and(|path| (from_app().volumes.in_restic_view)(&volume_id, &path)) {
+    if read_on_volume(source_path).is_ok_and(|path| (from_app().volumes.in_restic_view)(volume_id, &path)) {
         return Some(RowProblem::InsideBackupSnapshots);
     }
     if super::plan::validate_destination_name(destination_name).is_err() {

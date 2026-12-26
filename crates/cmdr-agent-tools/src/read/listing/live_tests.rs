@@ -3,7 +3,6 @@
 
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35).
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 use std::os::unix::fs::symlink;
@@ -13,7 +12,7 @@ use std::time::Duration;
 
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::rt::time::now;
-use cmdr_fs::testing::{TestDir, unique_test_id, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, unique_test_id, wait_until_async};
 use tokio::sync::Notify;
 
 use super::*;

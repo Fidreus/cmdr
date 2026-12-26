@@ -6,7 +6,6 @@
 //! in its own module so both `volume::copy` and `volume::r#move` depend on it
 //! rather than on each other.
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 
@@ -20,7 +19,7 @@ use super::super::super::types::{
 use super::super::recovered_name::{FinalizeFailure, LandingAftermath};
 use super::super::volume_outage::{self, LostConnection, OutageFailure};
 use cmdr_fs::error_detail::ErrorDetail;
-use cmdr_fs::volume::{VolumeError, git_error::FriendlyGitErrorKind};
+use cmdr_fs::volume::{VolumeError, VolumeId, git_error::FriendlyGitErrorKind};
 
 /// Which side of a transfer a failing path belongs to.
 ///

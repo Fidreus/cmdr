@@ -11,7 +11,6 @@
 //! live in memory, gone on reload like the volume. Every method runs inline: the
 //! desktop's IPC deadlines guard hung mounts, which an in-memory volume can't be.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -19,7 +18,7 @@ use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_listing::{ListingId, Listings};
 use cmdr_media_meta::ReadError;
 use cmdr_multi_rename::error::MultiRenameError;

@@ -9,7 +9,6 @@
 //! the user never sees a partial plan they'd read as complete.
 
 use crate::from_app::from_app;
-use cmdr_fs::volume::VolumeId;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
@@ -33,7 +32,7 @@ use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::location::Location;
 use cmdr_fs::validation::{NameRules, validate_filename};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_main_db::AgentDb;
 use cmdr_operation_log::types::Initiator;
 

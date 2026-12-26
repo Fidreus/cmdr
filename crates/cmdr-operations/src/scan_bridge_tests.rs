@@ -8,7 +8,6 @@
 //! so ids and lane keys are unique per test.
 
 use crate::testing::TestOperations;
-use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,7 +18,7 @@ use super::manager::PauseOutcome;
 use super::scan_bridge::observed_scan_ticks;
 use super::scan_cache::{CachedScanResult, ScanOutcome, ScanPreviewState};
 use super::types::{LifecycleStatus, WriteOperationConfig, WriteOperationError, WriteOperationType};
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::CopyScanResult;
 use cmdr_operation_log::types::{Initiator, OperationId};
 

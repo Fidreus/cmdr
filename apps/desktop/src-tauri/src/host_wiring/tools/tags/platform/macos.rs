@@ -165,7 +165,7 @@ mod tests {
         const DISK: &str = "hosted-tags-test-disk";
         let disk =
             cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-        crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DISK), Arc::new(disk));
+        crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), Arc::new(disk));
         let dir = crate::test_support::TestDir::new(&format!("hosted_tags_{}", std::process::id()));
         let plain = dir.join("plain.txt");
         let garbled = dir.join("garbled.txt");

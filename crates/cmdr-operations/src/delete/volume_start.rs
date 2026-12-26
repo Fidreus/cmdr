@@ -6,7 +6,6 @@
 //! and `on_settled`. That lifecycle lives here rather than inline in the module
 //! facade, beside the walker it drives.
 
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -28,7 +27,7 @@ use super::already_gone::{self, AlreadyGoneSink};
 use super::packed_sweep::delete_packed_originals;
 use super::volume_walker::delete_volume_files_with_progress_probed;
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId};
 
 /// Registers a volume-aware delete with the manager and hands it a deferred

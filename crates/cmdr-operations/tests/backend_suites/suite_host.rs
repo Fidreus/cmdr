@@ -99,7 +99,7 @@ impl SuiteVolumes {
 
     /// Registers `volume` under `id`.
     pub(crate) fn register(&self, id: &VolumeId, volume: Arc<dyn Volume>) {
-        self.0.register(&id, volume);
+        self.0.register(id, volume);
     }
 
     /// Tells `listener` each id that arrives, a reconnect in place included.
@@ -134,7 +134,7 @@ struct ArrivalOnReconnect;
 impl VolumeEventSink for ArrivalOnReconnect {
     fn connection_changed(&self, volume_id: &VolumeId, connection: VolumeConnection) {
         if connection == VolumeConnection::Connected {
-            VOLUMES.0.reconnected(&volume_id);
+            VOLUMES.0.reconnected(volume_id);
         }
     }
 }

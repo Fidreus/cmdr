@@ -298,7 +298,7 @@ async fn indexing_says_nothing_of_a_volume_outside() {
     assert_eq!(one, "No index found for volume 'smb-nas'.");
     let none = read(&rig, "cmdr://indexing").await;
     assert!(none.starts_with("No volumes"), "{none}");
-    let _home = indexed(&cmdr_fs::volume::root_volume_id(), IndexVolumeKind::Local);
+    let _home = indexed(&root_volume_id(), IndexVolumeKind::Local);
     let whole = read(&rig, "cmdr://indexing").await;
     assert!(whole.contains("root") && !whole.contains("smb-nas"), "{whole}");
     assert!(!read(&rig, "cmdr://indexing?volume=root").await.starts_with("No index"));

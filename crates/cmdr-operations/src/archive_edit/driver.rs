@@ -6,7 +6,6 @@
 //! `Operations::route_archive_delete` both feed this path.
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -29,7 +28,7 @@ use super::opened_zip::{apply_edit, open_for_edit};
 use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use crate::transfer::volume::{failed_path_text, leftover_folder_name};
 use cmdr_archive::mutator::Changeset;
-use cmdr_fs::volume::{LaneKey, RoutedKind};
+use cmdr_fs::volume::{LaneKey, RoutedKind, VolumeId};
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator, OperationId};
 
 /// Everything the driver needs to run one archive edit.

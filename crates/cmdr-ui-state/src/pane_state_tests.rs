@@ -56,7 +56,7 @@ fn test_pane_state_store_update_left() {
     let left = store.get_left();
 
     assert_eq!(left.path, "/test/path");
-    assert_eq!(left.volume_id, Some("test-vol".to_string()).map(VolumeId::from_wire));
+    assert_eq!(left.volume_id, Some(VolumeId::from_wire("test-vol".to_string())));
     assert_eq!(left.files.len(), 1);
 }
 

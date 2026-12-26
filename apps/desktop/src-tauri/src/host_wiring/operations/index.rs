@@ -41,7 +41,6 @@ impl OperationIndex for AppOperationIndex {
     /// Applies the Live gate (the volume's index must be active AND `Fresh`),
     /// path resolution, the epoch/coverage gate, and the leaf cap.
     fn search_leaves(&self, volume_id: &VolumeId, abs_source: &Path, cap: usize) -> BufferedLeaves {
-        let volume_id = volume_id;
         // Live gate: never trust index enumeration for a scanning / stale / unindexed
         // volume — a downgrade is the honest verdict.
         if !index().is_fresh(volume_id) {

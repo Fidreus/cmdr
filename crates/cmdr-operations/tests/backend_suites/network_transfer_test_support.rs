@@ -17,22 +17,20 @@
 //! assertion reports as a pass.
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::staging::is_staging_temp_name;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::OperationId;
 use sha2::{Digest, Sha256};
 
 use super::network_gated_source_test_support::{CANCEL_PAYLOAD_BYTES, gated_upload};
 use super::suite_host::suite_engine;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::Operations;

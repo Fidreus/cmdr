@@ -1,7 +1,6 @@
 //! The routes that reach the copy engine more than once in one operation, held to the same bar as
 //! one copy (`links_last_attack_tests.rs`).
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -18,7 +17,7 @@ use crate::source_binding::SourceFingerprint;
 use crate::testing::TestOperations;
 use crate::types::SpaceShortfall;
 use crate::{SyncRun, SyncSide, SyncStep, TargetExpectation};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 
 /// A synchronize run from the archive of `scene` onto `dest`, one step per `rels`: what a review
 /// with a child or two left out comes to. Answers each step's name and why it stayed out.

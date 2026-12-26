@@ -2,12 +2,11 @@
 //! starts, journaled, then undone the way the app does it. What a random program of copies, moves,
 //! and undos found (#881).
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, symlink};
+use cmdr_fs::testing::{TestDir, symlink, test_volume_id};
 use cmdr_operation_log::types::{NotRollbackableReason, OperationId};
 
 use crate::host::OperationEventSink;

@@ -10,7 +10,6 @@
 //! the IPC edge (`TauriEventSink`); these tests pass a `CollectorEventSink`, so
 //! the full lifecycle runs without a Tauri runtime.
 
-use cmdr_fs::testing::test_volume_id;
 use std::fs;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -27,7 +26,7 @@ use super::state::WriteSettledGuard;
 use super::testing::{TestOperationLog, TestOperations};
 use super::types::{CancelRollback, LifecycleStatus, WriteOperationConfig, WriteOperationType, WriteSettledEvent};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::LaneKey;
 
 /// Bridge sink that keeps a direct handle to the underlying `CollectorEventSink`

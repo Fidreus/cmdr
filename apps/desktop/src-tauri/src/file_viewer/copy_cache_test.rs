@@ -1,14 +1,13 @@
 //! Tests for the kept copies (`copy_cache.rs`): the core on a clock the test moves, and the one
 //! entry point the viewer and Quick Look share.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::testing::app_path_of_wire;
+use cmdr_fs::testing::{app_path_of_wire, test_volume_id};
 
 use super::super::ViewerError;
 use super::super::pending_open::PendingOpen;
@@ -269,7 +268,7 @@ fn a_phone(id: &str) -> (Arc<InMemoryVolume>, AppPathBuf) {
         &[7u8; 500],
     ))
     .expect("seed the file");
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), volume.clone());
+    get_volume_manager().register(&test_volume_id(id), volume.clone());
     (volume, app_path_of_wire(&path))
 }
 

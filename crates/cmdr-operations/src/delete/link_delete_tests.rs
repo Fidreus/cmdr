@@ -9,8 +9,6 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::PathBuf;
@@ -25,8 +23,8 @@ use super::super::testing::TestOperations;
 use super::super::types::WriteOperationConfig;
 use super::volume_walker::delete_volume_files_with_progress_inner;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::{CopyScanResult, EntryKind, Volume, VolumeError, WatchCoverage};
+use cmdr_fs::testing::{TestDir, test_volume_id};
+use cmdr_fs::volume::{CopyScanResult, EntryKind, Volume, VolumeError, VolumeId, WatchCoverage};
 use cmdr_listing::testing::TestListing;
 use cmdr_local::LocalPosixVolume;
 

@@ -2,7 +2,6 @@
 //! the answer to what the move then really does: it runs the same move and compares what's still
 //! at the source, so a question can't name what moves, ❌ nor leave out what stays.
 
-use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
@@ -10,7 +9,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 use tokio_util::sync::CancellationToken;

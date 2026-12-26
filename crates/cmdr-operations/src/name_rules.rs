@@ -12,7 +12,6 @@
 //! phone and every other backend refuse only what no filesystem takes, and
 //! leave the rest, path length included, to the device or server.
 
-use cmdr_fs::volume::VolumeId;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -22,7 +21,7 @@ use cmdr_fs::filesystem_kind::FilesystemKind;
 use cmdr_fs::validation::{
     HOST_PATH_LIMIT, LengthLimit, NameRules, NameTier, PortabilityWarning, ValidationError, validate_filename,
 };
-use cmdr_fs::volume::{BackendKind, Volume};
+use cmdr_fs::volume::{BackendKind, Volume, VolumeId};
 
 use super::host::EngineHost;
 use super::mutation_error::MutationError;

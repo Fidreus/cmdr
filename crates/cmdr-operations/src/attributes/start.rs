@@ -2,7 +2,6 @@
 //! its managed lifecycle: settle guard, journal open, scan, write, terminal event, settle.
 //! Modeled on the volume delete's (`delete/volume_start.rs`).
 
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -10,7 +9,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::metadata::{AttributeModelAnswer, AttributesUnavailable};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::{Initiator, OpKind, OperationId};
 
 use super::AttributesConfig;

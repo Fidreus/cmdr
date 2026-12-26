@@ -6,14 +6,13 @@
 //! make the copy or the archive redundant. So these answer "yes" only for an original SEEN
 //! in place; any doubt keeps what the undo would have deleted.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{BackendKind, Volume, VolumeError};
+use cmdr_fs::volume::{BackendKind, Volume, VolumeError, VolumeId};
 
 use super::super::store::originals::{OriginalRow, read_originals_page, read_originals_total};
 use super::super::store::{OperationLogStoreError, RollbackUnit, UnitReader, open_read_connection};
@@ -248,8 +247,8 @@ impl PackedOriginals<'_> {
                     .place_of(&conn, row.dir_id, &row.name)
                     .map_err(unread)?
                     .map_err(unplaced)?;
-                let path = live_roots.place(&volume_id.clone(), path).map_err(unplaced)?;
-                original_unchanged(volumes, &mut listed, &volume_id.clone(), &path, row)
+                let path = live_roots.place(&volume_id, path).map_err(unplaced)?;
+                original_unchanged(volumes, &mut listed, &volume_id, &path, row)
                     .await
                     .inspect_err(|reason| {
                         log::info!(

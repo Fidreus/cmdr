@@ -94,8 +94,8 @@ pub(super) fn persisted_orphans(ledger: &Ledger, host: &EngineHost, locals: &[Re
         if host.volumes().get(&volume_id).is_none() {
             continue;
         }
-        let claimed = ledger.claim_pending(&volume_id.clone());
-        tally.add(runtime.block_on(on_volume(ledger, host, &volume_id.clone(), claimed)));
+        let claimed = ledger.claim_pending(&volume_id);
+        tally.add(runtime.block_on(on_volume(ledger, host, &volume_id, claimed)));
     }
     // ASSIGNED, not added: a record a reachable volume then refused is already
     // back in `pending`, so counting both would report it twice. What's still

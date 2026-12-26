@@ -4,7 +4,6 @@
 //! `write_start.rs`, which asks the host for its local disk first. Each is an
 //! [`Operations`] method.
 
-use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -15,7 +14,7 @@ use std::time::Duration;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId, root_volume_id, root_volume_id_ref};
 use cmdr_operation_log::rollback::ItemResult;
 use cmdr_operation_log::types::Initiator;
 

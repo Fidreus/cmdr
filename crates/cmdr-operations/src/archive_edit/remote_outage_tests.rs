@@ -12,7 +12,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
-use cmdr_fs::testing::test_volume_id;
 use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -30,7 +29,7 @@ use crate::transfer::volume::{FaultyOp, FaultyVolume};
 use crate::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset, MutationHooks};
 use cmdr_fs::ignore_poison::IgnorePoison as _;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume, VolumeError};
 

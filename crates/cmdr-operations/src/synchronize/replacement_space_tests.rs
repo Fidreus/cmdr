@@ -2,11 +2,10 @@
 //! type replacement side by side included (#2350). ❗ A run that would fit is never turned away, nor
 //! one whose sides can't say.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::symlink;
+use cmdr_fs::testing::{symlink, test_volume_id};
 use cmdr_fs::volume::Volume;
 
 use super::SyncSide::{Left, Right};

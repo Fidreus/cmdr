@@ -18,14 +18,12 @@
 //! cells in the backend files the lane selects by name prefix.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 use super::network_gated_source_test_support::{
     CANCEL_PAYLOAD_BYTES, gated_files_failing_at, gated_reads, gated_upload,
@@ -38,7 +36,7 @@ use super::network_transfer_test_support::{
 use super::suite_host::suite_engine;
 use super::suite_host::volumes;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalPosixVolume;
 use cmdr_operations::testing::new_operation_state;
 use cmdr_operations::testing::{
@@ -183,7 +181,7 @@ pub(super) struct Registered {
 impl Registered {
     pub(super) fn new(remote: &Arc<dyn Volume>, what: &str) -> Self {
         let id = format!("{what}-{}", uuid::Uuid::new_v4());
-        volumes().register(&cmdr_fs::testing::test_volume_id(&id), Arc::clone(remote));
+        volumes().register(&test_volume_id(&id), Arc::clone(remote));
         Self { id }
     }
 

@@ -2,11 +2,10 @@
 //! injected volume facts: the rows a model gets are locations it can hand straight
 //! to `list_dir`, and a folder's importance is read from ONE volume's store.
 
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::volume::{ConnectionState, VolumeId, root_volume_id};
 use cmdr_index::importance::PathClass;
 use serde_json::{Value, json};
 

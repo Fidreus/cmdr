@@ -33,7 +33,7 @@ use super::super::webdav_test_support::{WebdavFixture, connect, fixture};
 async fn registered(tag: &str) -> (String, Arc<dyn Volume>, PathBuf) {
     let (remote, dir) = fixture().await;
     let id = cmdr_fs::testing::unique_test_id(tag);
-    volumes().register(&cmdr_fs::testing::test_volume_id(&id), Arc::clone(&remote));
+    volumes().register(&test_volume_id(&id), Arc::clone(&remote));
     (id, remote, dir)
 }
 

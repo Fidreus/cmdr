@@ -5,14 +5,13 @@
 //! Gated on `any(test, feature = "testing")`, so a host's own tests reach the same viewer.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use crate::Viewer;
 use crate::host::ViewerHost;

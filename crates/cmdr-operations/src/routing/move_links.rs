@@ -4,11 +4,10 @@
 //! A folder that leaves its share goes file by file, so every one counts. One that stays on it is
 //! renamed whole, links and all, and only merges, file by file, into a folder already there.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic as _};
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId};
 
 use crate::routed_writes::first_routed;
 use crate::share_links::{WayIn, by_the_shares_name, share_of, way_into};

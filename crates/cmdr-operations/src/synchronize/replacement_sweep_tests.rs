@@ -3,12 +3,11 @@
 //! yet, or another one is in its place. ❗ The sweep may only take apart a folder that isn't
 //! complete, and says where everything is.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::Volume;
 
 use super::replacement_test_support::{PLACE, Shape, Swap, WORLDS, World};

@@ -9,7 +9,6 @@
 //! index (`listing_host::directory_changed` → `Index::apply_directory_change`).
 //! A recording host would pass every cell here without proving that hop.
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -18,7 +17,7 @@ use std::time::Duration;
 use cmdr_adb::testing::{FakeAdbServer, FakeTree};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{DirectoryChange, adb_app_root};
+use cmdr_fs::volume::{DirectoryChange, VolumeId, adb_app_root};
 use cmdr_index::testing::host::test_lock;
 use cmdr_index::{Freshness, Index, StartOutcome};
 

@@ -8,13 +8,12 @@
 //! every call runs inline on the page's one thread and the volume answers at once
 //! (`DETAILS.md` § "Where the demo differs from the app").
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_viewer::host::ViewerHost;
 use cmdr_viewer::host::events::{FileChange, ViewerEvents};
 use cmdr_viewer::host::images::InPlace;

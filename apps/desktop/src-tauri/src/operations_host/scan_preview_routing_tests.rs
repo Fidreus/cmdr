@@ -4,7 +4,6 @@
 //! half on fakes is `cmdr-operations`' `scan_preview_routing_tests.rs`; what only the app
 //! pins is that its archive route confirms a real file.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::io::Write;
 use std::sync::Arc;
@@ -12,7 +11,7 @@ use std::time::Duration;
 
 use crate::volume_registry::get_volume_manager;
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_local::LocalVolume;
 use cmdr_operations::testing::app_path_of;
 use cmdr_operations::{
@@ -41,7 +40,7 @@ impl ScanPreviewEventSink for EndedSink {
 
 fn register_boot_disk() {
     get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(LocalVolume::local_folder("Root", "/", crate::volume_host::host())),
     );
 }

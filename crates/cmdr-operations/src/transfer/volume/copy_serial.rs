@@ -18,7 +18,6 @@
 
 use super::super::super::endings::NotLanded;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -44,7 +43,7 @@ use super::strategy::copy_single_path;
 use super::transfer_error::{PathRole, WriteFailure, failed_path_text, map_volume_error};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// Everything the serial driver needs from its caller. The `Arc` fields are
 /// clones of `copy_volumes_with_progress`'s own ledgers, so the caller keeps

@@ -23,11 +23,11 @@ use crate::tree::{entry_of, folder_tree, listed_entry_of, modified_secs, node_at
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, NotAnAppPath, PathArithmetic};
 use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::metadata::MetadataCaps;
-use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::scan_walk::{self, ScanSource, Walking};
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, PasswordForgotten,
-    PasswordLocked, ScanBoundary, SpaceInfo, TransferHold, UnlockOutcome, Volume, VolumeError, VolumeReadStream,
+    PasswordLocked, ScanBoundary, SpaceInfo, TransferHold, UnlockOutcome, Volume, VolumeError, VolumeId,
+    VolumeReadStream,
 };
 use rustic_core::repofile::Node;
 use std::borrow::Cow;

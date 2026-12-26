@@ -12,7 +12,6 @@
 //!
 //! The implementation lives in `cmdr_operations::rollback`.
 
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -28,7 +27,7 @@ use super::wait_notice::ItemsInUse;
 use cmdr_fs::app_path::{AppPath, Namer};
 use cmdr_fs::metadata::AttributeState;
 use cmdr_fs::volume::app_paths::RootMove;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 /// What [`RollbackRunner::holds_the_same`] answers.
 type HoldsTheSame<'a> = Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>>;

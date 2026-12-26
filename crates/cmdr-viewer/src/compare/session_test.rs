@@ -1,8 +1,6 @@
 //! The compare session through the `Viewer`: opening each kind, a side on a volume or
 //! behind a pull, the typed refusals, the view, and the close that frees both temps.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -12,9 +10,10 @@ use std::sync::{Arc, Mutex};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{ListingProgress, LockedContainer, RoutedKind, Volume, VolumeError, VolumeRandomReader};
+use cmdr_fs::volume::{
+    ListingProgress, LockedContainer, RoutedKind, Volume, VolumeError, VolumeId, VolumeRandomReader,
+};
 
 use super::{
     CompareAxis, CompareError, CompareKind, CompareMode, CompareOpenWatch, CompareProgress, CompareRequest,
@@ -28,7 +27,7 @@ use crate::pending_open::{AbandonReason, PendingOpen};
 use crate::testing::{test_viewer, test_volumes};
 use crate::volume_error::map_volume_error;
 use crate::{Viewer, ViewerError};
-use cmdr_fs::testing::app_path_of_native;
+use cmdr_fs::testing::{TestDir, app_path_of_native, test_volume_id};
 
 fn view() -> CompareView {
     CompareView {

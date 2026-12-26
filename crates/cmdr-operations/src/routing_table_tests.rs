@@ -25,13 +25,12 @@
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{DEFAULT_VOLUME_ID, VolumeId, root_volume_id};
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{DEFAULT_VOLUME_ID, InMemoryVolume, Volume, VolumeId, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use crate::event_sinks::CollectorEventSink;

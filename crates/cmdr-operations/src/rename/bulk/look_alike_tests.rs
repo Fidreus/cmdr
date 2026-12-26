@@ -11,7 +11,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -22,7 +21,7 @@ use super::super::super::source_binding::SourceFingerprint;
 use super::BulkRenameRow;
 use crate::testing::TestOperations;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 

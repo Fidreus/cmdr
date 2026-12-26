@@ -34,7 +34,6 @@
 //! person just asked for, so a source gone by then fails it with its own typed
 //! error, exactly as a new copy of that file would.
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::pin::Pin;
@@ -45,7 +44,7 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::manager::StartAgain;
 use super::super::types::{VolumeCopyConfig, WriteOperationError, WriteOperationStartResult};
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::{Presence, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 /// Which start a retry runs again.

@@ -75,7 +75,7 @@ async fn a_successful_edit_rewrites_the_archive_and_emits_complete_then_settled(
     // `move_out_tests`.
     assert_eq!(
         events.settled.lock_ignore_poison()[0].volume_id,
-        Some(parent).map(VolumeId::from_wire)
+        Some(VolumeId::from_wire(parent))
     );
 }
 

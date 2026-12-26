@@ -1,11 +1,10 @@
 //! The home-folder guard: the rule itself, then each start that must refuse.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use super::super::OperationEventSink;

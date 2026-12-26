@@ -5,7 +5,6 @@
 //! Per-driver fixtures (fake volumes, gated sources, collector sinks) stay in
 //! their own module's `test_support`, like `transfer/test_support.rs`.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -17,7 +16,7 @@ use super::manager::{OperationDescriptor, OperationSummaryText};
 #[cfg(test)]
 use super::types::{ConflictId, WriteConflictEvent};
 use super::types::{LifecycleStatus, WriteOperationType};
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId};
 use cmdr_operation_log::types::OperationId;
 
 #[cfg(test)]

@@ -1,11 +1,10 @@
 //! Which source is the odd one out, over routes a fake registry holds. The gate in front, over the
 //! app's real routes: `operations_host/source_routes_tests.rs` there.
 
-use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, root_volume_id};
 
 use crate::testing::TestOperations;
 

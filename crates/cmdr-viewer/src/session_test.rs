@@ -3,7 +3,6 @@
 use cmdr_fs::volume::root_volume_id;
 use std::fs;
 
-use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::thread;
@@ -14,7 +13,7 @@ use super::session_store::{BackendType, SearchStatus};
 use super::session_test_support::{create_test_dir, write_test_file};
 use super::{FULL_LOAD_THRESHOLD, FileEncoding, MAX_SEARCH_MATCHES, SearchMode, ViewerError};
 use crate::session_test_support::viewer;
-use cmdr_fs::testing::wait_until;
+use cmdr_fs::testing::{app_path_of_native, app_path_of_wire, wait_until};
 
 /// Default mode for existing tests: literal, case-sensitive (matches pre-mode behaviour
 /// for ASCII queries). Tests that exercise case-insensitivity should pass an explicit

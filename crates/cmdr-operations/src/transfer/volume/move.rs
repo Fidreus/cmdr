@@ -20,7 +20,6 @@
 //! for an engine to import. Three type aliases living here were the whole of a
 //! three-module cycle. `DETAILS.md` § Files.
 
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 
 use crate::summary::volume_items_at;
@@ -45,7 +44,7 @@ use cmdr_fs::app_path::AppPathBuf;
 
 use super::transfer_error::{WriteFailure, failed_path_text, write_error_event_from};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::OpKind;
 
 impl crate::Operations {

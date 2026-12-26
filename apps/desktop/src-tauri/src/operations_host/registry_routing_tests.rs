@@ -8,8 +8,6 @@
 //! beside the code it pins.
 
 use cmdr_fs::app_path;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,8 +15,8 @@ use std::time::Duration;
 use crate::volume_registry::get_volume_manager;
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::{
     ArchiveEditRequest, CollectorEventSink, OperationSummaryText, TestOperations, archive_inner_exists,

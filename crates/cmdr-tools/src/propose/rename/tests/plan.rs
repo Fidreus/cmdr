@@ -4,12 +4,10 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::deadline::Deadline;
-use cmdr_fs::volume::ConnectionState;
 
 use super::super::plan::{
     ProposalRefusal, Rejected, RenameInput, check_plan, check_row_evidence, destination_key, is_archive_inner_path,
@@ -25,7 +23,7 @@ use crate::test_support::SlowVolume;
 use crate::test_support::share_identity;
 use crate::test_support::share_identity::GuidProof;
 use cmdr_agent_tools::place::{IndexSources, MissToken, VolumeFact, VolumeFacts};
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{ConnectionState, InMemoryVolume, Volume, VolumeId, root_volume_id};
 
 /// One volume as the resolver knows it, with no index and no share identity.
 fn volume(id: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {

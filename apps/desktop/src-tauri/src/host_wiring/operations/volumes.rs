@@ -5,11 +5,10 @@
 //! construction: the registry is the one place volumes come and go, and a host
 //! built before it would answer from nothing forever.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic as _};
-use cmdr_fs::volume::{FolderRoutes, ResolvedVolume, Volume};
+use cmdr_fs::volume::{FolderRoutes, ResolvedVolume, Volume, VolumeId};
 use cmdr_operation_log::rollback::VolumeLookup;
 
 use crate::unregistered_volumes::{Unregistered, why_unregistered};
@@ -92,7 +91,7 @@ impl OperationVolumes for AppOperationVolumes {
     }
 
     fn on_volume_arrival(&self, listener: Box<dyn Fn(&VolumeId) + Send + Sync>) {
-        get_volume_manager().on_volume_arrival(move |id| listener(&id));
+        get_volume_manager().on_volume_arrival(move |id| listener(id));
     }
 
     fn unregistered<'a>(&'a self, volume_id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {

@@ -14,7 +14,6 @@
 //! nothing. The caller waits for the destination and then settles
 //! ([`CutOffPublish::resume`]) or gives up ([`CutOffPublish::give_up`]).
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
@@ -25,7 +24,7 @@ use super::{StagedWrite, Temp, home_of};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 /// Why a publish didn't give the bytes their name.
 #[derive(Debug)]

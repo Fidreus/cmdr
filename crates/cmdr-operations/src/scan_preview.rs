@@ -39,7 +39,6 @@
 //! (with the compress-estimate sampler), and `volume` scans through a `Volume`
 //! with the fresh-listing oracle in front.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -54,7 +53,7 @@ use super::types::{
 };
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::{DeadlineError, timeout_detached_typed};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// How long the routed pick may take before the preview reads the parent volume instead.
 const ROUTED_PICK_LIMIT: Duration = Duration::from_secs(15);

@@ -2,7 +2,6 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path;
-use cmdr_fs::testing::test_volume_id;
 use cmdr_local::LocalPosixVolume;
 use cmdr_operation_log::types::OperationId;
 use std::ops::ControlFlow;
@@ -18,7 +17,7 @@ use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use crate::types::{ArchiveNameRefusal, WriteOperationPhase};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, ListingProgress, SpaceInfo, StreamWritten};
 
 struct RefuseAfterProducerProgress {

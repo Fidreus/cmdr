@@ -2,7 +2,6 @@
 //! busy, refused, or cut off costs none of the others: each goes on its own answer, right after it,
 //! and the history says which ones went.
 
-use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -13,7 +12,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::store::{open_read_connection, read_operation, read_operation_items};
 use cmdr_operation_log::types::{EntryType, ExecutionStatus, OperationId};

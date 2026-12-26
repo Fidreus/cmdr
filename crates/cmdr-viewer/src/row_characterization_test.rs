@@ -17,7 +17,6 @@
 use cmdr_fs::volume::root_volume_id;
 use std::fs;
 
-use cmdr_fs::testing::app_path_of_native;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
@@ -32,7 +31,7 @@ use super::session;
 use super::{CHUNK_BUDGET_BYTES, ChunkEnd, FileViewerBackend, SearchMatch, SeekTarget, TotalRows};
 use crate::session_test_support::viewer;
 use cmdr_fs::pluralize::pluralize;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, app_path_of_native};
 
 /// The row grid the rewrite introduces (`rows::SEGMENT_BYTES`).
 /// Only the `red_*` tests use it; everything else predates rows.

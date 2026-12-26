@@ -5,14 +5,13 @@
 //! file replaced since reads `NodeChangedSince` and one with no record reads
 //! `NoRecord`: the card never credits an item with another file's history.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 
 use cmdr_about::fact::{Fact, UnknownWhy};
 use cmdr_about::provenance::{CmdrOperation, LandedBy, StartedBy};
 use cmdr_about::text::ItemText;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{DEFAULT_VOLUME_ID, NodeIdentity};
+use cmdr_fs::volume::{DEFAULT_VOLUME_ID, NodeIdentity, VolumeId};
 use cmdr_operation_log::query::{LandedAt, landed_at};
 use cmdr_operation_log::store::{OperationLogStoreError, open_read_connection};
 use cmdr_operation_log::types::{Initiator, OpKind};

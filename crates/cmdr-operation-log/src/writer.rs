@@ -37,7 +37,6 @@
 //! nothing can back up: a reply is already there when the caller reads it, and
 //! the order is the call order, as the channel's is.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -57,7 +56,7 @@ use super::types::{
 use cmdr_fs::entry::TagsChange;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::AttributesChange;
-use cmdr_fs::volume::NodeIdentity;
+use cmdr_fs::volume::{NodeIdentity, VolumeId};
 
 /// Bounded channel capacity. Large enough that a burst of per-item records never
 /// blocks a real op in practice (the writer drains far faster than file I/O

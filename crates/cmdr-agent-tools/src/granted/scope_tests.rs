@@ -2,14 +2,13 @@
 //! are, and that a fact it can't have means no scope.
 #![cfg(unix)]
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::os::unix::fs::symlink;
 
 use crate::place::{IndexSources, VolumeFact};
 
 use super::*;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 fn fact(id: &str, root: &Path, kind: VolumeKind) -> VolumeFact {
     VolumeFact {

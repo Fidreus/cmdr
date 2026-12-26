@@ -17,7 +17,6 @@
 //! channel's end, as Tauri sends one when the Rust side drops it.
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic as _};
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
@@ -32,7 +31,7 @@ use cmdr_about::sniff::{HEAD_BYTES, RealType, TAIL_BYTES, real_type};
 use cmdr_about::text::{ItemText, hidden_in_name};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison as _;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

@@ -5,13 +5,12 @@
 //! Cmdr named every other place something ended up (but for the run's own copies, when a crash
 //! comes right after they moved out of the way).
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{Volume, VolumeError};
 use futures_util::StreamExt;
 

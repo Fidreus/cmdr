@@ -5,7 +5,6 @@
 //! `cargo nextest run -p cmdr-operations --run-ignored only -E 'test(rename::real_image::)'`,
 //! or through `pnpm check disk-images`.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -15,7 +14,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
 use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 use super::bulk::BulkRenameRow;

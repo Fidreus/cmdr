@@ -1,7 +1,6 @@
 //! The background pass's own rules. What a stop hands it, and how the stop
 //! reports, is pinned where the stop happens (`volume/cleanup_tests.rs`).
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -12,7 +11,7 @@ use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::OutageVolume;
 use crate::transfer::volume_outage::{OutageEnd, wait_while_out};
 use cmdr_fs::app_path;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::InMemoryVolume;
 
 const CADENCE: &[Duration] = &[Duration::from_millis(10)];

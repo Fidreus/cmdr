@@ -7,13 +7,14 @@
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::pin::Pin;
 
 use super::test_support::*;
-use cmdr_fs::volume::{DirectoryCreation, StreamLength, StreamWriteProgress, StreamWritten, VolumeError, WriteMode};
+use cmdr_fs::volume::{
+    DirectoryCreation, StreamLength, StreamWriteProgress, StreamWritten, VolumeError, WriteMode, root_volume_id,
+};
 
 /// A destination volume whose streaming write ALWAYS fails: it delegates reads,
 /// metadata, and space to an inner `InMemoryVolume` but never implements

@@ -9,7 +9,6 @@
 //! redirects an operation.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -24,7 +23,7 @@ use crate::types::{WriteOperationError, WriteSourceItemDoneEvent};
 
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, TarCodec};
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{MountClass, VolumeError};
+use cmdr_fs::volume::{MountClass, VolumeError, root_volume_id};
 
 // ── Extract ──────────────────────────────────────────────────────────────────
 

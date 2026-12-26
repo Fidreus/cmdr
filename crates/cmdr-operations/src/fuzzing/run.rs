@@ -4,7 +4,6 @@
 //! are done. What it returns ([`Ran`]) is everything a replay compares. Why each
 //! choice holds determinism: `DETAILS.md` § "Determinism".
 
-use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
@@ -17,8 +16,8 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::is_cmdr_scratch_name;
-use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 use super::interrupt::{Armed, Fired, Script, SideHooks, taken_name_bytes};

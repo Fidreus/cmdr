@@ -21,7 +21,6 @@ mod decorator;
 #[cfg(test)]
 mod tests;
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -33,7 +32,7 @@ use decorator::ProposalReportingSink;
 
 use crate::from_app::from_app;
 use cmdr_agent_memory::MemoryStore;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_main_db::AgentStoreError;
 use cmdr_main_db::proposals::{
     AcceptanceOutcome, ClaimOutcome, ClaimRefusal, ClaimedGroup, OpSelection, ProposalGroup, ProposalOp, get_group,

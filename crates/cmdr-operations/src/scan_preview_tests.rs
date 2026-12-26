@@ -1,13 +1,12 @@
 //! The scan preview lifecycle API: what `get_scan_preview_totals` answers.
 
 use crate::testing::TestOperations;
-use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 
 use uuid::Uuid;
 
 use super::state::{CachedScanResult, FileInfo};
-use cmdr_fs::volume::CopyScanResult;
+use cmdr_fs::volume::{CopyScanResult, root_volume_id};
 
 /// `get_scan_preview_totals` must return the cached counters when a scan
 /// has completed. Pins the contract the FE relies on to recover its

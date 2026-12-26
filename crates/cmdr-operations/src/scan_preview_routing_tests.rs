@@ -4,15 +4,13 @@
 //! copy will actually read. Read off the local disk, such a source has no inode,
 //! walks 0 files, and the copy reuses that cached 0-file preview.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, VolumeId, root_volume_id};
 use uuid::Uuid;
 
 use crate::event_sinks::CollectorScanPreviewSink;

@@ -29,11 +29,10 @@
 //! token itself so it answers in its own vocabulary.
 
 use crate::from_app::{DialAsk, from_app};
-use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
-use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::host::events::{ConnectionNews, VolumeConnection};
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use futures_util::future::{BoxFuture, FutureExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -472,7 +471,7 @@ impl ConnectPorts for AppPorts {
     }
 
     fn standing(&self, volume_id: &VolumeId) -> Standing {
-        (from_app().volumes.get)(&volume_id).map_or(Standing::Absent, |volume| {
+        (from_app().volumes.get)(volume_id).map_or(Standing::Absent, |volume| {
             Standing::Registered(volume.connection_state())
         })
     }
@@ -513,7 +512,7 @@ impl ConnectPorts for AppPorts {
     }
 
     fn root(&self, volume_id: &VolumeId) -> Option<String> {
-        let volume = (from_app().volumes.get)(&volume_id)?;
+        let volume = (from_app().volumes.get)(volume_id)?;
         let live = volume.root().wire().into_owned();
         volume_root(RootSources {
             live: Some(&live),

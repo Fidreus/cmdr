@@ -110,7 +110,9 @@ pub mod stored_volume_id {
     /// ❗ The `default` keeps an absent field reading as `None`, which serde does by itself for a
     /// plain `Option` and stops doing once a field names a codec.
     pub mod option {
-        use super::*;
+        use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+        use crate::volume::VolumeId;
 
         /// Writes the id as its text, or null.
         pub fn serialize<S: Serializer>(id: &Option<VolumeId>, serializer: S) -> Result<S::Ok, S::Error> {
@@ -125,7 +127,9 @@ pub mod stored_volume_id {
 
     /// The same for a `Vec<VolumeId>`.
     pub mod list {
-        use super::*;
+        use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+        use crate::volume::VolumeId;
 
         /// Writes each id as its text.
         pub fn serialize<S: Serializer>(ids: &[VolumeId], serializer: S) -> Result<S::Ok, S::Error> {

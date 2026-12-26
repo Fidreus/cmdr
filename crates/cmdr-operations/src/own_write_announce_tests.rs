@@ -10,8 +10,6 @@
 //! existence bit, and a path that stopped announcing fails on a missing entry.
 
 use cmdr_fs::app_path;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -30,8 +28,8 @@ use super::{
 };
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 const WAIT: Duration = Duration::from_secs(5);

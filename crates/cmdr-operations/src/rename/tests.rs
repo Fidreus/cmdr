@@ -5,8 +5,6 @@
 use super::*;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::PathArithmetic;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::future::Future;
@@ -18,8 +16,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::Operations;
 use crate::testing::{TestOperationLog, TestOperations};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::{LaneKey, ListingProgress, Volume, VolumeError};
+use cmdr_fs::testing::{TestDir, test_volume_id};
+use cmdr_fs::volume::{LaneKey, ListingProgress, Volume, VolumeError, root_volume_id};
 
 fn unique(label: &str) -> String {
     static N: AtomicU64 = AtomicU64::new(0);

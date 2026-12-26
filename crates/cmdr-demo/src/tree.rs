@@ -1,14 +1,13 @@
 //! The demo's file tree, as the page hands it over, and the `InMemoryVolume` it
 //! becomes.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{InMemoryContent, InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryContent, InMemoryVolume, Volume, VolumeId};
 use serde::Deserialize;
 
 /// One volume's whole tree. Every parent folder is listed explicitly.

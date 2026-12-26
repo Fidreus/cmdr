@@ -21,7 +21,6 @@
 mod attributes;
 mod last_look;
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,7 +32,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::UserFlags;
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId};
 
 use self::last_look::{CutOff, ends_the_sweep};
 use super::super::endings::{ItemEnding, ORIGINAL_KEPT};

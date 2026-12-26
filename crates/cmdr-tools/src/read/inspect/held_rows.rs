@@ -2,7 +2,6 @@
 //! has, and a temp copy of one.
 
 use crate::from_app::from_app;
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -10,7 +9,7 @@ use std::sync::atomic::AtomicBool;
 use cmdr_archive::ArchiveVolume;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::archive_format::archive_boundary_candidate_at;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::archive::{ArchiveRoute, TempCleanup, inspect_route, resolve_archive};
 use super::held::{Held, HeldDisk};

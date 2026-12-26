@@ -43,7 +43,6 @@
 //! (`Volume::write_is_single_shot`), the caller never guesses from a size.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::super::host::AnnouncedOnVolume;
@@ -58,7 +57,7 @@ pub(crate) use super::staged_paths::announce_app_on;
 use super::transfer_probe::{TaskPhase, set_task_phase};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError, WriteMode};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId, WriteMode};
 
 /// Who owns the `.cmdr-tmp-*` staging for one file write.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -2,11 +2,10 @@
 //! (#2298): the copy-then-remove goes file by file through the local engine, so it would copy the
 //! files behind the link and then remove them there.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
-use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink};
+use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink, test_volume_id};
 
 use super::cross_fs::move_with_staging;
 use super::test_support::make_state;

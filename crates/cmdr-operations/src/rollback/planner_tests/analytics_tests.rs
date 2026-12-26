@@ -3,7 +3,6 @@
 //! exit, with who asked, whether the gate narrowed it, and the run's own report. A
 //! refusal at the gate ran nothing and reports nothing.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,7 +11,7 @@ use super::test_support::*;
 use crate::event_sinks::OperationEventSink;
 use crate::testing::{CollectorEventSink, TestOperations};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::InMemoryVolume;
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::query::SelectionToggle::Item;

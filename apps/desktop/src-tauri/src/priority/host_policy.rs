@@ -30,7 +30,7 @@ impl HostPolicy for AppHostPolicy {
             // now narrows for the listing's whole duration and not just for the
             // idle window after it started.
             volume_idle: !volume_busy_for_user(&AppUserActivity, volume_id, idle_threshold),
-            transfer_active: transfers::transfer_active(&volume_id),
+            transfer_active: transfers::transfer_active(volume_id),
         }
     }
 
@@ -72,15 +72,15 @@ pub struct AppUserActivity;
 
 impl UserActivity for AppUserActivity {
     fn volume_quiet_for(&self, volume_id: &VolumeId) -> Option<Duration> {
-        foreground::global().volume_quiet_for(&volume_id)
+        foreground::global().volume_quiet_for(volume_id)
     }
 
     fn volume_foreground_leases(&self, volume_id: &VolumeId) -> usize {
-        foreground::global().volume_lease_count(&volume_id)
+        foreground::global().volume_lease_count(volume_id)
     }
 
     fn watch_volume(&self, volume_id: &VolumeId) -> ActivityWatch {
-        ActivityWatch::on(foreground::global().watch_volume(&volume_id))
+        ActivityWatch::on(foreground::global().watch_volume(volume_id))
     }
 }
 

@@ -16,7 +16,6 @@
 //! names themselves are checked by `names.rs`, on the placed group.
 
 use crate::from_app::from_app;
-use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -29,7 +28,7 @@ use super::problem::PlaceField;
 use crate::read::expand_tilde;
 use cmdr_agent_tools::place::{LocationInput, Via, VolumeFacts};
 use cmdr_fs::location::Location;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_main_db::proposals::{GroupIntent, NewOp, NewRename, TransferOp, UnwritableDestination, WritableDestination};
 use cmdr_main_db::types::ProposalVerb;
 use cmdr_suggested_ops::{OpSelector, SleepingIndex};
@@ -424,7 +423,7 @@ pub(super) fn check_own_names(
             PlannedOps::Sources { .. } | PlannedOps::Rename { .. } => continue,
         };
         let (Some(source_volume), Some(dest_volume)) = (
-            volume_for(&source_volume_id),
+            volume_for(source_volume_id),
             volume_for(&destination.location().volume_id),
         ) else {
             continue;

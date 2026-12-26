@@ -44,7 +44,6 @@
 //! `remote_tests` and `remote_outage_tests`.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::VolumeId;
 use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
@@ -77,7 +76,7 @@ use super::remote_tail::{
 use cmdr_archive::mutator::TailRewrite;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 /// `foo.zip` uploads as the same-directory sibling `foo.zip.cmdr-tmp-<uuid>`, the

@@ -4,11 +4,10 @@
 //! and the routing check, and sharing a trait would couple two engines through methods
 //! neither needs.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// Answers "which volume serves this?" for the viewer.
 pub trait ViewerVolumes: Send + Sync {

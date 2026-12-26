@@ -75,7 +75,7 @@ pub(crate) fn record_volume_transfer_source(
                 RowRole::RollbackUnit,
                 source_volume_id,
                 source_ends,
-                Some((&dest_volume_id, dest_ends)),
+                Some((dest_volume_id, dest_ends)),
                 leaf.identity.recorded_size().and_then(|size| i64::try_from(size).ok()),
                 match leaf.landed_modified {
                     LandedModified::Known(secs) => secs.and_then(|secs| i64::try_from(secs).ok()),
@@ -96,7 +96,7 @@ pub(crate) fn record_volume_transfer_source(
             RowRole::RollbackUnit,
             source_volume_id,
             journal_split_app(source_app),
-            Some((&dest_volume_id, journal_split_app(dest_app))),
+            Some((dest_volume_id, journal_split_app(dest_app))),
             file_size,
             landed.modified(dest_app),
             file_modified.and_then(|secs| i64::try_from(secs).ok()),

@@ -365,7 +365,7 @@ fn golden_live_trace(
                 ..CoverageFacts::new(
                     WalkEnding::NothingToWalk,
                     CoverageKind::Covered,
-                    test_volume_id(&target.volume_id.clone()),
+                    test_volume_id(&target.volume_id),
                 )
             });
         }

@@ -12,7 +12,6 @@
 //! must equal the dedup'd source-side total.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
-use cmdr_fs::testing::test_volume_id;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -22,7 +21,7 @@ use super::super::event_sinks::CollectorEventSink;
 use super::super::testing::TestOperations;
 use super::super::types::{WriteOperationConfig, WriteOperationPhase};
 use super::volume_walker::delete_volume_files_with_progress_inner;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::Volume;
 use cmdr_local::LocalPosixVolume;
 

@@ -13,7 +13,6 @@
 //! An encrypted file is refused before any byte is extracted: the tool has no password path.
 
 use crate::from_app::from_app;
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -29,7 +28,7 @@ use super::spreadsheet;
 use super::{Ask, Content, FileRow, ReadFailure, TextAsk, UnreadableReason, ok_row, status_for};
 use cmdr_archive::{ArchiveNode, ArchiveVolume};
 use cmdr_fs::archive_format::{ArchiveFormat, archive_boundary_candidate_at};
-use cmdr_fs::volume::{RoutedKind, Volume, VolumeError};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeError, VolumeId};
 use cmdr_viewer::ViewerError;
 use cmdr_viewer::preview_temp::MaterializedFile;
 
@@ -142,7 +141,7 @@ pub fn resolve_archive(path: &str, volume_id: &VolumeId) -> Option<ArchiveRoute>
     // The one inner-path parser (`archive_format.rs`): the archive file, and the path inside
     // it (empty for the archive itself), which is also the index key.
     archive_boundary_candidate_at(&app_path)?;
-    let resolved = tauri::async_runtime::block_on((from_app().volumes.resolve)(&volume_id, &app_path));
+    let resolved = tauri::async_runtime::block_on((from_app().volumes.resolve)(volume_id, &app_path));
     if !resolved.routed.is_some_and(RoutedKind::is_archive) {
         return None;
     }

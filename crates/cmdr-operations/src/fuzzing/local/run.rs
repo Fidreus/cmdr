@@ -3,15 +3,14 @@
 //! reaches, waited on until it settles, and judged by the step oracle against
 //! what the disk held before and after it. Why each choice: `DETAILS.md`.
 
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::DEFAULT_VOLUME_ID;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{DEFAULT_VOLUME_ID, VolumeId, root_volume_id};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
 use super::super::judge::Terminal;

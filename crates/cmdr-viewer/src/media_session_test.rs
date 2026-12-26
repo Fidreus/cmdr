@@ -8,12 +8,11 @@
 use cmdr_fs::volume::root_volume_id;
 use std::fs;
 
-use cmdr_fs::testing::app_path_of_native;
 use std::path::{Path, PathBuf};
 
 use super::content_kind::ViewerContentKind;
 use crate::session_test_support::viewer;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, app_path_of_native};
 
 fn create_test_dir(name: &str) -> TestDir {
     TestDir::new(&format!("viewer_media_session_{}", name))

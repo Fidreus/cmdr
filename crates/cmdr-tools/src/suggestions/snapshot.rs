@@ -13,13 +13,12 @@
 //! a dead mount costs the agent one budget, not one per file; the stats themselves are capped in
 //! `cmdr_suggested_ops::facts`.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::deadline::{Deadline, SESSION_IO_TIMEOUT};
 
 use super::input::{PlannedOps, PlannedSources, PlannedSweep};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_main_db::proposals::OpSnapshot;
 use cmdr_suggested_ops::facts::stat_sources;
 

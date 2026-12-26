@@ -4,7 +4,6 @@
 //! look-alike) dropped, and the rest ordered into direct steps, case-only steps,
 //! and cycles. The hops themselves live in `bulk.rs`.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 
 use super::super::super::look_alike::{ListedFolders, NewEntry};
@@ -12,7 +11,7 @@ use super::super::same_local_file;
 use super::{BulkRenameOutcome, BulkRenameRow, StdEnds};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::host::listings::ListingHost;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 /// Every destination is a NEW name: spelled the way `volume` wants new names
 /// before anything plans, runs, or journals, so all three see where each row

@@ -2,7 +2,6 @@
 //! handle of the test's own, opened over a real temp DB.
 
 use crate::types::OperationId;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::Arc;
 
 use crate::capture::FinalizeInputs;
@@ -11,7 +10,7 @@ use crate::store::{open_read_connection, operation_log_db_path, read_operation, 
 use crate::types::{EntryType, ExecutionStatus, Initiator, ItemOutcome, OpKind, RollbackState, RowRole, test_op_id};
 use crate::writer::{JournalItem, OpenOperation, OperationLogWriter};
 use crate::{OpJournal, OperationLog};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 
 struct Rig {
     _dir: tempfile::TempDir,

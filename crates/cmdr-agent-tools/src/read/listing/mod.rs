@@ -42,12 +42,11 @@
 //! is the pipeline that fills them.
 
 use cmdr_fs::byte_size::format_size;
-use cmdr_fs::volume::VolumeId;
 use cmdr_sort::DirectorySortMode;
 use std::sync::Arc;
 
 use cmdr_collation::{NameCollator, NameKey};
-use cmdr_fs::volume::SpaceInfo;
+use cmdr_fs::volume::{SpaceInfo, VolumeId};
 use cmdr_index::store::DirStats;
 use cmdr_index::{Freshness, IndexStatusResponse};
 use cmdr_search::translate::LocalDays;

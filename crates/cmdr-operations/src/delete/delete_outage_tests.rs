@@ -9,7 +9,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -25,7 +24,7 @@ use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
 use crate::types::{WriteOperationConfig, WriteOperationError};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume, VolumeError};
 
 const WAIT: Duration = Duration::from_secs(10);

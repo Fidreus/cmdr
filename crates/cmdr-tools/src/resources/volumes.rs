@@ -76,7 +76,7 @@ pub struct VolumeSummary {
 /// which covers the volume a disk-space question is actually about. Anything
 /// unwatched reports no space at all rather than a stale or guessed number.
 pub(crate) fn space_summary(volume_id: &VolumeId) -> Option<SpaceInfo> {
-    (from_app().volumes.cached_space)(&volume_id)
+    (from_app().volumes.cached_space)(volume_id)
 }
 
 /// The agent-facing token for a device's readiness. One mapping, beside

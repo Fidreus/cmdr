@@ -1,7 +1,6 @@
 //! #1905: a write named at one of a share's roots (`//server/share/`) while another serves it
 //! (`Z:/`). Both spell the same files, so the write reaches them, and never takes one file for two.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -11,7 +10,7 @@ use super::types::{ConflictResolution, VolumeCopyConfig, WriteOperationConfig};
 use super::{OperationEventSink, RenameTarget};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::app_paths::RootMove;
 use cmdr_fs::volume::{InMemoryVolume, Volume, smb_volume_id};
 use cmdr_operation_log::types::Initiator;

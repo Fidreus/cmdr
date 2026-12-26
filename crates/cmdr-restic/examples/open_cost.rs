@@ -334,7 +334,7 @@ fn build_parent(via: &str, rt: &Runtime, host: VolumeHost, repo: &str) -> (Arc<d
                 .block_on(connect_smb_volume(
                     &share,
                     MountAnchor::at_share_root(&anchor),
-                    &cmdr_fs::testing::test_volume_id(&id),
+                    &test_volume_id(&id),
                     params,
                     host,
                 ))

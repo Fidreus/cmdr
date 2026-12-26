@@ -1,11 +1,10 @@
 //! Whether one volume serves a whole batch of sources (`Operations::source_on_another_volume`),
 //! and the gate that keeps the question cheap over a huge selection ([`SourceGate`]).
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder, PathArithmetic};
-use cmdr_fs::volume::{FolderRoutes, Volume};
+use cmdr_fs::volume::{FolderRoutes, Volume, VolumeId};
 
 use crate::host::OperationVolumes;
 

@@ -11,6 +11,7 @@
 //! `virtual-mtp` feature, gated on it in `operations_host/backend_suites/mod.rs`.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 
 use cmdr_fs::volume::Volume;
@@ -150,7 +151,7 @@ async fn virtual_mtp_remote_zip_edit_deletes_an_entry_through_the_device() {
     let state = Arc::new(new_operation_state(app_engine(), Duration::from_millis(50)));
     let result = pull_apply_upload_swap(
         Arc::clone(&vol) as Arc<dyn Volume>,
-        "virtual-mtp",
+        &test_volume_id("virtual-mtp"),
         cmdr_operations::testing::app_path_of(&archive_path),
         state,
         Default::default(),

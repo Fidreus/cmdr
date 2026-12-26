@@ -11,7 +11,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io::Cursor;
@@ -35,7 +34,7 @@ use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume, forward_volume_methods};
 use crate::types::CompressSettings;
 use crate::types::{ConflictResolution, WriteOperationError, WriteOperationType};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{
     BackendKind, InMemoryVolume, StreamLength, StreamWriteProgress, StreamWritten, Volume, VolumeError,
     VolumeReadStream, WriteMode,

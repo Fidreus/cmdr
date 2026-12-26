@@ -2,12 +2,11 @@
 //! read, and which the budgets left unchecked. Over in-memory volumes (the sync cells' rig) and a
 //! real folder for the link rule. The index's half is the search's own, pinned there.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_agent_tools::IndexVolumeFact;
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::Volume;
 use cmdr_index::Freshness;
 use cmdr_local::LocalVolume;
@@ -241,7 +240,7 @@ impl Folder {
         let id = format!("find-copies-{tag}-{}", uuid::Uuid::new_v4());
         let dir = TestDir::new(&id);
         let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(&*id, &*dir, crate::volume_host::host()));
-        crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&id), volume);
+        crate::volume_registry::get_volume_manager().register(&test_volume_id(&id), volume);
         Self { id, dir }
     }
 

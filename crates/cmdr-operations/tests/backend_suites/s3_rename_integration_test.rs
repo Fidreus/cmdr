@@ -15,12 +15,11 @@
 //! real accounts.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_s3::S3Volume;
 use cmdr_s3::volume::testing::{
     GARAGE, S3Target, Seed, VERSITYGW, distant_mtime, object, self_describing_bytes, take_sent_requests,
@@ -51,10 +50,7 @@ async fn registered(target: &S3Target, label: &str, part_floor: Option<u64>) -> 
     }
     let volume = Arc::new(volume);
     let volume_id = format!("{}-{label}", volume.volume_id());
-    volumes().register(
-        &cmdr_fs::testing::test_volume_id(&volume_id),
-        Arc::clone(&volume) as Arc<dyn Volume>,
-    );
+    volumes().register(&test_volume_id(&volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
     (volume_id, volume, target.prefix(label))
 }
 

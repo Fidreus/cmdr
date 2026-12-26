@@ -12,7 +12,6 @@
 //! `network_transfer_test_support.rs`, with the phone as the remote end.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -22,7 +21,7 @@ use cmdr_adb::AdbDeviceState;
 use cmdr_adb::testing::{FakeAdbServer, FakeNode, FakeTree, split_argv};
 use cmdr_fs::staging::STAGING_TEMP_MARKER;
 use cmdr_fs::volume::host::listings::RecordingListings;
-use cmdr_fs::volume::{DirectoryChange, UnwritableReason, Volume, VolumeError};
+use cmdr_fs::volume::{DirectoryChange, UnwritableReason, Volume, VolumeError, VolumeId};
 
 use super::network_archive_test_support::a_compress_onto_the_server_lands_a_valid_zip;
 use super::network_dates_test_support::{
@@ -124,7 +123,7 @@ pub(super) fn registered_local(what: &str) -> RegisteredLocal {
     let dir = TestDir::new(what);
     let volume_id = format!("adb-transfer-local-{}", uuid::Uuid::new_v4());
     get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id(&volume_id),
+        &test_volume_id(&volume_id),
         Arc::new(LocalPosixVolume::local_folder(
             "Local",
             &*dir,
@@ -426,7 +425,7 @@ async fn recorded_phone(serial: &str, tree: FakeTree) -> RecordedPhone {
     let volume_id = volume.volume_id().to_string();
     let volume: Arc<dyn Volume> = volume;
     assert!(
-        get_volume_manager().register_if_absent(&cmdr_fs::testing::test_volume_id(&volume_id), Arc::clone(&volume)),
+        get_volume_manager().register_if_absent(&test_volume_id(&volume_id), Arc::clone(&volume)),
         "precondition: nothing else holds {volume_id}"
     );
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
@@ -681,7 +680,7 @@ async fn undialed_phone(serial: &str, tree: FakeTree) -> UndialedPhone {
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
     UndialedPhone {
         fake,
-        volume_id: volume_id,
+        volume_id,
         sdcard,
     }
 }

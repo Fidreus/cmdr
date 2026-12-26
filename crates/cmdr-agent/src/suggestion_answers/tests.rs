@@ -514,7 +514,7 @@ fn a_server_group_in_a_thread(conn: &Connection) -> (i64, i64) {
             },
             edit: None,
         },
-        source_volume_id: test_volume_id(&String::new()),
+        source_volume_id: test_volume_id(""),
         display_name: "build-box".to_string(),
         rationale: None,
         selector: None,

@@ -9,12 +9,11 @@
 //! Gated items count apart from the public surface's ceilings, so this list is
 //! the place a test-only reach goes, ❌ never the public list above it.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 use super::{

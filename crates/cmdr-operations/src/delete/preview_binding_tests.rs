@@ -10,7 +10,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::PathBuf;
@@ -23,7 +22,7 @@ use super::super::testing::TestOperations;
 use super::super::types::{ScanPreviewPurpose, WriteOperationConfig};
 use super::volume_walker::delete_volume_files_with_progress_inner;
 use super::walker::delete_files_with_progress_inner;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{CopyScanResult, InMemoryVolume, Volume};
 
 fn unique(tag: &str) -> String {

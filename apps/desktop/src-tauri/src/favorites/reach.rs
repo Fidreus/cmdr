@@ -15,11 +15,10 @@
 //!    `NotFound`. The reach comes from the row ([`reach_of_row`]).
 //! 3. Without one: the reach comes from the id's scheme alone ([`reach_without_row`]).
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::app_paths::{path_is_under, rebase};
 use cmdr_fs::volume::{
     ConnectionState, DEFAULT_VOLUME_ID, DeviceBackend, DeviceReadiness, FavoriteReach, FavoriteVolume,
-    LocationCategory, LocationInfo, OnDisk, UnpluggedKind, VolumeScheme, mtp_ids,
+    LocationCategory, LocationInfo, OnDisk, UnpluggedKind, VolumeId, VolumeScheme, mtp_ids,
 };
 
 /// The two settings that decide whether an absent phone is unplugged or switched off. Both

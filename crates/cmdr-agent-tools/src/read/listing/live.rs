@@ -15,7 +15,6 @@
 //!   path crossing into an archive gates the archive's own path, then lists
 //!   through the pane's archive-aware resolve (`LiveListing::resolve_for_listing`).
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::future::Future;
 use std::path::Path;
@@ -28,7 +27,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::pluralize::grouped;
 use cmdr_fs::rt::time::{now, sleep_until};
 use cmdr_fs::rt::{JoinError, Runtime};
-use cmdr_fs::volume::{RoutedKind, Volume, VolumeError};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeError, VolumeId};
 use tokio_util::sync::CancellationToken;
 
 use cmdr_index::Freshness;

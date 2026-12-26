@@ -18,7 +18,6 @@
 //!   instead (`start_rename_as_move`).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -34,7 +33,7 @@ use as_move::start_rename_as_move;
 use cmdr_archive::mutator::Changeset;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{RenameWork, Volume};
+use cmdr_fs::volume::{RenameWork, Volume, VolumeId};
 use cmdr_operation_log::types::{Initiator, OpKind, OperationId};
 use landing::{ForcedLanding, Landing, forced_landing};
 
@@ -748,7 +747,6 @@ async fn notify_rename_in_listing(host: &host::EngineHost, volume_id: &VolumeId,
     else {
         return;
     };
-    let volume_id = volume_id;
     let (from_name, to_name) = (from_name.wire().into_owned(), to_name.wire().into_owned());
     if from_parent == to_parent {
         // Same-directory rename

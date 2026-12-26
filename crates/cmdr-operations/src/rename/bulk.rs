@@ -7,7 +7,6 @@
 
 use super::super::state::IntentCell;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io;
@@ -33,7 +32,7 @@ use crate::local_disk::rename_exclusive as rename_local_exclusive;
 use crate::transfer::volume::label_of;
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
 use cmdr_fs::twin_path;
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, SkipReason};
 
 mod by_move;

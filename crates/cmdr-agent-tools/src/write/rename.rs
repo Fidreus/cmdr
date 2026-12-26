@@ -20,12 +20,11 @@
 //! forced rename over a file can't be undone (#2100). The new names ride the intent
 //! (`WriteIntent::new_names`), so what a person says yes to is exactly what runs.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::name_fold::fold_name;
-use cmdr_fs::volume::RenameWork;
+use cmdr_fs::volume::{RenameWork, VolumeId};
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{
     BulkRenameRow, ClashAnswer, ConflictResolution, MutationError, Operations, PlannedWrite, RenameStartError,

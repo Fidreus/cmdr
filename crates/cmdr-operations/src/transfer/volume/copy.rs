@@ -18,7 +18,6 @@
 use super::super::super::endings::{LeftOut, NotLanded};
 use super::super::super::reversal::is_undone;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::future::Future;
@@ -52,7 +51,7 @@ use super::link_carry::LinkCarry;
 use super::preflight::{SourceHint, scan_volume_sources, sources_in_tree_order};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{DirectoryCreation, SpaceInfo, Volume, VolumeError};
+use cmdr_fs::volume::{DirectoryCreation, SpaceInfo, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::OpKind;
 
 use super::super::super::ledger::WrittenFile;

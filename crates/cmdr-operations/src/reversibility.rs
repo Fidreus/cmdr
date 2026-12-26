@@ -16,12 +16,11 @@
 //! "Rollbackable" is an eligibility, never a promise of full restoration: an
 //! undo skips what changed since (`partially_rolled_back`).
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::deadline::Deadline;
-use cmdr_fs::volume::{RoutedKind, ScanConflict, Volume, VolumeError};
+use cmdr_fs::volume::{RoutedKind, ScanConflict, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 use super::conflict_preflight::{CONFLICT_CHECK_BUDGET, SourceItemInput, VolumeScanError};
@@ -138,7 +137,7 @@ impl crate::Operations {
         // As the write itself takes them (`serving_root.rs`).
         query.sources = self.serving_root(&query.source_volume_id).await.places(query.sources);
         if let Some((volume_id, path)) = query.destination.take() {
-            let path = self.serving_root(&volume_id.clone()).await.place_text(path);
+            let path = self.serving_root(&volume_id).await.place_text(path);
             query.destination = Some((volume_id, path));
         }
         match query.kind {

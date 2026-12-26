@@ -182,7 +182,7 @@ impl Ground<'_> {
         let mut lines = overview_usage();
         let scored: Vec<VolumeId> = scored_volume_ids(data_dir)
             .into_iter()
-            .filter(|id| self.views.covers_volume(&id, None))
+            .filter(|id| self.views.covers_volume(id, None))
             .collect();
         if scored.is_empty() {
             lines.push("No importance data for the places you've been given.".to_string());

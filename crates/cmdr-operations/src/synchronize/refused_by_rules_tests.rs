@@ -4,11 +4,10 @@
 //! anything is made or looked up, and what's in `dir` stays as it was.
 #![cfg(unix)] // Only macOS and Linux hold a new folder to the rules (`refused_destination.rs`).
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::SkipReason;
 

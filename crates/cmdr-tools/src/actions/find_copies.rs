@@ -24,14 +24,13 @@
 //! - No hash and no byte ever reaches the model: only places and counts.
 
 use crate::from_app::from_app;
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_agent_tools::IndexReads as _;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::rt::Runtime as FsRuntime;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_sync::content::compare_content;
 use cmdr_sync::model::ContentOutcome;
 use futures_util::stream::{self, StreamExt as _};
@@ -408,9 +407,9 @@ async fn search_area(size: u64, area: &Area) -> Found {
 async fn reader_of(volume_id: &VolumeId, path: &AppPath) -> Option<Arc<dyn Volume>> {
     let volumes = from_app().volumes;
     if (volumes.routes_over_its_parent)(path) {
-        (volumes.resolve)(&volume_id, path).await.volume
+        (volumes.resolve)(volume_id, path).await.volume
     } else {
-        (volumes.get)(&volume_id)
+        (volumes.get)(volume_id)
     }
 }
 

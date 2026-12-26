@@ -18,7 +18,6 @@ use crate::rollback::Reversal;
 use crate::testing::TestOperations;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::capture::{OperationJournal, WriterJournal};
 use cmdr_operation_log::query::{RollbackSelection, SelectionBase, SelectionToggle};
@@ -544,7 +543,7 @@ pub(super) async fn read(vol: &InMemoryVolume, path: &str) -> Vec<u8> {
 use std::future::Future;
 use std::pin::Pin;
 
-use cmdr_fs::volume::ListingProgress;
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
 
 /// A remote place's volume after an edit narrowed its root: every file stays on
 /// the server (`inner`), but a path above the new root is refused as `NotFound`,

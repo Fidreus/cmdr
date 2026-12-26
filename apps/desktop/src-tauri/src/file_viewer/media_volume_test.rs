@@ -2,8 +2,7 @@
 //! volume, served by position, with no temp, and honest when the server goes quiet.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::app_path_of_wire;
-use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::testing::{app_path_of_wire, test_volume_id};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -219,7 +218,7 @@ fn a_volume_claiming(
         reads,
         counters: Arc::clone(&counters),
     });
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), volume as Arc<dyn Volume>);
+    get_volume_manager().register(&test_volume_id(id), volume as Arc<dyn Volume>);
     (file.wire().into_owned(), bytes, counters)
 }
 /// The reported bug (getcmdr/cmdr-reports#91): a HEIC on a share opened as text.

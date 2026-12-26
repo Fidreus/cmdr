@@ -33,7 +33,6 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io::Write as _;
@@ -45,7 +44,7 @@ use std::time::Duration;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, TarCodec};
 use cmdr_fs::ignore_poison::IgnorePoison as _;
 use cmdr_fs::metadata::{CarriedMetadata, UserFlags};
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError, VolumeReadStream};
 use cmdr_operation_log::store::{open_read_connection, read_operation};

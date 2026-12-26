@@ -5,7 +5,6 @@
 //! mount table first. These drive the engine with the table answered by
 //! `transfer_sides::test_hook`, so no test needs a real drive.
 
-use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::fs;
 
@@ -18,7 +17,7 @@ use crate::testing::TestOperations;
 use crate::transfer_sides::{MoveSourceCounts, TransferSide, TransferSides, test_hook};
 use crate::types::TransferRole;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 /// An operation that knows both its volumes, the way every transfer the dialog
 /// starts does.

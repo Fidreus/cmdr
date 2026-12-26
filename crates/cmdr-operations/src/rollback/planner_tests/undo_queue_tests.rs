@@ -2,15 +2,13 @@
 //! (`operations_rollback` asks the queue whether the next id it's given still runs), so a report
 //! that overtook the settle found the finished reversal still listed as running.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, VolumeId};
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::store::operation_log_db_path;
 use cmdr_operation_log::types::{Initiator, OperationId};

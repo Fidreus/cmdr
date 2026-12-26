@@ -8,14 +8,13 @@
 
 #![cfg(unix)] // The local POSIX volume and its byte escapes
 
-use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppNameBuf, AppPathBuf, PathArithmetic};
 use cmdr_fs::testing::AppTestDir;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::RecordingListings;
-use cmdr_fs::volume::{DirectoryChange, Volume};
+use cmdr_fs::volume::{DirectoryChange, Volume, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use super::Operations;

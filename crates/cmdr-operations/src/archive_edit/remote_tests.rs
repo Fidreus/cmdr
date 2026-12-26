@@ -10,9 +10,8 @@
 //! machinery. The end-to-end SMB (Docker) and MTP (virtual-device) round-trips
 //! live in the integration suites.
 
-use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
-use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::{app_path, testing::test_volume_id};
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::future::Future;

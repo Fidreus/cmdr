@@ -8,7 +8,6 @@
 //! destination, so a landing or an undo that read the original name instead of
 //! the chosen one would touch the wrong file.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -24,7 +23,7 @@ use super::network_transfer_test_support::place_on;
 use super::network_transfer_test_support::{budget, clean_deep, read_all};
 use super::suite_host::volumes;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 const SETTLE_BUDGET: std::time::Duration = std::time::Duration::from_secs(6);
 
@@ -56,7 +55,7 @@ impl Rig {
 
     fn register(&self, end: &str, volume: &Arc<dyn Volume>) -> String {
         let id = format!("{}-{end}", self.label);
-        volumes().register(&cmdr_fs::testing::test_volume_id(&id), Arc::clone(volume));
+        volumes().register(&test_volume_id(&id), Arc::clone(volume));
         id
     }
 

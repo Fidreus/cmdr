@@ -3,8 +3,6 @@
 //! engine of its own, changes the sources while it waits, and lets it in.
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,8 +19,8 @@ use super::super::types::{
 };
 use super::{kept_after_queue_local, kept_after_queue_on};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, LaneKey, Volume};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, LaneKey, Volume, root_volume_id};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId, SkipReason};
 

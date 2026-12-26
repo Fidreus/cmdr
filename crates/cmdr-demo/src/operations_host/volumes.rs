@@ -4,12 +4,11 @@
 //! engine for every operation. Mirrors the desktop's `operations_host/volumes.rs`,
 //! minus the routes: the demo has no archive edits and no git portal.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId};
 use cmdr_operation_log::rollback::VolumeLookup;
 use cmdr_operations::host::{OperationVolumes, UnregisteredVolume, VolumeAnswer};
 
@@ -65,15 +64,11 @@ impl OperationVolumes for DemoVolumes {
         false
     }
 
-    fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+    fn path_is_inside_archive<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
-    fn path_crosses_archive_boundary<'a>(
-        &'a self,
-        _volume_id: &'a VolumeId,
-        _path: &'a AppPath,
-    ) -> VolumeAnswer<'a, bool> {
+    fn path_crosses_archive_boundary<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
@@ -91,7 +86,7 @@ impl OperationVolumes for DemoVolumes {
         self.arrival_listeners.lock_ignore_poison().push(listener);
     }
 
-    fn unregistered<'a>(&'a self, _volume_id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
+    fn unregistered<'a>(&'a self, _id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async { UnregisteredVolume::Gone })
     }
 

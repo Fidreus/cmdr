@@ -2,7 +2,6 @@ use super::*;
 use crate::scope::OpScope;
 use crate::state::IntentCell;
 use crate::testing::{TestOperationLog, TestOperations};
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::ItemOutcome;
 use cmdr_operation_log::types::OperationId;
@@ -11,7 +10,7 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 use super::super::super::operation_intent::OperationIntent;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 /// A fixture directory in `$TMPDIR`.
 ///

@@ -3,7 +3,6 @@
 //! folder standing in for its mount, a registry that flags routing, a privacy rule that guards a
 //! folder, and an index that holds nothing (or the app's real one).
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::Path;
@@ -16,7 +15,7 @@ use cmdr_agent_tools::{
     CallCtx, DiskAccess, DiskAccessFact, Host, IndexReads, IndexVolumeFact, LiveListing, VolumeFactsSource,
 };
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume};
+use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeId};
 use cmdr_index::store::{DirStats, EntryRow};
 use cmdr_operation_log::types::Initiator;
 use tokio_util::sync::CancellationToken;

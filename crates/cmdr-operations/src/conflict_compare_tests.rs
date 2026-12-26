@@ -2,14 +2,13 @@
 //! comparison ends with its clash, and both engines' prompts end to end. A
 //! `#[path]` child of `conflict_compare.rs`, so `super::` is `conflict_compare`.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::OperationId;
 use tokio::sync::oneshot;

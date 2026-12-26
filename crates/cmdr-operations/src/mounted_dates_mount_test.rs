@@ -12,15 +12,13 @@
 //! umount /tmp/dates
 //! ```
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{TestDir, test_volume_id};
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use super::mounted_dates_tests::{completed, engine, move_into_a_new_archive};

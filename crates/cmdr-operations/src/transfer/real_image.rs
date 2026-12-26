@@ -14,15 +14,11 @@
 //! registry the drive coming back registers on, which is what wakes the ledger
 //! waiting for it.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec, MountedVolume};
-
-use cmdr_fs::testing::wait_until_async;
 
 use super::chunked_copy::chunk_park;
 use super::copy::copy_files_with_progress_inner;
@@ -35,8 +31,8 @@ use crate::testing::TestOperations;
 use crate::transfer_sides::{TransferSide, TransferSides};
 use crate::types::{ConflictResolution, TransferRole, WriteOperationConfig, WriteOperationError, WriteOperationType};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 use cmdr_local::LocalVolume;
 
 /// The bytes of the file already on the drive, which an overwrite displaces.

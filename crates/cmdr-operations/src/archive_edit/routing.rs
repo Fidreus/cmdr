@@ -5,7 +5,6 @@
 //! `move_out`, `driver`) layer their planning and drivers on top of these.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPath, RelativeAppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::ffi::OsStr;
 use std::sync::Arc;
@@ -14,7 +13,7 @@ use super::super::host::EngineHost;
 use super::super::types::{CompressFormat, ReadOnlySide, WriteOperationError};
 use cmdr_archive::{ArchiveFormat, ArchiveIndex, ArchiveVolume, LocalFileSource};
 use cmdr_fs::archive_format::{NameVerdict, archive_name_verdict};
-use cmdr_fs::volume::RoutedKind;
+use cmdr_fs::volume::{RoutedKind, VolumeId};
 
 /// The text a written entry takes for a native name: the name's own Unicode text, or
 /// `None` for a name that has none (a Linux `caf\xE9.txt`, a Windows unpaired surrogate),

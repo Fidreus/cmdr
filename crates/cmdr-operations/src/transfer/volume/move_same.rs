@@ -13,7 +13,6 @@
 
 use super::super::super::endings::{ItemEnding, LeftOut, NotLanded, Stayed};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
@@ -54,7 +53,7 @@ use super::strategy::Replaces;
 use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::{NotRollbackableReason, OpKind};
 
 /// One item's rename landed: its row is done, and its verdict says whether the

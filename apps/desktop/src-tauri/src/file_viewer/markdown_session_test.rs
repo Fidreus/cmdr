@@ -2,8 +2,7 @@
 //! session, renders, and serves its images from wherever the document lives.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};
+use cmdr_fs::testing::{app_path_of_native, app_path_of_wire, test_volume_id};
 use cmdr_fs::volume::root_volume_id;
 use std::io::Write as _;
 use std::path::Path;
@@ -182,7 +181,7 @@ fn a_document_on_a_phone(id: &str) -> String {
     })
     .expect("seed the phone");
     assert!(!volume.paths_are_os_visible());
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), Arc::new(volume));
+    get_volume_manager().register(&test_volume_id(id), Arc::new(volume));
     document
 }
 

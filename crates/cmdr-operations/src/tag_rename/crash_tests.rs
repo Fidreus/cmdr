@@ -2,7 +2,6 @@
 //! cancel, a file retagged by someone else, a share that leaves. On the in-memory volume, so every
 //! OS runs them. The same mechanism's fuller cells: `attributes/crash_tests.rs`.
 
-use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -13,7 +12,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::TagRef;
 use cmdr_fs::finder_tags::{FINDER_TAGS_XATTR, TagRename, encode};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError, XattrReadMode};
 use cmdr_operation_log::store::{open_read_connection, read_operation_items};
 use cmdr_operation_log::types::{Initiator, ItemOutcome, OperationId};

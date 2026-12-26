@@ -174,7 +174,7 @@ async fn a_share_still_mounted_from_the_old_address_refuses_the_move() {
     let host = saved_host(mounted_row("198.18.0.40", 445, "mounted-test", id));
     let manager = crate::volume_registry::get_volume_manager();
     manager.register(
-        &cmdr_fs::testing::test_volume_id(id),
+        &test_volume_id(id),
         Arc::new(cmdr_fs::volume::InMemoryVolume::new("mounted-test")),
     );
 
@@ -275,10 +275,7 @@ fn host_with_two_mounted_shares(address: &str, ids: [&str; 2]) -> SmbHost {
     let host = saved_host(mounted_row(address, 445, "second", ids[1]));
     let manager = crate::volume_registry::get_volume_manager();
     for id in ids {
-        manager.register(
-            &cmdr_fs::testing::test_volume_id(id),
-            Arc::new(cmdr_fs::volume::InMemoryVolume::new(id)),
-        );
+        manager.register(&test_volume_id(id), Arc::new(cmdr_fs::volume::InMemoryVolume::new(id)));
     }
     host
 }
@@ -401,11 +398,11 @@ async fn eject_and_save_takes_down_every_old_address_mount_then_moves() {
         vec![
             OldMount::Volume {
                 share: "first".to_string(),
-                volume_id: cmdr_fs::testing::test_volume_id(ids[0])
+                volume_id: test_volume_id(ids[0])
             },
             OldMount::Volume {
                 share: "second".to_string(),
-                volume_id: cmdr_fs::testing::test_volume_id(ids[1])
+                volume_id: test_volume_id(ids[1])
             },
         ]
     );

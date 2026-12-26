@@ -2,7 +2,6 @@
 //! zip mutation continues through the archive mutator's separate routes.
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::super::OperationEventSink;
@@ -10,7 +9,7 @@ use super::super::look_alike::{LookAlike, folder_and_name, look_alike_in, spelle
 use super::super::transfer::volume::{PathRole, failed_path_text, map_volume_error};
 use super::super::types::{CompressSettings, ConflictResolution, WriteOperationError, WriteOperationStartResult};
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// Picks the concrete remote spelling that the overwrite warning referred to.
 /// One equivalent spelling is the target; several are ambiguous and refused.

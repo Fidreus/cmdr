@@ -104,7 +104,7 @@ fn stage(conn: &Connection, draft: ServerDraft, edit: Option<ServerEdit>) -> (i6
     let group = NewGroup {
         proposer: cmdr_operation_log::types::Initiator::Agent,
         intent: GroupIntent::SaveServer { draft, edit },
-        source_volume_id: test_volume_id(&String::new()),
+        source_volume_id: test_volume_id(""),
         display_name: "a server".into(),
         rationale: None,
         selector: None,
@@ -249,7 +249,7 @@ async fn a_card_amended_since_it_was_read_answers_list_changed_and_saves_nothing
             },
             edit: None,
         },
-        source_volume_id: test_volume_id(&String::new()),
+        source_volume_id: test_volume_id(""),
         display_name: "a server".into(),
         rationale: None,
         selector: None,

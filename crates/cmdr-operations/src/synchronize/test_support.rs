@@ -1,16 +1,14 @@
 //! A two-folder rig for the synchronize run's cells: two volumes, a root on
 //! each, fixtures, and the plan's steps captured the way the app captures them.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppName, AppPathBuf, PathArithmetic, RelativeAppPath};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_operation_log::types::{Initiator, SkipReason};
 
 use super::{SyncDeleteHow, SyncRun, SyncSide, SyncStarted, SyncStep};

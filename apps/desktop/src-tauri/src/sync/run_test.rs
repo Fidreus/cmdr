@@ -225,8 +225,7 @@ async fn a_local_source_changed_since_the_comparison_is_left_out() {
     std::fs::write(dir.join("L/b.txt"), b"b").expect("a file");
     let local_id = format!("sync-test-local-{}", uuid::Uuid::new_v4());
     let local = cmdr_local::LocalVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-    crate::volume_registry::get_volume_manager()
-        .register(&cmdr_fs::testing::test_volume_id(&local_id), Arc::new(local));
+    crate::volume_registry::get_volume_manager().register(&test_volume_id(&local_id), Arc::new(local));
     let right = Disk::new("local-right");
     right.dir("/R").await;
 

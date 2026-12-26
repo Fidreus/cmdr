@@ -205,7 +205,7 @@ mod tests {
     fn drive(id: &str, kind: WindowsDriveKind) -> WindowsDrive {
         WindowsDrive {
             root: "E:/".to_string(),
-            id: crate::testing::test_volume_id(id),
+            id: test_volume_id(id),
             kind,
             label: None,
             share_root: None,

@@ -5,14 +5,13 @@
 //! each one the archive gets a fresh `ArchiveVolume` and route, since the
 //! test registry forgets no index and a stale one reads entries that are gone.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_archive::mutator::Changeset;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic, PathFlavor};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{RoutedKind, Volume};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 use super::{StepContext, StepOutcome, StepRecord, pick_from, ran, record, seed_preview, settle};

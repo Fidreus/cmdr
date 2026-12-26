@@ -5,15 +5,13 @@
 //! Both sides are this machine's disk, as two volumes, so links are carried and lead where the OS
 //! says. `broken_link_tests.rs` has the sides that can't hold links, and the cells that play a server.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppName, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, symlink};
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::testing::{TestDir, symlink, test_volume_id};
+use cmdr_fs::volume::{VolumeError, root_volume_id};
 use cmdr_operation_log::types::{Initiator, OperationId, SkipReason};
 
 use super::staged_volume_test_support::StagedVolume;

@@ -5,7 +5,6 @@
 //! extractions, so a crash or cancel can never lose both copies, and a
 //! partially-interrupted move CONVERGES on retry instead of restarting.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::future::Future;
 use std::path::Path;
@@ -36,7 +35,7 @@ use crate::transfer::volume::{PathRole, failed_path_text};
 use cmdr_archive::mutator::{Changeset, OriginalZip};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator};
 
 /// The zip a move out is about to extract from, for the delete that follows.

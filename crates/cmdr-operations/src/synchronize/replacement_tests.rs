@@ -1,11 +1,10 @@
 //! However a run ends, the old entry of a type replacement or its full replacement is there
 //! under its name (#2350): on the local disk, a server, and an object store, both ways round.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_operation_log::types::Initiator;
 
 use super::SyncSide::Right;

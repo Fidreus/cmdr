@@ -13,7 +13,6 @@
 //!   for the cells that seed the fresh-listing oracle.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::root_volume_id_ref;
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -28,7 +27,9 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::app_paths::RootMove;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::ListingHost;
-use cmdr_fs::volume::{DirectoryChange, ResolvedVolume, RoutedKind, SupportedDates, Volume, VolumeId};
+use cmdr_fs::volume::{
+    DirectoryChange, ResolvedVolume, RoutedKind, SupportedDates, Volume, VolumeId, root_volume_id_ref,
+};
 use cmdr_listing::testing::TestEngine;
 use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, TagReads, sort_entries};
 use cmdr_operation_log::rollback::VolumeLookup;
@@ -336,7 +337,7 @@ impl VolumeLookup for FakeVolumes {
     }
 
     fn serving<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, Option<Arc<dyn Volume>>> {
-        Box::pin(async move { OperationVolumes::resolve(self, &volume_id, path).await.volume })
+        Box::pin(async move { OperationVolumes::resolve(self, volume_id, path).await.volume })
     }
 }
 

@@ -2,7 +2,6 @@
 //! producer into a tracked destination stage, validate it, then publish it.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathKind};
-use cmdr_fs::volume::root_volume_id_ref;
 use std::borrow::Cow;
 use std::future::Future;
 use std::path::PathBuf;
@@ -48,7 +47,7 @@ use super::sources_left::{Edit, sources_left};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     BackendKind, LaneKey, MutationEvent, StreamLength, StreamWriteProgress, Volume, VolumeError, VolumeId,
-    VolumeReadStream, WriteMode, path_volume_id,
+    VolumeReadStream, WriteMode, path_volume_id, root_volume_id_ref,
 };
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator};
 
@@ -108,13 +107,12 @@ pub(super) async fn start(
         .filter(|(_, registered)| {
             registered.root() == source_volume.root() && registered.lane_key() == source_volume.lane_key()
         });
-    // The drive the caller named: a routed source (an archive's inside, a snapshot) is read by a
-    // volume nobody registered. The engine's own tests name none, so the lookup answers for them.
+    // The drive the caller named: nobody registered a routed source's reader. Only a test names none.
     let source_volume_id = settings
         .source_volume_id
         .clone()
         .or_else(|| registered_source.as_ref().map(|(id, _)| id.clone()))
-        .unwrap_or_else(|| path_volume_id(source_volume.root().as_str()));
+        .unwrap_or_else(|| path_volume_id(&source_volume.root().wire()));
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(progress_interval_ms))
@@ -127,9 +125,7 @@ pub(super) async fn start(
     let mut lanes = vec![source_volume.lane_key(), dest_lane];
     lanes.dedup();
     let mut volume_ids = vec![parent_volume_id.clone()];
-    if let Some((source_id, _)) = registered_source {
-        volume_ids.push(source_id);
-    }
+    volume_ids.extend(registered_source.map(|(id, _)| id));
     volume_ids.sort();
     volume_ids.dedup();
     let summary_source = source_paths.first().and_then(|path| label_of(path));

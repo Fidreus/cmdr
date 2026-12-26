@@ -14,7 +14,6 @@
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -25,7 +24,7 @@ use crate::volume_registry::get_volume_manager;
 use cmdr_operations::VolumeCopyConfig;
 use cmdr_operations::testing::{CollectorEventSink, copy_volumes_with_progress, new_operation_state};
 
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_git::test_fixtures::{EntryKind, Fixture, cleanup, temp_dir};
 use cmdr_local::LocalVolume;
 

@@ -9,7 +9,6 @@
 //! [`BenchJournal`] for the journaled case), so nothing one case does reaches
 //! another. The bench gets `testing` through the crate's self dev-dependency.
 
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -34,7 +33,7 @@ use crate::types::{
     WriteCompleteEvent, WriteConflictResolvedEvent, WriteErrorEvent, WriteOperationConfig, WriteOperationError,
     WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::capture::WriterJournal;
 use cmdr_operation_log::store::{OperationLogStoreError, open_read_connection, read_operation_items};

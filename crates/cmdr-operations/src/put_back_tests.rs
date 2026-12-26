@@ -2,7 +2,6 @@
 //! anything, and named for the person when it stays held. All three places that put one back:
 //! a displaced entry, a landing that didn't work, and a volume's displaced destination.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -21,7 +20,7 @@ use crate::transfer::volume::held_volume::{HeldVolume, busy_error};
 use crate::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::InMemoryVolume;
 
 /// The tries one held file gets: the first, and one after each wait.

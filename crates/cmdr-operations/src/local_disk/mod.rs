@@ -10,14 +10,13 @@
 //! them there, because that host's `OperationVolumes::local_disk` is `None` and
 //! every local-disk branch asks it first (`host/DETAILS.md`).
 
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::metadata::MetadataComparison;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::ListingHost;
-use cmdr_fs::volume::{MutationEvent, Volume, VolumeError};
+use cmdr_fs::volume::{MutationEvent, Volume, VolumeError, VolumeId};
 
 /// The per-OS arms. Reached by path only for `symlink`, which macOS's local copy
 /// never asks (it copies a link with `copyfile`); everything else is re-exported

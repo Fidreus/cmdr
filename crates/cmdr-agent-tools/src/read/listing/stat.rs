@@ -5,11 +5,9 @@
 //! ([`run_bounded`]: a deadline, a cooperative stop, then abandonment),
 //! and nothing walks: one `get_metadata` per entry, a link reported as a link and never followed.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::Volume;
 use tokio_util::sync::CancellationToken;
 
 use super::gate::{GatePolicy, Gated, LiveTarget, gate_entry};
@@ -17,7 +15,7 @@ use super::live::{run_bounded, volume_miss};
 use super::live_miss::{LiveMiss, LiveReadConfig, Stall};
 use super::rows::RowKind;
 use crate::place::walk::native_place;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 /// What one stat found.
 #[derive(Debug, Clone, PartialEq, Eq)]

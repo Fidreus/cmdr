@@ -21,7 +21,6 @@
 //! next to the create keeps the command a pure pass-through.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
-use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use std::path::Path;
 #[cfg(any(test, feature = "testing"))]
 use std::path::PathBuf;
@@ -40,7 +39,7 @@ use super::twin_names::refuse_unreachable_look_alike;
 use super::types::{ReadOnlySide, WriteOperationType};
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{MutationEvent, Volume};
+use cmdr_fs::volume::{MutationEvent, Volume, VolumeId, root_volume_id, root_volume_id_ref};
 use cmdr_operation_log::types::OperationId;
 
 /// What a managed create answered, so a caller never guesses from a string which of the two it got.
@@ -473,7 +472,7 @@ async fn route_archive_create(
         .ok_or(MutationError::ArchiveEditNotReady)?;
     let request = ArchiveEditRequest {
         archive_path,
-        parent_volume_id: volume_id.unwrap_or_else(|| root_volume_id()),
+        parent_volume_id: volume_id.unwrap_or_else(root_volume_id),
         changeset,
         summary: OperationSummaryText {
             source: Some(name.to_string()),
@@ -564,7 +563,7 @@ async fn refuse_unless_creatable(
     {
         return Err(MutationError::ArchiveNotEditable);
     }
-    let volume_id = volume_id.unwrap_or_else(|| root_volume_id());
+    let volume_id = volume_id.unwrap_or_else(root_volume_id);
     crate::name_rules::check_new_name(host, &volume_id, parent, name).await?;
     Ok(volume_id.clone())
 }

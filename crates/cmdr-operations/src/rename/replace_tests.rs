@@ -3,15 +3,13 @@
 //! `Overwrote` something, and an undo refuses instead of reporting success over
 //! a file that's gone. A case-only self-rename stays an instant rename.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path;
-use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_operation_log::rollback::RollbackRefusal;
 use cmdr_operation_log::store::{OperationRow, open_read_connection, read_operation_items, recent_operations};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, NotRollbackableReason, OperationId, RollbackState};

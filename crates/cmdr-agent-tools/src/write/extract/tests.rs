@@ -5,7 +5,6 @@
 //! (`tool_cells/extract_path_tests.rs`). Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
-use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_archive::test_fixtures::{
@@ -15,7 +14,7 @@ use cmdr_archive::test_fixtures::{
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, TarCodec};
 use cmdr_fs::app_path::app_text;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, root_volume_id};
 use cmdr_operations::SkipCause;
 use serde_json::{Value, json};
 

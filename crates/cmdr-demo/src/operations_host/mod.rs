@@ -21,13 +21,12 @@ mod typed_destination_test;
 mod volumes;
 pub(crate) mod wire;
 
-use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_collation::NameCollator;
-use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_listing::Listings;
 use cmdr_operation_log::OperationLog;
 use cmdr_operations::host::{NameOrder, OperationIndex};

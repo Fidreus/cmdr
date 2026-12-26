@@ -6,8 +6,7 @@
 //! attempt is provably still in flight when the cancel lands: a fake that
 //! answers would race the cancel and the cell would pass for the wrong reason.
 
-use cmdr_fs::testing::app_path_of_wire;
-use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::testing::{app_path_of_wire, test_volume_id};
 use tokio::net::TcpListener;
 
 use cmdr_adb::AdbEndpoint;

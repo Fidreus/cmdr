@@ -11,7 +11,6 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -30,7 +29,7 @@ use super::volume_walker::delete_volume_files_with_progress_inner;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, EntryKind, ListingProgress, ScanBoundary, Volume, VolumeError,
-    WatchCoverage,
+    VolumeId, WatchCoverage,
 };
 use cmdr_listing::testing::{TestListing, TestListingGuard};
 use cmdr_local::LocalVolume;

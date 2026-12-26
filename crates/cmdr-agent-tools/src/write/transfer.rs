@@ -276,12 +276,7 @@ pub(super) async fn plan_up_to(
         TransferKind::Copy => true,
         TransferKind::Move => {
             engine
-                .move_merges_folders(
-                    &volume_id.clone(),
-                    &source_paths,
-                    &destination.volume_id,
-                    &destination.path,
-                )
+                .move_merges_folders(&volume_id, &source_paths, &destination.volume_id, &destination.path)
                 .await
         }
     };
@@ -293,7 +288,7 @@ pub(super) async fn plan_up_to(
         TransferKind::Copy => terms.landings.clone().unwrap_or_default(),
         TransferKind::Move => engine
             .protected_a_move_carries(
-                &volume_id.clone(),
+                &volume_id,
                 &source_paths,
                 Some((&destination.volume_id, &destination.path)),
                 cancel,
@@ -336,7 +331,7 @@ pub(super) async fn plan_up_to(
         let answers = answers_for(clash_answer(policy)?, &intent, true);
         intent.leaves_behind = engine
             .a_move_leaves_behind(
-                &intent.volume_id.clone(),
+                &intent.volume_id,
                 &moving,
                 (&destination.volume_id, &destination.path),
                 &answers,

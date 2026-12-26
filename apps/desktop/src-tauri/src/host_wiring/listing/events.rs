@@ -347,7 +347,7 @@ impl ListingEndEffects for AppListingEndEffects {
         message: &str,
         error: &ListingError,
     ) {
-        cmdr_ui_state::listing_errors::record(listing_id, &volume_id, &path.wire(), message, Some(error));
+        cmdr_ui_state::listing_errors::record(listing_id, volume_id, &path.wire(), message, Some(error));
     }
 
     // The TCC-restricted set is the OS's, keyed by native paths: a path with no

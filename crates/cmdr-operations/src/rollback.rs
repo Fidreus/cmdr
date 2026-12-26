@@ -379,14 +379,14 @@ impl RollbackRunner for ReversalRunner {
                     value,
                 } => {
                     let listings = self.state.scope().host().listings();
-                    write_xattr(listings, volume.as_ref(), &volume_id, path, name, value).await
+                    write_xattr(listings, volume.as_ref(), volume_id, path, name, value).await
                 }
                 InverseAct::WriteAttributes {
                     volume_id,
                     volume,
                     path,
                     target,
-                } => write_attributes(volume.as_ref(), &volume_id, path, target).await,
+                } => write_attributes(volume.as_ref(), volume_id, path, target).await,
             }
         })
     }

@@ -6,14 +6,13 @@
 //! through `host_wiring::operations::volumes`). The same answer serves the rollback
 //! planner, whose [`VolumeLookup`] is this trait's supertrait.
 
-use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::app_paths::RootMove;
-use cmdr_fs::volume::{FolderRoutes, ResolvedVolume, Volume};
+use cmdr_fs::volume::{FolderRoutes, ResolvedVolume, Volume, VolumeId, root_volume_id_ref};
 use cmdr_operation_log::rollback::VolumeLookup;
 
 use crate::types::LinkDoubt;
@@ -228,7 +227,7 @@ impl VolumeLookup for NoOperationVolumes {
 
 #[cfg(any(test, feature = "testing"))]
 impl OperationVolumes for NoOperationVolumes {
-    fn resolve<'a>(&'a self, _volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+    fn resolve<'a>(&'a self, _id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
         Box::pin(async move { ResolvedVolume::passthrough_at(None, path) })
     }
 
@@ -236,15 +235,11 @@ impl OperationVolumes for NoOperationVolumes {
         false
     }
 
-    fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+    fn path_is_inside_archive<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
-    fn path_crosses_archive_boundary<'a>(
-        &'a self,
-        _volume_id: &'a VolumeId,
-        _path: &'a AppPath,
-    ) -> VolumeAnswer<'a, bool> {
+    fn path_crosses_archive_boundary<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
@@ -256,7 +251,7 @@ impl OperationVolumes for NoOperationVolumes {
 
     fn on_volume_arrival(&self, _listener: Box<dyn Fn(&VolumeId) + Send + Sync>) {}
 
-    fn unregistered<'a>(&'a self, _volume_id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
+    fn unregistered<'a>(&'a self, _id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async { UnregisteredVolume::Gone })
     }
 }

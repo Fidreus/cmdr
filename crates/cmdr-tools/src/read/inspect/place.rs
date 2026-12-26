@@ -95,7 +95,7 @@ fn owned(row: FileRow, owner: &dyn Fn(&str) -> Option<String>) -> InspectRow {
 /// else the boot disk for a plain path. In memory, no syscall.
 pub(crate) fn registry_owner(path: &str) -> Option<String> {
     (from_app().volumes.holding)(path)
-        .map(cmdr_fs::volume::VolumeId::into_unswept)
+        .map(VolumeId::into_unswept)
         .or_else(|| (!crate::is_virtual_path(path)).then(|| cmdr_index::ROOT_VOLUME_ID.to_string()))
 }
 

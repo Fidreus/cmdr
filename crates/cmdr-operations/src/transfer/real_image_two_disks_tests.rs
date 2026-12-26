@@ -3,14 +3,13 @@
 //! Each cell runs through the engine's own starts, journaled, both with a volume per drive (how a
 //! pane sends it) and with both drives under `root`.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
-use cmdr_fs::testing::{symlink, wait_until_async};
+use cmdr_fs::testing::{symlink, test_volume_id, wait_until_async};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::{Initiator, OperationId};
 

@@ -40,10 +40,8 @@ impl Share {
                     .expect("tagged");
             }
         }
-        crate::volume_registry::get_volume_manager().register(
-            &cmdr_fs::testing::test_volume_id(id),
-            Arc::clone(&volume) as Arc<dyn Volume>,
-        );
+        crate::volume_registry::get_volume_manager()
+            .register(&test_volume_id(id), Arc::clone(&volume) as Arc<dyn Volume>);
         Self { id, volume }
     }
 
@@ -161,7 +159,7 @@ async fn toggling_two_colors_writes_and_journals_each_file_once() {
 async fn a_tag_write_journals_each_files_exact_prior_value() {
     const DISK: &str = "tags-journal-test-disk";
     let disk = cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-    crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DISK), Arc::new(disk));
+    crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), Arc::new(disk));
     let dir = crate::test_support::TestDir::new(&format!("tags_journal_{}", std::process::id()));
     let custom = dir.join("custom.txt");
     let garbled = dir.join("garbled.txt");
@@ -218,7 +216,7 @@ async fn a_clear_skips_a_file_it_cannot_read_and_journals_nothing_for_it() {
 
     const DISK: &str = "tags-journal-unreadable-disk";
     let disk = cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-    crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DISK), Arc::new(disk));
+    crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), Arc::new(disk));
     let dir = crate::test_support::TestDir::new(&format!("tags_journal_unreadable_{}", std::process::id()));
     let gone = dir.join("gone.txt").to_string_lossy().into_owned();
 

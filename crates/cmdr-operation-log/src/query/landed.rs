@@ -112,7 +112,7 @@ pub fn landed_at(
                 kind: landing.kind,
                 initiator: landing.initiator,
                 at: landing.at,
-                source_volume_id: source_volume_id,
+                source_volume_id,
                 source_path: join_leaf_text(&source_folder, &landing.source_name),
                 dates_changed: landing.dates_changed,
             })

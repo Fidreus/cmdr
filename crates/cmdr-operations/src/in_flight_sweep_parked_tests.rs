@@ -1,7 +1,6 @@
 //! Which name a parked item gets back, one cell per state its folder can be in. The deaths that
 //! leave one are `rename/batch_order_tests/cut_off_tests.rs`'s.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::super::super::{ItemHome, Ledger, OperationLog, Record};
@@ -12,7 +11,7 @@ use crate::in_flight_temps::SweepTally;
 use crate::testing::TestOperations;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 /// A folder with an item parked under `private`, on its way from `Photos` to `Trip`.
 struct Fixture {

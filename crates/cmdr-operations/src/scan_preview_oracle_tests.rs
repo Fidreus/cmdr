@@ -9,7 +9,6 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -18,7 +17,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use super::scan_preview::run_oracle_aware_batch_scan;
 use crate::host::testing::PaneListings;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{BatchScanResult, CopyScanResult, InMemoryVolume, Volume, VolumeError, WatchCoverage};
+use cmdr_fs::volume::{BatchScanResult, CopyScanResult, InMemoryVolume, Volume, VolumeError, VolumeId, WatchCoverage};
 use cmdr_listing::testing::{TestListing, TestListingGuard};
 
 /// Wraps an `InMemoryVolume` and counts `list_directory` calls so tests can

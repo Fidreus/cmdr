@@ -3,7 +3,6 @@
 //! changed. Copies are in `hidden_loop_tests.rs`, deletes in `delete/link_delete_tests.rs`.
 #![cfg(unix)] // `LocalPosixVolume`, and modes.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
@@ -12,7 +11,7 @@ use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{AttributeChange, BitChange};
-use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, symlink, wait_until_async};
+use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, symlink, test_volume_id, wait_until_async};
 use cmdr_operation_log::types::Initiator;
 
 use crate::event_sinks::CollectorEventSink;

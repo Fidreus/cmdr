@@ -5,8 +5,7 @@
 //! typed `multi-rename-media-progress` event, which only a Tauri app can send.
 
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
-use cmdr_fs::volume::Volume;
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::volume::{Volume, VolumeId};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;

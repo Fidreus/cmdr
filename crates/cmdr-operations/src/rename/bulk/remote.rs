@@ -6,11 +6,10 @@
 //! server goes in that moment, nobody would find the file there. So it's in the ledger before it
 //! moves (`in_flight_parked.rs`), which gives it a name back.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::super::super::host::EngineHost;
 use super::super::super::in_flight_temps::Parked;

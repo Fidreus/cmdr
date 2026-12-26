@@ -2,14 +2,12 @@
 //! path reaches stays with everything around it, only what the person reviewed goes, and what a
 //! link leads to is asked about again right before the old entry moves.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::RelativeAppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{PlayedTwin, symlink};
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{PlayedTwin, symlink, test_volume_id};
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::SkipReason;
 
 use super::replacement_test_support::{PLACE, Shape, Swap, WORLDS, copy_into};

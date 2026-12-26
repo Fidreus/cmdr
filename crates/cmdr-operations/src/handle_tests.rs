@@ -1,7 +1,6 @@
 //! Two engines share nothing: the proof the engine's state is its own and no
 //! longer process-wide.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,7 +13,7 @@ use super::Operations;
 use super::host::testing::{FakeVolumes, RecordingEngineEvents};
 use super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
 use super::types::{LifecycleStatus, WriteOperationType};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 
 /// An operation registered in one engine is invisible to another: not in its
 /// queue, its registry, its status cache, or its busy set.

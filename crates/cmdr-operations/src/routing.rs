@@ -19,7 +19,6 @@
 //! every function takes an `Arc<dyn OperationEventSink>` and the commands are thin
 //! wrappers that build one and pass it in.
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -42,7 +41,7 @@ use super::types::{
 };
 use super::wire_paths::{distinct_sources, start_key, start_native, start_native_on, start_natives};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::{RoutedKind, Volume};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 use destination::ResolvedDestination;
 pub use destination::resolve_dest_path;
@@ -465,9 +464,7 @@ impl crate::Operations {
         // engine, then a batch `{ delete }` archive rewrite once the extract lands).
         // A snapshot source (git or restic) has no delete to pair with the copy,
         // so it's refused below rather than routed anywhere.
-        let (source_volume, source_route) = self
-            .one_source_volume(&source_volume_id.clone(), &typed_sources)
-            .await?;
+        let (source_volume, source_route) = self.one_source_volume(&source_volume_id, &typed_sources).await?;
 
         // A snapshot can be copied out of, never moved out of: `.git/branches/…` has
         // no file to remove once the copy lands, and neither has a restic
@@ -510,14 +507,7 @@ impl crate::Operations {
         )?;
 
         let lands_in = (!into_zip).then_some((dest_volume.as_ref(), &*dest_app));
-        refuse_twin_transfer(
-            self.host(),
-            &source_volume_id.clone(),
-            &typed_sources,
-            lands_in,
-            &config.leaves,
-        )
-        .await?;
+        refuse_twin_transfer(self.host(), &source_volume_id, &typed_sources, lands_in, &config.leaves).await?;
         #[cfg(not(target_family = "wasm"))]
         clock.lap("the home-folder guard, the volumes, the leaves, and the names");
         if out_of_zip || into_zip {

@@ -11,9 +11,8 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::numbered_names::numbered_name;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId, root_volume_id};
 use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
 
 use super::mutation_error::MutationError;

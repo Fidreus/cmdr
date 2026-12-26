@@ -6,8 +6,6 @@
 //! rows and stats hide links too. Its direct connection is the same folder through a volume that
 //! lists the way Samba does and names a link when asked (`crates/cmdr-smb`'s `entry_kind`).
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -18,9 +16,11 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{
-    FolderIds, HiddenLinks, TestDir, hide_links_under, skip_without_symlinks, symlink, wait_until_async,
+    FolderIds, HiddenLinks, TestDir, hide_links_under, skip_without_symlinks, symlink, test_volume_id, wait_until_async,
 };
-use cmdr_fs::volume::{BackendKind, EntryKind, FolderTwins, FoldersGo, ListingProgress, Volume, VolumeError};
+use cmdr_fs::volume::{
+    BackendKind, EntryKind, FolderTwins, FoldersGo, ListingProgress, Volume, VolumeError, VolumeId, root_volume_id,
+};
 use cmdr_operation_log::types::{Initiator, OperationId, SkipReason};
 use tokio_util::sync::CancellationToken;
 

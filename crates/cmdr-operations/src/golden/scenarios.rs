@@ -4,12 +4,11 @@
 //! the native test's own (`golden_trace_tests.rs`).
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 use serde_json::{Value, json};
 

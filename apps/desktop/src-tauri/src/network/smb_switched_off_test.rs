@@ -60,7 +60,7 @@ impl Share {
         let server = MemorySmbServer::start(&[DOCS]).await;
         let mount = TestDir::new(label);
         let id = format!("smb-switched-off-{}", server.port());
-        let volume_id = cmdr_fs::testing::test_volume_id(&id);
+        let volume_id = test_volume_id(&id);
         let session = connect_smb_volume(
             DOCS,
             // As the app spells a mount, with `/` on Windows too.
@@ -238,7 +238,7 @@ impl Local {
             crate::volume_host::host(),
         ));
         let id = format!("test-local-{label}");
-        get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&id), Arc::clone(&volume));
+        get_volume_manager().register(&test_volume_id(&id), Arc::clone(&volume));
         Self { dir, volume, id }
     }
 
@@ -838,7 +838,7 @@ async fn a_click_still_on_its_way_at_the_flip_connects_nothing_and_one_after_it_
                 port: server.port(),
                 ..on_docs("").expect("a share")
             };
-            let id = cmdr_fs::testing::test_volume_id(&format!("smb-off-click-{}", server.port()));
+            let id = test_volume_id(&format!("smb-off-click-{}", server.port()));
             let click = |asked_by| {
                 let (info, id, mount) = (info.clone(), id.clone(), mount.to_string_lossy().into_owned());
                 async move { try_smb_upgrade(&info, asked_by, &mount, None, None, &id).await }

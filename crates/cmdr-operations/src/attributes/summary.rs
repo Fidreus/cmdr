@@ -6,14 +6,13 @@
 //! The dialog gets this summary, ❌ never a state per item: a ⌘A over 200,000 rows stays a
 //! handful of numbers on the wire.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::metadata::{
     AttributeModel, AttributeModelAnswer, AttributeState, AttributesUnavailable, DosAttributes, UserFlags,
 };
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 use futures_util::{StreamExt, stream};
 use serde::Serialize;
 use tokio_util::sync::CancellationToken;

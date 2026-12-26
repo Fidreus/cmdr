@@ -2,7 +2,6 @@
 //! else: no saved server, no index on disk, no route over a volume. A cell that needs more than that needs the running
 //! app, and lives there (`apps/desktop/src-tauri/src/tool_cells/`).
 
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
@@ -13,7 +12,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathKind};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::platform_capabilities::PlatformCapabilities;
 use cmdr_fs::typed_path_host::{AppHost, RESOLVE_DEADLINE};
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId, root_volume_id};
 use cmdr_operations::Operations;
 use cmdr_operations::host::NameOrder;
 use cmdr_operations::testing::TestOperations;

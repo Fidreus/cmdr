@@ -68,7 +68,6 @@
 //! marks its volumes and then reads the busy set, so one side always sees the
 //! other. The host's `on_eject_ended` runs a pass when an eject lands.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 use std::pin::Pin;
@@ -76,7 +75,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId};
 use cmdr_operation_log::types::{OpKind, OperationId};
 
 use super::finished_trees::FinishedTrees;

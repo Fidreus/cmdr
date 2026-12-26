@@ -11,14 +11,13 @@
 //! terminal report with nothing left to walk. Recent searches last the session, kept
 //! by `cmdr-recents`' rules over `cmdr_search::history`'s key.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{HeldAt, InMemoryVolume};
+use cmdr_fs::volume::{HeldAt, InMemoryVolume, VolumeId};
 use cmdr_listing::{DirectorySortMode, NameCollator, SearchSortRow, SortColumn, SortOrder, sort_search_rows};
 use cmdr_search::history::{DEFAULT_MAX_COUNT, HistoryEntry};
 use cmdr_search::ranking::ImportanceWeights;

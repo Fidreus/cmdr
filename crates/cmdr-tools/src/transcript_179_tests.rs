@@ -10,11 +10,10 @@
 //! `root`'s fresh, empty, "authoritative" answer three times.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 use std::sync::Arc;
 
-use cmdr_fs::volume::{ConnectionState, Volume};
+use cmdr_fs::volume::{ConnectionState, Volume, VolumeId, root_volume_id};
 use cmdr_index::importance::PathClass;
 use cmdr_local::LocalVolume;
 use serde_json::{Value, json};

@@ -34,7 +34,7 @@ fn stage(conn: &Connection, draft: ServerDraft, edit: Option<ServerEdit>) -> (i6
     let group = NewGroup {
         proposer: cmdr_operation_log::types::Initiator::Agent,
         intent: GroupIntent::SaveServer { draft, edit },
-        source_volume_id: test_volume_id(&String::new()),
+        source_volume_id: test_volume_id(""),
         display_name: "a server".into(),
         rationale: None,
         selector: None,

@@ -20,7 +20,6 @@
 //! delete is permanent, may come hours after the read, and the archive holds the
 //! only other copy. `delete/DETAILS.md` § "Originals a compress packed".
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -38,7 +37,7 @@ use cmdr_fs::extra_streams::try_holds_extra_stream_at;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{CarriedMetadata, DosAttributes, ListedFlags, UserFlags, XattrValue, read_xattr_at};
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::volume::{LaneKey, Volume, VolumeError};
+use cmdr_fs::volume::{LaneKey, Volume, VolumeError, VolumeId};
 
 use super::mounted_dates::{MountedDates, Settled};
 #[cfg(test)]

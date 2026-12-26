@@ -1,11 +1,10 @@
 //! Deleting files on a volume one by one, for a caller that looked at each itself (a synchronize
 //! run): the lock question first, then the delete, its outages waited out and its row journaled.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 
 use super::super::state::WriteOperationState;
 use super::super::types::WriteOperationError;

@@ -15,7 +15,6 @@
 //! files wear is `cmdr_fs`'s `metadata::compare_local_metadata`. Decisions:
 //! `DETAILS.md` § "Comparing a clash's files".
 
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
@@ -26,7 +25,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::MetadataComparison;
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::content_compare::{CompareSide, ContentVerdict, compare_files};
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 use tokio_util::sync::CancellationToken;
 
 use super::conflict_slot::{ClashFile, ClashFiles};

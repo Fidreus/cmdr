@@ -1,14 +1,13 @@
 //! "Move into the archive" for files on a mounted share (#2538): the compress and the delete that
 //! names it. The moves between drives have cells of their own beside their engines.
 
-use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_operation_log::types::Initiator;
 
 use crate::event_sinks::CollectorEventSink;

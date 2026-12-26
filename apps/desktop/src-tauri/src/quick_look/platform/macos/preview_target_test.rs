@@ -1,12 +1,11 @@
 //! Tests for what Quick Look previews (`preview_target`).
 
-use cmdr_fs::testing::test_volume_id;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};
+use cmdr_fs::testing::{app_path_of_native, app_path_of_wire, test_volume_id};
 
 use super::{PreviewTarget, PullTickets, resolve_preview_target_in};
 use crate::file_viewer::copy_cache::SharedCopies;
@@ -19,7 +18,7 @@ fn ensure_root_volume() {
     let scratch = cmdr_fs::testing::scratch_root();
     let fs_root = scratch.ancestors().last().expect("an absolute path has a root");
     get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(LocalVolume::local_folder(
             "Test root",
             fs_root,
@@ -171,7 +170,7 @@ fn a_file_on_a_volume_macos_cant_open(id: &str, name: &str, content: &[u8]) -> A
         !volume.paths_are_os_visible(),
         "the fixture must model a protocol-only volume"
     );
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), Arc::new(volume));
+    get_volume_manager().register(&test_volume_id(id), Arc::new(volume));
     app_path_of_wire(&path)
 }
 

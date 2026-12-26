@@ -33,10 +33,8 @@ impl Disk {
     pub(crate) fn of(tag: &str, volume: InMemoryVolume) -> Self {
         let id = format!("sync-test-{tag}-{}", uuid::Uuid::new_v4());
         let volume = Arc::new(volume.with_space_info(10_000_000, 9_000_000).with_lane_key(&id));
-        crate::volume_registry::get_volume_manager().register(
-            &cmdr_fs::testing::test_volume_id(&id),
-            Arc::clone(&volume) as Arc<dyn Volume>,
-        );
+        crate::volume_registry::get_volume_manager()
+            .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
         Self { id, volume }
     }
 

@@ -11,7 +11,6 @@
 //! folder it's extracted to, ❌ never a check of where a target points: it's made as it is.
 
 use super::super::super::endings::{LeftOut, NotLanded};
-use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -19,7 +18,7 @@ use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::SkipReason;
 
 use super::super::super::conflict::ApplyToAll;

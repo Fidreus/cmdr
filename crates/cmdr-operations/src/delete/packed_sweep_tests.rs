@@ -5,7 +5,6 @@
 //! originals and the delete that names it, and changes the source in between or
 //! while the compress writes.
 
-use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -17,7 +16,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
 use cmdr_operation_log::types::{Initiator, SkipReason};
 

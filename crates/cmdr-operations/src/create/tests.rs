@@ -10,7 +10,6 @@ use crate::testing::{TestOperationLog, TestOperations};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, PathArithmetic};
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::future::Future;
@@ -22,7 +21,7 @@ use tempfile::TempDir;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::ValidationError;
-use cmdr_fs::volume::{BackendKind, InMemoryVolume, LaneKey, ListingProgress, Volume, VolumeError};
+use cmdr_fs::volume::{BackendKind, InMemoryVolume, LaneKey, ListingProgress, Volume, VolumeError, root_volume_id};
 
 fn unique(label: &str) -> String {
     static N: AtomicU64 = AtomicU64::new(0);

@@ -3,14 +3,13 @@
 //! its header and every row name (#1433). An undo reads each row's own volume id, so
 //! a header naming the drive over rows naming `root` would be a mismatch of its own.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{AppTestDir, wait_until_async};
+use cmdr_fs::testing::{AppTestDir, test_volume_id, wait_until_async};
 use cmdr_operation_log::store::{open_read_connection, read_operation, read_operation_items};
 use cmdr_operation_log::types::{Initiator, OperationId};
 

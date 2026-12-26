@@ -223,7 +223,7 @@ async fn folder_name_rules(proposal: &RenameProposal) -> NameRules {
     let engine = engine.clone();
     let volume_id = proposal.volume_id.clone();
     cmdr_fs::deadline::blocking_with_timeout(NAME_RULES_TIMEOUT, NameRules::POSIX, move || {
-        engine.naming_in_folder(&volume_id.clone(), folder.as_deref()).0
+        engine.naming_in_folder(&volume_id, folder.as_deref()).0
     })
     .await
 }

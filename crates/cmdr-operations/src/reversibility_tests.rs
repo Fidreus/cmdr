@@ -3,15 +3,13 @@
 //! verdict over a collision shape, then end to end over real volumes.
 //! `super::` here is `reversibility`.
 
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::Deadline;
-use cmdr_fs::testing::WedgedVolume;
-use cmdr_fs::volume::{InMemoryVolume, ScanConflict, Volume};
+use cmdr_fs::testing::{WedgedVolume, test_volume_id};
+use cmdr_fs::volume::{InMemoryVolume, ScanConflict, Volume, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 use super::{PlannedWrite, Reversibility, ReversibilityQuery, ReversibilityUnknown, TransferShape, verdict_for};

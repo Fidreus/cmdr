@@ -13,7 +13,6 @@
 //! the gate, the walk's cancel flag) is the whole subject.
 
 use crate::testing::TestOperations;
-use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -31,7 +30,7 @@ use super::types::{
 };
 use super::{OperationEventSink, Operations};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async, wait_until_async_while_moving};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async, wait_until_async_while_moving};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
 /// Deadline for every wait here. Generous on purpose: each wait has a real

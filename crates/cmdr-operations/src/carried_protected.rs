@@ -23,13 +23,12 @@
 //! the link. A folder that can't be read fails closed (the walk's error), since a rename would
 //! carry whatever it holds.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::dir_read::hidden_loops::{Entering, FolderFacts, LoopGuard, Place, too_deep_error};
 use cmdr_fs::file_identity::{NodeStat, device_of};
-use cmdr_fs::volume::{RenameWork, Volume};
+use cmdr_fs::volume::{RenameWork, Volume, VolumeId};
 
 use crate::host::{Grounds, ProtectedEntries};
 use crate::target_names::TargetNames;

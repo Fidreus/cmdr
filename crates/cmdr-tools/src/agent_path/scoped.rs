@@ -19,7 +19,6 @@
 //! scope's rules are `cmdr-grants`'. ❌ Neither gets a second copy here. Design: `DETAILS.md` § Scopes.
 
 use crate::from_app::from_app;
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -30,7 +29,7 @@ use cmdr_agent_tools::{DiskAccess, Host, WalkedPlaces};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathArithmetic, PathFlavor, PathKind, is_scheme_url};
 use cmdr_fs::physical_walk::Step;
 use cmdr_fs::typed_path::{TypedBy, TypedPathHost, TypedPathRefusal, resolve_typed_with};
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use cmdr_grants::{Containment, LentClass, NeverKind};
 use serde_json::Value;
 

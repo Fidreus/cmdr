@@ -5,8 +5,7 @@
 
 use super::app_viewer as viewer;
 use super::{ViewerContentKind, ViewerError};
-use cmdr_fs::testing::app_path_of_native;
-use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::testing::{app_path_of_native, test_volume_id};
 use cmdr_fs::volume::root_volume_id;
 
 /// The viewer opens a file that lives in a repo's `.git` snapshot: the portal
@@ -27,7 +26,7 @@ fn opens_a_file_out_of_a_git_snapshot_and_reads_its_lines() {
     fixture.commit_file("notes.txt", b"first line\nsecond line\n", "initial");
     // (nextest isolates the process-global manager per test.)
     get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(LocalVolume::local_folder(
             "Root",
             dir.to_str().unwrap(),

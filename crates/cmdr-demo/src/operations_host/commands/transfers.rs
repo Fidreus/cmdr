@@ -2,12 +2,11 @@
 //! transfer asks (`commands/file_system/{write_ops,volume_copy}.rs` and
 //! `commands/volumes.rs`'s `get_volume_space` in the app).
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::deadline::{Deadline, TimedOut};
-use cmdr_fs::volume::{SpaceInfo, VolumeError, WriteAccess, anchor_at_root};
+use cmdr_fs::volume::{SpaceInfo, VolumeError, VolumeId, WriteAccess, anchor_at_root};
 use cmdr_operation_log::rollback::VolumeLookup;
 use cmdr_operation_log::types::{Initiator, OperationId};
 use cmdr_operations::{
@@ -134,7 +133,7 @@ impl DemoOperations {
                 let volume_id = a.volume_id.unwrap_or_else(|| self.volume_id.clone());
                 // A row the page can't have sent is refused as the guard's own answer.
                 match self.wire_paths(&a.sources) {
-                    Ok(sources) => ok(e.home_folder_guard(&volume_id.clone(), &sources, a.action)),
+                    Ok(sources) => ok(e.home_folder_guard(&volume_id, &sources, a.action)),
                     Err(refused) => ok(Some(refused)),
                 }
             }

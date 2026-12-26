@@ -11,7 +11,6 @@
 //! stragglers on a dead mount can't pile up pool threads behind the user's back, and, being that
 //! mount's own permits, can't starve a stat on any other volume.
 
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
@@ -22,7 +21,7 @@ use futures_util::StreamExt;
 use tokio::sync::Semaphore;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_main_db::proposals::OpSnapshot;
 use cmdr_main_db::types::ProposalVerb;
 

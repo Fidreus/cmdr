@@ -146,7 +146,7 @@ impl Parts {
             && let Some((volume_id, root)) = trash_side()
         {
             // Filed under the drive holding it, as the batch trash files its rows.
-            scope.journal_local_sides((&volume_id.clone(), &root), (&volume_id.clone(), &root));
+            scope.journal_local_sides((&volume_id, &root), (&volume_id, &root));
         }
         let (source, dest) = match kind {
             PartKind::Copy { from, .. } => (volumes.of(from).clone(), Some(volumes.of(from.other()))),

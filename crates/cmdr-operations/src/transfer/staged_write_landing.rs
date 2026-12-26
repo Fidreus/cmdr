@@ -7,7 +7,6 @@
 //! `staged_write_landing_aside.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::super::super::in_flight_temps::{self, TrackedRecord};
@@ -25,7 +24,7 @@ use crate::removal::placeholder::{self, Cleared};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 #[path = "staged_write_landing_aside.rs"]

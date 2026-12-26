@@ -295,7 +295,7 @@ async fn volume_name(volume_id: &VolumeId) -> String {
         .find(|volume| volume.id == volume_id.as_str())
         .map(|volume| volume.name);
     let name = listed
-        .or_else(|| (from_app().volumes.get)(&volume_id).map(|volume| volume.name().to_string()))
+        .or_else(|| (from_app().volumes.get)(volume_id).map(|volume| volume.name().to_string()))
         .unwrap_or_else(|| volume_id.to_string());
     fact_text(&name)
 }

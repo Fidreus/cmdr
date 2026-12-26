@@ -36,7 +36,7 @@ fn every_sftp_outcome_maps_to_its_superset_twin() {
     let cases = [
         (
             SftpConnection::Connected {
-                volume_id: cmdr_fs::testing::test_volume_id("sftp-x"),
+                volume_id: test_volume_id("sftp-x"),
             },
             ServerConnectOutcome::Connected {
                 volume_id: test_volume_id("sftp-x"),
@@ -100,7 +100,7 @@ fn every_webdav_outcome_maps_to_its_superset_twin_including_the_unsupported_sche
     let cases = [
         (
             WebdavConnection::Connected {
-                volume_id: cmdr_fs::testing::test_volume_id("webdav-x"),
+                volume_id: test_volume_id("webdav-x"),
             },
             ServerConnectOutcome::Connected {
                 volume_id: test_volume_id("webdav-x"),

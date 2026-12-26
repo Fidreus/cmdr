@@ -4,12 +4,11 @@
 //! step's act carries what the engine journaled and the order its writes reached the volume,
 //! so the oracle's clauses A1–A7 judge it.
 
-use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::store::{open_read_connection, read_operation_items, reconstruct_dir_path};
 use cmdr_operation_log::types::{Initiator, OperationId};
 

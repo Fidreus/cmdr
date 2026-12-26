@@ -2,7 +2,6 @@
 //! real files through the engine's own start (#2454). `transfer/DETAILS.md` § "Self-collision
 //! (duplicating in place)".
 
-use cmdr_fs::testing::test_volume_id;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -10,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, symlink};
+use cmdr_fs::testing::{TestDir, symlink, test_volume_id};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
 use crate::event_sinks::CollectorEventSink;

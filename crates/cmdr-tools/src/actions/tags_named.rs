@@ -114,7 +114,7 @@ pub(super) async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx
     let pane = super::super::required_pane_param(params)?.to_string();
     super::super::flush_pane_state(app, &pane).await?;
     let (_pane, state) = super::super::target_pane_state(app, params)?;
-    let volume_id = state.volume_id.clone().unwrap_or_else(|| root_volume_id());
+    let volume_id = state.volume_id.clone().unwrap_or_else(root_volume_id);
     // A merge takes the existing tag's color, by the dialog's rule (Finder's registry first).
     let merge_color = Some(())
         .filter(|()| !cmdr_fs::finder_tags::same_tag_name(&from, &to))

@@ -15,13 +15,12 @@
 //! `operations_host/portal_rename_tests.rs` pin that; `FakeVolumes` routes only
 //! strictly under its prefix.
 
-use cmdr_fs::volume::VolumeId;
 use std::borrow::Borrow;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::error_detail::ErrorDetail;
-use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError};
+use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError, VolumeId};
 
 use super::host::EngineHost;
 use super::mutation_error::MutationError;

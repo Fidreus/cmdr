@@ -1,8 +1,7 @@
 use crate::invoke::demo_path;
 use cmdr_fs::app_path;
-use cmdr_fs::volume::root_volume_id;
 
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, root_volume_id};
 
 use crate::tree::{DemoEntry, DemoKind, DemoTree, TreeError};
 

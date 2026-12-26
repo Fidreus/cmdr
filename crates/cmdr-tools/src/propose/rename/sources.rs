@@ -12,14 +12,13 @@
 //! - **The creation snapshot**: a present file's size, date, and inode freeze into the row, so
 //!   the review shows what the file was when it was suggested.
 
-use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::deadline::Deadline;
 
 use super::rows::{RowProblem, RowRejection, looks_like_a_snapshot_view};
 use super::store::RenameDraftRow;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_suggested_ops::facts::{SourceStat, stat_sources};
 
 /// Stat every row's source on `volume` within `deadline`, freezing each present file's snapshot

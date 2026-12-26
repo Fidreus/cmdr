@@ -6,13 +6,12 @@
 //! `rollback/planner_tests/copy_original_tests.rs`.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume};
+use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume, root_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::rollback::{RollbackReport, execute_rollback, rollback_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, SkipReason};

@@ -10,6 +10,6 @@ pub(super) struct AppSpace;
 
 impl Space for AppSpace {
     fn space(&self, volume_id: &VolumeId) -> Option<SpaceInfo> {
-        (from_app().volumes.cached_space)(&volume_id)
+        (from_app().volumes.cached_space)(volume_id)
     }
 }

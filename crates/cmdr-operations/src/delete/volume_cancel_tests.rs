@@ -13,7 +13,6 @@
 //! is regression-safe.
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::PathBuf;
@@ -28,7 +27,7 @@ use super::super::state::OperationIntent;
 use super::super::testing::TestOperations;
 use super::super::types::WriteOperationConfig;
 use super::volume_walker::delete_volume_files_with_progress_inner;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use tokio_util::sync::CancellationToken;
 

@@ -7,7 +7,6 @@
 //! now), so every case here drives synthetic ticks instead of sleeping.
 
 use cmdr_fs::app_path;
-use cmdr_fs::volume::VolumeId;
 use std::sync::atomic::AtomicUsize;
 
 use super::super::liveness_test_support::ScriptedConnectionVolume;
@@ -26,7 +25,7 @@ use crate::types::{LeftoversKeptEvent, OperationsChanged, RenamedItemBack};
 use crate::types::{
     WriteConflictCompareProgressEvent, WriteConflictComparedEvent, WriteOperationType, WriteProgressEvent,
 };
-use cmdr_fs::volume::{ConnectionLiveness, Volume, VolumeReadStream};
+use cmdr_fs::volume::{ConnectionLiveness, Volume, VolumeId, VolumeReadStream};
 use std::sync::Weak;
 
 /// A probe whose stall-abort window is `window` AND whose connection is proven

@@ -23,7 +23,6 @@
 
 use super::super::super::endings::LeftOut;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::root_volume_id_ref;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -52,7 +51,7 @@ use super::replaced_by_link::overwrite_keeps_both;
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::{LogKind, LogPrivate};
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, root_volume_id_ref};
 
 /// Outcome of resolving a volume conflict.
 ///

@@ -29,14 +29,13 @@
 //! and stops inside itself. A failed part ends the run with that part's error;
 //! a refused trash fails only its item, as a trash batch does.
 
-use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id_ref};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId, SkipReason};
 
 use super::super::event_sinks::OperationEventSink;

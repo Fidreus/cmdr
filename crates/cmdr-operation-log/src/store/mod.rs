@@ -27,13 +27,12 @@ mod rename_names;
 mod rollback_unit;
 mod tree_indexes;
 
-use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::Namer;
 use cmdr_fs::entry::TagsChange;
 use cmdr_fs::metadata::AttributesChange;
-use cmdr_fs::volume::NodeIdentity;
+use cmdr_fs::volume::{NodeIdentity, VolumeId};
 use rusqlite::{Connection, ErrorCode, OptionalExtension};
 use unicode_normalization::UnicodeNormalization;
 

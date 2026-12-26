@@ -20,7 +20,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::twin_path;
-use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -37,7 +36,7 @@ use crate::types::{
     ConflictResolution, HomeFolderAction, ReadOnlySide, StartAnswers, VolumeCopyConfig, WriteOperationStartResult,
 };
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{RenameWork, Volume};
+use cmdr_fs::volume::{RenameWork, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 /// How many entries a batch asks `Volume::rename_work` about at once.
