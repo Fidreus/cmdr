@@ -142,7 +142,7 @@ impl crate::Operations {
 
         // Same-volume move: a single lane (the volume's own).
         let lane = volume.lane_key();
-        let volume_name = volume.name().to_string();
+        let settled_volume_id = volume_id.clone();
         let summary = manager::OperationSummaryText {
             source: Some(volume.name().to_string()),
             destination: Some(volume.name().to_string()),
@@ -176,7 +176,7 @@ impl crate::Operations {
                     Arc::clone(&events),
                     op_id.clone(),
                     WriteOperationType::Move,
-                    Some(VolumeId::from_wire(volume_name)),
+                    Some(settled_volume_id),
                 )
                 .reporting_skips(&state.skips);
 

@@ -307,7 +307,7 @@ impl crate::Operations {
         // go in `volume_ids` so the picker disables Eject for the source and
         // destination devices (MTP/SMB/USB) while the copy runs.
         let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
-        let source_volume_name = source_volume.name().to_string();
+        let settled_volume_id = source_volume_id.clone();
         let summary = manager::OperationSummaryText {
             source: Some(source_volume.name().to_string()),
             destination: Some(dest_volume.name().to_string()),
@@ -347,7 +347,7 @@ impl crate::Operations {
                     Arc::clone(&events),
                     op_id.clone(),
                     WriteOperationType::Copy,
-                    Some(VolumeId::from_wire(source_volume_name)),
+                    Some(settled_volume_id),
                 )
                 .reporting_skips(&state.skips);
                 // What the source keeps warm for this copy (a restic repo's index),

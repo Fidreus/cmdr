@@ -220,7 +220,7 @@ impl crate::Operations {
             (
                 vec![volume.lane_key()],
                 vec![volume_id.clone()],
-                Some(volume.name().to_string()),
+                Some(volume_id.clone()),
                 rows,
             )
         };
@@ -257,7 +257,7 @@ impl crate::Operations {
                     Arc::clone(&events_for_task),
                     operation_id_for_task.clone(),
                     WriteOperationType::Rename,
-                    settled_volume.map(VolumeId::from_wire),
+                    settled_volume,
                 );
                 super::super::journal::open_volume_op(
                     state_for_task.scope(),

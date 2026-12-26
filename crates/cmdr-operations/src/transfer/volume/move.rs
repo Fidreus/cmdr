@@ -286,7 +286,7 @@ impl crate::Operations {
         // Occupies both volumes' lanes (source AND destination). Both volume IDs go
         // in `volume_ids` for the eject guard.
         let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
-        let source_volume_name = source_volume.name().to_string();
+        let settled_volume_id = source_volume_id.clone();
         let summary = manager::OperationSummaryText {
             source: Some(source_volume.name().to_string()),
             destination: Some(dest_volume.name().to_string()),
@@ -323,7 +323,7 @@ impl crate::Operations {
                     Arc::clone(&events),
                     op_id.clone(),
                     WriteOperationType::Move,
-                    Some(VolumeId::from_wire(source_volume_name)),
+                    Some(settled_volume_id),
                 )
                 .reporting_skips(&state.skips);
                 // What the source keeps warm for this transfer, held until it settles
