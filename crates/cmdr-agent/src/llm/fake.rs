@@ -322,13 +322,7 @@ mod tests {
         let fake = FakeAgentLlm::script(vec![ScriptedTurn::Say(vec!["One. ".into(), "Two.".into()])]).paced(pace);
         let cancel = CancellationToken::new();
         let mut stream = fake
-            .respond(
-                "sys",
-                &[],
-                &[],
-                crate::llm::CallSettings::default(),
-                cancel.clone(),
-            )
+            .respond("sys", &[], &[], crate::llm::CallSettings::default(), cancel.clone())
             .await
             .expect("starts");
         let started = tokio::time::Instant::now();

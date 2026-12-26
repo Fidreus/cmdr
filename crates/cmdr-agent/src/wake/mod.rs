@@ -39,7 +39,7 @@
 //! Depth (the windowing rule, the interest formula, the compaction fold, the token estimate):
 //! `DETAILS.md`.
 
-mod channel;
+pub(crate) mod channel;
 mod coalesce;
 mod compact;
 mod followup;

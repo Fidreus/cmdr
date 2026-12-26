@@ -1,4 +1,4 @@
-//! What the assistant needs of the running app (`agent/from_app.rs`): whoever answers each function.
+//! What the assistant needs of the running app (`crates/cmdr-agent/src/from_app.rs`): whoever answers each function.
 
 mod analytics;
 mod security;
@@ -14,7 +14,7 @@ use crate::state_recovery::{self, StateFile};
 use cmdr_agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS;
 use cmdr_agent::chat::slot_status::{ProviderFacts, ProviderReadiness, provider_readiness};
 use cmdr_agent::from_app::{
-    self, Ai, Ask, CallLog, Counts, FromApp, ModelAnswer, ReadyModel, Security, Settings, Writes,
+    self, Ai, Ask, CallLog, Counts, ErrorSite, FromApp, ModelAnswer, ReadyModel, Security, Settings, Writes,
 };
 
 /// A local server starts at the floor, so Ask Cmdr runs on it before any setting arrives.
@@ -25,11 +25,31 @@ pub(crate) fn connect(app: &AppHandle) {
     from_app::connect(answers(app));
 }
 
+/// An error of the assistant's, logged the way the app's own `log_error!` does it.
+pub(crate) fn report_error(site: ErrorSite, message: &str) {
+    crate::logging::report_error(
+        site.target,
+        crate::logging::LogSite {
+            module: site.module,
+            line: site.line,
+        },
+        message,
+        &std::backtrace::Backtrace::force_capture(),
+    );
+}
+
 /// The app's own answers for a test binary, which runs no launch: over a mock app of its own.
 #[cfg(test)]
 pub(crate) fn for_tests() -> FromApp {
     let app = tauri::test::mock_app();
     answers(app.handle())
+}
+
+/// Hands [`for_tests`] to the assistant before any test runs, since a test may ask it first thing.
+#[cfg(test)]
+#[ctor::ctor(unsafe)]
+fn answer_the_assistant_in_a_test_binary() {
+    cmdr_agent::testing::answer_with(for_tests);
 }
 
 /// Each function asks its subsystem per call, ❌ never here: most aren't up yet.
@@ -94,17 +114,7 @@ fn answers<R: Runtime>(app: &AppHandle<R>) -> FromApp {
         },
         disk_access_pending: crate::fda_gate::is_fda_pending_runtime,
         set_aside_chats: |unreadable| state_recovery::set_aside(unreadable, StateFile::ChatHistory),
-        report_error: |site, message| {
-            crate::logging::report_error(
-                site.target,
-                crate::logging::LogSite {
-                    module: site.module,
-                    line: site.line,
-                },
-                message,
-                &std::backtrace::Backtrace::force_capture(),
-            );
-        },
+        report_error,
     }
 }
 
@@ -150,7 +160,43 @@ fn readiness() -> ProviderReadiness {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::place_in_lib_rs as place;
     use cmdr_search::translate::ManagedAiRefusal;
+
+    /// The assistant answers nothing before the app connects, so the connection comes before whatever asks it.
+    #[test]
+    fn the_app_connects_the_assistant_before_anything_asks_it() {
+        // `place` fails when `lib.rs` has no such call, which nothing else notices: both are `pub` in a crate.
+        for connected in [
+            "host_wiring::agent::connect(app.handle()",
+            "cmdr_agent::from_app::report_a_missing_connect_with(",
+        ] {
+            for later in ["cmdr_agent::start(", "settings::store_watch::watch("] {
+                assert!(place(connected) < place(later), "`{later}` comes before `{connected}`");
+            }
+        }
+        let connected = place("host_wiring::agent::connect(app.handle()");
+        for later in ["ai::effects::connect(", "managed_policy::init("] {
+            assert!(
+                connected < place(later),
+                "`{later}` comes before the assistant is connected"
+            );
+        }
+    }
+
+    /// Each answer to a suggestion is counted as itself: the acceptance rate is one over the other.
+    #[test]
+    fn an_answer_to_a_suggestion_is_counted_under_its_own_event() {
+        use cmdr_main_db::types::ProposalVerb;
+        let counts = for_tests().counts;
+        crate::suggested_ops::analytics::take_captured();
+        (counts.suggestion_approved)(ProposalVerb::Trash, 1);
+        (counts.suggestion_rejected)(ProposalVerb::Trash, 1);
+        assert_eq!(
+            crate::suggested_ops::analytics::take_captured(),
+            ["suggestion_group_approved", "suggestion_group_rejected"]
+        );
+    }
 
     /// Every refusal keeps its own kind, and only what isn't usable yet collapses to one.
     #[test]

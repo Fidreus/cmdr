@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use super::{to_json, u};
-use crate::location::Location;
+use cmdr_agent_tools::place::{Location, LocationInput, LocationMissResult};
 use cmdr_tools::connect::{ConnectAnswer, ConnectOutcome};
 use cmdr_tools::read::importance::{ImportantFoldersResult, RankedFolderOut};
 use cmdr_tools::read::inspect::{
@@ -275,9 +275,9 @@ pub(super) fn list_dir() -> Value {
 /// A location miss (`location/miss.rs::LocationMissResult`), the shape every tool that takes a
 /// place answers when it can't place or read it.
 pub(super) fn location_miss() -> Value {
-    to_json(&crate::location::miss::LocationMissResult {
+    to_json(&LocationMissResult {
         miss: cmdr_agent_tools::place::MissToken::VolumeNotConnected,
-        location: crate::location::resolve::LocationInput {
+        location: LocationInput {
             volume_id: Some("smb-testshare".into()),
             path: "/Volumes/testshare/documents".into(),
         },

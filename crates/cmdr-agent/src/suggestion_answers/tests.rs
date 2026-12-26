@@ -155,12 +155,8 @@ fn a_reason_given_in_the_review_reaches_the_agent_with_the_files_it_was_about() 
         "{learned:?}"
     );
     let rejected = get_group(&conn, group_id).expect("read").expect("the group");
-    let followup = crate::store::thread_line::decision_of(
-        &conn,
-        &rejected,
-        5,
-        cmdr_main_db::types::ProposalOutcomeKind::Rejected,
-    );
+    let followup =
+        crate::store::thread_line::decision_of(&conn, &rejected, 5, cmdr_main_db::types::ProposalOutcomeKind::Rejected);
     assert_eq!(followup.reason.as_deref(), Some("still seeding these"));
 }
 
@@ -211,9 +207,9 @@ fn a_decision_shows_up_in_the_thread_that_suggested_it() {
 
     let timeline = crate::store::list_messages(&conn, conversation_id, 100, 0).expect("messages");
     let decided = timeline.iter().find_map(|message| match &message.content {
-        crate::store::StoredContent::Event(crate::store::ConversationEvent::ProposalDecided {
-            decision,
-        }) => Some(decision),
+        crate::store::StoredContent::Event(crate::store::ConversationEvent::ProposalDecided { decision }) => {
+            Some(decision)
+        }
         _ => None,
     });
     let decided = decided.expect("the thread says what the user answered");
@@ -249,9 +245,7 @@ fn decision_row_id(conn: &Connection, conversation_id: i64) -> i64 {
         .find(|message| {
             matches!(
                 message.content,
-                crate::store::StoredContent::Event(
-                    crate::store::ConversationEvent::ProposalDecided { .. }
-                )
+                crate::store::StoredContent::Event(crate::store::ConversationEvent::ProposalDecided { .. })
             )
         })
         .expect("the thread says what the user answered")
@@ -324,9 +318,9 @@ fn decision_rows(conn: &Connection, conversation_id: i64) -> Vec<(i64, cmdr_main
         .expect("messages")
         .into_iter()
         .filter_map(|message| match message.content {
-            crate::store::StoredContent::Event(crate::store::ConversationEvent::ProposalDecided {
-                decision,
-            }) => Some((message.id, decision)),
+            crate::store::StoredContent::Event(crate::store::ConversationEvent::ProposalDecided { decision }) => {
+                Some((message.id, decision))
+            }
             _ => None,
         })
         .collect()
@@ -538,14 +532,11 @@ fn a_server_group_in_a_thread(conn: &Connection) -> (i64, i64) {
 #[test]
 fn proposing_a_server_group_counts_as_a_proposal() {
     let conn = migrated_conn();
-    crate::suggested_ops::analytics::take_captured();
+    crate::test_support::take_counted();
 
     a_server_group_in_a_thread(&conn);
 
-    assert_eq!(
-        crate::suggested_ops::analytics::take_captured(),
-        ["suggestion_group_proposed"]
-    );
+    assert_eq!(crate::test_support::take_counted(), ["proposed"]);
 }
 
 /// The agent hears a "no" to a server card, named by protocol and server, with no count.

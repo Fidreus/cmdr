@@ -5,11 +5,13 @@
 //! `process_live_batch` is `pub(in crate::indexing)` and `cmdr-index` may never name the
 //! agent. It is `crates/cmdr-index/src/indexing/watch/event_loop/tests/activity.rs`.
 
+use cmdr_agent::testing::wake::{WakeMessage, take_receiver};
+use cmdr_agent::wake::{
+    DEFAULT_HOT_DELAY, FolderActivity, FolderImportance, Inbox, MAX_WARM_DELAY, WAKE_WINDOW, WakeReadiness,
+};
 use cmdr_fs::testing::test_volume_id;
 use cmdr_index::{FolderChangeRollup, IndexEvent};
 
-use super::super::channel::{self, WakeMessage};
-use super::super::{DEFAULT_HOT_DELAY, FolderImportance, Inbox, MAX_WARM_DELAY, WAKE_WINDOW, WakeReadiness};
 use crate::events::index_mapping::{Destination, route};
 
 /// One rollup as the index would report it.
@@ -33,8 +35,8 @@ const TAP_ROOT: &str = "/Users/cmdrtap/";
 ///
 /// ⚠️ The receiver is a process-global handed out ONCE, so exactly one test in the binary may
 /// claim it. Keep that here: a second claimer would get `None` and read as a mystery failure.
-fn drain_rollups() -> Vec<channel::FolderActivity> {
-    let receiver = channel::take_receiver().expect("the wake loop does not run in unit tests");
+fn drain_rollups() -> Vec<FolderActivity> {
+    let receiver = take_receiver().expect("the wake loop does not run in unit tests");
     receiver
         .try_iter()
         .filter_map(|message| match message {

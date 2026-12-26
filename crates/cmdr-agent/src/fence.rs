@@ -10,14 +10,14 @@ const DEFANGED: &str = "-----";
 
 /// One fence's two markers.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Fence {
-    pub(crate) begin: &'static str,
-    pub(crate) end: &'static str,
+pub struct Fence {
+    pub begin: &'static str,
+    pub end: &'static str,
 }
 
 impl Fence {
     /// `body` between the markers, defanged, so exactly one of each marker exists in the answer.
-    pub(crate) fn wrap(&self, body: &str) -> String {
+    pub fn wrap(&self, body: &str) -> String {
         format!("{}\n{}\n{}", self.begin, self.defang(body), self.end)
     }
 

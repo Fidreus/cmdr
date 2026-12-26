@@ -449,11 +449,7 @@ pub fn init_turn_event_emitter(app: &tauri::AppHandle) {
 ///
 /// Fire-and-forget on purpose: nobody listening is the ordinary case (the rail is closed, or
 /// the turn is a wake nobody has opened yet), and the turn persists itself either way.
-pub fn emit_turn_event(
-    conversation_id: i64,
-    run: Option<crate::chat::cancel::TurnRun>,
-    event: AskCmdrStreamEvent,
-) {
+pub fn emit_turn_event(conversation_id: i64, run: Option<crate::chat::cancel::TurnRun>, event: AskCmdrStreamEvent) {
     let turn = AskCmdrTurn {
         conversation_id,
         run,

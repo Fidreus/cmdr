@@ -72,8 +72,8 @@ mod turn;
 mod types;
 mod unsent_cards;
 
-pub(crate) use analytics::send_refused;
-pub(crate) use cost::day_for;
+pub use analytics::send_refused;
+pub use cost::day_for;
 #[cfg(feature = "playwright-e2e")]
 pub use dispatch::e2e_hold;
 pub use dispatch::{AppHandleDispatcher, CallContext, ToolDispatchOutcome, ToolDispatcher, dispatch_ok};
@@ -442,7 +442,7 @@ pub(crate) fn derive_title(text: &str) -> String {
 /// The title a fresh thread gets: what its first message says, after the item's name when it
 /// continues from a card. Data, ❌ never a sentence of ours: it's stored, where no locale pass
 /// reaches it.
-pub(crate) fn thread_title(about: Option<&AboutCardPart>, text: &str) -> String {
+pub fn thread_title(about: Option<&AboutCardPart>, text: &str) -> String {
     match about {
         Some(part) => derive_title(&format!("{}: {}", part.card.item.name.as_str(), text.trim_start())),
         None => derive_title(text),
@@ -457,17 +457,13 @@ pub(crate) fn now_secs() -> i64 {
         .unwrap_or(0)
 }
 
-#[cfg(test)]
-mod test_support;
+#[cfg(any(test, feature = "testing"))]
+pub(crate) mod test_support;
 
 #[cfg(test)]
 mod about_card_tests;
 #[cfg(test)]
 mod busy_tests;
-#[cfg(test)]
-mod capability_tests;
-#[cfg(test)]
-mod class_smoke_tests;
 #[cfg(test)]
 mod context_budget_tests;
 #[cfg(test)]

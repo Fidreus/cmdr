@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// The app's and the tools' own code that names the stored visit signal, with why no agent, log, or report gets it
+/// The app's, the assistant's, and the tools' own code that names the stored visit signal, with why no agent, log, or report gets it
 /// from there. A new file here is a new way out to think through, ❌ never a line to add in passing.
 const READS_THE_VISIT_SIGNAL: [(&str, &str); 2] = [
     (
@@ -36,6 +36,7 @@ fn only_known_code_reads_the_visit_signal() {
     let mut found = Vec::new();
     for root in [
         src,
+        crates.join("cmdr-agent/src"),
         crates.join("cmdr-agent-tools/src"),
         crates.join("cmdr-tools/src"),
         crates.join("cmdr-search/src"),

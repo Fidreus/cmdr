@@ -105,7 +105,7 @@ fn model_token<'a>(preset: &str, model: &'a str) -> &'a str {
 /// a local window under the floor) return before `run_turn`, so without this the TOP of the
 /// funnel is invisible and "nobody configured a provider" looks identical to "nobody opened
 /// the rail". Same event and same prop names as a turn, so one insight covers both.
-pub(crate) fn send_refused(kind: AgentErrorKindView) {
+pub fn send_refused(kind: AgentErrorKindView) {
     (from_app().counts.ask_cmdr_turn)(refusal_props(kind));
 }
 

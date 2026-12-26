@@ -21,9 +21,7 @@ use super::watch::WakeToolWatch;
 use super::{PreparedWake, RunWakeParams, WakeTier, turn_params};
 use crate::chat::budget;
 use crate::chat::cancel;
-use crate::chat::runtime::{
-    AgentChatEvent, AgentErrorKind, AppHandleDispatcher, ChatRuntime, TurnResult, UserTurn,
-};
+use crate::chat::runtime::{AgentChatEvent, AgentErrorKind, AppHandleDispatcher, ChatRuntime, TurnResult, UserTurn};
 use crate::chat::session::{capture_envelope, local_offset};
 use crate::chat::stream::{AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
 use crate::from_app::{from_app, report_error};

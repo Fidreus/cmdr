@@ -128,3 +128,48 @@ fn protected(reason: ProtectedContent) -> ActivityProtectedContent {
         ProtectedContent::PrivateKey => ActivityProtectedContent::PrivateKey,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(event: SecurityEvent) -> String {
+        let line = LogLine {
+            v: 3,
+            at: "1970-01-01T00:00:04.000Z".to_string(),
+            event,
+        };
+        serde_json::to_string(&line).expect("line")
+    }
+
+    #[test]
+    fn a_line_about_ai_says_who_what_and_when() {
+        let consent = read_line(&line(SecurityEvent::CloudAiConsentGiven)).expect("a line about AI");
+        assert_eq!(consent.at_ms, 4_000);
+        assert_eq!(consent.source, ActivitySource::Person);
+        assert!(matches!(consent.event, SecurityActivity::CloudAiConsentGiven));
+
+        let read = SecurityEvent::McpContentRead {
+            tool: ContentTool::InspectFile,
+        };
+        let read = read_line(&line(read)).expect("a line about an outside client");
+        assert_eq!(read.source, ActivitySource::OutsideClient { client_name: None });
+        assert!(matches!(
+            read.event,
+            SecurityActivity::McpContentRead {
+                tool: ActivityContentTool::InspectFile
+            }
+        ));
+    }
+
+    /// An update is no agent's activity, and a line nothing can read is skipped.
+    #[test]
+    fn any_other_line_is_left_out() {
+        let update = SecurityEvent::UpdateInstalled {
+            from_version: "1".to_string(),
+            to_version: "2".to_string(),
+        };
+        assert!(read_line(&line(update)).is_none());
+        assert!(read_line("not json").is_none());
+    }
+}

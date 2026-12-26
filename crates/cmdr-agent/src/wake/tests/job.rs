@@ -748,13 +748,9 @@ async fn a_noop_wake_leaves_no_thread_but_keeps_what_it_spent() {
     assert_eq!(kept, 1, "what the quiet wake spent moved onto the reserved thread");
 
     // The activity view keeps the quiet wake, its folder, and its reason (`agent::activity`).
-    let rows = crate::store::activity::activity_before(
-        &conn,
-        None,
-        &crate::store::activity::ActivityRowFilter::default(),
-        10,
-    )
-    .expect("activity");
+    let rows =
+        crate::store::activity::activity_before(&conn, None, &crate::store::activity::ActivityRowFilter::default(), 10)
+            .expect("activity");
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].kind, crate::types::ActivityKind::QuietWake);
     assert_eq!(rows[0].paths, ["/Users/someone/Downloads"]);

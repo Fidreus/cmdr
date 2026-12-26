@@ -17,7 +17,6 @@ use super::wire::{
 };
 use crate::llm::types::{AgentToolCall, ProviderTag};
 use crate::types::{ActivityKind, ActivityTrigger, TextReach};
-use crate::security_log::{LogLine, SecurityEvent};
 use cmdr_main_db::types::TurnOrigin;
 use cmdr_tools::ToolId;
 
@@ -171,15 +170,6 @@ fn insert_proposal(conn: &Connection, created_secs: i64, conversation: Option<i6
     conn.last_insert_rowid()
 }
 
-fn security_line(at: &str, event: SecurityEvent) -> String {
-    serde_json::to_string(&LogLine {
-        v: 3,
-        at: at.to_string(),
-        event,
-    })
-    .expect("line")
-}
-
 fn journal(writer: &OperationLogWriter, op_id: &str, initiator: Initiator, started_at: i64) {
     writer
         .open_operation(OpenOperation {
@@ -248,17 +238,7 @@ fn pages_merge_every_store_newest_first_without_repeats() {
     writer.shutdown();
     let ops = open_read_connection(&op_path).expect("read op log");
 
-    let lines = vec![
-        security_line("1970-01-01T00:00:04.000Z", SecurityEvent::CloudAiConsentGiven),
-        security_line(
-            "1970-01-01T00:00:05.000Z",
-            SecurityEvent::UpdateInstalled {
-                from_version: "1".to_string(),
-                to_version: "2".to_string(),
-            },
-        ),
-        "not json".to_string(),
-    ];
+    let lines = vec!["4000 consent".to_string(), "5000 update".to_string()];
     let sources = ActivitySources {
         main: Some(&conn),
         operations: Some(Some(&ops)),
@@ -326,12 +306,7 @@ fn filters_narrow_by_kind_and_by_who() {
     .expect("row");
     let thread = crate::store::create_conversation(&conn, "t", 1, None).expect("thread");
     insert_proposal(&conn, 3, Some(thread), "Move 2 files");
-    let lines = vec![security_line(
-        "1970-01-01T00:00:04.000Z",
-        SecurityEvent::McpContentRead {
-            tool: crate::security_log::ContentTool::InspectFile,
-        },
-    )];
+    let lines = vec!["4000 read".to_string()];
     let sources = ActivitySources {
         main: Some(&conn),
         operations: Some(None),

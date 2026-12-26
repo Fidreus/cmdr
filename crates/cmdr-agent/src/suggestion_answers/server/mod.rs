@@ -42,7 +42,7 @@ const SAVE_DEADLINE: Duration = Duration::from_secs(60);
 
 /// One save, as exactly one of the server sheets' own cores runs it.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum ServerSave {
+pub enum ServerSave {
     /// An SFTP, WebDAV, NFS, or S3 add: `saved_servers::save_target`, which dials nothing for a
     /// place nobody connected.
     Add(ServerTarget),
@@ -74,7 +74,7 @@ pub(crate) enum ServerSave {
 /// unsaved-list notice, not this answer), so a `ServerSaveNote` has no producer yet. A core that grows one answers a variant here, and the
 /// group completes with that note (`mark_server_group_completed` already stores it).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum SaveResult {
+pub enum SaveResult {
     Saved,
     /// The core refused before writing anything, so the card can go back to the user.
     Refused(SaveRefusal),
@@ -82,7 +82,7 @@ pub(crate) enum SaveResult {
 
 /// A core's own refusal, which it documents as writing nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum SaveRefusal {
+pub enum SaveRefusal {
     Server(SavedServerOutcome),
     AddServer(AddServerError),
 }
@@ -122,7 +122,7 @@ impl SaveResult {
 
 /// The saved stores, and the cores that save to them. The command layer implements it over
 /// `saved_servers`; tests hand in fixtures, so the approval is testable without real stores.
-pub(crate) trait ServerSaver: Send + Sync {
+pub trait ServerSaver: Send + Sync {
     /// What's saved now, in memory, ❌ never the network.
     fn saved(&self) -> SavedServers;
     /// What `alias` stands for in the user's SSH config right now. Blocking: a short file read, and
@@ -135,7 +135,7 @@ pub(crate) trait ServerSaver: Send + Sync {
 
 /// What approving a server card did.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ServerApprovalOutcome {
+pub enum ServerApprovalOutcome {
     /// Saved. `volume_id` is the saved place's (`None` for an SMB add: its share learns one at
     /// its first mount).
     Saved { volume_id: Option<String> },
@@ -165,7 +165,7 @@ pub(crate) enum ServerApprovalOutcome {
 }
 
 /// Approve a server card: claim it, check it again against what's saved, save it, and end it.
-pub(crate) async fn approve_server(
+pub async fn approve_server(
     conn: &Connection,
     group_id: i64,
     revision: i64,

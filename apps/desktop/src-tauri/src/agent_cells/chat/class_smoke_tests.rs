@@ -6,9 +6,7 @@
 
 use tauri::test::mock_app;
 
-use super::dispatch::AppHandleDispatcher;
-use super::test_support::*;
-use super::*;
+use cmdr_agent::testing::turns::*;
 
 /// A tool of each class, and whether `admit` lets a turn Cmdr started run it.
 fn classes() -> [(&'static str, ToolId, bool); 9] {

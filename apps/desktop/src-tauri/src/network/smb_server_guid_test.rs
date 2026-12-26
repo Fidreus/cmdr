@@ -116,8 +116,9 @@ fn no_tool_handler_reaches_the_probe() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut offenders = Vec::new();
     for dir in [
-        "agent",
+        "../../../../crates/cmdr-agent/src",
         "../../../../crates/cmdr-tools/src",
+        "host_wiring/agent",
         "host_wiring/tools",
         "mcp",
         "location",

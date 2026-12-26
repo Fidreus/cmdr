@@ -8,9 +8,7 @@ use jiff::tz::Offset;
 use serde_json::{Value, json};
 
 use crate::chat::budget::DEFAULT_PROMPT_TOKEN_BUDGET;
-use crate::chat::context::{
-    ContextEnvelope, EnvelopeConnectivity, EnvelopeFreshness, EnvelopeVolume, PrefixInputs,
-};
+use crate::chat::context::{ContextEnvelope, EnvelopeConnectivity, EnvelopeFreshness, EnvelopeVolume, PrefixInputs};
 use crate::llm::types::{AgentMessage, AgentPart, AgentRole, AgentToolCall};
 use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
 

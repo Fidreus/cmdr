@@ -240,7 +240,7 @@ pub async fn approve_and_execute(
     clippy::too_many_arguments,
     reason = "the approval hand-off; every one of these outlives the caller and has to be moved in"
 )]
-pub(crate) async fn start_reviewed_renames(
+pub async fn start_reviewed_renames(
     conn: Connection,
     reporting_conn: Connection,
     events: Arc<dyn OperationEventSink>,
@@ -555,7 +555,7 @@ struct BoundOps<'a> {
 }
 
 /// What preflight captured: the binding, and how many sources gave no fingerprint, by why.
-struct Preflight {
+pub(crate) struct Preflight {
     expected: ExpectedSources,
     captured: usize,
     gone: usize,
@@ -566,7 +566,7 @@ impl Preflight {
     /// Why nothing is left to run, when no source gave a fingerprint: [`NothingLeft::Gone`] only
     /// when every one is gone (one that didn't answer makes "gone" a guess). `None` while any
     /// source was captured.
-    fn nothing_left(&self) -> Option<NothingLeft> {
+    pub(crate) fn nothing_left(&self) -> Option<NothingLeft> {
         if self.captured > 0 {
             return None;
         }
@@ -602,7 +602,7 @@ impl Preflight {
 /// the rule the binding itself documents (`SourceFingerprint::read_on`): a local-FS volume
 /// answers with the identity the kernel maintains (the path crossed to the OS at `to_native`),
 /// anything else through its own backend, which takes the path as is.
-async fn capture_expected_sources(volume: &dyn Volume, sources: &[AppPathBuf]) -> Preflight {
+pub(crate) async fn capture_expected_sources(volume: &dyn Volume, sources: &[AppPathBuf]) -> Preflight {
     let mut entries = Vec::with_capacity(sources.len());
     let (mut gone, mut unreadable) = (0, 0);
     for source in sources {

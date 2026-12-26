@@ -234,7 +234,7 @@ mod tests {
     fn the_cost_lands_on_the_ledger_row_with_no_text() {
         let dir = tempfile::tempdir().expect("temp dir");
         let db_path = cmdr_main_db::main_db_path(dir.path());
-        let store = cmdr_agent::store::open_main_db(&db_path).expect("open");
+        let store = cmdr_agent::testing::open_main_db(&db_path).expect("open");
         let ledger = cmdr_agent::store::about_this_conversation(store.conn()).expect("the row");
         let usage = AgentUsage {
             prompt_tokens: 900,

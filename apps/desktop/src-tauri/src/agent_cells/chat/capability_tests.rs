@@ -6,11 +6,9 @@
 use std::sync::Arc;
 
 use tauri::test::{MockRuntime, mock_app};
-use tauri::{App, Emitter, Listener, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{App, AppHandle, Emitter, Listener, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use super::dispatch::AppHandleDispatcher;
-use super::test_support::*;
-use super::*;
+use cmdr_agent::testing::turns::*;
 use cmdr_tools::ask::{ToolAskRegistry, ToolAskResponse};
 use cmdr_tools::{Access, tool_access};
 use cmdr_ui_state::dialog_state::SoftDialogTracker;

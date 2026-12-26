@@ -31,9 +31,7 @@ use rusqlite::Connection;
 use super::chat::stream::{AskCmdrStreamEvent, emit_turn_event};
 use super::private_text::{about_a_server, about_files};
 use super::wake::{WakeControl, send_control};
-use crate::store::thread_line::{
-    ThreadLine, decision_of, open_running_line, rewrite_line, running_lines, settle_line,
-};
+use crate::store::thread_line::{ThreadLine, decision_of, open_running_line, rewrite_line, running_lines, settle_line};
 use cmdr_agent_memory::{LessonWeight, MemoryStore};
 use cmdr_main_db::AgentStoreError;
 use cmdr_main_db::proposals::{ProposalGroup, ServerDraft, count_ops, get_group, get_sweep, read_server_proposal};

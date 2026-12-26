@@ -1,3 +1,9 @@
+// The lint set this crate is held to lives in the workspace root's
+// `[workspace.lints]`, opted into by `Cargo.toml`'s `lints.workspace = true`.
+// `unused_crate_dependencies` can't go with them: it's judged per compilation
+// unit, so it belongs on the lib alone.
+#![warn(unused_crate_dependencies)]
+
 //! The agent subsystem: the in-app AI agent whose first user-facing slice is
 //! "Ask Cmdr", a chat rail.
 //!
@@ -22,8 +28,8 @@
 pub mod activity;
 pub mod chat;
 pub mod compact;
-pub(crate) mod fence;
-pub(crate) mod from_app;
+pub mod fence;
+pub mod from_app;
 pub mod line;
 pub mod llm;
 pub mod outcomes;
@@ -35,6 +41,12 @@ pub mod suggestion_answers;
 pub mod tool_gate;
 pub mod types;
 pub mod wake;
+
+#[cfg(test)]
+mod test_support;
+#[cfg(all(feature = "testing", not(test)))]
+#[doc(hidden)]
+pub mod testing;
 
 use from_app::from_app;
 use tauri::{AppHandle, Manager};

@@ -67,7 +67,7 @@ pub(super) fn meter_cost(conn: &rusqlite::Connection, params: &TurnParams<'_>, u
 /// ⚠️ **The one place a day is computed.** The wake loop's daily ceiling reads the meter back by
 /// this key, and a second implementation of "which day is it" would let the two disagree across
 /// a midnight or a timezone move.
-pub(crate) fn day_for(now_secs: i64, offset: Offset) -> String {
+pub fn day_for(now_secs: i64, offset: Offset) -> String {
     let at = Timestamp::from_second(now_secs).unwrap_or(Timestamp::UNIX_EPOCH);
     offset.to_datetime(at).strftime("%Y-%m-%d").to_string()
 }

@@ -19,31 +19,31 @@ use crate::llm::AgentDeltaStream;
 
 // Common re-exports the test bodies reference by bare name (they also serve
 // test_support's own helpers below).
-pub(super) use std::sync::Mutex;
-pub(super) use std::time::Duration;
+pub use std::sync::Mutex;
+pub use std::time::Duration;
 
-pub(super) use futures_util::future::{BoxFuture, FutureExt};
-pub(super) use futures_util::stream::StreamExt;
-pub(super) use rusqlite::Connection;
-pub(super) use serde_json::{Value, json};
-pub(super) use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
-pub(super) use tokio_util::sync::CancellationToken;
+pub use futures_util::future::{BoxFuture, FutureExt};
+pub use futures_util::stream::StreamExt;
+pub use rusqlite::Connection;
+pub use serde_json::{Value, json};
+pub use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+pub use tokio_util::sync::CancellationToken;
 
-pub(super) use crate::chat::context::ContextEnvelope;
-pub(super) use crate::llm::types::{
+pub use crate::chat::context::ContextEnvelope;
+pub use crate::llm::types::{
     AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole, AgentStopReason, AgentToolCall, AgentUsage,
     ProviderTag,
 };
-pub(super) use crate::llm::{CacheRefresh, RefreshAsk};
-pub(super) use crate::store;
-pub(super) use cmdr_main_db::types::TurnOrigin;
-pub(super) use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
+pub use crate::llm::{CacheRefresh, RefreshAsk};
+pub use crate::store;
+pub use cmdr_main_db::types::TurnOrigin;
+pub use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 /// The origin a test's opener stands for. Production callers state it; a test that isn't
 /// about origins takes the one its opener implies.
-pub(super) fn origin_of(user: Option<&UserTurn<'_>>) -> TurnOrigin {
+pub fn origin_of(user: Option<&UserTurn<'_>>) -> TurnOrigin {
     match user {
         Some(UserTurn::Text(_) | UserTurn::TextAbout { .. }) => TurnOrigin::Text,
         Some(UserTurn::Wake(_)) => TurnOrigin::Wake,
@@ -54,20 +54,20 @@ pub(super) fn origin_of(user: Option<&UserTurn<'_>>) -> TurnOrigin {
 
 /// The prompt budget the turn fixtures assemble against: the conservative default, so no
 /// test trips budget pressure unless it means to.
-pub(super) const TEST_PROMPT_BUDGET: usize = crate::chat::budget::DEFAULT_PROMPT_TOKEN_BUDGET;
+pub const TEST_PROMPT_BUDGET: usize = crate::chat::budget::DEFAULT_PROMPT_TOKEN_BUDGET;
 
-pub(super) fn migrated_conn() -> Connection {
+pub fn migrated_conn() -> Connection {
     let conn = cmdr_fs::sqlite_util::open_in_memory().expect("in-memory db");
     conn.execute_batch("PRAGMA foreign_keys = ON;").expect("pragma");
     cmdr_main_db::run_migrations(&conn, cmdr_main_db::MIGRATIONS).expect("migrate");
     conn
 }
 
-pub(super) fn offset() -> Offset {
+pub fn offset() -> Offset {
     Offset::from_seconds(2 * 3600).expect("valid offset")
 }
 
-pub(super) fn envelope() -> ContextEnvelope {
+pub fn envelope() -> ContextEnvelope {
     ContextEnvelope {
         captured_at: 1_780_000_000,
         focused_pane_path: Some("~/Documents".to_string()),
@@ -80,7 +80,7 @@ pub(super) fn envelope() -> ContextEnvelope {
     }
 }
 
-pub(super) fn params<'a>(conversation_id: i64, user_text: Option<&'a str>) -> TurnParams<'a> {
+pub fn params<'a>(conversation_id: i64, user_text: Option<&'a str>) -> TurnParams<'a> {
     let user = user_text.map(UserTurn::Text);
     TurnParams {
         conversation_id,
@@ -104,11 +104,11 @@ pub(super) fn params<'a>(conversation_id: i64, user_text: Option<&'a str>) -> Tu
 // caller juggling a binding; the value is constant across the test run.
 static LEAK_ENVELOPE: std::sync::OnceLock<ContextEnvelope> = std::sync::OnceLock::new();
 
-pub(super) fn conversation(conn: &Connection) -> i64 {
+pub fn conversation(conn: &Connection) -> i64 {
     store::create_conversation(conn, "Test thread", 1_780_000_000, None).expect("create conversation")
 }
 
-pub(super) fn drain(rx: &mut UnboundedReceiver<AgentChatEvent>) -> Vec<AgentChatEvent> {
+pub fn drain(rx: &mut UnboundedReceiver<AgentChatEvent>) -> Vec<AgentChatEvent> {
     let mut events = Vec::new();
     while let Ok(event) = rx.try_recv() {
         events.push(event);
@@ -128,7 +128,7 @@ fn stored_role(message: &store::StoredMessage) -> AgentRole {
 /// The transcript roles of a thread's rows, skipping the turn's own `TurnFinished` stats row
 /// (`line_events_tests.rs` asserts those) and panicking on any other event row, like
 /// [`stored_role`].
-pub(super) fn transcript_roles(messages: &[store::StoredMessage]) -> Vec<AgentRole> {
+pub fn transcript_roles(messages: &[store::StoredMessage]) -> Vec<AgentRole> {
     messages
         .iter()
         .filter(|m| {
@@ -142,7 +142,7 @@ pub(super) fn transcript_roles(messages: &[store::StoredMessage]) -> Vec<AgentRo
 }
 
 /// The text a message opens with: a user turn's envelope (persisted with it), or plain text.
-pub(super) fn leading_text(message: &AgentMessage) -> &str {
+pub fn leading_text(message: &AgentMessage) -> &str {
     match &message.parts[0] {
         AgentPart::Text(text) | AgentPart::Envelope(text) => text,
         _ => panic!("expected a leading text part"),
@@ -151,7 +151,7 @@ pub(super) fn leading_text(message: &AgentMessage) -> &str {
 
 // ── A programmable LLM (per-turn text / tools / usage / mid-stream drop) ───────
 
-pub(super) enum Program {
+pub enum Program {
     /// Stream these text chunks, then a clean `End` (Completed) with this usage.
     Answer { chunks: Vec<String>, usage: AgentUsage },
     /// Emit these tool calls, then a clean `End` (ToolCall) with this usage.
@@ -181,7 +181,7 @@ pub(super) enum Program {
     KeepAliveThenAnswer { beats: u32, every: Duration },
 }
 
-pub(super) struct ProgrammableLlm {
+pub struct ProgrammableLlm {
     turns: Mutex<VecDeque<Program>>,
     calls_seen: Mutex<Vec<Vec<AgentMessage>>>,
     prefixes_seen: Mutex<Vec<(String, Vec<ToolDeclaration>)>>,
@@ -192,7 +192,7 @@ pub(super) struct ProgrammableLlm {
 
 /// What the provider says to a cache refresh.
 #[derive(Clone)]
-pub(super) enum RefreshAnswer {
+pub enum RefreshAnswer {
     Usage(AgentUsage),
     Fails(AgentLlmError),
     /// Takes the request and never answers.
@@ -201,16 +201,16 @@ pub(super) enum RefreshAnswer {
 
 /// One cache refresh as the provider got it.
 #[derive(Debug, Clone, PartialEq)]
-pub(super) struct SeenRefresh {
-    pub(super) at: tokio::time::Instant,
-    pub(super) system: String,
-    pub(super) tools: Vec<ToolDeclaration>,
-    pub(super) messages: Vec<AgentMessage>,
-    pub(super) call: crate::llm::CallSettings,
+pub struct SeenRefresh {
+    pub at: tokio::time::Instant,
+    pub system: String,
+    pub tools: Vec<ToolDeclaration>,
+    pub messages: Vec<AgentMessage>,
+    pub call: crate::llm::CallSettings,
 }
 
 impl ProgrammableLlm {
-    pub(super) fn new(programs: Vec<Program>) -> Self {
+    pub fn new(programs: Vec<Program>) -> Self {
         Self {
             turns: Mutex::new(programs.into()),
             calls_seen: Mutex::new(Vec::new()),
@@ -223,7 +223,7 @@ impl ProgrammableLlm {
 
     /// The same LLM on a provider that documents a five-minute cache, answering its refreshes in
     /// order, the last answer for every one after it.
-    pub(super) fn with_cache_refresh(mut self, answers: Vec<RefreshAnswer>) -> Self {
+    pub fn with_cache_refresh(mut self, answers: Vec<RefreshAnswer>) -> Self {
         self.cache_refresh = Some(CacheRefresh {
             lifetime: Duration::from_secs(300),
             ask: RefreshAsk::ZeroMaxTokens,
@@ -234,17 +234,17 @@ impl ProgrammableLlm {
         self
     }
 
-    pub(super) fn refreshes_seen(&self) -> Vec<SeenRefresh> {
+    pub fn refreshes_seen(&self) -> Vec<SeenRefresh> {
         self.refreshes_seen.lock().expect("lock").clone()
     }
 
-    pub(super) fn calls_seen(&self) -> Vec<Vec<AgentMessage>> {
+    pub fn calls_seen(&self) -> Vec<Vec<AgentMessage>> {
         self.calls_seen.lock().expect("lock").clone()
     }
 
     /// The `system` string and tool declarations of every call, in call order: the span a
     /// caching provider keys on.
-    pub(super) fn prefixes_seen(&self) -> Vec<(String, Vec<ToolDeclaration>)> {
+    pub fn prefixes_seen(&self) -> Vec<(String, Vec<ToolDeclaration>)> {
         self.prefixes_seen.lock().expect("lock").clone()
     }
 }
@@ -407,7 +407,7 @@ fn program_to_deltas(program: Program) -> Vec<Result<AgentDelta, AgentLlmError>>
 // ── Scripted dispatchers ──────────────────────────────────────────────────────
 
 /// Returns a successful, structured tool result for every call.
-pub(super) struct OkDispatcher;
+pub struct OkDispatcher;
 
 impl ToolDispatcher for OkDispatcher {
     fn dispatch<'a>(&'a self, call: &'a AgentToolCall, _turn: CallContext<'a>) -> BoxFuture<'a, ToolDispatchOutcome> {
@@ -429,12 +429,12 @@ impl ToolDispatcher for OkDispatcher {
 /// to run. The counterpart to [`OkDispatcher`] for the repeat breaker: what it dispatched is
 /// the whole assertion, because a call the breaker stops never reaches it.
 #[derive(Default)]
-pub(super) struct FailingDispatcher {
+pub struct FailingDispatcher {
     dispatched: Mutex<Vec<(String, Value)>>,
 }
 
 impl FailingDispatcher {
-    pub(super) fn dispatched(&self) -> Vec<(String, Value)> {
+    pub fn dispatched(&self) -> Vec<(String, Value)> {
         self.dispatched.lock().expect("lock").clone()
     }
 }
@@ -463,12 +463,12 @@ impl ToolDispatcher for FailingDispatcher {
 /// SUCCESSFUL call re-issued (the re-fetch the system prompt tells the model to make after a
 /// result is set aside) is never mistaken for a stuck repeat.
 #[derive(Default)]
-pub(super) struct CountingOkDispatcher {
+pub struct CountingOkDispatcher {
     dispatched: Mutex<Vec<(String, Value)>>,
 }
 
 impl CountingOkDispatcher {
-    pub(super) fn dispatched(&self) -> Vec<(String, Value)> {
+    pub fn dispatched(&self) -> Vec<(String, Value)> {
         self.dispatched.lock().expect("lock").clone()
     }
 }
@@ -495,8 +495,8 @@ impl ToolDispatcher for CountingOkDispatcher {
 
 /// Sleeps `secs` (virtual, under `start_paused`) before returning — to drive the
 /// wall-time budget past its ceiling between respond calls.
-pub(super) struct SleepingDispatcher {
-    pub(super) secs: u64,
+pub struct SleepingDispatcher {
+    pub secs: u64,
 }
 
 impl ToolDispatcher for SleepingDispatcher {
@@ -519,8 +519,8 @@ impl ToolDispatcher for SleepingDispatcher {
 }
 
 /// Fires a cancellation token during dispatch — the user pressing stop while a tool runs.
-pub(super) struct CancellingDispatcher {
-    pub(super) token: CancellationToken,
+pub struct CancellingDispatcher {
+    pub token: CancellationToken,
 }
 
 impl ToolDispatcher for CancellingDispatcher {
@@ -544,8 +544,8 @@ impl ToolDispatcher for CancellingDispatcher {
 /// volume: it answers only once Stop fires, naming the folder it was reading. `reached` says
 /// the call is in flight.
 #[derive(Default)]
-pub(super) struct StopAwareDispatcher {
-    pub(super) reached: tokio::sync::Notify,
+pub struct StopAwareDispatcher {
+    pub reached: tokio::sync::Notify,
 }
 
 impl ToolDispatcher for StopAwareDispatcher {
@@ -568,15 +568,15 @@ impl ToolDispatcher for StopAwareDispatcher {
 
 /// Holds its call open and never looks at the token: `reached` says the call is in flight,
 /// and `release` lets it answer `answer`, or never when there's none.
-pub(super) struct HeldDispatcher {
-    pub(super) reached: tokio::sync::Notify,
-    pub(super) release: tokio::sync::Notify,
+pub struct HeldDispatcher {
+    pub reached: tokio::sync::Notify,
+    pub release: tokio::sync::Notify,
     answer: Option<Value>,
 }
 
 impl HeldDispatcher {
     /// A handler stuck for good: a hung mount, a server that never answers.
-    pub(super) fn forever() -> Self {
+    pub fn forever() -> Self {
         Self {
             reached: tokio::sync::Notify::new(),
             release: tokio::sync::Notify::new(),
@@ -585,7 +585,7 @@ impl HeldDispatcher {
     }
 
     /// A handler mid-write that answers `answer` once released.
-    pub(super) fn until_released(answer: Value) -> Self {
+    pub fn until_released(answer: Value) -> Self {
         Self {
             answer: Some(answer),
             ..Self::forever()
@@ -616,12 +616,12 @@ impl ToolDispatcher for HeldDispatcher {
 
 /// Records the origin each call was handed, and answers it.
 #[derive(Default)]
-pub(super) struct OriginRecordingDispatcher {
+pub struct OriginRecordingDispatcher {
     seen: Mutex<Vec<TurnOrigin>>,
 }
 
 impl OriginRecordingDispatcher {
-    pub(super) fn seen(&self) -> Vec<TurnOrigin> {
+    pub fn seen(&self) -> Vec<TurnOrigin> {
         self.seen.lock().expect("lock").clone()
     }
 }
@@ -646,13 +646,13 @@ impl ToolDispatcher for OriginRecordingDispatcher {
 // ── Turn helpers the subject files share ──────────────────────────────────────
 
 /// Run one single-answer turn for `id` with the given model, returning the drained events.
-pub(super) async fn run_answer_turn(conn: &Connection, id: i64, model: &str, user_text: &str) -> Vec<AgentChatEvent> {
+pub async fn run_answer_turn(conn: &Connection, id: i64, model: &str, user_text: &str) -> Vec<AgentChatEvent> {
     run_answer_turn_sized(conn, id, model, TEST_PROMPT_BUDGET, user_text).await
 }
 
 /// The same, with the turn's chat-memory size (its resolved prompt budget) spelled out, for
 /// the tests that are about the budget moving between turns.
-pub(super) async fn run_answer_turn_sized(
+pub async fn run_answer_turn_sized(
     conn: &Connection,
     id: i64,
     model: &str,
@@ -664,7 +664,7 @@ pub(super) async fn run_answer_turn_sized(
 
 /// The same, with the actual prompt budget apart from the chat memory the timeline names, for
 /// the tests about the budget moving for reasons the user didn't cause (an effort, a late report).
-pub(super) async fn run_answer_turn_budgeted(
+pub async fn run_answer_turn_budgeted(
     conn: &Connection,
     id: i64,
     model: &str,
@@ -688,11 +688,13 @@ pub(super) async fn run_answer_turn_budgeted(
 
 /// The chat-memory size `runtime_with_stamped_conversation` leaves stamped, so the live-path
 /// tests have a value to change away from.
-pub(super) const STAMPED_CHAT_MEMORY: usize = 60_000;
+#[cfg(test)]
+pub const STAMPED_CHAT_MEMORY: usize = 60_000;
 
 /// A `ChatRuntime` over a temp-dir `main.db` with one conversation stamped to `model-one`
 /// and [`STAMPED_CHAT_MEMORY`], as if one turn had completed.
-pub(super) fn runtime_with_stamped_conversation() -> (tempfile::TempDir, ChatRuntime, i64) {
+#[cfg(test)]
+pub fn runtime_with_stamped_conversation() -> (tempfile::TempDir, ChatRuntime, i64) {
     let dir = tempfile::tempdir().expect("temp dir");
     let db = cmdr_main_db::main_db_path(dir.path());
     let conn = cmdr_main_db::open_write_connection(&db).expect("open");
