@@ -27,7 +27,13 @@ export interface TransferDialogPropsData {
   /** The archives among `sourcePaths`, when there are any: the dialog then offers Extract too. */
   extractable?: ExtractableRows
   destinationPath: string
+  /** The pane the transfer lands in. */
   direction: 'left' | 'right'
+  /**
+   * The pane the items come from, for a trigger where that isn't the one across from `direction`: a
+   * drop inside one pane, or from another app (`null`: no pane). Read it through `sourcePaneSideOf`.
+   */
+  sourcePaneSide?: 'left' | 'right' | null
   currentVolumeId: string
   fileCount: number
   folderCount: number
@@ -93,6 +99,17 @@ export type TransferDialogPropsDraft = Omit<
   TransferDialogPropsData,
   'duplicateFollowUp' | 'initiator' | 'alwaysAsk' | 'guard' | 'queuedKey' | 'queuedOperations'
 >
+
+/**
+ * The pane a transfer's items come from, whose selection it works on: the one its trigger named,
+ * else the one across from where it lands. `null` when no pane started it, so none gets touched.
+ */
+export function sourcePaneSideOf(
+  props: Pick<TransferDialogPropsData, 'direction' | 'sourcePaneSide'>,
+): 'left' | 'right' | null {
+  if (props.sourcePaneSide !== undefined) return props.sourcePaneSide
+  return props.direction === 'right' ? 'left' : 'right'
+}
 
 /**
  * The transfer of what the press names: the pane's selection, or with

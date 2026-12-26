@@ -1534,6 +1534,12 @@ NOW; a plain transfer whose source pane navigated away mid-copy is the same shap
 the operation was born in. Refreshing a listing is harmless whatever the answer and still happens; changing a selection
 the user made somewhere else is not.
 
+**The source pane is named, and may be nobody.** `TransferDialogPropsData.direction` is where the transfer lands, and
+the source defaults to the pane across from it. A drop breaks that guess twice: inside one pane both sides are the same
+pane, and files from another app come from no pane. So a drop sets `sourcePaneSide` itself (`null` for the latter), and
+every reader asks `sourcePaneSideOf(props)`. Guessing took the selection of a pane showing the same folder that had
+nothing to do with the drop. Listing top-ups go by `direction` instead: refreshing one pane too many is harmless.
+
 A snapshot pane is outside this rule rather than an exception to it: its `search-results://<id>` can never equal an
 operation's `sourceFolderPath`, so neither selection tail ever runs there. Its selection is kept honest by the entries
 array instead, `snapshot-selection-sync.svelte.ts` above. Two consequences, both deliberate:

@@ -780,6 +780,21 @@ describe('drag-drop-controller', () => {
       expect(props.destinationPath).toBe(SAME_VOL_PATH_B)
     })
 
+    it.each([
+      ['a drag from the right pane, dropped on a folder there, on the right one', true, 'right'],
+      ['a drop from another app on no pane', false, null],
+    ] as const)('works the selection of %s', async (_, fromSelf, expected) => {
+      resolveDropTargetSpy.mockReturnValue(folderTarget(SAME_VOL_PATH_B, 'right'))
+      getIsDraggingFromSelfSpy.mockReturnValue(fromSelf)
+      const { controller, showTransfer } = create({ focusedPane: 'right' })
+      controller.handleDrop([SAME_VOL_PATH_A], { x: 1, y: 1 })
+      await flushDrop()
+
+      const props = showTransfer.mock.calls[0][0]
+      expect(props.direction).toBe('right')
+      expect(props.sourcePaneSide).toBe(expected)
+    })
+
     it('uses the freshly resolved folder path on drop, not stale highlight state', async () => {
       resolveDropTargetSpy
         .mockReturnValueOnce(folderTarget('/left/old', 'left'))
