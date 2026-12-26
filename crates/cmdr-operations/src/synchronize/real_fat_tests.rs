@@ -83,7 +83,9 @@ fn with_the_new(before: &[String], rows: &[&str]) -> Vec<String> {
 async fn sync_loose_rows(stick: &TestDir, rows: &[&str]) -> Vec<String> {
     let mut rig = Rig::mem_mem().await;
     let disk = crate::host::testing::scratch_disk_root();
-    rig.engine.volumes().register("right", Arc::clone(&disk));
+    rig.engine
+        .volumes()
+        .register(&cmdr_fs::testing::test_volume_id("right"), Arc::clone(&disk));
     (rig.right, rig.right_root) = (disk, app_path_of(stick));
     let mut steps = Vec::new();
     for rel in rows {

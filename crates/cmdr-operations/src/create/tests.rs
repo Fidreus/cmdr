@@ -533,9 +533,7 @@ async fn a_create_under_a_drive_folder_answers_the_path_the_listing_spells() {
     use cmdr_fs::app_path::AppPathBuf;
     let engine = TestOperations::new();
     let root = crate::local_disk::folder_volume("Test root", "/", crate::host::testing::pane_order_host());
-    engine
-        .volumes()
-        .register(cmdr_fs::volume::root_volume_id_ref(), root.clone());
+    engine.volumes().register(root_volume_id_ref(), root.clone());
     let tmp = create_test_dir("listed_spelling");
     let parent = AppPathBuf::from_native(tmp.path()).expect("a drive folder's app path");
     let user = cmdr_operation_log::types::Initiator::User;

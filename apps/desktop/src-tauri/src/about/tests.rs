@@ -1,7 +1,6 @@
 //! The host end to end with plain threads: what the card's channel carries, in
 //! what order, and what a cancel or a budget does to it.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -768,10 +767,10 @@ async fn copy_with_cmdr(
     cmdr_operations::testing::copy_between_volumes(
         &engine,
         Arc::clone(&events) as Arc<dyn cmdr_operations::OperationEventSink>,
-        test_volume_id(HISTORY_DISK),
+        cmdr_fs::testing::test_volume_id(HISTORY_DISK),
         disk(),
         vec![cmdr_operations::testing::app_path_of(source)],
-        test_volume_id(HISTORY_DISK),
+        cmdr_fs::testing::test_volume_id(HISTORY_DISK),
         disk(),
         cmdr_operations::testing::app_path_of(into),
         cmdr_operations::VolumeCopyConfig::default(),
@@ -1131,7 +1130,7 @@ async fn a_slow_card_cant_starve_the_next_cards_rows() {
 #[tokio::test]
 async fn a_path_that_names_no_place_gets_no_card() {
     crate::volume_registry::get_volume_manager().register_if_absent(
-        &test_volume_id("root"),
+        &cmdr_fs::testing::test_volume_id("root"),
         Arc::new(cmdr_local::LocalPosixVolume::local_folder(
             "Test root",
             "/",

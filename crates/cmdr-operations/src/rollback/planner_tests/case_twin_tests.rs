@@ -10,7 +10,7 @@
 use std::sync::Arc;
 
 use super::test_support::*;
-use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
+use cmdr_fs::volume::InMemoryVolume;
 use cmdr_operation_log::types::{OpKind, RollbackState, SkipReason};
 
 /// The batch-lowercase case from #511: `IMG_0001.JPG` was renamed to `img_0001.jpg`,
@@ -133,7 +133,7 @@ async fn undoing_a_case_only_rename_on_a_case_insensitive_volume_restores_it() {
 
     let rig = Rig::new();
     rig.vm.register(
-        &root_volume_id(),
+        &cmdr_fs::volume::root_volume_id(),
         Arc::new(cmdr_local::LocalVolume::local_folder(
             "Test root",
             "/",

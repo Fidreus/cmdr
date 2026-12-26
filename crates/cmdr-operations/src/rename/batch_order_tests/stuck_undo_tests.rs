@@ -4,7 +4,6 @@
 //! and a held one goes home with "Roll back the rest" once it's let go.
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::query::{RollbackSelection, SelectionBase, SelectionToggle};
 use cmdr_operation_log::rollback::{execute_rollback, execute_rollback_with_selection, reconcile_rolling_back_on_open};
 use cmdr_operation_log::store::read_typed_rollback_units;
@@ -663,7 +662,13 @@ async fn a_swap_that_changes_case_too_is_undone_on_the_disk() {
     engine.register_local_root();
     let events = Arc::new(CollectorEventSink::new());
     let started = engine
-        .start_renames(events.clone(), root_volume_id(), rows, Initiator::User, None)
+        .start_renames(
+            events.clone(),
+            cmdr_fs::volume::root_volume_id(),
+            rows,
+            Initiator::User,
+            None,
+        )
         .await
         .expect("the batch starts");
     settled(&events).await;

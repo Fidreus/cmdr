@@ -3,7 +3,6 @@
 //! the webview answers. `use_tool` goes through here too, since `tool_gate` only ever sees what it
 //! unwraps to. `ask-cmdr-capability.spec.ts` proves the same things against the real webview.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use tauri::test::{MockRuntime, mock_app};
@@ -407,7 +406,7 @@ async fn the_agent_creates_a_named_folder_itself_either_way() {
 async fn the_agent_tags_a_file_itself_either_way() {
     const DISK: &str = "agent-tags-disk";
     let disk = cmdr_local::LocalVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-    crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), Arc::new(disk));
+    crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DISK), Arc::new(disk));
 
     let dir = crate::test_support::TestDir::new("agent-tags");
     let params = json!({ "pane": "left", "names": ["a.txt"], "action": "set", "colors": ["red"] });
@@ -418,7 +417,7 @@ async fn the_agent_tags_a_file_itself_either_way() {
         std::fs::write(&path, "a").expect("write the file");
         let front = FakeFrontend::new();
         let pane = PaneState {
-            volume_id: Some(test_volume_id(DISK)),
+            volume_id: Some(cmdr_fs::testing::test_volume_id(DISK)),
             ..pane_holding(&folder.to_string_lossy(), &["a.txt"])
         };
         front.app.state::<PaneStateStore>().set_left(pane);
