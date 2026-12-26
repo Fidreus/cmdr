@@ -187,7 +187,10 @@ async fn an_original_its_volume_wont_answer_for_stays_out_of_a_move_into_a_zip()
     write_multi_zip(&archive, &[("placeholder.txt", b"x")]);
     let (source_id, source) =
         register_remote_source(&engine, &[("d/draft.txt", b"draft"), ("d/report.txt", b"report")]).await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
     let failing = Arc::clone(&source);
     let events = EditOnFirstProgress::new(move || failing.set_stat_failing(Path::new("/d/draft.txt")));
 
