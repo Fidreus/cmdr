@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_agent::suggestion_answers::bridge::{ApprovalOutcome, ApprovalRefusal, NothingLeft, approve_and_execute};
-use cmdr_agent::testing::preflight;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_main_db::open_write_connection;
@@ -52,7 +51,7 @@ async fn preflight_stats_the_path_the_live_facts_stat() {
         let live = app_path::app_text::read_on_volume(&stored).expect("the live facts' app path");
         let typed = crate::wire_path::start_paths([stored.as_str()]).expect("the start's app path");
 
-        let unread = preflight::nothing_left(&volume, &typed).await;
+        let unread = cmdr_agent::testing::preflight::nothing_left(&volume, &typed).await;
         // What preflight stats: the start path, crossed at `to_native` (`read_local_at`).
         let statted = typed[0].to_native().expect("a local path");
 
