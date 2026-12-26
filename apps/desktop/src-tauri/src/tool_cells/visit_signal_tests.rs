@@ -4,11 +4,15 @@ use std::path::{Path, PathBuf};
 
 /// The app's, the assistant's, and the tools' own code that names the stored visit signal, with why no agent, log, or report gets it
 /// from there. A new file here is a new way out to think through, ❌ never a line to add in passing.
-const READS_THE_VISIT_SIGNAL: [(&str, &str); 6] = [
+const READS_THE_VISIT_SIGNAL: [(&str, &str); 7] = [
     (
         "about/index.rs",
         "the card's Importance row, for the person and the card's own AI take, whose consent line names it, \
          and the reasons an agent's lookup gets instead, picked without either signal",
+    ),
+    (
+        "app_lifecycle.rs",
+        "has the last visits saved before the app quits, and reads none",
     ),
     ("commands/importance.rs", "records a visit and reads none"),
     (

@@ -114,10 +114,9 @@ impl Fixture {
         if visited {
             let visits = cmdr_visits::VisitStore::new(data_dir);
             for _ in 0..12 {
-                visits
-                    .record(&test_volume_id("root"), &store_path, now)
-                    .expect("record a visit");
+                let _asked = visits.note(&test_volume_id("root"), &store_path, now);
             }
+            visits.save().expect("save the visits");
         }
         writer
             .write_weights(

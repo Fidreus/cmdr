@@ -61,12 +61,17 @@ pub async fn record_visit(location: Location) -> Result<(), String> {
         log::debug!(target: "visits", "record_visit skipped (path not on its volume's root)");
         return Ok(());
     };
+    // Noted before anything else can happen, so quitting finds it (`app_lifecycle.rs`). One
+    // save writes a whole burst; whoever told a visit while one was due has nothing to do.
+    if !visits.note(&volume_id, &path, now) {
+        return Ok(());
+    }
     // Off the IPC thread: it writes to disk. A failure is swallowed to `Ok(())`:
     // navigation never depends on it.
-    match tauri::async_runtime::spawn_blocking(move || visits.record(&volume_id, &path, now)).await {
+    match tauri::async_runtime::spawn_blocking(move || visits.save()).await {
         Ok(Ok(())) => {}
-        Ok(Err(e)) => log::warn!(target: "visits", "a visit wasn't recorded: {e}"),
-        Err(e) => log::warn!(target: "visits", "the task recording a visit panicked: {e}"),
+        Ok(Err(e)) => log::warn!(target: "visits", "visits not saved yet, trying again with the next one: {e}"),
+        Err(e) => log::warn!(target: "visits", "the task saving visits panicked: {e}"),
     }
     Ok(())
 }

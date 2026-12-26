@@ -55,8 +55,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let store = Arc::new(VisitStore::new(dir.path()));
         let (root, share) = (test_volume_id("root"), test_volume_id("smb-testnas"));
-        store.record(&root, "/Users/test_user_1/projects", 1).expect("visit");
-        store.record(&root, "/Users/test_user_1/projects", 2).expect("visit");
+        for at in [1, 2] {
+            let _asked = store.note(&root, "/Users/test_user_1/projects", at);
+        }
+        store.save().expect("visits");
 
         let counts = CountsOnly(Some(store));
 

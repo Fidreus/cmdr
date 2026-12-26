@@ -375,7 +375,12 @@ fn together_this_builds_weights_store_is_left_alone() {
     let d = Dirs::together();
     write_weights_only(&d.old());
     let before = std::fs::read(d.old()).expect("weights");
-    bump(&open_for_writing(&d.visits()).expect("visits"), "/Users/me", 1).expect("visit");
+    bump(
+        &open_for_writing(&d.visits()).expect("visits"),
+        "/Users/me",
+        crate::Visits { count: 1, at_secs: 1 },
+    )
+    .expect("visit");
 
     assert_eq!(d.run(), Moved::default());
 
@@ -553,7 +558,7 @@ fn the_copy_and_the_token_are_written_durably() {
         conn.query_row(&format!("PRAGMA {name}"), [], |r| r.get(0)).expect(name)
     };
     let old = open_old(&d.old()).expect("open").expect("visits");
-    let new = open_new(&d.visits()).expect("new");
+    let new = open_for_writing(&d.visits()).expect("new");
     for conn in [&old, &new] {
         assert_eq!(pragma(conn, "synchronous"), 2, "FULL");
         assert_eq!(pragma(conn, "fullfsync"), 1);

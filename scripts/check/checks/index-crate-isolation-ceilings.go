@@ -1151,13 +1151,16 @@ var surfaceGuardedCrates = []struct {
 		// what the crate exposes, with no headroom.
 		//
 		// Two root promises: `VisitStore`, whose one deleting method is `forget_drive`, and
-		// `VisitStoreError`. The six items are the store's methods. ❗ A second way to delete visits is a decision about the
+		// `VisitStoreError`. The items are the store's methods. ❗ A second way to delete visits is a decision about the
 		// person's data, argued in `crates/cmdr-visits/DETAILS.md` first.
+		//
+		// 6 to 8 the same day: `record` became `note` (in memory, at once) and `save` (to disk), so a save the disk
+		// refuses can be tried again, and `save_before_quitting` keeps the last visits.
 		Name: "cmdr-visits",
 		Ceilings: surfaceCeilings{
 			RootPromises:   2,
 			PublicModules:  0,
-			SubsystemItems: 6,
+			SubsystemItems: 8,
 		},
 	},
 	{

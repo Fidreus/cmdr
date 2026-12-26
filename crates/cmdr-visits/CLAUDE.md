@@ -3,7 +3,7 @@
 Which folders the person opened in Cmdr, how often, and when: one small `visits-{volume_id}.db` per drive in the app
 data dir. The person's own data, which no scan can bring back, so it's a store of its own and no index owns it.
 
-- `lib.rs`: `VisitStore`: `record`, `counts`, `forget_drive`, and the launch-time move of older visits.
+- `lib.rs`: `VisitStore`: `note` and `save`, `counts`, `forget_drive`, and the launch-time move of older visits.
 - `file.rs`: the file: its format, opening, setting a damaged one aside.
 - `older_builds.rs`: moves visits out of the `importance-{id}.db` that builds before 0.59.0 kept them in.
 - `testdata/visits-0.66.0.db`: written by 0.66.0's own code.
@@ -17,6 +17,8 @@ data dir. The person's own data, which no scan can bring back, so it's a store o
   schema version, no move. An addition has to be one 0.66.0 ignores. `tests.rs` holds this.
 - **Not a cache.** ❌ Never delete to recover: a damaged file is set aside as `{name}.unsound-{n}`, and only a forget
   takes those.
+- **A visit is told (`note`, instant, in memory), then written (`save`, blocking).** What a disk refuses waits for the
+  next save, and quitting saves what's left (`save_before_quitting`, capped).
 - **Older visits move over in the background**, and every method waits for it (30 s cap). The host holds the data dir's
   instance lock first.
 - **Nothing stays open between calls**, so a forget and "Delete all Cmdr data" never meet a held file. ❌ Don't cache a

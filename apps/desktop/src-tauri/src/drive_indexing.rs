@@ -120,8 +120,9 @@ mod tests {
         let (id, other) = ("smb-forget-visits", test_volume_id("smb-forget-visits-other"));
         let volume_id = test_volume_id(id);
         for volume_id in [&volume_id, &other] {
-            visits.record(volume_id, "/photos", 1).expect("visit");
+            let _asked = visits.note(volume_id, "/photos", 1);
         }
+        visits.save().expect("visits");
         let index_db = dir.path().join(format!("index-{id}.db"));
         let write_index = || std::fs::write(&index_db, [0u8; 16]).expect("an index to forget");
 

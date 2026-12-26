@@ -29,13 +29,32 @@ visit), `meta` (`schema_version` = 1), and `split_from` and `split_rows`, the le
   `SELECT path, visit_count FROM visits`. Checked both ways with 0.66.0's own code: this build reads and adds to a file
   it wrote, and it reads and adds to a file this build wrote (verified on macOS, 2026-12-26).
 
-**One connection per call.** A visit comes when a person opens a folder, so an open, one row, and a close (about 0.7 ms
-with `synchronous = FULL`, release build, M3 Max, 2026-12-26) is off the UI thread and rare. In return nothing has to
-let go before a delete, Windows can move the data dir during "Delete all Cmdr data", and the log is folded in after
-every visit. `FULL` rather than `NORMAL`: a recorded visit survives a power loss.
+**One connection per call.** A save comes when a person opens a folder, so an open, a transaction, and a close is off
+the UI thread and rare. In return nothing has to let go before a delete, Windows can move the data dir during "Delete
+all Cmdr data", and the log is folded in after every save.
+
+**Every save goes through the drive's own cache** (`synchronous = FULL`, plus `fullfsync` and `checkpoint_fullfsync`,
+which only macOS acts on: a plain `fsync` there stops at the cache). That folding in is why: it ends in deleting the
+log, and a power cut that kept the delete but lost the pages would cost the whole file. A save takes about 14 ms
+(median; 59 ms with four programs writing to the same disk), against 0.5 ms with a plain `fsync` (release build, M3 Max,
+2026-12-26).
+
+**A visit waits in memory until it's saved.** `note` answers whether the caller has to `save`, so a burst makes one save
+and never holds a thread per visit: 300 visits at once take 58 ms, or 350 ms on that busy disk. Waiting is also what
+makes two more promises possible:
+
+- **A refused save loses nothing**: a full disk, a read-only folder, or a file another program holds (on Windows, a
+  virus scanner) leaves its visits waiting, and the next visit's save or quitting tries again.
+- **Quitting saves them** (`save_before_quitting`, two seconds in the app, `visits_host.rs`): the save runs on a thread
+  the process wouldn't wait for. It took 45 ms at worst over 50 quits.
+
+What can still be lost: the last moment's visits when Cmdr is force-quit, and those of a disk that refuses until Cmdr
+quits.
 
 **A damaged file is set aside**, never deleted: `{name}.unsound-{n}`, its log beside it. The log moves first, because a
-log left behind would be replayed onto the fresh database. No build opens such a name.
+log left behind would be replayed onto the fresh database. No build opens such a name. Damage inside the table shows
+only when a visit is written, so a save does this too, or it would refuse every later visit. Nothing reads a set-aside
+file back.
 
 ## Moving older visits in (`older_builds.rs`)
 

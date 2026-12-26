@@ -301,7 +301,15 @@ fn visits_only_in_the_write_ahead_log_survive() {
     let conn = sqlite_util::open(&path_of(live.path(), &root())).expect("open");
     conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0;")
         .expect("wal");
-    file::bump(&conn, PROJECTS, 5_000).expect("visit");
+    file::bump(
+        &conn,
+        PROJECTS,
+        Visits {
+            count: 1,
+            at_secs: 5_000,
+        },
+    )
+    .expect("visit");
 
     let crashed = tempfile::tempdir().expect("temp dir");
     let from = sqlite_util::database_files(&path_of(live.path(), &root()));
@@ -315,6 +323,122 @@ fn visits_only_in_the_write_ahead_log_survive() {
     assert_eq!(store.counts(&root())[PROJECTS], 13);
     store.record(&root(), PROJECTS, 6_000).expect("visit");
     assert_eq!(store.counts(&root())[PROJECTS], 14);
+}
+
+// ── A visit told is a visit kept ─────────────────────────────────────────────
+
+/// Quitting right after a visit keeps it, though nothing had saved it yet.
+#[test]
+fn a_visit_told_right_before_quitting_is_kept() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let store = Arc::new(VisitStore::new(dir.path()));
+    assert!(store.note(&root(), "/a", 1));
+
+    assert!(store.save_before_quitting(Duration::from_secs(10)));
+
+    assert_eq!(all_visits(&path_of(dir.path(), &root())), [("/a".to_string(), 1, 1)]);
+}
+
+/// A file another program holds can't hold up the quit: it gives up when its time is up.
+#[test]
+fn quitting_gives_up_on_a_file_that_stays_locked() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let store = Arc::new(VisitStore::new(dir.path()));
+    store.record(&root(), "/a", 1).expect("visit");
+    let holder = sqlite_util::open(&path_of(dir.path(), &root())).expect("open");
+    holder.execute_batch("BEGIN EXCLUSIVE;").expect("lock");
+    assert!(store.note(&root(), "/a", 2));
+
+    assert!(!store.save_before_quitting(Duration::from_millis(50)));
+}
+
+/// Visits that couldn't be written wait in memory and go in with the next one, whichever
+/// drive that one is on.
+#[test]
+fn a_visit_that_could_not_be_written_goes_in_with_the_next() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let other = test_volume_id("smb-testnas");
+    let store = VisitStore::new(dir.path());
+    std::fs::create_dir(path_of(dir.path(), &root())).expect("block the file");
+    store.record(&root(), "/a", 1).expect_err("blocked");
+    store.record(&root(), "/a", 2).expect_err("still blocked");
+    store.record(&other, "/b", 3).expect_err("the first refusal comes back");
+    assert_eq!(store.counts(&other)["/b"], 1, "one drive's trouble holds up no other");
+
+    std::fs::remove_dir(path_of(dir.path(), &root())).expect("unblock");
+    store.record(&root(), "/c", 4).expect("visit");
+
+    assert_eq!(
+        all_visits(&path_of(dir.path(), &root())),
+        [("/a".to_string(), 2, 2), ("/c".to_string(), 1, 4)]
+    );
+    assert_eq!(store.counts(&other)["/b"], 1, "and nothing is written twice");
+}
+
+/// A burst asks for one save and no more, so a slow disk can't pile up threads.
+#[test]
+fn a_burst_asks_for_one_save() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let store = VisitStore::new(dir.path());
+    let asked = (0..100).filter(|at| store.note(&root(), "/a", *at)).count();
+    assert_eq!(asked, 1);
+
+    store.save().expect("save");
+
+    assert_eq!(store.counts(&root())["/a"], 100);
+    assert!(store.note(&root(), "/a", 100), "a visit after the save asks again");
+}
+
+/// Forgetting a drive drops its visits that were still waiting, or the next save would
+/// bring them back.
+#[test]
+fn forgetting_a_drive_drops_what_was_still_waiting() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let store = VisitStore::new(dir.path());
+    assert!(store.note(&root(), "/a", 1));
+    store.forget_drive(&root()).expect("forget");
+    store.save().expect("save");
+    assert!(names_in(dir.path()).is_empty());
+}
+
+/// Damage inside the table shows only once a visit is written, not on opening. The file is
+/// set aside then too, or every later visit would be refused for good.
+#[test]
+fn damage_that_only_a_write_finds_sets_the_file_aside_too() {
+    use std::io::{Seek, SeekFrom, Write};
+    let dir = data_dir_from_0_66_0();
+    let db = path_of(dir.path(), &root());
+    let page: u64 = sqlite_util::open(&db)
+        .expect("open")
+        .query_row("SELECT rootpage FROM sqlite_master WHERE name = 'visits'", [], |r| {
+            r.get(0)
+        })
+        .expect("root page");
+    let mut file = std::fs::OpenOptions::new().write(true).open(&db).expect("open file");
+    file.seek(SeekFrom::Start((page - 1) * 4096)).expect("seek");
+    file.write_all(&[0xFF; 4096]).expect("damage the table");
+    drop(file);
+
+    let store = VisitStore::new(dir.path());
+    store.record(&root(), "/a", 1).expect("a fresh file takes the visit");
+
+    assert_eq!(store.counts(&root()), HashMap::from([("/a".to_string(), 1)]));
+    assert!(
+        dir.path().join("visits-root.db.unsound-1").exists(),
+        "the damaged one is kept"
+    );
+}
+
+/// The log is folded in and deleted after every save, so an order the drive's own cache
+/// swapped could cost the whole file in a power cut. Full syncs on both rule that out.
+#[test]
+fn a_visit_is_written_through_the_drives_cache() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let conn = file::open_for_writing(&path_of(dir.path(), &root())).expect("open");
+    for (name, on) in [("synchronous", 2), ("fullfsync", 1), ("checkpoint_fullfsync", 1)] {
+        let value: i64 = conn.query_row(&format!("PRAGMA {name}"), [], |r| r.get(0)).expect(name);
+        assert_eq!(value, on, "{name}");
+    }
 }
 
 // ── Nothing but a person's request deletes ───────────────────────────────────

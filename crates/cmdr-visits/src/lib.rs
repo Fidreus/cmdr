@@ -13,7 +13,7 @@
 //! This is the person's own data. No scan can bring it back, so it lives apart from
 //! every index and nothing that throws a cache away can name it. [`VisitStore`] owns,
 //! opens, and deletes the files; the drive index is handed the counts and no more
-//! (`cmdr_index::importance::scheduler::VisitCounts`).
+//! (`cmdr_index::importance::VisitCounts`).
 //!
 //! ❗ [`VisitStore::forget_drive`] is the only thing here that deletes visits, and
 //! only a person's own request may call it.
@@ -65,6 +65,11 @@ const MOVE_WAIT_CAP: Duration = Duration::from_secs(30);
 
 /// Every drive's visits in one data dir. One per process, shared.
 ///
+/// A visit is told ([`note`](Self::note), instant) and then written
+/// ([`save`](Self::save), blocking). Between the two it waits in memory, where a save
+/// the disk refuses leaves it for the next one, and where quitting picks it up
+/// ([`save_before_quitting`](Self::save_before_quitting)).
+///
 /// Each call opens the drive's file, does its work, and closes it: visits come at the
 /// pace a person opens folders, and nothing held open means nothing to let go of
 /// before a delete (or, on Windows, before "Delete all Cmdr data" moves the folder).
@@ -72,6 +77,8 @@ pub struct VisitStore {
     data_dir: PathBuf,
     /// Held for each call's work, so a delete never meets an open connection of ours.
     turn: Mutex<()>,
+    /// Visits told and not on disk yet. Held only to look or change, never over disk work.
+    waiting: Mutex<Waiting>,
     /// Whether an older build's visits are moving over right now.
     moving: Mutex<bool>,
     moved: Condvar,
@@ -83,6 +90,7 @@ impl VisitStore {
         Self {
             data_dir: data_dir.into(),
             turn: Mutex::new(()),
+            waiting: Mutex::new(Waiting::default()),
             moving: Mutex::new(false),
             moved: Condvar::new(),
         }
@@ -128,14 +136,80 @@ impl VisitStore {
         !*still_moving
     }
 
-    /// Record that the person opened `path` on `volume_id` at `at_secs` (Unix
-    /// seconds). `path` is in the drive's index path space, which is where the scorer
-    /// looks it up. `Ok` means the visit is on disk. Blocking.
-    pub fn record(&self, volume_id: &VolumeId, path: &str, at_secs: u64) -> Result<(), VisitStoreError> {
+    /// Take note that the person opened `path` on `volume_id` at `at_secs` (Unix
+    /// seconds), in memory: instant, any thread. `path` is in the drive's index path
+    /// space, which is where the scorer looks it up.
+    ///
+    /// True when nobody has been asked to [`save`](Self::save) yet, so the caller has to.
+    /// A burst answers true once, which is what keeps a slow disk from holding a thread
+    /// per visit.
+    #[must_use = "true means this caller has to save"]
+    pub fn note(&self, volume_id: &VolumeId, path: &str, at_secs: u64) -> bool {
+        let mut waiting = self.waiting.lock_ignore_poison();
+        waiting
+            .visits
+            .entry(volume_id.clone())
+            .or_default()
+            .entry(path.to_string())
+            .or_default()
+            .and_then(Visits { count: 1, at_secs });
+        !std::mem::replace(&mut waiting.save_asked, true)
+    }
+
+    /// Write every visit still waiting. `Ok` means they're on disk. Blocking.
+    ///
+    /// Every drive is attempted; the first refusal comes back. A refused drive's visits
+    /// go on waiting, for the next visit's save or for quitting.
+    pub fn save(&self) -> Result<(), VisitStoreError> {
         self.wait_until_settled();
         let _turn = self.turn.lock_ignore_poison();
-        let conn = file::open_for_writing(&file::path_of(&self.data_dir, volume_id))?;
-        file::bump(&conn, path, at_secs)
+        let due = {
+            let mut waiting = self.waiting.lock_ignore_poison();
+            waiting.save_asked = false;
+            std::mem::take(&mut waiting.visits)
+        };
+        let mut outcome = Ok(());
+        for (volume_id, visits) in due {
+            if let Err(e) = file::add(&file::path_of(&self.data_dir, &volume_id), &visits) {
+                self.wait_again(volume_id, visits);
+                outcome = outcome.and(Err(e));
+            }
+        }
+        outcome
+    }
+
+    /// Put `visits` back among the waiting ones, behind any told since.
+    fn wait_again(&self, volume_id: VolumeId, visits: HashMap<String, Visits>) {
+        let mut waiting = self.waiting.lock_ignore_poison();
+        let since = waiting.visits.insert(volume_id.clone(), visits).unwrap_or_default();
+        let all = waiting.visits.entry(volume_id).or_default();
+        for (path, later) in since {
+            all.entry(path).or_default().and_then(later);
+        }
+    }
+
+    /// Write what's still waiting, and let a save under way finish, for at most `cap`:
+    /// a stuck disk must not hold up quitting. False when the time ran out or a file
+    /// refused, so visits may be lost.
+    pub fn save_before_quitting(self: &Arc<Self>, cap: Duration) -> bool {
+        let (done, saved) = std::sync::mpsc::channel();
+        let store = Arc::clone(self);
+        let spawned = std::thread::Builder::new().name("visits-quit".into()).spawn(move || {
+            let outcome = store.save();
+            if let Err(e) = &outcome {
+                log::warn!(target: "visits", "visits not saved before quitting: {e}");
+            }
+            // The one listening may have run out of time.
+            let _ = done.send(outcome.is_ok());
+        });
+        spawned.is_ok() && saved.recv_timeout(cap).unwrap_or(false)
+    }
+
+    /// [`note`](Self::note) and [`save`](Self::save) in one.
+    #[cfg(test)]
+    pub(crate) fn record(&self, volume_id: &VolumeId, path: &str, at_secs: u64) -> Result<(), VisitStoreError> {
+        let _asked = self.note(volume_id, path, at_secs);
+        self.save()
     }
 
     /// How often each folder of `volume_id` was opened. Empty for a drive with no
@@ -151,7 +225,8 @@ impl VisitStore {
     }
 
     /// Delete everything kept about which folders of `volume_id` the person opened: the
-    /// file, an older build's combined one, and any damaged copy set aside.
+    /// file, an older build's combined one, any damaged copy set aside, and visits still
+    /// waiting to be written.
     ///
     /// ❗ Only for a person who asked to forget this drive. ❌ Never for clearing,
     /// rebuilding, or evicting an index, and ❌ never for an agent's request.
@@ -162,9 +237,34 @@ impl VisitStore {
             return Err(VisitStoreError::StillMoving);
         }
         let _turn = self.turn.lock_ignore_poison();
+        self.waiting.lock_ignore_poison().visits.remove(volume_id);
         let older = older_builds::delete_combined_store(&self.data_dir, volume_id);
         let own = file::delete_all_of(&self.data_dir, volume_id);
         older.and(own)
+    }
+}
+
+/// Visits told and not on disk yet, by drive and then by folder, so what waits on a
+/// disk that refuses stays as small as the folders the person opened meanwhile.
+#[derive(Default)]
+struct Waiting {
+    visits: HashMap<VolumeId, HashMap<String, Visits>>,
+    /// Whether somebody already has a [`VisitStore::save`] to make for these.
+    save_asked: bool,
+}
+
+/// How often a folder was opened, and when last.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Visits {
+    pub(crate) count: u32,
+    pub(crate) at_secs: u64,
+}
+
+impl Visits {
+    /// Add `later` ones.
+    fn and_then(&mut self, later: Self) {
+        self.count = self.count.saturating_add(later.count);
+        self.at_secs = later.at_secs;
     }
 }
 

@@ -252,13 +252,6 @@ fn open_old(old_db: &Path) -> Result<Option<Connection>, VisitStoreError> {
     Ok(has_visits.then_some(conn))
 }
 
-/// Open the new visits file for the copy, syncing fully.
-fn open_new(new_db: &Path) -> Result<Connection, VisitStoreError> {
-    let conn = file::open_for_writing(new_db)?;
-    sync_fully(&conn)?;
-    Ok(conn)
-}
-
 /// Steps 1 and 2: stamp the old file's token, then merge its rows into the new
 /// file under the ledger (module docs § How a row merges), durably. Returns how
 /// many rows changed the visits file.
@@ -266,7 +259,7 @@ fn copy_visits(old: &Connection, new_db: &Path, now_secs: i64) -> Result<u64, Co
     let token = stamp_token(old).map_err(CopyError::Old)?;
     let rows = read_old_visits(old).map_err(CopyError::Old)?;
 
-    let mut new = open_new(new_db).map_err(CopyError::New)?;
+    let mut new = file::open_for_writing(new_db).map_err(CopyError::New)?;
     let changed = merge_rows(&mut new, &token, &rows, now_secs).map_err(CopyError::New)?;
     // The commit is in the new WAL; fold it into the database file, then sync the
     // folder so the files' own entries survive a power loss too.

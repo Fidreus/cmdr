@@ -16,7 +16,7 @@ use cmdr_fs::sqlite_util;
 use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 
-use crate::VisitStoreError;
+use crate::{VisitStoreError, Visits};
 
 /// Stamped once and never acted on by a recreate.
 const SCHEMA_VERSION: &str = "1";
@@ -65,11 +65,34 @@ pub(crate) fn path_of(data_dir: &Path, volume_id: &VolumeId) -> PathBuf {
 
 /// Open (or create) the visits file at `db` for writing, creating its folder.
 ///
-/// A file SQLite says isn't a sound database is set aside and a fresh one started;
-/// every other failure comes back, so a passing problem (a full disk, a permission)
-/// never costs the history.
+/// A file SQLite says isn't a sound database is set aside and a fresh one started
+/// ([`or_afresh`]).
 pub(crate) fn open_for_writing(db: &Path) -> Result<Connection, VisitStoreError> {
-    match try_open_for_writing(db) {
+    or_afresh(db, || try_open_for_writing(db))
+}
+
+/// Add `visits` to the file at `db`, by path, in one transaction. `Ok` means they're on disk.
+///
+/// Damage inside the table shows only here, after a clean open, so it sets the file aside
+/// here too: a file that refuses every write would lose every later visit.
+pub(crate) fn add(db: &Path, visits: &HashMap<String, Visits>) -> Result<(), VisitStoreError> {
+    or_afresh(db, || {
+        let mut conn = try_open_for_writing(db)?;
+        let tx = conn.transaction()?;
+        for (path, visits) in visits {
+            bump(&tx, path, *visits)?;
+        }
+        Ok(tx.commit()?)
+    })
+}
+
+/// Do `work` on the file at `db`; when SQLite says that file isn't a sound database, set
+/// it aside and do it once more, on a fresh one.
+///
+/// Every other failure comes back, so a passing problem (a full disk, a permission, a file
+/// another program holds) never costs the history.
+fn or_afresh<T>(db: &Path, work: impl Fn() -> Result<T, VisitStoreError>) -> Result<T, VisitStoreError> {
+    match work() {
         Err(e) if e.is_corruption() => {
             log::warn!(
                 target: "visits",
@@ -77,9 +100,9 @@ pub(crate) fn open_for_writing(db: &Path) -> Result<Connection, VisitStoreError>
                 cmdr_fs::log_private::LogPrivate::file_path(db)
             );
             set_aside(db)?;
-            try_open_for_writing(db)
+            work()
         }
-        opened => opened,
+        outcome => outcome,
     }
 }
 
@@ -90,13 +113,16 @@ fn try_open_for_writing(db: &Path) -> Result<Connection, VisitStoreError> {
         std::fs::create_dir_all(parent)?;
     }
     let conn = sqlite_util::open(db)?;
-    // `FULL` so a visit whose commit returned survives a power loss: one sync per
-    // folder a person opens.
+    // `FULL`, and `F_FULLFSYNC` on macOS, where a plain `fsync` stops at the drive's own
+    // cache. Each save folds the log in and deletes it, so without them a power cut could
+    // keep the delete and lose the pages: the whole file, not one visit.
     conn.execute_batch(
         "PRAGMA auto_vacuum = INCREMENTAL;
          PRAGMA journal_mode = WAL;
          PRAGMA busy_timeout = 5000;
-         PRAGMA synchronous = FULL;",
+         PRAGMA synchronous = FULL;
+         PRAGMA fullfsync = ON;
+         PRAGMA checkpoint_fullfsync = ON;",
     )?;
     sqlite_util::apply_page_cache(&conn, false)?;
     conn.execute_batch(CREATE_TABLES)?;
@@ -107,12 +133,18 @@ fn try_open_for_writing(db: &Path) -> Result<Connection, VisitStoreError> {
     Ok(conn)
 }
 
-/// Bump a path's visit count by one and set its last-visit timestamp.
-pub(crate) fn bump(conn: &Connection, path: &str, at_secs: u64) -> Result<(), VisitStoreError> {
+/// Add `visits` to a path's visit count and set its last-visit timestamp.
+pub(crate) fn bump(conn: &Connection, path: &str, visits: Visits) -> Result<(), VisitStoreError> {
     conn.execute(
-        "INSERT INTO visits (path_folded, path, visit_count, last_visit_secs) VALUES (?1, ?2, 1, ?3)
-         ON CONFLICT(path_folded) DO UPDATE SET visit_count = visit_count + 1, last_visit_secs = ?3",
-        rusqlite::params![normalize_for_comparison(path), path, at_secs as i64],
+        "INSERT INTO visits (path_folded, path, visit_count, last_visit_secs) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(path_folded) DO UPDATE SET
+             visit_count = visit_count + excluded.visit_count, last_visit_secs = excluded.last_visit_secs",
+        rusqlite::params![
+            normalize_for_comparison(path),
+            path,
+            visits.count,
+            visits.at_secs as i64
+        ],
     )?;
     Ok(())
 }
