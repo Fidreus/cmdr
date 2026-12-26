@@ -20,8 +20,9 @@ use super::super::lifecycle::handle_volume_unmounted;
 use crate::network::os_mount::mount_share;
 use crate::network::os_mount_notice::FallbackNotice;
 use crate::network::smb_upgrade::MountToUpgrade;
+use crate::network::testing::NetfsFixtureLock;
 use crate::network::{smb_share_back, smb_upgrade};
-use crate::test_support::{NetfsFixtureLock, TestDir, wait_until_async};
+use crate::test_support::{TestDir, wait_until_async};
 use crate::volume_broadcast::departures;
 use crate::volume_registry::get_volume_manager;
 

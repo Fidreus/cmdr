@@ -9,8 +9,10 @@
 
 #![cfg(any(target_os = "macos", target_os = "linux"))] // Builds on `backend_suites::smb_test_support`, which the Docker SMB fixtures keep to macOS and Linux
 
-use super::*;
-use crate::network::testing::OwnNetwork;
+use std::sync::Arc;
+use std::time::Duration;
+
+use crate::network::smb_upgrade::register_replacing_predecessor;
 use crate::operations_host::backend_suites::smb_test_support::*;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
@@ -30,7 +32,7 @@ async fn smb_integration_a_pane_in_an_accented_folder_survives_the_upgrade_to_a_
     // The respelled listing asks the file tools for its rows' tags and badges.
     crate::host_wiring::file_tools::connect();
     // The pane is the app's, so the network has to tell the app's listings.
-    let own = OwnNetwork::beside_the_app();
+    let own = super::beside_the_app();
     use crate::test_support::wait_until_async;
 
     let seeder = make_docker_volume().await;

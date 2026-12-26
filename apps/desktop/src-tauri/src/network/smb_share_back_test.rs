@@ -439,13 +439,13 @@ fn only_a_path_the_os_picks_by_itself_is_tried() {
 struct RealMount {
     own: OwnNetwork,
     order: MountOrder,
-    _netfs: crate::test_support::NetfsFixtureLock,
+    _netfs: crate::network::testing::NetfsFixtureLock,
 }
 
 #[cfg(target_os = "macos")]
 impl RealMount {
     fn at(path: &str) -> Self {
-        let _netfs = crate::test_support::NetfsFixtureLock::acquire();
+        let _netfs = crate::network::testing::NetfsFixtureLock::acquire();
         let port: u16 = std::env::var("SMB_CONSUMER_BOTH_PORT")
             .ok()
             .and_then(|port| port.parse().ok())
