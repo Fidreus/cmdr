@@ -467,6 +467,17 @@ describe('createSelectionInfoFeed', () => {
       expect(created.feed.entry?.name).toBe('two.txt')
     })
 
+    it('keeps its row when the row the cursor is on is clicked again', async () => {
+      const created = create({
+        isSearchResultsView: true,
+        listingId: '',
+        searchSnapshot: snapshot([{ name: 'one.txt', path: '/dir/one.txt' }]),
+      })
+      // A click refetches the entry for the footer; the cursor didn't move, so nothing refills it.
+      await created.feed.fetchEntry()
+      expect(created.feed.entry?.name).toBe('one.txt')
+    })
+
     it('clears when the cursor points past the snapshot (post delete-sync)', () => {
       const created = create({
         isSearchResultsView: true,

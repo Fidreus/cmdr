@@ -544,6 +544,14 @@
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },
+  "commands.navOpenInNewTabInOtherPane.label": "Abrir en una pestaña nueva del otro panel",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "sourceHash": "e704afe"
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "Abre la carpeta bajo el cursor en una pestaña nueva del otro panel, y tú te quedas donde estás.",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "sourceHash": "16a6361"
+  },
   "commands.navOpenInDefaultApp.label": "Abrir en la app",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

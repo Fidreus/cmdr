@@ -25,6 +25,9 @@ use crate::labels::SameKindTarget;
 use crate::spec::Platform;
 use cmdr_sort::SortColumn;
 
+#[path = "folder_open_rows_test.rs"]
+mod folder_open_rows_test;
+
 fn label(label: &ContextLabel) -> String {
     match label {
         ContextLabel::Key(text) if text.args.is_empty() => text.key.to_string(),
@@ -98,7 +101,7 @@ const EVERY_PANE_FACT: PaneFacts = PaneFacts {
     can_favorite: true,
     can_share_link: true,
     already_in_trash: false,
-    can_open_in_new_tab: true,
+    folder_opens_from: Some(PaneSide::Left),
     can_change_attributes: true,
 };
 
@@ -245,6 +248,7 @@ const WINDOWS_AND_LINUX_FOLDER_ROW: &str = "\
 header \"Photos\"
 separator
 item ctx:open_in_new_tab menu.context.openInNewTab [own]
+item ctx:open_in_other_pane_from_left menu.context.openInOtherPane [own]
 submenu - menu.context.selection
   item ctx:toggle_selection menu.context.toggleSelection [own]
   item ctx:select_all_files menu.select.all [own]
@@ -391,6 +395,7 @@ fn the_default_pane_offers_nothing_gated() {
         "favorites_add_context",
         "show_search_result",
         "open_in_new_tab",
+        "open_in_other_pane",
         "change_attributes",
     ] {
         assert!(!rendered.contains(absent), "{absent} in\n{rendered}");
@@ -418,6 +423,10 @@ fn every_menu() -> Vec<Vec<ContextRow>> {
                 PaneFacts {
                     restrict_destination_actions: true,
                     can_show_in_folder: true,
+                    ..EVERY_PANE_FACT
+                },
+                PaneFacts {
+                    folder_opens_from: Some(PaneSide::Right),
                     ..EVERY_PANE_FACT
                 },
             ] {
@@ -917,6 +926,7 @@ fn a_folder_offers_open_with_on_macos_only() {
             "header \"Photos · 2.1 MB\"\n\
              separator\n\
              item ctx:open_in_new_tab menu.context.openInNewTab [own]\n\
+             item ctx:open_in_other_pane_from_left menu.context.openInOtherPane [own]\n\
              slot OpenWith\n\
              submenu - menu.context.selection\n"
         ),
@@ -1104,23 +1114,6 @@ fn truncate_handles_a_budget_smaller_than_the_extension() {
     assert!(truncated.contains('\u{2026}'));
     assert_eq!(truncate_for_menu_label("anything.txt", 1), "\u{2026}");
     assert_eq!(truncate_for_menu_label("anything.txt", 0), "");
-}
-
-/// A folder row opens in a new tab of its pane (#160), first, where a file's Open sits; a file row
-/// never offers it, and the pick runs the palette's command on the cursor row.
-#[test]
-fn a_folder_row_opens_in_a_new_tab() {
-    let folder = render(&file_menu(&facts("Photos", true, EVERY_PANE_FACT), Platform::Linux));
-    assert!(
-        folder.contains("separator\nitem ctx:open_in_new_tab menu.context.openInNewTab [own]\nsubmenu"),
-        "{folder}"
-    );
-    let file = render(&file_menu(&facts("a.txt", false, EVERY_PANE_FACT), Platform::Linux));
-    assert!(!file.contains("open_in_new_tab"), "{file}");
-    assert_eq!(
-        menu_id_to_command("open_in_new_tab"),
-        Some(("nav.openInNewTab", crate::ids::CommandScope::FileScoped))
-    );
 }
 
 /// "Change attributes…" sits after Rename where the pane's volume can change attributes, and is

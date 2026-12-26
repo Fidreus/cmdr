@@ -544,6 +544,14 @@
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },
+  "commands.navOpenInNewTabInOtherPane.label": "Открыть в новой вкладке другой панели",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "sourceHash": "e704afe"
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "Открыть папку под курсором в новой вкладке другой панели, не покидая текущую панель.",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "sourceHash": "16a6361"
+  },
   "commands.navOpenInDefaultApp.label": "Открыть в приложении",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

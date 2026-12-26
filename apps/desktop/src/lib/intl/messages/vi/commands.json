@@ -544,6 +544,14 @@
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },
+  "commands.navOpenInNewTabInOtherPane.label": "Mở trong tab mới ở khung kia",
+  "@commands.navOpenInNewTabInOtherPane.label": {
+    "sourceHash": "e704afe"
+  },
+  "commands.navOpenInNewTabInOtherPane.description": "Mở thư mục dưới con trỏ trong tab mới ở khung kia, còn bạn vẫn ở khung hiện tại.",
+  "@commands.navOpenInNewTabInOtherPane.description": {
+    "sourceHash": "16a6361"
+  },
   "commands.navOpenInDefaultApp.label": "Mở bằng ứng dụng",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

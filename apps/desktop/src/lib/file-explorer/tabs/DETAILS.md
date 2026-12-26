@@ -206,13 +206,24 @@ A folder row opens in a new tab of its own pane two ways (#160): the right-click
 which switches to the new tab, and a middle click on the row (`FullList` / `BriefList`'s `onMiddleClick`), which opens
 it in the background like a browser link and moves neither the cursor nor the selection.
 
+The other pane takes a folder two ways too:
+
+- **The right-click menu's "Open in other pane"** (under "Open in new tab", showing ⌘→ or ⌘←) is no tab action: it runs
+  `pane.copyPathLeftToRight` / `pane.copyPathRightToLeft`, and the rules are `../pane/pane-mirror.ts`'s.
+- **`nav.openInNewTabInOtherPane`** (palette only: no default key, no menu row) opens the cursor folder in a new tab of
+  the other pane and switches that pane to it, while keyboard focus stays put (`openCursorFolderInOtherPaneTab`). On
+  `..` it opens the parent. The tab the target pane leaves remembers that pane's own cursor row, and the tab limit
+  toasts there.
+
+For every way in:
+
 - **A fresh tab, ❌ not the clone trick**: `openLocationInNewTab` splices a tab at the folder, with its own one-entry
   history and the active tab's sort and view, right AFTER the active tab (the pinned-tab fork's shape). Back in it goes
   nowhere, as in a browser's new tab.
 - **Which rows**: `folderTabLocation` takes the row where Enter would go (`redirectToPath` first), on the pane's volume;
   a search result resolves its real volume first. A file, a `..` with no parent yet, and every Servers-list row
   (`network`, which dials a server or lands on another scheme) have none; the menu leaves the item out there
-  (`canOpenInNewTab`), and so does the Search dialog, which has no pane.
+  (`folderOpensFrom` is null), and so does the Search dialog, which has no pane.
 - **At the tab limit** the pane toasts "Tab limit reached", like ⌘T, and nothing opens. Analytics: `tab_opened` with
   `source: 'folder'`.
 

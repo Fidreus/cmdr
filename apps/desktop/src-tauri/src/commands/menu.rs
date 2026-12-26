@@ -156,9 +156,10 @@ pub struct PaneContextMenuFacts {
     /// Whether the row is in the trash already (`is_in_trash_folder` on the pane's folder): the menu then
     /// offers the permanent delete in the trash's place.
     pub already_in_trash: bool,
-    /// Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
-    /// folder rows a tab can show (not the Servers list, not the Search dialog).
-    pub can_open_in_new_tab: bool,
+    /// The pane the right-click landed in, when its folder rows can open somewhere else: "Open in
+    /// new tab" and "Open in other pane" show on a folder row. `None` on the Servers list and on
+    /// surfaces with no pane, like the Search dialog.
+    pub folder_opens_from: Option<crate::menu::PaneSide>,
     /// Whether "Change attributes…" appears: the row's volume can change attributes, and the row
     /// isn't one a route serves. ❗ The start still checks; this only spares a dead item.
     pub can_change_attributes: bool,
@@ -670,7 +671,7 @@ pub(super) fn pane_facts(pane: &PaneContextMenuFacts) -> PaneFacts {
         can_favorite: pane.can_favorite,
         can_share_link: pane.can_share_link,
         already_in_trash: pane.already_in_trash,
-        can_open_in_new_tab: pane.can_open_in_new_tab,
+        folder_opens_from: pane.folder_opens_from,
         can_change_attributes: pane.can_change_attributes,
     }
 }

@@ -564,6 +564,10 @@
   "@menu.context.openInNewTab": {
     "sourceHash": "e0af5c0"
   },
+  "menu.context.openInOtherPane": "Megnyitás a másik panelen",
+  "@menu.context.openInOtherPane": {
+    "sourceHash": "3d3500d"
+  },
   "menu.context.openInDefaultApp": "Megnyitás az alapértelmezett appban",
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"

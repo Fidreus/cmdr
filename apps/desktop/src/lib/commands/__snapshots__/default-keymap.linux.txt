@@ -92,6 +92,7 @@ nav.open	Enter
 nav.browseInside	Ctrl+PageDown
 nav.openInDefaultApp	Shift+Enter
 nav.openInNewTab	
+nav.openInNewTabInOtherPane	
 nav.parent	Backspace, Alt+↑, Ctrl+PageUp
 nav.home	Home
 nav.end	End

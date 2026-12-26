@@ -1020,9 +1020,8 @@
     }
 
     /**
-     * The full `FileEntry` under the cursor (or `null`). Used by the
-     * "Copy path between panes" command to detect whether the cursor sits on
-     * a directory (incl. symlinks-to-directories) vs. a file or `..`.
+     * The full `FileEntry` under the cursor (or `null`), as displayed. Mirroring into the other
+     * pane asks it whether a row is on screen at all, and acts on `refreshCursorEntry()`.
      * `..` is reported as-is (as a synthetic parent entry); callers should
      * filter on `name === '..'` if needed.
      */
@@ -1046,7 +1045,10 @@
     // noinspection JSUnusedGlobalSymbols -- used by DualPaneExplorer.getCursorRowForTerminal
     export async function refreshCursorEntry(options?: CursorReadOptions): Promise<FileEntry | null> {
         // A snapshot pane mirrors its row synchronously, so its entry is never behind.
-        return isSearchResultsView ? selectionInfo.entry : selectionInfo.readCursorEntry(options)
+        if (isSearchResultsView) return selectionInfo.entry
+        // A trailing action row ("Add server…") is no entry: asking would wait for a row that never comes.
+        if (trailing.isUnderCursor()) return null
+        return selectionInfo.readCursorEntry(options)
     }
 
     /** Also scrolls to make the cursor visible and syncs state to MCP. */
@@ -1817,6 +1819,7 @@
         getListingId: () => listingId,
         getIncludeHidden: () => includeHidden,
         getVolumeId: () => volumeId,
+        getPaneSide: () => paneId,
         getSelectedIndices: () => Array.from(selection.selectedIndices),
         getRowSequence: rowState.getSequence,
         getSelectedFilesTotalSize: () => contextMenuSelectionSizeBytes(selectionInfo.stats),
@@ -2007,6 +2010,15 @@
         if (!isSearchResultsView && trailing.isUnderCursor()) return
         const entry = entryForTool()
         if (entry) await openFolderInNewTab(entry, false)
+    }
+
+    /** Where the cursor folder's tab in the other pane would land (`nav.openInNewTabInOtherPane`). */
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
+    export async function getCursorFolderTabLocation(): Promise<Location | null> {
+        const entry = await refreshCursorEntry()
+        // A `..` leading out of its volume is no folder a tab can show.
+        if (!entry || (entry.name === '..' && topParent.leadsOutHere)) return null
+        return folderTabLocation(entry, { volumeId, isSearchResults: isSearchResultsView })
     }
 
     /** What opening the cursor's entry would do. */
@@ -2539,6 +2551,7 @@
         {:else if paneViewKind === 'search-results'}
             <SearchResultsView
                 bind:this={searchResultsViewRef}
+                paneSide={paneId}
                 path={currentPath}
                 {cursorIndex}
                 {isFocused}

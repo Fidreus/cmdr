@@ -5,16 +5,18 @@
 //! positions, which the desktop fills (`apps/desktop/src-tauri/src/menu/file_context_menu.rs`).
 
 use super::image_index::{ImageIndexMenuState, image_index_menu_items};
+use super::popups::PaneSide;
 use super::{ContextItem, ContextLabel, ContextRow, Shortcut, Slot, command, plain, row_id, truncate_for_menu_label};
 use crate::bar::SHOW_IN_FILE_MANAGER_KEY;
 use crate::ids::{
     BROWSE_INSIDE_ID, CHANGE_ATTRIBUTES_ID, COPY_FILENAME_ID, COPY_PATH_ID, DESELECT_ALL_ID, DESELECT_FILES_ID,
     EDIT_ID, FAVORITES_ADD_CONTEXT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DELETE_PERMANENTLY_ID,
     FILE_DUPLICATE_ID, FILE_EXTRACT_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, FILE_VIEW_ID, GET_INFO_ID,
-    GO_PARENT_ID, INVERT_SELECTION_ID, OPEN_ID, OPEN_IN_DEFAULT_APP_ID, OPEN_IN_NEW_TAB_ID, OPEN_TERMINAL_HERE_ID,
-    QUICK_LOOK_ID, RENAME_ID, SELECT_ALL_ID, SELECT_FILES_ID, SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID,
-    SHARE_LINK_ONE_HOUR_ID, SHARE_LINK_SEVEN_DAYS_ID, SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID,
-    SHOW_SEARCH_RESULT_IN_FOLDER_ID, TAGS_EDIT_ID, TELL_ME_ABOUT_ID, TOGGLE_SELECTION_ID,
+    GO_PARENT_ID, INVERT_SELECTION_ID, OPEN_ID, OPEN_IN_DEFAULT_APP_ID, OPEN_IN_NEW_TAB_ID,
+    OPEN_IN_OTHER_PANE_FROM_LEFT_ID, OPEN_IN_OTHER_PANE_FROM_RIGHT_ID, OPEN_TERMINAL_HERE_ID, QUICK_LOOK_ID, RENAME_ID,
+    SELECT_ALL_ID, SELECT_FILES_ID, SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID, SHARE_LINK_ONE_HOUR_ID,
+    SHARE_LINK_SEVEN_DAYS_ID, SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID, SHOW_SEARCH_RESULT_IN_FOLDER_ID, TAGS_EDIT_ID,
+    TELL_ME_ABOUT_ID, TOGGLE_SELECTION_ID,
 };
 use crate::ids::{
     CLOUD_MAKE_OFFLINE_ID, CLOUD_REMOVE_DOWNLOAD_ID, DRIVE_ASK_GEMINI_ID, DRIVE_COPY_LINK_ID, DRIVE_OPEN_ID,
@@ -66,11 +68,12 @@ pub struct PaneFacts {
     pub can_share_link: bool,
     /// Whether the row is in the trash already, so its delete is a permanent one.
     pub already_in_trash: bool,
-    /// Whether "Open in new tab" may appear on a folder row: the pane has tabs to open into, and
-    /// its folder rows are places a tab can show. Off on the Servers list (a row there dials a
-    /// server or lands on another scheme) and on surfaces with no pane of their own, like the
-    /// Search dialog. A file-only menu never shows it whatever this says.
-    pub can_open_in_new_tab: bool,
+    /// The pane the right-click landed in, when its folder rows can open somewhere else: "Open in
+    /// new tab" and "Open in other pane" show on a folder row. `None` on the Servers list (a row
+    /// there dials a server or lands on another scheme) and on surfaces with no pane of their own,
+    /// like the Search dialog. The side picks which way "other" points. A file-only menu never
+    /// shows either row whatever this says.
+    pub folder_opens_from: Option<PaneSide>,
     /// Whether "Change attributes…" may appear: the pane's volume can change a file's mode, macOS
     /// flags, or DOS attributes (`VolumeCapabilities::can_change_attributes`). ❗ Off on a phone,
     /// WebDAV, S3, an archive's insides, a `.git`-portal or restic pane, and the search-results
@@ -193,14 +196,21 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
         rows.push(command(FILE_VIEW_ID, "menu.file.view"));
         rows.push(command(EDIT_ID, "menu.context.edit"));
         rows.push(ContextRow::Separator);
-    } else if pane.can_open_in_new_tab {
+    } else if let Some(side) = pane.folder_opens_from {
         // A folder's Open is Enter, which needs no row; opening it in a new tab of this pane
-        // does (#160). First, where a file's Open sits.
+        // (#160) or in the other pane does. First, where a file's Open sits.
         rows.push(command(OPEN_IN_NEW_TAB_ID, "menu.context.openInNewTab"));
+        // One id per direction, each the matching "copy path to the other pane" command, so the
+        // row shows that command's key.
+        let other_pane_id = match side {
+            PaneSide::Left => OPEN_IN_OTHER_PANE_FROM_LEFT_ID,
+            PaneSide::Right => OPEN_IN_OTHER_PANE_FROM_RIGHT_ID,
+        };
+        rows.push(command(other_pane_id, "menu.context.openInOtherPane"));
     }
     if is_directory && mac {
-        // A folder has no Open, View, or Edit, so "Open with" joins `Selection` (and Open in new
-        // tab) as the first group, with no separator of its own: a host that leaves the slot out
+        // A folder has no Open, View, or Edit, so "Open with" joins `Selection` (and the open
+        // rows) as the first group, with no separator of its own: a host that leaves the slot out
         // (the demo, a folder only a route serves) leaves none dangling. File Explorer offers no
         // "Open with" for a folder, so Windows doesn't either.
         rows.push(ContextRow::Slot(Slot::OpenWith));

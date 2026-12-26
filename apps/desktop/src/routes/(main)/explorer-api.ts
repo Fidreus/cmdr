@@ -217,6 +217,8 @@ export interface ExplorerAPI {
   toggleOpenWithMenu: () => Promise<void>
   /** Open the focused pane's cursor folder in a new tab there (`nav.openInNewTab`). */
   openFolderUnderCursorInNewTab: () => Promise<void>
+  /** The focused pane's cursor folder in a new tab of the other pane (`nav.openInNewTabInOtherPane`). */
+  openFolderUnderCursorInOtherPaneTab: () => Promise<void>
   setSortColumn: (
     column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags' | 'attributes',
     pane?: 'left' | 'right',
