@@ -867,7 +867,8 @@ impl Volume for SmbVolume {
         })
     }
 
-    /// `FileWriter::finish` ends in a FLUSH, so an answered write is on the server's disk.
+    /// Every write ends in a FLUSH (`FileWriter::finish`, a one-frame write's own, and the one
+    /// after a copy the server makes, `copy.rs`), so an answered one is on the server's disk.
     fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
         Box::pin(async { Ok(Flushed::OnTheDrive) })
     }

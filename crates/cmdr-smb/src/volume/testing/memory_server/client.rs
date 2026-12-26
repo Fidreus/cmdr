@@ -1,13 +1,16 @@
 //! One client's connection to the in-memory server: its frames, and an answer to each request.
 
 use std::collections::HashMap;
+use std::sync::atomic::Ordering;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use smb2::msg::change_notify::ChangeNotifyRequest;
 use smb2::msg::close::{CloseRequest, CloseResponse};
 use smb2::msg::create::{CreateAction, CreateDisposition, CreateRequest, CreateResponse};
 use smb2::msg::directory_info::{DirectoryInfoEntry, pack_entries};
+use smb2::msg::flush::FlushRequest;
 use smb2::msg::header::{ErrorResponse, Header};
+use smb2::msg::ioctl::IoctlRequest;
 use smb2::msg::negotiate::NegotiateResponse;
 use smb2::msg::query_directory::{QueryDirectoryRequest, QueryDirectoryResponse};
 use smb2::msg::query_info::{InfoType, QueryInfoRequest, QueryInfoResponse};
@@ -24,6 +27,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::sync::mpsc;
+
+mod server_copy;
 
 use super::{EPOCH_2024, HeldRequest, HoldAt, Node, Shared, name_of, parent_of};
 
@@ -244,7 +249,14 @@ impl Client<'_> {
                 self.held(kind, &path, HoldAt::BeforeTheAnswer).await?;
                 reply
             }
-            Command::Flush => Reply::ok(Done),
+            Command::Flush => {
+                let request = FlushRequest::unpack(&mut cursor).expect("a FLUSH");
+                self.flush(file(request.file_id))
+            }
+            Command::Ioctl => {
+                let request = IoctlRequest::unpack(&mut cursor).expect("an IOCTL");
+                self.control(file(request.file_id), &request)
+            }
             Command::Read => {
                 let request = ReadRequest::unpack(&mut cursor).expect("a READ");
                 let id = file(request.file_id);
@@ -464,12 +476,23 @@ impl Client<'_> {
                 data.resize(end, 0);
             }
             data[start..end].copy_from_slice(bytes);
+            node.on_disk = false;
             Reply::ok(WriteResponse {
                 count: u32::try_from(bytes.len()).expect("one WRITE fits a frame"),
                 remaining: 0,
                 write_channel_info_offset: 0,
                 write_channel_info_length: 0,
             })
+        })
+    }
+
+    fn flush(&mut self, id: u64) -> Reply {
+        if self.shared.refuses_flushes.load(Ordering::SeqCst) {
+            return Reply::refused(NtStatus::DISK_FULL);
+        }
+        self.on_node(id, |node| {
+            node.on_disk = true;
+            Reply::ok(Done)
         })
     }
 

@@ -1541,8 +1541,10 @@ cancel): `crates/cmdr-fs/DETAILS.md` § "Server-side work".
 - **The destination is created or truncated**, per the trait: smb2's public read-write open (`open_file_readwrite`,
   `FileOpenIf`) keeps what's there, so a non-empty one is emptied in place first (an empty `write_file_compound`, which
   keeps the file's identity) and reopened. The engine's fresh staging temp never pays that.
-- **No FLUSH before the close**: smb2's `flush_handle` is crate-private, so the copy relies on the server committing
-  copychunk's writes, as SFTP's `copy-data` does. A streamed write's `finish()` does flush.
+- **A FLUSH before the close**, after the dates, as a streamed write's `finish()` has it: a server answers a copychunk
+  from its cache, and `flush_writes` answers `OnTheDrive`, on which a move between two shares deletes its original. A
+  refused one fails the copy and takes the partial with it. smb2's `flush_handle` is crate-private, so `copy.rs` sends
+  the request itself. Pinned against `MemorySmbServer`, which knows what was flushed.
 - **Evidence** (verified on the Docker guest share, Samba 4.20.6, 2026-10-14): `copy_test.rs` pins byte-for-byte across
   slices, one progress report and one checkpoint per slice, cancel and a stopped checkpoint leaving nothing, a longer
   destination truncated, an empty file, both dates kept, and the shared `copy_within` handshake. No fixture lacks
@@ -2362,9 +2364,10 @@ Which side each one lives on, and why: § "Which side a test lives on" above.
   pasting into a folder the transfer is about to create isn't refused.
 - `src/volume/testing/memory_server.rs`: `MemorySmbServer`, real SMB 2.1 frames on a loopback port over files in memory,
   for what no container can do: stop at a chosen request, before or after performing it, for as long as a test needs
-  (`hold`), and say how many connections are open. No sleeps, no Docker. ❌ It decides nothing a real server decides
-  (signing, encryption, DFS, xattrs, change events), so a promise about those stays in the Docker suites. Behind the
-  `testing` feature, so the app's `apps/desktop/src-tauri/src/network/smb_switched_off_test.rs` drives it too.
+  (`hold`), say how many connections are open, and say whether a file's bytes were flushed (`on_its_disk`). No sleeps,
+  no Docker. ❌ It decides nothing a real server decides (signing, encryption, DFS, xattrs, whether it copies for
+  itself, change events), so a promise about those stays in the Docker suites. Behind the `testing` feature, so the
+  app's `apps/desktop/src-tauri/src/network/smb_switched_off_test.rs` drives it too.
 - `frame_proxy.rs`: a test-only SMB-aware TCP proxy that hands each message to a rewriter, for playing a server no
   fixture is (unsigned guest traffic only).
 - `credit_cap_proxy.rs`: a `frame_proxy.rs` that rewrites credit grants so a connection's credit window (unspent plus in

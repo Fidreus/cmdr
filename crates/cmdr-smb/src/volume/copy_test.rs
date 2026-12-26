@@ -9,6 +9,8 @@
 
 use super::super::SmbVolume;
 use super::super::test_support::*;
+use super::super::testing::memory_server::MemorySmbServer;
+use super::super::{MountAnchor, SmbConnectionParams, connect_smb_volume};
 use super::COPY_SLICE_BYTES;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::conformance::{BIRTH_SECS, SOURCE_DATE_SECS};
@@ -123,6 +125,54 @@ fn other_refusals_keep_their_ordinary_mapping() {
         ),
         Err(VolumeError::NotFound(_))
     ));
+}
+
+/// A guest on `docs` of the in-memory server, which holds one file spanning two slices.
+async fn docs_with_a_file() -> (MemorySmbServer, SmbVolume, Vec<u8>) {
+    let server = MemorySmbServer::start(&["docs"]).await;
+    let bytes = payload(COPY_SLICE_BYTES as usize + 12_345);
+    server.put_file("docs", "source.bin", &bytes);
+    let vol = connect_smb_volume(
+        "docs",
+        MountAnchor::at_share_root(TEST_MOUNT_ROOT),
+        &cmdr_fs::testing::test_volume_id(&format!("server-copy-{}", server.port())),
+        SmbConnectionParams::new("127.0.0.1", "docs", server.port(), None, None),
+        VolumeHost::detached(),
+    )
+    .await
+    .expect("a guest gets in");
+    (server, vol, bytes)
+}
+
+/// A move between two shares deletes the original on the word of this copy, and
+/// `flush_writes` answers that an answered write is on the server's disk.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_the_server_made_is_on_its_disk_once_answered() {
+    let (server, vol, bytes) = docs_with_a_file().await;
+
+    copy(&vol, "source.bin", "copy.bin")
+        .await
+        .expect("the server copies for itself");
+
+    assert_eq!(server.file("docs", "copy.bin").as_deref(), Some(&bytes[..]));
+    assert!(
+        server.on_its_disk("docs", "copy.bin"),
+        "no FLUSH came after the last slice"
+    );
+}
+
+/// A server that can't put the copy on its disk hasn't copied it: the caller hears of it,
+/// as after a streamed write, and nothing half-kept stays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_the_server_cant_keep_fails_and_leaves_nothing() {
+    let (server, vol, bytes) = docs_with_a_file().await;
+    server.refuse_flushes();
+
+    let copied = copy(&vol, "source.bin", "copy.bin").await;
+
+    assert!(matches!(copied, Err(VolumeError::StorageFull { .. })), "got {copied:?}");
+    assert_eq!(server.paths("docs"), ["source.bin"]);
+    assert_eq!(server.file("docs", "source.bin"), Some(bytes));
 }
 
 // ── Against the fixture ──────────────────────────────────────────────

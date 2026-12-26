@@ -21,6 +21,8 @@
 //!   tagged file's xattrs go across beside it: listed alongside the source's
 //!   open (no round trip of its own), and only a file that has some pays one
 //!   for their values and one to write them (`copy_xattrs.rs`).
+//! - ❗ **It ends in a FLUSH**, as a streamed write does: a move deletes the original on
+//!   this copy's word.
 //! - ❗ **Both ends ride the DESTINATION's session.** The resume key is valid
 //!   only in the session that requested it (MS-SMB2 §3.3.5.15.6), so a source on
 //!   a sibling share opens on a tree this session connects to that share
@@ -41,7 +43,9 @@ use cmdr_fs::volume::{MutationEvent, ServerCopyProgress, StreamWritten, Volume, 
 use log::debug;
 use smb2::client::Connection;
 use smb2::client::tree::Tree;
-use smb2::types::FileId;
+use smb2::msg::flush::FlushRequest;
+use smb2::types::status::NtStatus;
+use smb2::types::{Command, FileId};
 use smb2::{FileInfo, ResumeKey, StreamInfo};
 
 use super::copy_xattrs::{XattrAsk, source_xattrs};
@@ -343,6 +347,11 @@ impl SmbVolume {
                 );
             }
         }
+        if outcome.is_ok() {
+            // Last, so the dates are in it too, as `FileWriter::finish` has it.
+            let flushed = flush(copy.dest_tree, conn, dest).await;
+            outcome = self.handle_smb_result("copy_on_server(flush)", copy.smb_to, copy.generation, flushed);
+        }
         let closed = copy.dest_tree.close_handle(conn, dest).await;
         if outcome.is_ok() {
             outcome = self.handle_smb_result("copy_on_server(close)", copy.smb_to, copy.generation, closed);
@@ -502,6 +511,22 @@ impl SmbVolume {
             }
             other => self.handle_smb_result_about(owner, log::Level::Warn, op_name, smb_path, ran_on, other),
         }
+    }
+}
+
+/// Has the server put what it copied into `file` on its disk. ❗ A server answers a
+/// copychunk once the bytes are in its cache, and `flush_writes` promises more than that
+/// to a move, which then deletes the original.
+async fn flush(tree: &Tree, conn: &Connection, file: FileId) -> Result<(), smb2::Error> {
+    let answer = conn
+        .execute(Command::Flush, &FlushRequest { file_id: file }, Some(tree.tree_id))
+        .await?;
+    match answer.header.status {
+        NtStatus::SUCCESS => Ok(()),
+        status => Err(smb2::Error::Protocol {
+            status,
+            command: Command::Flush,
+        }),
     }
 }
 
