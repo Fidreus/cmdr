@@ -139,6 +139,11 @@ impl Volume for MtpVolume {
         })
     }
 
+    /// A phone can name an object and then refuse to describe it, so its folder lists without it.
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(self.manager.lists_short(&self.device_id, self.storage_id))
+    }
+
     /// MTP has no by-name lookup: `get_metadata` below lists the parent.
     fn stat_lists_the_parent(&self) -> bool {
         true

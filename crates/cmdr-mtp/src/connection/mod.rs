@@ -83,12 +83,13 @@ pub use handle_resolver::ResolvedMtpObject;
 use scheduler::{DevicePriorityGate, ForegroundGuard};
 pub use volume_registrar::MtpVolumeRegistrar;
 
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::VolumeHost;
 use log::{debug, error, info, warn};
 use mtp_rs::{MtpDevice, MtpDeviceBuilder};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock, Weak};
 use std::time::Duration;
 use tokio::sync::{Mutex, broadcast};
@@ -213,6 +214,9 @@ struct DeviceEntry {
     path_cache: RwLock<HashMap<u32, PathHandleCache>>,
     /// Directory listing cache per storage.
     listing_cache: RwLock<HashMap<u32, ListingCache>>,
+    /// The folders, by storage, whose last listing left out an object the device wouldn't describe
+    /// ([`MtpConnectionManager::lists_short`]). Outlives the listing cache's TTL.
+    short_listings: RwLock<HashSet<(u32, AppPathBuf)>>,
     /// Foreground/background priority arbiter for device access. Foreground ops
     /// (nav, copy, delete, visible-folder resolves) take a `ForegroundGuard`
     /// before touching the device; the background index scan yields to them at
@@ -265,7 +269,7 @@ pub struct MtpConnectionManager {
     registrar: MtpVolumeRegistrar,
     /// Devices whose session-reset recovery is already in flight, so N
     /// operations failing against the same dead session schedule ONE recovery.
-    recovering: std::sync::Mutex<std::collections::HashSet<String>>,
+    recovering: std::sync::Mutex<HashSet<String>>,
     /// One `connect()` per device at a time, whoever calls it. See `connect_gate.rs`.
     connect_gates: connect_gate::ConnectGates,
     /// Whether MTP support is on, as the user's setting last left it.
@@ -350,7 +354,7 @@ impl MtpConnectionManager {
             host,
             events,
             registrar,
-            recovering: std::sync::Mutex::new(std::collections::HashSet::new()),
+            recovering: std::sync::Mutex::new(HashSet::new()),
             connect_gates: connect_gate::ConnectGates::default(),
             enabled: std::sync::atomic::AtomicBool::new(true),
             self_ref: self_ref.clone(),
@@ -632,6 +636,7 @@ impl MtpConnectionManager {
                     storages,
                     path_cache: RwLock::new(HashMap::new()),
                     listing_cache: RwLock::new(HashMap::new()),
+                    short_listings: RwLock::new(HashSet::new()),
                     priority_gate: DevicePriorityGate::default(),
                     storage_cache: Arc::new(RwLock::new(HashMap::new())),
                     #[cfg(any(test, feature = "testing"))]

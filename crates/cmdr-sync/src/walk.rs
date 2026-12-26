@@ -29,7 +29,7 @@
 //! - An item no path reaches (a mounted share lists two files under one name) is marked
 //!   (`SyncTree::unreached`) and never entered: its row is `Unknown`, so no run acts on it.
 //! - A side that may hold more than it lists (an archive that was cut off, or that holds files
-//!   no listing shows) is marked (`SyncTree::may_hold_more`), so nothing it doesn't list reads as
+//!   no listing shows, a phone that won't describe an item) is marked (`SyncTree::may_hold_more`), so nothing it doesn't list reads as
 //!   missing.
 //! - Reads only entries' names, kinds, sizes, and modification times: a
 //!   `SyncNode`, ❌ never a `FileEntry` per node.
@@ -219,9 +219,6 @@ impl<'a> SideWalk<'a> {
             ask_kind: false,
         };
         self.land(root, entries)?;
-        if self.may_hold_more(reads).await? {
-            self.builder.mark_may_hold_more();
-        }
 
         let slots = listing_slots(self.volume.as_ref());
         let mut in_flight = FuturesUnordered::new();
@@ -261,6 +258,10 @@ impl<'a> SideWalk<'a> {
             }
             self.report(false);
         }
+        // Only now: a phone finds out in any folder that it can't list all of it.
+        if self.may_hold_more(reads).await? {
+            self.builder.mark_may_hold_more();
+        }
         self.report(true);
         Ok(self.builder.build())
     }
@@ -268,7 +269,6 @@ impl<'a> SideWalk<'a> {
     /// Whether the side may hold more than its listings say, in a task of its own like them. One
     /// that goes silent hasn't said its listings are whole.
     async fn may_hold_more(&self, reads: &Reads<'_>) -> Result<bool, WalkError> {
-        // Known since the root was listed.
         if self.volume.unlisted_files() > 0 {
             return Ok(true);
         }

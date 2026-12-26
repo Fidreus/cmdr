@@ -268,6 +268,7 @@ impl MtpConnectionManager {
         let total = listing.total();
         let mut entries = Vec::with_capacity(total);
         let mut cache_updates: Vec<(AppPathBuf, ObjectHandle)> = Vec::new();
+        let mut skipped_objects = 0;
 
         // Units 1..n: fetch metadata in bounded batches, releasing the lock and
         // yielding to foreground between each.
@@ -295,6 +296,7 @@ impl MtpConnectionManager {
                         }
                     }
                     Some(Ok(ListingItem::Skipped(skipped))) => {
+                        skipped_objects += 1;
                         // The device listed this handle and then wouldn't describe
                         // it. mtp-rs decides what's safe to skip (see
                         // `Storage::collect_objects`), so we no longer guess: a
@@ -334,6 +336,7 @@ impl MtpConnectionManager {
                 parent_path,
                 entries,
                 cache_updates,
+                skipped_objects,
                 Instant::now(),
             )
             .await;
@@ -443,8 +446,8 @@ impl MtpConnectionManager {
             parent_opt, // allowed-log-private: an MTP object handle (a number), not a name
             cancel.is_some()
         );
-        let mut object_infos = match storage.list_objects_with_cancel(parent_opt, cancel).await {
-            Ok(infos) => infos,
+        let collected = match storage.collect_objects_with_cancel(parent_opt, cancel).await {
+            Ok(collected) => collected,
             Err(e) => {
                 let mapped_err = self.map_device_read_error(e, device_id, path);
                 error!(
@@ -457,6 +460,7 @@ impl MtpConnectionManager {
             }
         };
 
+        let mut object_infos = collected.objects;
         debug!(
             "MTP list_directory [req#{}]: list_objects returned {} objects in {:?}, total USB I/O time={:?}",
             request_id,
@@ -469,6 +473,7 @@ impl MtpConnectionManager {
             self.as_reported(device_id, info);
         }
         let (entries, cache_updates) = convert_object_infos(&parent_path, &object_infos);
+        let skipped_objects = collected.skipped.len();
 
         // Release device lock before updating cache
         drop(storage);
@@ -487,6 +492,7 @@ impl MtpConnectionManager {
                 parent_path,
                 entries,
                 cache_updates,
+                skipped_objects,
                 call_start,
             )
             .await;
@@ -579,6 +585,7 @@ impl MtpConnectionManager {
         let metadata_start = Instant::now();
         let mut entries = Vec::with_capacity(total);
         let mut cache_updates: Vec<(AppPathBuf, ObjectHandle)> = Vec::new();
+        let mut skipped_objects = 0;
         // Running tally for the progress callback. Tracked separately from
         // `entries.len()` so dirs / file-bytes / file-count are all available
         // to the FE mid-stream (the Volume trait progress callback takes a
@@ -589,6 +596,7 @@ impl MtpConnectionManager {
             let mut info = match result {
                 Ok(ListingItem::Object(info)) => info,
                 Ok(ListingItem::Skipped(skipped)) => {
+                    skipped_objects += 1;
                     // The device listed this handle and then wouldn't describe it.
                     // mtp-rs decides what's safe to skip (see
                     // `Storage::collect_objects`), so we no longer guess.
@@ -653,6 +661,7 @@ impl MtpConnectionManager {
                 parent_path,
                 entries,
                 cache_updates,
+                skipped_objects,
                 call_start,
             )
             .await;
@@ -675,8 +684,6 @@ impl MtpConnectionManager {
         storage_id: u32,
         dir: &AppPath,
     ) -> Option<Vec<FileEntry>> {
-        use cmdr_fs::ignore_poison::RwLockIgnorePoison;
-
         let devices = self.devices.lock().await;
         let cache_map = devices.get(device_id)?.listing_cache.read_ignore_poison();
         let Some(cached) = cache_map
@@ -716,6 +723,7 @@ impl MtpConnectionManager {
         parent_path: AppPathBuf,
         mut entries: Vec<FileEntry>,
         mut cache_updates: Vec<(AppPathBuf, ObjectHandle)>,
+        skipped_objects: usize,
         call_start: Instant,
     ) -> Vec<FileEntry> {
         // Same-named siblings get a row path each, so every op on a row reaches
@@ -750,6 +758,14 @@ impl MtpConnectionManager {
         // Store in listing cache
         {
             let devices = self.devices.lock().await;
+            if let Some(entry) = devices.get(device_id) {
+                let mut short = entry.short_listings.write_ignore_poison();
+                let folder = (storage_id, parent_path.clone());
+                match skipped_objects {
+                    0 => short.remove(&folder),
+                    _ => short.insert(folder),
+                };
+            }
             if let Some(entry) = devices.get(device_id)
                 && let Ok(mut cache_map) = entry.listing_cache.write()
             {
@@ -777,6 +793,17 @@ impl MtpConnectionManager {
         );
 
         entries
+    }
+
+    /// Whether some folder of `storage_id` was last listed without an object the device names and
+    /// won't describe (`ListingItem::Skipped`): its rows aren't all it holds, and nobody knows the
+    /// name of the rest. True as well for a device that's gone, which can't say.
+    pub(crate) async fn lists_short(&self, device_id: &str, storage_id: u32) -> bool {
+        let devices = self.devices.lock().await;
+        devices.get(device_id).is_none_or(|entry| {
+            let short = entry.short_listings.read_ignore_poison();
+            short.iter().any(|(storage, _)| *storage == storage_id)
+        })
     }
 
     /// Clears all listing caches for all connected devices. Call after rescan
@@ -847,6 +874,8 @@ impl MtpConnectionManager {
         if let Some(storage_cache) = entry.listing_cache.write_ignore_poison().get_mut(&storage_id) {
             storage_cache.listings.retain(|dir, _| !dir.starts_with(old_path));
         }
+        let mut short = entry.short_listings.write_ignore_poison();
+        short.retain(|(storage, dir)| *storage != storage_id || !dir.starts_with(old_path));
     }
 
     /// Handles a device disconnection (called when we detect the device was unplugged).

@@ -378,6 +378,26 @@ async fn an_unreadable_subfolder_is_unknown_and_the_walk_goes_on() {
     assert_eq!(last_left.unreadable, 1);
 }
 
+/// A phone can name an item in any folder and then not describe it. What the side doesn't list isn't
+/// known to be missing from it then, so nothing the other side holds alone reads as extra.
+#[tokio::test]
+async fn a_side_that_turns_out_to_list_short_deep_down_may_hold_more() {
+    let phone = ScriptedVolume::new()
+        .folder("/L")
+        .await
+        .folder("/L/trip")
+        .await
+        .file("/L/trip/shown.jpg", b"a")
+        .await
+        .short_list("/L/trip")
+        .shared();
+
+    let (left, right) = walk((phone, "/L"), empty_side().await).await.trees.unwrap();
+
+    assert!(left.may_hold_more());
+    assert!(!right.may_hold_more());
+}
+
 #[tokio::test]
 async fn a_missing_root_is_a_typed_error_naming_its_side() {
     let right = ScriptedVolume::new().shared();

@@ -92,10 +92,11 @@ oracle pins them.
   those plan a mirror's deletes against files nobody saw.
 - **What a cut-off side doesn't list is `Unknown` on the other** (`SyncTree::may_hold_more`, off
   `Volume::listings_end_early`). A RAR, an LZH, or a tar that stopped downloading halfway still lists what came before
-  the cut. So does an archive holding files Cmdr can't show (`Volume::unlisted_files`), all of it: a refused name says
-  nothing true about its folder. **Why**: what came after it isn't known to be missing, and the other side may hold the
-  one copy left. What is listed compares and copies as ever. The row's reason is `folderNotRead`, ❌ not a warning of
-  its own.
+  the cut. A phone can name an object in any folder and refuse to describe it, which is why the walk asks once it has
+  listed everything. An archive holding files Cmdr can't show (`Volume::unlisted_files`) counts too, all of it: a
+  refused name says nothing true about its folder. **Why**: what isn't listed isn't known to be missing, and the other
+  side may hold the one copy left. What is listed compares and copies as ever. The row's reason is `folderNotRead`, ❌
+  not a warning of its own.
 - **A type conflict whose folder side holds anything unseen** (an unread folder, any folder of a cut-off side, an entry
   the filter or `include_hidden` left out, or a folder the walk marked `left_out`) **is `Unknown`, with its subtree.**
   Replacing it would need the whole folder gone, which a run only does when it's empty.
