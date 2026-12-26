@@ -641,3 +641,100 @@ async fn a_queued_zip_edit_or_compress_tells_what_left_and_packs_the_rest() {
         );
     }
 }
+
+/// Cancel in the question leaves everything as it was: the zip byte for byte, no new one, and no leftovers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cancelling_a_queued_zip_edit_or_compress_while_it_asks_changes_nothing() {
+    for compress in [false, true] {
+        let log = TestOperationLog::new("queued-zip-cancel");
+        let engine = TestOperations::journaling_into(&log);
+        let fx = fixture("zip_cancel", &["a.txt", "b.txt"]);
+        let lane = LaneKey::new("zip-lane");
+        let mut holder = LaneHolder::hold(&engine, &lane);
+        let collector = Arc::new(CollectorEventSink::new());
+        let op_id = start_zip(&engine, &collector, &fx, &lane, compress).await;
+        let zip = || std::fs::read(fx.dst.join("made.zip")).ok();
+        let (names, bytes) = (names_in(&fx.dst), zip());
+        assert_eq!(bytes.is_some(), !compress);
+
+        std::fs::remove_file(&fx.sources[0]).expect("move a away");
+        holder.release();
+        wait_until_async(WAIT, "it to ask about its sources", || {
+            engine.pending_sources_gone(&op_id).is_some()
+        })
+        .await;
+        engine.cancel_operation(&op_id);
+        settled(&collector).await;
+
+        assert_eq!((names_in(&fx.dst), zip()), (names, bytes), "compress: {compress}");
+        assert!(fx.sources[1].exists());
+        assert!(collector.complete.lock_ignore_poison().is_empty());
+        assert!(collector.errors.lock_ignore_poison().is_empty());
+        assert_eq!(collector.cancelled.lock_ignore_poison()[0].files_processed, 0);
+        let conn = open_read_connection(log.db()).expect("the log reads");
+        let row = read_operation(&conn, op_id.as_str())
+            .expect("the log reads")
+            .expect("a row");
+        assert_eq!((row.execution_status, row.items_done), (ExecutionStatus::Canceled, 0));
+    }
+}
+
+/// A move out of a zip whose entry went while it waited asks, then moves the rest.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_queued_move_out_of_a_zip_tells_what_left_and_moves_the_rest() {
+    use crate::archive_edit::test_support::write_multi_zip;
+    use cmdr_archive::{ArchiveFormat, ArchiveVolume};
+    let engine = TestOperations::new();
+    let fx = fixture("zip_out", &[]);
+    let archive = fx.src.join("a.zip");
+    write_multi_zip(&archive, &[("a.txt", b"a"), ("b.txt", b"b"), ("keep.txt", b"keep")]);
+    let lane = LaneKey::new("zip-lane");
+    let mut holder = LaneHolder::hold(&engine, &lane);
+    let parent = InMemoryVolume::new("parent")
+        .with_local_fs_access()
+        .with_lane_key(lane.to_string());
+    let source = ArchiveVolume::new_at(
+        Arc::new(parent),
+        crate::testing::app_path_of(&archive),
+        ArchiveFormat::Zip,
+        cmdr_fs::volume::host::VolumeHost::detached(),
+    );
+    let dest =
+        cmdr_local::LocalVolume::local_folder("dest", fx.dst.to_path_buf(), crate::host::testing::pane_order_host());
+    let collector = Arc::new(CollectorEventSink::new());
+    let started = engine
+        .route_archive_move_out(
+            Arc::clone(&collector) as Arc<dyn OperationEventSink>,
+            "root".to_string(),
+            Arc::new(source),
+            crate::testing::app_paths_of([archive.join("a.txt"), archive.join("b.txt")]),
+            "dest".to_string(),
+            Arc::new(dest),
+            crate::testing::app_path_of(&fx.dst),
+            crate::VolumeCopyConfig::default(),
+            Initiator::User,
+        )
+        .await
+        .expect("it registers");
+    let op_id = OperationId::from_wire(started.operation_id);
+    assert_eq!(engine.manager().lifecycle_status(&op_id), Some(LifecycleStatus::Queued));
+
+    write_multi_zip(&archive, &[("b.txt", b"b"), ("keep.txt", b"keep")]);
+    holder.release();
+    wait_until_async(WAIT, "it to ask about its sources", || {
+        engine.pending_sources_gone(&op_id).is_some()
+    })
+    .await;
+    engine.continue_without_gone_sources(&op_id);
+    settled(&collector).await;
+
+    let errors = collector.errors.lock_ignore_poison().clone();
+    assert!(errors.is_empty(), "{errors:?}");
+    let complete = collector.complete.lock_ignore_poison()[0].clone();
+    assert_eq!((complete.files_processed, complete.files_skipped), (2, 1));
+    assert_eq!(reasons(&complete), [(SkipReason::SourceGone, 1)]);
+    assert_eq!(names_in(&fx.dst), ["b.txt"]);
+    let zip = std::fs::File::open(&archive).expect("the zip opens");
+    let zip = zip::ZipArchive::new(zip).expect("a zip");
+    assert_eq!(zip.len(), 1, "only what nobody picked is left in the zip");
+}
