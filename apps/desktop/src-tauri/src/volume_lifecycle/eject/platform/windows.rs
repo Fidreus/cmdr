@@ -204,7 +204,7 @@ pub(in crate::volume_lifecycle::eject) async fn eject_ejectable(
     })?;
     let Some(target) = target else {
         return Err(EjectError::NotEjectable {
-            volume_id: volume_id.to_string(),
+            volume_id: VolumeId::from_wire(volume_id),
         });
     };
     // The registry's id leads, whatever the table spelled: it's the one in the ejecting set.

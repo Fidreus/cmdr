@@ -101,7 +101,7 @@ async fn a_windows_local_disk_refuses_what_win32_refuses() {
     engine.register_local_root();
     let dir = TestDir::new("name_rules_win32");
     for probe in [dir.to_path_buf(), dir.join("missing").join("deeper")] {
-        let rules = name_rules_at(engine.host(), "root", &probe).await;
+        let rules = name_rules_at(engine.host(), cmdr_fs::volume::root_volume_id_ref(), &probe).await;
         for name in ["a:b", "con", "con.txt", "dup.", "dup ", "x\\y", "tab\tname"] {
             assert!(validate_filename(name, rules).is_err(), "{name:?} passed at {probe:?}");
         }

@@ -379,7 +379,7 @@ mod on_ntfs {
         let watchdog = ScanWatchdog::start(
             engine,
             id.clone(),
-            ScanTarget::of(&sources, cmdr_fs::volume::DEFAULT_VOLUME_ID),
+            ScanTarget::of(&sources, cmdr_fs::volume::root_volume_id_ref()),
             SCAN_INACTIVITY_LIMIT,
             Arc::clone(&state),
             Arc::clone(&events) as Arc<dyn ScanPreviewEventSink>,
@@ -527,7 +527,11 @@ mod on_ntfs {
             let preview = finished_preview(&engine, sources);
             assert_eq!(engine.stream_in_preview(&preview).as_deref(), found);
             assert_eq!(
-                engine.find_stream_left_behind(&preview, "root", &crate::testing::app_path_of(&dst)),
+                engine.find_stream_left_behind(
+                    &preview,
+                    cmdr_fs::volume::root_volume_id_ref(),
+                    &crate::testing::app_path_of(&dst)
+                ),
                 None,
                 "NTFS keeps them"
             );
