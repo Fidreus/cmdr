@@ -765,7 +765,7 @@ pub fn manual_server_label(server_id: &str, data_dir: Option<&Path>) -> Option<S
         .map(ManualServerEntry::label)
 }
 
-/// Removes a manual server by ID from storage and discovery state.
+/// Removes a manual server by ID from storage and discovery state. Its dropped shares stay away.
 pub fn remove_manual_server(
     server_id: &str,
     data_dir: Option<&Path>,
@@ -775,8 +775,16 @@ pub fn remove_manual_server(
         return Err(format!("Server '{}' not found", server_id));
     };
 
+    let saved = read_store(data_dir)
+        .servers
+        .into_iter()
+        .find(|entry| entry.id == server_id);
     if !remove_server_entry_from_path(&path, server_id) {
         return Err(format!("Server '{}' not found", server_id));
+    }
+    // Before discovery forgets it, which is what ties its name to its address.
+    if let Some(entry) = saved {
+        crate::network::smb_share_back::let_go(&[SmbServer::new(&entry.address, entry.port)]);
     }
 
     // Remove from discovery state and notify frontend

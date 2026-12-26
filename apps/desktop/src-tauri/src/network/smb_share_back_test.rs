@@ -7,6 +7,7 @@ use std::sync::atomic::AtomicUsize;
 use cmdr_smb::volume::testing::memory_server::MemorySmbServer;
 use cmdr_smb::volume::{MountAnchor, connect_smb_volume};
 
+use crate::network::manual_servers;
 use crate::network::smb_direct_off::AskedBy;
 use crate::network::smb_upgrade::register_session_unless_switched_off;
 use crate::network::testing::OwnNetwork;
@@ -173,6 +174,23 @@ async fn a_disconnect_or_a_forgotten_password_before_the_drop_keeps_it_away() {
     let_go_of(share.volume_id.as_str());
     share.drops().await;
     assert!(dropped(&share.volume_id).is_none(), "the share");
+}
+
+/// The one step that a person's "Forget server" and an agent's `remove_manual_server` share.
+#[tokio::test]
+async fn forgetting_the_saved_server_keeps_its_dropped_share_away() {
+    let share = Fixture::start().await;
+    let data_dir = share.own.data_dir.as_deref();
+    let saved = manual_servers::save_manual_server_without_contact(
+        &format!("{HOST}:{}", share.server.port()),
+        &Default::default(),
+        data_dir,
+        &*share.own.live.news,
+    )
+    .expect("saves");
+    share.drops().await;
+    manual_servers::remove_manual_server(&saved.host.id, data_dir, &*share.own.events).expect("saved a moment ago");
+    assert!(dropped(&share.volume_id).is_none());
 }
 
 /// Opened by hand after the drop, without a direct connection, and then ejected.
