@@ -83,7 +83,7 @@ pub enum EvidenceSource {
 impl EvidenceSource {
     /// Whether this source claims the model read what's INSIDE the file. Only these are
     /// checked against the ledger; the rest make no claim to verify.
-    pub fn claims_image_content(self) -> bool {
+    pub(crate) fn claims_image_content(self) -> bool {
         matches!(self, EvidenceSource::ImageText | EvidenceSource::ImageTags)
     }
 

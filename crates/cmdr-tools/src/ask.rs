@@ -435,7 +435,7 @@ impl<R: Runtime> Drop for Asked<'_, R> {
 }
 
 /// Puts `facts` in front of the person and waits for an answer, `cancel`, or the expiry.
-pub async fn ask<R: Runtime>(
+pub(crate) async fn ask<R: Runtime>(
     app: &AppHandle<R>,
     facts: AskFacts,
     started_by: Initiator,
@@ -545,7 +545,7 @@ impl AskFacts {
 /// Runs a tool's plan and, when it says so, the question, before the handler sees the call. Answers
 /// with the facts a person agreed to, or `None` when nobody was asked. Runs only on `admit`'s `Ask`, so
 /// direct mode never reaches it.
-pub async fn gate<R, Plan, Planned>(
+pub(crate) async fn gate<R, Plan, Planned>(
     app: &AppHandle<R>,
     started_by: Initiator,
     cancel: &CancellationToken,
@@ -584,7 +584,7 @@ pub(crate) fn no_window() -> ToolError {
 }
 
 /// What a tool answers when the person's yes no longer describes what's there.
-pub fn changed_while_asking() -> ToolError {
+pub(crate) fn changed_while_asking() -> ToolError {
     ToolError::refused(
         refusal_tokens::CHANGED_WHILE_ASKING,
         "That changed while the person was deciding, so nothing happened. Look again, and ask again if it still makes sense.",
@@ -625,7 +625,7 @@ pub(super) fn refusal_for(answer: AskAnswer) -> ToolError {
 /// PDF, and a zero-width mark makes one name look like another), an emoji keeps its glue, and the
 /// middle goes past `cmdr_about::text::MAX_ITEM_TEXT_CHARS` (400), since a name's end (its extension)
 /// says what it does. The dialog renders text nodes only, so markup is inert either way.
-pub fn fact_text(text: &str) -> String {
+pub(crate) fn fact_text(text: &str) -> String {
     cmdr_about::text::model_text(text)
 }
 

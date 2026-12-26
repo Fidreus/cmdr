@@ -286,7 +286,7 @@ fn scope_on(
     }
 }
 
-pub fn important_folders_schema() -> Value {
+pub(crate) fn important_folders_schema() -> Value {
     serde_json::json!({
         "type": "object",
         "properties": {
@@ -299,7 +299,7 @@ pub fn important_folders_schema() -> Value {
     })
 }
 
-pub async fn execute_important_folders(params: &Value) -> ToolResult {
+pub(crate) async fn execute_important_folders(params: &Value) -> ToolResult {
     let data_dir = (from_app().data_dir)().map_err(ToolError::internal)?;
     important_folders_on(&data_dir, &(from_app().volumes.facts)().await, params, now_secs())
 }
@@ -477,7 +477,7 @@ pub(crate) fn unscored_result(location: Location) -> FolderImportanceResult {
     }
 }
 
-pub fn folder_importance_schema() -> Value {
+pub(crate) fn folder_importance_schema() -> Value {
     serde_json::json!({
         "type": "object",
         "properties": {
@@ -489,7 +489,11 @@ pub fn folder_importance_schema() -> Value {
     })
 }
 
-pub async fn execute_folder_importance<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
+pub(crate) async fn execute_folder_importance<R: Runtime>(
+    app: &AppHandle<R>,
+    ctx: &ToolCtx,
+    params: &Value,
+) -> ToolResult {
     let input =
         LocationInput::from_params(params).ok_or_else(|| ToolError::invalid_params("Missing 'path' parameter"))?;
     let data_dir = (from_app().data_dir)().map_err(ToolError::internal)?;

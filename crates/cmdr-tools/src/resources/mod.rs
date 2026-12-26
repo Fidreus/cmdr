@@ -569,7 +569,7 @@ pub(crate) fn build_listings_yaml(listings: &[cmdr_listing::ListingSummary]) -> 
 /// Pure YAML builder for the `recentErrors:` section. The identifiers remain functional
 /// MCP values; only the path and diagnostic prose pass through the redactor, and as in the log view a
 /// folder in them reads `<dir>`: a listing that failed is a folder someone opened, at that time.
-pub fn build_recent_errors_yaml(errors: &[cmdr_ui_state::listing_errors::RecentListingError]) -> String {
+pub(crate) fn build_recent_errors_yaml(errors: &[cmdr_ui_state::listing_errors::RecentListingError]) -> String {
     if errors.is_empty() {
         return "recentErrors: []\n".to_string();
     }

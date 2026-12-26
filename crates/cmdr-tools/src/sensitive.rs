@@ -26,13 +26,13 @@ use serde::Serialize;
 
 use cmdr_agent_tools::{ContentTool, ProtectedContent};
 
-mod never;
+pub(crate) mod never;
 mod physical;
 mod platform;
 mod rules;
 
 #[allow(unused_imports, reason = "the grant book (G6a) builds the first scope outside tests")]
-pub use never::AppNeverGrantable;
+pub(crate) use never::AppNeverGrantable;
 pub use never::kind_token;
 
 use rules::{Dir, Moved};
@@ -306,7 +306,7 @@ fn check_rules(path: &str, data_dir: Option<&Path>, moved: &[Moved]) -> Result<(
 
 /// [`path_gate`] for a caller with no deadline of its own: the rules run here, the resolve on a
 /// thread that's abandoned at `budget` if a hung mount holds it.
-pub fn path_gate_within(path: &str, budget: Duration) -> Result<(), GateStop> {
+pub(crate) fn path_gate_within(path: &str, budget: Duration) -> Result<(), GateStop> {
     if let Some(reason) = classify(path) {
         return Err(GateStop::Protected(reason));
     }

@@ -19,6 +19,7 @@ use tauri::{App, Listener, Manager, WebviewUrl, WebviewWindowBuilder};
 use tokio_util::sync::CancellationToken;
 
 use crate::test_support::{TestDir, wait_until_async};
+use cmdr_tools::testing::DispatchSteps as _;
 use cmdr_tools::testing::ask::{
     AskFacts, AskPlan, PathWriteAction, PathWriteCaution, PathWriteClash, PathWriteUndo, ToolAskRegistry,
     ToolAskResponse, gate,

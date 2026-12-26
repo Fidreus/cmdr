@@ -11,6 +11,7 @@ use tauri::Manager;
 
 use super::tests::{pane_facts, row, stand, tab};
 use crate::tool_cells::grant_rig::{Given, Rig, Shown, Window, rig, rig_with, token};
+use cmdr_tools::testing::DispatchSteps as _;
 use cmdr_tools::testing::ToolError;
 use cmdr_tools::testing::agent_path::scoped::ScopedDoor;
 use cmdr_tools::testing::ask::ToolAskResponse;

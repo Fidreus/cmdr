@@ -386,7 +386,7 @@ impl Refusal {
 
 /// Records that an outside client read file contents through Cmdr, by tool and never by path. The agent
 /// has the cloud AI disclosure and the operation of its own rail; an outside client has only this.
-pub fn note_content_read(caller: Caller, name: &str, access: Access) {
+pub(crate) fn note_content_read(caller: Caller, name: &str, access: Access) {
     if !matches!(
         (caller, access),
         (Caller::External { .. } | Caller::Socket { .. }, Access::ReadContents)

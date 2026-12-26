@@ -74,10 +74,10 @@ pane) needs none of that, so it lives in `crates/cmdr-agent-tools/`, which a cor
 (`docs/specs/agent-access-plan.md` Decision 8). The entry stays in `table.rs` with its `access`, so `admit`, the path
 door, and the human gate don't change; it names the crate's schema and handler with the `host_params` run shape. That
 shape builds the crate's `Host` and `CallCtx` in `hosted/` (`hosted::host`, `call_ctx`) and maps its `ToolFailure` back
-onto `ToolError` with a plain function. `hosted/` sits inside `tools/` because some seams it answers reach
-`sensitive.rs`, and a module outside would cycle with the dispatch; what a seam needs of the running app comes through
-`from_app.rs`. The `Host` is managed on the app on first use, and cached only once the write engine and the card lookup
-are there. The lookup `about_item` reads is `about`'s, and `about` reads through these tools, so `lib.rs` hands it over
+onto `ToolError` with a plain function. `hosted/` sits in this crate because some seams it answers reach `sensitive.rs`,
+and a module outside would cycle with the dispatch; what a seam needs of the running app comes through `from_app.rs`.
+The `Host` is managed on the app on first use, and cached only once the write engine and the card lookup are there. The
+lookup `about_item` reads is `about`'s, and `about` reads through these tools, so `lib.rs` hands it over
 (`hosted::set_about`). Each other seam the app answers is its own file in `hosted/` (`volume_facts.rs`: the place facts;
 `log_reads.rs`: the journal; `settled_ops.rs`: the terminal ring and its signal; `content_gate.rs`: the write rules,
 over `sensitive.rs`, § The sensitive-content gate). The Finder tag write (macOS only) is `host_wiring/tools/tags/`, one
@@ -882,13 +882,17 @@ name the app, which cargo holds, and a type a core-only binary needs belongs in 
 
 ## The public surface is capped
 
-`index-crate-isolation` holds the crate to 41 root promises, 25 public modules, and 316 public items in them: what the
+`index-crate-isolation` holds the crate to 41 root promises, 24 public modules, and 283 public items in them: what the
 app named on the day of the move, as the compiler listed it. The root promises are the public modules plus the dispatch
 (`execute_tool`, `get_all_tools`, `validate_params`, the declarations), the caller types, and the "go there" seam
 `reveal` and `cli` share. The biggest part of the rest is `from_app` (what the app fills in), the rename proposal and
 its evidence (the review dialog's commands), and `inspect_file`'s rows (the About card reads through them). The number
 should fall: a `pub` the app stops naming goes back to `pub(crate)`. `testing` isn't counted, since no shipped build has
 it.
+
+**What says a person agreed stays inside.** `ToolCtx::having_asked` and `holding` are `pub(crate)`: a caller above could
+otherwise stamp its own yes on a call. A cell that runs one step of the dispatch by hand goes through
+`testing::DispatchSteps`.
 
 ## Where a cell lives
 

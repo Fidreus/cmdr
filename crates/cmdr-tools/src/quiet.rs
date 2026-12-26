@@ -21,11 +21,11 @@ use crate::ToolResult;
 
 /// The most of a `reason` worth keeping. It exists for the agent's own memory (a later
 /// milestone), so a model that writes an essay into it is trimmed rather than obeyed.
-pub const MAX_REASON_CHARS: usize = 280;
+pub(crate) const MAX_REASON_CHARS: usize = 280;
 
 /// One required argument, a short reason. The schema rides in the cached prefix of every
 /// turn the RAIL runs too, so it stays as small as it can be.
-pub fn nothing_to_suggest_schema() -> Value {
+pub(crate) fn nothing_to_suggest_schema() -> Value {
     serde_json::json!({
         "type": "object",
         "properties": {
@@ -57,7 +57,7 @@ pub fn reason_of(arguments: &Value) -> Option<String> {
 
 /// Handler: acknowledge, and change nothing. The whole effect of this tool is that the call
 /// happened, which the wake path observes typed.
-pub async fn execute_nothing_to_suggest<R: Runtime>(_app: &AppHandle<R>, _params: &Value) -> ToolResult {
+pub(crate) async fn execute_nothing_to_suggest<R: Runtime>(_app: &AppHandle<R>, _params: &Value) -> ToolResult {
     Ok(serde_json::json!({ "acknowledged": true }))
 }
 

@@ -157,7 +157,7 @@ pub(crate) trait ConnectPorts: Sync {
 
 /// `connect_volume`'s schema: one volume id, nothing else. ❌ No secret, account,
 /// or address field: the tool only reaches what the user saved.
-pub fn connect_volume_schema() -> Value {
+pub(crate) fn connect_volume_schema() -> Value {
     json!({
         "type": "object",
         "properties": {
@@ -170,7 +170,11 @@ pub fn connect_volume_schema() -> Value {
 
 /// The registry handler. The agent's own calls come through
 /// [`execute_connect_volume_cancellable`] with the turn's Stop.
-pub async fn execute_connect_volume<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
+pub(crate) async fn execute_connect_volume<R: Runtime>(
+    app: &AppHandle<R>,
+    ctx: &ToolCtx,
+    params: &Value,
+) -> ToolResult {
     let Some(scope) = ctx.scope() else {
         return execute_connect_volume_cancellable(app, params, &ctx.cancel).await;
     };
@@ -469,7 +473,8 @@ impl ConnectPorts for AppPorts {
 
     fn reconnect<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, Settled> {
         async move {
-            // With no window listening, the wait answers `stillReconnecting`, which is honest. Subscribed first, so a reconnect that lands at once is still heard.
+            // Subscribed first, so a reconnect that lands at once is still heard. With no window listening, the
+            // wait answers `stillReconnecting`, which is honest.
             let news = (from_app().servers.connection_news)();
             let now = || match self.standing(volume_id) {
                 Standing::Registered(None | Some(ConnectionState::Direct | ConnectionState::OsMount)) => {

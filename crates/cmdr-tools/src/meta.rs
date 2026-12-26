@@ -38,7 +38,7 @@ const PARAMS: &str = "params";
 /// 0.9.5, live smoke, 2026-11-02), so Cmdr's own local model would answer nothing at all. The union
 /// says what [`use_tool_target`] accepts, stays out of the closed-schema walk's way, and Anthropic,
 /// OpenAI, and Gemini take it (the same smokes).
-pub fn use_tool_schema() -> Value {
+pub(crate) fn use_tool_schema() -> Value {
     json!({
         "type": "object",
         "properties": {
@@ -53,7 +53,7 @@ pub fn use_tool_schema() -> Value {
     })
 }
 
-pub fn tool_details_schema() -> Value {
+pub(crate) fn tool_details_schema() -> Value {
     json!({
         "type": "object",
         "properties": {

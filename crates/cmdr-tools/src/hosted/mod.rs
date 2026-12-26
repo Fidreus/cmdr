@@ -2,9 +2,8 @@
 //! seams, and the maps between the dispatch's types and the crate's. The table's `host_params`
 //! shape calls a crate handler through [`host`], [`call_ctx`], and [`tool_result`].
 //!
-//! Inside `tools/` because the seams later milestones add here reach `sensitive.rs`,
-//! `location/`, and `ui_state`, and a module outside `tools/` would cycle with the dispatch that
-//! calls it. Each later seam's answer goes in its own new file in this folder, and its one
+//! In this crate because its seams reach `sensitive.rs`, and a module outside would cycle with the
+//! dispatch that calls it. Each later seam's answer goes in its own new file in this folder, and its one
 //! builder call goes at the end of [`build_host`].
 
 use crate::from_app::from_app;
@@ -22,7 +21,7 @@ use crate::budget::MAX_TOOL_RESULT_TOKENS;
 // its `TEST_RESULT_TOKENS` (8,000, `test_support.rs`), so lowering the app's budget under it fails the build.
 const _: () = assert!(MAX_TOOL_RESULT_TOKENS >= 8_000);
 
-pub mod content_gate;
+pub(crate) mod content_gate;
 mod directory_sort_mode;
 pub(crate) mod index_reads;
 mod live_listing;
@@ -33,6 +32,8 @@ mod space;
 #[cfg(any(test, feature = "testing"))]
 pub mod test_host;
 mod volume_facts;
+
+pub use content_gate::protected_entries;
 
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
 #[derive(Default)]
@@ -45,8 +46,8 @@ static ABOUT: OnceLock<Arc<dyn About>> = OnceLock::new();
 /// [`host`]: the card is `about`'s, and `about` reads through these tools, so naming it here would
 /// tie the two together. A second call keeps the first lookup.
 ///
-/// That call is this function's only one, so dropping it leaves dead code, which our `unused = deny`
-/// refuses to compile, test build included. ❌ No `allow(dead_code)` here: it's what guards the wiring.
+/// Forgetting the call still compiles, since this is `pub`: `about_item` would answer that it isn't there. The
+/// app's `the_app_connects_the_tools_before_anything_can_call_one` is what fails.
 pub fn set_about(lookup: Arc<dyn About>) {
     if ABOUT.set(lookup).is_err() {
         log::warn!(target: "cmdr_lib::tools::hosted", "the card lookup was handed over twice; keeping the first");
@@ -145,7 +146,7 @@ pub fn live_search_for_test() -> Arc<dyn cmdr_agent_tools::LiveSearch> {
 
 /// What a crate handler knows about the call: who to credit, how to stop, and whether a person
 /// started the turn (an outside client counts as person-started, as `admit` reads it).
-pub fn call_ctx(ctx: &ToolCtx) -> CallCtx {
+pub(crate) fn call_ctx(ctx: &ToolCtx) -> CallCtx {
     CallCtx {
         initiator: ctx.caller().initiator(),
         cancel: ctx.cancel.clone(),

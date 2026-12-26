@@ -351,7 +351,7 @@ pub fn run() {
             host_wiring::operations::install(
                 app.handle(),
                 operation_log.clone(),
-                cmdr_tools::hosted::content_gate::protected_entries(),
+                cmdr_tools::hosted::protected_entries(),
             );
 
             // Mount the typed `tauri-specta` events onto the app. Required before any

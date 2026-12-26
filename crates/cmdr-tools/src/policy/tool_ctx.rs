@@ -130,7 +130,7 @@ impl ToolCtx {
     }
 
     /// The same call, with the pane it was judged by.
-    pub fn holding(self, held: Option<HeldPane>) -> Self {
+    pub(crate) fn holding(self, held: Option<HeldPane>) -> Self {
         Self { held, ..self }
     }
 
@@ -145,7 +145,7 @@ impl ToolCtx {
     /// # Errors
     ///
     /// `paneMoved`.
-    pub fn refuse_if_the_pane_moved(&self, folder: &str, paths: &[String]) -> Result<(), ToolError> {
+    pub(crate) fn refuse_if_the_pane_moved(&self, folder: &str, paths: &[String]) -> Result<(), ToolError> {
         let as_judged = match &self.held {
             Some(held) => {
                 let name_of = |path: &str| path.trim_end_matches('/').rsplit('/').next().map(str::to_string);
@@ -173,7 +173,7 @@ impl ToolCtx {
     }
 
     /// The same call, with what a person agreed to.
-    pub fn having_asked(self, asked: Option<AskFacts>) -> Self {
+    pub(crate) fn having_asked(self, asked: Option<AskFacts>) -> Self {
         Self { asked, ..self }
     }
 

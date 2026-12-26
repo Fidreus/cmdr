@@ -150,7 +150,7 @@ pub(crate) fn build_pane_listing(
 /// `entries` of `folder`, where the pane physically is, as a caller with a grant reads them: one outside has its name
 /// and kind alone, and where the pane's order would say what's left out or what a link leads to, those come after all
 /// the others, by name.
-pub fn without_facts_outside(
+pub(crate) fn without_facts_outside(
     views: &GrantedViews<'_>,
     folder: &str,
     pane: &PaneState,
@@ -174,11 +174,15 @@ pub fn without_facts_outside(
 }
 
 /// `list_pane_files` always reads the currently focused pane and takes no parameters.
-pub fn list_pane_files_schema() -> Value {
+pub(crate) fn list_pane_files_schema() -> Value {
     serde_json::json!({ "type": "object", "properties": {}, "additionalProperties": false })
 }
 
-pub async fn execute_list_pane_files<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, _params: &Value) -> ToolResult {
+pub(crate) async fn execute_list_pane_files<R: Runtime>(
+    app: &AppHandle<R>,
+    ctx: &ToolCtx,
+    _params: &Value,
+) -> ToolResult {
     let store = app
         .try_state::<PaneStateStore>()
         .ok_or_else(|| ToolError::internal("Pane state isn't available yet"))?;

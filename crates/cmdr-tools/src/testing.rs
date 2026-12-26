@@ -61,8 +61,84 @@ pub mod actions {
         pub use crate::actions::sync::*;
     }
 }
+
+/// What only the tools' own dispatch may do to a call, for a cell that runs one of its steps by hand: in a shipped
+/// build, no code outside this crate can say a person agreed.
+pub trait DispatchSteps: Sized {
+    /// The same call, with what a person agreed to.
+    fn having_asked(self, asked: Option<ask::AskFacts>) -> Self;
+    /// The same call, held to the pane it was judged on.
+    fn holding(self, held: Option<crate::policy::HeldPane>) -> Self;
+    /// Whether the pane is still where it was judged.
+    ///
+    /// # Errors
+    ///
+    /// `paneMoved`.
+    fn refuse_if_the_pane_moved(&self, folder: &str, paths: &[String]) -> Result<(), ToolError>;
+}
+
+impl DispatchSteps for ToolCtx {
+    fn having_asked(self, asked: Option<ask::AskFacts>) -> Self {
+        ToolCtx::having_asked(self, asked)
+    }
+
+    fn holding(self, held: Option<crate::policy::HeldPane>) -> Self {
+        ToolCtx::holding(self, held)
+    }
+
+    fn refuse_if_the_pane_moved(&self, folder: &str, paths: &[String]) -> Result<(), ToolError> {
+        ToolCtx::refuse_if_the_pane_moved(self, folder, paths)
+    }
+}
+
+pub mod ask {
+    use std::future::Future;
+
+    use cmdr_operation_log::types::Initiator;
+    use tauri::{AppHandle, Runtime};
+    use tokio_util::sync::CancellationToken;
+
+    pub use crate::ask::*;
+
+    /// Runs a tool's plan and, when it says so, the question.
+    ///
+    /// # Errors
+    ///
+    /// What the plan refused, or how the question ended without a yes.
+    pub async fn gate<R, Plan, Planned>(
+        app: &AppHandle<R>,
+        started_by: Initiator,
+        cancel: &CancellationToken,
+        plan: Plan,
+    ) -> Result<Option<AskFacts>, crate::ToolError>
+    where
+        R: Runtime,
+        Plan: Fn() -> Planned,
+        Planned: Future<Output = AskPlan>,
+    {
+        crate::ask::gate(app, started_by, cancel, plan).await
+    }
+}
+pub mod policy {
+    pub use crate::policy::*;
+
+    /// Tells the security log of an outside client's read.
+    pub fn note_content_read(caller: Caller, name: &str, access: crate::Access) {
+        crate::policy::note_content_read(caller, name, access);
+    }
+}
+pub mod sensitive {
+    pub use crate::sensitive::never::AppNeverGrantable;
+    pub use crate::sensitive::*;
+}
 pub mod agent_path {
     pub use crate::agent_path::*;
+
+    /// The path fields of a tool's params.
+    pub fn fields(tool: &str) -> &'static [Field] {
+        crate::agent_path::fields(tool)
+    }
+
     pub mod scoped {
         pub use crate::agent_path::scoped::*;
     }
@@ -79,10 +155,19 @@ pub mod granted {
 pub mod hosted {
     use std::sync::Arc;
 
-    use cmdr_agent_tools::Host;
+    use cmdr_agent_tools::{CallCtx, Host};
     use tauri::{AppHandle, Runtime};
 
     pub use crate::hosted::*;
+
+    /// A call as the path-addressed tools see it.
+    pub fn call_ctx(ctx: &crate::ToolCtx) -> CallCtx {
+        crate::hosted::call_ctx(ctx)
+    }
+
+    pub mod content_gate {
+        pub use crate::hosted::content_gate::*;
+    }
 
     /// The host an app's tools run on.
     pub fn host<R: Runtime>(app: &AppHandle<R>) -> Arc<Host> {
@@ -157,11 +242,49 @@ pub fn table_tools() -> Vec<Tool> {
 }
 pub mod resources {
     pub use crate::resources::*;
+
+    /// The `recentErrors` section of `cmdr://state`.
+    pub fn build_recent_errors_yaml(errors: &[cmdr_ui_state::listing_errors::RecentListingError]) -> String {
+        crate::resources::build_recent_errors_yaml(errors)
+    }
+
     pub mod volumes {
+        use cmdr_fs::deadline::{BlockingBudget, Deadline};
+        use cmdr_fs::volume::LocationInfo;
+
         pub use crate::resources::volumes::*;
 
+        /// The `volumes` section of `cmdr://state`.
+        pub fn build_volumes_yaml(volumes: &[VolumeSummary]) -> String {
+            crate::resources::volumes::build_volumes_yaml(volumes)
+        }
+
+        /// What kind of volume a mount is.
+        pub fn kind_for_location(fs_type: Option<&str>, has_session: bool) -> VolumeKind {
+            crate::resources::volumes::kind_for_location(fs_type, has_session)
+        }
+
+        /// An index's status, in the section's word.
+        pub fn index_status_token(status: &cmdr_index::VolumeIndexStatus) -> &'static str {
+            crate::resources::volumes::index_status_token(status)
+        }
+
+        /// The section's rows for these volumes.
+        pub async fn snapshot_volumes_from(locations: &[LocationInfo]) -> Vec<VolumeSummary> {
+            crate::resources::volumes::snapshot_volumes_from(locations).await
+        }
+
+        /// Runs every read, giving up on the ones that outlast `deadline`.
+        pub async fn read_all_within<T: Send + 'static, F: FnOnce() -> T + Send + 'static>(
+            deadline: &Deadline,
+            budget: &'static BlockingBudget,
+            reads: impl IntoIterator<Item = F>,
+        ) -> Vec<Option<T>> {
+            crate::resources::volumes::read_all_within(deadline, budget, reads).await
+        }
+
         /// Every volume as the switcher lists them, and whether that gave up waiting.
-        pub async fn current_listing() -> (Vec<cmdr_fs::volume::LocationInfo>, bool) {
+        pub async fn current_listing() -> (Vec<LocationInfo>, bool) {
             crate::resources::volumes::current_listing().await
         }
     }

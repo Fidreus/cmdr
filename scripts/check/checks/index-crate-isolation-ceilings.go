@@ -531,7 +531,7 @@ var surfaceGuardedCrates = []struct {
 		//
 		// - 55 root promises: the IPC wire types `bindings.ts` exports (open, rows,
 		//   status, search, encodings, Markdown, media facts, `ViewerError`), the
-		//   backend trait and seek types `tools/read/inspect` drives headless, and
+		//   backend trait and seek types `inspect_file` drives headless, and
 		//   `Viewer` itself.
 		// - 28 `Viewer` methods: one per viewer command in `commands/file_viewer.rs`
 		//   (the demo's `viewer.rs` answers the same names), plus the window
@@ -1164,14 +1164,15 @@ var surfaceGuardedCrates = []struct {
 	},
 	{
 		// Measured 2026-12-26, the day `tools` left the app (#2051): what the app names, as the
-		// compiler listed it, with no headroom. It links `tauri`, so it's capped without being on
+		// compiler listed it, less what only the app's test cells called (`testing` hands them that), with
+		// no headroom. It links `tauri`, so it's capped without being on
 		// the app-free list. It should fall; what the numbers hold is in
 		// `crates/cmdr-tools/DETAILS.md` under "The public surface is capped".
 		Name: "cmdr-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   41,
-			PublicModules:  25,
-			SubsystemItems: 316,
+			PublicModules:  24,
+			SubsystemItems: 283,
 		},
 	},
 	{

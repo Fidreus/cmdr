@@ -103,7 +103,7 @@ pub fn device_readiness_token(readiness: cmdr_fs::volume::DeviceReadiness) -> &'
 /// carrying a live session whose mount didn't report a filesystem we recognize.
 /// ❗ It is checked LAST, so a server's own `fs_type` always wins; four backends
 /// carry a session now, and a session alone has never meant "SMB".
-pub fn kind_for_location(fs_type: Option<&str>, has_session: bool) -> VolumeKind {
+pub(crate) fn kind_for_location(fs_type: Option<&str>, has_session: bool) -> VolumeKind {
     match fs_type {
         Some("sftp") => VolumeKind::Sftp,
         Some("webdav") => VolumeKind::Webdav,
@@ -179,7 +179,7 @@ fn push_volume(lines: &mut Vec<String>, v: &VolumeSummary) {
 
 /// Build the `volumes:` YAML section, one uniform block per volume. Pure over the
 /// snapshot; `now`-free (nothing time-relative here).
-pub fn build_volumes_yaml(volumes: &[VolumeSummary]) -> String {
+pub(crate) fn build_volumes_yaml(volumes: &[VolumeSummary]) -> String {
     if volumes.is_empty() {
         return "volumes: []\n".to_string();
     }
@@ -194,7 +194,7 @@ pub fn build_volumes_yaml(volumes: &[VolumeSummary]) -> String {
 
 /// Map a volume's live index status to the section's `indexStatus` token, reusing
 /// the one `cmdr://indexing` mapping.
-pub fn index_status_token(status: &cmdr_index::VolumeIndexStatus) -> &'static str {
+pub(crate) fn index_status_token(status: &cmdr_index::VolumeIndexStatus) -> &'static str {
     status_token(status.enabled, status.freshness)
 }
 
@@ -273,7 +273,7 @@ async fn index_statuses(rows: &[&cmdr_fs::volume::LocationInfo]) -> Vec<Option<c
 /// `None` for each one `deadline` outran. A read that outlives the deadline runs
 /// on detached and keeps its permit until it ends; one that only gets its permit
 /// after the deadline doesn't start.
-pub async fn read_all_within<T: Send + 'static, F: FnOnce() -> T + Send + 'static>(
+pub(crate) async fn read_all_within<T: Send + 'static, F: FnOnce() -> T + Send + 'static>(
     deadline: &Deadline,
     budget: &'static BlockingBudget,
     reads: impl IntoIterator<Item = F>,
@@ -300,7 +300,7 @@ fn on_a_real_path(path: &str) -> bool {
 }
 
 /// [`snapshot_volumes`] over a listing already in hand.
-pub async fn snapshot_volumes_from(locations: &[cmdr_fs::volume::LocationInfo]) -> Vec<VolumeSummary> {
+pub(crate) async fn snapshot_volumes_from(locations: &[cmdr_fs::volume::LocationInfo]) -> Vec<VolumeSummary> {
     let mut out: Vec<VolumeSummary> = Vec::new();
     // ❗ The SAME pipeline the app's own volume list and its `volumes-changed`
     // push run (`volume_listing::complete`), ❌ never a second assembly here.

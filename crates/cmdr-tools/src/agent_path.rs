@@ -57,7 +57,7 @@ pub enum Use {
 
 /// What kind of value sits at a field.
 #[derive(Debug, Clone, Copy)]
-pub enum Slot {
+pub(crate) enum Slot {
     /// One path string.
     Path(Use),
     /// A scope string: comma-separated paths, `!` marking an exclude. Parts that aren't
@@ -104,7 +104,7 @@ const fn scope(pointer: &'static str) -> Field {
 }
 
 /// The path fields of `tool`'s params. Empty for a tool that takes none.
-pub fn fields(tool: &str) -> &'static [Field] {
+pub(crate) fn fields(tool: &str) -> &'static [Field] {
     match tool {
         "nav_to_path" | "unlock" | "favorites" | "list_dir" | "about_item" | "folder_importance" | "dialog" => {
             const F: &[Field] = &[read("/path")];
@@ -316,7 +316,7 @@ async fn typed_params_over<'p>(
 }
 
 /// Every pointer `pattern` names in `params`, each `*` expanded over the array there.
-pub fn concrete_pointers(params: &Value, pattern: &str) -> Vec<String> {
+pub(crate) fn concrete_pointers(params: &Value, pattern: &str) -> Vec<String> {
     let mut found = vec![String::new()];
     for segment in pattern.split('/').skip(1) {
         let mut next = Vec::new();
@@ -373,7 +373,7 @@ async fn typed_scope(text: &str, host: &AppHost, pointer: &str) -> Result<String
 /// Whether a scope part is a path rather than a pattern: `/…`, `~` or `~/…`, a scheme, or a
 /// drive or a `\…`. A `~name` is a pattern, as the search reads a bare name. `~\…` counts on
 /// Windows alone: elsewhere the search parser has already read every `\` as an escape.
-pub fn looks_absolute(text: &str) -> bool {
+pub(crate) fn looks_absolute(text: &str) -> bool {
     text.starts_with('/')
         || text == "~"
         || text.starts_with("~/")
@@ -451,7 +451,7 @@ pub(crate) async fn agent_path(text: &str, using: Use, host: &AppHost) -> Result
 /// holding U+FFFD, and only for those, so a plain path costs nothing. A folder that isn't
 /// there holds no sibling; a volume that can't answer refuses `pathUnanswered`, ❌ never a
 /// guess that the name was meant literally.
-pub async fn refuse_an_ambiguous_name(path: &AppPath, host: &AppHost) -> Result<(), Refusal> {
+pub(crate) async fn refuse_an_ambiguous_name(path: &AppPath, host: &AppHost) -> Result<(), Refusal> {
     let mut place = path;
     while let (Some(name), Some(folder)) = (place.file_name(), place.parent()) {
         if name.wire().contains(char::REPLACEMENT_CHARACTER) {

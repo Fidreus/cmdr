@@ -20,6 +20,7 @@ use tauri::{App, Listener, Manager, WebviewUrl, WebviewWindowBuilder};
 use tokio_util::sync::CancellationToken;
 
 use crate::test_support::{TestDir, wait_until_async};
+use cmdr_tools::testing::DispatchSteps as _;
 use cmdr_tools::testing::ask::{AskFacts, AskPlan, ToolAskRegistry, ToolAskResponse, gate};
 use cmdr_tools::testing::ask_plans::rollback_plan;
 use cmdr_tools::testing::budget::MAX_TOOL_RESULT_TOKENS;
