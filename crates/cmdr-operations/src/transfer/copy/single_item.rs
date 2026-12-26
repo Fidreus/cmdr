@@ -96,6 +96,59 @@ fn refuse_a_refused_segment(
     Ok(Some(verdict))
 }
 
+/// Where a leaf lands, or how it settled when the clash left it out.
+enum Landing {
+    At(PathBuf, Onto),
+    LeftOut(FileVerdict),
+}
+
+/// Settles where the leaf `source` lands: `dest_path` when that name is free,
+/// else what the conflict's resolution says. One it leaves out is counted done
+/// here, as skipped.
+///
+/// ❌ Never ask `dest_path.exists()`: it follows links, so a dangling one reads
+/// as a free name, and the copy then opens the link's target for writing (a
+/// silent clobber, or a confusing ENOENT).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The item, where it lands, how to resolve a clash, and the per-file accounting a skip updates."
+)]
+fn find_landing(
+    source: &Path,
+    dest_path: &Path,
+    write_weight: u64,
+    ctx: &PerFileCtx<'_>,
+    config: &WriteOperationConfig,
+    apply_to_all_resolution: &mut ApplyToAll,
+    files_done: &mut usize,
+    bytes_done: &mut u64,
+) -> Result<Landing, WriteOperationError> {
+    if !path_exists_or_is_symlink(dest_path) {
+        return Ok(Landing::At(dest_path.to_path_buf(), Onto::FreeName));
+    }
+    let outcome = resolve_conflict(
+        source,
+        dest_path,
+        // `copy_single_item` never sees a directory, and a symlink is a leaf
+        // whatever it points at.
+        IncomingItem::Leaf,
+        config,
+        ctx.events,
+        ctx.operation_id,
+        ctx.state,
+        apply_to_all_resolution,
+    )?;
+    Ok(match outcome {
+        ClashOutcome::Land(resolved) => Landing::At(resolved.path, resolved.onto),
+        ClashOutcome::Leave(why) => {
+            // Skip this file but still count it toward progress
+            let verdict = FileVerdict::Skipped(NotLanded::LeftOut(why));
+            record_file_done(ctx, source, write_weight, files_done, bytes_done, verdict);
+            Landing::LeftOut(verdict)
+        }
+    })
+}
+
 /// Copies a single file or symlink to its destination.
 /// Ensures parent directories exist before copying.
 /// Used by both copy and cross-filesystem move operations.
@@ -457,35 +510,18 @@ pub(in crate::transfer) fn copy_single_item(
             return Ok(FileVerdict::Skipped(why));
         }
 
-        let (actual_dest, onto) = if path_exists_or_is_symlink(&dest_path) {
-            match resolve_conflict(
-                source,
-                &dest_path,
-                // A symlink is a leaf whatever it points at.
-                IncomingItem::Leaf,
-                config,
-                events,
-                operation_id,
-                state,
-                apply_to_all_resolution,
-            )? {
-                ClashOutcome::Land(resolved) => (resolved.path, resolved.onto),
-                ClashOutcome::Leave(why) => {
-                    let why = NotLanded::LeftOut(why);
-                    // Skip this file but still count it toward progress
-                    record_file_done(
-                        &progress_ctx,
-                        source,
-                        write_weight,
-                        files_done,
-                        bytes_done,
-                        FileVerdict::Skipped(why),
-                    );
-                    return Ok(FileVerdict::Skipped(why));
-                }
-            }
-        } else {
-            (dest_path.clone(), Onto::FreeName)
+        let (actual_dest, onto) = match find_landing(
+            source,
+            &dest_path,
+            write_weight,
+            &progress_ctx,
+            config,
+            apply_to_all_resolution,
+            files_done,
+            bytes_done,
+        )? {
+            Landing::At(path, onto) => (path, onto),
+            Landing::LeftOut(verdict) => return Ok(verdict),
         };
 
         // Validate destination path length limits
@@ -535,40 +571,18 @@ pub(in crate::transfer) fn copy_single_item(
         );
     } else {
         // Handle regular file
-        // Pre-fix this branch used `dest_path.exists()`, which follows symlinks
-        // and returns false for dangling symlinks. The copy then opened the
-        // symlink target for writing — silent clobber or a confusing ENOENT.
-        // `path_exists_or_is_symlink` mirrors the symlink branch above.
-        let (actual_dest, onto) = if path_exists_or_is_symlink(&dest_path) {
-            match resolve_conflict(
-                source,
-                &dest_path,
-                // `copy_single_item` is the per-FILE copier; a directory source
-                // never reaches here.
-                IncomingItem::Leaf,
-                config,
-                events,
-                operation_id,
-                state,
-                apply_to_all_resolution,
-            )? {
-                ClashOutcome::Land(resolved) => (resolved.path, resolved.onto),
-                ClashOutcome::Leave(why) => {
-                    let why = NotLanded::LeftOut(why);
-                    // Skip this file but still count it toward progress
-                    record_file_done(
-                        &progress_ctx,
-                        source,
-                        write_weight,
-                        files_done,
-                        bytes_done,
-                        FileVerdict::Skipped(why),
-                    );
-                    return Ok(FileVerdict::Skipped(why));
-                }
-            }
-        } else {
-            (dest_path.clone(), Onto::FreeName)
+        let (actual_dest, onto) = match find_landing(
+            source,
+            &dest_path,
+            write_weight,
+            &progress_ctx,
+            config,
+            apply_to_all_resolution,
+            files_done,
+            bytes_done,
+        )? {
+            Landing::At(path, onto) => (path, onto),
+            Landing::LeftOut(verdict) => return Ok(verdict),
         };
 
         // Validate destination path length limits. A name the destination
