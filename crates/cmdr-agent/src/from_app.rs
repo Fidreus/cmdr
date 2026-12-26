@@ -17,7 +17,7 @@ use cmdr_search::translate::ManagedAiRefusal;
 
 use super::activity::wire::{ActivitySource, SecurityActivity};
 use super::chat::effort::ModelReport;
-use super::chat::slot_status::ProviderReadiness;
+use super::chat::provider_readiness::ProviderReadiness;
 use super::llm::AgentLlm;
 
 /// A question for the app, asked anew at each call.
@@ -92,7 +92,7 @@ pub struct Ai {
     pub cloud_model: fn() -> String,
     /// The picked cloud service's preset id.
     pub cloud_preset: fn() -> String,
-    /// Whether the service is set up, as `slot_status::provider_readiness` judges it.
+    /// Whether the service is set up, as `chat::provider_readiness` judges it.
     pub readiness: fn() -> ProviderReadiness,
 }
 

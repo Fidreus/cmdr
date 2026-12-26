@@ -12,6 +12,7 @@
 //!   cached prefix).
 //! - [`session`]: what a turn needs resolved from live app state before it can run (the LLM
 //!   slot, the prompt budget, the context envelope). Shared by the rail and by a wake.
+//! - [`provider_readiness`]: whether the AI service is set up, decided from plain facts.
 //! - [`slot_status`]: what the rail knows before a send — is a provider set up, and what
 //!   every call of a new chat costs at minimum (the gauge's baseline).
 //! - [`spend_pause`]: the pause a user-started turn takes once its estimated spend passes the
@@ -36,6 +37,7 @@ mod e2e_fake;
 pub mod e2e_steer;
 pub mod effort;
 pub mod message_view;
+pub(crate) mod provider_readiness;
 pub mod runtime;
 pub mod session;
 pub mod slot_status;
