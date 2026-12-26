@@ -343,19 +343,28 @@ pub(super) const OPERATION_COLUMNS: &str = "op_id, kind, archive_subkind, initia
      item_count, items_done, bytes_total, search_coverage, search_coverage_reason, dev_summary";
 
 pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow, OperationLogStoreError> {
+    let rollback_state = decode(row.get(5)?, RollbackState::from_token, "rollback_state")?;
+    let stored_reason = decode_opt(
+        row.get(6)?,
+        NotRollbackableReason::from_token,
+        "not_rollbackable_reason",
+    )?;
+    let rolls_back_op_id: Option<String> = row.get(7)?;
+    let ended_at: Option<i64> = row.get(11)?;
     Ok(OperationRow {
         op_id: row.get(0)?,
         kind: decode(row.get(1)?, OpKind::from_token, "kind")?,
         archive_subkind: decode_opt(row.get(2)?, ArchiveSubkind::from_token, "archive_subkind")?,
         initiator: decode(row.get(3)?, Initiator::from_token, "initiator")?,
         execution_status: decode(row.get(4)?, ExecutionStatus::from_token, "execution_status")?,
-        rollback_state: decode(row.get(5)?, RollbackState::from_token, "rollback_state")?,
-        not_rollbackable_reason: decode_opt(
-            row.get(6)?,
-            NotRollbackableReason::from_token,
-            "not_rollbackable_reason",
-        )?,
-        rolls_back_op_id: row.get(7)?,
+        rollback_state,
+        not_rollbackable_reason: NotRollbackableReason::as_read(
+            stored_reason,
+            rollback_state,
+            ended_at.is_some(),
+            rolls_back_op_id.is_some(),
+        ),
+        rolls_back_op_id,
         // Resolved by `fill_beside_the_row` once the query has drained: the mapper
         // holds a `Row`, not the connection it came from.
         inverse_op_id: None,
@@ -363,7 +372,7 @@ pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow,
         source_volume_id: row.get(8)?,
         dest_volume_id: row.get(9)?,
         started_at: row.get(10)?,
-        ended_at: row.get(11)?,
+        ended_at,
         item_count: row.get::<_, i64>(12)? as u64,
         items_done: row.get::<_, i64>(13)? as u64,
         bytes_total: row.get::<_, i64>(14)? as u64,

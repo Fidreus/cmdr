@@ -413,6 +413,37 @@ fn an_operation_that_landed_nothing_offers_no_undo() {
     }
 }
 
+/// ❗ A version people can go back to (0.66.0 has this very schema) reads every reason it knows and
+/// fails the whole list over one it doesn't, so "nothing to undo" is stored as no reason at all, which
+/// that version shows as no button and no sentence. An operation that still runs has none either, and
+/// must not say so.
+#[test]
+fn nothing_to_undo_is_stored_so_an_older_version_still_reads_its_history() {
+    let (_dir, writer, path) = temp_writer();
+    let journal = WriterJournal::new(writer.clone());
+    journal.open(open_op("running", OpKind::Copy));
+    journal.open(open_op("nothing", OpKind::Copy));
+    journal.finalize(&OperationId::from_wire("nothing"), done_inputs(OpKind::Copy));
+    writer.flush_blocking().expect("flush");
+
+    let conn = open_read_connection(&path).expect("read conn");
+    let stored = |op_id: &str| -> (String, Option<String>) {
+        conn.query_row(
+            "SELECT rollback_state, not_rollbackable_reason FROM operations WHERE op_id = ?1",
+            [op_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("the stored row")
+    };
+    let reason_of = |op_id: &str| {
+        let row = read_operation(&conn, op_id).expect("read").expect("row");
+        row.not_rollbackable_reason
+    };
+    assert_eq!(stored("nothing"), ("not_rollbackable".to_string(), None));
+    assert_eq!(reason_of("nothing"), Some(NotRollbackableReason::NothingToUndo));
+    assert_eq!(reason_of("running"), None);
+}
+
 #[test]
 fn writer_journal_search_leaf_drop_downgrades_coverage_only() {
     // A trash op: 1 rollback_unit + 3 search_only, one search leaf dropped ⇒

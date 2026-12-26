@@ -64,7 +64,7 @@ pub(super) fn apply_finalize(
             f.op_id.as_str(),
             f.execution_status.as_token(),
             f.rollback_state.as_token(),
-            f.not_rollbackable_reason.map(|r| r.as_token()),
+            f.not_rollbackable_reason.and_then(NotRollbackableReason::stored),
             f.archive_subkind.map(|s| s.as_token()),
             f.search_coverage.as_token(),
             f.search_coverage_reason.map(|r| r.as_token()),
@@ -104,7 +104,7 @@ pub(super) fn apply_set_rollback_state(
 ) -> Result<(), OperationLogStoreError> {
     conn.execute(
         "UPDATE operations SET rollback_state = ?2, not_rollbackable_reason = ?3 WHERE op_id = ?1",
-        rusqlite::params![op_id, state.as_token(), reason.map(|r| r.as_token())],
+        rusqlite::params![op_id, state.as_token(), reason.and_then(NotRollbackableReason::stored)],
     )?;
     Ok(())
 }
@@ -155,7 +155,7 @@ pub(super) fn apply_end_interrupted(
             op_id,
             ExecutionStatus::Failed.as_token(),
             state.map(|s| s.as_token()),
-            reason.flatten().map(|r| r.as_token()),
+            reason.flatten().and_then(NotRollbackableReason::stored),
             ExecutionStatus::Queued.as_token(),
             ExecutionStatus::Running.as_token(),
             SearchCoverage::TopLevelOnly.as_token(),

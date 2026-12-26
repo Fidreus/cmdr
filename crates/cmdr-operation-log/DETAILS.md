@@ -375,6 +375,11 @@ it in the operation's scope (`OpScope`, `crates/cmdr-operations/src/scope.rs`) f
   before its first item, or every item left out), something did ⇒ `journal_incomplete`, since the rows miss it. A batch
   rename that copies, cancelled between a landed copy and its original, is one. ❌ Never `items_done`: a finished op's
   counts what it skipped. Any other state, and its reason, stands. Last, after completeness.
+- **`nothing_to_undo` is stored as NULL** (`NotRollbackableReason::stored` / `as_read`): an ended operation, no undo
+  itself, that's `not_rollbackable` with no reason. **Why:** 0.66.0 has this same schema version, so it opens the log
+  after someone goes back to it, and one row with a token it doesn't know fails its whole History list. NULL reads there
+  as "no Roll back button". ❗ So a new token in a column an earlier version reads is a schema step, or it's stored as
+  something that version knows.
 
 The `WriterJournal` also **batches** rows and **auto-assigns `seq`** in recording order, so record points never track it
 (§ "When a waiting row reaches the writer").

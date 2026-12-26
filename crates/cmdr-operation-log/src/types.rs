@@ -182,6 +182,23 @@ token_enum! {
     }
 }
 
+impl NotRollbackableReason {
+    /// What the `not_rollbackable_reason` column holds for it. ❗ `NothingToUndo` is stored as no reason, ❌ never by its token:
+    /// version 0.66 has the same schema, so it opens this log, and a token it doesn't know fails its whole
+    /// History. [`Self::as_read`] tells it from an operation that has none yet.
+    pub(crate) fn stored(self) -> Option<&'static str> {
+        (self != Self::NothingToUndo).then(|| self.as_token())
+    }
+
+    /// The reason a row stands for: `stored` is what its column holds, and an operation of its own (❌ not
+    /// an undo) that has `ended`, can't be undone, and names no reason had nothing to undo. Any other
+    /// ending names one.
+    pub(crate) fn as_read(stored: Option<Self>, state: RollbackState, ended: bool, is_undo: bool) -> Option<Self> {
+        let nothing = state == RollbackState::NotRollbackable && ended && !is_undo;
+        stored.or(nothing.then_some(Self::NothingToUndo))
+    }
+}
+
 token_enum! {
     /// Whether the journal holds every leaf of the operation (search honesty).
     /// `Full` requires the drive index to have been present AND
