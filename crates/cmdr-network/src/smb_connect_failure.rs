@@ -17,9 +17,7 @@
 //! password over and over (ERR-SHUSC). [`RefusedAt::of`] reads the status AND the
 //! command, ❌ never the message text.
 
-use crate::events::NetworkEvents;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::host::events::SecurityRefusal;
 use smb2::ErrorKind;
 use smb2::types::Command;
 
@@ -369,45 +367,6 @@ pub(crate) enum DirectConnectOutcome {
     /// The caller gets the failure and surfaces it. A refusal here is ordinary
     /// flow (the "Connect directly" sheet asks for an account), so it's an INFO.
     SurfacedToCaller,
-}
-
-/// A direct connection the server didn't confirm the negotiation for, or whose sign-in reply was
-/// refused for its signature, is a tampering signal, so the app hears of it under the share's
-/// `volume_id`, beside a reconnect's (which the backend reports through the volume host). It has a
-/// method of its own, so the app's notice offers no Reconnect: the share stays on the kernel mount
-/// (#1007). Both upgrade paths call it on a failed dial. Read by kind, ❌ never the message.
-pub(crate) fn record_security_refusal(
-    volume_id: &str,
-    dial: &FailedDial,
-    events: &dyn NetworkEvents,
-) -> SecurityRecord {
-    match dial.error.kind() {
-        ErrorKind::NegotiateValidationFailed => {
-            events.direct_connection_refused(volume_id, SecurityRefusal::NegotiationInvalid);
-            SecurityRecord::RecordOnly
-        }
-        ErrorKind::SignatureInvalid => {
-            events.direct_connection_refused(volume_id, SecurityRefusal::ReplySignatureInvalid);
-            SecurityRecord::RaisesNotice
-        }
-        _ => SecurityRecord::NotASecurityRefusal,
-    }
-}
-
-/// What [`record_security_refusal`] did with a failed dial, which decides whether the kernel-mount
-/// fallback notice still speaks for it. Mirrors `security_notices::notice_for` for the two direct
-/// connection events: keep them in step.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SecurityRecord {
-    /// Not a tampering signal; nothing recorded.
-    NotASecurityRefusal,
-    /// Recorded, with no security notice (an unconfirmed negotiation), so the fallback notice's
-    /// own sentence is what tells the person.
-    RecordOnly,
-    /// Recorded, and it raises its own security notice (a refused signature,
-    /// `AccessNotice::SmbDirectSignatureRefused`). The fallback notice stays quiet: its "Try
-    /// connecting directly" would only be refused again (#1013).
-    RaisesNotice,
 }
 
 /// Writes down why a direct smb2 connection didn't happen, naming who was turned

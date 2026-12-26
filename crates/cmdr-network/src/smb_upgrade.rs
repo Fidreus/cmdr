@@ -19,9 +19,10 @@ use crate::live_volumes::LiveVolumes;
 use crate::os_mount_notice::FallbackNotice;
 use crate::smb_connect_failure::CredentialsNeededReason;
 use crate::smb_connect_failure::{
-    DirectConnectOutcome, FailedDial, MountEvidence, SecurityRecord, UpgradeError, UpgradeFailure, dial_detail,
-    log_direct_connect_failure, record_security_refusal,
+    DirectConnectOutcome, FailedDial, MountEvidence, UpgradeError, UpgradeFailure, dial_detail,
+    log_direct_connect_failure,
 };
+use crate::smb_dial_refusal::{SecurityRecord, record_security_refusal};
 use crate::smb_direct_off::{AskedBy, DirectOffScope, note_session, switched_off};
 use crate::smb_server_address::{
     AutoSignIn, ServerAddress, auto_sign_in, dialable_name, discover_server, friendly_server_name,

@@ -1387,7 +1387,7 @@ drop the button too, each with its own sentence: smb2 closed a connection whose 
 (`ErrorKind::NegotiateValidationFailed`, SMB 3.0 / 3.0.2; possible tampering), or the share requires encryption the
 connection agreed on no cipher for (`Error::EncryptionUnavailable`, read by variant since `EncryptionRequired` shares
 its `Unsupported` kind). Repeating gets the same negotiation. The kernel mount stays, and it checks its own negotiation.
-An unconfirmed negotiation also reaches the security log (`smb_connect_failure::record_security_refusal`, both upgrade
+An unconfirmed negotiation also reaches the security log (`smb_dial_refusal::record_security_refusal`, both upgrade
 paths; a share listing's through `smb_client.rs`, which also records a listing reply refused for its signature),
 `apps/desktop/src-tauri/src/security_log/DETAILS.md`. So does a dial whose sign-in reply was refused for its signature
 (`ErrorKind::SignatureInvalid`), marked `SmbSignatureSource::DirectConnection`: it raises its own security notice with

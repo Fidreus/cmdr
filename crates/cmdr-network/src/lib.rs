@@ -118,6 +118,8 @@ pub mod smb_sign_in_diagnostics;
 // Why an smb2 connect didn't get in: who was refused, and at which step. Shared by
 // `os_mount::share_access` and both upgrade paths, so they read one answer one way.
 pub mod smb_connect_failure;
+// Which of those the app hears of as a tampering signal.
+mod smb_dial_refusal;
 
 // SMB submodules - these are implementation details of smb_client
 mod smb_cache;

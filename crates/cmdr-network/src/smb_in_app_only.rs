@@ -184,9 +184,8 @@ pub async fn register_smb_volume_in_app_only(
     port: u16,
 ) -> Result<(VolumeId, String), crate::os_mount::MountError> {
     use crate::os_mount::MountError;
-    use crate::smb_connect_failure::{
-        DirectConnectOutcome, MountEvidence, UpgradeFailure, log_direct_connect_failure, record_security_refusal,
-    };
+    use crate::smb_connect_failure::{DirectConnectOutcome, MountEvidence, UpgradeFailure, log_direct_connect_failure};
+    use crate::smb_dial_refusal::record_security_refusal;
     use crate::smb_server_address::{ServerAddress, dialable_name, resolve_server_address};
     use cmdr_fs::log_private::LogPrivate;
     use cmdr_fs::volume::Volume as _;

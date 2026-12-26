@@ -19,18 +19,15 @@ use super::live_volumes::{EditedRoot, LiveVolumes, MovedShare, VolumeNews};
 use super::{DiscoveryState, NetworkHost};
 use cmdr_fs::testing::TestDir;
 
-#[cfg(target_os = "macos")]
 mod netfs_lock;
 pub mod saved_entries;
 pub mod sftp_fixture;
 pub mod share_lists;
 pub mod webdav_fixture;
 
-#[cfg(target_os = "macos")]
 pub use netfs_lock::NetfsFixtureLock;
 
 /// Has a share's session list its top folder now, where the app leaves that to a task of its own.
-#[cfg(target_os = "macos")]
 pub async fn learn_top_folder(volumes: &cmdr_volumes::VolumeManager, volume_id: VolumeId) {
     crate::smb_share_back::learn_top_folder(volumes, volume_id).await;
 }
