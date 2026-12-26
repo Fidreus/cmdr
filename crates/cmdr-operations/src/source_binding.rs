@@ -23,7 +23,7 @@ use cmdr_fs::file_identity::{FileId, Follow};
 
 use super::check_ended::CheckEnded;
 use super::event_sinks::OperationEventSink;
-use super::queued_sources::{announce_cancelled, kept_after_queue_local, kept_after_queue_on, local_source_is_gone};
+use super::queued_sources::{announce_cancelled, kept_after_queue_local, kept_after_queue_on};
 use super::state::WriteOperationState;
 use super::types::{SourceItemOutcome, WriteOperationType, WriteSourceItemDoneEvent};
 use cmdr_fs::log_private::LogPrivate;
@@ -444,9 +444,10 @@ impl ExpectedSources {
                 // One extra round trip, and only for a source that already
                 // mismatched: the difference between "changed" and "gone" is what
                 // decides whether every stale search snapshot may drop its row.
-                let gone = !volume.exists(&source).await;
-                note_left_out(state, self.by_path.get(&*source), gone);
-                announce_skip_named(events, operation_id, &source, gone);
+                // ❌ Not `Volume::exists`, which answers `false` for an unreachable source too.
+                let why = why_left_out(SourceFingerprint::read_on(volume, &source).await);
+                note_left_out(state, self.by_path.get(&*source), why);
+                announce_skip_named(events, operation_id, &source, why);
             }
         }
         kept
@@ -472,9 +473,9 @@ impl ExpectedSources {
             if self.matches_locally(source) {
                 kept.push(position);
             } else {
-                let gone = local_source_is_gone(source);
-                note_left_out(state, self.bound_to_native(source), gone);
-                announce_skip(events, operation_id, source, gone);
+                let why = why_left_out(SourceFingerprint::read_local(source));
+                note_left_out(state, self.bound_to_native(source), why);
+                announce_skip(events, operation_id, source, why);
             }
         }
         kept
@@ -587,51 +588,47 @@ fn finish_or_keep<T: Clone>(
 
 /// Records a source the operation won't touch, for its completion. It's of the kind it was reviewed
 /// as, where the binding names it at all.
-fn note_left_out(state: &WriteOperationState, reviewed: Option<&SourceFingerprint>, gone: bool) {
+fn note_left_out(state: &WriteOperationState, reviewed: Option<&SourceFingerprint>, why: SkipReason) {
     let is_folder = reviewed.map(SourceFingerprint::is_directory);
-    state.endings.source_never_started(why_left_out(gone), is_folder);
+    state.endings.source_never_started(why, is_folder);
 }
 
-/// Gone, or no longer what was reviewed.
-fn why_left_out(gone: bool) -> SkipReason {
-    if gone {
-        SkipReason::SourceGone
-    } else {
-        SkipReason::Drift
+/// Why a source that isn't what was reviewed is left out, by what reading it once more answers. One
+/// that can't be read is neither gone nor changed as far as anybody knows, and says so.
+fn why_left_out(now: Result<SourceFingerprint, SourceUnread>) -> SkipReason {
+    match now {
+        Ok(_) => SkipReason::Drift,
+        Err(SourceUnread::Gone) => SkipReason::SourceGone,
+        Err(SourceUnread::Unreadable) => SkipReason::UnverifiablePrecondition,
     }
 }
 
-fn announce_skip(events: &dyn OperationEventSink, operation_id: &str, source: &Path, source_removed: bool) {
+fn announce_skip(events: &dyn OperationEventSink, operation_id: &str, source: &Path, why: SkipReason) {
     log::info!(
         target: "source_binding",
         "skipping {}: it is no longer the file this operation was approved against",
         LogPrivate::path(source)
     );
-    emit_skipped(
-        events,
-        operation_id,
-        crate::wire_paths::engine_text(source),
-        source_removed,
-    );
+    emit_skipped(events, operation_id, crate::wire_paths::engine_text(source), why);
 }
 
 /// [`announce_skip`] for a source the body holds typed, named by its wire text.
-fn announce_skip_named(events: &dyn OperationEventSink, operation_id: &str, source: &AppPath, source_removed: bool) {
+fn announce_skip_named(events: &dyn OperationEventSink, operation_id: &str, source: &AppPath, why: SkipReason) {
     log::info!(
         target: "source_binding",
         "skipping {}: it is no longer the file this operation was approved against",
         LogPrivate::path(source)
     );
-    emit_skipped(events, operation_id, source.wire().into_owned(), source_removed);
+    emit_skipped(events, operation_id, source.wire().into_owned(), why);
 }
 
-fn emit_skipped(events: &dyn OperationEventSink, operation_id: &str, source_path: String, source_removed: bool) {
+fn emit_skipped(events: &dyn OperationEventSink, operation_id: &str, source_path: String, why: SkipReason) {
     events.emit_source_item_done(WriteSourceItemDoneEvent {
         operation_id: operation_id.to_string(),
         source_path,
-        source_removed,
+        source_removed: why == SkipReason::SourceGone,
         outcome: SourceItemOutcome::Skipped,
-        skip_reason: Some(why_left_out(source_removed)),
+        skip_reason: Some(why),
     });
 }
 

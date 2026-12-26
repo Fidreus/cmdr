@@ -491,6 +491,37 @@ async fn a_remote_source_that_vanished_is_reported_as_removed() {
     assert!(sink.source_items_done.lock_ignore_poison()[0].source_removed);
 }
 
+/// A server that doesn't answer knows nothing about the file, so nobody is told that it's gone or changed,
+/// and no stale search result drops its row.
+#[tokio::test]
+async fn a_remote_source_that_cannot_be_read_is_neither_gone_nor_changed() {
+    let volume = InMemoryVolume::new("Share");
+    let path = PathBuf::from("/photos/holiday.jpg");
+    seed_remote(&volume, &path, b"original").await;
+    let print = SourceFingerprint::capture_remote(&volume, &key(&path)).await;
+    let expected = ExpectedSources::new([(key(&path), print.expect("capture remote"))]);
+    volume.set_stat_failing(&path);
+
+    let sink = CollectorEventSink::new();
+    let kept = retain_bound_sources_on(
+        &volume,
+        &sink,
+        "op",
+        WriteOperationType::Delete,
+        &unqueued(),
+        Some(&expected),
+        vec![key(&path)],
+    )
+    .await;
+
+    assert_eq!(kept, Err(CheckEnded::NothingLeft));
+    let item = sink.source_items_done.lock_ignore_poison()[0].clone();
+    assert!(!item.source_removed);
+    assert_eq!(item.skip_reason, Some(SkipReason::UnverifiablePrecondition));
+    let said = sink.complete.lock_ignore_poison()[0].skip_reasons[0];
+    assert_eq!((said.reason, said.count), (SkipReason::UnverifiablePrecondition, 1));
+}
+
 /// Honouring a `Local` expectation on a volume route is not the same as trusting
 /// it. A path that only exists in the volume’s namespace cannot be stat’d locally,
 /// so the expectation goes unsettled and the source is dropped rather than guessed at.

@@ -3263,7 +3263,8 @@ reached it; a caller that binds the native engines adds the gate there first.
 - **A skip keeps its typed reason** (`SkipReason::TargetChanged`, or `UnverifiablePrecondition` for an unnamed or
   unreadable landing) in the binding, keyed by landing, so the operation that owns it can put the reason on the item's
   `source_item_done` (`skip_reason`). The reason vocabulary is the rollback's `SkipReason`, extended, ❌ never a
-  parallel enum: a person meets one set of "why we left it" answers. The source binding's own skip reports `Drift`.
+  parallel enum: a person meets one set of "why we left it" answers. The source binding's own skip reads the source once
+  more to say `Drift`, `SourceGone`, or, for one that can't be read, `UnverifiablePrecondition`.
 - **Dir onto dir never reaches the gate**: it merges without a clash (`transfer/volume/CLAUDE.md`), and every clash
   inside the merge is at a landing the binding doesn't name, so it skips. Whoever holds a folder to `Absent` re-checks
   it before the transfer starts, as the synchronize run does per item.
