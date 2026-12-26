@@ -380,10 +380,14 @@ fn delete_store(dirs: &StoreDirs, store: VolumeStore, volume_id: &VolumeId, firs
     }
 }
 
-/// Whether the database at `db_path` has a `visits` table with at least one row, or
-/// may have: a file that can't be read right now (locked, no permission) answers yes,
-/// so nothing is deleted on a guess. One that's missing or damaged answers no; the
-/// visits' own store sets a damaged one aside before anything here opens it.
+/// Whether the weights file at `db_path` must stay because an older build's visits are, or
+/// may be, in it.
+///
+/// Visit rows keep a file wherever it is. One nobody can look into right now (locked, no
+/// permission) is kept only in the data dir, where those builds wrote, so nothing there
+/// goes on a guess. In a cache folder of its own it's a cache: keeping it would leave the
+/// drive without scores for as long as it stays unreadable. A damaged one goes; the visits'
+/// own store sets it aside before anything here opens it.
 pub(crate) fn holds_visit_rows(db_path: &Path) -> bool {
     if matches!(db_path.try_exists(), Ok(false)) {
         return false;
@@ -397,11 +401,18 @@ pub(crate) fn holds_visit_rows(db_path: &Path) -> bool {
         Ok(has_table && conn.query_row("SELECT EXISTS (SELECT 1 FROM visits)", [], |row| row.get(0))?)
     });
     has_rows.unwrap_or_else(|e| {
-        !matches!(
+        let damaged = matches!(
             e.sqlite_error_code(),
             Some(rusqlite::ErrorCode::NotADatabase | rusqlite::ErrorCode::DatabaseCorrupt)
-        )
+        );
+        !damaged && !is_in_a_cache_folder_of_its_own(db_path)
     })
+}
+
+/// Whether `db_path` is in the configured drive-index dir, and that isn't the data dir too.
+fn is_in_a_cache_folder_of_its_own(db_path: &Path) -> bool {
+    StoreDirs::configured()
+        .is_ok_and(|dirs| dirs.data != dirs.drive_index && db_path.parent() == Some(&dirs.drive_index))
 }
 
 /// Close the read connections every thread caches to `volume_id`'s databases,

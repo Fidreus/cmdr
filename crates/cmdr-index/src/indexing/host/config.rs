@@ -182,10 +182,21 @@ pub struct DataDirUnset;
 #[cfg(any(test, feature = "testing"))]
 #[must_use = "the config is restored when the guard drops"]
 pub fn install_data_dir_for_test(dir: impl AsRef<std::path::Path>) -> TestConfigGuard {
-    let dir = dir.as_ref().to_path_buf();
+    install_dirs(dir.as_ref(), dir.as_ref())
+}
+
+/// [`install_data_dir_for_test`], with the drive index in a folder of its own, as the app
+/// lays them out.
+#[cfg(test)]
+pub(crate) fn install_dirs_for_test(data: &std::path::Path, drive_index: &std::path::Path) -> TestConfigGuard {
+    install_dirs(data, drive_index)
+}
+
+#[cfg(any(test, feature = "testing"))]
+fn install_dirs(data: &std::path::Path, drive_index: &std::path::Path) -> TestConfigGuard {
     let previous = DIRS.write_ignore_poison().replace(Dirs {
-        data: dir.clone(),
-        drive_index: dir,
+        data: data.to_path_buf(),
+        drive_index: drive_index.to_path_buf(),
     });
     TestConfigGuard { previous }
 }

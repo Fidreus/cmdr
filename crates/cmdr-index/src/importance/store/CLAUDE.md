@@ -17,7 +17,8 @@ volume. The disposable-cache rule and the floor doctrine are in `../CLAUDE.md`.
   `importance-{volume_id}.db` on next launch (one recompute, nothing lost). ❌ Don't write a migration. Bump it for a
   change to what rows or JSON the store persists, not only for a `CREATE TABLE` change. ❗ `open` refuses to recreate a
   file that still holds visit rows (`HoldsVisits`): that's an older build's combined file whose visits, the person's
-  data, haven't moved to their own store yet (`crates/cmdr-visits/CLAUDE.md`).
+  data, haven't moved to their own store yet (`crates/cmdr-visits/CLAUDE.md`). A file nobody can look into counts as one
+  only outside a cache folder of its own; kept there, it would end scoring on that drive.
 - **`needs_full_pass` must force the WRITE-path open FIRST, then read the meta table.** ❌ Never a read-path generation
   probe: the recreate is lazy and write-path only, so a read probe sees the OUTGOING schema's stamped generation, skips
   the pass, and the recreate then wipes it — the volume sticks at "never scored" forever. The ordering, and which

@@ -230,6 +230,56 @@ fn no_removal_deletes_an_older_builds_store_still_holding_visits() {
     }
 }
 
+/// A database whose `visits` table SQLite won't read out here: its key's collation is one
+/// only the build that wrote it had. It stands for any file nobody can look into right now.
+fn write_one_nobody_can_look_into(path: &Path) {
+    std::fs::create_dir_all(path.parent().expect("folder")).expect("folder");
+    let conn = sqlite_util::open(path).expect("open");
+    conn.create_collation("known_elsewhere", |a, b| a.cmp(b))
+        .expect("collation");
+    conn.execute_batch(
+        "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+         INSERT INTO meta VALUES ('schema_version', '2');
+         CREATE TABLE visits (path TEXT PRIMARY KEY COLLATE known_elsewhere) WITHOUT ROWID;",
+    )
+    .expect("tables");
+}
+
+/// "Can't look into it" keeps a file only where an older build's visits can be: in the data
+/// dir. In a cache folder of its own it's a cache, and keeping it would leave the drive
+/// without scores for as long as the file stays that way.
+#[test]
+fn a_file_nobody_can_look_into_is_kept_only_where_visits_can_be() {
+    use crate::importance::store::{ImportanceStore, ImportanceStoreError};
+
+    let _serialized = crate::indexing::handle::test_lock();
+    let volume_id = test_volume_id(VOLUME_ID);
+    let root = tempfile::tempdir().expect("temp dir");
+    let apart = StoreDirs {
+        data: root.path().join("data"),
+        drive_index: root.path().join("cache"),
+    };
+    let _installed = crate::indexing::host::config::install_dirs_for_test(&apart.data, &apart.drive_index);
+    let one = StoreDirs::single(&root.path().join("one"));
+
+    let weights = apart.db_path(VolumeStore::Importance, &volume_id);
+    write_one_nobody_can_look_into(&weights);
+    ImportanceStore::open(&weights).expect("scoring starts over");
+    std::fs::remove_file(&weights).expect("clear");
+    write_one_nobody_can_look_into(&weights);
+    remove(&apart, &volume_id, Removal::IndexRebuild).expect("remove");
+    assert!(!weights.exists(), "a rebuild takes it");
+
+    let combined = one.db_path(VolumeStore::Importance, &volume_id);
+    write_one_nobody_can_look_into(&combined);
+    assert!(matches!(
+        ImportanceStore::open(&combined),
+        Err(ImportanceStoreError::HoldsVisits)
+    ));
+    remove(&one, &volume_id, Removal::Forgotten).expect("remove");
+    assert!(combined.exists(), "it may be an older build's, visits and all");
+}
+
 /// Which folders a person opened is their data, and nothing that throws a cache away
 /// can reach it: not through a reason, and not by listing or weighing what's on disk.
 #[test]

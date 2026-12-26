@@ -202,9 +202,10 @@ folders, the same pass time as when this crate read the file itself (release bui
 alternated, 2026-12-26).
 
 Fire-and-forget and failure-silent by contract: a visit that can't be recorded must never block or break navigation, so
-the command returns `Ok(())` even on a write hiccup (it logs it). **Recorded for any background-scored volume, Local and
-SMB**; an unregistered or MTP volume is skipped (recording a visit no recompute reads is dead weight), gated on the
-registered volume's TYPED kind (`indexing::volume_kind`), never its id string.
+the command returns `Ok(())` even on a write hiccup (it logs it, and the store tries again with the next visit).
+**Recorded for any background-scored volume, Local and SMB**; an unregistered or MTP volume is skipped (recording a
+visit no recompute reads is dead weight), gated on the registered volume's TYPED kind (`indexing::volume_kind`), never
+its id string.
 
 **A visit is stored in the store's path space, not as the app path the pane hands over.** The recompute looks visits up
 by each folder's index-relative path (`scheduler/recompute.rs`), which is absolute only on the boot disk, so the command

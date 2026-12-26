@@ -348,8 +348,8 @@ fn refuse_if_holds_visits(db_path: &Path) -> Result<(), ImportanceStoreError> {
     Ok(())
 }
 
-/// Whether the file at `db_path` has a `visits` table with at least one row. A
-/// file that can't be read answers no: nothing in it can be saved either.
+/// Whether the file at `db_path` holds an older build's visits, or may
+/// ([`crate::volume_files::holds_visit_rows`]).
 pub(crate) fn holds_visits(db_path: &Path) -> bool {
     crate::volume_files::holds_visit_rows(db_path)
 }
