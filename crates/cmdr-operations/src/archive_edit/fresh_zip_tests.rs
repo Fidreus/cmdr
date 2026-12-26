@@ -62,6 +62,7 @@ async fn every_run_from_one_settings_encrypts_with_its_password() {
             encrypt_filenames: false,
         }),
         remember_originals_on: None,
+        source_volume_id: None,
         ..CompressSettings::default()
     };
     for _run in 0..2 {

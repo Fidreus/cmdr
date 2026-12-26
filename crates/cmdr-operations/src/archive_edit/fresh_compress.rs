@@ -48,7 +48,7 @@ use super::sources_left::{Edit, sources_left};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     BackendKind, LaneKey, MutationEvent, StreamLength, StreamWriteProgress, Volume, VolumeError, VolumeId,
-    VolumeReadStream, WriteMode,
+    VolumeReadStream, WriteMode, path_volume_id,
 };
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator};
 
@@ -108,13 +108,17 @@ pub(super) async fn start(
         .filter(|(_, registered)| {
             registered.root() == source_volume.root() && registered.lane_key() == source_volume.lane_key()
         });
-    let source_volume_id = registered_source
-        .as_ref()
-        .map_or_else(|| source_volume.lane_key().to_string(), |(id, _)| id.to_string());
+    // The drive the caller named: a routed source (an archive's inside, a snapshot) is read by a
+    // volume nobody registered. The engine's own tests name none, so the lookup answers for them.
+    let source_volume_id = settings
+        .source_volume_id
+        .clone()
+        .or_else(|| registered_source.as_ref().map(|(id, _)| id.clone()))
+        .unwrap_or_else(|| path_volume_id(source_volume.root().as_str()));
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(progress_interval_ms))
-            .with_journal_volumes(VolumeId::from_wire(source_volume_id.clone()), parent_volume_id.clone())
+            .with_journal_volumes(source_volume_id.clone(), parent_volume_id.clone())
             .leaving_out(os_junk)
             .answering(answers)
             .leaving_out_protected()
@@ -188,7 +192,7 @@ pub(super) async fn start(
                 state.scope(),
                 &op_id,
                 initiator,
-                &VolumeId::from_wire(&source_volume_id),
+                &source_volume_id,
                 &parent_volume_id,
                 source_paths.len() as u64,
             );

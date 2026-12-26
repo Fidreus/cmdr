@@ -85,6 +85,7 @@ impl Compress {
                     read_limits: settings.read_limits,
                     sidecars: settings.sidecars,
                     remember_originals_on: settings.moves_originals.then_some(test_volume_id(&volume_id)),
+                    source_volume_id: None,
                     encryption: settings.encryption,
                     ..CompressSettings::default()
                 },

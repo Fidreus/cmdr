@@ -99,6 +99,8 @@ mod compress_remote_tests;
 #[cfg(test)]
 mod compress_source_changed_tests;
 #[cfg(test)]
+mod compress_source_id_tests;
+#[cfg(test)]
 mod compress_tests;
 #[cfg(test)]
 mod compress_too_big_tests;

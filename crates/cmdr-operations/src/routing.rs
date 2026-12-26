@@ -801,6 +801,7 @@ impl crate::Operations {
                 level: config.compression_level,
                 encryption,
                 remember_originals_on: config.remember_originals.then_some(source_volume_id.clone()),
+                source_volume_id: Some(source_volume_id),
                 // `compress_start_leaving_out` sets it from the destination's name.
                 ..CompressSettings::default()
             },

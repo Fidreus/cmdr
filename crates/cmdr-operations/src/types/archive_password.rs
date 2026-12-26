@@ -90,6 +90,9 @@ pub(crate) struct CompressSettings {
     /// The id of the volume the sources are on, when the compress remembers what
     /// it packed (`packed_originals.rs`); `None` keeps no record.
     pub(crate) remember_originals_on: Option<VolumeId>,
+    /// The drive the caller named for the sources, which the history files the compress under.
+    /// `None` where an engine test starts one below the route.
+    pub(crate) source_volume_id: Option<VolumeId>,
     /// What the finished archive may hold.
     pub(crate) read_limits: ReadLimits,
     /// How a zip finds what a Mac keeps beside a file's bytes.
@@ -174,6 +177,7 @@ mod tests {
                 encrypt_filenames: false,
             }),
             remember_originals_on: None,
+            source_volume_id: None,
             ..CompressSettings::default()
         };
         let printed = format!("{settings:?}");
