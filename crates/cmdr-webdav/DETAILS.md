@@ -751,6 +751,12 @@ numbers here as one server's answer, evidence-anchored, rather than as the proto
   date. It's why every failed upload DELETEs its target.
 - **Nextcloud's chunked upload takes chunks without a length and no `OC-Total-Length`**: the assembling `MOVE` answers a
   byte-exact file and accepts `X-OC-Mtime` (same date, by `curl` and the cell).
+- ❗ **A link on the server is never told as one, and servers differ in what they make of it** (read in their sources,
+  2026-12-26, not run): `mod_dav_fs` leaves a link out of the listing without a word (`dav_fs_walker` takes regular
+  files and folders, by `lstat`); nginx's `ngx_http_dav_ext_module` (`ngx_de_info` is a `stat`) and sabre/dav's own file
+  tree (`is_dir`) follow it, so it lists as a plain folder. There, a delete of the folder walks in and removes what the
+  link leads to, wherever that is, and nothing in the protocol lets us see it coming: hence `tells_links_apart` `false`
+  and `RealPath::CantSay`.
 - **RFC 4331 quota reports the ACCOUNT's numbers.** A 5 GiB account answers `quota-available-bytes` + `quota-used-bytes`
   adding up to exactly 5,368,709,120, nothing like the container's disk (same server and date). `get_space_info` reads
   that pair as `SpaceInfo::Bounded`, and ❗ the used figure there is `quota-used-bytes` and ❌ never `oc:size`, so the
