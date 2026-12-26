@@ -190,7 +190,8 @@ pub struct PaneState {
     /// The folder it shows.
     pub path: String,
     /// The volume that folder is on.
-    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    // No `default`: `bindings.ts` would call the field optional, and the window always sends it.
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
     #[specta(type = Option<String>)]
     pub volume_id: Option<VolumeId>,
     /// That volume's name.

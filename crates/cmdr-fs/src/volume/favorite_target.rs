@@ -18,7 +18,8 @@ use super::DeviceUnavailableReason;
 pub struct FavoriteTarget {
     /// The volume the favorite lives on: the stored one, or the one the reach pass claimed for a
     /// legacy entry. `None` when nothing can say.
-    #[serde(default, with = "crate::volume::stored_volume_id::option")]
+    // No `default`: `bindings.ts` would call the field optional, and the window always sends it.
+    #[serde(with = "crate::volume::stored_volume_id::option")]
     #[specta(type = Option<String>)]
     pub volume_id: Option<VolumeId>,
     /// The volume's row name when it has a row, else the name stored with the favorite.
