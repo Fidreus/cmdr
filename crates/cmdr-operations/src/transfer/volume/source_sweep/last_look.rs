@@ -12,10 +12,12 @@ use cmdr_fs::volume::VolumeError;
 
 use super::super::listed_name::listed_path;
 use super::super::source_ledger::SourceLedger;
-use super::super::transfer_error::{AtPath, PathedVolumeError};
-use super::{FolderLeftovers, Sweep};
+use super::super::transfer_error::{AtPath, PathRole, PathedVolumeError};
+use super::{Cut, FolderLeftovers, Sweep, note_outcome};
 use crate::mounted_dates::Settled;
-use crate::removal::{ListingAge, Stamp, StillThe};
+use crate::removal::{
+    GroupEnd, ListingAge, Stamp, StillThe, Stop, Turn, earns_a_turn_alone, ends_the_sweep, settle_group, side_by_side,
+};
 
 /// What the volume says of an original when asked again.
 enum Now {
@@ -45,86 +47,166 @@ impl FolderRows {
     }
 }
 
+/// Why a carried file stays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kept {
+    Changed,
+    Unproven,
+    NotHeld,
+}
+
+/// Where [`Sweep::take_group`] notes what stays in the folder it's in.
+pub(super) struct Notes<'n> {
+    pub(super) left: &'n mut FolderLeftovers,
+    pub(super) remains: &'n mut bool,
+    pub(super) first_failure: &'n mut Option<PathedVolumeError>,
+}
+
 impl Sweep<'_> {
-    /// The ones among `files`, of the folder `dir`, that are still what the move carried; the
-    /// others are counted in `left`. The listing had cleared them all.
-    ///
-    /// ❗ Nothing slow between this and the delete.
+    /// Takes `files`, of the folder `dir`, side by side, each only if it's still what the move
+    /// carried. The listing had cleared them all.
     ///
     /// # Errors
     ///
-    /// When the volume went away or the operation stopped, ❌ never read as an answer.
-    pub(super) async fn still_as_carried(
+    /// When the volume went away or the operation stopped, ❌ never read as an answer. Every file that
+    /// went by then is noted. One the volume refuses to delete is no such end: `notes` has it.
+    pub(super) async fn take_group(
         &self,
         ledger: &SourceLedger,
         dir: &AppPath,
         files: &[AppPathBuf],
         rows: &mut FolderRows,
-        left: &mut FolderLeftovers,
-    ) -> Result<LastLook, PathedVolumeError> {
-        let mut look = LastLook {
-            going: Vec::with_capacity(files.len()),
-            stays: false,
+        notes: &mut Notes<'_>,
+    ) -> Result<(), Cut> {
+        let turns = if self.volume.delete_batch_size().is_some() {
+            self.take_batch(ledger, dir, files).await?
+        } else {
+            self.refresh_listing(dir, rows).await?;
+            let rows = &*rows;
+            side_by_side(files, |file| self.take(ledger, file, rows)).await
         };
-        // An object store answers for a whole batch in about one request, and its stats give
-        // another date than its listings.
-        let batch = match self.volume.delete_batch_size() {
-            Some(_) => Some(by_path(dir, self.volume.list_files_again(dir, files).await)?),
-            None => None,
+        let alone = earns_a_turn_alone(&**self.volume, files.len());
+        for (file, mut error) in settle(files, turns, notes)? {
+            if alone {
+                if self.halts() {
+                    return Err(Cut::Halted);
+                }
+                let file = std::slice::from_ref(file);
+                // What it wears was asked before the whole group went.
+                if self.held_among(file, &[], notes.left).await?.is_empty() {
+                    *notes.remains = true;
+                    continue;
+                }
+                self.refresh_listing(dir, rows).await?;
+                let turn = self.take(ledger, &file[0], rows).await;
+                match settle(file, vec![turn], notes)?.pop() {
+                    Some((_, again)) => error = again,
+                    None => continue,
+                }
+            }
+            let refused = PathedVolumeError::new(PathRole::Source, file, error);
+            note_outcome(Err(refused), notes.remains, notes.first_failure);
+        }
+        Ok(())
+    }
+
+    /// Asks about `file` once more, and deletes it if it's still what the move carried.
+    ///
+    /// ❗ Nothing slow between the two.
+    async fn take(&self, ledger: &SourceLedger, file: &AppPath, rows: &FolderRows) -> Turn<Kept> {
+        let kept = if self.volume.stat_lists_the_parent() {
+            match &rows.since {
+                Some(listed) => self.judge_now(ledger, file, in_listing(listed, file), false).await,
+                // The listing that cleared it is the last look.
+                None => None,
+            }
+        } else {
+            match self.ask_again(file).await {
+                Ok(now) => self.judge_now(ledger, file, now, true).await,
+                Err(error) => return Turn::not_sent(error),
+            }
         };
-        // A phone has no stat of one file, so its folder is listed again once the last listing is old.
-        let by_listing = batch.is_none() && self.volume.stat_lists_the_parent();
-        if by_listing && rows.age.is_stale() {
+        // Asking takes a request of its own, so a Cancel can have come meanwhile. A stop cuts a look
+        // short, so its answer says nothing then.
+        if self.halts() {
+            return Turn::Halted;
+        }
+        if let Some(kept) = kept {
+            return kept;
+        }
+        let unlocked = self.locked.unlock_at(file);
+        let answer = self.remove_files(std::slice::from_ref(&file.to_owned())).await.pop();
+        let turn = Turn::of_delete(answer.unwrap_or(Err(VolumeError::NotSupported)));
+        if matches!(turn, Turn::Went) {
+            unlocked.gone();
+        }
+        turn
+    }
+
+    /// One [`Turn`] for each of `files` on an object store, which answers for a whole batch in about
+    /// one request, and deletes it in one. Its stats give another date than its listings.
+    async fn take_batch(
+        &self,
+        ledger: &SourceLedger,
+        dir: &AppPath,
+        files: &[AppPathBuf],
+    ) -> Result<Vec<Turn<Kept>>, PathedVolumeError> {
+        let listed = by_path(dir, self.volume.list_files_again(dir, files).await)?;
+        let mut kept = Vec::with_capacity(files.len());
+        for file in files {
+            kept.push(self.judge_now(ledger, file, in_listing(&listed, file), false).await);
+        }
+        if self.halts() {
+            return Ok(files.iter().map(|_| Turn::Halted).collect());
+        }
+        let cleared = files.iter().zip(&kept).filter(|(_, kept)| kept.is_none());
+        let going: Vec<AppPathBuf> = cleared.map(|(file, _)| file.clone()).collect();
+        let mut answers = match going.is_empty() {
+            true => Vec::new(),
+            false => self.remove_files(&going).await,
+        }
+        .into_iter();
+        // One answer per file is the trait's contract, so a missing one is nobody's "it went".
+        let mut went = || Turn::of_delete(answers.next().unwrap_or(Err(VolumeError::NotSupported)));
+        Ok(kept.into_iter().map(|kept| kept.unwrap_or_else(&mut went)).collect())
+    }
+
+    /// Lists `dir` again once `rows` are old, on a phone: it has no stat of one file.
+    async fn refresh_listing(&self, dir: &AppPath, rows: &mut FolderRows) -> Result<(), PathedVolumeError> {
+        if self.volume.stat_lists_the_parent() && rows.age.is_stale() {
             let age = ListingAge::asking_now();
             rows.since = Some(by_path(dir, self.volume.list_directory_as_source(dir).await)?);
             rows.age = age.answered();
         }
-        for file in files {
-            let asked_alone = batch.is_none() && !by_listing;
-            let now = match (&batch, &rows.since) {
-                (Some(listed), _) => in_listing(listed, file),
-                (None, Some(listed)) if by_listing => in_listing(listed, file),
-                // The listing that cleared it is the last look.
-                (None, None) if by_listing => {
-                    look.going.push(file.clone());
-                    continue;
+        Ok(())
+    }
+
+    /// What `now` leaves of `file`'s turn; `None` for one that may go. `by_a_stat`: as in
+    /// [`Self::judge`].
+    async fn judge_now(&self, ledger: &SourceLedger, file: &AppPath, now: Now, by_a_stat: bool) -> Option<Turn<Kept>> {
+        let kept = match (now, ledger.files.get(file)) {
+            (Now::Row(row), Some(before)) => match self.judge(before, file, &row, by_a_stat).await {
+                StillThe::Same
+                    if self
+                        .held
+                        .is_some_and(|held| !held.holds_listed_flags(&**self.volume, &row)) =>
+                {
+                    Kept::NotHeld
                 }
-                _ => self.ask_again(file).await?,
-            };
-            match (now, ledger.files.get(file)) {
-                (Now::Row(row), Some(before)) => match self.judge(before, file, &row, asked_alone).await {
-                    StillThe::Same
-                        if self
-                            .held
-                            .is_some_and(|held| !held.holds_listed_flags(&**self.volume, &row)) =>
-                    {
-                        left.not_held += 1;
-                        look.stays = true;
-                    }
-                    StillThe::Same => look.going.push(file.clone()),
-                    StillThe::Changed => {
-                        left.changed += 1;
-                        look.stays = true;
-                    }
-                    StillThe::CantTell => {
-                        left.unproven += 1;
-                        look.stays = true;
-                    }
-                },
-                // Somebody else took it, or a delete whose answer was lost: the destination has the
-                // only copy, so the history has to know it. ❌ Not deleted by its name: a file that
-                // turns up there by then is nobody's to take.
-                (Now::Gone, _) => {
-                    self.removals.asked_for(std::slice::from_ref(file));
-                    left.read_gone = true;
-                }
-                (Now::Unanswered, _) | (Now::Row(_), None) => {
-                    left.unproven += 1;
-                    look.stays = true;
-                }
+                StillThe::Same => return None,
+                StillThe::Changed => Kept::Changed,
+                StillThe::CantTell => Kept::Unproven,
+            },
+            // Somebody else took it, or a delete whose answer was lost: the destination has the
+            // only copy, so the history has to know it. ❌ Not deleted by its name: a file that
+            // turns up there by then is nobody's to take.
+            (Now::Gone, _) => {
+                self.removals.asked_for(std::slice::from_ref(&file.to_owned()));
+                return Some(Turn::WasGone);
             }
-        }
-        Ok(look)
+            (Now::Unanswered, _) | (Now::Row(_), None) => Kept::Unproven,
+        };
+        Some(Turn::Stays(kept))
     }
 
     /// Whether the carried `link`, which its folder's listing had as `listed`, still leads where it did.
@@ -178,7 +260,7 @@ impl Sweep<'_> {
         }
     }
 
-    async fn ask_again(&self, file: &AppPath) -> Result<Now, PathedVolumeError> {
+    async fn ask_again(&self, file: &AppPath) -> Result<Now, VolumeError> {
         // On a mounted share a save may show only once the file is opened.
         if self.state.settle_date(&**self.volume, file).await == Settled::Refused {
             return Ok(Now::Unanswered);
@@ -186,7 +268,7 @@ impl Sweep<'_> {
         match self.volume.get_metadata(file).await {
             Ok(row) => Ok(Now::Row(Box::new(row))),
             Err(VolumeError::NotFound(_)) => Ok(Now::Gone),
-            Err(e) if e.transport_fault().is_some() || matches!(e, VolumeError::Cancelled(_)) => Err(e).at_source(file),
+            Err(e) if ends_the_sweep(&e) => Err(e),
             Err(e) => {
                 log::warn!(
                     target: "move",
@@ -200,11 +282,29 @@ impl Sweep<'_> {
     }
 }
 
-/// What [`Sweep::still_as_carried`] found.
-pub(super) struct LastLook {
-    pub(super) going: Vec<AppPathBuf>,
-    /// Something of it has to stay.
-    pub(super) stays: bool,
+/// Notes what became of `files`, and hands back the ones the volume refused.
+fn settle<'f>(
+    files: &'f [AppPathBuf],
+    turns: Vec<Turn<Kept>>,
+    notes: &mut Notes<'_>,
+) -> Result<Vec<(&'f AppPathBuf, VolumeError)>, Cut> {
+    let GroupEnd { stop, refused } = settle_group(files, turns, |_, turn| match turn {
+        Turn::WasGone => notes.left.read_gone = true,
+        Turn::Stays(kept) => {
+            *notes.remains = true;
+            match kept {
+                Kept::Changed => notes.left.changed += 1,
+                Kept::Unproven => notes.left.unproven += 1,
+                Kept::NotHeld => notes.left.not_held += 1,
+            }
+        }
+        Turn::Went | Turn::Halted | Turn::Failed { .. } => {}
+    });
+    match stop {
+        Some((_, Stop::Halted)) => Err(Cut::Halted),
+        Some((file, Stop::Lost(error))) => Err(PathedVolumeError::new(PathRole::Source, file, error).into()),
+        None => Ok(refused),
+    }
 }
 
 /// How a top-level source file looks now.

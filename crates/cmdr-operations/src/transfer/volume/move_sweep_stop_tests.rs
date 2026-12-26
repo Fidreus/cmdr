@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::host::testing::FakeVolumes;
+use crate::outage_slot::OutagePolicy;
 use crate::rollback::Reversal;
 use crate::testing::{TestOperationLog, TestOperations, app_path_buf, app_path_bufs};
 use crate::transfer::volume::watched_source::{Moment, WatchedSource};
@@ -23,6 +24,8 @@ use cmdr_operation_log::types::{EntryType, ExecutionStatus, Initiator, OpKind, O
 use std::time::Duration;
 
 const OP: &str = "op-sweep-stop";
+/// How often a share that dropped is tried again.
+const CADENCE: &[Duration] = &[Duration::from_millis(10)];
 
 /// `x\` and accents stay out: these are about WHICH files go, not about their names.
 const FILES: [(&str, &[u8]); 6] = [
@@ -35,17 +38,17 @@ const FILES: [(&str, &[u8]); 6] = [
 ];
 
 /// A move of `/loose.txt` and `/d` from `src` to the root of `dst`, journaled for real.
-struct MoveRun {
+pub(super) struct MoveRun {
     engine: TestOperations,
     log: TestOperationLog,
-    memory: Arc<InMemoryVolume>,
-    source: Arc<WatchedSource>,
-    dest: Arc<InMemoryVolume>,
-    events: Arc<CollectorEventSink>,
+    pub(super) memory: Arc<InMemoryVolume>,
+    pub(super) source: Arc<WatchedSource>,
+    pub(super) dest: Arc<InMemoryVolume>,
+    pub(super) events: Arc<CollectorEventSink>,
 }
 
 impl MoveRun {
-    async fn of(batch: Option<usize>) -> Self {
+    pub(super) async fn of(batch: Option<usize>) -> Self {
         let log = TestOperationLog::opened("sweep-stop");
         let memory = Arc::new(InMemoryVolume::new("Src").with_space_info(1_000_000, 900_000));
         for folder in ["/d", "/d/sub1", "/d/sub1/deep", "/d/sub2"] {
@@ -75,15 +78,21 @@ impl MoveRun {
     }
 
     /// Runs the move, telling `act` each time the sweep looks at an original or removes one.
-    async fn watched(
+    pub(super) async fn watched(
         &self,
         on_clash: ConflictResolution,
-        act: impl Fn(&WriteOperationState, Moment) + Send + Sync + 'static,
+        act: impl Fn(&Arc<WriteOperationState>, Moment) + Send + Sync + 'static,
     ) -> Result<(), WriteFailure> {
         let mut state = self
             .engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes(test_volume_id("src"), test_volume_id("dst"));
+            .with_journal_volumes(test_volume_id("src"), test_volume_id("dst"))
+            .with_outage_policy(OutagePolicy {
+                budget: Duration::from_secs(30),
+                cadence: CADENCE,
+                poll_every: Duration::from_millis(5),
+                attempt_timeout: Duration::from_secs(1),
+            });
         // One batch for the whole move, so every removal comes after every copy.
         state.barriers = cmdr_fs::durable::DeviceBarriers::with_interval(Duration::MAX);
         let state = Arc::new(state);
@@ -126,7 +135,7 @@ impl MoveRun {
     }
 
     /// Every file `volume` holds, with its bytes.
-    async fn files_on(volume: &InMemoryVolume) -> BTreeMap<String, Vec<u8>> {
+    pub(super) async fn files_on(volume: &InMemoryVolume) -> BTreeMap<String, Vec<u8>> {
         let mut files = BTreeMap::new();
         let mut stack = vec![app_path_buf("/")];
         while let Some(dir) = stack.pop() {
@@ -150,7 +159,7 @@ impl MoveRun {
     }
 
     /// Where each journaled file came from and went.
-    fn journaled_files(&self) -> Vec<(String, String)> {
+    pub(super) fn journaled_files(&self) -> Vec<(String, String)> {
         let conn = open_read_connection(self.log.db()).expect("read conn");
         let detail = cmdr_operation_log::query::get_operation(&conn, &OperationId::from_wire(OP), 1_000, 0)
             .expect("read")
@@ -171,7 +180,7 @@ impl MoveRun {
     }
 
     /// Undoes it the way the app does: the gate decides, then the engine runs.
-    async fn undo(&self) -> RollbackReport {
+    pub(super) async fn undo(&self) -> RollbackReport {
         let volumes = FakeVolumes::default();
         volumes.register(&test_volume_id("src"), Arc::clone(&self.memory) as Arc<dyn Volume>);
         volumes.register(&test_volume_id("dst"), Arc::clone(&self.dest) as Arc<dyn Volume>);
@@ -192,7 +201,7 @@ impl MoveRun {
 }
 
 /// Puts `bytes` at `path`, over what's there.
-async fn save(volume: &InMemoryVolume, path: &str, bytes: &[u8]) {
+pub(super) async fn save(volume: &InMemoryVolume, path: &str, bytes: &[u8]) {
     let path = app_path_buf(path);
     let _ = volume.delete(&path).await;
     volume.create_file(&path, bytes).await.expect("a save");
@@ -404,6 +413,8 @@ async fn a_refusal_inside_a_folder_undoes_what_went() {
                     raw_os_error: None,
                 },
             )
+            // Asked again by itself, it's refused again.
+            .for_good()
             .arc();
         run.source = WatchedSource::batching(Arc::clone(&faulty) as Arc<dyn Volume>, None);
 
@@ -449,6 +460,7 @@ async fn a_removal_nobody_knows_the_end_of_is_in_the_history() {
     };
     let faulty = FaultyVolume::wrapping(Arc::clone(&run.memory))
         .failing_call_at(FaultyOp::Delete, UNKNOWN, 1, fault)
+        .for_good()
         .arc();
     run.source = WatchedSource::batching(Arc::clone(&faulty) as Arc<dyn Volume>, None);
 

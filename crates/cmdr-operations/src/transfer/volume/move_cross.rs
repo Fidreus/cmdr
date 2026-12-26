@@ -892,6 +892,10 @@ mod cancel_tests;
 #[cfg(test)]
 #[path = "move_failure_tests.rs"]
 mod failure_tests;
+/// A folder's originals on a server go side by side (#2542).
+#[cfg(test)]
+#[path = "move_group_tests.rs"]
+mod group_tests;
 /// One device barrier per batch of landed sources, and what a stop keeps
 /// (#1148).
 #[cfg(test)]

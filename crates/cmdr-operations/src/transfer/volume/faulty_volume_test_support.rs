@@ -102,6 +102,8 @@ pub struct FaultyVolume<V: Volume> {
     inner: Arc<V>,
     faults: HashMap<FaultyOp, ArmedFault>,
     calls: StdMutex<HashMap<FaultyOp, usize>>,
+    /// Whether an armed fault also fails every call after its Nth.
+    for_good: bool,
     /// Every counted call, in the order it arrived, for a cell that pins the
     /// ORDER of what an engine asked of this volume ([`journal`](Self::journal)).
     journal: StdMutex<Vec<(FaultyOp, AppPathBuf)>>,
@@ -125,6 +127,7 @@ impl<V: Volume + 'static> FaultyVolume<V> {
             inner,
             faults: HashMap::new(),
             calls: StdMutex::new(HashMap::new()),
+            for_good: false,
             journal: StdMutex::new(Vec::new()),
             concurrency: None,
             name_cap: None,
@@ -205,6 +208,12 @@ impl<V: Volume + 'static> FaultyVolume<V> {
         self
     }
 
+    /// Makes every armed fault last: the Nth call fails, and so does each one after it.
+    pub fn for_good(mut self) -> Self {
+        self.for_good = true;
+        self
+    }
+
     /// Seals the wrapper into the `Arc` every driver takes.
     pub fn arc(self) -> Arc<Self> {
         Arc::new(self)
@@ -266,7 +275,7 @@ impl<V: Volume + 'static> FaultyVolume<V> {
         let mut calls = self.calls.lock_ignore_poison();
         let seen = calls.entry(op).or_insert(0);
         *seen += 1;
-        (*seen == armed.nth).then(|| armed.error.clone())
+        (*seen == armed.nth || (self.for_good && *seen > armed.nth)).then(|| armed.error.clone())
     }
 }
 
