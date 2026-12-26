@@ -22,7 +22,8 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
 vi.mock('../navigation/navigate-and-select', () => ({ resolveLocationOrToast: resolveLocationSpy }))
 vi.mock('#lib/ui/toast/index.js', () => ({ addToastForPane: toastSpy }))
 
-import { folderTabLocation, openLocationInNewTab } from './open-folder-in-tab'
+import { folderTabLocation, openCursorFolderInOtherPaneTab, openLocationInNewTab } from './open-folder-in-tab'
+import type { FilePaneAPI } from '../pane/types'
 import { createInitialTabState } from './tab-operations'
 import { createTabManager, getActiveTab, MAX_TABS_PER_PANE, type TabManager } from './tab-state-manager.svelte'
 import type { FileEntry } from '../types'
@@ -123,5 +124,62 @@ describe('folderTabLocation', () => {
     expect(await folderTabLocation({ ...folder('/Users/test/a.txt'), isDirectory: false }, pane)).toBeNull()
     expect(await folderTabLocation(folder('smb://nas'), { volumeId: 'network', isSearchResults: false })).toBeNull()
     expect(await folderTabLocation({ ...folder(''), name: '..' }, pane)).toBeNull()
+  })
+})
+
+describe('openCursorFolderInOtherPaneTab', () => {
+  function panes(location: { volumeId: string; path: string } | null, targetTabs = managerOf(['r'])) {
+    const sourceTabs = managerOf(['l'])
+    const refs = {
+      left: { getCursorFolderTabLocation: vi.fn(() => Promise.resolve(location)), getFilenameUnderCursor: () => 'src' },
+      right: { getCursorFolderTabLocation: vi.fn(), getFilenameUnderCursor: () => 'own-row' },
+    }
+    return {
+      sourceTabs,
+      targetTabs,
+      open: (source: 'left' | 'right') =>
+        openCursorFolderInOtherPaneTab({
+          source,
+          getPaneRef: (pane) => refs[pane] as unknown as FilePaneAPI,
+          getTabMgr: (pane) => (pane === 'left' ? sourceTabs : targetTabs),
+        }),
+    }
+  }
+
+  it('opens the source’s cursor folder in a tab of the other pane, which remembers its own row', async () => {
+    const { sourceTabs, targetTabs, open } = panes(target)
+    await open('left')
+
+    expect(sourceTabs.tabs).toHaveLength(1)
+    expect(targetTabs.tabs).toHaveLength(2)
+    expect(targetTabs.tabs[1]).toMatchObject(target)
+    expect(targetTabs.activeTabId).toBe(targetTabs.tabs[1].id)
+    expect(targetTabs.tabs[0].cursorFilename).toBe('own-row')
+    expect(savePaneTabsSpy).toHaveBeenCalledWith('right', expect.anything())
+  })
+
+  it('says the tab limit on the TARGET pane', async () => {
+    const full = managerOf(Array.from({ length: MAX_TABS_PER_PANE }, (_, i) => `r${String(i)}`))
+    const { open } = panes(target, full)
+    await open('left')
+    expect(full.tabs).toHaveLength(MAX_TABS_PER_PANE)
+    expect(toastSpy).toHaveBeenCalledWith('right', 'Tab limit reached', { level: 'warn' })
+  })
+
+  it('does nothing on a row with no tab to open', async () => {
+    const { targetTabs, open } = panes(null)
+    await open('left')
+    expect(targetTabs.tabs).toHaveLength(1)
+    expect(savePaneTabsSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('folderTabLocation on `..`', () => {
+  it('is the parent folder', async () => {
+    const row = { ...folder('/Users/test'), name: '..' }
+    expect(await folderTabLocation(row, { volumeId: 'root', isSearchResults: false })).toEqual({
+      volumeId: 'root',
+      path: '/Users/test',
+    })
   })
 })

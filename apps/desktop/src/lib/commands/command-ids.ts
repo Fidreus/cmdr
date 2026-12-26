@@ -213,6 +213,7 @@ export const COMMAND_IDS = [
   'nav.browseInside',
   'nav.openInDefaultApp',
   'nav.openInNewTab',
+  'nav.openInNewTabInOtherPane',
   'nav.parent',
   'nav.home',
   'nav.end',

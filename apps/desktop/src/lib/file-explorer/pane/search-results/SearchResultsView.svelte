@@ -46,6 +46,8 @@
     interface Props {
         /** Full pane path, expected shape `search-results://<id>`. */
         path: string
+        /** The pane this view sits in, which the folder rows' "other pane" points away from. */
+        paneSide: 'left' | 'right'
         cursorIndex: number
         isFocused?: boolean
         /**
@@ -77,6 +79,7 @@
 
     const {
         path,
+        paneSide,
         cursorIndex,
         isFocused = false,
         selectedIndices = new Set<number>(),
@@ -310,7 +313,7 @@
                 {
                     restrictDestinationActions: !caps.canWrite,
                     canShowInFolder: true,
-                    canOpenInNewTab: true,
+                    folderOpensFrom: paneSide,
                     ...SEARCH_HIT_MENU_FACTS,
                 },
                 {

@@ -133,6 +133,12 @@ builders couldn't be tested (a `muda::Menu` panics off the main thread), so thei
 the one submenu that had been made data. Now `context_test.rs` snapshots every menu's rows on every platform, and
 `every_row_the_crate_builds_has_a_click` keeps a row from drawing with nothing behind it.
 
+**A folder row's open rows** ("Open in new tab", "Open in other pane") hang off one fact,
+`PaneFacts::folder_opens_from`: the side of the pane the click landed in, or `None` where there's no pane to open from,
+so one can't show without the other. "Other pane" is two menu ids, one per direction, mapping to the existing
+`pane.copyPathLeftToRight` / `pane.copyPathRightToLeft` commands, so the row shows that command's key and the frontend
+needs no new command or event.
+
 - **Rows**: `ContextRow` is an item, a check, a submenu, the file menu's `Header` line (words the frontend rendered, so
   it composes no plural or number), a separator, or a `Slot`. An item carries its id, its `ContextLabel` (a catalog key
   with tokens, or final text), whether it's enabled, and where its accelerator comes from (`Shortcut`).

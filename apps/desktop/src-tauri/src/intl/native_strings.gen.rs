@@ -572,6 +572,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.context.openInDefaultApp", All("Open in default app")),
             ("menu.context.openInGoogleDrive", All("Open in Google Drive")),
             ("menu.context.openInNewTab", All("Open in new tab")),
+            ("menu.context.openInOtherPane", All("Open in other pane")),
             ("menu.context.openInRuleApp", All("Open in {appName}")),
             ("menu.context.openWith", All("Open with")),
             ("menu.context.openWithAlways", All("Cmdr rule for .{ext} files")),
