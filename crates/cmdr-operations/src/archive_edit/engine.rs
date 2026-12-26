@@ -54,7 +54,7 @@ use cmdr_fs::volume::{ConnectionState, Volume, VolumeId};
 /// didn't find its item there, or found another zip at the end: that pane shows an
 /// archive that has changed.
 pub(super) async fn run_managed_edit<T, F>(
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
     commit: RemoteCommit,
@@ -94,17 +94,17 @@ where
 /// app's own swap many seconds late or not at all (a pane stayed stale until
 /// re-entered, getcmdr/cmdr-reports#55), and a remote parent has no watch at all.
 /// The parsed index goes first, since the cache key can miss the change.
-async fn show_the_edit(host: &EngineHost, parent_volume_id: &str, archive: &AppPath) {
+async fn show_the_edit(host: &EngineHost, parent_volume_id: &VolumeId, archive: &AppPath) {
     host.volumes().forget_archive_index(archive);
     host.listings()
-        .refresh_archive_listings(&VolumeId::from_wire(parent_volume_id), archive)
+        .refresh_archive_listings(parent_volume_id, archive)
         .await;
 }
 
 /// [`run_managed_edit`]'s dispatch: the closure on the real file for a local
 /// parent, or pull-apply-upload-swap for a remote one.
 async fn apply_local_or_remote<T, F>(
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
     commit: RemoteCommit,
@@ -232,7 +232,7 @@ impl EditLeftovers {
     /// cleanup on that drive ([`hand_off_temps`]).
     pub(super) fn of(
         state: &Arc<WriteOperationState>,
-        parent_volume_id: &str,
+        parent_volume_id: &VolumeId,
         appeared_during_move: Option<AppearedDuringMove>,
     ) -> Self {
         let kept = KeptNewData::take(state);
@@ -240,16 +240,15 @@ impl EditLeftovers {
         let volume = state.volume(parent_volume_id);
         let volume_name = volume
             .as_ref()
-            .map_or(parent_volume_id, |volume| volume.name())
-            .to_owned();
-        let scratch = hand_off_temps(state, parent_volume_id, volume.as_ref(), &volume_name);
+            .map_or_else(|| parent_volume_id.to_string(), |volume| volume.name().to_owned());
+        let scratch = hand_off_temps(state, parent_volume_id, volume.as_ref(), volume_name.as_str());
         Self {
             appeared_during_move,
             still_in_place: None,
             kept,
             originals,
             scratch,
-            volume_name,
+            volume_name: volume_name.to_string(),
             left_out: None,
             top_level_skipped: None,
             asked_about_archive: None,
@@ -291,7 +290,7 @@ impl EditLeftovers {
 /// fired, as a copy's cleanup is: the records stay for the startup sweep.
 fn hand_off_temps(
     state: &Arc<WriteOperationState>,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     volume: Option<&Arc<dyn Volume>>,
     volume_name: &str,
 ) -> Vec<StagedLeftovers> {

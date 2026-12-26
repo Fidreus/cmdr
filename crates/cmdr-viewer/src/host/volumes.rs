@@ -7,12 +7,12 @@
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// Answers "which volume serves this?" for the viewer.
 pub trait ViewerVolumes: Send + Sync {
     /// The volume registered under `volume_id`, with no path routing.
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>>;
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>>;
 
     /// Whether a route serves `path` rather than its parent's volume: inside an archive,
     /// a repo's virtual `.git` trees, or a backup snapshot. A string check, no I/O. Such a
@@ -24,7 +24,7 @@ pub trait ViewerVolumes: Send + Sync {
 pub struct NoVolumes;
 
 impl ViewerVolumes for NoVolumes {
-    fn get(&self, _volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, _volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         None
     }
 

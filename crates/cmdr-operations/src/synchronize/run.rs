@@ -35,7 +35,7 @@ use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id_ref};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId, SkipReason};
 
 use super::super::event_sinks::OperationEventSink;
@@ -68,7 +68,7 @@ pub(super) struct Admitted {
     pub(super) plan: Plan,
     pub(super) parts: Parts,
     pub(super) initiator: Initiator,
-    pub(super) settle_volume: String,
+    pub(super) settle_volume: VolumeId,
 }
 
 /// How a run ended.
@@ -100,7 +100,7 @@ pub(super) async fn drive(op: Admitted) {
         Arc::clone(&events),
         operation_id.clone(),
         WriteOperationType::Sync,
-        (settle_volume != cmdr_fs::volume::DEFAULT_VOLUME_ID).then_some(settle_volume),
+        (settle_volume != *root_volume_id_ref()).then_some(settle_volume),
     );
 
     let mut runner = Runner {
@@ -191,8 +191,8 @@ struct Runner {
     right_root: AppPathBuf,
     progress_interval_ms: u64,
     space_shortfall: super::super::types::SpaceShortfall,
-    left_id: String,
-    right_id: String,
+    left_id: VolumeId,
+    right_id: VolumeId,
     parts: Parts,
     initiator: Initiator,
     rebase: Arc<Mutex<Rebase>>,
@@ -279,7 +279,7 @@ impl Runner {
         }
     }
 
-    fn volume_id(&self, side: SyncSide) -> &str {
+    fn volume_id(&self, side: SyncSide) -> &VolumeId {
         match side {
             SyncSide::Left => &self.left_id,
             SyncSide::Right => &self.right_id,
@@ -289,7 +289,7 @@ impl Runner {
     /// A state for something the run itself puts on `side`: a record of it names the volume it's
     /// on, which the run's own state has two of.
     fn state_writing_to(&self, side: SyncSide) -> Arc<WriteOperationState> {
-        let (from, to) = (self.volume_id(side.other()).into(), self.volume_id(side).into());
+        let (from, to) = (self.volume_id(side.other()).clone(), self.volume_id(side).clone());
         Arc::new(WriteOperationState::child_of(&self.state).with_journal_volumes(from, to))
     }
 

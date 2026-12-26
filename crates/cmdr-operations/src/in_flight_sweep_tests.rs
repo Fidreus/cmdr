@@ -12,9 +12,8 @@ use crate::types::{KeptLeftover, LeftoversKeptEvent};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::Volume;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::testing::{TestDir, test_volume_id};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_local::LocalVolume;
 use std::path::PathBuf;
 
@@ -341,12 +340,12 @@ struct ReturnedDrive {
     /// The host the drive is registered on, and that hears the sweep.
     sweep: SweepHost,
     _hook: test_hook::MountTableHook,
-    volume_id: String,
+    volume_id: VolumeId,
     staging_name: String,
     staging: PathBuf,
 }
 
-fn returned_drive(name: &str, volume_id: &str, staged: Option<&[u8]>) -> ReturnedDrive {
+fn returned_drive(name: &str, volume_id: &VolumeId, staged: Option<&[u8]>) -> ReturnedDrive {
     let dir = TestDir::new(name);
     let root = dir.join("Volumes").join("Testkamera");
     std::fs::create_dir_all(&root).expect("create the drive root");
@@ -369,7 +368,7 @@ fn returned_drive(name: &str, volume_id: &str, staged: Option<&[u8]>) -> Returne
     ReturnedDrive {
         sweep,
         _hook: test_hook::answer(move |asked| asked.ends_with(&drive_root).then_some(Some(true))),
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         staging_name,
         staging,
         _dir: dir,
@@ -396,7 +395,7 @@ fn staging_record(drive: &ReturnedDrive) -> Record {
 async fn a_staging_folder_on_a_drive_that_comes_back_keeps_what_is_inside_it() {
     let drive = returned_drive(
         "sweep-arrival-staging-full",
-        "in-flight-sweep-test-stick-full",
+        &test_volume_id("in-flight-sweep-test-stick-full"),
         Some(b"the whole staged file"),
     );
 
@@ -413,7 +412,11 @@ async fn a_staging_folder_on_a_drive_that_comes_back_keeps_what_is_inside_it() {
 /// move doesn't leave a stray folder in the destination for good.
 #[tokio::test]
 async fn an_empty_staging_folder_on_a_drive_that_comes_back_is_removed() {
-    let drive = returned_drive("sweep-arrival-staging-empty", "in-flight-sweep-test-stick-empty", None);
+    let drive = returned_drive(
+        "sweep-arrival-staging-empty",
+        &test_volume_id("in-flight-sweep-test-stick-empty"),
+        None,
+    );
 
     let outcome = settle(&drive.sweep.host, &staging_record(&drive)).await;
 
@@ -432,7 +435,7 @@ async fn an_empty_staging_folder_on_a_drive_that_comes_back_is_removed() {
 async fn a_staging_folder_kept_on_a_drive_raises_the_notice() {
     let drive = returned_drive(
         "sweep-notice-drive",
-        "in-flight-sweep-test-stick-notice",
+        &test_volume_id("in-flight-sweep-test-stick-notice"),
         Some(b"the whole staged file"),
     );
 
@@ -483,7 +486,7 @@ async fn a_record_whose_drive_isnt_here_decides_nothing() {
         hidden_link: false,
         kind: ItemKind::StagingDir,
         home: ItemHome::Mount {
-            volume_id: "in-flight-sweep-test-stick-absent".to_string(),
+            volume_id: test_volume_id("in-flight-sweep-test-stick-absent"),
         },
         path: RecordPath::Native(PathBuf::from(".cmdr-staging-2a6f1f1e-0000-7000-8000-000000000000")),
     });
@@ -662,7 +665,11 @@ async fn a_landing_whose_temp_changed_size_is_kept_under_a_recovered_name() {
 /// is: it's a file they didn't make, beside one they may be looking for.
 #[tokio::test]
 async fn a_landing_kept_aside_on_a_drive_raises_the_notice() {
-    let drive = returned_drive("sweep-landing-notice", "in-flight-sweep-test-stick-landing", None);
+    let drive = returned_drive(
+        "sweep-landing-notice",
+        &test_volume_id("in-flight-sweep-test-stick-landing"),
+        None,
+    );
     let root = drive.staging.parent().expect("the drive root").to_path_buf();
     let temp_name = format!("notes.txt.cmdr-tmp-{}", uuid::Uuid::new_v4());
     std::fs::write(root.join(&temp_name), b"a short temp").expect("write the temp");
@@ -914,7 +921,7 @@ async fn a_pre_flip_ledger_line_sweeps_the_literally_named_file_and_a_live_one_t
 
         let host = sweep_host();
         host.volumes
-            .register("sftp-testnas", Arc::clone(&volume) as Arc<dyn Volume>);
+            .register(&test_volume_id("sftp-testnas"), Arc::clone(&volume) as Arc<dyn Volume>);
         assert_eq!(settle(&host.host, &records[0]).await, Outcome::Swept, "{tag:?}");
         assert!(!volume.exists(gone).await, "{tag:?}: the record's own file goes");
         assert!(volume.exists(kept).await, "{tag:?}: ❌ never the other one");

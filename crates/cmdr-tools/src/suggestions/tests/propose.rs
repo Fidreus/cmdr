@@ -2,6 +2,8 @@
 //! are in the loop rather than mocked away.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 use serde_json::json;
@@ -56,7 +58,11 @@ fn a_selector_resolves_once_at_creation_and_freezes_what_it_found() {
         group.display_name
     );
     assert!(group.selector.is_some(), "the pattern rides along for display");
-    assert_eq!(group.source_volume_id, "root", "the selector's root names the volume");
+    assert_eq!(
+        group.source_volume_id,
+        root_volume_id(),
+        "the selector's root names the volume"
+    );
 
     // The resolved rows carry the index's snapshot: display only, since execution binds a live
     // stat at preflight.
@@ -83,7 +89,7 @@ fn an_unreadable_index_refuses_differently_from_an_empty_one() {
     // mean opposite things, so they stay two typed refusals.
     let conn = migrated_conn();
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "nas".to_string(),
+        volume_id: test_volume_id("nas"),
     });
     let refusal = apply_over(&conn, &index, &selector_call(), &boot_disk_facts()).expect_err("no index");
     assert!(matches!(
@@ -256,7 +262,8 @@ async fn a_named_source_freezes_what_its_volume_says_about_it() {
     let volume: Arc<dyn Volume> = Arc::new(volume);
 
     let mut planned = super::plan_sweep(&trash_call(), super::NOW, &super::local_facts()).expect("the call is valid");
-    super::super::snapshot::freeze_named_sources(&mut planned, |id| (id == "root").then(|| volume.clone())).await;
+    super::super::snapshot::freeze_named_sources(&mut planned, |id| (id.as_str() == "root").then(|| volume.clone()))
+        .await;
     let mut unregistered =
         super::plan_sweep(&trash_call(), super::NOW, &super::local_facts()).expect("the call is valid");
     super::super::snapshot::freeze_named_sources(&mut unregistered, |_| None).await;

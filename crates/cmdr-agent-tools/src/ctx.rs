@@ -5,6 +5,7 @@
 //! this crate can't name: the app maps one onto the other in `crates/cmdr-tools/src/hosted/`, and a
 //! core-only binary builds them its own way.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_grants::AgentRef;
@@ -114,7 +115,7 @@ pub struct WriteIntent {
     /// What the write does.
     pub kind: PlannedWrite,
     /// The volume every source is on. For a write with no source (a create), the destination's.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The items it acts on, placed (none for a create).
     pub sources: Vec<Location>,
     /// The folder it lands in (a create's parent), or the archive file a compress writes. `None`

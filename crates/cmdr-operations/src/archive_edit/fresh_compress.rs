@@ -47,7 +47,7 @@ use super::sources_left::{Edit, sources_left};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     BackendKind, LaneKey, MutationEvent, StreamLength, StreamWriteProgress, Volume, VolumeError, VolumeId,
-    VolumeReadStream, WriteMode,
+    VolumeReadStream, WriteMode, path_volume_id, root_volume_id_ref,
 };
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator};
 
@@ -61,7 +61,7 @@ pub(super) async fn start(
     source_volume: Arc<dyn Volume>,
     source_paths: Vec<AppPathBuf>,
     archive_path: AppPathBuf,
-    parent_volume_id: String,
+    parent_volume_id: VolumeId,
     conflict: ConflictResolution,
     progress_interval_ms: u64,
     settings: CompressSettings,
@@ -80,7 +80,7 @@ pub(super) async fn start(
         None => (
             crate::local_disk::folder_volume("local", PathBuf::from("/"), engine.host().volume_host().clone())
                 as Arc<dyn Volume>,
-            LaneKey::new(parent_volume_id.clone()),
+            LaneKey::new(parent_volume_id.as_str()),
         ),
     };
     if !dest_volume.is_writable() {
@@ -100,16 +100,16 @@ pub(super) async fn start(
     .await?;
 
     let operation_id = cmdr_operation_log::new_operation_id();
-    let registered_source = engine
-        .host()
-        .volumes()
-        .find_by_root(source_volume.root())
-        .filter(|(_, registered)| {
-            registered.root() == source_volume.root() && registered.lane_key() == source_volume.lane_key()
-        });
-    let source_volume_id = registered_source
-        .as_ref()
-        .map_or_else(|| source_volume.lane_key().to_string(), |(id, _)| id.clone());
+    // The drive the caller named: nobody registered a routed source's reader. Only a test names none.
+    let source_drive = settings.source_volume_id.clone().or_else(|| {
+        let (id, registered) = engine.host().volumes().find_by_root(source_volume.root())?;
+        let is_the_source =
+            registered.root() == source_volume.root() && registered.lane_key() == source_volume.lane_key();
+        is_the_source.then_some(id)
+    });
+    let source_volume_id = source_drive
+        .clone()
+        .unwrap_or_else(|| path_volume_id(&source_volume.root().wire()));
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(progress_interval_ms))
@@ -122,9 +122,7 @@ pub(super) async fn start(
     let mut lanes = vec![source_volume.lane_key(), dest_lane];
     lanes.dedup();
     let mut volume_ids = vec![parent_volume_id.clone()];
-    if let Some((source_id, _)) = registered_source {
-        volume_ids.push(source_id);
-    }
+    volume_ids.extend(source_drive);
     volume_ids.sort();
     volume_ids.dedup();
     let summary_source = source_paths.first().and_then(|path| label_of(path));
@@ -165,7 +163,7 @@ pub(super) async fn start(
             let state = state_for_task;
             let events = events_for_task;
             let task_guard = ManagedTaskGuard::new(ops.manager(), op_id.clone());
-            let settle_volume = (parent_volume_id != "root").then(|| parent_volume_id.clone());
+            let settle_volume = (parent_volume_id.as_str() != "root").then(|| parent_volume_id.clone());
             let _settled = WriteSettledGuard::new(Arc::clone(&events), op_id.clone(), COMPRESS, settle_volume)
                 .reporting_skips(&state.skips);
             // What the source keeps warm for this transfer, held until it settles
@@ -249,7 +247,7 @@ pub(super) async fn start(
                 if let (Some(parent), Some(name)) = (parent, label_of(archive_app)) {
                     dest_volume
                         .notify_mutation(
-                            &VolumeId::from_wire(parent_volume_id.as_str()),
+                            &parent_volume_id,
                             &parent,
                             if net_new {
                                 MutationEvent::Created(name)
@@ -322,7 +320,7 @@ async fn run(
     let report_walk = |tick: PlanProgress<'_>| hooks.emit_scan_progress(tick, Some(tick.current_dir), false);
     let read_from = crate::rt::wall_now();
     let source_archive =
-        look_at_archive_holding_the_sources(&state, settings.remember_originals_on.as_deref(), &source_paths).await;
+        look_at_archive_holding_the_sources(&state, settings.remember_originals_on.as_ref(), &source_paths).await;
     let plan = plan_sources(
         &source_volume,
         &source_paths,
@@ -338,7 +336,7 @@ async fn run(
     let openable = settle(&plan, &mut settings, &mut target, asker).await?;
     // Through the mount of a share, replacing a link writes over the archive it leads to.
     if target.replace_existing {
-        let volume_id = state.dest_volume_id().unwrap_or(cmdr_fs::volume::DEFAULT_VOLUME_ID);
+        let volume_id = state.dest_volume_id().unwrap_or(root_volume_id_ref());
         let replaced = std::slice::from_ref(&target.archive_path);
         crate::share_links::refuse_picked_links(&state, volume_id, &*target.volume, replaced)
             .await

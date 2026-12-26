@@ -10,7 +10,7 @@ use std::time::Duration;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId};
@@ -111,9 +111,9 @@ async fn start(
             engine
                 .start_volume_copy(
                     events,
-                    from.into(),
+                    test_volume_id(from),
                     sources,
-                    to.into(),
+                    test_volume_id(to),
                     destination,
                     config,
                     by,
@@ -126,9 +126,9 @@ async fn start(
             engine
                 .start_volume_move(
                     events,
-                    from.into(),
+                    test_volume_id(from),
                     sources,
-                    to.into(),
+                    test_volume_id(to),
                     destination,
                     config,
                     by,
@@ -145,7 +145,7 @@ async fn start(
         Route::LocalDelete | Route::VolumeDelete => {
             let config = WriteOperationConfig::default();
             engine
-                .delete_files_start(events, sources, config, Some(from.into()), by, expected)
+                .delete_files_start(events, sources, config, Some(test_volume_id(from)), by, expected)
                 .await
         }
     }
@@ -166,7 +166,9 @@ async fn run(route: Route, changed: bool, cancels: bool) -> (Arc<CollectorEventS
         volume.create_directory(app_path!("/from")).await.expect("seed");
         volume.create_directory(app_path!("/to")).await.expect("seed");
         volume.create_file(app_path!("/from/a.txt"), b"a").await.expect("seed");
-        engine.volumes().register(id, Arc::new(volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(id), Arc::new(volume) as Arc<dyn Volume>);
     }
     let (source, destination) = match route {
         Route::LocalCopy | Route::LocalMove | Route::LocalTrash | Route::LocalDelete => {

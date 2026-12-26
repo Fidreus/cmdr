@@ -4,13 +4,14 @@
 //!
 //! Gated on `any(test, feature = "testing")`, so a host's own tests reach the same viewer.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use crate::Viewer;
 use crate::host::ViewerHost;
@@ -19,13 +20,13 @@ use crate::host::volumes::ViewerVolumes;
 /// The volumes a test registered, by id. Nothing routes over its parent.
 #[derive(Default)]
 pub struct TestVolumes {
-    volumes: Mutex<HashMap<String, Arc<dyn Volume>>>,
+    volumes: Mutex<HashMap<VolumeId, Arc<dyn Volume>>>,
 }
 
 impl TestVolumes {
     /// Serves `volume` under `id`, replacing what was there.
     pub fn register(&self, id: &str, volume: Arc<dyn Volume>) {
-        self.volumes.lock_ignore_poison().insert(id.to_string(), volume);
+        self.volumes.lock_ignore_poison().insert(test_volume_id(id), volume);
     }
 
     /// Stops serving `id`.
@@ -35,7 +36,7 @@ impl TestVolumes {
 }
 
 impl ViewerVolumes for TestVolumes {
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         self.volumes.lock_ignore_poison().get(volume_id).cloned()
     }
 

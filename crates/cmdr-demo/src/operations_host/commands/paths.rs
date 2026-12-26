@@ -2,6 +2,7 @@
 //! app), answered by the volume itself, so they see every write the engine made.
 
 use cmdr_fs::deadline::TimedOut;
+use cmdr_fs::volume::VolumeId;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -22,7 +23,7 @@ impl DemoOperations {
             // desktop; the demo's names are the page's own, so the exact check is the answer.
             "path_exists" | "destination_exists" => {
                 let a: PathExistsArgs = parse(command, args)?;
-                let here = a.volume_id.as_deref().is_none_or(|id| id == self.volume_id);
+                let here = a.volume_id.as_ref().is_none_or(|id| *id == self.volume_id);
                 // The transfer dialog asks about its destination box here, so a person's `..` is
                 // read as the copy will read it.
                 let path = match self.box_destination(&self.volume_id, &a.path).await {
@@ -77,14 +78,16 @@ impl DemoOperations {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PathExistsArgs {
-    volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
     path: String,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RootEchoArgs {
-    dest_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    dest_volume_id: VolumeId,
     dest_path: String,
 }
 

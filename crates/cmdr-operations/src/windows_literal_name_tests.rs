@@ -320,7 +320,7 @@ async fn a_rename_takes_the_named_file_and_refuses_its_neighbors_name() {
                 app_path_of(&exact(&f.work).join("notes.")),
                 rename_target(&app_path_of(&exact(&f.work).join(to))),
                 force,
-                "root".to_string(),
+                cmdr_fs::volume::root_volume_id(),
                 Initiator::User,
             )
             .await
@@ -380,7 +380,7 @@ async fn an_undo_reverses_the_named_file_and_leaves_its_neighbor() {
             kind,
             Initiator::User,
             1,
-            Some("root"),
+            Some(cmdr_fs::volume::root_volume_id_ref()),
         );
         let (sink, config) = (CollectorEventSink::new(), WriteOperationConfig::default());
         let sources = [f.source("notes.")];
@@ -394,7 +394,10 @@ async fn an_undo_reverses_the_named_file_and_leaves_its_neighbor() {
         assert!(!gone(&f.dst, "notes."), "{kind:?} landed it");
 
         let volumes = FakeVolumes::default();
-        volumes.register("root", crate::host::testing::scratch_disk_root());
+        volumes.register(
+            cmdr_fs::volume::root_volume_id_ref(),
+            crate::host::testing::scratch_disk_root(),
+        );
         let plan =
             rollback_operation(&volumes, log.writer(), &OperationId::from_wire("op"), |_| Ok(())).expect("it reverses");
         let reversal = Reversal::on(&engine, "literal-name-undo");

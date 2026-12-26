@@ -11,14 +11,14 @@ use std::sync::Arc;
 use cmdr_fs::testing::metadata_fixture::{LOCKED_FLAG, MetadataFixture, add_deny_delete_acl, set_flags, set_mode};
 
 use super::test_support::*;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, root_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::{OpKind, RollbackState};
 
 /// `/` as a local volume, so the seeded rows can name the fixture's real paths.
 fn register_root(rig: &Rig) {
     rig.vm.register(
-        "root",
+        &root_volume_id(),
         Arc::new(LocalVolume::local_folder(
             "Test root",
             "/",

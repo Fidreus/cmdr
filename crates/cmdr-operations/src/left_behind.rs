@@ -22,7 +22,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::deadline::timeout_detached_typed;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError, VolumeId};
 use tokio_util::sync::CancellationToken;
 
 use crate::host::ProtectedEntries;
@@ -273,9 +273,9 @@ impl crate::Operations {
     /// answer to show, ❌ never a permission: a yes to it lets nothing through.
     pub async fn a_move_leaves_behind(
         &self,
-        source_volume_id: &str,
+        source_volume_id: &VolumeId,
         sources: &[AppPathBuf],
-        destination: (&str, &str),
+        destination: (&VolumeId, &str),
         answers: &StartAnswers,
         cancel: &CancellationToken,
     ) -> Option<LeftBehind> {
@@ -293,9 +293,9 @@ impl crate::Operations {
     /// [`Self::a_move_leaves_behind`] within `limits`.
     pub(crate) async fn left_behind_within(
         &self,
-        source_volume_id: &str,
+        source_volume_id: &VolumeId,
         sources: &[AppPathBuf],
-        (dest_volume_id, dest_path): (&str, &str),
+        (dest_volume_id, dest_path): (&VolumeId, &str),
         answers: &StartAnswers,
         limits: &WalkLimits,
         cancel: &CancellationToken,

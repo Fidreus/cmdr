@@ -23,8 +23,8 @@
 //! saved-share store (`serverGuid`, `serverGuidProof`) and the live sessions
 //! (`network::smb_server_guid`).
 
-use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::app_paths::rebase;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use serde::Serialize;
 
 use super::Location;
@@ -36,7 +36,7 @@ use super::resolve::{ResolvedLocation, VolumeFact, VolumeFacts};
 #[serde(rename_all = "camelCase")]
 pub struct Via {
     /// The volume the read was asked about.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
 }
 
 /// How well a share member can answer a read, best first. A folder-independent
@@ -52,13 +52,13 @@ fn standing(volume: &VolumeFact) -> (u8, u64) {
 
 impl VolumeFacts {
     /// Every other volume proven to be the same share as `id`, in listing order.
-    pub fn same_share_as(&self, id: &str) -> Vec<String> {
+    pub fn same_share_as(&self, id: &str) -> Vec<VolumeId> {
         let Some(identity) = self.get(id).and_then(|v| v.share.as_ref()) else {
             return Vec::new();
         };
         self.volumes
             .iter()
-            .filter(|v| v.id != id && v.share.as_ref().is_some_and(|other| identity.same_share(other)))
+            .filter(|v| v.id.as_str() != id && v.share.as_ref().is_some_and(|other| identity.same_share(other)))
             .map(|v| v.id.clone())
             .collect()
     }
@@ -69,10 +69,9 @@ impl VolumeFacts {
         let Some(asked) = self.get(id) else {
             return Vec::new();
         };
-        let siblings = self
-            .volumes
-            .iter()
-            .filter(|v| v.id != id && matches!((&asked.share, &v.share), (Some(a), Some(b)) if a.redirectable(b)));
+        let siblings = self.volumes.iter().filter(|v| {
+            v.id.as_str() != id && matches!((&asked.share, &v.share), (Some(a), Some(b)) if a.redirectable(b))
+        });
         std::iter::once(asked).chain(siblings).collect()
     }
 
@@ -82,7 +81,7 @@ impl VolumeFacts {
     pub fn readers(&self, resolved: &ResolvedLocation) -> Vec<ResolvedLocation> {
         let asked = &resolved.location.volume_id;
         let mut readers = vec![resolved.clone()];
-        for member in self.redirect_group(asked).into_iter().skip(1) {
+        for member in self.redirect_group(asked.as_str()).into_iter().skip(1) {
             let Some(path) = rebase(&resolved.location.path, &resolved.root, &member.root) else {
                 continue;
             };
@@ -97,7 +96,7 @@ impl VolumeFacts {
                 live: member.live,
                 index: member.index.clone(),
                 rebased_from: resolved.rebased_from.clone(),
-                via: Some(asked.clone()),
+                via: Some(asked.to_string()),
             });
         }
         readers
@@ -116,7 +115,7 @@ impl VolumeFacts {
     }
 
     /// `id` and its redirectable siblings, the scope a read naming `id` spans.
-    pub fn redirect_group_ids(&self, id: &str) -> Vec<String> {
+    pub fn redirect_group_ids(&self, id: &str) -> Vec<VolumeId> {
         self.redirect_group(id).into_iter().map(|v| v.id.clone()).collect()
     }
 
@@ -134,7 +133,7 @@ impl VolumeFacts {
         group
             .into_iter()
             .enumerate()
-            .max_by_key(|(order, member)| (last_connected(&member.id), std::cmp::Reverse(*order)))
+            .max_by_key(|(order, member)| (last_connected(member.id.as_str()), std::cmp::Reverse(*order)))
             .map(|(_, member)| member)
     }
 }

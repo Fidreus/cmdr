@@ -3,6 +3,7 @@
 //! that file's bytes, whoever heard of it.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 /// Somebody saves over one file at home, puts another link in the link's place, and a folder where
 /// a third file was. A pause inside the next file's bytes can hold the group for days, so there's
@@ -82,7 +83,10 @@ async fn a_lost_write_another_operation_heard_of_keeps_both() {
         let name_there = path.file_name().expect("a name").to_string_lossy();
         (name_there.starts_with("f0003.jpg")).then(|| std::io::Error::from_raw_os_error(libc::EIO))
     });
-    moved.rig.vm.register("home", Arc::clone(&home) as Arc<dyn Volume>);
+    moved
+        .rig
+        .vm
+        .register(&test_volume_id("home"), Arc::clone(&home) as Arc<dyn Volume>);
     let heard = Arc::new(Mutex::new(Vec::new()));
     let (other, heard_by_other) = (Arc::clone(&home), Arc::clone(&heard));
     moved.there.hook("read", move |_, nth| {
@@ -133,7 +137,10 @@ async fn a_lost_write_in_the_last_try_keeps_both() {
     disk.barriers()
         .script_syncs(|_| Some(std::io::Error::from_raw_os_error(libc::EIO)));
     let home = SaysAllIsWell { inner: Arc::new(disk) };
-    moved.rig.vm.register("home", Arc::new(home) as Arc<dyn Volume>);
+    moved
+        .rig
+        .vm
+        .register(&test_volume_id("home"), Arc::new(home) as Arc<dyn Volume>);
     let held = std::sync::atomic::AtomicUsize::new(0);
     moved.there.hook("read", move |path, _| {
         // Four tries on the spot, then the last one.

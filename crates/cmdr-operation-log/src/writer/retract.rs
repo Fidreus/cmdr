@@ -6,6 +6,7 @@
 //! with the tree summary they counted in, in ONE transaction (`DETAILS.md` § "A staged write
 //! records where the file will LIVE").
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 
 use rusqlite::{Connection, OptionalExtension};
@@ -23,7 +24,7 @@ use std::sync::mpsc;
 /// What [`OperationLogWriter::retract_sources`] takes back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SourceItem {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     /// The parent directory path of the item, spelled as a row's `source_dir` is.
     pub(crate) dir: String,
     pub(crate) name: String,
@@ -31,9 +32,9 @@ pub(crate) struct SourceItem {
 
 impl SourceItem {
     /// `items` as a journal is handed them: folder and leaf name, all on `volume_id`.
-    pub(crate) fn on_volume(volume_id: &str, items: Vec<(String, String)>) -> Vec<Self> {
+    pub(crate) fn on_volume(volume_id: &VolumeId, items: Vec<(String, String)>) -> Vec<Self> {
         let item = |(dir, name)| Self {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             dir,
             name,
         };
@@ -60,9 +61,11 @@ impl<'a> SourceItems<'a> {
             by_folder: HashMap::with_capacity(sources.len()),
         };
         for (at, source) in sources.iter().enumerate() {
-            keyed.by_item.insert((&source.volume_id, &source.dir, &source.name), at);
+            keyed
+                .by_item
+                .insert((source.volume_id.as_str(), &source.dir, &source.name), at);
             let folder = source.path_text().trim_end_matches('/').to_string();
-            keyed.by_folder.insert((&source.volume_id, folder), at);
+            keyed.by_folder.insert((source.volume_id.as_str(), folder), at);
         }
         keyed
     }

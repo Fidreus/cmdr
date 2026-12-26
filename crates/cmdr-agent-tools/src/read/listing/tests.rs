@@ -5,7 +5,8 @@ use super::source::coverage;
 use super::*;
 use crate::test_support::{DAYS, names, shaping};
 use cmdr_fs::byte_size::format_size;
-use cmdr_fs::volume::SpaceInfo;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{SpaceInfo, root_volume_id};
 use cmdr_search::translate::LocalDays;
 
 fn dir_stats(size: u64, complete: bool, stale: bool, pending: bool) -> DirStats {
@@ -84,7 +85,7 @@ fn fresh_volume() -> VolumeView {
 /// A folder on the boot disk: the location every shaper test lists.
 fn at(path: &str) -> Location {
     Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: path.to_string(),
     }
 }
@@ -964,7 +965,7 @@ fn a_not_connected_volume_answers_volume_not_connected_with_nearby_and_same_shar
     use serde_json::json;
 
     let share = |id: &str, root: &str, live: bool| VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: format!("testshare ({id})"),
         kind: VolumeKind::Smb,
         root: root.to_string(),
@@ -975,7 +976,7 @@ fn a_not_connected_volume_answers_volume_not_connected_with_nearby_and_same_shar
             ConnectionState::Saved
         }),
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     };
     let facts = VolumeFacts {
@@ -986,7 +987,7 @@ fn a_not_connected_volume_answers_volume_not_connected_with_nearby_and_same_shar
         mount_areas: vec!["/Volumes".to_string()],
     };
     let input = LocationInput {
-        volume_id: Some("saved".to_string()),
+        volume_id: Some(test_volume_id("saved")),
         path: "/Volumes/testshare/documents".to_string(),
     };
     let resolved = resolve(&facts, &input).expect("a named volume resolves");

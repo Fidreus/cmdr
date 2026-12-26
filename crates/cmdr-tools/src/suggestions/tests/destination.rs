@@ -3,10 +3,11 @@
 
 use super::super::input::{GroupProblem, writable};
 use cmdr_fs::location::Location;
+use cmdr_fs::volume::root_volume_id;
 
 fn at(path: &str) -> Location {
     Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: path.to_string(),
     }
 }

@@ -1,6 +1,7 @@
 //! What memory is missing, and that an answer from it never passes for a whole one.
 
 use super::*;
+use crate::search::execute::run_blocking_on;
 use crate::search::execute::testing::run_live_into;
 use crate::search::live::events::CollectorSearchEventSink;
 use cmdr_fs::testing::test_volume_id;
@@ -123,6 +124,74 @@ fn a_search_of_a_part_doesnt_cost_the_whole_its_rows() {
         found(&typed(query("s", "txt"))),
         ["s/a/one.txt", "s/b/c/three.txt", "s/b/two.txt"]
     );
+}
+
+/// An arena read while the index had listed one folder knows nothing of the rest, and no search has shown
+/// the rest either: the one before it was limited to that folder. The drive's own root is no folder to
+/// catch up for, so what the arena lacks has to be known from when it was read.
+#[test]
+fn a_drive_indexed_after_a_search_in_a_folder_is_searched_whole() {
+    let whole = ["a", "a/a", "a/a/fa", "a/b/fa"];
+    let indexed_since = || {
+        let bench = Bench::with(&drive_of(&[("a/a/fa", 1), ("a/b/fa", 2)]));
+        bench.index_folder("a/b");
+        assert_eq!(below_root(&enter("a/b", "a").paths), ["a/b/fa"]);
+        bench.index_folder("");
+        bench
+    };
+    {
+        let _bench = indexed_since();
+        assert_eq!(below_root(&enter("", "a").paths), whole, "on Enter");
+    }
+    let _bench = indexed_since();
+    assert_eq!(found(&typed(query("", "a"))), whole, "typed");
+}
+
+/// An agent's look at one index ([`run_blocking_on`]) starts from the same arena, and it names what it
+/// didn't search, so a folder it lacks would pass for one without a copy.
+#[test]
+fn a_look_at_one_index_finds_what_was_listed_since() {
+    let mut everywhere = query("", "fa");
+    everywhere.include_paths = None;
+    for query in [everywhere, query("", "fa"), query("a", "fa")] {
+        let bench = Bench::with(&drive_of(&[("a/fa", 1), ("b/fa", 2)]));
+        bench.index_folder("b");
+        assert_eq!(enter("b", "fa").match_count, 1);
+        bench.index_folder("");
+        let answer = run_blocking_on(&query, VOLUME_ID)
+            .expect("indexed")
+            .expect("the search runs");
+        assert!(
+            found(&answer).contains(&"a/fa".to_string()),
+            "{:?}",
+            query.include_paths
+        );
+    }
+}
+
+/// In the middle of a walk over more folders than typing may look at, it finds what the index has all the
+/// same.
+#[test]
+fn typing_in_the_middle_of_a_long_walk_finds_what_is_listed() {
+    let bench = Bench::with(&drive_of(&[("a/fa", 1), ("b/fa", 2)]));
+    bench.index_folder("b");
+    // The root is listed and its thousands of folders are known by name, as a walk leaves them.
+    let db = bench.data.path().join(format!("index-{VOLUME_ID}.db"));
+    let conn = cmdr_index::store::IndexStore::open_write_connection(&db).expect("write connection");
+    conn.execute_batch(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10100)
+         INSERT INTO entries (parent_id, name, name_folded, is_directory) SELECT 1, 'w' || i, 'w' || i, 1 FROM n;
+         UPDATE entries SET listed_epoch = 1 WHERE id = 1;",
+    )
+    .expect("a walk's rows");
+    assert_eq!(typed(query("", "w10100")).total_count, 1);
+
+    conn.execute_batch(
+        "UPDATE entries SET listed_epoch = 1 WHERE parent_id = 1 AND name = 'w1';
+         INSERT INTO entries (parent_id, name, name_folded) SELECT id, 'late', 'late' FROM entries WHERE name = 'w1';",
+    )
+    .expect("a folder listed");
+    assert_eq!(found(&typed(query("", "late"))), ["w1/late"]);
 }
 
 // ── A volume that won't be read ──────────────────────────────────────

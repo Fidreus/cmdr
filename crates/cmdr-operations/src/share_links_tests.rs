@@ -16,9 +16,11 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{
-    FolderIds, HiddenLinks, TestDir, hide_links_under, skip_without_symlinks, symlink, wait_until_async,
+    FolderIds, HiddenLinks, TestDir, hide_links_under, skip_without_symlinks, symlink, test_volume_id, wait_until_async,
 };
-use cmdr_fs::volume::{BackendKind, EntryKind, FolderTwins, FoldersGo, ListingProgress, Volume, VolumeError};
+use cmdr_fs::volume::{
+    BackendKind, EntryKind, FolderTwins, FoldersGo, ListingProgress, Volume, VolumeError, VolumeId, root_volume_id,
+};
 use cmdr_operation_log::types::{Initiator, OperationId, SkipReason};
 use tokio_util::sync::CancellationToken;
 
@@ -305,9 +307,12 @@ impl Rig {
         engine.register_local_root();
         let questions = Arc::new(AtomicUsize::new(0));
         let volumes = engine.volumes();
-        volumes.register(SHARE, Self::volume(&share, Reached::Mounted, &questions));
+        volumes.register(
+            &test_volume_id(SHARE),
+            Self::volume(&share, Reached::Mounted, &questions),
+        );
         let direct = direct.map(|reached| Self::volume(&share, reached, &questions));
-        volumes.play_share(SHARE, &app_path_of(&share), direct);
+        volumes.play_share(&test_volume_id(SHARE), &app_path_of(&share), direct);
         Self {
             engine,
             share,
@@ -369,7 +374,7 @@ impl Rig {
         }
     }
 
-    async fn delete(&self, volume_id: &str, rel: &str, accept: bool) -> Result<(), WriteOperationError> {
+    async fn delete(&self, volume_id: &VolumeId, rel: &str, accept: bool) -> Result<(), WriteOperationError> {
         let events = Arc::new(CollectorEventSink::new());
         let config = WriteOperationConfig {
             accept_hidden_links: accept,
@@ -381,7 +386,7 @@ impl Rig {
                 Arc::clone(&events) as _,
                 vec![app_path_of(&self.at(rel))],
                 config,
-                Some(volume_id.to_string()),
+                Some(volume_id.clone()),
                 Initiator::User,
                 None,
             )
@@ -406,12 +411,30 @@ impl Rig {
         let sink = Arc::clone(&events) as _;
         let started = if is_move {
             let ops = &self.engine;
-            ops.start_volume_move(sink, from, sources, to, dest, config, Initiator::User, None)
-                .await
+            ops.start_volume_move(
+                sink,
+                test_volume_id(&from),
+                sources,
+                test_volume_id(&to),
+                dest,
+                config,
+                Initiator::User,
+                None,
+            )
+            .await
         } else {
             let ops = &self.engine;
-            ops.start_volume_copy(sink, from, sources, to, dest, config, Initiator::User, None)
-                .await
+            ops.start_volume_copy(
+                sink,
+                test_volume_id(&from),
+                sources,
+                test_volume_id(&to),
+                dest,
+                config,
+                Initiator::User,
+                None,
+            )
+            .await
         };
         if let Ok(started) = &started {
             self.answer_overwrite(&events, &started.operation_id).await;
@@ -460,7 +483,7 @@ fn remove_link(link: &Path) -> std::io::Result<()> {
 fn doubt_of(outcome: Result<(), WriteOperationError>, what: &str) -> LinkDoubt {
     match outcome {
         Err(WriteOperationError::FoldersMayBeLinks { why, volume_id, .. }) => {
-            assert_eq!(volume_id, SHARE, "{what}");
+            assert_eq!(volume_id, test_volume_id(SHARE), "{what}");
             why
         }
         other => panic!("{what}: expected the refusal for hidden links, got {other:?}"),
@@ -477,12 +500,16 @@ async fn a_delete_takes_the_link_and_leaves_its_target() {
     // Addressed through the share, and through the local disk that holds the mount.
     for volume_id in [SHARE, "root"] {
         let rig = Rig::connectable("delete");
-        rig.delete(volume_id, "picked", false)
+        rig.delete(&test_volume_id(volume_id), "picked", false)
             .await
             .expect("the delete finishes");
         rig.assert_target_kept(volume_id);
         assert!(!rig.at("picked").exists(), "{volume_id}: the folder went, link and all");
-        assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 1, "{volume_id}");
+        assert_eq!(
+            rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)),
+            1,
+            "{volume_id}"
+        );
     }
 }
 
@@ -493,7 +520,7 @@ async fn deleting_the_link_itself_leaves_its_target() {
         return;
     }
     let rig = Rig::connectable("delete-link");
-    rig.delete(SHARE, "picked/link", false)
+    rig.delete(&test_volume_id(SHARE), "picked/link", false)
         .await
         .expect("the delete finishes");
     rig.assert_target_kept("the link alone");
@@ -529,7 +556,7 @@ async fn a_plain_move_on_the_share_asks_nobody() {
         .expect("the move finishes");
     rig.assert_target_kept("rename");
     assert!(is_link(&rig.at("target/picked/link")));
-    assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 0);
+    assert_eq!(rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)), 0);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -554,7 +581,9 @@ async fn a_move_to_another_server_leaves_the_links_target() {
     let rig = Rig::connectable("server");
     let server: Arc<dyn Volume> =
         Arc::new(cmdr_fs::volume::InMemoryVolume::new("Server").with_space_info(10_000_000, 10_000_000));
-    rig.engine.volumes().register("memory", Arc::clone(&server));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("memory"), Arc::clone(&server));
     rig.transfer(true, (SHARE, rig.at("picked")), ("memory", PathBuf::from("/")), false)
         .await
         .expect("the move finishes");
@@ -631,9 +660,9 @@ impl Rig {
             });
         }
         let run = SyncRun {
-            left_volume_id: "root".to_string(),
+            left_volume_id: root_volume_id(),
             left_root: app_path_of(&self.disk),
-            right_volume_id: SHARE.to_string(),
+            right_volume_id: test_volume_id(SHARE),
             right_root: app_path_of(&self.share),
             steps,
             progress_interval_ms: 0,
@@ -682,7 +711,7 @@ async fn a_synchronize_of_files_in_the_root_asks_nobody() {
     let (_, outcome) = rig.sync_away("extra.txt", false).await;
     outcome.expect("the run finishes");
     assert!(!rig.at("extra.txt").exists());
-    assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 0);
+    assert_eq!(rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)), 0);
 }
 
 // ── Into an archive ───────────────────────────────────────────────────
@@ -700,7 +729,7 @@ impl Rig {
         zip.finish().expect("finish");
         let app = app_path_of(&archive);
         let volumes = Arc::clone(self.engine.volumes());
-        let inside = cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, "root").expect("registered");
+        let inside = cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, &root_volume_id()).expect("registered");
         self.engine
             .volumes()
             .route(&app, cmdr_fs::volume::RoutedKind::Archive, inside);
@@ -747,9 +776,9 @@ async fn deleting_a_compresss_originals_leaves_the_links_target() {
         .engine
         .start_volume_compress(
             Arc::clone(&events) as _,
-            SHARE.to_string(),
+            test_volume_id(SHARE),
             vec![app_path_of(&rig.at("picked"))],
-            "root".to_string(),
+            root_volume_id(),
             archive,
             config,
             None,
@@ -759,7 +788,7 @@ async fn deleting_a_compresss_originals_leaves_the_links_target() {
     let packed_by = packed.as_ref().expect("the compress starts").operation_id.clone();
     Rig::outcome(&events, packed).await.expect("the compress finishes");
     assert_eq!(
-        rig.engine.volumes().times_share_was_asked(SHARE),
+        rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)),
         1,
         "asked before it packs"
     );
@@ -775,7 +804,7 @@ async fn deleting_a_compresss_originals_leaves_the_links_target() {
             Arc::clone(&events) as _,
             vec![app_path_of(&rig.at("picked"))],
             config,
-            Some(SHARE.to_string()),
+            Some(test_volume_id(SHARE)),
             Initiator::User,
             None,
         )
@@ -804,7 +833,7 @@ async fn a_move_out_of_an_archive_on_the_share_asks_nobody() {
         !matches!(moved, Err(WriteOperationError::FoldersMayBeLinks { .. })),
         "{moved:?}"
     );
-    assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 0);
+    assert_eq!(rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)), 0);
 }
 
 // ── Nobody can say ────────────────────────────────────────────────────
@@ -818,7 +847,10 @@ async fn a_switched_off_share_refuses_each_operation_whatever_was_accepted() {
     for why in [LinkDoubt::SwitchedOffForShare, LinkDoubt::SwitchedOffForAll] {
         for accept in [false, true] {
             let rig = Rig::new("off", Err(why));
-            assert_eq!(doubt_of(rig.delete(SHARE, "picked", accept).await, "delete"), why);
+            assert_eq!(
+                doubt_of(rig.delete(&test_volume_id(SHARE), "picked", accept).await, "delete"),
+                why
+            );
             rig.assert_nothing_moved("delete");
 
             let disk = ("root", rig.disk.to_path_buf());
@@ -867,9 +899,12 @@ async fn a_share_nobody_can_ask_waits_for_the_persons_word() {
         (Ok(Reached::DirectlyOnAnOldServer), LinkDoubt::ServerTooOld),
     ] {
         let rig = Rig::new("unknown", direct);
-        assert_eq!(doubt_of(rig.delete(SHARE, "picked/sub", false).await, "delete"), why);
+        assert_eq!(
+            doubt_of(rig.delete(&test_volume_id(SHARE), "picked/sub", false).await, "delete"),
+            why
+        );
         rig.assert_nothing_moved("unasked");
-        rig.delete(SHARE, "picked/sub", true)
+        rig.delete(&test_volume_id(SHARE), "picked/sub", true)
             .await
             .expect("the person said go on");
         assert!(!rig.at("picked/sub").exists(), "{why:?}");
@@ -900,14 +935,14 @@ fn an_agents_answers_never_accept_a_doubt() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_selection_of_files_asks_nobody() {
     let rig = Rig::new("files", Err(LinkDoubt::SwitchedOffForShare));
-    rig.delete(SHARE, "elsewhere/keep.txt", false)
+    rig.delete(&test_volume_id(SHARE), "elsewhere/keep.txt", false)
         .await
         .expect("a file goes as today");
     let file = rig.at("elsewhere/deep/below.txt");
     rig.transfer(true, (SHARE, file), ("root", rig.disk.to_path_buf()), false)
         .await
         .expect("a file moves as today");
-    assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 0);
+    assert_eq!(rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)), 0);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -931,7 +966,7 @@ async fn a_copy_off_the_share_and_a_local_disk_ask_nobody() {
             Arc::clone(&events) as _,
             vec![app_path_of(&disk.join("picked"))],
             WriteOperationConfig::default(),
-            Some("root".to_string()),
+            Some(root_volume_id()),
             Initiator::User,
             None,
         )
@@ -940,7 +975,7 @@ async fn a_copy_off_the_share_and_a_local_disk_ask_nobody() {
         .await
         .expect("a local delete goes as today");
     rig.assert_nothing_moved("copies");
-    assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 0);
+    assert_eq!(rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)), 0);
 }
 
 // ── The answer holds when the walk gets there ─────────────────────────
@@ -955,14 +990,16 @@ async fn a_folder_that_became_a_link_while_the_delete_waited_is_a_link() {
     let rig = Rig::connectable("late");
     assert!(
         rig.engine
-            .hidden_links_guard(SHARE, &[app_path_of(&rig.at("picked"))])
+            .hidden_links_guard(&test_volume_id(SHARE), &[app_path_of(&rig.at("picked"))])
             .await
             .is_none(),
         "asked while `sub` was a folder"
     );
     std::fs::remove_dir_all(rig.at("picked/sub")).expect("clear"); // allowed: a plain test folder
     symlink(rig.at("elsewhere"), rig.at("picked/sub")).expect("symlink");
-    rig.delete(SHARE, "picked", false).await.expect("the delete finishes");
+    rig.delete(&test_volume_id(SHARE), "picked", false)
+        .await
+        .expect("the delete finishes");
     rig.assert_target_kept("late link");
 }
 
@@ -975,11 +1012,23 @@ async fn a_connection_switched_off_after_the_question_refuses_the_start() {
     }
     let rig = Rig::connectable("off-late");
     let picked = [app_path_of(&rig.at("picked"))];
-    assert!(rig.engine.hidden_links_guard(SHARE, &picked).await.is_none());
+    assert!(
+        rig.engine
+            .hidden_links_guard(&test_volume_id(SHARE), &picked)
+            .await
+            .is_none()
+    );
     let volumes = rig.engine.volumes();
-    volumes.register(SHARE, Rig::volume(&rig.share, Reached::Mounted, &rig.questions));
-    volumes.play_share(SHARE, &app_path_of(&rig.share), Err(LinkDoubt::SwitchedOffForShare));
-    let outcome = rig.delete(SHARE, "picked", false).await;
+    volumes.register(
+        &test_volume_id(SHARE),
+        Rig::volume(&rig.share, Reached::Mounted, &rig.questions),
+    );
+    volumes.play_share(
+        &test_volume_id(SHARE),
+        &app_path_of(&rig.share),
+        Err(LinkDoubt::SwitchedOffForShare),
+    );
+    let outcome = rig.delete(&test_volume_id(SHARE), "picked", false).await;
     assert_eq!(doubt_of(outcome, "delete"), LinkDoubt::SwitchedOffForShare);
     rig.assert_nothing_moved("switched off meanwhile");
 }
@@ -995,7 +1044,7 @@ async fn a_link_back_up_refuses_the_delete_by_name() {
         let rig = Rig::new("loop", Err(LinkDoubt::SignInNeeded));
         // Past the folder that was picked, as `loop -> ..` leads: the walk hasn't been there.
         symlink(&rig.share, rig.at("picked/sub/round")).expect("symlink");
-        match rig.delete(volume_id, "picked", true).await {
+        match rig.delete(&test_volume_id(volume_id), "picked", true).await {
             Err(WriteOperationError::LinkLeadsBack { path, leads_to }) => {
                 assert_eq!(path, app_path_of(&rig.at("picked/sub/round")).wire(), "{volume_id}");
                 assert_eq!(leads_to, app_path_of(&rig.share).wire(), "{volume_id}");
@@ -1019,7 +1068,9 @@ async fn a_delete_asks_once_per_folder() {
             std::fs::write(at.join(format!("f{file}.txt")), b"x").expect("write");
         }
     }
-    rig.delete(SHARE, "many", false).await.expect("the delete finishes");
+    rig.delete(&test_volume_id(SHARE), "many", false)
+        .await
+        .expect("the delete finishes");
     assert!(!rig.at("many").exists());
     let questions = rig.questions.load(Ordering::Relaxed);
     assert!(

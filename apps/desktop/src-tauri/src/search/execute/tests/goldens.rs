@@ -22,6 +22,7 @@
 //! - **Recording**: `CMDR_RECORD_SEARCH_GOLDENS=1` rewrites this platform's file.
 //!   Only for a new case or a registered behavior change, said in the commit.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -347,7 +348,7 @@ fn golden_live_trace(
         home_dir: None,
         weights,
     };
-    let run = LiveRun::detached("golden-run", &target.volume_id);
+    let run = LiveRun::detached("golden-run", &test_volume_id(&target.volume_id));
     let sink = CollectorSearchEventSink::default();
     let mut stream = ResultStream::new(&run, &sink, query);
     stream.announce(SearchPhase::ResolvingCoverage);
@@ -364,7 +365,7 @@ fn golden_live_trace(
                 ..CoverageFacts::new(
                     WalkEnding::NothingToWalk,
                     CoverageKind::Covered,
-                    target.volume_id.clone(),
+                    test_volume_id(&target.volume_id),
                 )
             });
         }

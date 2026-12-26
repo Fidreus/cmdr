@@ -3,6 +3,7 @@
 //! generic pipeline can't derive.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::capture::FinalizeInputs;
 use cmdr_operation_log::types::{
     ArchiveSubkind, EntryType, ExecutionStatus, Initiator, ItemOutcome, OpKind, OperationId, RowRole,
@@ -80,7 +81,7 @@ pub(crate) fn open_archive_op(
     op_id: &OperationId,
     subkind: ArchiveSubkind,
     initiator: Initiator,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
 ) {
     open_archive_op_between(scope, op_id, subkind, initiator, parent_volume_id, parent_volume_id, 0);
 }
@@ -93,8 +94,8 @@ pub(crate) fn open_compress_op(
     scope: &OpScope,
     op_id: &OperationId,
     initiator: Initiator,
-    source_volume_id: &str,
-    parent_volume_id: &str,
+    source_volume_id: &VolumeId,
+    parent_volume_id: &VolumeId,
     item_count: u64,
 ) {
     open_archive_op_between(
@@ -113,8 +114,8 @@ pub(crate) fn open_archive_op_between(
     op_id: &OperationId,
     subkind: ArchiveSubkind,
     initiator: Initiator,
-    source_volume_id: &str,
-    dest_volume_id: &str,
+    source_volume_id: &VolumeId,
+    dest_volume_id: &VolumeId,
     item_count: u64,
 ) {
     scope.open_journal(OpenOperation {
@@ -122,8 +123,8 @@ pub(crate) fn open_archive_op_between(
         kind: OpKind::ArchiveEdit,
         archive_subkind: Some(subkind),
         initiator,
-        source_volume_id: Some(source_volume_id.to_string()),
-        dest_volume_id: Some(dest_volume_id.to_string()),
+        source_volume_id: Some(source_volume_id.clone()),
+        dest_volume_id: Some(dest_volume_id.clone()),
         item_count,
         started_at: now_secs(),
         rolls_back_op_id: None,
@@ -137,7 +138,7 @@ pub(crate) fn open_archive_op_between(
 /// on `parent_volume_id` (may be remote); `overwrote` is `!net_new`.
 pub(crate) fn record_compress_archive(
     scope: &OpScope,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive: &AppPath,
     size: Option<i64>,
     mtime: Option<i64>,
@@ -150,10 +151,10 @@ pub(crate) fn record_compress_archive(
             seq: 0,
             entry_type: EntryType::File,
             row_role: RowRole::RollbackUnit,
-            source_volume_id: parent_volume_id.to_string(),
+            source_volume_id: parent_volume_id.clone(),
             source_dir: dir.clone(),
             source_name: name.clone(),
-            dest_volume_id: Some(parent_volume_id.to_string()),
+            dest_volume_id: Some(parent_volume_id.clone()),
             dest_dir: Some(dir),
             dest_name: Some(name),
             size,

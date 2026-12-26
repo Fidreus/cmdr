@@ -12,7 +12,7 @@ use std::sync::Arc;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{BackendKind, Volume, VolumeError};
+use cmdr_fs::volume::{BackendKind, Volume, VolumeError, VolumeId};
 
 use super::super::store::originals::{OriginalRow, read_originals_page, read_originals_total};
 use super::super::store::{OperationLogStoreError, RollbackUnit, UnitReader, open_read_connection};
@@ -122,7 +122,7 @@ fn original_date(
         if is_copied_link {
             return None;
         }
-        let dest = volumes.get(unit.dest_volume_id.as_deref()?)?;
+        let dest = volumes.get(unit.dest_volume_id.as_ref()?)?;
         (source.local_path().is_some() && dest.local_path().is_some())
             .then_some(unit.mtime)
             .flatten()
@@ -228,7 +228,7 @@ impl PackedOriginals<'_> {
             );
             return Err(SkipReason::UnverifiablePrecondition.into());
         };
-        let namer_of = |volume_id: &str| volumes.namer(volume_id);
+        let namer_of = |volume_id: &VolumeId| volumes.namer(volume_id);
         let reader = UnitReader::for_op(&conn, self.op_id, &namer_of).map_err(unread)?;
         let mut live_roots = LiveRoots::new(volumes);
         let mut listed = ListedFolder::default();
@@ -305,7 +305,7 @@ fn report_checked(runner: &dyn RollbackRunner, checked: u64, total: u64, next: O
 async fn original_unchanged(
     volumes: &dyn VolumeLookup,
     listed: &mut ListedFolder,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     row: &OriginalRow,
 ) -> Result<(), SkipReason> {
@@ -429,7 +429,7 @@ impl ListedFolder {
 /// told ([`missing_original`]); a volume that isn't connected proves nothing.
 async fn stat_original(
     volumes: &dyn VolumeLookup,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
 ) -> Result<(Arc<dyn Volume>, FileEntry), SkipReason> {
     // Through the route that serves the path: an extract's original sits inside an archive.

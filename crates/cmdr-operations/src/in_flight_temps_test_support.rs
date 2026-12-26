@@ -2,6 +2,7 @@
 //! it can read back, and the crash and the next launch it stands in for. Kept
 //! apart so the production file reads as production.
 
+use cmdr_fs::testing::test_volume_id;
 use std::fs::File;
 use std::path::Path;
 
@@ -195,7 +196,7 @@ fn record_for(temp: &Path, home: Option<TempHome<'_>>) -> Option<Record> {
     let temp = match home? {
         TempHome::LocalFs => RecordedTemp::Local(temp.to_path_buf()),
         TempHome::Volume(volume_id) => RecordedTemp::OnVolume(VolumeTemp {
-            volume_id: volume_id.to_string(),
+            volume_id: test_volume_id(volume_id),
             // The volume's own spelling, as the engine's seam holds it: a share's `/a` is
             // no app path in this host's flavor on Windows, so `from_text` would refuse it.
             path: crate::testing::app_path_of(temp),

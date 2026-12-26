@@ -2,6 +2,7 @@
 //! how a volume's index stands, and what its scanner leaves out on purpose. Every answer is a
 //! fact the index holds; the crate shapes it.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_index::Freshness;
 use cmdr_index::store::{DirStats, EntryRow};
 
@@ -32,7 +33,7 @@ pub trait IndexReads: Send + Sync {
     /// # Errors
     ///
     /// The index's own failure, in words.
-    fn list_children(&self, volume_id: &str, path: &str) -> Result<Option<Vec<EntryRow>>, String>;
+    fn list_children(&self, volume_id: &VolumeId, path: &str) -> Result<Option<Vec<EntryRow>>, String>;
 
     /// The one row `volume_id`'s index holds for `path`: what it is (a folder, a file, a link), a
     /// file's size, its mtime. `None` when the index doesn't hold the path. Unlike
@@ -42,7 +43,7 @@ pub trait IndexReads: Send + Sync {
     /// # Errors
     ///
     /// The index's own failure, in words.
-    fn entry(&self, volume_id: &str, path: &str) -> Result<Option<EntryRow>, String>;
+    fn entry(&self, volume_id: &VolumeId, path: &str) -> Result<Option<EntryRow>, String>;
 
     /// The recursive size, counts, and honesty flags under `path`, or `None` when the index
     /// doesn't cover it.
@@ -50,26 +51,26 @@ pub trait IndexReads: Send + Sync {
     /// # Errors
     ///
     /// The index's own failure, in words.
-    fn dir_stats(&self, volume_id: &str, path: &str) -> Result<Option<DirStats>, String>;
+    fn dir_stats(&self, volume_id: &VolumeId, path: &str) -> Result<Option<DirStats>, String>;
 
     /// [`dir_stats`](Self::dir_stats) for many paths of one volume, in the order asked.
     ///
     /// # Errors
     ///
     /// The index's own failure, in words.
-    fn dir_stats_batch(&self, volume_id: &str, paths: &[String]) -> Result<Vec<Option<DirStats>>, String>;
+    fn dir_stats_batch(&self, volume_id: &VolumeId, paths: &[String]) -> Result<Vec<Option<DirStats>>, String>;
 
     /// Whether `volume_id` is indexed, and how fresh that index is. A volume with no index
     /// answers `enabled: false`, never an error.
-    fn volume_status(&self, volume_id: &str) -> IndexVolumeFact;
+    fn volume_status(&self, volume_id: &VolumeId) -> IndexVolumeFact;
 
     /// The ground a walker holds on `volume_id` right now, so a folder it's moving can say so.
     /// Empty when nothing is moving, which is also the answer for a volume whose status can't be
     /// read: a missing status must not invent motion.
-    fn walked_roots(&self, volume_id: &str) -> Vec<String>;
+    fn walked_roots(&self, volume_id: &VolumeId) -> Vec<String>;
 
     /// Whether the scanner leaves `path` out of `volume_id`'s index on purpose (a junk basename,
     /// a pseudo-filesystem at a root, a boot disk's system prefixes). One path, not its
     /// ancestors. May stat, so call it off the async thread.
-    fn scan_skips(&self, volume_id: &str, path: &str) -> bool;
+    fn scan_skips(&self, volume_id: &VolumeId, path: &str) -> bool;
 }

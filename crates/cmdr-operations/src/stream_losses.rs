@@ -19,6 +19,7 @@
 //! **A copy onto a drive that keeps streams pays one volume question, ❌ nothing per file**
 //! ([`DestinationStreams`]): only a drive that drops them makes the engine list a source's streams.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -124,7 +125,7 @@ impl crate::Operations {
     /// ❗ Blocks, for an open per scanned item when none holds a stream, so ❌ never call it on an
     /// async worker. It stops as soon as the preview goes: taken by the transfer, or its dialog
     /// closed.
-    pub fn find_stream_left_behind(&self, preview_id: &str, volume_id: &str, dir: &AppPath) -> Option<String> {
+    pub fn find_stream_left_behind(&self, preview_id: &str, volume_id: &VolumeId, dir: &AppPath) -> Option<String> {
         let on_this_computer = self.host().volumes().local_disk(volume_id).is_some()
             || self.host().volumes().get(volume_id)?.local_path().is_some();
         if !on_this_computer || volume_keeps_extra_streams(&crate::wire_paths::os_key(dir)?) != Some(false) {

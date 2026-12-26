@@ -5,6 +5,7 @@ use super::super::*;
 use super::{group_with_ops, migrated_conn, status_of};
 use crate::types::{ProposalStatus, ProposalVerb};
 use cmdr_fs::location::Location;
+use cmdr_fs::volume::root_volume_id;
 
 /// A move group over one source, for re-proposing a group into something else.
 fn amended_group(source: &str) -> NewGroup {
@@ -13,7 +14,7 @@ fn amended_group(source: &str) -> NewGroup {
         intent: GroupIntent::Move {
             destination: WritableDestination::new(
                 Location {
-                    volume_id: "root".to_string(),
+                    volume_id: root_volume_id(),
                     path: "/Users/someone/Documents/Invoices".to_string(),
                 },
                 |_| false,
@@ -25,7 +26,7 @@ fn amended_group(source: &str) -> NewGroup {
                 snapshot: None,
             }],
         },
-        source_volume_id: "root".to_string(),
+        source_volume_id: root_volume_id(),
         display_name: "one invoice".to_string(),
         rationale: None,
         selector: None,

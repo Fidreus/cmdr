@@ -4,6 +4,8 @@
 //! on the event the dialog listens on. `copy_items`, `move_items`, and `trash_items` are registered over it.
 #![cfg(unix)]
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -53,7 +55,7 @@ fn rig(label: &str) -> Rig {
 fn rig_over(label: &str, facts_source: impl FnOnce(VolumeFacts) -> Arc<dyn VolumeFactsSource>) -> Rig {
     let scratch = cmdr_fs::testing::scratch_root();
     crate::volume_registry::get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(cmdr_local::LocalVolume::local_folder(
             "Test root",
             scratch.ancestors().last().expect("an absolute path has a root"),
@@ -64,14 +66,14 @@ fn rig_over(label: &str, facts_source: impl FnOnce(VolumeFacts) -> Arc<dyn Volum
     let engine = crate::operations_host::test_engine_protecting(protected_entries(), sink.clone());
     let facts = VolumeFacts {
         volumes: vec![VolumeFact {
-            id: "root".into(),
+            id: root_volume_id(),
             name: "Test root".into(),
             kind: VolumeKind::Local,
             root: "/".into(),
             live: true,
             connection_state: None,
             earlier_roots: Vec::new(),
-            index: IndexSources::none("root"),
+            index: IndexSources::none(&root_volume_id()),
             share: None,
         }],
         mount_areas: vec!["/Volumes".into()],
@@ -897,10 +899,10 @@ impl VolumeFactsSource for Mirror {
     fn now(&self) -> std::pin::Pin<Box<dyn Future<Output = VolumeFacts> + Send + '_>> {
         let mut facts = self.base.clone();
         let mut mirror = facts.volumes[0].clone();
-        mirror.id = "mirror".into();
+        mirror.id = test_volume_id("mirror");
         mirror.name = "Mirror".into();
         mirror.live = self.online.load(std::sync::atomic::Ordering::SeqCst);
-        mirror.index = IndexSources::none("mirror");
+        mirror.index = IndexSources::none(&test_volume_id("mirror"));
         facts.volumes.push(mirror);
         Box::pin(async move { facts })
     }
@@ -921,7 +923,7 @@ async fn a_miss_at_the_ask_never_lets_the_start_run_unasked() {
         source
     });
     crate::volume_registry::get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id("mirror"),
+        &test_volume_id("mirror"),
         Arc::new(cmdr_local::LocalVolume::local_folder(
             "Mirror",
             "/",

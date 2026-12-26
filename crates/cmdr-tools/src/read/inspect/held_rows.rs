@@ -9,7 +9,7 @@ use std::sync::atomic::AtomicBool;
 use cmdr_archive::ArchiveVolume;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::archive_format::archive_boundary_candidate_at;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::archive::{ArchiveRoute, TempCleanup, inspect_route, resolve_archive};
 use super::held::{Held, HeldDisk};
@@ -53,12 +53,11 @@ pub(super) fn inspect(held: &Held, path: &str, native: &Path, ask: &Ask, cancel:
         return missing(owned);
     };
     let volume_id = (from_app().volumes.holding)(path).unwrap_or_else(cmdr_fs::volume::root_volume_id);
-    if let Some(route) = archive_route(held, path, &at, volume_id.as_str()) {
+    if let Some(route) = archive_route(held, path, &at, &volume_id) {
         let extract = |_: &AppPath, _: &str, cancel: &AtomicBool| {
             (from_app().previews.pull_member)(Arc::clone(&route.volume), route.entry.clone(), cancel).map(Some)
         };
-        return inspect_route(path, &route, volume_id.as_str(), ask, cancel, &extract)
-            .unwrap_or_else(|| missing(owned));
+        return inspect_route(path, &route, &volume_id, ask, cancel, &extract).unwrap_or_else(|| missing(owned));
     }
     let metadata = match held.open(native).and_then(|file| file.metadata()) {
         Ok(metadata) => metadata,
@@ -75,7 +74,7 @@ pub(super) fn inspect(held: &Held, path: &str, native: &Path, ask: &Ask, cancel:
 
 /// The archive serving `path`, read through [`HeldDisk`]. `None` when none does. Whether a name is an archive's is
 /// the manager's to say, and it looks by path; what's read after that never is.
-fn archive_route(held: &Held, path: &str, at: &AppPath, volume_id: &str) -> Option<ArchiveRoute> {
+fn archive_route(held: &Held, path: &str, at: &AppPath, volume_id: &VolumeId) -> Option<ArchiveRoute> {
     let (file, _) = archive_boundary_candidate_at(at)?;
     // Nothing is asked about a file outside, and a folder with an archive's name is a folder.
     let inside = held.open(&cmdr_fs::app_path::app_text::native(&file.wire())?).ok()?;
@@ -87,7 +86,12 @@ fn archive_route(held: &Held, path: &str, at: &AppPath, volume_id: &str) -> Opti
 }
 
 /// `route` with its archive read through `disk`, which holds `outermost`, and the archives around it too.
-fn through(route: ArchiveRoute, outermost: &AppPath, disk: Arc<dyn Volume>, volume_id: &str) -> Option<ArchiveRoute> {
+fn through(
+    route: ArchiveRoute,
+    outermost: &AppPath,
+    disk: Arc<dyn Volume>,
+    volume_id: &VolumeId,
+) -> Option<ArchiveRoute> {
     let parent: Arc<dyn Volume> = match *route.archive_path == *outermost {
         true => disk,
         false => {

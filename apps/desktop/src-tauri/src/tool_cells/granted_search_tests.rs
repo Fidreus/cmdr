@@ -7,6 +7,7 @@
     reason = "the process-wide index and run locks span the whole cell"
 )]
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::MutexGuard;
 
@@ -218,7 +219,7 @@ async fn a_searchs_order_says_nothing_of_whats_outside() {
             (work.as_str(), scored(PathClass::UserContent)),
             (reports.as_str(), scored(PathClass::UserContent)),
         ];
-        write_db(&indexed.data, "root", &rows, 1_700_000_000);
+        write_db(&indexed.data, &root_volume_id(), &rows, 1_700_000_000);
         indexed.read(&rig, &[]);
         let all = search(&rig, json!({ "pattern": "report-", "type": "file" })).await;
         let first = search(&rig, json!({ "pattern": "report-", "type": "file", "limit": 1 })).await;
@@ -245,7 +246,7 @@ async fn a_search_puts_a_file_from_a_folder_that_matters_first() {
             (matters.as_str(), scored_signals(PathClass::ProjectRoot, 1_700_000_000)),
             (other.as_str(), scored_signals(PathClass::Neutral, 1_700_000_000)),
         ];
-        write_db(&indexed.data, "root", &rows, 1_700_000_000);
+        write_db(&indexed.data, &root_volume_id(), &rows, 1_700_000_000);
         indexed.read(&rig, &[]);
         let answer = search(&rig, json!({ "pattern": "report.txt" })).await;
         assert_eq!(

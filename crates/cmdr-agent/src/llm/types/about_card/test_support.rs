@@ -4,6 +4,7 @@ use cmdr_about::card::{AboutFact, PlannedSection, Section};
 use cmdr_about::fact::{AboutTarget, Fact, FactKind, UnknownWhy};
 use cmdr_about::payload::Identity;
 use cmdr_about::text::ItemText;
+use cmdr_fs::testing::test_volume_id;
 
 use super::{AboutCardPart, HandedCard, HandedItem, HandedTake, ModelTrust, VerdictContents};
 
@@ -17,7 +18,7 @@ pub(crate) fn handed_file(name: &str) -> AboutCardPart {
             gathered_at: 1_780_000_000,
             utc_offset_secs: 7_200,
             item: HandedItem {
-                volume_id: "cam".to_string(),
+                volume_id: test_volume_id("cam"),
                 path,
                 name: ItemText::new(name),
                 is_folder: false,

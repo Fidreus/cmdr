@@ -40,8 +40,7 @@ impl OperationIndex for AppOperationIndex {
 
     /// Applies the Live gate (the volume's index must be active AND `Fresh`),
     /// path resolution, the epoch/coverage gate, and the leaf cap.
-    fn search_leaves(&self, volume_id: &str, abs_source: &Path, cap: usize) -> BufferedLeaves {
-        let volume_id = &VolumeId::from_wire(volume_id);
+    fn search_leaves(&self, volume_id: &VolumeId, abs_source: &Path, cap: usize) -> BufferedLeaves {
         // Live gate: never trust index enumeration for a scanning / stale / unindexed
         // volume — a downgrade is the honest verdict.
         if !index().is_fresh(volume_id) {
@@ -150,6 +149,7 @@ fn enumerate_from_id(conn: &Connection, root_id: i64, cap: usize) -> BufferedLea
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_index::store::{IndexStore, ROOT_ID};
     use cmdr_operation_log::types::SearchCoverage;
     use cmdr_operations::testing::SEARCH_LEAF_CAP;
@@ -471,7 +471,7 @@ mod tests {
 
         assert_eq!(index.expected_totals(&[path.to_path_buf()]), None);
         assert_eq!(index.recursive_size(path), None);
-        let buffered = index.search_leaves(volume_id, path, SEARCH_LEAF_CAP);
+        let buffered = index.search_leaves(&test_volume_id(volume_id), path, SEARCH_LEAF_CAP);
         assert_eq!(buffered.coverage, SearchCoverage::TopLevelOnly);
         assert_eq!(buffered.reason, Some(SearchCoverageReason::VolumeNotLive));
         assert!(buffered.leaves.is_empty());

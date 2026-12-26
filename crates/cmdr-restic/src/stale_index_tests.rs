@@ -10,7 +10,7 @@ use crate::hub::ResticRepos;
 use crate::path::VIRTUAL_ENTRY_NAME;
 use crate::test_fixtures::{self, At, FixtureRepo, app};
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError, VolumeReadStream};
 use std::sync::Arc;
@@ -45,7 +45,12 @@ impl Pruned {
         let parent = Arc::new(InMemoryVolume::new("testshare"));
         fixture.write_into(parent.as_ref(), &app(ROOT)).await;
         let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
-        let volume = ResticVolume::new_at(hub, "smb-testshare", Arc::clone(&parent) as Arc<dyn Volume>, app(ROOT));
+        let volume = ResticVolume::new_at(
+            hub,
+            &test_volume_id("smb-testshare"),
+            Arc::clone(&parent) as Arc<dyn Volume>,
+            app(ROOT),
+        );
         assert!(test_fixtures::unlock(&volume, PASSWORD).await);
         let folder = Self::find_source(&volume).await;
         Self {

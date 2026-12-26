@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
@@ -102,7 +102,9 @@ async fn a_copy_lands_on_an_in_memory_volume_with_both_policies() {
         )
         .await
         .expect("seed");
-        engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
         let host = write_host_gated(
             &engine,
             vec![local_fact("root", "/", true), local_fact("mem", "/", true)],
@@ -434,7 +436,9 @@ async fn a_link_a_destination_cant_hold_stays_behind_as_a_link() {
                 .await
                 .expect("seed");
         }
-        engine.volumes().register(id, Arc::clone(volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(id), Arc::clone(volume) as Arc<dyn Volume>);
     }
     mem.create_file(AppPath::from_normalized("/src/proj/a.txt").expect("canonical"), b"a")
         .await

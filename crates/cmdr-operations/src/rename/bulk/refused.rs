@@ -6,12 +6,13 @@ use super::super::super::host::EngineHost;
 use super::{BulkRenameOutcome, BulkRenameRow, BulkRenameRun};
 use crate::transfer::volume::label_of;
 use cmdr_fs::twin_path;
+use cmdr_fs::volume::VolumeId;
 
 /// Which rows' new names their folder refuses, in row order. Every row shares
 /// one folder (`NotInOneFolder` refused the rest), so the rules are looked up
 /// once. A `.` or `..` target is caught on the path as spelled: a last-name
 /// read can't see it (`name_rules::ends_in_dot_name`).
-pub(super) async fn refused_rows(host: &EngineHost, volume_id: &str, rows: &[BulkRenameRow]) -> Vec<bool> {
+pub(super) async fn refused_rows(host: &EngineHost, volume_id: &VolumeId, rows: &[BulkRenameRow]) -> Vec<bool> {
     let Some(folder) = rows.first().and_then(|row| twin_path::folder_of_app(&row.destination)) else {
         return vec![false; rows.len()];
     };

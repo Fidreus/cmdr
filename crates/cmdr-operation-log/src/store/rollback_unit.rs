@@ -8,7 +8,7 @@ use cmdr_fs::app_path::{AppPathBuf, Namer};
 use cmdr_fs::entry::TagsChange;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::AttributesChange;
-use cmdr_fs::volume::NodeIdentity;
+use cmdr_fs::volume::{NodeIdentity, VolumeId};
 use rusqlite::Connection;
 
 use super::came_home::CameHome;
@@ -31,11 +31,11 @@ pub struct RollbackUnit<P = AppPathBuf> {
     /// File, directory, or symlink.
     pub entry_type: EntryType,
     /// The volume of the item's original location.
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// The item's original location.
     pub source_path: P,
     /// The volume it ended up on.
-    pub dest_volume_id: Option<String>,
+    pub dest_volume_id: Option<VolumeId>,
     /// Where it ended up.
     pub dest_path: Option<P>,
     /// The size snapshot the reversal verifies against.
@@ -167,7 +167,7 @@ impl UnitReading {
 /// How one op's rows read: its escape mark's answer, and the host's namer for each volume.
 pub(crate) struct UnitReader<'a> {
     reading: StoredPathReading,
-    namer_of: &'a (dyn Fn(&str) -> Option<Namer> + Sync),
+    namer_of: &'a (dyn Fn(&VolumeId) -> Option<Namer> + Sync),
 }
 
 impl<'a> UnitReader<'a> {
@@ -176,7 +176,7 @@ impl<'a> UnitReader<'a> {
     pub(crate) fn for_op(
         conn: &Connection,
         op_id: &OperationId,
-        namer_of: &'a (dyn Fn(&str) -> Option<Namer> + Sync),
+        namer_of: &'a (dyn Fn(&VolumeId) -> Option<Namer> + Sync),
     ) -> Result<Self, OperationLogStoreError> {
         Ok(Self {
             reading: stored_path_reading(conn, op_id)?,
@@ -239,7 +239,7 @@ impl<'a> UnitReader<'a> {
         conn: &Connection,
         dir_id: i64,
         name: &str,
-    ) -> Result<Result<(String, AppPathBuf), SkipReason>, OperationLogStoreError> {
+    ) -> Result<Result<(VolumeId, AppPathBuf), SkipReason>, OperationLogStoreError> {
         let (volume_id, dir) = resolve_dir(conn, dir_id)?;
         let path = self.path_of(&volume_id, &join_leaf_text(&dir, name));
         Ok(path.map(|path| (volume_id, path)))
@@ -248,7 +248,7 @@ impl<'a> UnitReader<'a> {
     /// One stored path as the app path it names, or the skip its refusal records: text that
     /// is no app path is [`SkipReason::UnreadablePath`]; a volume the host can't name is the
     /// planner's "can't tell" for a volume it can't reach, [`SkipReason::Failed`].
-    fn path_of(&self, volume_id: &str, text: &str) -> Result<AppPathBuf, SkipReason> {
+    fn path_of(&self, volume_id: &VolumeId, text: &str) -> Result<AppPathBuf, SkipReason> {
         self.reading
             .app_path(text, || (self.namer_of)(volume_id))
             .map_err(|refusal| {

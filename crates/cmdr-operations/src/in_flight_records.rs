@@ -5,6 +5,7 @@
 //! ledger next door owns the log and the store, `in_flight_sweep.rs` owns the
 //! rules, and every one of them speaks these types.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 
 use std::borrow::Cow;
@@ -87,7 +88,7 @@ impl Record {
 
     /// The volume this record waits on, or `None` for one the local filesystem
     /// can answer for on its own.
-    pub(crate) fn volume_id(&self) -> Option<&str> {
+    pub(crate) fn volume_id(&self) -> Option<&VolumeId> {
         match self {
             Self::Legacy(RecordedTemp::Local(_)) => None,
             Self::Legacy(RecordedTemp::OnVolume(temp)) => Some(&temp.volume_id),
@@ -98,10 +99,10 @@ impl Record {
     /// Whether this record names `path` on `volume_id`, compared in the
     /// record's own path space: as is for a volume's namespace, relative to
     /// `root` for a mount (the way [`RecordHome::record_path`] stated it).
-    pub(crate) fn names(&self, volume_id: &str, root: &AppPath, path: &AppPath) -> bool {
+    pub(crate) fn names(&self, volume_id: &VolumeId, root: &AppPath, path: &AppPath) -> bool {
         match self {
             Self::Legacy(RecordedTemp::Local(_)) => false,
-            Self::Legacy(RecordedTemp::OnVolume(temp)) => temp.volume_id == volume_id && *temp.path == *path,
+            Self::Legacy(RecordedTemp::OnVolume(temp)) => temp.volume_id == *volume_id && *temp.path == *path,
             Self::Tracked(item) => match &item.home {
                 ItemHome::Local => false,
                 ItemHome::VolumeSpace { volume_id: id } => id == volume_id && item.path.may_be_app(path),
@@ -115,7 +116,7 @@ impl Record {
 
     /// Whether this record's thing sits directly in `folder` on `volume_id`,
     /// compared in the record's own path space, as [`Self::names`] compares.
-    pub(crate) fn sits_in(&self, volume_id: &str, root: &AppPath, folder: &AppPath) -> bool {
+    pub(crate) fn sits_in(&self, volume_id: &VolumeId, root: &AppPath, folder: &AppPath) -> bool {
         let Self::Tracked(item) = self else {
             return false;
         };
@@ -150,7 +151,7 @@ impl Record {
 /// `path` on a mount whose root is `root`, stated as that mount's records state it
 /// (relative to the root, [`RecordHome::record_path`]), in its native spelling. `None` for
 /// a path this host can't spell, which no mount's record names.
-fn mount_record_path(volume_id: &str, root: &AppPath, path: &AppPath) -> Option<PathBuf> {
+fn mount_record_path(volume_id: &VolumeId, root: &AppPath, path: &AppPath) -> Option<PathBuf> {
     Some(RecordHome::mount(volume_id, &native(root)?).record_path(&native(path)?))
 }
 
@@ -315,7 +316,8 @@ pub(crate) enum RecordedTemp {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub(crate) struct VolumeTemp {
     /// The volume ID the path belongs to (`cmdr_fs::volume::ids`).
-    pub(crate) volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    pub(crate) volume_id: VolumeId,
     /// The path, in that volume's own space.
     #[serde(serialize_with = "serialize_app")]
     pub(crate) path: AppPathBuf,
@@ -552,16 +554,22 @@ pub(crate) enum ItemHome {
     /// The path is relative to the mount root, so a remount at
     /// `/Volumes/Backups 1` still finds it, and the sweep uses `std::fs` once
     /// the volume is back in the registry.
-    Mount { volume_id: String },
+    Mount {
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        volume_id: VolumeId,
+    },
     /// A volume's OWN namespace, where this machine's filesystem calls mean
     /// nothing. The sweep goes through the `Volume` that wrote it, ❌ never
     /// `std::fs`.
-    VolumeSpace { volume_id: String },
+    VolumeSpace {
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        volume_id: VolumeId,
+    },
 }
 
 impl ItemHome {
     /// The volume this home waits on, or `None` for the boot disk.
-    pub(crate) fn volume_id(&self) -> Option<&str> {
+    pub(crate) fn volume_id(&self) -> Option<&VolumeId> {
         match self {
             Self::Local => None,
             Self::Mount { volume_id } | Self::VolumeSpace { volume_id } => Some(volume_id),
@@ -589,10 +597,10 @@ impl RecordHome {
     }
 
     /// A local mount that can go away, its paths stated relative to `root`.
-    pub(crate) fn mount(volume_id: &str, root: &Path) -> Self {
+    pub(crate) fn mount(volume_id: &VolumeId, root: &Path) -> Self {
         Self {
             home: ItemHome::Mount {
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
             },
             root: Some(root.to_path_buf()),
         }
@@ -615,16 +623,16 @@ impl RecordHome {
 /// records, its paths the app paths it addresses that volume with.
 #[derive(Clone, Debug)]
 pub(crate) struct VolumeHome {
-    volume_id: String,
+    volume_id: VolumeId,
     /// What a record made with it says of its item ([`TrackedItem::hidden_link`]).
     pub(crate) hidden_link: bool,
 }
 
 impl VolumeHome {
     /// `volume_id`'s own namespace.
-    pub(crate) fn new(volume_id: &str) -> Self {
+    pub(crate) fn new(volume_id: &VolumeId) -> Self {
         Self {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             hidden_link: false,
         }
     }

@@ -243,7 +243,7 @@ pub fn search(
         total_count: ranked.total_count,
         uncovered_scopes: Vec::new(),
         unresolved_scopes: Vec::new(),
-        target_volume_id: String::new(),
+        target_volume_id: crate::types::no_routed_volume(),
         tag_coverage: super::types::TagCoverage::AllRead,
         hidden_by_excludes: ranked.hidden.by_excludes,
         hidden_in_system_dirs: ranked.hidden.in_system_dirs,

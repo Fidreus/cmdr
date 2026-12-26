@@ -32,7 +32,7 @@ use crate::local_disk::rename_exclusive as rename_local_exclusive;
 use crate::transfer::volume::label_of;
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
 use cmdr_fs::twin_path;
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, SkipReason};
 
 mod by_move;
@@ -172,7 +172,7 @@ impl crate::Operations {
     pub(crate) fn start_bulk_rename(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         rows: Vec<BulkRenameRow>,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, RenameStartError> {
@@ -219,7 +219,7 @@ impl crate::Operations {
             (
                 vec![volume.lane_key()],
                 vec![volume_id.clone()],
-                Some(volume.name().to_string()),
+                Some(volume_id.clone()),
                 rows,
             )
         };

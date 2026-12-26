@@ -67,6 +67,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -563,7 +564,9 @@ async fn run_tier_a_delete(engine: &TestOperations, cache: CacheState, cell: &st
 
     let label = format!("{cell}/{}", cache.label());
     let volume_id = format!("safety-grid-{cell}-{}", uuid::Uuid::new_v4());
-    engine.volumes().register(&volume_id, Arc::clone(&volume));
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), Arc::clone(&volume));
 
     let preview_id = seed_cache(engine, cache, cell, &["/requested"], 16, 16384);
     let state = make_state(engine);
@@ -586,7 +589,7 @@ async fn run_tier_a_delete(engine: &TestOperations, cache: CacheState, cell: &st
 
     let result = delete_volume_files_with_progress_inner(
         Arc::clone(&volume),
-        &volume_id,
+        &test_volume_id(&volume_id),
         events.as_ref(),
         &OperationId::from_wire(guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str())),
         &state,

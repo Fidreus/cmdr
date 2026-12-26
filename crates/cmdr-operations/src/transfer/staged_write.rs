@@ -57,7 +57,7 @@ pub(crate) use super::staged_paths::announce_app_on;
 use super::transfer_probe::{TaskPhase, set_task_phase};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError, WriteMode};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId, WriteMode};
 
 /// Who owns the `.cmdr-tmp-*` staging for one file write.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -184,7 +184,7 @@ pub(crate) struct StagedWrite {
     /// destination (`in_flight_temps::dest_home`), or the one a caller
     /// writing to more than one volume names
     /// ([`begin_over_original`](Self::begin_over_original)).
-    home_volume: Option<String>,
+    home_volume: Option<VolumeId>,
     /// See [`only_over`](Self::only_over).
     only_over: Option<Box<OriginalLook>>,
     state: Arc<WriteOperationState>,
@@ -238,13 +238,13 @@ impl StagedWrite {
         state: &Arc<WriteOperationState>,
         dest_volume: &dyn Volume,
         final_path: AnnouncedOnVolume<'_>,
-        dest_volume_id: &str,
+        dest_volume_id: &VolumeId,
     ) -> Self {
         let mut staged = Self::begin_recorded_in(
             state,
             final_path.path(),
             WriteStaging::StageOverOriginal,
-            Some(dest_volume_id.to_owned()),
+            Some(dest_volume_id.clone()),
         );
         staged.is_an_edit = true;
         state.scope().host().announce_app_on(dest_volume, staged.target_app());
@@ -253,7 +253,7 @@ impl StagedWrite {
 
     /// [`Self::begin`] with nothing announced.
     fn begin_unannounced(state: &Arc<WriteOperationState>, final_path: &AppPath, staging: WriteStaging) -> Self {
-        Self::begin_recorded_in(state, final_path, staging, state.dest_volume_id().map(str::to_owned))
+        Self::begin_recorded_in(state, final_path, staging, state.dest_volume_id().cloned())
     }
 
     /// [`Self::begin_unannounced`], recording the temp in `home_volume`'s path
@@ -262,7 +262,7 @@ impl StagedWrite {
         state: &Arc<WriteOperationState>,
         final_path: &AppPath,
         staging: WriteStaging,
-        home_volume: Option<String>,
+        home_volume: Option<VolumeId>,
     ) -> Self {
         let temp = match staging {
             WriteStaging::Stage
@@ -270,7 +270,7 @@ impl StagedWrite {
             | WriteStaging::StageOntoClaimedName
             | WriteStaging::StageOverOriginal => {
                 let staged = Temp::mint(final_path, cmdr_fs::staging::scratch_uuid(), state.liveness_token());
-                in_flight_temps::track_temp(state, home_of(home_volume.as_deref()), staged.app());
+                in_flight_temps::track_temp(state, home_of(home_volume.as_ref()), staged.app());
                 Some(staged)
             }
             // Straight to the final name: no intermediate state to track, and
@@ -449,7 +449,7 @@ impl StagedWrite {
                 finish_in_background(
                     dest_volume,
                     &self.state,
-                    home_of(self.home_volume.as_deref()),
+                    home_of(self.home_volume.as_ref()),
                     LeftBehind::landing_late(temp.app().to_owned()),
                 );
             }
@@ -477,12 +477,12 @@ impl StagedWrite {
     }
 
     fn retire_temp(&self, temp: &AppPath) {
-        in_flight_temps::retire_temp(&self.state, home_of(self.home_volume.as_deref()), temp);
+        in_flight_temps::retire_temp(&self.state, home_of(self.home_volume.as_ref()), temp);
     }
 }
 
 /// The path space a staged write that names `home_volume` records its temp in.
-fn home_of(home_volume: Option<&str>) -> Option<VolumeHome> {
+fn home_of(home_volume: Option<&VolumeId>) -> Option<VolumeHome> {
     home_volume.map(VolumeHome::new)
 }
 

@@ -767,10 +767,10 @@ async fn copy_with_cmdr(
     cmdr_operations::testing::copy_between_volumes(
         &engine,
         Arc::clone(&events) as Arc<dyn cmdr_operations::OperationEventSink>,
-        HISTORY_DISK.to_string(),
+        cmdr_fs::testing::test_volume_id(HISTORY_DISK),
         disk(),
         vec![cmdr_operations::testing::app_path_of(source)],
-        HISTORY_DISK.to_string(),
+        cmdr_fs::testing::test_volume_id(HISTORY_DISK),
         disk(),
         cmdr_operations::testing::app_path_of(into),
         cmdr_operations::VolumeCopyConfig::default(),

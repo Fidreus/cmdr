@@ -4,6 +4,7 @@
 use super::*;
 use crate::file_viewer::RangeEnd;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::root_volume_id;
 use std::io::Write as _;
 
 /// Writes a minimal real zip (one stored entry) so the boundary magic check passes.
@@ -434,7 +435,7 @@ fn a_sent_tilde_path_opens_under_the_home_folder() {
     let expected = AppPathBuf::from_text(&format!("{home}/nonexistent_file_tilde_test.txt")).expect("an app path");
     assert_eq!(read, expected);
     assert!(matches!(
-        file_viewer::app_viewer().open_session(&read, "root"),
+        file_viewer::app_viewer().open_session(&read, &root_volume_id()),
         Err(ViewerError::NotFound { .. })
     ));
 }

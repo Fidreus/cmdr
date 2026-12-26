@@ -5,6 +5,7 @@
 //! `server_moves_test.rs`'s `203.0.113.x`: the stores are process-global, so a shared
 //! address is two cells racing one entry.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::*;
@@ -173,7 +174,7 @@ async fn a_share_still_mounted_from_the_old_address_refuses_the_move() {
     let host = saved_host(mounted_row("198.18.0.40", 445, "mounted-test", id));
     let manager = crate::volume_registry::get_volume_manager();
     manager.register(
-        &cmdr_fs::testing::test_volume_id(id),
+        &test_volume_id(id),
         Arc::new(cmdr_fs::volume::InMemoryVolume::new("mounted-test")),
     );
 
@@ -200,7 +201,7 @@ async fn an_operation_on_a_share_refuses_the_move() {
     let id = "smb-198-18-0-50-busy";
     let host = saved_host(mounted_row("198.18.0.50", 445, "busy-test", id));
     let _copy =
-        QueuedOperationFixture::park_naming_on(app_engine(), "smb-move-running", vec![id.to_string()], Vec::new());
+        QueuedOperationFixture::park_naming_on(app_engine(), "smb-move-running", vec![test_volume_id(id)], Vec::new());
 
     let outcome = move_host(host, SmbServer::new("198.18.0.51", 445), &[], no_manual_entry).await;
 
@@ -274,10 +275,7 @@ fn host_with_two_mounted_shares(address: &str, ids: [&str; 2]) -> SmbHost {
     let host = saved_host(mounted_row(address, 445, "second", ids[1]));
     let manager = crate::volume_registry::get_volume_manager();
     for id in ids {
-        manager.register(
-            &cmdr_fs::testing::test_volume_id(id),
-            Arc::new(cmdr_fs::volume::InMemoryVolume::new(id)),
-        );
+        manager.register(&test_volume_id(id), Arc::new(cmdr_fs::volume::InMemoryVolume::new(id)));
     }
     host
 }
@@ -350,7 +348,7 @@ async fn eject_and_save_refuses_a_running_operation_before_touching_a_mount() {
     let _copy = QueuedOperationFixture::park_naming_on(
         app_engine(),
         "smb-eject-and-save-running",
-        vec![ids[0].to_string()],
+        vec![test_volume_id(ids[0])],
         Vec::new(),
     );
 
@@ -400,11 +398,11 @@ async fn eject_and_save_takes_down_every_old_address_mount_then_moves() {
         vec![
             OldMount::Volume {
                 share: "first".to_string(),
-                volume_id: cmdr_fs::testing::test_volume_id(ids[0])
+                volume_id: test_volume_id(ids[0])
             },
             OldMount::Volume {
                 share: "second".to_string(),
-                volume_id: cmdr_fs::testing::test_volume_id(ids[1])
+                volume_id: test_volume_id(ids[1])
             },
         ]
     );

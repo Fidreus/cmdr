@@ -3,6 +3,7 @@
 //! plan to the injected spawn (`DETAILS.md` § "The `rolling_back` state machine +
 //! startup reconcile"). The run itself is `execute_rollback` in the parent module.
 
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 
 use super::super::store::{
@@ -47,13 +48,13 @@ pub fn check_rollbackable(volumes: &dyn VolumeLookup, op: &OperationRow) -> Resu
     }
 
     // Every volume the op touches must be connected NOW (the cross-volume gate).
-    for volume_id in [op.source_volume_id.as_deref(), op.dest_volume_id.as_deref()]
+    for volume_id in [op.source_volume_id.as_ref(), op.dest_volume_id.as_ref()]
         .into_iter()
         .flatten()
     {
         if volumes.get(volume_id).is_none() {
             return Err(RollbackRefusal::VolumeUnavailable {
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
             });
         }
     }
@@ -103,7 +104,7 @@ fn summarize_inverse(
     op: &OperationRow,
     filter: Option<&RollbackFilter>,
 ) -> InverseSummary {
-    let namer_of = |volume_id: &str| volumes.namer(volume_id);
+    let namer_of = |volume_id: &VolumeId| volumes.namer(volume_id);
     let op_id = op.operation_id();
     let Ok(reader) = UnitReader::for_op(conn, &op_id, &namer_of) else {
         return InverseSummary::default();

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 
@@ -222,7 +222,7 @@ async fn a_compress_into_such_a_folder_is_refused_before_anything_is_written() {
     let stick: Arc<dyn Volume> = Arc::new(FatOnLinux::over(in_memory("Stick")));
     stick.create_directory(&app("/dir")).await.expect("the user's folder");
     let engine = TestOperations::new();
-    engine.volumes().register("stick", Arc::clone(&stick));
+    engine.volumes().register(&test_volume_id("stick"), Arc::clone(&stick));
     let events = Arc::new(CollectorEventSink::new());
 
     engine
@@ -231,7 +231,7 @@ async fn a_compress_into_such_a_folder_is_refused_before_anything_is_written() {
             source,
             vec!["/a.txt".into()],
             "/dir./packed.zip".into(),
-            "stick".into(),
+            test_volume_id("stick"),
             ConflictResolution::Overwrite,
             0,
             None,

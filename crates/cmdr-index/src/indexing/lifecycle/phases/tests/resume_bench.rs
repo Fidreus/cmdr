@@ -216,8 +216,14 @@ impl Arm {
         let entries = drive.entry_count();
         let coverage = drive
             .index
-            .coverage(&drive.volume_id, &drive.path(""), CoverageDimension::Listing)
-            .expect("the volume answers for its own coverage");
+            .coverage(
+                &drive.volume_id,
+                &drive.path(""),
+                CoverageDimension::Listing,
+                usize::MAX,
+            )
+            .expect("the volume answers for its own coverage")
+            .expect("asked without a limit");
         Self {
             elapsed,
             entries,

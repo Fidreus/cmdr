@@ -422,7 +422,7 @@ pub(super) async fn list(
                 .iter()
                 .map(|entry| WriteSourceText(entry.path.wire().into_owned()))
                 .collect(),
-            volume_id: Some(located.volume_id),
+            volume_id: Some(located.volume_id.to_string()),
             destination: WriteTargetText(request.destination.0.clone()),
             destination_volume_id: request.destination_volume_id.clone(),
             on_conflict: request.on_conflict,

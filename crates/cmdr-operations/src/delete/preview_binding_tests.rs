@@ -22,7 +22,7 @@ use super::super::testing::TestOperations;
 use super::super::types::{ScanPreviewPurpose, WriteOperationConfig};
 use super::volume_walker::delete_volume_files_with_progress_inner;
 use super::walker::delete_files_with_progress_inner;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{CopyScanResult, InMemoryVolume, Volume};
 
 fn unique(tag: &str) -> String {
@@ -237,7 +237,9 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
         .await
         .expect("seed foreign file");
     let engine = TestOperations::new();
-    engine.volumes().register(&volume_id, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), volume.clone() as Arc<dyn Volume>);
 
     // A volume-batch-shaped preview of the file the operation was NOT asked
     // to delete.
@@ -274,7 +276,7 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
 
     let result = delete_volume_files_with_progress_inner(
         volume.clone() as Arc<dyn Volume>,
-        &volume_id,
+        &test_volume_id(&volume_id),
         events.as_ref(),
         &OperationId::from_wire(unique("vol-op")),
         &state,

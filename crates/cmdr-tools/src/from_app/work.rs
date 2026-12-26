@@ -96,8 +96,8 @@ pub enum CompareEnd {
 pub struct SyncProposal {
     pub proposer: Initiator,
     /// Each side's volume id and folder.
-    pub left: (String, AppPathBuf),
-    pub right: (String, AppPathBuf),
+    pub left: (VolumeId, AppPathBuf),
+    pub right: (VolumeId, AppPathBuf),
     pub mode: SyncMode,
     pub options: CompareOptions,
     pub named: NamedOptions,
@@ -115,7 +115,7 @@ pub struct NamedOptions {
 /// Renaming many files.
 pub struct Renames {
     /// What the open Multi-Rename sheets over a folder already read, by its volume id.
-    pub media_over: fn(&str, &AppPath) -> Vec<Arc<SessionMedia>>,
+    pub media_over: fn(&VolumeId, &AppPath) -> Vec<Arc<SessionMedia>>,
     /// Reads media fields off a volume's files.
     pub loader: fn(LoaderAsk) -> Loader,
     /// A staged plan came from a listing that was cut: counted as a usage event, in ranges.
@@ -126,7 +126,7 @@ pub struct Renames {
 pub struct LoaderAsk {
     /// Reads each file through this instead of the volume, for a caller held to the files a grant holds.
     pub disk: Option<Arc<dyn Volume>>,
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub runtime: Runtime,
 }
 

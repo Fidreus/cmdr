@@ -5,6 +5,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -159,7 +160,8 @@ async fn undoing_a_copy_whose_original_is_out_of_the_source_roots_reach_keeps_th
     put(&server, "/share/old/a.jpg", b"photo").await;
     let disk = Arc::new(InMemoryVolume::new("Disk"));
     put(&disk, "/photos/a.jpg", b"photo").await;
-    rig.vm.register("nas", RootFenced::over(&server, "/share/new"));
+    rig.vm
+        .register(&test_volume_id("nas"), RootFenced::over(&server, "/share/new"));
     rig.register("disk", disk.clone());
     rig.seed(
         "op",
@@ -223,7 +225,8 @@ async fn undoing_a_copy_within_a_server_keeps_it_when_the_original_is_now_a_link
         server.plant_symlink(std::path::Path::new(link), std::path::Path::new(target));
         let link = AppPath::from_normalized(link).expect("a canonical path");
         server.set_modified_at(link, dated);
-        rig.vm.register("nas", StatsThroughLinks::over(&server));
+        rig.vm
+            .register(&test_volume_id("nas"), StatsThroughLinks::over(&server));
         let row = JournalItem {
             source_mtime: Some(MT as i64),
             ..file_unit(0, "nas", "/old/a.jpg", "nas", "/new/a.jpg", 5)
@@ -269,7 +272,8 @@ async fn undoing_a_copy_within_a_server_spares_the_original_when_the_copys_folde
         }
         server.plant_symlink(std::path::Path::new("/new"), std::path::Path::new(leads_to));
         server.set_modified_at(app_path!("/new"), dated);
-        rig.vm.register("nas", StatsThroughLinks::over(&server));
+        rig.vm
+            .register(&test_volume_id("nas"), StatsThroughLinks::over(&server));
         let row = JournalItem {
             source_mtime: Some(MT as i64),
             ..file_unit(0, "nas", "/old/a.jpg", "nas", "/new/a.jpg", 5)

@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use crate::file_system::git;
 use crate::volume_registry::get_volume_manager;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, root_volume_id};
 use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;
@@ -64,7 +64,7 @@ async fn renaming_the_worktrees_row_refuses_and_leaves_gits_folder() {
                 &dir.join(".git/worktrees-old"),
             )),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -89,7 +89,7 @@ async fn renaming_a_real_entry_onto_a_category_path_refuses() {
                 &dir.join(".git/worktrees"),
             )),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -114,7 +114,7 @@ async fn a_bulk_rename_of_the_worktrees_row_refuses() {
     let result = super::test_engine()
         .start_renames(
             Arc::new(CollectorEventSink::new()),
-            "root".to_string(),
+            root_volume_id(),
             rows,
             Initiator::User,
             None,
@@ -149,7 +149,7 @@ async fn a_real_entry_under_dot_git_still_renames() {
                 &dir.join(".git/description.old"),
             )),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;

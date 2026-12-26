@@ -2,6 +2,7 @@
 //! archive doesn't hold: the delete is permanent, and some old Mac files keep everything they
 //! have in the fork.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -53,7 +54,7 @@ impl AskedServer {
         });
         cell.engine
             .volumes()
-            .register(REMOTE, Arc::clone(&server) as Arc<dyn Volume>);
+            .register(&test_volume_id(REMOTE), Arc::clone(&server) as Arc<dyn Volume>);
         server
     }
 }

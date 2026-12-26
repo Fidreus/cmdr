@@ -243,6 +243,12 @@ pub fn on_run_event(app: &AppHandle<Wry>, event: tauri::RunEvent) {
             // no longer exists is work nobody asked for.
             search::cancel_all_live_runs();
 
+            // A visit is written on a background thread the process won't wait for. Not after
+            // "Delete all Cmdr data", which took those files on purpose.
+            if !data_wipe::has_wiped() {
+                crate::visits_host::save_on_exit();
+            }
+
             // Stop every "Tell me about this" card's gathering. Its pool threads are
             // detached; this keeps a queued job from starting a read nobody will see.
             crate::about::cancel_all();

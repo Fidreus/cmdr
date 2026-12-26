@@ -125,12 +125,12 @@ pub enum SelectorRefusal {
     /// empty list.
     NotIndexed {
         /// The volume asked about.
-        volume_id: String,
+        volume_id: VolumeId,
     },
     /// The root isn't on the volume the selector named.
     NotOnVolume {
         /// The volume named.
-        volume_id: String,
+        volume_id: VolumeId,
         /// The root as named.
         path: String,
     },
@@ -244,10 +244,10 @@ pub struct DriveIndex<'a> {
 
 impl SelectorIndex for DriveIndex<'_> {
     fn resolve(&self, selector: &OpSelector) -> Result<Vec<IndexedFile>, SelectorRefusal> {
-        let volume_id = &VolumeId::from_wire(selector.root.volume_id.as_str());
+        let volume_id = &selector.root.volume_id;
         let index = self.index;
         let pool = index.read_pool(volume_id).ok_or_else(|| SelectorRefusal::NotIndexed {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         })?;
         // A non-root volume's index stores paths relative to its mount root, so the root has
         // to be mapped in, and every resolved path mapped back out.
@@ -255,7 +255,7 @@ impl SelectorIndex for DriveIndex<'_> {
             index
                 .read_path(volume_id, &selector.root.path)
                 .ok_or_else(|| SelectorRefusal::NotOnVolume {
-                    volume_id: volume_id.to_string(),
+                    volume_id: volume_id.clone(),
                     path: selector.root.path.clone(),
                 })?;
         let mount_root = (self.mount_root)(volume_id.as_str());
@@ -272,7 +272,7 @@ impl SelectorIndex for DriveIndex<'_> {
     /// share can afford; a one-open subtree read would need a new `Index` method, past the
     /// handle's ceiling (`index-crate-isolation`).
     fn resolve_stored(&self, selector: &OpSelector) -> Result<Vec<IndexedFile>, SelectorRefusal> {
-        let volume_id = &VolumeId::from_wire(selector.root.volume_id.as_str());
+        let volume_id = &selector.root.volume_id;
         let compiled = selector.compile()?;
         let list = |path: &str| {
             self.index
@@ -374,7 +374,7 @@ pub(super) fn mount_root_to_join(
     selector: &OpSelector,
     mount_root: Option<String>,
 ) -> Result<Option<String>, SelectorRefusal> {
-    if mount_root.is_none() && selector.root.volume_id != cmdr_index::ROOT_VOLUME_ID {
+    if mount_root.is_none() && selector.root.volume_id.as_str() != cmdr_index::ROOT_VOLUME_ID {
         return Err(SelectorRefusal::NotOnVolume {
             volume_id: selector.root.volume_id.clone(),
             path: selector.root.path.clone(),

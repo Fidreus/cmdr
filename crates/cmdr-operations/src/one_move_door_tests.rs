@@ -8,6 +8,7 @@
 //! where it's asserted.
 #![cfg(unix)] // The local POSIX disk the starts run on.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -188,8 +189,8 @@ struct JournalShape {
     initiator: Initiator,
     status: ExecutionStatus,
     rollback_state: RollbackState,
-    source_volume_id: Option<String>,
-    dest_volume_id: Option<String>,
+    source_volume_id: Option<VolumeId>,
+    dest_volume_id: Option<VolumeId>,
     item_count: u64,
     items: Vec<(EntryType, RowRole, String, Option<String>, ItemOutcome)>,
 }
@@ -240,9 +241,9 @@ async fn start_through(
             engine
                 .start_volume_move(
                     events,
-                    "root".into(),
+                    root_volume_id(),
                     app_paths_of(sources),
-                    "root".into(),
+                    root_volume_id(),
                     dest.to_string_lossy().into_owned(),
                     config,
                     Initiator::User,
@@ -646,9 +647,9 @@ async fn a_boot_disk_move_waits_behind_a_copy_but_a_delete_does_not() {
     let copying = engine
         .start_volume_copy(
             Arc::clone(&copy_trace) as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             app_paths_of(fixture.sources()),
-            "root".into(),
+            root_volume_id(),
             fixture.dest().to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -879,9 +880,9 @@ async fn a_compress_into_an_undecided_place_refuses() {
         let started = engine
             .start_volume_compress(
                 Arc::new(TraceSink::default()),
-                "root".into(),
+                root_volume_id(),
                 vec![app_path_of(&fixture.dir.join("src/a.txt"))],
-                "root".into(),
+                root_volume_id(),
                 app_path_of(&fixture.dir.join(new_archive)).wire().into_owned(),
                 VolumeCopyConfig::default(),
                 None,

@@ -4,6 +4,7 @@ use cmdr_agent::store::create_conversation;
 use cmdr_agent::suggestion_answers::server::{
     SaveResult, ServerApprovalOutcome, ServerSave, ServerSaver, approve_server,
 };
+use cmdr_fs::testing::test_volume_id;
 use cmdr_main_db::proposals::{
     GroupIntent, NewGroup, NewSweep, ServerDraft, ServerEdit, create_group, create_sweep, get_group,
 };
@@ -33,7 +34,7 @@ fn stage(conn: &Connection, draft: ServerDraft, edit: Option<ServerEdit>) -> (i6
     let group = NewGroup {
         proposer: cmdr_operation_log::types::Initiator::Agent,
         intent: GroupIntent::SaveServer { draft, edit },
-        source_volume_id: String::new(),
+        source_volume_id: test_volume_id(""),
         display_name: "a server".into(),
         rationale: None,
         selector: None,
@@ -153,7 +154,13 @@ async fn each_protocol_saves_through_the_real_stores_lists_back_and_dials_nothin
 
     // An edit through the same stores: only the name moves, every switch stays as stored.
     let sftp_id = cmdr_fs::volume::sftp_volume_id("192.0.2.91", 22, "test_user_1").into_unswept();
-    let previous = CoreSaver.saved().place(&sftp_id).expect("saved").1.draft.clone();
+    let previous = CoreSaver
+        .saved()
+        .place(&test_volume_id(&sftp_id))
+        .expect("saved")
+        .1
+        .draft
+        .clone();
     let (group_id, _) = stage(
         &conn,
         ServerDraft {

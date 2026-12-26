@@ -12,7 +12,7 @@ use super::event_sinks::{CollectorEventSink, OperationEventSink};
 use super::types::{VolumeCopyConfig, WriteOperationConfig, WriteOperationError, WriteOperationStartResult};
 use crate::testing::TestOperations;
 use crate::types::TransferLeaves;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 /// The starts a leaf can arrive through.
@@ -49,9 +49,9 @@ async fn start(
             engine
                 .start_volume_copy(
                     events,
-                    root.clone(),
+                    test_volume_id(&root),
                     crate::testing::app_paths_of(sources),
-                    root,
+                    test_volume_id(&root),
                     dest,
                     config,
                     initiator,
@@ -63,9 +63,9 @@ async fn start(
             engine
                 .start_volume_move(
                     events,
-                    root.clone(),
+                    test_volume_id(&root),
                     crate::testing::app_paths_of(sources),
-                    root,
+                    test_volume_id(&root),
                     dest,
                     config,
                     initiator,

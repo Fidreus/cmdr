@@ -12,7 +12,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::store::{open_read_connection, read_operation, read_operation_items};
 use cmdr_operation_log::types::{EntryType, ExecutionStatus, OperationId};
@@ -59,7 +59,7 @@ impl TroubledServer {
         });
         cell.engine
             .volumes()
-            .register(REMOTE, Arc::clone(&server) as Arc<dyn Volume>);
+            .register(&test_volume_id(REMOTE), Arc::clone(&server) as Arc<dyn Volume>);
         server
     }
 
@@ -277,7 +277,9 @@ async fn a_delete_whose_answer_was_cut_off_is_in_the_history() {
     let cell = Cell::on(TestOperations::journaling_into(&log));
     let inner = docs().await;
     let nas = OutageVolume::wrap(Arc::clone(&inner), "test-server-lane");
-    cell.engine.volumes().register(REMOTE, nas.clone() as Arc<dyn Volume>);
+    cell.engine
+        .volumes()
+        .register(&test_volume_id(REMOTE), nas.clone() as Arc<dyn Volume>);
     let sources = [posix("/docs")];
     let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
     nas.drop_at_delete_of(Path::new("/docs/b.txt"), RenameDrop::AfterTheServerPerformsIt);

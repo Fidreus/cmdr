@@ -33,7 +33,7 @@ pub(super) fn answers<R: Runtime>(app: &AppHandle<R>) -> Servers {
             known_shares::saved_shares()
                 .into_iter()
                 .map(|row| SavedShare {
-                    volume_id: known_shares::place_id(&row).into_unswept(),
+                    volume_id: known_shares::place_id(&row),
                     share_name: row.share_name,
                     last_connected_at: row.last_connected_at,
                 })
@@ -43,8 +43,10 @@ pub(super) fn answers<R: Runtime>(app: &AppHandle<R>) -> Servers {
         connect_directly: |volume_id| async move { connect_directly(&volume_id).await }.boxed(),
         ssh_hosts: || ssh_config::ssh_hosts_now().boxed(),
         dial: |ask| {
-            async move { crate::saved_servers::connect_saved_place(&ask.volume_id, &ask.attempt_id, None, None).await }
-                .boxed()
+            async move {
+                crate::saved_servers::connect_saved_place(ask.volume_id.as_str(), &ask.attempt_id, None, None).await
+            }
+            .boxed()
         },
         landing: server_places::landing_of,
         connection_news: crate::volume_registry::connection_news,

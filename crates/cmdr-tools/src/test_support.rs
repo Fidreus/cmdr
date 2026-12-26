@@ -12,7 +12,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathKind};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::platform_capabilities::PlatformCapabilities;
 use cmdr_fs::typed_path_host::{AppHost, RESOLVE_DEADLINE};
-use cmdr_fs::volume::{DEFAULT_VOLUME_ID, ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId, root_volume_id};
 use cmdr_operations::Operations;
 use cmdr_operations::host::NameOrder;
 use cmdr_operations::testing::TestOperations;
@@ -31,14 +31,14 @@ pub(crate) fn native_app_path(path: impl AsRef<Path>) -> AppPathBuf {
 /// Which OS the cells run on, read as a value.
 const ON_A_MAC: bool = matches!(std::env::consts::OS.as_bytes(), b"macos");
 
-static VOLUMES: Mutex<BTreeMap<String, Arc<dyn Volume>>> = Mutex::new(BTreeMap::new());
+static VOLUMES: Mutex<BTreeMap<VolumeId, Arc<dyn Volume>>> = Mutex::new(BTreeMap::new());
 
 /// Registers `volume` for this test process.
-pub(crate) fn register(volume_id: &str, volume: Arc<dyn Volume>) {
-    VOLUMES.lock_ignore_poison().insert(volume_id.to_string(), volume);
+pub(crate) fn register(volume_id: &VolumeId, volume: Arc<dyn Volume>) {
+    VOLUMES.lock_ignore_poison().insert(volume_id.clone(), volume);
 }
 
-fn volume(volume_id: &str) -> Option<Arc<dyn Volume>> {
+fn volume(volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
     VOLUMES.lock_ignore_poison().get(volume_id).cloned()
 }
 
@@ -52,7 +52,7 @@ fn volume_holding(path: &AppPath) -> Option<Arc<dyn Volume>> {
         .cloned();
     held.or_else(|| {
         (path.kind() != PathKind::Scheme)
-            .then(|| volume(DEFAULT_VOLUME_ID))
+            .then(|| volume(&root_volume_id()))
             .flatten()
     })
 }
@@ -100,7 +100,7 @@ pub(crate) fn app() -> FromApp {
                 let volumes = VOLUMES.lock_ignore_poison();
                 let held = volumes.iter().filter(|(_, volume)| path.is_on_volume(volume.root()));
                 held.max_by_key(|(_, volume)| volume.root().wire().len())
-                    .map(|(id, _)| cmdr_fs::testing::test_volume_id(id))
+                    .map(|(id, _)| id.clone())
             },
             resolve: |volume_id, path| async move { plain(volume_id, path) }.boxed(),
             resolve_to_list: |volume_id, path| async move { plain(volume_id, path) }.boxed(),
@@ -137,7 +137,7 @@ pub(crate) fn app() -> FromApp {
 }
 
 /// The volume itself, no route over it.
-fn plain(volume_id: &str, path: &AppPath) -> ResolvedVolume {
+fn plain(volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
     ResolvedVolume {
         volume: volume(volume_id),
         path: path.to_owned(),

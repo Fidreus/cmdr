@@ -3,6 +3,7 @@
 //! opener a viewer window hears through.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use std::borrow::Cow;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, LazyLock, OnceLock};
@@ -78,7 +79,7 @@ pub(super) fn file_changed_event(session_id: &str, change: FileChange) -> (Strin
 struct AppVolumes;
 
 impl ViewerVolumes for AppVolumes {
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         get_volume_manager().get(volume_id)
     }
 
@@ -93,14 +94,14 @@ impl ViewerPulls for AppPulls {
     fn pull_for_viewer(
         &self,
         requested: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         open: &PendingOpen,
     ) -> Result<Option<PreviewTemp>, ViewerError> {
         // Through the kept copies, so a copy Quick Look (or another window) made recently
         // opens with no pull, and this one stays for them.
         COPIES.copy_out(
             requested,
-            volume_id,
+            volume_id.as_str(),
             &materialize::materialize_dir(),
             materialize::PREVIEW_CAP_BYTES,
             open,
@@ -112,8 +113,8 @@ impl ViewerPulls for AppPulls {
 struct AppImages;
 
 impl DocumentImages for AppImages {
-    fn on_volume(&self, path: AppPathBuf, volume_id: String, closed: Arc<AtomicBool>) -> MediaSource {
-        MediaSource::Deferred(Arc::new(VolumeImage::new(path, volume_id, closed)))
+    fn on_volume(&self, path: AppPathBuf, volume_id: VolumeId, closed: Arc<AtomicBool>) -> MediaSource {
+        MediaSource::Deferred(Arc::new(VolumeImage::new(path, volume_id.to_string(), closed)))
     }
 
     fn on_the_web(&self, url: String, allowed: Arc<AtomicBool>, closed: Arc<AtomicBool>) -> MediaSource {

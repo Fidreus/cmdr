@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::OperationId;
 use tokio::sync::oneshot;
@@ -708,12 +708,14 @@ async fn volume_prompt(
     (destination, into): (Arc<dyn Volume>, &Path),
     wait: bool,
 ) -> WriteConflictEvent {
-    engine.volumes().register("src", Arc::clone(&source));
-    engine.volumes().register("dst", Arc::clone(&destination));
+    engine.volumes().register(&test_volume_id("src"), Arc::clone(&source));
+    engine
+        .volumes()
+        .register(&test_volume_id("dst"), Arc::clone(&destination));
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("src".to_owned(), "dst".to_owned()),
+            .with_journal_volumes(test_volume_id("src"), test_volume_id("dst")),
     );
     let collector = Arc::new(CollectorEventSink::new());
     let at_once = Arc::new(AnsweringAtOnce {

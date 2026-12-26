@@ -21,7 +21,7 @@ use super::super::event_sinks::CollectorEventSink;
 use super::super::testing::TestOperations;
 use super::super::types::{WriteOperationConfig, WriteOperationPhase};
 use super::volume_walker::delete_volume_files_with_progress_inner;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::Volume;
 use cmdr_local::LocalPosixVolume;
 
@@ -58,7 +58,7 @@ async fn volume_delete_hardlinked_files_reports_dedup_d_bytes() {
     let engine = TestOperations::new();
     engine
         .volumes()
-        .register(volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     let op = engine.register_state("op", Arc::new(engine.new_operation_state(Duration::from_millis(10))));
     let sink = CollectorEventSink::new();
@@ -68,7 +68,7 @@ async fn volume_delete_hardlinked_files_reports_dedup_d_bytes() {
 
     let result = delete_volume_files_with_progress_inner(
         Arc::clone(&volume) as Arc<dyn Volume>,
-        volume_id,
+        &test_volume_id(volume_id),
         &sink,
         op.id(),
         op.state(),

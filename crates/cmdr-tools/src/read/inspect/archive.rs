@@ -28,7 +28,7 @@ use super::spreadsheet;
 use super::{Ask, Content, FileRow, ReadFailure, TextAsk, UnreadableReason, ok_row, status_for};
 use cmdr_archive::{ArchiveNode, ArchiveVolume};
 use cmdr_fs::archive_format::{ArchiveFormat, archive_boundary_candidate_at};
-use cmdr_fs::volume::{RoutedKind, Volume, VolumeError};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeError, VolumeId};
 use cmdr_viewer::ViewerError;
 use cmdr_viewer::preview_temp::MaterializedFile;
 
@@ -72,7 +72,7 @@ pub(super) enum Routed {
 /// with no archive-named component costs no I/O here.
 pub(super) fn route_archive_path(
     path: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
     ask: &Ask,
     cancel: &AtomicBool,
     extract: ExtractFn,
@@ -90,7 +90,7 @@ pub(super) fn route_archive_path(
 pub(super) fn inspect_route(
     path: &str,
     route: &ArchiveRoute,
-    volume_id: &str,
+    volume_id: &VolumeId,
     ask: &Ask,
     cancel: &AtomicBool,
     extract: ExtractFn,
@@ -134,7 +134,7 @@ impl ArchiveRoute {
 /// The archive route for `path`, or `None` when it reads as a plain path (no
 /// archive-named component, a name that isn't a real archive, an unmount race). The one
 /// resolve the per-path read and the one-pass read (`one_pass.rs`) share.
-pub fn resolve_archive(path: &str, volume_id: &str) -> Option<ArchiveRoute> {
+pub fn resolve_archive(path: &str, volume_id: &VolumeId) -> Option<ArchiveRoute> {
     // The dispatch's path door already answered every `..` (`crates/cmdr-tools/src/agent_path.rs`), so the
     // text reads as the app path it is; text that isn't one has no archive to route through.
     let app_path = (from_app().volumes.sent_path)(path)?;
@@ -171,7 +171,7 @@ struct Located<'a> {
     archive_path: &'a AppPath,
     /// `""` for the archive itself.
     inner: &'a str,
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
 }
 
 /// The row for a path inside (or naming) a confirmed archive.
@@ -250,7 +250,7 @@ fn inspect_archive_path(
             reason: UnreadableReason::Encrypted,
         };
     }
-    let extracted = match extract(at, volume_id, cancel) {
+    let extracted = match extract(at, volume_id.as_str(), cancel) {
         Ok(Some(extracted)) => extracted,
         // The boundary confirmed a moment ago and is gone now: an unmount race.
         Ok(None) => return FileRow::Missing { path: owned },

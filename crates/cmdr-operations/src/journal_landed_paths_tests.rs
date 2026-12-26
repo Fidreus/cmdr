@@ -23,7 +23,7 @@ use crate::types::{WriteOperationError, WriteSourceItemDoneEvent};
 
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, TarCodec};
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{MountClass, VolumeError};
+use cmdr_fs::volume::{MountClass, VolumeError, root_volume_id};
 
 // ── Extract ──────────────────────────────────────────────────────────────────
 
@@ -280,7 +280,7 @@ fn copy_stopped_after_one(engine: &TestOperations, work: &Path) -> (bool, Vec<St
         OpKind::Copy,
         Initiator::User,
         0,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let sink = StopAfterFirstItem {
         inner: CollectorEventSink::new(),

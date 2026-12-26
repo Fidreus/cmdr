@@ -24,7 +24,7 @@ use crate::removal::placeholder::{self, Cleared};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 #[path = "staged_write_landing_aside.rs"]
@@ -72,7 +72,7 @@ pub(super) struct Landing {
     size: u64,
     /// The volume whose path space the temp is recorded in (the staged
     /// write's).
-    home_volume: Option<String>,
+    home_volume: Option<VolumeId>,
     recorded: Recorded,
     /// A swap's original, from the moment its aside is recorded until the swap
     /// settles it ([`swap_through_an_aside`]).
@@ -123,7 +123,7 @@ impl Landing {
         final_path: AppPathBuf,
         name: LandingName,
         size: u64,
-        home_volume: Option<String>,
+        home_volume: Option<VolumeId>,
     ) -> Self {
         Self {
             state: Arc::clone(state),
@@ -177,7 +177,7 @@ impl Landing {
     }
 
     fn home(&self) -> Option<in_flight_temps::VolumeHome> {
-        home_of(self.home_volume.as_deref())
+        home_of(self.home_volume.as_ref())
     }
 
     /// The temp stopped being anything of ours: it landed, or it's gone.

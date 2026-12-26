@@ -5,6 +5,7 @@
 //! Each cell runs over a local source and a remote one, and picks its moment by what the source
 //! was just asked (`WatchedSource`), ❌ never by the clock.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::super::test_support::park_holds_at;
@@ -133,7 +134,7 @@ impl Move {
                 Arc::clone(&self.source) as Arc<dyn Volume>,
                 sources,
                 self.archive(),
-                unique_lane_id(),
+                test_volume_id(&unique_lane_id()),
                 ConflictResolution::Overwrite,
                 0,
                 true,

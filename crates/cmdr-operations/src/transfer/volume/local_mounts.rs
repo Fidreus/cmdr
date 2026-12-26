@@ -13,7 +13,7 @@
 //! A local volume rooted somewhere that isn't a mount point couldn't leave the
 //! table either, and asking would read it as gone.
 
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId, path_volume_id};
 
 use crate::transfer_sides::{TransferSide, TransferSides};
 use crate::types::{TransferRole, WriteOperationError};
@@ -28,8 +28,8 @@ pub(super) struct LocalMounts {
 impl LocalMounts {
     /// Both sides as they are now. `ids` are the REAL volume ids (the
     /// operation's journal volumes); without them (engine tests) a side is
-    /// identified by its name.
-    pub(super) fn capture(source: &dyn Volume, destination: &dyn Volume, ids: Option<&(String, String)>) -> Self {
+    /// identified by its root (`path_volume_id`), ❌ never by its name, which is no id.
+    pub(super) fn capture(source: &dyn Volume, destination: &dyn Volume, ids: Option<&(VolumeId, VolumeId)>) -> Self {
         let (source, watch_source) = side(source, ids.map(|(id, _)| id));
         let (destination, watch_destination) = side(destination, ids.map(|(_, id)| id));
         Self {
@@ -56,8 +56,8 @@ impl LocalMounts {
 }
 
 /// One side, and whether it's a mount the table can watch.
-fn side(volume: &dyn Volume, id: Option<&String>) -> (TransferSide, bool) {
-    let id = id.cloned().unwrap_or_else(|| volume.name().to_string());
+fn side(volume: &dyn Volume, id: Option<&VolumeId>) -> (TransferSide, bool) {
+    let id = id.cloned().unwrap_or_else(|| path_volume_id(&volume.root().wire()));
     let name = volume.name().to_string();
     // The mount as the OS spelled it (`native_root`), which the mount table is asked about.
     match volume.local_path().and_then(|mount| native_root(&mount)) {

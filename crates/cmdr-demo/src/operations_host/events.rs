@@ -4,6 +4,7 @@
 //! the indexing priority and analytics have no counterpart in a page, and an
 //! error report goes to the console.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_operation_log::rollback::RollbackReport;
@@ -26,7 +27,7 @@ impl EngineEvents for DemoEngineEvents {
         emit(&*self.sink, wire::OPERATIONS_CHANGED, &snapshot);
     }
 
-    fn volumes_busy_changed(&self, volume_ids: Vec<String>) {
+    fn volumes_busy_changed(&self, volume_ids: Vec<VolumeId>) {
         emit(
             &*self.sink,
             wire::VOLUMES_BUSY_CHANGED,
@@ -34,9 +35,9 @@ impl EngineEvents for DemoEngineEvents {
         );
     }
 
-    fn transfer_started(&self, _volume_ids: &[String]) {}
+    fn transfer_started(&self, _volume_ids: &[VolumeId]) {}
 
-    fn transfer_finished(&self, _volume_ids: &[String]) {}
+    fn transfer_finished(&self, _volume_ids: &[VolumeId]) {}
 
     fn leftovers_kept(&self, notice: LeftoversKeptEvent) {
         emit(&*self.sink, wire::LEFTOVERS_KEPT, &notice);

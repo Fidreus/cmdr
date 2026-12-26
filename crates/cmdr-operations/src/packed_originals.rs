@@ -37,7 +37,7 @@ use cmdr_fs::extra_streams::try_holds_extra_stream_at;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{CarriedMetadata, DosAttributes, ListedFlags, UserFlags, XattrValue, read_xattr_at};
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::volume::{LaneKey, Volume, VolumeError};
+use cmdr_fs::volume::{LaneKey, Volume, VolumeError, VolumeId};
 
 use super::mounted_dates::{MountedDates, Settled};
 #[cfg(test)]
@@ -63,7 +63,7 @@ pub(crate) struct PackedOriginal<'a> {
 /// The archive a compress made, as it was once published.
 #[derive(Debug, Clone)]
 pub(crate) struct MadeArchive {
-    volume_id: String,
+    volume_id: VolumeId,
     pub(crate) path: AppPathBuf,
     /// Its size and date (whole seconds); `None` when it couldn't be read back, so
     /// nothing can say it's still there.
@@ -71,9 +71,9 @@ pub(crate) struct MadeArchive {
 }
 
 impl MadeArchive {
-    pub(crate) fn new(volume_id: &str, path: &AppPath, entry: Option<&FileEntry>) -> Self {
+    pub(crate) fn new(volume_id: &VolumeId, path: &AppPath, entry: Option<&FileEntry>) -> Self {
         Self {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             path: path.to_owned(),
             snapshot: entry.and_then(|entry| Some((entry.size?, entry.modified_at))),
         }
@@ -354,7 +354,7 @@ pub(crate) async fn look_at_planned_file(
 /// remembers its originals looks at the zip too, before its walk reads anything.
 pub(crate) async fn look_at_archive_holding_the_sources(
     state: &WriteOperationState,
-    source_volume_id: Option<&str>,
+    source_volume_id: Option<&VolumeId>,
     source_paths: &[AppPathBuf],
 ) -> Option<(AppPathBuf, Option<Look>)> {
     let (volume_id, first) = (source_volume_id?, source_paths.first()?);

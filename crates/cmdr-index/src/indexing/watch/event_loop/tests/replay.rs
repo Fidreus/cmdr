@@ -39,7 +39,7 @@ async fn a_replay_that_falls_back_over_budget_leaves_the_writer_committing() {
         writer.clone(),
         crate::NoopEventSink::shared(),
         ReplayConfig {
-            volume_id: test_volume_id(volume_id.as_str()),
+            volume_id: volume_id.clone(),
             space: IndexPathSpace::root(),
             since_event_id: SINCE,
             estimated_total: None,
@@ -229,7 +229,7 @@ async fn a_replay_under_an_old_walk_catches_up_on_its_own() {
         writer.clone(),
         crate::NoopEventSink::shared(),
         ReplayConfig {
-            volume_id: test_volume_id(volume_id.as_str()),
+            volume_id: volume_id.clone(),
             space,
             since_event_id: SINCE,
             estimated_total: None,

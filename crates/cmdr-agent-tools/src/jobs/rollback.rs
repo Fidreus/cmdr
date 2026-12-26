@@ -24,6 +24,7 @@
 //! [`WAIT`] for its tally, then answers `rollingBack` and lets it finish (`operation_status`
 //! reads where it stands), so a long reversal never outlives a client's call timeout.
 
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use cmdr_fs::rt;
@@ -101,7 +102,7 @@ pub struct RollbackPlan {
 #[derive(Serialize, Debug, PartialEq, Eq, Clone)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MissingVolume {
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 /// What `operations_rollback` refuses. Every one happens before anything is set `rolling_back` or
@@ -181,7 +182,7 @@ impl WireRefusal for RollbackToolRefusal {
             },
             Self::VolumeUnavailable {
                 detail: MissingVolume {
-                    volume_id: "backup".to_string(),
+                    volume_id: VolumeId::from_wire("backup"),
                 },
             },
             Self::StillRunning {
@@ -213,7 +214,9 @@ fn refusal_of(refusal: RollbackRefusal) -> Failure<RollbackToolRefusal> {
         RollbackRefusal::IsARollback => RollbackToolRefusal::IsARollback,
         RollbackRefusal::NotRollbackable(detail) => RollbackToolRefusal::NotRollbackable { detail },
         RollbackRefusal::VolumeUnavailable { volume_id } => RollbackToolRefusal::VolumeUnavailable {
-            detail: MissingVolume { volume_id },
+            detail: MissingVolume {
+                volume_id: volume_id.clone(),
+            },
         },
         RollbackRefusal::Selection(_) => {
             return Failure::internal("a whole-operation rollback was refused for its selection");

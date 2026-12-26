@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId, root_volume_id, root_volume_id_ref};
 use cmdr_operation_log::rollback::ItemResult;
 use cmdr_operation_log::types::Initiator;
 
@@ -64,7 +64,7 @@ impl Operations {
         operation_type: WriteOperationType,
         initiator: Initiator,
         progress_interval_ms: u64,
-        volume_ids: Vec<String>,
+        volume_ids: Vec<VolumeId>,
         lanes: Vec<LaneKey>,
         summary: OperationSummaryText,
         // The confirming dialog's scan preview, claimed at registration so the op
@@ -80,7 +80,7 @@ impl Operations {
         sides: Option<transfer_sides::TransferSides>,
         // A one-sided op's volume and its root, when it isn't `root`
         // ([`one_local_side`]): its journal rows name it. `None` for a transfer.
-        one_side: Option<(String, PathBuf)>,
+        one_side: Option<(VolumeId, PathBuf)>,
         // What a copy or move does with a name already taken at the destination,
         // as the snapshot reports it (`conflict_policy_cell.rs`). `None` for an
         // operation with no destination to clash at.
@@ -177,7 +177,7 @@ impl Operations {
                 // Only a copy, move, delete, or trash reaches here, and each has its kind.
                 let op_kind = journal::op_kind_of(operation_type).unwrap_or(cmdr_operation_log::types::OpKind::Copy);
                 let dest_volume_id = match operation_type {
-                    WriteOperationType::Copy | WriteOperationType::Move => Some(cmdr_fs::volume::DEFAULT_VOLUME_ID),
+                    WriteOperationType::Copy | WriteOperationType::Move => Some(root_volume_id_ref()),
                     _ => None,
                 };
                 if let (Some(sides), Some(_)) = (&state.sides, dest_volume_id) {
@@ -301,7 +301,7 @@ impl Operations {
         sources: Vec<PathBuf>,
         destination: PathBuf,
         config: WriteOperationConfig,
-        volume_ids: Vec<String>,
+        volume_ids: Vec<VolumeId>,
         lanes: Option<Vec<LaneKey>>,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
@@ -390,7 +390,7 @@ impl Operations {
         sources: Vec<PathBuf>,
         destination: PathBuf,
         config: WriteOperationConfig,
-        volume_ids: Vec<String>,
+        volume_ids: Vec<VolumeId>,
         lanes: Option<Vec<LaneKey>>,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
@@ -671,14 +671,14 @@ fn take_back_empty(levels: &[PathBuf]) {
 /// `source`, with that root. `None` while `root`'s own root holds `source`, so on a Mac
 /// (`root` is `/`) every row keeps naming `root`; on Windows `root` is the system drive
 /// alone, and a trash on `D:` journaled under it filed `D:`'s rows under `C:` (#1433).
-pub(crate) fn one_local_side(volumes: &dyn OperationVolumes, source: &Path) -> Option<(String, PathBuf)> {
-    let local_root = volumes.get(cmdr_fs::volume::DEFAULT_VOLUME_ID);
+pub(crate) fn one_local_side(volumes: &dyn OperationVolumes, source: &Path) -> Option<(VolumeId, PathBuf)> {
+    let local_root = volumes.get(&root_volume_id());
     if local_root.is_some_and(|root| source.starts_with(&*root.root().wire())) {
         return None;
     }
     source.ancestors().find_map(|ancestor| {
         let (id, _) = volumes.find_by_root(&crate::wire_paths::engine_app(ancestor).ok()?)?;
-        (id != cmdr_fs::volume::DEFAULT_VOLUME_ID).then(|| (id, ancestor.to_path_buf()))
+        (id.as_str() != cmdr_fs::volume::DEFAULT_VOLUME_ID).then(|| (id, ancestor.to_path_buf()))
     })
 }
 
@@ -722,10 +722,10 @@ fn local_rollback_support(operation_type: WriteOperationType) -> RollbackSupport
 /// A pure same-`root` op gets the single `root` lane (where a delete or trash reserves
 /// too); a local→removable copy (which carries the ejectable volume's id in `volume_ids`)
 /// gets a lane per distinct id. Each id is an opaque whole (no substring parsing).
-fn local_lanes(volume_ids: &[String]) -> Vec<LaneKey> {
+fn local_lanes(volume_ids: &[VolumeId]) -> Vec<LaneKey> {
     if volume_ids.is_empty() {
         vec![LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID)]
     } else {
-        volume_ids.iter().cloned().map(LaneKey::new).collect()
+        volume_ids.iter().map(|id| LaneKey::new(id.as_str())).collect()
     }
 }

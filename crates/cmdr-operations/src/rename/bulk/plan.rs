@@ -11,7 +11,7 @@ use super::super::same_local_file;
 use super::{BulkRenameOutcome, BulkRenameRow, StdEnds};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::host::listings::ListingHost;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 /// Every destination is a NEW name: spelled the way `volume` wants new names
 /// before anything plans, runs, or journals, so all three see where each row
@@ -176,7 +176,7 @@ pub(super) async fn settle_remote_conflicts(
     outcomes: &mut [BulkRenameOutcome],
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
 ) {
     let mut folders = ListedFolders::with_pane_listings(listings, volume, volume_id);
     loop {

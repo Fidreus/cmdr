@@ -69,7 +69,7 @@ impl HeldFolders {
         };
         let (in_the_way, rest) = std::mem::take(&mut self.units).into_iter().partition(|held| {
             let (volume, path) = removal_target(held);
-            volume == unit.source_volume_id && path.starts_with(&topmost)
+            volume.as_str() == unit.source_volume_id.as_str() && path.starts_with(&topmost)
         });
         self.units = rest;
         self.standing.retain(|path| !path.starts_with(&topmost));

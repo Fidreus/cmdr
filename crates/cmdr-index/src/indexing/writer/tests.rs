@@ -376,14 +376,8 @@ fn non_root_writer_drain_clears_its_own_tracker_not_root() {
 
     let volume_id = test_volume_id("smb://writer-test-nonroot");
     let (db_path, _dir) = setup_db();
-    let writer = IndexWriter::spawn_for(
-        &db_path,
-        crate::NoopEventSink::shared(),
-        false,
-        test_volume_id(volume_id.as_str()),
-    )
-    .unwrap();
-    let instance = TestInstanceGuard::register(test_volume_id(volume_id.as_str()), &db_path, IndexVolumeKind::Smb);
+    let writer = IndexWriter::spawn_for(&db_path, crate::NoopEventSink::shared(), false, volume_id.clone()).unwrap();
+    let instance = TestInstanceGuard::register(volume_id.clone(), &db_path, IndexVolumeKind::Smb);
 
     assert!(
         Arc::ptr_eq(

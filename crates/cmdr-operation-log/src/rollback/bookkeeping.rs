@@ -295,7 +295,7 @@ fn inverse_item_row<P: StoredPath>(seq: i64, unit: &RollbackUnit<P>, result: &It
         seq,
         entry_type: unit.entry_type,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: act_vol.to_string(),
+        source_volume_id: act_vol.clone(),
         source_dir: dir,
         source_name: name,
         dest_volume_id: None,

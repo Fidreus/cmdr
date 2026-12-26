@@ -88,7 +88,7 @@ pub(crate) fn capture_listing_failure(failure: &RecentListingError) -> RawListin
         at: i64::try_from(failure.at_unix_ms)
             .ok()
             .and_then(|ms| Timestamp::from_millisecond(ms).ok()),
-        volume_id: failure.volume_id.clone(),
+        volume_id: failure.volume_id.to_string(),
         backend,
         reason: failure.reason.as_ref().and_then(reason_token),
         category: failure.category,
@@ -107,7 +107,7 @@ fn reason_token(reason: &ListingErrorReason) -> Option<String> {
 }
 
 pub(crate) fn capture_pane(side: PaneSide, pane: &PaneState) -> RawPaneSnapshot {
-    let volume = pane.volume_id.as_deref().and_then(|id| get_volume_manager().get(id));
+    let volume = pane.volume_id.as_ref().and_then(|id| get_volume_manager().get(id));
     let cursor = pane
         .cursor_index
         .checked_sub(pane.loaded_start)
@@ -136,7 +136,7 @@ pub(crate) fn capture_pane(side: PaneSide, pane: &PaneState) -> RawPaneSnapshot 
     RawPaneSnapshot {
         side,
         path: pane.path.clone(),
-        volume_id: pane.volume_id.clone(),
+        volume_id: pane.volume_id.as_ref().map(ToString::to_string),
         volume_name: pane.volume_name.clone(),
         backend: volume.as_ref().map(|volume| volume.backend_kind().into()),
         connection: volume.and_then(|volume| volume.connection_state()).map(Into::into),
@@ -188,6 +188,7 @@ fn capture_operation(operation: OperationSnapshot, progress: Option<OperationSta
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_fs::volume::friendly_error::ErrorCategory;
     use cmdr_listing::testing::test_listing_id;
     use cmdr_operations::testing::RollbackSupport;
@@ -198,7 +199,7 @@ mod tests {
         let failure = RecentListingError {
             at_unix_ms: 1_800_000_000_000,
             listing_id: test_listing_id("listing-1"),
-            volume_id: "not-a-registered-volume".to_string(),
+            volume_id: test_volume_id("not-a-registered-volume"),
             path: "/Users/private/Projects".to_string(),
             message: "PRIVATE-OS-PROSE".to_string(),
             reason: Some(ListingErrorReason::NotFound {

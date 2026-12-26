@@ -26,7 +26,8 @@ use cmdr_fs::metadata::MetadataCaps;
 use cmdr_fs::volume::scan_walk::{self, ScanSource, Walking};
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, PasswordForgotten,
-    PasswordLocked, ScanBoundary, SpaceInfo, TransferHold, UnlockOutcome, Volume, VolumeError, VolumeReadStream,
+    PasswordLocked, ScanBoundary, SpaceInfo, TransferHold, UnlockOutcome, Volume, VolumeError, VolumeId,
+    VolumeReadStream,
 };
 use rustic_core::repofile::Node;
 use std::borrow::Cow;
@@ -69,7 +70,7 @@ impl ResticVolume {
     /// Cheap and infallible: nothing is opened until a listing asks, and the
     /// password, opened repo, and index live in `hub`, keyed by `volume_id` and
     /// `repo_root` exactly as spelled.
-    pub fn new_at(hub: Arc<ResticRepos>, volume_id: &str, parent: Arc<dyn Volume>, repo_root: AppPathBuf) -> Self {
+    pub fn new_at(hub: Arc<ResticRepos>, volume_id: &VolumeId, parent: Arc<dyn Volume>, repo_root: AppPathBuf) -> Self {
         let slot = hub.slot(volume_id, &repo_root);
         Self {
             hub,

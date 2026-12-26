@@ -9,6 +9,7 @@
 use cmdr_fs::entry::TagRef;
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::finder_tags::{InvalidTagName, InvalidTagRename, MAX_TAG_COLOR, TagEdit, TagRename, check_tag_name};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operations::{TagRenameConfig, TagRenameReach, WriteOperationError};
 use serde::{Deserialize, Serialize};
 
@@ -254,7 +255,7 @@ pub(crate) async fn count_rename(
         }
     };
     let count = engine
-        .tag_rename_count(volume_id, rename, &reach, cancel)
+        .tag_rename_count(&VolumeId::from_wire(volume_id), rename, &reach, cancel)
         .await
         .ok_or_else(stopped_or_failed)?;
     let merge_color = if rename.respells() {

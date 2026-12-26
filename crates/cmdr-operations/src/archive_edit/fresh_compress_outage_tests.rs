@@ -34,7 +34,7 @@ use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume, forward_volume_methods};
 use crate::types::CompressSettings;
 use crate::types::{ConflictResolution, WriteOperationError, WriteOperationType};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{
     BackendKind, InMemoryVolume, StreamLength, StreamWriteProgress, StreamWritten, Volume, VolumeError,
     VolumeReadStream, WriteMode,
@@ -228,7 +228,7 @@ async fn compress(direct: bool, atomic: bool, replace: bool, cut: Cut, meanwhile
     let state = Arc::new(
         engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("compress-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("compress-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(Ledger::for_test())
             .with_outage_policy(OutagePolicy {
                 budget,

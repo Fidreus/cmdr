@@ -8,9 +8,9 @@ use std::path::PathBuf;
 use super::test_support::*;
 use cmdr_archive::test_fixtures::{LinkItem, LinksFormat, links_archive};
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, LinkPointsAt};
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::SkipReason;
 
 const APP: &[LinkItem<'_>] = &[
@@ -75,10 +75,10 @@ impl Zip {
         engine
             .route_archive_move_out(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                "root".to_string(),
+                root_volume_id(),
                 source,
                 crate::testing::app_paths_of(picked.iter().map(|inner| self.path.join(inner))),
-                "dest".to_string(),
+                test_volume_id("dest"),
                 dest,
                 crate::testing::app_path_of(Path::new("/")),
                 crate::VolumeCopyConfig {
@@ -234,7 +234,7 @@ async fn links_stay_out_of_another_zip_and_a_move_keeps_the_archive_they_came_fr
                     source,
                     ["App", "alone"].map(|inner| from.join(inner)).into(),
                     into.clone(),
-                    unique_lane_id(),
+                    test_volume_id(&unique_lane_id()),
                     ConflictResolution::Overwrite,
                     0,
                     is_move,

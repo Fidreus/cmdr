@@ -2,6 +2,7 @@
 //! name, where they stand included, and a pane that went elsewhere isn't said to be somewhere the caller wasn't given.
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_listing::testing::{TestListing, TestListingGuard};
 use serde_json::{Value, json};
 use tauri::{Emitter, Listener};
@@ -376,7 +377,7 @@ async fn a_folders_score_is_said_only_where_its_all_inside() {
     let scored = |class| scored_signals(class, now);
     write_db(
         &data,
-        "root",
+        &root_volume_id(),
         &[
             (home.as_str(), scored(PathClass::ProjectRoot)),
             (work.as_str(), scored(PathClass::ProjectRoot)),

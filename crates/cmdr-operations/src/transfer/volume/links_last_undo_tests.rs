@@ -2,6 +2,7 @@
 //! once: the undo removes the links it made and nothing behind any link, and no order of the
 //! two gets a file through a link (`links_last.rs`).
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -39,20 +40,20 @@ impl Extracted {
         let log = TestOperationLog::new("archive-links-undo");
         let engine = TestOperations::journaling_into(&log);
         let volumes = FakeVolumes::default();
-        volumes.register("zip", scene.source());
-        volumes.register("disk", scene.disk() as Arc<dyn Volume>);
+        volumes.register(&test_volume_id("zip"), scene.source());
+        volumes.register(&test_volume_id("disk"), scene.disk() as Arc<dyn Volume>);
         let state = Arc::new(
             engine
                 .new_operation_state(Duration::ZERO)
-                .with_journal_volumes("zip".into(), "disk".into()),
+                .with_journal_volumes(test_volume_id("zip"), test_volume_id("disk")),
         );
         journal::open_volume_op(
             state.scope(),
             &OperationId::from_wire(OP),
             OpKind::Copy,
             Initiator::User,
-            "zip",
-            Some("disk"),
+            &test_volume_id("zip"),
+            Some(&test_volume_id("disk")),
             picked.len() as u64,
         );
         let events = Arc::new(CollectorEventSink::new());

@@ -9,6 +9,7 @@
 //! ❗ Each test has its process to itself (nextest), so the settings it flips are its own.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -59,7 +60,7 @@ impl Share {
         let server = MemorySmbServer::start(&[DOCS]).await;
         let mount = TestDir::new(label);
         let id = format!("smb-switched-off-{}", server.port());
-        let volume_id = cmdr_fs::testing::test_volume_id(&id);
+        let volume_id = test_volume_id(&id);
         let session = connect_smb_volume(
             DOCS,
             // As the app spells a mount, with `/` on Windows too.
@@ -237,7 +238,7 @@ impl Local {
             crate::volume_host::host(),
         ));
         let id = format!("test-local-{label}");
-        get_volume_manager().register(&cmdr_fs::testing::test_volume_id(&id), Arc::clone(&volume));
+        get_volume_manager().register(&test_volume_id(&id), Arc::clone(&volume));
         Self { dir, volume, id }
     }
 
@@ -275,10 +276,10 @@ async fn copy_onto(
     copy_between_volumes(
         engine,
         Arc::clone(events) as Arc<dyn OperationEventSink>,
-        local.id.clone(),
+        test_volume_id(&local.id),
         Arc::clone(&local.volume),
         names.iter().map(|name| app_path_of(&local.dir.join(name))).collect(),
-        share.id.clone(),
+        test_volume_id(&share.id),
         Arc::clone(&share.direct),
         share.direct.root().to_owned(),
         VolumeCopyConfig::default(),
@@ -306,9 +307,9 @@ async fn bring(
         engine
             .start_volume_move(
                 events,
-                share.id.clone(),
+                test_volume_id(&share.id),
                 sources,
-                local.id.clone(),
+                test_volume_id(&local.id),
                 dest.wire().into_owned(),
                 VolumeCopyConfig::default(),
                 Initiator::User,
@@ -320,10 +321,10 @@ async fn bring(
         copy_between_volumes(
             engine,
             events,
-            share.id.clone(),
+            test_volume_id(&share.id),
             Arc::clone(&share.direct),
             sources,
-            local.id.clone(),
+            test_volume_id(&local.id),
             Arc::clone(&local.volume),
             dest,
             VolumeCopyConfig::default(),
@@ -601,7 +602,7 @@ async fn a_waiting_operation_ends_the_same_way_when_its_turn_comes() {
                 Arc::clone(&deletes) as Arc<dyn OperationEventSink>,
                 vec![share.at("keep.txt")],
                 WriteOperationConfig::default(),
-                Some(share.id.clone()),
+                Some(test_volume_id(&share.id)),
                 Initiator::User,
                 None,
             )
@@ -837,7 +838,7 @@ async fn a_click_still_on_its_way_at_the_flip_connects_nothing_and_one_after_it_
                 port: server.port(),
                 ..on_docs("").expect("a share")
             };
-            let id = cmdr_fs::testing::test_volume_id(&format!("smb-off-click-{}", server.port()));
+            let id = test_volume_id(&format!("smb-off-click-{}", server.port()));
             let click = |asked_by| {
                 let (info, id, mount) = (info.clone(), id.clone(), mount.to_string_lossy().into_owned());
                 async move { try_smb_upgrade(&info, asked_by, &mount, None, None, &id).await }
@@ -894,7 +895,7 @@ fn a_file_open_in_the_viewer_stops_reading_and_says_why() {
     });
     let viewer = crate::file_viewer::app_viewer();
     let opened = viewer
-        .open_session(&share.at("big.log"), &share.id)
+        .open_session(&share.at("big.log"), &test_volume_id(&share.id))
         .expect("opens over the direct session");
     let read = |fraction| {
         viewer.get_lines(

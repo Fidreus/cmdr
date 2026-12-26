@@ -40,7 +40,7 @@ use super::sources_left::{Edit, sources_left};
 use cmdr_archive::mutator::AttributesPrint;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{LaneKey, Volume, VolumeError};
+use cmdr_fs::volume::{LaneKey, Volume, VolumeError, VolumeId, root_volume_id};
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, SkipReason};
 
 impl crate::Operations {
@@ -75,7 +75,7 @@ impl crate::Operations {
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<PathBuf>,
         dest_full_path: PathBuf,
-        parent_volume_id: String,
+        parent_volume_id: VolumeId,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
         is_move: bool,
@@ -127,7 +127,7 @@ impl crate::Operations {
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
         dest_full_path: AppPathBuf,
-        parent_volume_id: String,
+        parent_volume_id: VolumeId,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
         is_move: bool,
@@ -307,6 +307,7 @@ impl MaterializedSources {
             progress.tick(done + 1, || label_of(path));
         }
         progress.close(self.carried.len());
+        state.endings.originals_stayed(left.originals_kept());
         Ok(OriginalsAfter::Removed(left))
     }
 }
@@ -483,7 +484,7 @@ impl crate::Operations {
         src_local_root: Option<AppPathBuf>,
         archive_path: AppPathBuf,
         dest_inner: String,
-        parent_volume_id: String,
+        parent_volume_id: VolumeId,
         conflict: ConflictResolution,
         is_move: bool,
         progress_interval_ms: u64,
@@ -510,7 +511,7 @@ impl crate::Operations {
             .volumes()
             .get(&parent_volume_id)
             .map(|v| v.lane_key())
-            .unwrap_or_else(|| LaneKey::new(parent_volume_id.clone()));
+            .unwrap_or_else(|| LaneKey::new(parent_volume_id.as_str()));
         let summary_source = source_paths.first().and_then(|p| label_of(p));
         let descriptor = OperationDescriptor {
             operation_id: operation_id.clone(),
@@ -540,7 +541,7 @@ impl crate::Operations {
                 let op_id = op_id_outer;
                 let state = state_for_op;
                 let task_guard = ManagedTaskGuard::new(ops.manager(), op_id.clone());
-                let settle_volume = (parent_volume_id != "root").then(|| parent_volume_id.clone());
+                let settle_volume = (parent_volume_id.as_str() != "root").then(|| parent_volume_id.clone());
                 let _settled =
                     WriteSettledGuard::new(Arc::clone(&events), op_id.clone(), operation_type, settle_volume);
                 // What the source keeps warm for this transfer, held until it settles
@@ -598,7 +599,7 @@ impl crate::Operations {
                     if is_move && source_volume.local_path().is_some() {
                         crate::share_links::still_as_asked(
                             &state,
-                            cmdr_fs::volume::DEFAULT_VOLUME_ID,
+                            &root_volume_id(),
                             &source_paths,
                             accept_hidden_links,
                         )

@@ -2,6 +2,7 @@
 //! when it started, and only as rollbackable as the facts it journaled allow.
 
 use crate::types::OperationId;
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 
 use crate::OperationLog;
@@ -42,8 +43,8 @@ impl Crashed {
                 kind,
                 archive_subkind: (kind == OpKind::ArchiveEdit).then_some(ArchiveSubkind::Compress),
                 initiator: Initiator::User,
-                source_volume_id: Some("v".to_string()),
-                dest_volume_id: Some("v".to_string()),
+                source_volume_id: Some(test_volume_id("v")),
+                dest_volume_id: Some(test_volume_id("v")),
                 item_count: 1,
                 started_at: STARTED,
                 rolls_back_op_id: rolls_back.map(OperationId::from_wire),
@@ -70,10 +71,10 @@ fn row(overwrote: bool) -> JournalItem {
         seq: 0,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "v".to_string(),
+        source_volume_id: test_volume_id("v"),
         source_dir: "/src".to_string(),
         source_name: "a.txt".to_string(),
-        dest_volume_id: Some("v".to_string()),
+        dest_volume_id: Some(test_volume_id("v")),
         dest_dir: Some("/dst".to_string()),
         dest_name: Some("a.txt".to_string()),
         size: Some(1),
@@ -149,7 +150,8 @@ fn every_kind_ends_failed_at_its_start_with_only_the_rollback_its_rows_allow() {
 fn one_with_no_row_left_offers_no_undo_and_does_not_claim_nothing_happened() {
     let crashed = Crashed::new();
     crashed.left("copy", OpKind::Copy, ExecutionStatus::Running, None, false);
-    let source = crate::writer::SourceItem::on_volume("v", vec![("/src".to_string(), "a.txt".to_string())]);
+    let source =
+        crate::writer::SourceItem::on_volume(&test_volume_id("v"), vec![("/src".to_string(), "a.txt".to_string())]);
     crashed
         .writer
         .retract_sources(&OperationId::from_wire("copy"), source)
@@ -217,7 +219,7 @@ fn a_move_that_crashed_around_a_staged_retraction_still_ends_not_rollbackable() 
         .writer
         .retract_sources(
             &OperationId::from_wire("staged"),
-            crate::writer::SourceItem::on_volume("v", vec![("/src".into(), "a.txt".into())]),
+            crate::writer::SourceItem::on_volume(&test_volume_id("v"), vec![("/src".into(), "a.txt".into())]),
         )
         .expect("the retraction ran");
     assert_eq!(
@@ -294,8 +296,8 @@ fn an_op_this_launch_journals_is_never_taken_for_an_interrupted_one() {
         kind: OpKind::Copy,
         archive_subkind: None,
         initiator: Initiator::User,
-        source_volume_id: Some("v".to_string()),
-        dest_volume_id: Some("v".to_string()),
+        source_volume_id: Some(test_volume_id("v")),
+        dest_volume_id: Some(test_volume_id("v")),
         item_count: 1,
         started_at: STARTED + 5,
         rolls_back_op_id: None,

@@ -3,6 +3,7 @@
 //! The scenario is backend-blind; the cells stay per backend because the integration lane
 //! selects them by name prefix. `file_viewer/DETAILS.md` § "Media on a volume".
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -37,7 +38,7 @@ fn a_png() -> Vec<u8> {
 /// Opens `path` the way F3 does, and asks for it the way the webview does.
 fn renders(id: &str, path: &Path, bytes: &[u8], kind: ViewerContentKind, mime: &str) {
     let opened = viewer()
-        .open_session(&cmdr_operations::testing::app_path_of(path), id)
+        .open_session(&cmdr_operations::testing::app_path_of(path), &test_volume_id(id))
         .expect("the file opens");
     assert_eq!(opened.kind, kind, "{}", path.display());
     assert!(opened.media_from_volume, "served from the volume, not a temp");
@@ -97,7 +98,7 @@ fn the_files() -> [(&'static str, Vec<u8>, ViewerContentKind, &'static str); 3] 
 /// `write_dir` is where the volume writes; `view_dir` is how a pane names the same folder
 /// (SMB's differ: relative to the share, under the mount).
 fn pictures_and_a_pdf_render_through_the_volume(id: &str, remote: Arc<dyn Volume>, write_dir: &Path, view_dir: &Path) {
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), Arc::clone(&remote));
+    get_volume_manager().register(&test_volume_id(id), Arc::clone(&remote));
     for (name, bytes, kind, mime) in the_files() {
         tauri::async_runtime::block_on(
             remote.create_file(&cmdr_operations::testing::app_path_of(&write_dir.join(name)), &bytes),
@@ -167,7 +168,7 @@ fn adb_pictures_and_a_pdf_render_through_the_volume() {
                 .create_file(&cmdr_operations::testing::app_path_of(&path), &bytes),
         )
         .expect("the fixture file");
-        renders(&phone.volume_id, &path, &bytes, kind, mime);
+        renders(phone.volume_id.as_str(), &path, &bytes, kind, mime);
     }
 }
 
@@ -190,7 +191,7 @@ fn mtp_pictures_and_a_pdf_render_through_the_volume() {
         let remote: Arc<dyn Volume> = Arc::new(volume_for(&device, None).await);
         (guard, device, remote)
     });
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), Arc::clone(&remote));
+    get_volume_manager().register(&test_volume_id(id), Arc::clone(&remote));
     for (name, bytes, kind, mime) in &files {
         renders(id, &Path::new("/").join(name), bytes, *kind, mime);
     }

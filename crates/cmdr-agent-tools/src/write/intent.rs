@@ -5,6 +5,7 @@
 //! so a rule the engine learns (a new reason, a new kind) reaches every write at once.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::NotRollbackableReason;
 use cmdr_operations::{
     ConflictResolution, Operations, PlannedWrite, Reversibility, ReversibilityQuery, ReversibilityUnknown,
@@ -18,7 +19,7 @@ use crate::place::Location;
 pub(super) async fn plan(
     engine: &Operations,
     kind: PlannedWrite,
-    volume_id: String,
+    volume_id: VolumeId,
     sources: Vec<Location>,
     source_paths: Vec<AppPathBuf>,
     destination: Option<Location>,

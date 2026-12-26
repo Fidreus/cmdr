@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::{Initiator, OpKind, RollbackState};
 use cmdr_operations::host::OperationEventSink;
@@ -146,7 +146,9 @@ async fn a_move_lands_on_an_in_memory_volume_with_both_policies() {
         )
         .await
         .expect("seed");
-        engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
         let host = write_host_gated(
             &engine,
             vec![local_fact("root", "/", true), local_fact("mem", "/", true)],
@@ -201,10 +203,14 @@ fn host_between(
             .protected_entries(hook)
     });
     let mut facts = vec![local_fact("mem", "/", true)];
-    engine.volumes().register("mem", Arc::clone(source) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("mem"), Arc::clone(source) as Arc<dyn Volume>);
     if let Some(dest) = dest {
         facts.push(local_fact("other", "/", true));
-        engine.volumes().register("other", Arc::clone(dest) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id("other"), Arc::clone(dest) as Arc<dyn Volume>);
     }
     let host = write_host_gated(&engine, facts, None, Some(gate));
     (engine, host, sink)

@@ -1,6 +1,7 @@
 //! A bomb's shape and `force`, through the tool's own door.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 /// A destination that reports `free_mib` free, with the archive `name` (`bytes`, `format`) routed on
 /// disk, and the extract request for it. The engine and the scratch folder stay alive in the rig.
@@ -27,7 +28,9 @@ async fn mem_rig(free_mib: u64, name: &str, bytes: &[u8], format: ArchiveFormat)
     mem.create_directory(cmdr_fs::app_path::AppPath::from_normalized("/dest").expect("canonical"))
         .await
         .expect("seed");
-    engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
     let host = crate::write::host_tests::write_host_gated(
         &engine,
         vec![

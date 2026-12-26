@@ -2,6 +2,7 @@
 //! guards read now, the start held to the review the frontend showed, and the
 //! hand-off of the bound plan to the write engine. `DETAILS.md` § "The review".
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_operations::{OperationEventSink, Operations, SyncRun};
@@ -99,9 +100,9 @@ impl SyncSessions {
             return Err(SyncError::NothingToDo);
         }
         let run = SyncRun {
-            left_volume_id: left.volume_id.clone(),
+            left_volume_id: VolumeId::from_wire(left.volume_id.clone()),
             left_root: left.root.clone(),
-            right_volume_id: right.volume_id.clone(),
+            right_volume_id: VolumeId::from_wire(right.volume_id.clone()),
             right_root: right.root.clone(),
             steps,
             progress_interval_ms,

@@ -16,7 +16,7 @@ use cmdr_operation_log::rollback::ActRefusal;
 pub(super) async fn write_xattr(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     name: &str,
     value: &[u8],
@@ -24,7 +24,7 @@ pub(super) async fn write_xattr(
     volume.write_xattr(path, name, value).await?;
     // The panes showing the file's folder, by its app path, as the listings key them.
     if let Some(parent) = path.parent() {
-        listings.row_xattrs_may_have_changed(&VolumeId::from_wire(volume_id), parent, vec![path.to_owned()]);
+        listings.row_xattrs_may_have_changed(volume_id, parent, vec![path.to_owned()]);
     }
     Ok(())
 }
@@ -36,7 +36,7 @@ pub(super) async fn write_xattr(
 /// midway having changed something.
 pub(super) async fn write_attributes(
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     target: &AttributeState,
 ) -> Result<(), ActRefusal> {
@@ -60,14 +60,10 @@ pub(super) async fn write_attributes(
 /// Tell the panes showing `path`'s folder that it changed in place, so they re-read its row
 /// (a mode or flag change moves no size, and often no date). The forward Change attributes
 /// walk tells them the same way.
-pub(crate) async fn notify_modified(volume: &dyn Volume, volume_id: &str, path: &AppPath) {
+pub(crate) async fn notify_modified(volume: &dyn Volume, volume_id: &VolumeId, path: &AppPath) {
     if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
         volume
-            .notify_mutation(
-                &VolumeId::from_wire(volume_id),
-                parent,
-                MutationEvent::Modified(name.wire().into_owned()),
-            )
+            .notify_mutation(volume_id, parent, MutationEvent::Modified(name.wire().into_owned()))
             .await;
     }
 }

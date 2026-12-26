@@ -3,6 +3,7 @@
 //! The same rule as "Move into the archive" (`delete/packed_attributes_tests.rs`), by the same
 //! `archive_holds`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -66,7 +67,7 @@ impl Rig {
                 volume,
                 sources,
                 self.archive.clone(),
-                unique_lane_id(),
+                test_volume_id(&unique_lane_id()),
                 ConflictResolution::Overwrite,
                 0,
                 true,

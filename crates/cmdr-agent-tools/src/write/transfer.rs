@@ -27,6 +27,7 @@
 //! What the start can't close is the few milliseconds between its own re-read and the engine
 //! opening the destination: no check outside the engine can hold a place open.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -126,8 +127,8 @@ pub(super) fn place_source_groups<'a>(
     facts: &VolumeFacts,
     volume_id: Option<&String>,
     paths: impl IntoIterator<Item = &'a str>,
-) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
-    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
+) -> Result<BTreeMap<VolumeId, Vec<Location>>, Box<PlacedMiss>> {
+    let mut groups: BTreeMap<VolumeId, Vec<Location>> = BTreeMap::new();
     for path in paths {
         let input = LocationInput {
             volume_id: volume_id_of(volume_id.cloned()),
@@ -177,7 +178,7 @@ pub(super) async fn seams_over(host: &Host) -> Result<Seams<'_>, Failure<Transfe
 }
 
 /// A call's sources: the one volume they sit on, the places, and the app paths.
-pub(super) type PlacedSources = (String, Vec<Location>, Vec<AppPathBuf>);
+pub(super) type PlacedSources = (VolumeId, Vec<Location>, Vec<AppPathBuf>);
 
 /// Place a call's sources, hold them to one volume (one call is one operation and one undo), and
 /// refuse a volume's root. A path that can't be placed is the miss the call answers.
@@ -448,7 +449,7 @@ async fn cautions_of(
 
 /// Whether a folder is at `place` (app text) on `volume_id` now. A place that can't be read
 /// counts as one: the stricter answer, since it can only add a question.
-pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_folder(engine: &Operations, volume_id: &VolumeId, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -463,7 +464,7 @@ pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str)
 
 /// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
 /// as taken: the stricter answer, since it can only add a skip to what the dry run says.
-pub(super) async fn is_taken(engine: &Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_taken(engine: &Operations, volume_id: &VolumeId, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -485,7 +486,7 @@ fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
 /// refuses, ❌ never silently dropped: a transfer of nothing must not answer "started".
 pub(super) async fn fingerprint(
     engine: &Operations,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[AppPathBuf],
     places: &[Location],
 ) -> Result<ExpectedSources, Failure<TransferRefusal>> {

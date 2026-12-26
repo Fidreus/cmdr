@@ -5,9 +5,9 @@ use super::test_support::*;
 use cmdr_archive::test_fixtures::{build_raw_tar, build_zip, stored};
 use cmdr_archive::{ArchiveVolume, format_for_name};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::OperationId;
 
 /// What every archive here shows.
@@ -109,10 +109,10 @@ async fn a_move_out_says_so_too_and_the_zip_keeps_them() {
         engine
             .route_archive_move_out(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                "root".to_string(),
+                root_volume_id(),
                 archive.volume(),
                 crate::testing::app_paths_of(["docs", "b.txt"].map(|inner| archive.path.join(inner))),
-                "dest".to_string(),
+                test_volume_id("dest"),
                 elsewhere(),
                 crate::testing::app_path_of(Path::new("/")),
                 crate::VolumeCopyConfig::default(),
@@ -143,7 +143,7 @@ async fn a_copy_into_another_zip_says_what_its_source_leaves_out() {
                 archive.volume(),
                 vec![archive.path.join("docs")],
                 into.clone(),
-                unique_lane_id(),
+                test_volume_id(&unique_lane_id()),
                 ConflictResolution::Overwrite,
                 0,
                 false,

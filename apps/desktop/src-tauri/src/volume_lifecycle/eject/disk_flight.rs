@@ -16,6 +16,7 @@
 //! going, the teardown, then the resume. ❌ Nothing unmounts after a step before it
 //! stalled or refused.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -421,8 +422,10 @@ fn disk_is_still_mounted(captured: &[PathBuf], listed: impl Fn(&Path) -> bool, f
 ///
 /// ❗ Every volume, not just the one clicked: the teardown takes the whole disk down,
 /// so a transfer running on a sibling would be truncated just the same.
-fn busy_sibling<'a>(ids: &'a [String], busy: &[String]) -> Option<&'a str> {
-    ids.iter().find(|id| busy.contains(id)).map(String::as_str)
+fn busy_sibling<'a>(ids: &'a [String], busy: &[VolumeId]) -> Option<&'a str> {
+    ids.iter()
+        .find(|id| busy.iter().any(|busy| busy.as_str() == id.as_str()))
+        .map(String::as_str)
 }
 
 /// Every volume the release stopped that was indexing before it: what a flight owes

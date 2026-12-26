@@ -18,6 +18,7 @@ pub(crate) mod panes;
 pub(crate) mod read_tool;
 pub mod volumes;
 
+use cmdr_fs::volume::VolumeId;
 pub use read_tool::ResourceError;
 
 use crate::from_app::from_app;
@@ -335,9 +336,9 @@ async fn read_resource<R: Runtime>(app: &tauri::AppHandle<R>, uri: &str) -> Resu
             let q = parse_query(query);
             let now = indexing::now_unix_seconds();
             let text = match q.get("volume") {
-                Some(vid) => match indexing::snapshot_volume_indexing(vid) {
+                Some(vid) => match indexing::snapshot_volume_indexing(&VolumeId::from_wire(vid)) {
                     Some(snap) => indexing::build_volume_debug_text(&snap, now),
-                    None => indexing::no_index_text(vid),
+                    None => indexing::no_index_text(&VolumeId::from_wire(vid)),
                 },
                 None => indexing::build_indexing_text(&indexing::snapshot_indexing(), now),
             };

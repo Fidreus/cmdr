@@ -12,8 +12,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 use cmdr_local::LocalPosixVolume;
 use cmdr_operation_log::types::Initiator;
 
@@ -77,7 +77,9 @@ async fn delete(tree: &LinkTree, rel: &str, through_a_volume: bool) -> usize {
         let id = format!("trailing-sep-{}", std::process::id());
         let volume =
             LocalPosixVolume::local_folder("Test", tree.dir.to_path_buf(), super::host::testing::pane_order_host());
-        engine.volumes().register(&id, Arc::new(volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(&id), Arc::new(volume) as Arc<dyn Volume>);
         id
     });
     let events = Arc::new(CollectorEventSink::new());
@@ -86,7 +88,7 @@ async fn delete(tree: &LinkTree, rel: &str, through_a_volume: bool) -> usize {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             vec![tree.wire(rel)],
             WriteOperationConfig::default(),
-            volume_id,
+            volume_id.map(VolumeId::from_wire),
             Initiator::User,
             None,
         )
@@ -146,14 +148,16 @@ async fn a_volume_move_of_a_folder_link_with_a_trailing_separator_moves_the_link
     let id = format!("trailing-sep-move-{}", std::process::id());
     let volume =
         LocalPosixVolume::local_folder("Test", tree.dir.to_path_buf(), super::host::testing::pane_order_host());
-    engine.volumes().register(&id, Arc::new(volume) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::new(volume) as Arc<dyn Volume>);
     let events = Arc::new(CollectorEventSink::new());
     engine
         .start_volume_move(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            id.clone(),
+            test_volume_id(&id),
             vec![tree.wire("x/link/")],
-            id,
+            test_volume_id(&id),
             tree.wire_text("elsewhere/"),
             super::types::VolumeCopyConfig::default(),
             Initiator::User,
@@ -178,7 +182,7 @@ async fn a_rename_of_a_folder_link_with_a_trailing_separator_renames_the_link() 
             tree.wire("x/link/"),
             crate::testing::rename_target(&tree.wire("x/renamed/")),
             false,
-            "root".into(),
+            root_volume_id(),
             Initiator::User,
         )
         .await

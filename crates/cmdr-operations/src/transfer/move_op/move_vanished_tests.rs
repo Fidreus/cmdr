@@ -17,7 +17,7 @@ use crate::testing::TestOperations;
 use crate::transfer_sides::{MoveSourceCounts, TransferSide, TransferSides, test_hook};
 use crate::types::TransferRole;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 /// An operation that knows both its volumes, the way every transfer the dialog
 /// starts does.
@@ -27,12 +27,12 @@ fn state_between(engine: &TestOperations, source_root: &Path, dest_root: &Path) 
             .new_operation_state(std::time::Duration::from_millis(200))
             .with_sides(Some(TransferSides::new(
                 TransferSide::new(
-                    "vol-mac".to_string(),
+                    test_volume_id("vol-mac"),
                     "Macintosh HD".to_string(),
                     source_root.to_path_buf(),
                 ),
                 TransferSide::new(
-                    "vol-stick".to_string(),
+                    test_volume_id("vol-stick"),
                     "Tëstkamera".to_string(),
                     dest_root.to_path_buf(),
                 ),

@@ -56,7 +56,7 @@ use super::types::{
 use cmdr_fs::entry::TagsChange;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::AttributesChange;
-use cmdr_fs::volume::NodeIdentity;
+use cmdr_fs::volume::{NodeIdentity, VolumeId};
 
 /// Bounded channel capacity. Large enough that a burst of per-item records never
 /// blocks a real op in practice (the writer drains far faster than file I/O
@@ -79,9 +79,9 @@ pub struct OpenOperation {
     /// Who started it: the user, the agent, or both.
     pub initiator: Initiator,
     /// The volume the operation reads from, when it has one.
-    pub source_volume_id: Option<String>,
+    pub source_volume_id: Option<VolumeId>,
     /// The volume it writes to, when that differs from the source.
-    pub dest_volume_id: Option<String>,
+    pub dest_volume_id: Option<VolumeId>,
     /// The planned total from the scan (informational — NOT the completeness
     /// yardstick — the capture layer compares ISSUED rows against written ones).
     pub item_count: u64,
@@ -104,13 +104,13 @@ pub struct JournalItem {
     /// Whether rollback reverses this row or search only finds it.
     pub row_role: RowRole,
     /// The volume the item came from.
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// The parent directory path of the source item.
     pub source_dir: String,
     /// The source item's leaf name.
     pub source_name: String,
     /// The volume the item landed on, when it moved or was copied.
-    pub dest_volume_id: Option<String>,
+    pub dest_volume_id: Option<VolumeId>,
     /// The parent directory path of where the item landed.
     pub dest_dir: Option<String>,
     /// The leaf name it landed under.

@@ -1,6 +1,7 @@
 //! The saved servers read as plain facts.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_saved_servers::SavedPlace;
 
 // ── The saved facts ──────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ fn the_saved_facts_draft_each_place_and_its_smb_host() {
         last_connected_at: None,
         auto_reconnect: None,
         places: vec![SavedPlace {
-            volume_id: sftp_id.clone(),
+            volume_id: test_volume_id(&sftp_id.clone()),
             name: String::new(),
             pinned: true,
             connected: false,
@@ -57,7 +58,9 @@ fn the_saved_facts_draft_each_place_and_its_smb_host() {
         (id == sftp_id).then(|| SavedEntry::Sftp(entry.clone()))
     });
 
-    let (_, place) = saved.place("smb-attic-media").expect("the share names its host");
+    let (_, place) = saved
+        .place(&test_volume_id("smb-attic-media"))
+        .expect("the share names its host");
     assert_eq!(place.draft.host.as_deref(), Some("192.0.2.77"));
     assert_eq!(place.draft.display_name.as_deref(), Some("Attic NAS"));
     assert_eq!(place.draft.shares_affected, Some(1));

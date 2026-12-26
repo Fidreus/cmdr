@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::{skip_without_symlinks, symlink};
+use cmdr_fs::testing::{skip_without_symlinks, symlink, test_volume_id};
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_local::LocalVolume;
@@ -372,14 +372,14 @@ fn a_non_unicode_physical_name_compares_by_its_own_escaped_path() {
 
 fn local_fact(id: &str, root: &AppPath) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Local,
         root: root.wire().into_owned(),
         live: true,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -411,7 +411,7 @@ async fn a_named_volume_judges_the_place_a_dot_dot_through_a_link_lands_on() {
     let placed = resolve(
         &facts,
         &LocationInput {
-            volume_id: Some("a".into()),
+            volume_id: Some(test_volume_id("a")),
             path: path.clone(),
         },
     );

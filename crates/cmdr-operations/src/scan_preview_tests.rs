@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use uuid::Uuid;
 
 use super::state::{CachedScanResult, FileInfo};
-use cmdr_fs::volume::CopyScanResult;
+use cmdr_fs::volume::{CopyScanResult, root_volume_id};
 
 /// `get_scan_preview_totals` must return the cached counters when a scan
 /// has completed. Pins the contract the FE relies on to recover its
@@ -93,7 +93,7 @@ async fn a_transfer_scan_counts_the_names_windows_cant_use() {
             Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
             Uuid::new_v4().to_string(),
             vec![crate::testing::app_path_of(&source)],
-            "root".into(),
+            root_volume_id(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -149,7 +149,7 @@ async fn a_cancel_that_beats_its_start_means_the_start_walks_nothing() {
             Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
             preview_id.clone(),
             vec![crate::testing::app_path_of(&dir.join("a.txt"))],
-            "root".into(),
+            root_volume_id(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -198,7 +198,7 @@ async fn a_start_walks_under_the_callers_id() {
             Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
             preview_id.clone(),
             vec![crate::testing::app_path_of(&dir.join("a.txt"))],
-            "root".into(),
+            root_volume_id(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,

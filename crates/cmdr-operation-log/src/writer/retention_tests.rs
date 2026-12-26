@@ -11,6 +11,7 @@ use super::tests::fresh;
 use super::*;
 use crate::store::{operation_log_db_path, read_operation, read_operation_items};
 use crate::types::{OperationId, test_op_id};
+use cmdr_fs::testing::test_volume_id;
 
 /// Journal a whole op of `item_count` file rows under a per-op directory, so each
 /// op both adds bulk and interns a unique dir. `ended_at = op_index` orders ops by
@@ -24,7 +25,7 @@ fn journal_bulk_op(writer: &OperationLogWriter, op_index: i64, item_count: i64) 
             kind: OpKind::Delete,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("vol-1".to_string()),
+            source_volume_id: Some(test_volume_id("vol-1")),
             dest_volume_id: None,
             item_count: item_count as u64,
             started_at: op_index,
@@ -37,7 +38,7 @@ fn journal_bulk_op(writer: &OperationLogWriter, op_index: i64, item_count: i64) 
             seq,
             entry_type: EntryType::File,
             row_role: RowRole::RollbackUnit,
-            source_volume_id: "vol-1".to_string(),
+            source_volume_id: test_volume_id("vol-1"),
             source_dir: dir.clone(),
             // A longish, unique name to give the DB measurable bulk.
             source_name: format!("file-{op_index:04}-{seq:06}-payload-padding.dat"),
@@ -97,7 +98,7 @@ fn prune_removes_old_operation_and_gcs_its_dirs() {
                 kind: OpKind::Delete,
                 archive_subkind: None,
                 initiator: Initiator::User,
-                source_volume_id: Some("vol-1".to_string()),
+                source_volume_id: Some(test_volume_id("vol-1")),
                 dest_volume_id: None,
                 item_count: 1,
                 started_at: ended - 1,
@@ -112,7 +113,7 @@ fn prune_removes_old_operation_and_gcs_its_dirs() {
                     seq: 0,
                     entry_type: EntryType::File,
                     row_role: RowRole::RollbackUnit,
-                    source_volume_id: "vol-1".to_string(),
+                    source_volume_id: test_volume_id("vol-1"),
                     source_dir: dir.to_string(),
                     source_name: "leaf".to_string(),
                     dest_volume_id: None,
@@ -212,7 +213,7 @@ fn a_compress_keeps_its_originals_until_its_pruned() {
                 seq,
                 entry_type: EntryType::File,
                 row_role: RowRole::SearchOnly,
-                source_volume_id: "vol-1".to_string(),
+                source_volume_id: test_volume_id("vol-1"),
                 source_dir: "/card/dcim".to_string(),
                 source_name: format!("{seq}.jpg"),
                 dest_volume_id: None,
@@ -289,8 +290,8 @@ fn age_prune_takes_an_originals_inverse_with_it() {
         kind: OpKind::Copy,
         archive_subkind: None,
         initiator: Initiator::User,
-        source_volume_id: Some("vol-1".to_string()),
-        dest_volume_id: Some("vol-1".to_string()),
+        source_volume_id: Some(test_volume_id("vol-1")),
+        dest_volume_id: Some(test_volume_id("vol-1")),
         item_count: 0,
         started_at: ended - 1,
         rolls_back_op_id: rolls_back.map(OperationId::from_wire),
@@ -490,8 +491,8 @@ fn size_prune_removes_a_rolled_back_pair_together() {
         kind: OpKind::Copy,
         archive_subkind: None,
         initiator: Initiator::User,
-        source_volume_id: Some("vol-1".to_string()),
-        dest_volume_id: Some("vol-1".to_string()),
+        source_volume_id: Some(test_volume_id("vol-1")),
+        dest_volume_id: Some(test_volume_id("vol-1")),
         item_count: 0,
         started_at: started,
         rolls_back_op_id: rolls_back.map(OperationId::from_wire),
@@ -520,10 +521,10 @@ fn size_prune_removes_a_rolled_back_pair_together() {
             seq,
             entry_type: EntryType::File,
             row_role: RowRole::RollbackUnit,
-            source_volume_id: "vol-1".to_string(),
+            source_volume_id: test_volume_id("vol-1"),
             source_dir: "/vol/orig".to_string(),
             source_name: format!("file-{seq:06}-payload-padding.dat"),
-            dest_volume_id: Some("vol-1".to_string()),
+            dest_volume_id: Some(test_volume_id("vol-1")),
             dest_dir: Some("/vol/copy".to_string()),
             dest_name: Some(format!("file-{seq:06}-payload-padding.dat")),
             size: Some(seq),

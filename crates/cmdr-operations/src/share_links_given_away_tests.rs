@@ -3,6 +3,7 @@
 //! leads to, so the link and its target are both left alone, and the person hears why.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 const NO_CONNECTION: [LinkDoubt; 4] = [
     LinkDoubt::SwitchedOffForShare,
@@ -29,7 +30,11 @@ fn assert_named(outcome: Result<(), WriteOperationError>, link: &Path, kept_off_
             why,
         }) => {
             assert_eq!(path, app_path_of(link).wire(), "{what}");
-            assert_eq!((&*volume_id, &*share, why), (SHARE, "pub", kept_off_by), "{what}");
+            assert_eq!(
+                (volume_id.as_str(), &*share, why),
+                (SHARE, "pub", kept_off_by),
+                "{what}"
+            );
         }
         other => panic!("{what}: expected the link by name, got {other:?}"),
     }
@@ -44,11 +49,11 @@ async fn deleting_a_link_leaves_it_and_its_file() {
         for volume_id in [SHARE, "root"] {
             let what = format!("{why:?} through {volume_id}");
             let rig = rig("given-delete", why);
-            let outcome = rig.delete(volume_id, "picked/file.txt", false).await;
+            let outcome = rig.delete(&test_volume_id(volume_id), "picked/file.txt", false).await;
             assert_named(outcome, &rig.at("picked/file.txt"), why, &what);
             rig.assert_nothing_moved(&what);
             assert!(is_link(&rig.at("picked/file.txt")), "{what}");
-            rig.delete(volume_id, "picked/own.txt", false)
+            rig.delete(&test_volume_id(volume_id), "picked/own.txt", false)
                 .await
                 .expect("a plain file goes as ever");
             assert!(!rig.at("picked/own.txt").exists(), "{what}");
@@ -72,7 +77,7 @@ async fn a_link_among_picked_files_stops_the_delete_before_anything_goes() {
                 Arc::clone(&events) as _,
                 picked.to_vec(),
                 WriteOperationConfig::default(),
-                Some(volume_id.to_string()),
+                Some(test_volume_id(volume_id)),
                 Initiator::User,
                 None,
             )
@@ -158,7 +163,7 @@ async fn renaming_a_link_leaves_it_and_what_it_leads_to() {
                     app_path_of(&from),
                     crate::RenameTarget::edited_name("new"),
                     false,
-                    volume_id.to_string(),
+                    test_volume_id(volume_id),
                     Initiator::User,
                 )
                 .await;
@@ -180,7 +185,7 @@ async fn renaming_a_link_leaves_it_and_what_it_leads_to() {
             let events = Arc::new(CollectorEventSink::new());
             let batch = rig
                 .engine
-                .start_renames(events, volume_id.to_string(), vec![row], Initiator::User, None)
+                .start_renames(events, test_volume_id(volume_id), vec![row], Initiator::User, None)
                 .await;
             assert!(
                 matches!(
@@ -256,9 +261,9 @@ async fn a_compress_over_a_link_leaves_the_archive_it_leads_to() {
         .engine
         .start_volume_compress(
             Arc::clone(&events) as _,
-            SHARE.to_string(),
+            test_volume_id(SHARE),
             vec![app_path_of(&rig.at("picked/own.txt"))],
-            SHARE.to_string(),
+            test_volume_id(SHARE),
             app_path_of(&rig.at("old.zip")).wire().into_owned(),
             config,
             None,
@@ -281,7 +286,9 @@ async fn a_link_goes_as_itself_where_the_share_connects() {
     let rig = Rig::connectable("given-direct");
     symlink(rig.at("elsewhere/keep.txt"), rig.at("picked/file.txt")).expect("symlink");
     rig.give_links_away();
-    rig.delete(SHARE, "picked/file.txt", false).await.expect("the delete");
+    rig.delete(&test_volume_id(SHARE), "picked/file.txt", false)
+        .await
+        .expect("the delete");
     rig.assert_nothing_moved("connected");
     assert!(!is_link(&rig.at("picked/file.txt")));
 }

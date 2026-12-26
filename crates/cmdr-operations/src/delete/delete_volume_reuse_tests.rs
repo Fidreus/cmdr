@@ -10,6 +10,7 @@
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -25,7 +26,7 @@ use super::super::testing::TestOperations;
 use super::super::types::{CancelRollbackOutcome, WriteOperationConfig, WriteOperationError};
 use super::volume_walker::delete_volume_files_with_progress_inner;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{BatchScanResult, CopyScanResult, InMemoryVolume, Volume, VolumeError, WatchCoverage};
+use cmdr_fs::volume::{BatchScanResult, CopyScanResult, InMemoryVolume, Volume, VolumeError, VolumeId, WatchCoverage};
 use cmdr_listing::testing::{TestListing, TestListingGuard};
 
 // ----------------------------------------------------------------------------
@@ -183,12 +184,12 @@ fn make_file_entry(name: &str, parent: &str, size: u64, is_dir: bool) -> FileEnt
 fn insert_listing(
     panes: &PaneListings,
     tag: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &str,
     entries: Vec<FileEntry>,
 ) -> TestListingGuard {
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(path)
         .entries(entries)
         .sequence(1)
@@ -219,7 +220,9 @@ async fn delete_consumes_preview_id_skips_rescan() {
     vol.inner.create_file(app_path!("/a.jpg"), b"alpha").await.unwrap();
     vol.inner.create_file(app_path!("/b.jpg"), b"betabb").await.unwrap();
     let engine = TestOperations::new();
-    engine.volumes().register(&vid, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Simulate a completed scan preview: per-path entries for two top-level
     // files. The real `start_scan_preview` path produces this same structure
@@ -270,7 +273,7 @@ async fn delete_consumes_preview_id_skips_rescan() {
 
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vid,
+        &test_volume_id(&vid),
         events.as_ref(),
         &OperationId::from_wire("test-op-delete-reuse"),
         &state,
@@ -306,7 +309,9 @@ async fn delete_without_preview_id_still_walks() {
     vol.inner.create_file(app_path!("/x.txt"), b"x").await.unwrap();
     vol.inner.create_file(app_path!("/y.txt"), b"yy").await.unwrap();
     let engine = TestOperations::new();
-    engine.volumes().register(&vid, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     let events = Arc::new(CollectorEventSink::new());
     let state = make_state(&engine);
@@ -314,7 +319,7 @@ async fn delete_without_preview_id_still_walks() {
 
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vid,
+        &test_volume_id(&vid),
         events.as_ref(),
         &OperationId::from_wire("test-op-no-preview"),
         &state,
@@ -353,16 +358,18 @@ async fn delete_top_level_files_no_is_directory_probes() {
         .await
         .unwrap();
     let engine = TestOperations::seeing(&panes);
-    engine.volumes().register(&vid, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
     // The panes' listing oracle asks the volume how far its watch sees.
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Pane has /dcim open with entries for a.jpg and b.jpg. Both are files.
     let cached = vec![
         make_file_entry("a.jpg", "/dcim", 5, false),
         make_file_entry("b.jpg", "/dcim", 6, false),
     ];
-    let _parent_listing = insert_listing(&panes, "listing", &vid, "/dcim", cached);
+    let _parent_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/dcim", cached);
 
     let events = Arc::new(CollectorEventSink::new());
     let state = make_state(&engine);
@@ -370,7 +377,7 @@ async fn delete_top_level_files_no_is_directory_probes() {
 
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vid,
+        &test_volume_id(&vid),
         events.as_ref(),
         &OperationId::from_wire("test-op-oracle-top-level"),
         &state,
@@ -422,18 +429,20 @@ async fn delete_mid_scan_listing_close() {
         .await
         .unwrap();
     let engine = TestOperations::seeing(&panes);
-    engine.volumes().register(&vid, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
     // The panes' listing oracle asks the volume how far its watch sees.
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Pane A has /root open: one subfolder `sub`.
     let parent_cached = vec![make_file_entry("sub", "/root", 0, true)];
-    let _parent_listing = insert_listing(&panes, "listing", &vid, "/root", parent_cached);
+    let _parent_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/root", parent_cached);
 
     // Pane B has /root/sub open, but we close it BEFORE the delete starts —
     // mirroring the "user closes pane mid-recursion" scenario.
     let sub_entries = vec![make_file_entry("phantom.bin", "/root/sub", 12345, false)];
-    let sub_listing = insert_listing(&panes, "listing", &vid, "/root/sub", sub_entries);
+    let sub_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/root/sub", sub_entries);
     drop(sub_listing);
 
     let events = Arc::new(CollectorEventSink::new());
@@ -442,7 +451,7 @@ async fn delete_mid_scan_listing_close() {
 
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vid,
+        &test_volume_id(&vid),
         events.as_ref(),
         &OperationId::from_wire("test-op-mid-scan-close"),
         &state,
@@ -489,7 +498,9 @@ async fn delete_cancel_during_scan_emits_write_cancelled() {
     vol.inner.create_file(app_path!("/dir/a.jpg"), b"alpha").await.unwrap();
     vol.inner.create_file(app_path!("/dir/b.jpg"), b"betabb").await.unwrap();
     let engine = TestOperations::new();
-    engine.volumes().register(&vid, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     let events = Arc::new(CollectorEventSink::new());
     let state = make_state(&engine);
@@ -502,7 +513,7 @@ async fn delete_cancel_during_scan_emits_write_cancelled() {
 
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vid,
+        &test_volume_id(&vid),
         events.as_ref(),
         &OperationId::from_wire("test-op-cancel-scan-emits"),
         &state,
@@ -558,7 +569,9 @@ async fn a_source_whose_stat_fails_surfaces_that_failure_instead_of_being_guesse
         .expect("seed album child");
     vol.inner.set_stat_failing(Path::new("/album"));
     let engine = TestOperations::new();
-    engine.volumes().register(&vid, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     let events = Arc::new(CollectorEventSink::new());
     let state = make_state(&engine);
@@ -566,7 +579,7 @@ async fn a_source_whose_stat_fails_surfaces_that_failure_instead_of_being_guesse
 
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vid,
+        &test_volume_id(&vid),
         events.as_ref(),
         &OperationId::from_wire("test-op-stat-fails"),
         &state,
@@ -611,7 +624,9 @@ async fn a_cache_hit_with_no_per_source_results_still_deletes_the_right_tree() {
         .await
         .expect("seed child two");
     let engine = TestOperations::new();
-    engine.volumes().register(&vid, vol.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Seeds past `insert_scan_result`'s canary on purpose: the canary is a
     // `debug_assert!`, so a release build still admits this entry and the walker
@@ -632,7 +647,7 @@ async fn a_cache_hit_with_no_per_source_results_still_deletes_the_right_tree() {
 
     let result = delete_volume_files_with_progress_inner(
         vol.clone() as Arc<dyn Volume>,
-        &vid,
+        &test_volume_id(&vid),
         events.as_ref(),
         &OperationId::from_wire("test-op-empty-per-path"),
         &state,

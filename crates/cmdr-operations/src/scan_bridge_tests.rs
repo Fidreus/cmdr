@@ -18,7 +18,7 @@ use super::manager::PauseOutcome;
 use super::scan_bridge::observed_scan_ticks;
 use super::scan_cache::{CachedScanResult, ScanOutcome, ScanPreviewState};
 use super::types::{LifecycleStatus, WriteOperationConfig, WriteOperationError, WriteOperationType};
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::CopyScanResult;
 use cmdr_operation_log::types::{Initiator, OperationId};
 
@@ -120,7 +120,7 @@ async fn a_transfer_confirmed_mid_scan_is_registered_before_its_preview_settles(
                 preview_id: Some(preview_id.clone()),
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,
@@ -190,7 +190,7 @@ async fn an_operation_consumes_its_previews_result_rather_than_re_walking() {
                 preview_id: Some(preview_id.clone()),
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,
@@ -323,7 +323,7 @@ async fn an_unknown_preview_id_falls_back_to_the_operations_own_walk() {
                 preview_id: Some(unique("never-existed")),
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,
@@ -705,7 +705,7 @@ async fn a_compress_confirmed_mid_scan_awaits_its_preview() {
             Arc::clone(&source_volume),
             crate::testing::local_sources(&source_volume, &["one.txt"]),
             dest.clone(),
-            unique("lane"),
+            test_volume_id(&unique("lane")),
             super::types::ConflictResolution::Overwrite,
             0,
             None,
@@ -763,7 +763,7 @@ async fn a_compress_counts_against_what_its_preview_found_until_it_finds_more() 
                 source_volume,
                 sources,
                 dir.join("bundle.zip"),
-                unique("lane"),
+                test_volume_id(&unique("lane")),
                 super::types::ConflictResolution::Overwrite,
                 0,
                 None,
@@ -1041,7 +1041,7 @@ pub(super) async fn start_copy_awaiting_preview(
                 preview_id: Some(preview_id.clone()),
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,

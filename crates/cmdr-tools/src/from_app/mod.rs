@@ -138,17 +138,17 @@ pub struct Volumes {
     /// What the location resolver reads, from memory.
     pub facts: fn() -> BoxFuture<'static, VolumeFacts>,
     /// The volume registered under an id.
-    pub get: fn(&str) -> Option<Arc<dyn Volume>>,
+    pub get: fn(&VolumeId) -> Option<Arc<dyn Volume>>,
     /// The volume whose mount holds a path, the deepest one.
     pub holding: fn(&str) -> Option<VolumeId>,
     /// Whether a view into another volume (an archive, a repo's `.git`, a snapshot) serves a path.
     pub routes_over_its_parent: fn(&AppPath) -> bool,
     /// Which volume serves a path, for acting on it.
-    pub resolve: for<'a> fn(&'a str, &'a AppPath) -> BoxFuture<'a, ResolvedVolume>,
+    pub resolve: for<'a> fn(&'a VolumeId, &'a AppPath) -> BoxFuture<'a, ResolvedVolume>,
     /// Which volume serves a path, for listing it.
-    pub resolve_to_list: for<'a> fn(&'a str, &'a AppPath) -> BoxFuture<'a, ResolvedVolume>,
+    pub resolve_to_list: for<'a> fn(&'a VolumeId, &'a AppPath) -> BoxFuture<'a, ResolvedVolume>,
     /// A volume's last known room, never asking the volume.
-    pub cached_space: fn(&str) -> Option<SpaceInfo>,
+    pub cached_space: fn(&VolumeId) -> Option<SpaceInfo>,
     /// The app path sent text names, `None` for text that names none. A `..` in it is logged as the sender's bug.
     pub sent_path: fn(&str) -> Option<AppPathBuf>,
     /// Every volume and favorite, as the switcher lists them.
@@ -163,7 +163,7 @@ pub struct Volumes {
     /// Whether a path is in a repo's virtual `.git` portal, by its text.
     pub in_git_portal: fn(&AppPath) -> bool,
     /// Whether a path is in a confirmed restic repo's snapshots, from memory.
-    pub in_restic_view: fn(&str, &AppPath) -> bool,
+    pub in_restic_view: fn(&VolumeId, &AppPath) -> bool,
     /// Hands a password to the container it's for, never saving it.
     pub unlock: fn(UnlockAsk) -> BoxFuture<'static, Result<UnlockOutcome, UnlockError>>,
     /// The volumes as the typed-path resolver asks them, for one resolve.
@@ -175,7 +175,7 @@ pub struct Volumes {
 /// A password for the locked container a path leads into. ❌ No `Debug`: nothing may print it.
 pub struct UnlockAsk {
     /// The drive the container is on.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The path the prompt was raised on.
     pub path: String,
     pub password: String,
@@ -204,7 +204,7 @@ pub struct Tags {
 #[allow(dead_code, reason = "off macOS nothing reads one")]
 pub struct TagWriteAsk {
     /// The volume the paths are on, `None` for the main drive.
-    pub volume_id: Option<String>,
+    pub volume_id: Option<VolumeId>,
     pub paths: Vec<String>,
     pub edits: TagEdits,
     /// Who the history says did it.
@@ -261,7 +261,7 @@ pub struct TagsLeftAlone {
 /// A tag renamed across a folder.
 #[allow(dead_code, reason = "off macOS nothing reads one")]
 pub struct TagRenameAsk {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub from: String,
     pub to: String,
     /// The color a merge takes, when `to` is a tag already.
@@ -527,7 +527,7 @@ pub(super) fn unconnected() -> &'static FromApp {
 
 /// [`unconnected`]'s answers. The crate's own cells start from them too (`test_support.rs`).
 pub(crate) fn nothing() -> FromApp {
-    fn nowhere<'a>(_: &'a str, path: &'a AppPath) -> BoxFuture<'a, ResolvedVolume> {
+    fn nowhere<'a>(_: &'a VolumeId, path: &'a AppPath) -> BoxFuture<'a, ResolvedVolume> {
         let path = path.to_owned();
         async move {
             ResolvedVolume {
@@ -594,7 +594,7 @@ pub(crate) fn nothing() -> FromApp {
             eject: |volume_id, _| {
                 async move {
                     Err(EjectError::VolumeNotFound {
-                        volume_id: volume_id.to_string(),
+                        volume_id: VolumeId::from_wire(volume_id),
                     })
                 }
                 .boxed()
@@ -679,6 +679,7 @@ pub(crate) fn nothing() -> FromApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::volume::root_volume_id;
 
     /// The person's automatic error report still goes out: it's the app that has to hear of a launch that forgot.
     #[test]
@@ -705,7 +706,7 @@ mod tests {
                 .any(|line| line.level == log::Level::Error && line.target == "agent::tools"),
             "a launch that forgot it must say so"
         );
-        assert!((app.volumes.get)("root").is_none());
+        assert!((app.volumes.get)(&root_volume_id()).is_none());
         assert!((app.engines.operations)().is_none());
         let dir = crate::test_support::TestDir::new("tools-unconnected");
         let place = (app.data_dir_place)().expect("a disk");

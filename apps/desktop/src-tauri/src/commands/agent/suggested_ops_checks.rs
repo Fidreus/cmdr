@@ -142,14 +142,11 @@ pub(super) async fn destination_state(group: &ProposalGroup) -> DestinationState
     let Some(destination) = group.destination.clone() else {
         return DestinationState::NotApplicable;
     };
-    let volume_id = group
-        .destination_volume_id
-        .as_deref()
-        .unwrap_or(group.source_volume_id.as_str());
+    let volume_id = group.destination_volume_id.as_ref().unwrap_or(&group.source_volume_id);
     let Some(volume) = crate::volume_registry::get_volume_manager().get(volume_id) else {
         // A `saved` share or server row is published only while its volume ISN'T registered, so
         // this is the branch every such destination lands in. Asking never dials.
-        return match crate::unregistered_volumes::why_unregistered(volume_id).await {
+        return match crate::unregistered_volumes::why_unregistered(volume_id.as_str()).await {
             crate::unregistered_volumes::Unregistered::NotConnected => {
                 log::debug!(
                     target: "agent::suggested_ops",

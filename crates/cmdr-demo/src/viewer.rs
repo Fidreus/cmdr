@@ -13,7 +13,7 @@ use std::sync::atomic::AtomicBool;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_viewer::host::ViewerHost;
 use cmdr_viewer::host::events::{FileChange, ViewerEvents};
 use cmdr_viewer::host::images::InPlace;
@@ -82,7 +82,7 @@ pub struct MediaBody {
 impl DemoViewer {
     /// A viewer reading `volume` (served under `volume_id`), reporting to `sink`, bridging
     /// on `runtime` (the page's event loop in the browser).
-    pub fn new(volume_id: String, volume: Arc<dyn Volume>, sink: Arc<dyn EventSink>, runtime: Runtime) -> Self {
+    pub fn new(volume_id: VolumeId, volume: Arc<dyn Volume>, sink: Arc<dyn EventSink>, runtime: Runtime) -> Self {
         let volumes: Arc<dyn ViewerVolumes> = Arc::new(OneVolume { volume_id, volume });
         let host = ViewerHost {
             volumes: Arc::clone(&volumes),
@@ -214,7 +214,7 @@ impl DemoViewer {
     fn open(
         &self,
         path: &str,
-        volume_id: &str,
+        volume_id: &VolumeId,
         window_label: &str,
         force_text: bool,
         rows: RowText,
@@ -263,13 +263,13 @@ fn as_string<T: serde::Serialize>(result: Result<T, ViewerError>) -> Result<Valu
 
 /// The demo's one volume, by its id.
 struct OneVolume {
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
 }
 
 impl ViewerVolumes for OneVolume {
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
-        (volume_id == self.volume_id).then(|| Arc::clone(&self.volume))
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
+        (*volume_id == self.volume_id).then(|| Arc::clone(&self.volume))
     }
 
     fn routes_over_its_parent(&self, _path: &AppPath) -> bool {
@@ -303,7 +303,8 @@ impl LinkOpener for PageOpener {
 #[serde(rename_all = "camelCase")]
 struct OpenArgs {
     path: String,
-    volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    volume_id: VolumeId,
     window_label: String,
     rows: RowText,
 }
@@ -312,7 +313,8 @@ struct OpenArgs {
 #[serde(rename_all = "camelCase")]
 struct OpenAsTextArgs {
     path: String,
-    volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    volume_id: VolumeId,
     window_label: String,
 }
 

@@ -818,6 +818,7 @@ fn a_folder_inside_another_is_read_with_it() {
 }
 
 mod gaps;
+mod scan_bench;
 
 // ── Any order of searches and indexing ───────────────────────────────
 

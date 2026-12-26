@@ -1,6 +1,7 @@
 //! `AgentOps`: an entry lives from the credit until its operation is over and the journal holds what
 //! it was going to, and the map stays within its bound whatever never ends.
 
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::store::{open_read_connection, operation_log_db_path, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId};
 use cmdr_operation_log::writer::{OpenOperation, OperationLogWriter};
@@ -139,7 +140,7 @@ fn an_entry_outlives_its_operation_until_the_journal_holds_the_credit() {
         kind: OpKind::CreateFolder,
         archive_subkind: None,
         initiator: Initiator::AiClient,
-        source_volume_id: Some("root".into()),
+        source_volume_id: Some(root_volume_id()),
         dest_volume_id: None,
         item_count: 1,
         started_at: 1,

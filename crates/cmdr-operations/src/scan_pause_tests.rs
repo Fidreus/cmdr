@@ -13,6 +13,7 @@
 //! the gate, the walk's cancel flag) is the whole subject.
 
 use crate::testing::TestOperations;
+use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -29,7 +30,7 @@ use super::types::{
 };
 use super::{OperationEventSink, Operations};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async, wait_until_async_while_moving};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async, wait_until_async_while_moving};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
 /// Deadline for every wait here. Generous on purpose: each wait has a real
@@ -184,7 +185,7 @@ async fn start_copy_with_a_real_scan(engine: &TestOperations, label: &str) -> Ru
                 preview_id: Some(preview_id.clone()),
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,
@@ -199,7 +200,7 @@ async fn start_copy_with_a_real_scan(engine: &TestOperations, label: &str) -> Ru
     let watchdog = ScanWatchdog::start(
         engine,
         preview_id.clone(),
-        ScanTarget::of(std::slice::from_ref(&src), "root"),
+        ScanTarget::of(std::slice::from_ref(&src), &root_volume_id()),
         SCAN_INACTIVITY_LIMIT,
         Arc::clone(&state),
         Arc::clone(&events),
@@ -498,7 +499,7 @@ async fn an_operations_own_scan_parks_too() {
                 progress_interval_ms: 0,
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,

@@ -11,7 +11,7 @@ use cmdr_fs::app_path::{AppPathBuf, RelativeAppPath};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{RoutedKind, Volume};
+use cmdr_fs::volume::{RoutedKind, Volume, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use super::test_support::settled;
@@ -53,7 +53,7 @@ impl Scene {
         let log = TestOperationLog::opened("sync-from-archive");
         let engine = TestOperations::journaling_into(&log);
         let disk = crate::host::testing::scratch_disk_root();
-        engine.volumes().register("root", Arc::clone(&disk));
+        engine.volumes().register(&root_volume_id(), Arc::clone(&disk));
         let archive: Arc<dyn Volume> = Arc::new(ArchiveVolume::new_at(
             disk,
             archive_path.clone(),
@@ -97,9 +97,9 @@ impl Scene {
             });
         }
         SyncRun {
-            left_volume_id: "root".into(),
+            left_volume_id: root_volume_id(),
             left_root,
-            right_volume_id: "root".into(),
+            right_volume_id: root_volume_id(),
             right_root: app_path_of(&self.dir.join("out")),
             steps,
             progress_interval_ms: 0,
@@ -210,7 +210,7 @@ async fn an_archive_nobody_could_confirm_is_refused() {
     let asked = TestOperations::new();
     asked
         .volumes()
-        .register("root", crate::host::testing::scratch_disk_root());
+        .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
     asked
         .volumes()
         .undecided_route(&scene.archive_path, RoutedKind::Archive);

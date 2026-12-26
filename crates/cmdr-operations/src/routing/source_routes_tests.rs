@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, root_volume_id};
 
 use crate::testing::TestOperations;
 
@@ -30,7 +30,7 @@ async fn the_first_source_on_another_volume_is_found_wherever_it_stands() {
     ];
     for (texts, odd_one) in cases {
         let paths: Vec<_> = texts.iter().map(|text| at(text)).collect();
-        let found = engine.source_on_another_volume("root", &paths).await;
+        let found = engine.source_on_another_volume(&root_volume_id(), &paths).await;
         assert_eq!(found, odd_one.map(at), "{texts:?}");
     }
 }

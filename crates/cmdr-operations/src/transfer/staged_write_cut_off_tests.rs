@@ -4,6 +4,7 @@
 
 use super::*;
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 
 /// A destination whose rename onto `/notes.txt` goes through and then loses
 /// its reply on the transport.
@@ -188,7 +189,8 @@ async fn a_swaps_own_late_rename_is_not_mistaken_for_another_apps_save() {
             under_way: Mutex::new(None),
         });
         let target = announce_app_on(state.scope().host(), dest.as_ref(), zip);
-        let staged = StagedWrite::begin_over_original(&state, dest.as_ref(), target, "nas").only_over(read);
+        let staged =
+            StagedWrite::begin_over_original(&state, dest.as_ref(), target, &test_volume_id("nas")).only_over(read);
         inner.create_file(staged.target_app(), b"THE EDITED ZIP").await.unwrap();
         let Err(LandingError::CutOff(cut_off)) = staged.commit(&dest, 14).await else {
             panic!("{what}: the first rename timed out, so the landing is cut off");

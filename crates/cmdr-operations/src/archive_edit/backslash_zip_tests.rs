@@ -5,6 +5,7 @@
 
 use super::test_support::*;
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::ListingHost;
 
@@ -39,7 +40,7 @@ async fn delete(engine: &TestOperations, zip: &Path, items: &[&str]) -> Arc<Coll
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             &crate::testing::app_paths_of(&sources),
-            &unique_lane_id(),
+            &test_volume_id(&unique_lane_id()),
             0,
             None,
             None,
@@ -79,7 +80,7 @@ async fn renaming_in_a_backslash_zip_renames_what_was_picked() {
     let events = Arc::new(CollectorEventSink::new());
     let request = ArchiveEditRequest {
         archive_path: crate::testing::app_path_of(&zip),
-        parent_volume_id: unique_lane_id(),
+        parent_volume_id: test_volume_id(&unique_lane_id()),
         changeset: Changeset {
             renames: vec![("dir/a.txt".to_string(), "dir/c.txt".to_string())],
             ..Default::default()
@@ -114,7 +115,7 @@ async fn move_in(engine: &TestOperations, zip: &Path, src: &Path, item: &str) ->
             source_volume,
             vec![src.join(item)],
             zip.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true,

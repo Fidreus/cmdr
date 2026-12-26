@@ -10,7 +10,8 @@
 use super::*;
 use crate::testing::TestOperations;
 use crate::types::WriteOperationError;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tokio::sync::oneshot;
@@ -43,7 +44,7 @@ fn descriptor(op_id: &OperationId, lanes: Vec<&str>) -> OperationDescriptor {
 fn instant_descriptor(
     op_id: &OperationId,
     op_type: WriteOperationType,
-    volume_ids: Vec<String>,
+    volume_ids: Vec<VolumeId>,
 ) -> OperationDescriptor {
     OperationDescriptor {
         operation_id: op_id.clone(),
@@ -104,11 +105,11 @@ async fn an_op_on_a_volume_being_ejected_waits_and_starts_once_the_eject_ends() 
     let engine = TestOperations::new();
     let op = OperationId::from_wire("ejecting-wait");
     let stick = "vol-stick".to_string();
-    engine.volumes().set_ejecting(&stick, true);
+    engine.volumes().set_ejecting(&test_volume_id(&stick), true);
     let (started_tx, mut started_rx) = oneshot::channel();
     let (rel_tx, rel_rx) = oneshot::channel();
     let mut held = descriptor(&op, vec!["lane"]);
-    held.volume_ids = vec![stick.clone()];
+    held.volume_ids = vec![test_volume_id(&stick)];
 
     engine
         .manager()
@@ -121,7 +122,7 @@ async fn an_op_on_a_volume_being_ejected_waits_and_starts_once_the_eject_ends() 
         "a waiting op doesn't hold the drive busy"
     );
 
-    engine.volumes().set_ejecting(&stick, false);
+    engine.volumes().set_ejecting(&test_volume_id(&stick), false);
     tokio::time::timeout(WAIT, started_rx)
         .await
         .expect("the eject's end lets it start")
@@ -752,7 +753,7 @@ async fn run_instant_marks_volume_busy_and_registers_record_for_op_duration() {
     let started_in = Arc::clone(&started);
     let release_in = Arc::clone(&release);
 
-    let desc = instant_descriptor(&op, WriteOperationType::Rename, vec![vol.clone()]);
+    let desc = instant_descriptor(&op, WriteOperationType::Rename, vec![test_volume_id(&vol)]);
     let op_id = op.clone();
     let manager = Arc::clone(engine.manager());
     let state = engine.new_state();
@@ -769,7 +770,7 @@ async fn run_instant_marks_volume_busy_and_registers_record_for_op_duration() {
     // Wait until the op has started (registered + busy-marked + reached op.await).
     started.notified().await;
     assert!(
-        engine.busy_volume_ids().contains(&vol),
+        engine.busy_volume_ids().contains(&test_volume_id(&vol)),
         "volume must be busy while the instant op runs"
     );
     assert!(
@@ -787,7 +788,7 @@ async fn run_instant_marks_volume_busy_and_registers_record_for_op_duration() {
     assert_eq!(result, 7, "run_instant returns the op's own result");
 
     assert!(
-        !engine.busy_volume_ids().contains(&vol),
+        !engine.busy_volume_ids().contains(&test_volume_id(&vol)),
         "volume must no longer be busy after the op finishes"
     );
     assert!(
@@ -808,7 +809,7 @@ async fn run_instant_marks_only_nonroot_volumes_busy() {
     let started = Arc::new(tokio::sync::Notify::new());
     let release = Arc::new(tokio::sync::Notify::new());
     let (s_in, r_in) = (Arc::clone(&started), Arc::clone(&release));
-    let desc = instant_descriptor(&op, WriteOperationType::CreateFolder, vec![vol.clone()]);
+    let desc = instant_descriptor(&op, WriteOperationType::CreateFolder, vec![test_volume_id(&vol)]);
     let manager = Arc::clone(engine.manager());
     let state = engine.new_state();
     let h = tokio::spawn(async move {
@@ -821,23 +822,19 @@ async fn run_instant_marks_only_nonroot_volumes_busy() {
     });
     started.notified().await;
     assert!(
-        engine.busy_volume_ids().contains(&vol),
+        engine.busy_volume_ids().contains(&test_volume_id(&vol)),
         "a non-root volume must be marked busy"
     );
     release.notify_one();
     h.await.expect("joins");
-    assert!(!engine.busy_volume_ids().contains(&vol));
+    assert!(!engine.busy_volume_ids().contains(&test_volume_id(&vol)));
 
     // Root volume → never in the busy set (root is excluded from the busy set).
     let op_root = OperationId::from_wire("inst-root-op");
     let started2 = Arc::new(tokio::sync::Notify::new());
     let release2 = Arc::new(tokio::sync::Notify::new());
     let (s2, r2) = (Arc::clone(&started2), Arc::clone(&release2));
-    let desc_root = instant_descriptor(
-        &op_root,
-        WriteOperationType::Rename,
-        vec![DEFAULT_VOLUME_ID.to_string()],
-    );
+    let desc_root = instant_descriptor(&op_root, WriteOperationType::Rename, vec![root_volume_id()]);
     let manager = Arc::clone(engine.manager());
     let state = engine.new_state();
     let h2 = tokio::spawn(async move {
@@ -850,7 +847,10 @@ async fn run_instant_marks_only_nonroot_volumes_busy() {
     });
     started2.notified().await;
     assert!(
-        !engine.busy_volume_ids().iter().any(|id| id == DEFAULT_VOLUME_ID),
+        !engine
+            .busy_volume_ids()
+            .iter()
+            .any(|id| id.as_str() == DEFAULT_VOLUME_ID),
         "the root volume must be excluded from the busy set even for an instant op"
     );
     assert!(
@@ -936,7 +936,7 @@ async fn run_instant_releases_busy_and_record_when_dropped_midflight() {
     let started = Arc::new(tokio::sync::Notify::new());
     let parked = Arc::new(tokio::sync::Notify::new()); // never fired → op parks forever
     let (s_in, p_in) = (Arc::clone(&started), Arc::clone(&parked));
-    let desc = instant_descriptor(&op, WriteOperationType::Rename, vec![vol.clone()]);
+    let desc = instant_descriptor(&op, WriteOperationType::Rename, vec![test_volume_id(&vol)]);
 
     let mut fut = Box::pin(engine.manager().run_instant(desc, engine.new_state(), async move {
         s_in.notify_one();
@@ -949,7 +949,10 @@ async fn run_instant_releases_busy_and_record_when_dropped_midflight() {
         _ = &mut fut => panic!("a parked instant op must not complete"),
         _ = started.notified() => {}
     }
-    assert!(engine.busy_volume_ids().contains(&vol), "volume busy while the op runs");
+    assert!(
+        engine.busy_volume_ids().contains(&test_volume_id(&vol)),
+        "volume busy while the op runs"
+    );
     assert!(
         engine.manager().list().iter().any(|o| o.operation_id == op.as_str()),
         "record present while running"
@@ -959,7 +962,7 @@ async fn run_instant_releases_busy_and_record_when_dropped_midflight() {
     drop(fut);
 
     assert!(
-        !engine.busy_volume_ids().contains(&vol),
+        !engine.busy_volume_ids().contains(&test_volume_id(&vol)),
         "B1: a mid-flight drop must release the busy status (else eject stays disabled forever)"
     );
     assert!(
@@ -975,7 +978,7 @@ async fn run_instant_releases_busy_and_record_when_op_panics() {
     let engine = TestOperations::new();
     let vol = "panic-vol".to_string();
     let op = OperationId::from_wire("inst-panic");
-    let desc = instant_descriptor(&op, WriteOperationType::CreateFile, vec![vol.clone()]);
+    let desc = instant_descriptor(&op, WriteOperationType::CreateFile, vec![test_volume_id(&vol)]);
 
     let manager = Arc::clone(engine.manager());
     let state = engine.new_state();
@@ -987,7 +990,7 @@ async fn run_instant_releases_busy_and_record_when_op_panics() {
     assert!(handle.await.is_err(), "the panic propagates out of the awaited op");
 
     assert!(
-        !engine.busy_volume_ids().contains(&vol),
+        !engine.busy_volume_ids().contains(&test_volume_id(&vol)),
         "B1: a panicking instant op must release the busy status on unwind"
     );
     assert!(

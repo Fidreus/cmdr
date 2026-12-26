@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::rt::Runtime;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_listing::{ListingId, Listings};
 use cmdr_media_meta::ReadError;
 use cmdr_multi_rename::error::MultiRenameError;
@@ -100,7 +100,7 @@ impl DemoMultiRename {
     pub(crate) fn new(
         listings: Listings,
         runtime: Runtime,
-        volume_id: String,
+        volume_id: VolumeId,
         volume: Arc<dyn Volume>,
         operations: DemoOperations,
         sink: Arc<dyn EventSink>,
@@ -291,13 +291,13 @@ impl DemoMultiRename {
 
 /// The demo's answers to the engine: one volume, no media reader, no Results.
 struct DemoHost {
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
     operations: Operations,
 }
 
 impl MultiRenameHost for DemoHost {
-    fn media_loader(&self, _volume_id: &str, emit: ProgressEmit, _runtime: &Runtime) -> Loader {
+    fn media_loader(&self, _volume_id: &VolumeId, emit: ProgressEmit, _runtime: &Runtime) -> Loader {
         Loader {
             // A page reads no EXIF or tags: every file settles `Unreadable` at once,
             // without counting toward the loader's give-up.
@@ -318,12 +318,12 @@ impl MultiRenameHost for DemoHost {
 
     fn rename_place<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         _dir: &'a cmdr_fs::app_path::AppPath,
         _ready: &'a [PreviewRow],
     ) -> BoxFuture<'a, RenamePlace> {
         // No routes and no local disk: the page volume, through the volume engine.
-        let place = if volume_id == self.volume_id {
+        let place = if *volume_id == self.volume_id {
             RenamePlace::Volume(Arc::clone(&self.volume))
         } else {
             RenamePlace::NotConnected
@@ -331,7 +331,7 @@ impl MultiRenameHost for DemoHost {
         Box::pin(std::future::ready(place))
     }
 
-    fn io_budget(&self, _volume_id: &str, base: Duration) -> Duration {
+    fn io_budget(&self, _volume_id: &VolumeId, base: Duration) -> Duration {
         base
     }
 

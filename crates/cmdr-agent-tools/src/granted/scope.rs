@@ -108,13 +108,13 @@ impl AgentScope {
 
     /// Whether the grant covers `volume_id` though it isn't connected right now: a saved server, or a drive that's
     /// away. `false` for one that's here, and for one nobody has, alike.
-    pub fn covers_away(&self, volume_id: &str) -> bool {
+    pub fn covers_away(&self, volume_id: &VolumeId) -> bool {
         self.covers_away_at(volume_id, None)
     }
 
     /// Whether `path`, an app path on the volume `volume_id`, is inside, for a volume that may have been away when
     /// this call began: no place on one is judged yet, so its row or the folder picked on it decides.
-    pub fn holds_on(&self, volume_id: &str, path: &str) -> bool {
+    pub fn holds_on(&self, volume_id: &VolumeId, path: &str) -> bool {
         let place = match cmdr_fs::app_path::app_text::native(path) {
             Some(native) => PhysicalPath::new(native),
             None => PhysicalPath::new(server_path(path).unwrap_or_default()),
@@ -122,11 +122,11 @@ impl AgentScope {
         GrantedGround::holds(self, path) || place.is_ok_and(|place| self.covers_away_at(volume_id, Some(place)))
     }
 
-    fn covers_away_at(&self, volume_id: &str, path: Option<PhysicalPath>) -> bool {
+    fn covers_away_at(&self, volume_id: &VolumeId, path: Option<PhysicalPath>) -> bool {
         self.ground
             .away
             .iter()
-            .any(|(id, class)| id.as_str() == volume_id && self.resolved.covers_unmounted(id, *class, path.as_ref()))
+            .any(|(id, class)| id == volume_id && self.resolved.covers_unmounted(id, *class, path.as_ref()))
     }
 
     /// `request` starting from the home folder's real place when it's spelled through a link to it
@@ -151,8 +151,8 @@ impl GrantedGround for AgentScope {
         }
     }
 
-    fn roots_on(&self, volume_id: &str) -> Vec<String> {
-        let id = VolumeId::from_wire(volume_id);
+    fn roots_on(&self, volume_id: &VolumeId) -> Vec<String> {
+        let id = volume_id.clone();
         self.as_app_paths(&id, self.resolved.include_roots(&id))
     }
 
@@ -160,8 +160,8 @@ impl GrantedGround for AgentScope {
         AgentScope::leaves_out_below(self, path)
     }
 
-    fn holding_ground_outside(&self, volume_id: &str) -> Vec<String> {
-        let id = VolumeId::from_wire(volume_id);
+    fn holding_ground_outside(&self, volume_id: &VolumeId) -> Vec<String> {
+        let id = volume_id.clone();
         self.as_app_paths(&id, self.resolved.holding_ground_outside(&id))
     }
 }
@@ -374,7 +374,7 @@ pub fn read_ground(facts: HostFacts<'_>) -> Option<(Arc<HostPlaces>, Arc<Ground>
             Some(root) => PhysicalPath::new(root).ok()?,
             None => PhysicalPath::new(server_path(&fact.root)?).ok()?,
         };
-        let id = VolumeId::from_wire(&fact.id);
+        let id = fact.id.clone();
         mounted.push(MountedVolume {
             id: id.clone(),
             class,
@@ -386,7 +386,7 @@ pub fn read_ground(facts: HostFacts<'_>) -> Option<(Arc<HostPlaces>, Arc<Ground>
         volumes.push(GroundVolume {
             id,
             root: fact.root.clone(),
-            walkable: native.is_some() && (facts.walkable)(&fact.id),
+            walkable: native.is_some() && (facts.walkable)(fact.id.as_str()),
             native,
         });
     }
@@ -413,7 +413,7 @@ pub fn read_ground(facts: HostFacts<'_>) -> Option<(Arc<HostPlaces>, Arc<Ground>
         .ok()?;
     let away = facts.volumes.volumes.iter().filter(|fact| !fact.live);
     let away = away
-        .filter_map(|fact| Some((VolumeId::from_wire(&fact.id), class_of(fact.kind)?)))
+        .filter_map(|fact| Some((fact.id.clone(), class_of(fact.kind)?)))
         .collect();
     Some((
         Arc::new(places),

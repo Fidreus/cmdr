@@ -140,7 +140,7 @@ fn a_local_delete_of_a_folder_removes_its_non_utf8_child() {
 fn engine_with_a_pane_on(d: &Path) -> (TestOperations, TestListingGuard) {
     let panes = PaneListings::new();
     panes.show_volume(
-        DEFAULT_VOLUME_ID,
+        &cmdr_fs::testing::test_volume_id(DEFAULT_VOLUME_ID),
         Arc::new(WatchCoverageVolume::new(DEFAULT_VOLUME_ID, WatchCoverage::EveryWriter)) as Arc<dyn Volume>,
     );
     let rows = tokio::runtime::Runtime::new()
@@ -414,7 +414,7 @@ async fn rename_check(d: &Path, old_name: &str, new_name: &str) -> (bool, bool, 
             crate::testing::app_path_of(d),
             old_name.to_string(),
             new_name.to_string(),
-            DEFAULT_VOLUME_ID.to_string(),
+            cmdr_fs::testing::test_volume_id(DEFAULT_VOLUME_ID),
         )
         .await
         .priced(|_| false);

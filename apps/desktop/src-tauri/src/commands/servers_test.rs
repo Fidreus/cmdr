@@ -6,6 +6,7 @@ use crate::network::server_connect_outcome::SftpHostKeyIdentity;
 use crate::network::sftp_volume_wiring::SftpConnection;
 use crate::network::webdav_volume_wiring::WebdavConnection;
 use crate::saved_servers::test_fixtures::{find, listing_of as saved_servers_of, sftp_entry, share_row, webdav_entry};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_sftp::auth::{AcceptedMethods, SignInReason, SignInRefusal};
 
 /// A self-signed NAS's first-contact certificate prompt.
@@ -35,10 +36,10 @@ fn every_sftp_outcome_maps_to_its_superset_twin() {
     let cases = [
         (
             SftpConnection::Connected {
-                volume_id: cmdr_fs::testing::test_volume_id("sftp-x"),
+                volume_id: test_volume_id("sftp-x"),
             },
             ServerConnectOutcome::Connected {
-                volume_id: "sftp-x".to_string(),
+                volume_id: test_volume_id("sftp-x"),
             },
         ),
         (
@@ -99,10 +100,10 @@ fn every_webdav_outcome_maps_to_its_superset_twin_including_the_unsupported_sche
     let cases = [
         (
             WebdavConnection::Connected {
-                volume_id: cmdr_fs::testing::test_volume_id("webdav-x"),
+                volume_id: test_volume_id("webdav-x"),
             },
             ServerConnectOutcome::Connected {
-                volume_id: "webdav-x".to_string(),
+                volume_id: test_volume_id("webdav-x"),
             },
         ),
         (

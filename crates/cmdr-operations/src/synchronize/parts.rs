@@ -18,6 +18,7 @@
 //! the apply order. A plain copy opens the copy part before a replacement's old entry goes aside,
 //! and by its own later start that entry would go back while the replacing copy stands at its name.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId};
@@ -56,13 +57,13 @@ impl PartKind {
 /// Where a part journals: the volume ids its rows name.
 pub(super) struct PartVolumes<'a> {
     /// The left folder's volume id.
-    pub left: &'a str,
+    pub left: &'a VolumeId,
     /// The right folder's volume id.
-    pub right: &'a str,
+    pub right: &'a VolumeId,
 }
 
 impl PartVolumes<'_> {
-    fn of(&self, side: SyncSide) -> &str {
+    fn of(&self, side: SyncSide) -> &VolumeId {
         match side {
             SyncSide::Left => self.left,
             SyncSide::Right => self.right,
@@ -120,7 +121,7 @@ impl Parts {
         parent: &WriteOperationState,
         volumes: &PartVolumes<'_>,
         initiator: Initiator,
-        trash_side: impl FnOnce() -> Option<(String, std::path::PathBuf)>,
+        trash_side: impl FnOnce() -> Option<(VolumeId, std::path::PathBuf)>,
     ) -> Arc<WriteOperationState> {
         let started_at = *self.started_at.get_or_insert_with(journal::now_secs);
         let part = self.part_mut(kind);
@@ -135,11 +136,9 @@ impl Parts {
         let child = WriteOperationState::child_of(parent);
         let state = Arc::new(match kind {
             PartKind::Copy { from, overwrite } => child
-                .with_journal_volumes(volumes.of(from).to_string(), volumes.of(from.other()).to_string())
+                .with_journal_volumes(volumes.of(from).clone(), volumes.of(from.other()).clone())
                 .with_conflict_policy(policy(overwrite)),
-            PartKind::Aside(side) => {
-                child.with_journal_volumes(volumes.of(side).to_string(), volumes.of(side).to_string())
-            }
+            PartKind::Aside(side) => child.with_journal_volumes(volumes.of(side).clone(), volumes.of(side).clone()),
             PartKind::Delete(_) | PartKind::Trash(_) => child,
         });
         let scope = state.scope();
@@ -150,10 +149,10 @@ impl Parts {
             scope.journal_local_sides((&volume_id, &root), (&volume_id, &root));
         }
         let (source, dest) = match kind {
-            PartKind::Copy { from, .. } => (volumes.of(from).to_owned(), Some(volumes.of(from.other()))),
-            PartKind::Delete(side) => (volumes.of(side).to_owned(), None),
-            PartKind::Aside(side) => (volumes.of(side).to_owned(), Some(volumes.of(side))),
-            PartKind::Trash(_) => (scope.local_header_ids().0.to_string(), None),
+            PartKind::Copy { from, .. } => (volumes.of(from).clone(), Some(volumes.of(from.other()))),
+            PartKind::Delete(side) => (volumes.of(side).clone(), None),
+            PartKind::Aside(side) => (volumes.of(side).clone(), Some(volumes.of(side))),
+            PartKind::Trash(_) => (scope.local_header_ids().0.clone(), None),
         };
         scope.open_journal(OpenOperation {
             op_id: part.id.clone(),
@@ -161,7 +160,7 @@ impl Parts {
             archive_subkind: None,
             initiator,
             source_volume_id: Some(source),
-            dest_volume_id: dest.map(str::to_owned),
+            dest_volume_id: dest.cloned(),
             item_count: part.planned,
             started_at,
             rolls_back_op_id: None,

@@ -14,6 +14,7 @@
 //! `with_scan_meta` and `WriteErrorEvent::new` live in `event_sinks.rs` beside
 //! the collector sinks.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use serde::{Deserialize, Serialize};
 
@@ -761,7 +762,9 @@ pub struct WriteSettledEvent {
     /// Source volume id when known (MTP/SMB volume ops). `None` for local-FS
     /// operations.
     #[serde(default)]
-    pub volume_id: Option<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
+    #[specta(type = Option<String>)]
+    pub volume_id: Option<VolumeId>,
     /// Which items the operation left out, and why, for a transfer that keeps a
     /// skip list (copy, move, compress). `None` for one that keeps none, ❌ never
     /// "nothing skipped" (that's `Some` with `total: 0`). See

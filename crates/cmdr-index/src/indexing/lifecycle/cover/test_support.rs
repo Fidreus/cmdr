@@ -131,8 +131,9 @@ impl Share {
 
     pub(super) fn coverage(&self, path: &str) -> CoverageMap {
         self.index
-            .coverage(&self.volume_id, path, CoverageDimension::Listing)
+            .coverage(&self.volume_id, path, CoverageDimension::Listing, usize::MAX)
             .expect("the volume answers for its own coverage")
+            .expect("asked without a limit")
     }
 
     /// Whether this share's index has a window open to retry the ground its walks

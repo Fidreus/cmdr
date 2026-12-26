@@ -7,6 +7,7 @@ use crate::types::{ArchivePassword, CompressEncryption, CompressFormat, Compress
 use cmdr_archive::{ArchiveError, ArchiveFormat, ArchiveIndex, BytesSource};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::rt::Runtime;
+use cmdr_fs::testing::test_volume_id;
 
 const PASSWORD: &str = "test-password-12345678";
 
@@ -19,6 +20,7 @@ fn encrypted(level: Option<i64>) -> CompressSettings {
             encrypt_filenames: false,
         }),
         remember_originals_on: None,
+        source_volume_id: None,
         ..CompressSettings::default()
     }
 }
@@ -41,7 +43,7 @@ async fn compress_with(src_root: &Path, selection: Vec<PathBuf>, dest: &Path, se
             source_volume,
             crate::testing::app_paths_of(&selection),
             crate::testing::app_path_of(dest),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             settings,

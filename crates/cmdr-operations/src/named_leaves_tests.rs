@@ -21,7 +21,7 @@ use super::types::{
 use crate::testing::TestOperations;
 use crate::types::TransferLeaves;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, LaneKey, RoutedKind, Volume};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
@@ -59,7 +59,7 @@ fn engine() -> TestOperations {
     let engine = TestOperations::new();
     engine.register_local_root();
     engine.volumes().register(
-        "root2",
+        &test_volume_id("root2"),
         Arc::new(cmdr_local::LocalPosixVolume::local_folder(
             "Second root",
             "/",
@@ -89,9 +89,9 @@ async fn start(
             engine
                 .start_volume_copy(
                     events,
-                    root.clone(),
+                    test_volume_id(&root),
                     crate::testing::app_paths_of(sources),
-                    root,
+                    test_volume_id(&root),
                     dest,
                     config,
                     initiator,
@@ -103,9 +103,9 @@ async fn start(
             engine
                 .start_volume_copy(
                     events,
-                    root,
+                    test_volume_id(&root),
                     crate::testing::app_paths_of(sources),
-                    root2,
+                    test_volume_id(&root2),
                     dest,
                     config,
                     initiator,
@@ -117,9 +117,9 @@ async fn start(
             engine
                 .start_volume_move(
                     events,
-                    root,
+                    test_volume_id(&root),
                     crate::testing::app_paths_of(sources),
-                    root2,
+                    test_volume_id(&root2),
                     dest,
                     config,
                     initiator,
@@ -291,7 +291,7 @@ async fn volume_relative_sources_land_named_through_the_both_local_facades() {
         write(&tmp.join("downloads/keep.pdf"), b"keep");
         std::fs::create_dir_all(tmp.join("filed")).expect("dest");
         engine.volumes().register(
-            "work",
+            &test_volume_id("work"),
             Arc::new(cmdr_local::LocalPosixVolume::local_folder(
                 "Work",
                 tmp.to_path_buf(),
@@ -310,12 +310,30 @@ async fn volume_relative_sources_land_named_through_the_both_local_facades() {
         let started = if moves {
             let sink = events.clone();
             engine
-                .start_volume_move(sink, work, sources, root2, dest, config, Initiator::User, None)
+                .start_volume_move(
+                    sink,
+                    test_volume_id(&work),
+                    sources,
+                    test_volume_id(&root2),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             let sink = events.clone();
             engine
-                .start_volume_copy(sink, work, sources, root2, dest, config, Initiator::User, None)
+                .start_volume_copy(
+                    sink,
+                    test_volume_id(&work),
+                    sources,
+                    test_volume_id(&root2),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         started.unwrap_or_else(|e| panic!("moves={moves}: {e:?}"));
@@ -707,9 +725,9 @@ async fn archive_routes_refuse_per_source_names() {
             engine
                 .start_volume_move(
                     events,
-                    from,
+                    test_volume_id(&from),
                     vec![crate::testing::app_path_of(&case.source)],
-                    to,
+                    test_volume_id(&to),
                     case.dest,
                     config,
                     Initiator::User,
@@ -720,9 +738,9 @@ async fn archive_routes_refuse_per_source_names() {
             engine
                 .start_volume_copy(
                     events,
-                    from,
+                    test_volume_id(&from),
                     vec![crate::testing::app_path_of(&case.source)],
-                    to,
+                    test_volume_id(&to),
                     case.dest,
                     config,
                     Initiator::User,

@@ -19,8 +19,8 @@ use super::super::types::{
 };
 use super::{kept_after_queue_local, kept_after_queue_on};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, LaneKey, Volume};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, LaneKey, Volume, root_volume_id};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId, SkipReason};
 
@@ -555,7 +555,7 @@ async fn start_zip(
                 source,
                 fx.sources.clone(),
                 archive,
-                parent,
+                test_volume_id(&parent),
                 ConflictResolution::Overwrite,
                 0,
                 None,
@@ -571,7 +571,7 @@ async fn start_zip(
                 source,
                 fx.sources.clone(),
                 archive,
-                parent,
+                test_volume_id(&parent),
                 ConflictResolution::Skip,
                 0,
                 false,
@@ -691,10 +691,10 @@ async fn a_queued_move_out_of_a_zip_tells_what_left_and_moves_the_rest() {
     let started = engine
         .route_archive_move_out(
             Arc::clone(&collector) as Arc<dyn OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             Arc::new(source),
             crate::testing::app_paths_of([archive.join("a.txt"), archive.join("b.txt")]),
-            "dest".to_string(),
+            test_volume_id("dest"),
             Arc::new(dest),
             crate::testing::app_path_of(&fx.dst),
             crate::VolumeCopyConfig::default(),

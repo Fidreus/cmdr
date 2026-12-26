@@ -23,14 +23,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::staging::is_staging_temp_name;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::OperationId;
 use sha2::{Digest, Sha256};
 
 use super::network_gated_source_test_support::{CANCEL_PAYLOAD_BYTES, gated_upload};
 use super::suite_host::suite_engine;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::Operations;
@@ -339,10 +339,10 @@ pub(super) async fn start_copy_on<S: CopySource>(
     let started = cmdr_operations::testing::copy_between_volumes(
         engine,
         events,
-        format!("{label}-source"),
+        test_volume_id(&format!("{label}-source")),
         source,
         sources,
-        format!("{label}-dest"),
+        test_volume_id(&format!("{label}-dest")),
         dest,
         dest_app,
         config,
@@ -366,9 +366,9 @@ pub(super) async fn start_copy_on<S: CopySource>(
 #[allow(dead_code, reason = "the app's phone cells call it, which compile this file too")]
 pub(super) async fn start_copy_by_id(
     label: &str,
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     source_paths: Vec<PathBuf>,
-    dest_volume_id: String,
+    dest_volume_id: VolumeId,
     dest_path: String,
     config: VolumeCopyConfig,
 ) -> RunningCopy {

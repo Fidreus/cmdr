@@ -19,6 +19,7 @@
 //! to embed the volume list.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
@@ -75,7 +76,7 @@ pub struct VolumeSnapshot {
     /// one NAS by two addresses. A read on any of them is answered by whichever
     /// member can, when it opens as the same account. Absent when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub same_share_as: Vec<String>,
+    pub same_share_as: Vec<VolumeId>,
     /// Whether the DEVICE behind the row can be opened right now: `ready` /
     /// `waiting_for_authorization` / `unavailable_offline` /
     /// `unavailable_no_permissions`. Absent for anything that isn't a device.
@@ -133,7 +134,7 @@ pub struct VolumeMap {
 /// share, and when this one was last connected.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ShareRecency {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub share_name: String,
     /// ISO 8601, so the strings sort in time order.
     pub last_connected_at: String,
@@ -211,7 +212,7 @@ fn to_favorite_snapshot(f: &FavoriteSummary, facts: &VolumeFacts) -> FavoriteSna
 /// the first one's place, the most recently connected first: the address that
 /// worked last is the one a model should try first.
 fn order_same_share_rows(rows: Vec<VolumeSnapshot>, shares: &[ShareRecency]) -> Vec<VolumeSnapshot> {
-    let share_of = |row: &VolumeSnapshot| shares.iter().find(|share| share.volume_id == row.id);
+    let share_of = |row: &VolumeSnapshot| shares.iter().find(|share| share.volume_id.as_str() == row.id);
     let key = |row: &VolumeSnapshot| {
         (row.kind == VolumeKind::Smb.token())
             .then(|| share_of(row))
@@ -277,9 +278,9 @@ pub(crate) async fn snapshot_volume_map_inside(views: &GrantedViews<'_>) -> Volu
             inside.push(favorite);
         }
     }
-    rows.retain(|row| views.lists_volume(row.id.as_str(), Some(&row.path)));
+    rows.retain(|row| views.lists_volume(&row.id, Some(&row.path)));
     let mut summaries = snapshot_volumes_from(&rows).await;
-    summaries.retain(|volume| views.lists_volume(&volume.id, volume.mount_path.as_deref()));
+    summaries.retain(|volume| views.lists_volume(&VolumeId::from_wire(&volume.id), volume.mount_path.as_deref()));
     for volume in &mut summaries {
         volume.space = None;
     }

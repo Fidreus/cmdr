@@ -5,6 +5,7 @@
 //! ordinary cells (all there, gone, changed, on an unplugged drive) run a real compress in
 //! `archive_edit/compress_undo_tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -152,7 +153,8 @@ async fn an_original_with_no_date_to_compare_keeps_the_archive() {
 #[tokio::test]
 async fn an_original_out_of_the_roots_reach_keeps_the_archive() {
     let (rig, disk) = compressed().await;
-    rig.vm.register("card", RootFenced::over(&card().await, "/elsewhere"));
+    rig.vm
+        .register(&test_volume_id("card"), RootFenced::over(&card().await, "/elsewhere"));
     rig.record_packed("op", both());
 
     let report = rig.rollback("op").await;
@@ -242,7 +244,7 @@ async fn a_volume_whose_stat_lists_the_folder_is_listed_once() {
         let asked = Arc::new(AtomicUsize::new(0));
         let (listed, statted) = (Arc::clone(&asked), Arc::clone(&asked));
         rig.vm.register(
-            "card",
+            &test_volume_id("card"),
             Arc::new(OnStat {
                 on_list: Box::new(move || {
                     listed.fetch_add(1, Ordering::SeqCst);
@@ -388,7 +390,7 @@ async fn an_archive_changed_while_its_originals_were_checked_stays() {
     let (rig, disk) = compressed().await;
     let archive_disk = Arc::clone(&disk);
     rig.vm.register(
-        "card",
+        &test_volume_id("card"),
         Arc::new(OnStat::over(card().await, move || {
             archive_disk.replace_file_from_outside(app(ARCHIVE), b"ZIPBYTES and one more".to_vec(), MT + 60);
         })),
@@ -412,7 +414,7 @@ async fn a_stop_during_the_check_keeps_the_archive_and_records_nothing() {
     let stats = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&stats);
     rig.vm.register(
-        "card",
+        &test_volume_id("card"),
         Arc::new(OnStat::over(card().await, move || {
             counted.fetch_add(1, Ordering::SeqCst);
             stopped.stop();

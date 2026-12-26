@@ -33,7 +33,7 @@ use as_move::start_rename_as_move;
 use cmdr_archive::mutator::Changeset;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{RenameWork, Volume};
+use cmdr_fs::volume::{RenameWork, Volume, VolumeId};
 use cmdr_operation_log::types::{Initiator, OpKind, OperationId};
 use landing::{ForcedLanding, Landing, forced_landing};
 
@@ -75,7 +75,7 @@ impl super::Operations {
         from: AppPathBuf,
         to: RenameTarget,
         force: bool,
-        volume_id: String,
+        volume_id: VolumeId,
         initiator: Initiator,
     ) -> Result<(), MutationError> {
         self.rename_managed_as(
@@ -99,7 +99,7 @@ impl super::Operations {
         from: AppPathBuf,
         to: RenameTarget,
         force: bool,
-        volume_id: String,
+        volume_id: VolumeId,
         initiator: Initiator,
     ) -> Result<(), MutationError> {
         // Both go at the root their share answers at now (`serving_root.rs`).
@@ -164,7 +164,7 @@ impl RenameStage {
 fn log_rename_refusal(
     stage: RenameStage,
     from: &(impl AsRef<std::ffi::OsStr> + ?Sized),
-    volume_id: &str,
+    volume_id: &VolumeId,
     error: &MutationError,
 ) {
     let expected = matches!(
@@ -209,7 +209,7 @@ async fn rename_managed_inner(
     operation_id: OperationId,
     typed: RenameEnds,
     force: bool,
-    volume_id: String,
+    volume_id: VolumeId,
     initiator: Initiator,
 ) -> (Result<(), MutationError>, InstantTarget) {
     // Renaming a path INSIDE an archive is a zip mutation: route it to the
@@ -562,7 +562,7 @@ struct VolumeSnapshot {
 async fn rename_target(
     host: &host::EngineHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     from: &AppPath,
     to: AppPathBuf,
     force: bool,
@@ -592,7 +592,7 @@ async fn route_archive_rename(
     operation_id: OperationId,
     from: &AppPath,
     to: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     initiator: Initiator,
 ) -> Result<(), MutationError> {
     // Confirmation happened at the routing site (parent-aware `path_is_inside_archive`),
@@ -642,7 +642,7 @@ async fn route_archive_rename(
     };
     let request = ArchiveEditRequest {
         archive_path: from_archive,
-        parent_volume_id: volume_id.to_string(),
+        parent_volume_id: volume_id.clone(),
         changeset: Changeset {
             renames: if from_inner == to_inner {
                 Vec::new()
@@ -701,15 +701,11 @@ fn rename_descriptor(
     operation_id: OperationId,
     from: &AppPath,
     to: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     on_local_disk: bool,
 ) -> OperationDescriptor {
     let name = app_name_of;
-    let volume_ids = if on_local_disk {
-        vec![]
-    } else {
-        vec![volume_id.to_string()]
-    };
+    let volume_ids = if on_local_disk { vec![] } else { vec![volume_id.clone()] };
     OperationDescriptor {
         operation_id,
         operation_type: WriteOperationType::Rename,
@@ -735,8 +731,8 @@ fn rename_descriptor(
 /// handed, so a lossy or re-read spelling (`caf\u{FFFD}.md`, or a literal U+10FEE9 read back
 /// as the byte `E9`) stats another file, finds nothing, and leaves the pane stale until the
 /// watcher re-reads it.
-async fn notify_rename_in_listing(host: &host::EngineHost, volume_id: &str, from: &AppPath, to: &AppPath) {
-    use cmdr_fs::volume::{MutationEvent, VolumeId};
+async fn notify_rename_in_listing(host: &host::EngineHost, volume_id: &VolumeId, from: &AppPath, to: &AppPath) {
+    use cmdr_fs::volume::MutationEvent;
 
     // Plain `get`, not `resolve`: a rename INSIDE an archive is rejected upstream,
     // so this only ever runs for a normal file (incl. the `.zip` file itself),
@@ -751,7 +747,6 @@ async fn notify_rename_in_listing(host: &host::EngineHost, volume_id: &str, from
     else {
         return;
     };
-    let volume_id = &VolumeId::from_wire(volume_id);
     let (from_name, to_name) = (from_name.wire().into_owned(), to_name.wire().into_owned());
     if from_parent == to_parent {
         // Same-directory rename

@@ -2,6 +2,7 @@
 //! pasted escape-range character lands as the character it is, ❌ never as a live escape naming
 //! another byte (`escape.rs::push_literal`'s rule).
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path;
@@ -15,7 +16,7 @@ const TYPED: &str = "x\u{10FEE9}";
 
 fn engine_over(volume: &Arc<InMemoryVolume>) -> Operations {
     let volumes = Arc::new(FakeVolumes::default());
-    volumes.register("mem", Arc::clone(volume) as Arc<dyn Volume>);
+    volumes.register(&test_volume_id("mem"), Arc::clone(volume) as Arc<dyn Volume>);
     Operations::builder(volumes as _, Arc::new(RecordingEngineEvents::default())).build()
 }
 
@@ -37,7 +38,7 @@ async fn a_pasted_escape_range_character_in_a_new_folder_name_lands_literally() 
     let engine = engine_over(&volume);
     engine
         .create_directory_managed(
-            Some("mem".to_string()),
+            Some(test_volume_id("mem")),
             app_path!("/").to_owned(),
             TYPED.to_string(),
             Initiator::User,
@@ -53,7 +54,7 @@ async fn a_pasted_escape_range_character_in_a_new_file_name_lands_literally() {
     let engine = engine_over(&volume);
     engine
         .create_file_managed(
-            Some("mem".to_string()),
+            Some(test_volume_id("mem")),
             app_path!("/").to_owned(),
             TYPED.to_string(),
             Initiator::User,

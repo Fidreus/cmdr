@@ -2,6 +2,7 @@
 //! unprivileged: a tree changed and undone, and on macOS a Locked file chmodded in one change
 //! (the volume unlocks, chmods, and locks again).
 
+use cmdr_fs::volume::root_volume_id;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::Arc;
@@ -29,7 +30,7 @@ impl Local {
         let engine = TestOperations::journaling_into(&log);
         engine
             .volumes()
-            .register("root", crate::host::testing::scratch_disk_root());
+            .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
         Self {
             engine,
             log,
@@ -43,7 +44,7 @@ impl Local {
             .engine
             .start_change_attributes(
                 Arc::clone(&events) as _,
-                "root".to_string(),
+                root_volume_id(),
                 vec![app_path_of(source)],
                 config,
                 Initiator::User,

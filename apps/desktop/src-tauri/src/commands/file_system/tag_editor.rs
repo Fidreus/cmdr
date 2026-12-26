@@ -2,6 +2,7 @@
 //! `file_system::tag_editor` and the engine's `start_tag_rename`. Off macOS they answer
 //! "nothing to do".
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_listing::ListingId;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -83,7 +84,9 @@ pub async fn start_tag_rename(
     let engine = operations().map_err(refuse_not_installed)?;
     let config = rename_config(volume_id.clone(), request, progress_interval_ms).await?;
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
-    engine.start_tag_rename(events, volume_id, config, initiator).await
+    engine
+        .start_tag_rename(events, VolumeId::from_wire(volume_id), config, initiator)
+        .await
 }
 
 /// What `paths` (rows of `listing_id`) carry: each tag once, with how many items carry it,

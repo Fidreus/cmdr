@@ -44,7 +44,7 @@ use std::time::Duration;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, TarCodec};
 use cmdr_fs::ignore_poison::IgnorePoison as _;
 use cmdr_fs::metadata::{CarriedMetadata, UserFlags};
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError, VolumeReadStream};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
@@ -274,15 +274,15 @@ async fn run(site: Site, arm: Arm) -> Ran {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("src-vol".into(), "dst-vol".into()),
+            .with_journal_volumes(test_volume_id("src-vol"), test_volume_id("dst-vol")),
     );
     journal::open_volume_op(
         state.scope(),
         &OperationId::from_wire(op_id.as_str()),
         site.kind(),
         Initiator::User,
-        "src-vol",
-        Some("dst-vol"),
+        &test_volume_id("src-vol"),
+        Some(&test_volume_id("dst-vol")),
         0,
     );
     let config = VolumeCopyConfig {
@@ -842,7 +842,10 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("safe-replace-grid-source".into(), LEDGER_VOLUME_ID.into())
+            .with_journal_volumes(
+                test_volume_id("safe-replace-grid-source"),
+                test_volume_id(LEDGER_VOLUME_ID),
+            )
             .with_in_flight_ledger(ledger.clone()),
     );
 
@@ -934,9 +937,10 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
 
     ledger.die();
     let next_app = TestOperations::new();
-    next_app
-        .volumes()
-        .register(LEDGER_VOLUME_ID, Arc::clone(&dest_inner) as Arc<dyn Volume>);
+    next_app.volumes().register(
+        &test_volume_id(LEDGER_VOLUME_ID),
+        Arc::clone(&dest_inner) as Arc<dyn Volume>,
+    );
     let tally = Ledger::for_test().launch_in(&data_dir, &next_app).wait();
     assert_eq!(
         read_all(&*dest_inner, app_path!("/dest/notes.txt")).await.as_deref(),

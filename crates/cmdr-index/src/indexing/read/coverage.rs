@@ -253,6 +253,17 @@ pub(crate) fn coverage_on_volume(
     scope_path: &str,
     dimension: CoverageDimension,
 ) -> Result<CoverageMap, String> {
+    coverage_on_volume_within(volume_id, scope_path, dimension, usize::MAX)
+        .map(|answer| answer.expect("no index has that many folders"))
+}
+
+/// The same, or `None` once the answer takes looking at more than `most_folders`.
+pub(crate) fn coverage_on_volume_within(
+    volume_id: &VolumeId,
+    scope_path: &str,
+    dimension: CoverageDimension,
+    most_folders: usize,
+) -> Result<Option<CoverageMap>, String> {
     let normalized = firmlinks::normalize_path(scope_path);
     let uncovered = || CoverageMap {
         frontier: vec![normalized.clone()],
@@ -266,14 +277,14 @@ pub(crate) fn coverage_on_volume(
     };
 
     let Some(pool) = get_read_pool_for(volume_id) else {
-        return Ok(uncovered());
+        return Ok(Some(uncovered()));
     };
     let Some(index_path) = index_read_path(volume_id, &normalized) else {
-        return Ok(uncovered());
+        return Ok(Some(uncovered()));
     };
     let tier = exclusion_scope_for_volume(volume_id).tier();
     pool.with_conn(|conn| {
-        coverage_for_scope(conn, &index_path, &normalized, tier, dimension)
+        coverage_for_scope_within(conn, &index_path, &normalized, tier, dimension, most_folders)
             .map_err(|e| format!("Couldn't read coverage for '{normalized}': {e}"))
     })?
 }
@@ -305,6 +316,18 @@ pub(crate) fn coverage_for_scope(
     tier: ExclusionTier,
     dimension: CoverageDimension,
 ) -> Result<CoverageMap, IndexStoreError> {
+    coverage_for_scope_within(conn, scope_index_path, scope_path, tier, dimension, usize::MAX)
+        .map(|answer| answer.expect("no index has that many folders"))
+}
+
+fn coverage_for_scope_within(
+    conn: &Connection,
+    scope_index_path: &str,
+    scope_path: &str,
+    tier: ExclusionTier,
+    dimension: CoverageDimension,
+    most_folders: usize,
+) -> Result<Option<CoverageMap>, IndexStoreError> {
     // Deliberately an irrefutable `let` rather than an ignored parameter: adding a
     // second dimension makes this a compile error at every place that has to grow a
     // case, which is the whole reason the parameter exists this early.
@@ -314,11 +337,12 @@ pub(crate) fn coverage_for_scope(
     let mut off_limits = Vec::new();
     let mut declined = Vec::new();
     let mut abandoned = Vec::new();
-    let token = walk_coverage(
+    let token = walk_coverage_within(
         conn,
         scope_index_path,
         scope_path,
         tier,
+        most_folders,
         &mut |verdict, path| match verdict {
             Verdict::Frontier => frontier.push(path.to_string()),
             Verdict::Unreadable(UnreadableCause::Denied) => permission_denied.push(path.to_string()),
@@ -328,7 +352,7 @@ pub(crate) fn coverage_for_scope(
             Verdict::Covered | Verdict::Listed => {}
         },
     )?;
-    Ok(CoverageMap {
+    Ok(token.map(|token| CoverageMap {
         frontier,
         permission_denied,
         off_limits,
@@ -340,7 +364,7 @@ pub(crate) fn coverage_for_scope(
         // they have got, is process state.
         being_walked: Vec::new(),
         walk_pulse: 0,
-    })
+    }))
 }
 
 /// The descent itself, reporting every directory it classifies.
@@ -352,6 +376,7 @@ pub(crate) fn coverage_for_scope(
 /// The whole read runs in one deferred transaction, so the frontier and the token
 /// describe the same database state rather than two states either side of a
 /// committing writer.
+#[cfg(test)]
 pub(crate) fn walk_coverage(
     conn: &Connection,
     scope_index_path: &str,
@@ -359,6 +384,20 @@ pub(crate) fn walk_coverage(
     tier: ExclusionTier,
     on_verdict: &mut impl FnMut(Verdict, &str),
 ) -> Result<CoverageToken, IndexStoreError> {
+    walk_coverage_within(conn, scope_index_path, scope_path, tier, usize::MAX, on_verdict)
+        .map(|token| token.expect("no index has that many folders"))
+}
+
+/// The same, given up on (`None`) before it looks at more than `most_folders` below the scope. The verdicts
+/// reported until then are no answer.
+fn walk_coverage_within(
+    conn: &Connection,
+    scope_index_path: &str,
+    scope_path: &str,
+    tier: ExclusionTier,
+    most_folders: usize,
+    on_verdict: &mut impl FnMut(Verdict, &str),
+) -> Result<Option<CoverageToken>, IndexStoreError> {
     let tx = conn.unchecked_transaction()?;
     let token = CoverageToken::read(&tx)?;
 
@@ -366,16 +405,17 @@ pub(crate) fn walk_coverage(
     // covered, whatever their epochs say, so the scope goes to the walk whole.
     if index_predates_exclusion_policy(&tx, tier) {
         on_verdict(Verdict::Frontier, scope_path);
-        return Ok(token);
+        return Ok(Some(token));
     }
 
     let Some(root) = read_dir_coverage(&tx, scope_index_path)? else {
         // No `entries` row: a cold volume, or a path this index has never seen.
         // Either way the scope root itself is the whole frontier.
         on_verdict(Verdict::Frontier, scope_path);
-        return Ok(token);
+        return Ok(Some(token));
     };
 
+    let mut left = most_folders;
     let mut stack = vec![(root, scope_path.to_string(), 0usize)];
     while let Some((dir, path, depth)) = stack.pop() {
         let verdict = dir.verdict();
@@ -395,11 +435,16 @@ pub(crate) fn walk_coverage(
             continue;
         }
         on_verdict(Verdict::Listed, &path);
-        for (child, name) in read_child_dir_coverage(&tx, dir.id)? {
+        let children = read_child_dir_coverage(&tx, dir.id, left)?;
+        let Some(still_left) = left.checked_sub(children.len()) else {
+            return Ok(None);
+        };
+        left = still_left;
+        for (child, name) in children {
             stack.push((child, join_path(&path, &name), depth + 1));
         }
     }
-    Ok(token)
+    Ok(Some(token))
 }
 
 /// One directory's coverage columns, by path. `None` when the path has no row, or
@@ -436,8 +481,12 @@ pub(crate) const CHILD_DIR_COVERAGE_SQL: &str =
 ///
 /// Files are skipped: coverage is a property of directories, and a listed
 /// directory's files came with the listing, so the query reads the child dirs
-/// alone off `idx_child_dirs`.
-fn read_child_dir_coverage(conn: &Connection, parent_id: i64) -> Result<Vec<(DirCoverage, String)>, IndexStoreError> {
+/// alone off `idx_child_dirs`. At most one more than `most` is read, which says there are more.
+fn read_child_dir_coverage(
+    conn: &Connection,
+    parent_id: i64,
+    most: usize,
+) -> Result<Vec<(DirCoverage, String)>, IndexStoreError> {
     let mut stmt = conn.prepare_cached(CHILD_DIR_COVERAGE_SQL)?;
     let rows = stmt.query_map(params![parent_id], |row| {
         Ok((
@@ -450,7 +499,9 @@ fn read_child_dir_coverage(conn: &Connection, parent_id: i64) -> Result<Vec<(Dir
             row.get::<_, String>(1)?,
         ))
     })?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    rows.take(most.saturating_add(1))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(Into::into)
 }
 
 /// Append one component to a path, without doubling the separator at the root.

@@ -6,6 +6,7 @@
 //! A preset is its name, trimmed and in any case; its number is its place (new
 //! goes last, edits keep it). ❌ Not a recents list.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 pub use cmdr_presets::{MAX_PRESETS, PresetMove, PresetSaveRefusal, delete_in, move_in, rename_in, save_in};
@@ -18,7 +19,9 @@ use crate::model::{CompareOptions, SyncMode};
 #[serde(rename_all = "camelCase")]
 pub struct SyncLocation {
     /// The volume's id.
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The folder's path on that volume.
     pub path: String,
 }

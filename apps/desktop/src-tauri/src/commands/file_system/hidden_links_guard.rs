@@ -1,6 +1,7 @@
 //! The hidden-links guard the delete dialog asks while it's up. The rule is the engine's
 //! (`cmdr_operations`' `share_links.rs`).
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operations::WriteOperationError;
 
 use crate::commands::wire_path;
@@ -17,7 +18,11 @@ pub async fn check_hidden_links(sources: Vec<String>, volume_id: Option<String>)
     let engine = operations().ok()?;
     let volume_id = volume_id.unwrap_or_else(|| "root".to_string());
     match wire_path::pre_check_paths(&sources, volume_id == "root") {
-        Ok(sources) => engine.hidden_links_guard(&volume_id, &sources).await,
+        Ok(sources) => {
+            engine
+                .hidden_links_guard(&VolumeId::from_wire(&volume_id), &sources)
+                .await
+        }
         Err(refusal) => Some(WriteOperationError::from(refusal)),
     }
 }

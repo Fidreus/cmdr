@@ -222,7 +222,7 @@ fn extractable(path: &str, cap: u64) -> Option<(ArchiveRoute, ArchiveNode)> {
         return None;
     }
     let volume_id = owning_volume.unwrap_or_else(cmdr_fs::volume::root_volume_id);
-    let route = archive::resolve_archive(path, volume_id.as_str())?;
+    let route = archive::resolve_archive(path, &volume_id)?;
     let archive = route.archive()?;
     if !archive.extraction_is_sequential(&route.entry) {
         return None;

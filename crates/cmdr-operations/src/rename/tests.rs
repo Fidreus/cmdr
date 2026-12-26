@@ -16,9 +16,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::Operations;
 use crate::testing::{TestOperationLog, TestOperations};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::{LaneKey, ListingProgress};
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::testing::{TestDir, test_volume_id};
+use cmdr_fs::volume::{LaneKey, ListingProgress, Volume, VolumeError, root_volume_id};
 
 fn unique(label: &str) -> String {
     static N: AtomicU64 = AtomicU64::new(0);
@@ -40,7 +39,13 @@ fn rename_descriptor_marks_only_nonroot_volumes_busy() {
     let to = cmdr_fs::app_path!("/parent/new.txt");
 
     // Root → no busy volume (root is never ejectable), no lane, from→to summary.
-    let root = rename_descriptor(cmdr_operation_log::new_operation_id(), from, to, "root", true);
+    let root = rename_descriptor(
+        cmdr_operation_log::new_operation_id(),
+        from,
+        to,
+        &root_volume_id(),
+        true,
+    );
     assert!(root.volume_ids.is_empty(), "root marks nothing busy");
     assert!(root.lanes.is_empty(), "instant ops never reserve a lane");
     assert_eq!(root.operation_type, WriteOperationType::Rename);
@@ -48,8 +53,14 @@ fn rename_descriptor_marks_only_nonroot_volumes_busy() {
     assert_eq!(root.summary.destination.as_deref(), Some("new.txt"));
 
     // A real volume → marked busy for the op's duration.
-    let device = rename_descriptor(cmdr_operation_log::new_operation_id(), from, to, "usb-42", false);
-    assert_eq!(device.volume_ids, vec!["usb-42".to_string()]);
+    let device = rename_descriptor(
+        cmdr_operation_log::new_operation_id(),
+        from,
+        to,
+        &test_volume_id("usb-42"),
+        false,
+    );
+    assert_eq!(device.volume_ids, vec![test_volume_id("usb-42")]);
     assert!(device.lanes.is_empty());
 }
 
@@ -72,14 +83,14 @@ async fn a_volume_rename_journals_a_backslash_name_as_one_name() {
         .expect("file");
     engine
         .volumes()
-        .register("testnas-backslash", volume as Arc<dyn Volume>);
+        .register(&test_volume_id("testnas-backslash"), volume as Arc<dyn Volume>);
 
     engine
         .rename_managed(
             app_path!("/dir/a\\b.txt").to_owned(),
             crate::testing::rename_target(app_path!("/dir/c\\d.txt")),
             false,
-            "testnas-backslash".to_string(),
+            test_volume_id("testnas-backslash"),
             Initiator::User,
         )
         .await
@@ -120,7 +131,7 @@ async fn an_instant_rename_journals_its_row_through_the_real_store() {
             crate::testing::app_path_of(&tmp.join(&old_name)),
             crate::testing::rename_target(&crate::testing::app_path_of(&tmp.join("new.txt"))),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -155,7 +166,7 @@ async fn rename_managed_local_success() {
             crate::testing::app_path_of(&old),
             crate::testing::rename_target(&crate::testing::app_path_of(&new)),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -179,7 +190,7 @@ async fn rename_managed_renames_a_zip_file_itself() {
             crate::testing::app_path_of(&old),
             crate::testing::rename_target(&crate::testing::app_path_of(&new)),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -202,7 +213,7 @@ async fn rename_managed_local_conflict_without_force_is_transparent() {
             crate::testing::app_path_of(&old),
             crate::testing::rename_target(&crate::testing::app_path_of(&new)),
             false,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -284,7 +295,7 @@ async fn rename_managed_marks_nonroot_volume_busy_during_op() {
         release: Arc::clone(&release),
     });
     let engine = TestOperations::new();
-    engine.volumes().register(&volume_id, volume);
+    engine.volumes().register(&test_volume_id(&volume_id), volume);
 
     let vid = volume_id.clone();
     let ops = Operations::clone(&engine);
@@ -293,7 +304,7 @@ async fn rename_managed_marks_nonroot_volume_busy_during_op() {
             app_path!("/old").to_owned(),
             crate::testing::rename_target(app_path!("/new")),
             false,
-            vid,
+            test_volume_id(&vid),
             Initiator::User,
         )
         .await
@@ -302,7 +313,7 @@ async fn rename_managed_marks_nonroot_volume_busy_during_op() {
     // Wait until the volume's rename is parked mid-flight.
     started.notified().await;
     assert!(
-        engine.busy_volume_ids().contains(&volume_id),
+        engine.busy_volume_ids().contains(&test_volume_id(&volume_id)),
         "a non-root volume must be busy while its rename runs"
     );
 
@@ -311,7 +322,7 @@ async fn rename_managed_marks_nonroot_volume_busy_during_op() {
     let result = handle.await.expect("task joins");
     assert!(result.is_ok(), "the managed rename returns success");
     assert!(
-        !engine.busy_volume_ids().contains(&volume_id),
+        !engine.busy_volume_ids().contains(&test_volume_id(&volume_id)),
         "the volume must be freed once the rename finishes"
     );
 }
@@ -348,7 +359,7 @@ async fn route_archive_rename_onto_an_existing_name_errors_without_building_a_te
         cmdr_operation_log::new_operation_id(),
         &crate::testing::app_path_of(&from),
         &crate::testing::app_path_of(&to),
-        "root",
+        &root_volume_id(),
         Initiator::User,
     )
     .await
@@ -401,7 +412,7 @@ async fn copying_store(
     }
     engine
         .volumes()
-        .register(&volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(&volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
     (volume_id, volume)
 }
 
@@ -418,7 +429,7 @@ async fn a_rename_that_copies_starts_a_move_instead_of_calling_rename() {
             app_path!("/a/foo").to_owned(),
             crate::testing::rename_target(app_path!("/a/bar")),
             false,
-            volume_id,
+            test_volume_id(&volume_id),
             Initiator::User,
         )
         .await;
@@ -440,7 +451,7 @@ async fn the_validity_check_reports_the_move_a_copying_rename_runs_as() {
             cmdr_fs::app_path!("/a").to_owned(),
             "foo".into(),
             "bar".into(),
-            small_id,
+            test_volume_id(&small_id),
         )
         .await
         .priced(|_| false);
@@ -456,7 +467,12 @@ async fn the_validity_check_reports_the_move_a_copying_rename_runs_as() {
 
     let (big_id, _big) = copying_store(&engine, "copy-validity-big", 101).await;
     let big = engine
-        .check_rename_validity_impl(cmdr_fs::app_path!("/a").to_owned(), "foo".into(), "bar".into(), big_id)
+        .check_rename_validity_impl(
+            cmdr_fs::app_path!("/a").to_owned(),
+            "foo".into(),
+            "bar".into(),
+            test_volume_id(&big_id),
+        )
         .await
         .priced(|_| false);
     let by_move = big.by_move.expect("a copying rename reports its move");
@@ -466,13 +482,15 @@ async fn the_validity_check_reports_the_move_a_copying_rename_runs_as() {
     let plain_id = unique("plain-validity");
     let plain = Arc::new(cmdr_fs::volume::InMemoryVolume::new(&plain_id));
     plain.create_directory(app_path!("/a/foo")).await.unwrap();
-    engine.volumes().register(&plain_id, plain as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&plain_id), plain as Arc<dyn Volume>);
     let one_call = engine
         .check_rename_validity_impl(
             cmdr_fs::app_path!("/a").to_owned(),
             "foo".into(),
             "bar".into(),
-            plain_id,
+            test_volume_id(&plain_id),
         )
         .await
         .priced(|_| false);
@@ -492,7 +510,7 @@ async fn the_host_prices_what_a_counted_copying_rename_carries() {
             cmdr_fs::app_path!("/a").to_owned(),
             "foo".into(),
             "bar".into(),
-            small_id,
+            test_volume_id(&small_id),
         )
         .await
         .priced(|facts| {
@@ -504,7 +522,12 @@ async fn the_host_prices_what_a_counted_copying_rename_carries() {
 
     let (big_id, _big) = copying_store(&engine, "copy-validity-unpriced", 101).await;
     let big = engine
-        .check_rename_validity_impl(cmdr_fs::app_path!("/a").to_owned(), "foo".into(), "bar".into(), big_id)
+        .check_rename_validity_impl(
+            cmdr_fs::app_path!("/a").to_owned(),
+            "foo".into(),
+            "bar".into(),
+            test_volume_id(&big_id),
+        )
         .await
         .priced(|_| panic!("an unfinished count isn't priced"));
     assert!(big.by_move.expect("a copying rename reports its move").confirm_first);
@@ -542,7 +565,7 @@ async fn a_batch_where_a_rename_copies_runs_as_one_move() {
     let events = Arc::new(CollectorEventSink::new());
 
     let started = engine
-        .start_renames(events.clone(), volume_id, rows, Initiator::Agent, None)
+        .start_renames(events.clone(), test_volume_id(&volume_id), rows, Initiator::Agent, None)
         .await
         .expect("the batch starts");
 
@@ -598,7 +621,7 @@ async fn a_batch_as_a_move_never_merges_a_folder_into_one_that_took_its_name() {
         let events = Arc::new(CollectorEventSink::new());
 
         engine
-            .start_renames(events.clone(), volume_id, rows, initiator, answers)
+            .start_renames(events.clone(), test_volume_id(&volume_id), rows, initiator, answers)
             .await
             .expect("the batch starts");
         cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the move to settle", || {
@@ -664,7 +687,7 @@ async fn a_chain_of_folders_and_files_in_a_batch_as_a_move_lands_every_link() {
     let events = Arc::new(CollectorEventSink::new());
 
     engine
-        .start_renames(events.clone(), volume_id, rows, Initiator::User, None)
+        .start_renames(events.clone(), test_volume_id(&volume_id), rows, Initiator::User, None)
         .await
         .expect("the batch starts");
     cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the move to settle", || {
@@ -730,7 +753,7 @@ async fn a_batch_as_a_move_reports_the_swaps_it_left_out() {
     let started = engine
         .start_renames(
             Arc::new(CollectorEventSink::new()),
-            volume_id,
+            test_volume_id(&volume_id),
             rows,
             Initiator::Agent,
             None,
@@ -763,7 +786,7 @@ async fn a_batch_the_executor_runs_leaves_no_swap_out() {
     let started = engine
         .start_renames(
             Arc::new(CollectorEventSink::new()),
-            "root".to_string(),
+            root_volume_id(),
             rows,
             Initiator::Agent,
             None,
@@ -840,16 +863,17 @@ async fn a_case_only_rename_on_a_case_insensitive_volume_is_not_a_conflict() {
     inner.create_directory(app_path!("/share")).await.unwrap();
     inner.create_file(app_path!("/share/c.txt"), b"abcd").await.unwrap();
     let engine = TestOperations::new();
-    engine
-        .volumes()
-        .register(&volume_id, Arc::new(CaseFoldingVolume { inner }) as Arc<dyn Volume>);
+    engine.volumes().register(
+        &test_volume_id(&volume_id),
+        Arc::new(CaseFoldingVolume { inner }) as Arc<dyn Volume>,
+    );
 
     let check = engine
         .check_rename_validity_impl(
             cmdr_fs::app_path!("/share").to_owned(),
             "c.txt".into(),
             "C.txt".into(),
-            volume_id,
+            test_volume_id(&volume_id),
         )
         .await
         .priced(|_| false);
@@ -871,14 +895,16 @@ async fn a_case_only_rename_onto_a_real_sibling_is_still_a_conflict() {
     volume.create_file(app_path!("/share/c.txt"), b"abcd").await.unwrap();
     volume.create_file(app_path!("/share/C.txt"), b"other!").await.unwrap();
     let engine = TestOperations::new();
-    engine.volumes().register(&volume_id, volume as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), volume as Arc<dyn Volume>);
 
     let check = engine
         .check_rename_validity_impl(
             cmdr_fs::app_path!("/share").to_owned(),
             "c.txt".into(),
             "C.txt".into(),
-            volume_id,
+            test_volume_id(&volume_id),
         )
         .await
         .priced(|_| false);
@@ -904,7 +930,7 @@ async fn the_rename_itself_applies_the_shares_rules() {
     volume.create_file(app_path!("/docs/notes.txt"), b"hi").await.unwrap();
     engine
         .volumes()
-        .register(&volume_id, Arc::clone(&volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(&volume_id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     // A `.` or `..` new name has no rename target at all: the one door refuses its text
     // before a typed reading could fold `/docs/.` into `/docs` (#1229).
@@ -929,7 +955,7 @@ async fn the_rename_itself_applies_the_shares_rules() {
             app_path!("/docs/notes.txt").to_owned(),
             crate::testing::rename_target(app_path!("/docs/CON")),
             false,
-            volume_id,
+            test_volume_id(&volume_id),
             Initiator::Agent,
         )
         .await;
@@ -952,14 +978,14 @@ async fn the_validity_check_takes_a_reserved_name_and_refuses_dot_names() {
         volume.create_file(app_path!("/docs/notes.txt"), b"hi").await.unwrap();
         engine
             .volumes()
-            .register(&volume_id, Arc::new(volume) as Arc<dyn Volume>);
+            .register(&test_volume_id(&volume_id), Arc::new(volume) as Arc<dyn Volume>);
 
         let check = |name: &str| {
             engine.check_rename_validity_impl(
                 cmdr_fs::app_path!("/docs").to_owned(),
                 "notes.txt".into(),
                 name.into(),
-                volume_id.clone(),
+                test_volume_id(&volume_id),
             )
         };
         let reserved = check("con.txt").await.priced(|_| false);

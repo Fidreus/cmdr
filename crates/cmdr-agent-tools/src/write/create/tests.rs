@@ -3,10 +3,11 @@
 //! that a dry run touches nothing. Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, root_volume_id};
 use cmdr_operation_log::store::{open_read_connection, read_operation, recent_operations};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
 use cmdr_operations::testing::{TestOperationLog, TestOperations};
@@ -197,7 +198,9 @@ async fn a_protected_destination_refuses_and_nothing_lands() {
             .await
             .expect("seed");
     }
-    engine.volumes().register("mem", Arc::clone(&drive) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("mem"), Arc::clone(&drive) as Arc<dyn Volume>);
     engine.volumes().route(
         AppPath::from_normalized("/repo/.git/branches").expect("canonical"),
         RoutedKind::GitPortal,
@@ -275,7 +278,9 @@ async fn a_zip_parent_is_known_up_front_to_be_beyond_undo() {
         .create_directory(AppPath::from_normalized("/repo").expect("canonical"))
         .await
         .expect("seed");
-    engine.volumes().register("mem", Arc::clone(&drive) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("mem"), Arc::clone(&drive) as Arc<dyn Volume>);
     engine.volumes().route(
         AppPath::from_normalized("/repo/bundle.zip").expect("canonical"),
         RoutedKind::Archive,
@@ -305,7 +310,7 @@ async fn a_zip_parent_is_known_up_front_to_be_beyond_undo() {
 #[test]
 fn a_zip_create_answers_started_with_the_edits_own_operation() {
     let parent = Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: "/repo/bundle.zip".into(),
     };
     let shaped = <CreateFolderTool as Tool>::shape(
@@ -383,7 +388,7 @@ async fn a_request_with_a_missing_or_unknown_field_refuses_by_field() {
 #[test]
 fn the_engines_refusals_map_onto_our_tokens_and_the_rest_is_the_hosts() {
     let parent = Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: "/here".into(),
     };
     let token = |error: MutationError| match refusal(error, &parent) {
@@ -409,7 +414,9 @@ fn the_engines_refusals_map_onto_our_tokens_and_the_rest_is_the_hosts() {
     assert_eq!(token(MutationError::ArchiveReadOnly), "readOnly");
     assert_eq!(token(MutationError::ArchiveNotEditable), "readOnly");
     assert_eq!(
-        token(MutationError::VolumeGone { volume_id: "v".into() }),
+        token(MutationError::VolumeGone {
+            volume_id: test_volume_id("v")
+        }),
         "volumeUnreachable"
     );
     assert_eq!(

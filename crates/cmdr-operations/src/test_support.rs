@@ -16,7 +16,7 @@ use super::manager::{OperationDescriptor, OperationSummaryText};
 #[cfg(test)]
 use super::types::{ConflictId, WriteConflictEvent};
 use super::types::{LifecycleStatus, WriteOperationType};
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::volume::{LaneKey, VolumeId};
 use cmdr_operation_log::types::OperationId;
 
 #[cfg(test)]
@@ -126,7 +126,7 @@ impl QueuedOperationFixture {
     /// [`Self::park_on`], with each operation naming volumes as its source or
     /// destination: `holder` for the running one, `queued` for the one waiting.
     /// How a suite outside this module holds a transfer on a place.
-    pub fn park_naming_on(engine: &Operations, tag: &str, holder: Vec<String>, queued: Vec<String>) -> Self {
+    pub fn park_naming_on(engine: &Operations, tag: &str, holder: Vec<VolumeId>, queued: Vec<VolumeId>) -> Self {
         let manager = engine.manager();
         let lane = LaneKey::new(unique_op_id(&format!("{tag}-lane")));
         let holder_id = OperationId::from_wire(unique_op_id(&format!("{tag}-holder")));

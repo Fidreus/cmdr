@@ -4,11 +4,12 @@
 //! The doubled listing is pretended (`cmdr_fs::testing::PretendListing`), so each door is held on
 //! every OS. The real thing, on a share macOS mounted: `mounted_twins_test.rs`.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::{PretendListing, TestDir};
+use cmdr_fs::testing::{PretendListing, TestDir, test_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use crate::OperationEventSink;
@@ -94,9 +95,9 @@ impl Share {
             (self.engine)
                 .start_volume_copy(
                     events,
-                    root.clone(),
+                    test_volume_id(&root),
                     vec![from],
-                    root,
+                    test_volume_id(&root),
                     to,
                     config,
                     Initiator::User,
@@ -107,9 +108,9 @@ impl Share {
             (self.engine)
                 .start_volume_move(
                     events,
-                    root.clone(),
+                    test_volume_id(&root),
                     vec![from],
-                    root,
+                    test_volume_id(&root),
                     to,
                     config,
                     Initiator::User,
@@ -123,7 +124,7 @@ impl Share {
     async fn rename(&self, from: &str, to: &str) -> Result<(), MutationError> {
         let to = rename_target(&self.app("share", to));
         (self.engine)
-            .rename_managed(self.app("share", from), to, false, "root".into(), Initiator::User)
+            .rename_managed(self.app("share", from), to, false, root_volume_id(), Initiator::User)
             .await
     }
 
@@ -135,7 +136,7 @@ impl Share {
             expected_fingerprint: self.fingerprint(from),
         };
         match (self.engine)
-            .start_renames(events(), "root".into(), vec![row], Initiator::User, None)
+            .start_renames(events(), root_volume_id(), vec![row], Initiator::User, None)
             .await
         {
             Ok(_) => Ok(()),
@@ -163,7 +164,7 @@ impl Share {
         (self.engine)
             .start_renames_by_move(
                 events(),
-                "root".into(),
+                root_volume_id(),
                 vec![(self.app("share", from), to.to_string())],
                 self.folder("share").wire().into_owned(),
                 config,
@@ -211,7 +212,14 @@ async fn no_delete_or_trash_starts_on_a_name_two_files_share() {
     let rows = || vec![share.app("share", "plain.txt"), share.app("share", ROW)];
     for volume_id in [None, Some("root".to_string())] {
         let deleted = (share.engine)
-            .delete_files_start(events(), rows(), config(), volume_id, Initiator::User, None)
+            .delete_files_start(
+                events(),
+                rows(),
+                config(),
+                volume_id.map(VolumeId::from_wire),
+                Initiator::User,
+                None,
+            )
             .await;
         assert!(is_shared(&deleted.map(|_| ())));
     }
@@ -230,13 +238,13 @@ async fn no_delete_starts_on_a_mounted_share_registered_as_its_own_volume() {
         share.root.join("share"),
         cmdr_fs::volume::host::VolumeHost::detached(),
     );
-    share.engine.volumes().register("smb-1", volume);
+    share.engine.volumes().register(&test_volume_id("smb-1"), volume);
     let deleted = (share.engine)
         .delete_files_start(
             events(),
             vec![share.app("share", ROW)],
             WriteOperationConfig::default(),
-            Some("smb-1".into()),
+            Some(test_volume_id("smb-1")),
             Initiator::User,
             None,
         )
@@ -253,9 +261,9 @@ async fn no_copy_move_or_compress_starts_on_a_name_two_files_share() {
     let compressed = (share.engine)
         .start_volume_compress(
             events(),
-            "root".into(),
+            root_volume_id(),
             vec![share.app("share", ROW)],
-            "root".into(),
+            root_volume_id(),
             share.app("out", "new.zip").wire().into_owned(),
             VolumeCopyConfig::default(),
             None,
@@ -316,11 +324,21 @@ async fn no_new_or_renamed_item_takes_a_name_nothing_can_reach() {
     let root = || Some("root".to_string());
     let refused = |result: Result<(), MutationError>| matches!(result, Err(MutationError::NameOutOfReach { name }) if name == TYPED);
     let folder = (share.engine)
-        .create_directory_managed(root(), share.folder("share"), TYPED.into(), Initiator::User)
+        .create_directory_managed(
+            root().map(VolumeId::from_wire),
+            share.folder("share"),
+            TYPED.into(),
+            Initiator::User,
+        )
         .await;
     assert!(refused(folder.map(|_| ())));
     let file = (share.engine)
-        .create_file_managed(root(), share.folder("share"), TYPED.into(), Initiator::User)
+        .create_file_managed(
+            root().map(VolumeId::from_wire),
+            share.folder("share"),
+            TYPED.into(),
+            Initiator::User,
+        )
         .await;
     assert!(refused(file.map(|_| ())));
     assert!(refused(share.rename("plain.txt", TYPED).await));
@@ -364,7 +382,7 @@ async fn a_name_off_another_kind_of_server_meets_its_look_alike_here() {
     let name = AppNameBuf::from_native_text(INCOMING, Namer::Units).expect("a name");
     let source = cmdr_fs::app_path!("/").join(&name).expect("joins");
     server.create_file(&source, b"incoming").await.expect("a file to bring");
-    share.engine.volumes().register("smb-1", server);
+    share.engine.volumes().register(&test_volume_id("smb-1"), server);
 
     for copies in [true, false] {
         let to = share.folder("share").wire().into_owned();
@@ -372,11 +390,29 @@ async fn a_name_off_another_kind_of_server_meets_its_look_alike_here() {
         let (one, root) = ("smb-1".to_string(), "root".to_string());
         let started = if copies {
             (share.engine)
-                .start_volume_copy(events, one, from, root, to, config, Initiator::User, None)
+                .start_volume_copy(
+                    events,
+                    test_volume_id(&one),
+                    from,
+                    test_volume_id(&root),
+                    to,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             (share.engine)
-                .start_volume_move(events, one, from, root, to, config, Initiator::User, None)
+                .start_volume_move(
+                    events,
+                    test_volume_id(&one),
+                    from,
+                    test_volume_id(&root),
+                    to,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         let refused = started.map(|_| ());

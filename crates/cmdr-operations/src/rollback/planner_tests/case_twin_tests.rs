@@ -133,7 +133,7 @@ async fn undoing_a_case_only_rename_on_a_case_insensitive_volume_restores_it() {
 
     let rig = Rig::new();
     rig.vm.register(
-        "root",
+        &cmdr_fs::volume::root_volume_id(),
         Arc::new(cmdr_local::LocalVolume::local_folder(
             "Test root",
             "/",

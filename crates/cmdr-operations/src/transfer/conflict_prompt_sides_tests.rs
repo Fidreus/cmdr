@@ -12,6 +12,7 @@
 //!
 //! The responder answers Skip, so no fixture is changed by the prompt it raised.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::Path;
@@ -218,7 +219,7 @@ impl OperationIndex for PartlyCountedIndex {
         Some(KnownSize::AtLeast { bytes: 12_288 })
     }
 
-    fn search_leaves(&self, _volume_id: &str, _abs_source: &Path, _cap: usize) -> BufferedLeaves {
+    fn search_leaves(&self, _volume_id: &VolumeId, _abs_source: &Path, _cap: usize) -> BufferedLeaves {
         BufferedLeaves::downgraded(SearchCoverageReason::VolumeNotLive)
     }
 }

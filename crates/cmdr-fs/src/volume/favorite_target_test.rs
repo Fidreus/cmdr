@@ -1,4 +1,5 @@
 use super::*;
+use crate::testing::test_volume_id;
 
 #[test]
 fn discovery_seeds_the_target_from_the_store() {
@@ -8,7 +9,7 @@ fn discovery_seeds_the_target_from_the_store() {
         name: "testshare on testnas.local".to_string(),
     };
     let target = FavoriteTarget::discovered(Some(stored.clone()), OnDisk::No);
-    assert_eq!(target.volume_id.as_deref(), Some("smb-testshare-0123"));
+    assert_eq!(target.volume_id.as_ref(), Some(&test_volume_id("smb-testshare-0123")));
     assert_eq!(target.volume_name.as_deref(), Some("testshare on testnas.local"));
     assert_eq!(target.reach, FavoriteReach::NotFound);
     assert_eq!(target.discovered.stored, Some(stored));

@@ -15,7 +15,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::CollectorEventSink;
@@ -72,9 +72,9 @@ async fn one_run(remote: &Arc<dyn Volume>, dir: &Path, files: usize) -> Duration
     let packed_by = suite_engine()
         .start_volume_compress(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source.id.clone(),
+            test_volume_id(&source.id),
             sources.clone(),
-            target.id.clone(),
+            test_volume_id(&target.id),
             place_on(&*local, Path::new("out.zip")).wire().into_owned(),
             VolumeCopyConfig {
                 remember_originals: true,
@@ -98,7 +98,7 @@ async fn one_run(remote: &Arc<dyn Volume>, dir: &Path, files: usize) -> Duration
                 packed_by: Some(packed_by),
                 ..WriteOperationConfig::default()
             },
-            Some(source.id.clone()),
+            Some(test_volume_id(&source.id)),
             Initiator::User,
             None,
         )

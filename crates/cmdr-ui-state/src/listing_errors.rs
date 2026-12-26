@@ -8,6 +8,7 @@
 //! Ring-buffered to 20 entries: enough to triage a problem, small enough that
 //! every `cmdr://state` read pays a bounded YAML cost.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::friendly_error::{ErrorCategory, ListingError, ListingErrorReason};
 use cmdr_listing::ListingId;
 use std::collections::VecDeque;
@@ -22,7 +23,7 @@ pub struct RecentListingError {
     /// The listing that ended.
     pub listing_id: ListingId,
     /// The volume it read.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// The folder it read.
     pub path: String,
     /// Raw error text. Matches what the FE sees on the `listing-error` event.
@@ -41,7 +42,13 @@ static BUFFER: LazyLock<Mutex<VecDeque<RecentListingError>>> =
 
 /// Record a listing error. Called from the streaming event sink right after it
 /// emits the `listing-error` Tauri event, so MCP sees what the FE saw.
-pub fn record(listing_id: &ListingId, volume_id: &str, path: &str, message: &str, classified: Option<&ListingError>) {
+pub fn record(
+    listing_id: &ListingId,
+    volume_id: &VolumeId,
+    path: &str,
+    message: &str,
+    classified: Option<&ListingError>,
+) {
     let at_unix_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -49,7 +56,7 @@ pub fn record(listing_id: &ListingId, volume_id: &str, path: &str, message: &str
     let entry = RecentListingError {
         at_unix_ms,
         listing_id: listing_id.clone(),
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         path: path.to_string(),
         message: message.to_string(),
         reason: classified.map(|error| error.reason.clone()),
@@ -94,6 +101,7 @@ pub fn clear_for_test() {
 mod tests {
     use super::*;
     use cmdr_fs::ignore_poison::IgnorePoison;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_listing::testing::test_listing_id;
 
     /// `BUFFER` is process-global, so these tests can't run concurrently: each one clears it
@@ -107,8 +115,8 @@ mod tests {
     fn record_pushes_to_buffer_and_snapshot_returns_in_order() {
         let _guard = TEST_LOCK.lock_ignore_poison();
         clear_for_test();
-        record(&test_listing_id("l1"), "v1", "/a", "boom", None);
-        record(&test_listing_id("l2"), "v1", "/b", "kaboom", None);
+        record(&test_listing_id("l1"), &test_volume_id("v1"), "/a", "boom", None);
+        record(&test_listing_id("l2"), &test_volume_id("v1"), "/b", "kaboom", None);
         let snap = snapshot();
         assert_eq!(snap.len(), 2);
         assert_eq!(snap[0].listing_id, test_listing_id("l1"));
@@ -120,7 +128,13 @@ mod tests {
         let _guard = TEST_LOCK.lock_ignore_poison();
         clear_for_test();
         for i in 0..(CAPACITY + 5) {
-            record(&test_listing_id(&format!("l{i}")), "v", "/p", "err", None);
+            record(
+                &test_listing_id(&format!("l{i}")),
+                &test_volume_id("v"),
+                "/p",
+                "err",
+                None,
+            );
         }
         let snap = snapshot();
         assert_eq!(snap.len(), CAPACITY);
@@ -137,7 +151,7 @@ mod tests {
     fn snapshot_since_filters_by_timestamp() {
         let _guard = TEST_LOCK.lock_ignore_poison();
         clear_for_test();
-        record(&test_listing_id("l1"), "v", "/p", "err", None);
+        record(&test_listing_id("l1"), &test_volume_id("v"), "/p", "err", None);
         let mid = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
         // Sleep just past the millisecond boundary so the next `record` definitely
         // gets a strictly later timestamp than `mid` (otherwise the test is flaky
@@ -146,7 +160,7 @@ mod tests {
         // allowed-test-sleep: crossing a millisecond boundary is the subject. `record` stamps with
         // the wall clock, so only elapsed real time can make `l2` strictly later than `mid`
         std::thread::sleep(std::time::Duration::from_millis(2));
-        record(&test_listing_id("l2"), "v", "/p", "err", None);
+        record(&test_listing_id("l2"), &test_volume_id("v"), "/p", "err", None);
         let recent = snapshot_since(mid);
         assert_eq!(recent.len(), 1);
         assert_eq!(recent[0].listing_id, test_listing_id("l2"));

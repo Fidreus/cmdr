@@ -5,6 +5,7 @@
 use cmdr_about::card::{AboutCard, AboutFact, AboutPlan};
 use cmdr_about::fact::{AboutTarget, FactKind};
 use cmdr_about::removal::{Removal, consequences};
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 
 use crate::llm::types::about_card::{HandedCard, HandedTake, ModelTrust, VerdictContents};
@@ -32,7 +33,7 @@ pub struct AboutCardView {
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AboutCardItemView {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// Exactly as the volume has it: for navigating there, ❌ never for showing.
     pub path: String,
     /// Its name, for showing: escaped plain text, ❌ never `{@html}`.

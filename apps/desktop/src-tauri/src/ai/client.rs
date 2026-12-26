@@ -134,6 +134,12 @@ impl AiBackend {
         }
     }
 
+    /// Whether the on-device model Cmdr runs answers this. A cloud provider at a loopback address isn't
+    /// it, and needs consent like any other.
+    pub(super) fn is_on_device(&self) -> bool {
+        self.managed_local_port.is_some()
+    }
+
     /// Remote / cloud provider. The adapter is chosen from the model name: `claude-*` and
     /// `gemini-*` use their native protocols, `gpt-*` / `o*` / `chatgpt-*` use OpenAI (with
     /// `genai`'s gpt-5*/codex/pro → Responses-API auto-routing), and EVERYTHING ELSE is forced
@@ -620,23 +626,32 @@ fn with_bumped_max_tokens(options: &ChatOptions, factor: u32, ceiling: u32) -> C
 /// an empty answer means "retry with room to think AND answer". One retry only — if it's still
 /// empty, the budget isn't the problem and we surface `EmptyResponse` so the UI can suggest a
 /// faster model. Every other error (and a success) passes straight through with no extra call.
-pub async fn chat_completion_with_empty_retry(
+///
+/// The retry is a request of its own, seconds after the first, so it goes to the backend `ask_again`
+/// answers right before it, or nowhere when that refuses.
+pub async fn chat_completion_with_empty_retry<B, E>(
     backend: &AiBackend,
     system_prompt: &str,
     user_prompt: &str,
     options: &ChatOptions,
-) -> Result<String, AiError> {
+    ask_again: impl FnOnce() -> Result<B, E>,
+) -> Result<String, E>
+where
+    B: std::borrow::Borrow<AiBackend>,
+    E: From<AiError>,
+{
     match chat_completion(backend, system_prompt, user_prompt, options).await {
         Err(AiError::EmptyResponse) => {
+            let backend = ask_again()?;
             let bumped = with_bumped_max_tokens(options, EMPTY_RETRY_TOKEN_FACTOR, EMPTY_RETRY_TOKEN_CEILING);
             log::info!(
                 "AI chat_completion: empty response, retrying once with max_tokens={:?} (was {:?})",
                 bumped.max_tokens,
                 options.max_tokens
             );
-            chat_completion(backend, system_prompt, user_prompt, &bumped).await
+            Ok(chat_completion(backend.borrow(), system_prompt, user_prompt, &bumped).await?)
         }
-        other => other,
+        other => Ok(other?),
     }
 }
 

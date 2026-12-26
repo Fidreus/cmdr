@@ -4,6 +4,7 @@
 use super::{InterruptFate, StepOutcome, canonical, run_program};
 use crate::fuzzing::program::Program;
 use crate::fuzzing::seeds::tests::assert_ran_clean;
+use cmdr_fs::testing::test_volume_id;
 
 #[test]
 fn canonical_names_each_uuid_by_its_first_sighting() {
@@ -24,7 +25,7 @@ fn no_side_is_the_local_disk() {
     use crate::host::OperationVolumes;
     let engine = crate::testing::TestOperations::new();
     for id in [crate::fuzzing::world::SIDE_A_ID, crate::fuzzing::world::SIDE_B_ID] {
-        assert!(engine.volumes().local_disk(id).is_none(), "{id}");
+        assert!(engine.volumes().local_disk(&test_volume_id(id)).is_none(), "{id}");
     }
 }
 

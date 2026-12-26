@@ -36,7 +36,7 @@ use crate::types::{
     ConflictResolution, HomeFolderAction, ReadOnlySide, StartAnswers, VolumeCopyConfig, WriteOperationStartResult,
 };
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{RenameWork, Volume};
+use cmdr_fs::volume::{RenameWork, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 /// How many entries a batch asks `Volume::rename_work` about at once.
@@ -67,7 +67,7 @@ impl crate::Operations {
     pub async fn start_renames(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         rows: Vec<BulkRenameRow>,
         initiator: Initiator,
         answers: Option<StartAnswers>,
@@ -179,7 +179,7 @@ impl crate::Operations {
     async fn start_batch_as_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         volume: &dyn Volume,
         rows: Vec<BulkRenameRow>,
         initiator: Initiator,

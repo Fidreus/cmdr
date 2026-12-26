@@ -44,7 +44,7 @@ pub(crate) use walker::delete_files_with_progress_inner;
 #[cfg(any(test, feature = "testing"))]
 pub async fn delete_volume_files_for_test(
     volume: std::sync::Arc<dyn cmdr_fs::volume::Volume>,
-    volume_id: &str,
+    volume_id: &cmdr_fs::volume::VolumeId,
     events: &dyn super::event_sinks::OperationEventSink,
     operation_id: &cmdr_operation_log::types::OperationId,
     state: &std::sync::Arc<super::state::WriteOperationState>,

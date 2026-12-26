@@ -19,8 +19,7 @@ use crate::volume_registry::get_volume_manager;
 use crate::volumes::{SmbMountInfo, get_smb_mount_info};
 use cmdr_fs::app_path::{AppPath, PathArithmetic as _};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::BackendKind;
-use cmdr_fs::volume::{ConnectionState, VolumeScheme};
+use cmdr_fs::volume::{BackendKind, ConnectionState, VolumeId, VolumeScheme};
 use cmdr_operations::LinkDoubt;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -151,7 +150,7 @@ async fn connect_soon_within(
 
 /// The SMB share mounted at `path` or above it, by the id its volume would have and its name: for
 /// one no volume serves yet. Off the mount table, so it never waits for a server.
-pub(crate) fn mounted_share_at(path: &AppPath) -> Option<(String, String)> {
+pub(crate) fn mounted_share_at(path: &AppPath) -> Option<(VolumeId, String)> {
     let mounts = crate::volumes::smb_mounts()?;
     let mut at = Some(path);
     // From the inside out, so a share mounted inside another answers for itself.
@@ -162,7 +161,7 @@ pub(crate) fn mounted_share_at(path: &AppPath) -> Option<(String, String)> {
             .find(|(mount_point, _)| Some(mount_point) == text.as_ref())
         {
             let id = cmdr_fs::volume::smb_volume_id(&info.server, info.port, &info.share);
-            return Some((id.into_unswept(), info.share.clone()));
+            return Some((id, info.share.clone()));
         }
         at = folder.parent();
     }

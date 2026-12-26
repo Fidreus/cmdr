@@ -1,9 +1,10 @@
 //! The home-folder guard: the rule itself, then each start that must refuse.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use super::super::OperationEventSink;
@@ -285,7 +286,7 @@ async fn a_delete_preview_over_the_home_folder_refuses_without_walking() {
             Arc::new(CollectorScanPreviewSink::new()),
             uuid::Uuid::new_v4().to_string(),
             vec![typed(&home)],
-            "root".into(),
+            root_volume_id(),
             50,
             ScanPreviewPurpose::Delete,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -311,7 +312,7 @@ async fn a_copy_preview_of_the_home_folder_still_walks() {
             Arc::new(CollectorScanPreviewSink::new()),
             uuid::Uuid::new_v4().to_string(),
             vec![typed(&home)],
-            "root".into(),
+            root_volume_id(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -344,7 +345,7 @@ async fn another_users_home_folder_stays_deletable() {
 async fn a_delete_on_another_volume_is_not_the_home_folders_business() {
     let (_root, home) = disk_home("home-guard-other-volume");
     let engine = engine_guarding(&home);
-    assert_eq!(engine.home_folder_hit("usb-1", &[typed(&home)]), None);
+    assert_eq!(engine.home_folder_hit(&test_volume_id("usb-1"), &[typed(&home)]), None);
 }
 
 /// A scratch path as the app path a start takes.
@@ -371,16 +372,16 @@ async fn the_guard_answers_each_action_before_anything_opens() {
         HomeFolderAction::Rename,
     ] {
         assert_eq!(
-            refused_as(&engine.home_folder_guard("root", &[typed(&home)], action)),
+            refused_as(&engine.home_folder_guard(&root_volume_id(), &[typed(&home)], action)),
             Some((HomeFolderRelation::IsHome, action))
         );
         assert_eq!(
-            refused_as(&engine.home_folder_guard("root", &[typed(&users)], action)),
+            refused_as(&engine.home_folder_guard(&root_volume_id(), &[typed(&users)], action)),
             Some((HomeFolderRelation::HoldsHome, action))
         );
         assert!(
             engine
-                .home_folder_guard("root", &[typed(&root.join("Users").join("other"))], action)
+                .home_folder_guard(&root_volume_id(), &[typed(&root.join("Users").join("other"))], action)
                 .is_none()
         );
     }
@@ -434,9 +435,9 @@ async fn a_move_onto_another_volume_of_a_folder_holding_the_home_refuses_before_
     let refused = engine
         .start_volume_move(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             vec![crate::testing::app_path_of(&users)],
-            "usb-1".into(),
+            test_volume_id("usb-1"),
             "/backup".into(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -467,7 +468,7 @@ async fn a_rename_of_the_home_folder_refuses_at_the_preflight_and_the_rename() {
     let preflight = engine
         .check_rename_permission_for_volume(
             cmdr_fs::app_path::AppPathBuf::from_native(&home).expect("a test path is text"),
-            "root".into(),
+            root_volume_id(),
         )
         .await;
     assert!(
@@ -486,7 +487,7 @@ async fn a_rename_of_the_home_folder_refuses_at_the_preflight_and_the_rename() {
             crate::testing::app_path_of(&home),
             crate::testing::rename_target(&crate::testing::app_path_of(&renamed)),
             false,
-            "root".into(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -504,7 +505,7 @@ async fn a_rename_of_another_users_home_folder_goes_ahead() {
             crate::testing::app_path_of(&other),
             crate::testing::rename_target(&crate::testing::app_path_of(&other.with_file_name("guest"))),
             false,
-            "root".into(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -526,7 +527,7 @@ async fn a_batch_rename_or_a_rename_by_move_of_the_home_folder_refuses() {
     let batch = engine
         .start_renames(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             vec![row],
             Initiator::User,
             None,
@@ -549,7 +550,7 @@ async fn a_batch_rename_or_a_rename_by_move_of_the_home_folder_refuses() {
     let by_move = engine
         .start_rename_by_move(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "root".into(),
+            root_volume_id(),
             vec![(crate::testing::app_path_of(&home), "renamed".into())],
             home.parent().expect("parent").display().to_string(),
             VolumeCopyConfig::default(),

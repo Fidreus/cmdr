@@ -665,7 +665,7 @@ impl crate::Operations {
         // A missing volume here is the sync spawn failure.
         let mut lanes = Vec::new();
         let mut volume_ids = Vec::new();
-        for id in [original.source_volume_id.as_deref(), original.dest_volume_id.as_deref()]
+        for id in [original.source_volume_id.as_ref(), original.dest_volume_id.as_ref()]
             .into_iter()
             .flatten()
         {
@@ -675,14 +675,12 @@ impl crate::Operations {
                     if !lanes.contains(&lane) {
                         lanes.push(lane);
                     }
-                    if id != DEFAULT_VOLUME_ID && !volume_ids.contains(&id.to_string()) {
-                        volume_ids.push(id.to_string());
+                    if id.as_str() != DEFAULT_VOLUME_ID && !volume_ids.contains(id) {
+                        volume_ids.push(id.clone());
                     }
                 }
                 None => {
-                    return Err(RollbackRefusal::VolumeUnavailable {
-                        volume_id: id.to_string(),
-                    });
+                    return Err(RollbackRefusal::VolumeUnavailable { volume_id: id.clone() });
                 }
             }
         }

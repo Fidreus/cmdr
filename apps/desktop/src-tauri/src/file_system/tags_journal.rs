@@ -7,6 +7,7 @@
 //! (`crates/cmdr-operation-log/DETAILS.md` § "A metadata write is recorded before it happens" and
 //! § "A tag write restores the exact prior value"). macOS only, like the writers.
 
+use cmdr_fs::volume::VolumeId;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cmdr_fs::entry::TagsChange;
@@ -54,7 +55,7 @@ impl TagWrite {
             seq: 0,
             entry_type: EntryType::File,
             row_role: RowRole::RollbackUnit,
-            source_volume_id: self.volume_id.clone(),
+            source_volume_id: VolumeId::from_wire(self.volume_id.clone()),
             source_dir: path
                 .and_then(PathArithmetic::parent)
                 .map(|dir| dir.wire().into_owned())

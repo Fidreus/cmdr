@@ -55,7 +55,7 @@ use std::time::{Duration, Instant};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::settings::{BackendName, BackendSettings};
-use cmdr_fs::volume::{Volume, smb_volume_id};
+use cmdr_fs::volume::{Volume, VolumeId, smb_volume_id};
 use cmdr_operations::testing::app_paths_of;
 use cmdr_operations::testing::bench::BenchEngine;
 use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, connect_smb_volume};
@@ -181,8 +181,8 @@ impl Target {
         Arc::new(volume)
     }
 
-    fn volume_id(&self) -> String {
-        smb_volume_id(&self.host, self.port, &self.share).into_unswept()
+    fn volume_id(&self) -> VolumeId {
+        smb_volume_id(&self.host, self.port, &self.share)
     }
 
     fn mount(&self) {

@@ -11,6 +11,7 @@
 //! The same-volume (`Volume::rename`) half of the merge-move story lives in
 //! `volume/rename_merge_tests.rs`, next to that path's rig.
 
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -59,7 +60,7 @@ impl MoveLoop {
         let engine = TestOperations::journaling_into(&log);
 
         let vm = FakeVolumes::default();
-        vm.register("root", crate::host::testing::scratch_disk_root());
+        vm.register(&root_volume_id(), crate::host::testing::scratch_disk_root());
 
         MoveLoop {
             engine,
@@ -149,7 +150,7 @@ impl MoveLoop {
             OpKind::Move,
             Initiator::User,
             sources.len() as u64,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         let events = CollectorEventSink::new();
         let result = move_files_with_progress_inner(
@@ -217,7 +218,7 @@ impl MoveLoop {
             OpKind::Move,
             Initiator::User,
             sources.len() as u64,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         let result = move_with_staging(
             events,

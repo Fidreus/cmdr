@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::super::super::in_flight_temps::ParkedItems;
 use super::super::super::scope::OpScope;
@@ -23,13 +23,13 @@ use cmdr_operation_log::types::{EntryType, ItemOutcome};
 pub(super) struct BulkRenameRecorder {
     /// The batch's scope, whose journal every row lands in.
     scope: Arc<OpScope>,
-    volume_id: String,
+    volume_id: VolumeId,
     /// The items a rotation has under a private name right now.
     parked: ParkedItems,
 }
 
 impl BulkRenameRecorder {
-    pub(super) fn new(scope: Arc<OpScope>, volume_id: String) -> Self {
+    pub(super) fn new(scope: Arc<OpScope>, volume_id: VolumeId) -> Self {
         let parked = ParkedItems::of(&scope);
         Self {
             scope,

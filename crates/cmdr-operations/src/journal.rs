@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::{DEFAULT_VOLUME_ID, NodeIdentity};
+use cmdr_fs::volume::{DEFAULT_VOLUME_ID, NodeIdentity, VolumeId};
 use cmdr_operation_log::capture::FinalizeInputs;
 use cmdr_operation_log::types::RowRole;
 use cmdr_operation_log::types::{
@@ -150,18 +150,18 @@ pub(super) fn open_local_op(
     kind: OpKind,
     initiator: Initiator,
     item_count: u64,
-    dest_volume_id: Option<&str>,
+    dest_volume_id: Option<&VolumeId>,
 ) {
     scope.open_journal(OpenOperation {
         op_id: op_id.clone(),
         kind,
         archive_subkind: None,
         initiator,
-        source_volume_id: Some(scope.local_header_ids().0.to_string()),
+        source_volume_id: Some(scope.local_header_ids().0.clone()),
         // A both-local transfer between two volumes names its destination's.
-        dest_volume_id: dest_volume_id.map(|id| match id {
-            DEFAULT_VOLUME_ID => scope.local_header_ids().1.to_string(),
-            other => other.to_string(),
+        dest_volume_id: dest_volume_id.map(|id| match id.as_str() {
+            DEFAULT_VOLUME_ID => scope.local_header_ids().1.clone(),
+            _ => id.clone(),
         }),
         item_count,
         started_at: now_secs(),
@@ -178,8 +178,8 @@ pub(super) fn open_volume_op(
     op_id: &OperationId,
     kind: OpKind,
     initiator: Initiator,
-    source_volume_id: &str,
-    dest_volume_id: Option<&str>,
+    source_volume_id: &VolumeId,
+    dest_volume_id: Option<&VolumeId>,
     item_count: u64,
 ) {
     scope.open_journal(OpenOperation {
@@ -187,8 +187,8 @@ pub(super) fn open_volume_op(
         kind,
         archive_subkind: None,
         initiator,
-        source_volume_id: Some(source_volume_id.to_string()),
-        dest_volume_id: dest_volume_id.map(str::to_string),
+        source_volume_id: Some(source_volume_id.clone()),
+        dest_volume_id: dest_volume_id.cloned(),
         item_count,
         started_at: now_secs(),
         rolls_back_op_id: None,
@@ -288,9 +288,9 @@ pub(super) fn record_trashed(
 pub(super) fn record_volume_leaf(
     scope: &OpScope,
     entry_type: EntryType,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     source: &AppPath,
-    dest: Option<(&str, &AppPath)>,
+    dest: Option<(&VolumeId, &AppPath)>,
     size: Option<i64>,
     mtime: Option<i64>,
     overwrote: bool,
@@ -320,9 +320,9 @@ pub(super) fn record_volume_leaf(
 pub(super) fn record_search_leaf(
     scope: &OpScope,
     entry_type: EntryType,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     source: &Path,
-    dest: Option<(&str, &Path)>,
+    dest: Option<(&VolumeId, &Path)>,
     size: Option<i64>,
     mtime: Option<i64>,
 ) {
@@ -347,9 +347,9 @@ pub(super) fn record_search_leaf(
 pub(super) fn record_volume_search_leaf(
     scope: &OpScope,
     entry_type: EntryType,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     source: &AppPath,
-    dest: Option<(&str, &AppPath)>,
+    dest: Option<(&VolumeId, &AppPath)>,
     size: Option<i64>,
     mtime: Option<i64>,
 ) {
@@ -377,9 +377,9 @@ fn record_row(
     scope: &OpScope,
     entry_type: EntryType,
     row_role: RowRole,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     source: &Path,
-    dest: Option<(&str, &Path)>,
+    dest: Option<(&VolumeId, &Path)>,
     size: Option<i64>,
     mtime: Option<i64>,
     source_mtime: Option<i64>,
@@ -409,9 +409,9 @@ fn record_split_row(
     scope: &OpScope,
     entry_type: EntryType,
     row_role: RowRole,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     (source_dir, source_name): (String, String),
-    dest: Option<(&str, (String, String))>,
+    dest: Option<(&VolumeId, (String, String))>,
     size: Option<i64>,
     mtime: Option<i64>,
     source_mtime: Option<i64>,
@@ -420,7 +420,7 @@ fn record_split_row(
     dest_identity: Option<NodeIdentity>,
 ) {
     let (dest_volume_id, dest_dir, dest_name) = match dest {
-        Some((vol, (dd, dn))) => (Some(vol.to_string()), Some(dd), Some(dn)),
+        Some((vol, (dd, dn))) => (Some(vol.clone()), Some(dd), Some(dn)),
         None => (None, None, None),
     };
     journal_record_items(
@@ -429,7 +429,7 @@ fn record_split_row(
             seq: 0,
             entry_type,
             row_role,
-            source_volume_id: source_volume_id.to_string(),
+            source_volume_id: source_volume_id.clone(),
             source_dir,
             source_name,
             dest_volume_id,
@@ -476,7 +476,7 @@ pub(super) fn record_created_dirs(scope: &OpScope, dirs: &[PathBuf]) {
 /// the destination volume `dest_volume_id` (may be SMB / MTP). Both the source
 /// and dest of each row are the created path on that volume, as the walk joined
 /// it.
-pub(super) fn record_created_dirs_on(scope: &OpScope, dest_volume_id: &str, dirs: &[AppPathBuf]) {
+pub(super) fn record_created_dirs_on(scope: &OpScope, dest_volume_id: &VolumeId, dirs: &[AppPathBuf]) {
     for dir in dirs {
         record_split_row(
             scope,
@@ -505,7 +505,7 @@ pub(super) fn journal_instant_create(
     scope: &OpScope,
     kind: OpKind,
     entry_type: EntryType,
-    volume_id: &str,
+    volume_id: &VolumeId,
     created: Option<&AppPath>,
     waited: &Endings,
 ) {
@@ -571,7 +571,7 @@ pub(super) struct Unlanded<'a> {
 pub(super) fn retract_sources(scope: &OpScope, unlanded: &[Unlanded<'_>], final_dest: &Path) -> bool {
     let Some(journal) = scope.journal() else { return true };
     // One call per volume: a move's sources share one, bar a drive mounted inside another's folder.
-    let mut by_volume: HashMap<&str, Vec<&Unlanded<'_>>> = HashMap::new();
+    let mut by_volume: HashMap<&VolumeId, Vec<&Unlanded<'_>>> = HashMap::new();
     for item in unlanded {
         let (volume, _) = scope.local_ids_for(item.source, Some(final_dest));
         by_volume.entry(volume).or_default().push(item);

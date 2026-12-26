@@ -56,6 +56,7 @@ use super::types::{
     SkipReason,
 };
 use super::writer::{OpenOperation, OperationLogWriter};
+use cmdr_fs::volume::VolumeId;
 
 /// Why a rollback request is refused at the operation level (before any item
 /// runs). Typed across IPC/MCP — never a message string.
@@ -86,7 +87,11 @@ pub enum RollbackRefusal {
     /// A volume the rollback needs isn't currently connected. Computed at rollback
     /// time from mount state, never stored; names the missing volume so the
     /// UI/agent can say "Volume 'Backup' is not connected".
-    VolumeUnavailable { volume_id: String },
+    VolumeUnavailable {
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
+    },
     /// The selection sent with the request can't run; carries why.
     Selection(SelectionRefusal),
 }
@@ -190,8 +195,7 @@ pub fn inverse_kind(kind: OpKind) -> OpKind {
 /// destination. A move of an existing directory records source ≠ dest, so it
 /// keeps its restore.
 fn is_created_in_place<P: PartialEq>(unit: &RollbackUnit<P>) -> bool {
-    unit.dest_volume_id.as_deref() == Some(unit.source_volume_id.as_str())
-        && unit.dest_path.as_ref() == Some(&unit.source_path)
+    unit.dest_volume_id.as_ref() == Some(&unit.source_volume_id) && unit.dest_path.as_ref() == Some(&unit.source_path)
 }
 
 /// The verdict of rechecking an item against its recorded snapshot.
@@ -428,7 +432,7 @@ pub async fn execute_rollback_with_selection(
     };
     let mut stand = ProgressStand::over(totals);
     // How this op's stored paths read (its escape mark, and the host's namer per volume).
-    let namer_of = |volume_id: &str| volumes.namer(volume_id);
+    let namer_of = |volume_id: &VolumeId| volumes.namer(volume_id);
     let reader = match UnitReader::for_op(&conn, &original_op_id, &namer_of) {
         Ok(reader) => reader,
         Err(e) => {

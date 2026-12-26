@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, Namer, PathArithmetic};
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 use super::host::EngineHost;
 use super::mutation_error::MutationError;
@@ -35,7 +35,7 @@ use super::wire_paths::start_native_on;
 /// name-only listing per folder.
 pub(crate) async fn refuse_shared_source_names(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     sources: &[AppPathBuf],
 ) -> Result<(), WriteOperationError> {
     // Plain `get`: a route (an archive, a repo's snapshots) finds names by its own index, and a
@@ -87,7 +87,7 @@ pub(crate) async fn shared_names(
 /// [`refuse_shared_source_names`] for a rename of `from`, as its typed refusal.
 pub(crate) async fn refuse_shared_rename_source(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     from: &AppPath,
 ) -> Result<(), MutationError> {
     match refuse_shared_source_names(host, volume_id, &[from.to_owned()]).await {
@@ -151,7 +151,7 @@ pub(crate) async fn refuse_unreachable_look_alike(
 /// zip, which finds names by its own index), each under the name `leaves` gives it, else its own.
 pub(crate) async fn refuse_twin_transfer(
     host: &EngineHost,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     sources: &[AppPathBuf],
     lands_in: Option<(&dyn Volume, &AppPath)>,
     leaves: &TransferLeaves,

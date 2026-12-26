@@ -59,7 +59,7 @@ fn a_registered_volumes_reconnect_is_an_arrival() {
         let (arrived, ours) = (Arc::clone(&arrived), id.clone());
         move |id| {
             // The registry is the test process's, so a neighbor's volumes arrive here too.
-            if id == ours.as_str() {
+            if id.as_str() == ours.as_str() {
                 arrived.lock_ignore_poison().push(id.to_string());
             }
         }
@@ -88,5 +88,5 @@ fn a_volume_that_leaves_the_registry_is_retired() {
     volumes().unregister(id.as_str());
 
     assert!(server.retirement.is_retired());
-    assert!(volumes().get(id.as_str()).is_none());
+    assert!(volumes().get(&id).is_none());
 }

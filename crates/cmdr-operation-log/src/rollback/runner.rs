@@ -27,7 +27,7 @@ use super::wait_notice::ItemsInUse;
 use cmdr_fs::app_path::{AppPath, Namer};
 use cmdr_fs::metadata::AttributeState;
 use cmdr_fs::volume::app_paths::RootMove;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 /// What [`RollbackRunner::holds_the_same`] answers.
 type HoldsTheSame<'a> = Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>>;
@@ -39,13 +39,13 @@ pub(super) type ServingVolume<'a> = Pin<Box<dyn Future<Output = Option<Arc<dyn V
 /// operation touched is connected, and once per item for the volumes it acts on.
 pub trait VolumeLookup: Send + Sync {
     /// The volume registered under `volume_id`, or `None` when it isn't connected.
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>>;
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>>;
 
     /// The volume that serves `path` on `volume_id`: where a route takes over (a path inside an
     /// archive), the route's read-only volume, else the registered volume. What a check of an
     /// ORIGINAL reads through, since a copy's source may sit inside an archive that the plain
     /// volume can't stat. Defaults to [`get`](Self::get): a host with no routes.
-    fn serving<'a>(&'a self, volume_id: &'a str, _path: &'a AppPath) -> ServingVolume<'a> {
+    fn serving<'a>(&'a self, volume_id: &'a VolumeId, _path: &'a AppPath) -> ServingVolume<'a> {
         Box::pin(async move { self.get(volume_id) })
     }
 
@@ -57,7 +57,7 @@ pub trait VolumeLookup: Send + Sync {
     /// once): a cloned disk shares its twin's id. Asked once per volume per run
     /// ([`super::live_roots::LiveRoots`]). Defaults to `None`: a host that can't tell keeps
     /// every recorded path, and the planner's snapshot checks still guard each act.
-    fn root_move(&self, _volume_id: &str) -> Option<RootMove> {
+    fn root_move(&self, _volume_id: &VolumeId) -> Option<RootMove> {
         None
     }
 
@@ -67,7 +67,7 @@ pub trait VolumeLookup: Send + Sync {
     /// planner reads as "can't tell" and never guesses; it asks only for a path holding such
     /// a code point. Defaults to the registered volume's own (`Volume::namer`: its backend's,
     /// or a 7z archive's UTF-16).
-    fn namer(&self, volume_id: &str) -> Option<Namer> {
+    fn namer(&self, volume_id: &VolumeId) -> Option<Namer> {
         self.get(volume_id).map(|volume| volume.namer())
     }
 }
@@ -150,7 +150,7 @@ pub enum InverseAct<'a> {
     WriteXattr {
         /// The id `volume` is registered under, so the panes showing the file can
         /// read its tags again.
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         /// The volume the file is on.
         volume: &'a Arc<dyn Volume>,
         /// The file.
@@ -166,7 +166,7 @@ pub enum InverseAct<'a> {
     /// the volume refuses a node swapped in since. Never follows a link.
     WriteAttributes {
         /// The id `volume` is registered under, so the panes showing the item refresh it.
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         /// The volume the item is on.
         volume: &'a Arc<dyn Volume>,
         /// The item.
@@ -218,7 +218,7 @@ impl HalfMoved {
 /// (`rotation.rs`), and the two names it can have instead.
 pub struct HiddenItem<'a> {
     /// The id `volume` is registered under.
-    pub volume_id: &'a str,
+    pub volume_id: &'a VolumeId,
     /// The volume it's on.
     pub volume: &'a Arc<dyn Volume>,
     /// The private name.

@@ -11,6 +11,7 @@
 //! (`operations_host::test_engine`).
 
 use super::resolve_dest_path;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use std::sync::Arc;
 
@@ -164,7 +165,7 @@ async fn a_volume_relative_destination_still_routes_into_its_zip() {
     std::fs::write(&source, b"a").expect("source");
     let engine = TestOperations::new();
     let stick = crate::local_disk::folder_volume("Stick", tmp.to_path_buf(), crate::host::testing::pane_order_host());
-    engine.volumes().register("stick", stick);
+    engine.volumes().register(&test_volume_id("stick"), stick);
     let zip: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("box.zip"));
     engine.volumes().route(
         &crate::testing::app_path_of(&tmp.join("box.zip")),
@@ -183,9 +184,9 @@ async fn a_volume_relative_destination_still_routes_into_its_zip() {
             engine
                 .start_volume_move(
                     events,
-                    from,
+                    test_volume_id(&from),
                     vec![crate::testing::app_path_of(&source)],
-                    to,
+                    test_volume_id(&to),
                     dest,
                     config,
                     Initiator::User,
@@ -196,9 +197,9 @@ async fn a_volume_relative_destination_still_routes_into_its_zip() {
             engine
                 .start_volume_copy(
                     events,
-                    from,
+                    test_volume_id(&from),
                     vec![crate::testing::app_path_of(&source)],
-                    to,
+                    test_volume_id(&to),
                     dest,
                     config,
                     Initiator::User,
@@ -242,7 +243,7 @@ async fn an_operation_that_must_stay_rollbackable_is_refused_a_zip_edit_at_the_r
     std::fs::write(&source, b"a").expect("source");
     let engine = TestOperations::new();
     let stick = crate::local_disk::folder_volume("Stick", tmp.to_path_buf(), crate::host::testing::pane_order_host());
-    engine.volumes().register("stick", stick);
+    engine.volumes().register(&test_volume_id("stick"), stick);
     let zip: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("box.zip"));
     engine.volumes().route(
         &crate::testing::app_path_of(&tmp.join("box.zip")),
@@ -263,11 +264,29 @@ async fn an_operation_that_must_stay_rollbackable_is_refused_a_zip_edit_at_the_r
         let sources = vec![crate::testing::app_path_of(&source)];
         let result = if moves {
             engine
-                .start_volume_move(events, from, sources, to, dest, config, Initiator::Agent, None)
+                .start_volume_move(
+                    events,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id(&to),
+                    dest,
+                    config,
+                    Initiator::Agent,
+                    None,
+                )
                 .await
         } else {
             engine
-                .start_volume_copy(events, from, sources, to, dest, config, Initiator::Agent, None)
+                .start_volume_copy(
+                    events,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id(&to),
+                    dest,
+                    config,
+                    Initiator::Agent,
+                    None,
+                )
                 .await
         };
         assert!(

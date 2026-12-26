@@ -2,7 +2,7 @@
 //! The folder removal isn't journaled (DETAILS § "Synchronize"), so the undo meets a
 //! parent that no longer exists and has to put it back before the files.
 
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_operation_log::types::Initiator;
 
 use super::SyncSide::{Left, Right};
@@ -76,7 +76,9 @@ async fn a_slow_copy_before_a_replacement_leaves_the_undo_in_order() {
     let slow = StagedVolume::over(Arc::clone(&rig.left)).holding_open(rig.path(Left, "plain.txt"), 1);
     let slow = Arc::new(slow);
     rig.left = Arc::clone(&slow) as _;
-    rig.engine.volumes().register("left", Arc::clone(&rig.left));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("left"), Arc::clone(&rig.left));
     let (events, started) = rig.start(steps).await;
     slow.reached().await;
     // The journal's clock is whole seconds: past the next tick, the two parts open apart on it.

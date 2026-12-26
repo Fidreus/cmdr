@@ -21,6 +21,7 @@
 //! "what the user saw is what runs" true.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use rusqlite::Connection;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -156,7 +157,7 @@ pub async fn propose_in_thread<R: Runtime>(
         Ok(planned) => planned,
         Err(refusal) => return Ok(plan_refusal_content(&refusal)),
     };
-    let registered = |volume_id: &str| (from_app().volumes.get)(volume_id);
+    let registered = |volume_id: &VolumeId| (from_app().volumes.get)(volume_id);
     if let Err(refusal) = check_own_names(&planned, registered) {
         return Ok(plan_refusal_content(&refusal));
     }
@@ -234,7 +235,7 @@ pub(super) struct GroupReport {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct OfflineIndex {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// When that index's last walk finished, spoken. Absent when it never finished.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub as_of: Option<String>,
@@ -243,7 +244,7 @@ pub(super) struct OfflineIndex {
 impl From<SleepingIndex> for OfflineIndex {
     fn from(sleeper: SleepingIndex) -> Self {
         Self {
-            volume_id: sleeper.root.volume_id,
+            volume_id: sleeper.root.volume_id.clone(),
             as_of: sleeper.as_of.map(cmdr_agent_tools::zone::format_local_date),
         }
     }

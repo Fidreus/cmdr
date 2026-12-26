@@ -3,6 +3,7 @@
 //! (`host_wiring/listing/events.rs`), so a field added there fails here until the
 //! mirror catches up.
 
+use cmdr_fs::volume::root_volume_id;
 use std::collections::BTreeSet;
 
 use cmdr_listing::{SortColumn, StalledOn};
@@ -189,7 +190,7 @@ fn every_write_event_name_matches_the_generated_bindings() {
     assert_matches(
         wire::VOLUMES_BUSY_CHANGED,
         VolumesBusyChanged {
-            volume_ids: vec!["root".into()],
+            volume_ids: vec![root_volume_id()],
         },
     );
     assert_matches(

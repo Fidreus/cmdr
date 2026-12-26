@@ -3,11 +3,11 @@
 //! plan rather than staging part of one.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::deadline::Deadline;
-use cmdr_fs::volume::ConnectionState;
 
 use super::super::plan::{
     ProposalRefusal, Rejected, RenameInput, check_plan, check_row_evidence, destination_key, is_archive_inner_path,
@@ -23,19 +23,19 @@ use crate::test_support::SlowVolume;
 use crate::test_support::share_identity;
 use crate::test_support::share_identity::GuidProof;
 use cmdr_agent_tools::place::{IndexSources, MissToken, VolumeFact, VolumeFacts};
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{ConnectionState, InMemoryVolume, Volume, VolumeId, root_volume_id};
 
 /// One volume as the resolver knows it, with no index and no share identity.
 fn volume(id: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind,
         root: root.to_string(),
         live,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -123,7 +123,7 @@ fn a_plan_targets_any_folder_on_a_connected_volume_whatever_the_panes_show() {
         ]),
         &facts(),
     );
-    assert_eq!(draft.volume_id, "root");
+    assert_eq!(draft.volume_id, root_volume_id());
     assert_eq!(draft.parent, "/Users/test_user_3/Downloads/invoices");
     assert_eq!(draft.rows.len(), 2);
 
@@ -131,7 +131,7 @@ fn a_plan_targets_any_folder_on_a_connected_volume_whatever_the_panes_show() {
         &plan(&[("/Volumes/testshare/scans/c.pdf", "testshare", "c renamed.pdf")]),
         &facts(),
     );
-    assert_eq!(remote.volume_id, "testshare");
+    assert_eq!(remote.volume_id, test_volume_id("testshare"));
     assert_eq!(remote.parent, "/Volumes/testshare/scans");
 }
 
@@ -144,7 +144,7 @@ fn a_rebased_folder_rewrites_every_row_onto_the_volumes_current_root() {
     let testshare = facts
         .volumes
         .iter_mut()
-        .find(|volume| volume.id == "testshare")
+        .find(|volume| volume.id.as_str() == "testshare")
         .expect("testshare");
     testshare.root = "/Volumes/testshare-1".into();
     testshare.earlier_roots = vec!["/Volumes/testshare".into()];
@@ -157,7 +157,7 @@ fn a_rebased_folder_rewrites_every_row_onto_the_volumes_current_root() {
         &facts,
     );
 
-    assert_eq!(draft.volume_id, "testshare");
+    assert_eq!(draft.volume_id, test_volume_id("testshare"));
     assert_eq!(draft.parent, "/Volumes/testshare-1/scans");
     let sources: Vec<&str> = draft.rows.iter().map(|row| row.source_path.as_str()).collect();
     assert_eq!(
@@ -195,7 +195,11 @@ fn a_folder_on_a_dead_address_of_a_live_share_moves_onto_the_live_one() {
 
     let draft = placed(&plan(&[("/Volumes/testshare-ts/scans/a.pdf", "ts", "x.pdf")]), &facts);
 
-    assert_eq!(draft.volume_id, "lan", "stored on the address that can run it");
+    assert_eq!(
+        draft.volume_id,
+        test_volume_id("lan"),
+        "stored on the address that can run it"
+    );
     assert_eq!(draft.parent, "/Volumes/testshare-lan/scans");
     assert_eq!(draft.rows[0].source_path, "/Volumes/testshare-lan/scans/a.pdf");
 }
@@ -323,10 +327,10 @@ fn a_drive_folders_row_is_plain_under_the_windows_flavor_only() {
 /// (`list_volumes`, `nearby`) it would from `list_dir`.
 #[test]
 fn a_folder_off_every_connected_volume_refuses_in_the_miss_shape() {
-    let refuse = |source: &str, volume_id: &str| {
+    let refuse = |source: &str, volume_id: &VolumeId| {
         refused_miss(
             plan_draft(
-                &plan(&[(source, volume_id, "b.png")]),
+                &plan(&[(source, volume_id.as_str(), "b.png")]),
                 &facts(),
                 &ImageFactsLedger::default(),
                 THREAD,
@@ -336,17 +340,23 @@ fn a_folder_off_every_connected_volume_refuses_in_the_miss_shape() {
         )
     };
 
-    assert_eq!(refuse("/shots/a.png", "nas-2"), MissToken::UnknownVolume);
-    assert_eq!(refuse("/shots/a.png", "testshare"), MissToken::PathOutsideVolume);
     assert_eq!(
-        refuse("/Volumes/attic/old/a.png", "attic"),
+        refuse("/shots/a.png", &test_volume_id("nas-2")),
+        MissToken::UnknownVolume
+    );
+    assert_eq!(
+        refuse("/shots/a.png", &test_volume_id("testshare")),
+        MissToken::PathOutsideVolume
+    );
+    assert_eq!(
+        refuse("/Volumes/attic/old/a.png", &test_volume_id("attic")),
         MissToken::VolumeNotConnected
     );
 
     let content = refusal_content(&ProposalRefusal::Location(Box::new(
         cmdr_agent_tools::place::LocationMissResult::from(cmdr_agent_tools::place::LocationMiss::UnknownVolume {
             requested: cmdr_agent_tools::place::LocationInput {
-                volume_id: Some("nas-2".into()),
+                volume_id: Some(test_volume_id("nas-2")),
                 path: "/shots".into(),
             },
         }),
@@ -373,7 +383,14 @@ async fn a_missing_file_on_a_remote_volume_stays_in_the_plan() {
         draft_row("/scans/invented.pdf", "b.pdf", EvidenceSource::Filename, "the old name"),
     ];
 
-    let rejections = check_sources("testshare", Arc::new(share), &mut rows, true, &ten_seconds()).await;
+    let rejections = check_sources(
+        &test_volume_id("testshare"),
+        Arc::new(share),
+        &mut rows,
+        true,
+        &ten_seconds(),
+    )
+    .await;
 
     assert!(
         rejections.is_empty(),
@@ -406,7 +423,14 @@ async fn every_source_missing_or_a_folder_refuses_by_row_in_one_answer() {
         draft_row("/scans/x.pdf", "a.pdf", EvidenceSource::Filename, "the old name"),
         draft_row("/scans/2026", "b", EvidenceSource::Filename, "the old name"),
     ];
-    let rejections = check_sources("testshare", share.clone(), &mut gone, true, &ten_seconds()).await;
+    let rejections = check_sources(
+        &test_volume_id("testshare"),
+        share.clone(),
+        &mut gone,
+        true,
+        &ten_seconds(),
+    )
+    .await;
     assert_eq!(
         named(&rejections),
         [
@@ -420,7 +444,14 @@ async fn every_source_missing_or_a_folder_refuses_by_row_in_one_answer() {
         draft_row("/scans/2026", "b", EvidenceSource::Filename, "the old name"),
         draft_row("/scans/x.pdf", "c.pdf", EvidenceSource::Filename, "the old name"),
     ];
-    let rejections = check_sources("testshare", share, &mut with_a_file, true, &ten_seconds()).await;
+    let rejections = check_sources(
+        &test_volume_id("testshare"),
+        share,
+        &mut with_a_file,
+        true,
+        &ten_seconds(),
+    )
+    .await;
     assert_eq!(
         named(&rejections),
         [("/scans/2026", RowProblem::Folder)],
@@ -441,7 +472,7 @@ async fn nothing_found_under_a_snapshot_view_says_it_is_a_backup() {
         "the old name",
     )];
 
-    let rejections = check_sources("root", disk, &mut rows, true, &ten_seconds()).await;
+    let rejections = check_sources(&root_volume_id(), disk, &mut rows, true, &ten_seconds()).await;
 
     assert_eq!(
         named(&rejections),
@@ -472,7 +503,7 @@ async fn a_dead_mount_costs_the_deadline_and_refuses_its_rows_as_unreachable() {
     let started = std::time::Instant::now();
 
     let rejections = check_sources(
-        "attic",
+        &test_volume_id("attic"),
         dead,
         &mut rows,
         true,
@@ -509,7 +540,7 @@ async fn a_dead_share_never_starves_a_plan_on_another_volume() {
         })
         .collect();
     let _ = check_sources(
-        "attic",
+        &test_volume_id("attic"),
         dead,
         &mut stuck,
         true,
@@ -528,7 +559,7 @@ async fn a_dead_share_never_starves_a_plan_on_another_volume() {
         "the old name",
     )];
     let rejections = check_sources(
-        "root",
+        &root_volume_id(),
         Arc::new(disk),
         &mut rows,
         true,
@@ -554,7 +585,7 @@ async fn the_whole_check_stages_a_good_plan_and_refuses_a_bad_one_in_one_answer(
         .await
         .expect("seed folder");
     let share: Arc<dyn Volume> = Arc::new(share);
-    let volume_for = |id: &str| (id == "testshare").then(|| share.clone());
+    let volume_for = |id: &VolumeId| (id.as_str() == "testshare").then(|| share.clone());
 
     let draft = check_plan(
         &plan(&[
@@ -570,7 +601,7 @@ async fn the_whole_check_stages_a_good_plan_and_refuses_a_bad_one_in_one_answer(
     )
     .await
     .unwrap_or_else(|refusal| panic!("staged: {}", refusal_reason(&refusal)));
-    assert_eq!(draft.volume_id, "testshare");
+    assert_eq!(draft.volume_id, test_volume_id("testshare"));
     assert_eq!(draft.rows.len(), 2, "the invented row stays, for the review to mark");
 
     let refusal = check_plan(

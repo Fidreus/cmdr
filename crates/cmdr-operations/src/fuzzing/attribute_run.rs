@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::store::{open_read_connection, read_operation_items, reconstruct_dir_path};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
@@ -163,7 +163,7 @@ impl StepContext<'_> {
             .engine
             .start_change_attributes(
                 Arc::clone(&sink) as Arc<dyn OperationEventSink>,
-                volume.clone(),
+                VolumeId::from_wire(volume.clone()),
                 sources.clone(),
                 AttributesConfig {
                     change,

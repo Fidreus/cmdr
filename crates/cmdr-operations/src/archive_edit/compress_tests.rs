@@ -2,6 +2,7 @@
 
 use super::test_support::*;
 use crate::WriteOperationPhase;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 
 /// End-to-end: compress two local files into a new ZIP and read both entries back.
@@ -40,7 +41,7 @@ async fn compress_start_packs_local_files_into_a_new_zip() {
             source_volume,
             vec![src_root.join("one.txt"), src_root.join("two.txt")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -165,7 +166,7 @@ async fn a_name_taken_after_start_is_not_replaced_or_reported_complete() {
             source_volume,
             vec![src_root.join("new.txt")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -215,7 +216,7 @@ async fn stop_policy_prompts_for_duplicate_source_names_and_honors_overwrite() {
             source_volume,
             vec![src_root.join("first/report.txt"), src_root.join("second/report.txt")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Stop,
             0,
             None,
@@ -270,7 +271,7 @@ async fn an_existing_local_archive_stays_byte_exact_until_publication() {
             source_volume,
             vec![src_root.join("new.txt")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -319,7 +320,7 @@ async fn local_alias_and_destination_inside_source_are_refused_before_registrati
             Arc::clone(&source_volume),
             vec![source_archive],
             alias,
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -338,7 +339,7 @@ async fn local_alias_and_destination_inside_source_are_refused_before_registrati
             source_volume,
             vec![source_dir.clone()],
             source_dir.join("nested.zip"),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -389,7 +390,7 @@ async fn compress_refuses_a_read_only_destination_without_touching_its_bytes() {
                 source_volume,
                 vec![src_root.join("one.txt")],
                 dest.clone(),
-                unique_lane_id(),
+                test_volume_id(&unique_lane_id()),
                 ConflictResolution::Overwrite,
                 0,
                 None,
@@ -454,7 +455,7 @@ async fn compress_journals_subkind_and_net_new_from_the_driver() {
             source_volume,
             vec![src_root.join("one.txt")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -545,7 +546,9 @@ async fn compress_journals_the_source_volume_and_what_it_packed() {
         crate::host::testing::pane_order_host(),
     ));
     let source_id = unique_lane_id();
-    engine.volumes().register(&source_id, Arc::clone(&source_volume));
+    engine
+        .volumes()
+        .register(&test_volume_id(&source_id), Arc::clone(&source_volume));
     let parent_id = unique_lane_id();
 
     let start = engine
@@ -554,7 +557,7 @@ async fn compress_journals_the_source_volume_and_what_it_packed() {
             source_volume,
             vec![src_root.join("one.txt"), src_root.join("album")],
             tmp.path().join("bundle.zip"),
-            parent_id.clone(),
+            test_volume_id(&parent_id),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -582,8 +585,8 @@ async fn compress_journals_the_source_volume_and_what_it_packed() {
     let row = read_operation(&conn, &OperationId::from_wire(&start.operation_id))
         .expect("read")
         .expect("row");
-    assert_eq!(row.source_volume_id.as_deref(), Some(source_id.as_str()));
-    assert_eq!(row.dest_volume_id.as_deref(), Some(parent_id.as_str()));
+    assert_eq!(row.source_volume_id.as_ref(), Some(&test_volume_id(&source_id)));
+    assert_eq!(row.dest_volume_id.as_ref(), Some(&test_volume_id(&parent_id)));
     // `one.txt`, the `album` folder, and `album/two.txt`.
     assert_eq!((row.item_count, row.items_done), (3, 3));
     assert_eq!(row.bytes_total, 12, "the uncompressed source bytes");
@@ -615,7 +618,7 @@ async fn compress_start_packs_a_directory_subtree() {
             source_volume,
             vec![src_root.join("project")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -688,7 +691,7 @@ async fn compress_payload_at(
             source_volume,
             vec![src_root.join("data.txt")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             level,
@@ -804,7 +807,7 @@ async fn a_tree_that_fails_to_build_leaves_the_compress_as_it_would_run_without_
             source_volume,
             vec![src_root.join("project")],
             dest.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,
@@ -854,7 +857,7 @@ async fn a_compress_that_must_stay_rollbackable_refuses_an_archive_that_appeared
             source_volume,
             crate::testing::app_paths_of(&[src_root.join("one.txt")]),
             crate::testing::app_path_of(&dest),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Skip,
             0,
             crate::types::CompressSettings::default(),

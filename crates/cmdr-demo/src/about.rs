@@ -31,7 +31,7 @@ use cmdr_about::sniff::{HEAD_BYTES, RealType, TAIL_BYTES, real_type};
 use cmdr_about::text::{ItemText, hidden_in_name};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison as _;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -350,7 +350,8 @@ struct AboutRequest {
     // pane's volume id nor its folder hint changes the card.
     #[serde(default)]
     #[allow(dead_code, reason = "part of the wire; the demo's one volume answers it")]
-    volume_id: Option<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
     #[serde(default)]
     #[allow(dead_code, reason = "part of the wire; the volume's answer decides the target")]
     is_directory: Option<bool>,

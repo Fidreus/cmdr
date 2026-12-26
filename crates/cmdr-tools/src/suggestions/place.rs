@@ -21,6 +21,7 @@ use cmdr_agent_tools::place::{
     LocationInput, LocationMissResult, ResolvedLocation, Via, VolumeFacts, resolve, volume_not_connected,
 };
 use cmdr_fs::location::Location;
+use cmdr_fs::volume::VolumeId;
 use cmdr_suggested_ops::SleepingIndex;
 
 /// Places one group's locations, remembering what it re-addressed so [`GroupPlacer::finish`]
@@ -87,12 +88,12 @@ impl<'a> GroupPlacer<'a> {
         input: LocationInput,
     ) -> Result<(ResolvedLocation, ResolvedLocation), GroupProblem> {
         let input = LocationInput {
-            volume_id: input.volume_id.filter(|id| !id.is_empty()),
+            volume_id: input.volume_id.filter(|id| !id.as_str().is_empty()),
             path: input.path,
         };
         let resolved = resolve(self.facts, &input).map_err(|miss| missed(field, miss.into()))?;
         if resolved.live {
-            self.direct.push(resolved.location.volume_id.clone());
+            self.direct.push(resolved.location.volume_id.to_string());
             return Ok((resolved.clone(), resolved));
         }
         let member = self
@@ -103,8 +104,10 @@ impl<'a> GroupPlacer<'a> {
             .find(|reader| reader.live);
         match member {
             Some(member) => {
-                self.readdressed
-                    .push((resolved.location.volume_id.clone(), member.location.volume_id.clone()));
+                self.readdressed.push((
+                    resolved.location.volume_id.to_string(),
+                    member.location.volume_id.to_string(),
+                ));
                 Ok((resolved, member))
             }
             None => Err(missed(field, volume_not_connected(self.facts, &resolved))),
@@ -116,7 +119,7 @@ impl<'a> GroupPlacer<'a> {
     pub(super) fn sources<'p>(
         &mut self,
         field: PlaceField,
-        volume_id: &str,
+        volume_id: &VolumeId,
         paths: impl IntoIterator<Item = &'p mut String>,
     ) -> Result<String, GroupProblem> {
         let mut on: Option<String> = None;
@@ -124,12 +127,12 @@ impl<'a> GroupPlacer<'a> {
             let placed = self.place(
                 field,
                 LocationInput {
-                    volume_id: Some(volume_id.to_string()),
+                    volume_id: Some(volume_id.clone()),
                     path: std::mem::take(path),
                 },
             )?;
             *path = placed.path;
-            if *on.get_or_insert_with(|| placed.volume_id.clone()) != placed.volume_id {
+            if *on.get_or_insert_with(|| placed.volume_id.to_string()) != placed.volume_id.as_str() {
                 return Err(GroupProblem::MixedReaddress);
             }
         }
@@ -143,12 +146,15 @@ impl<'a> GroupPlacer<'a> {
         };
         let one_move = self.readdressed.iter().all(|(a, m)| a == asked && m == member);
         let share = self.facts.same_share_as(asked);
-        let named_a_member = self.direct.iter().any(|id| id == asked || share.contains(id));
+        let named_a_member = self
+            .direct
+            .iter()
+            .any(|id| id == asked || share.contains(&VolumeId::from_wire(id)));
         if !one_move || named_a_member {
             return Err(GroupProblem::MixedReaddress);
         }
         Ok(Some(Via {
-            volume_id: asked.clone(),
+            volume_id: VolumeId::from_wire(asked.clone()),
         }))
     }
 }

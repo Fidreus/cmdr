@@ -2,6 +2,7 @@
 //!
 //! Flat: a many-place server's places are no rows of their own, and the pane sorts.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 
 use cmdr_fs::server_meta::{ServerProtocol, ServerStatus, ShareListAccount};
@@ -70,7 +71,7 @@ impl Inputs {
 
 fn place(volume_id: &str, name: &str, app_root: &str, pinned: bool) -> SavedPlace {
     SavedPlace {
-        volume_id: volume_id.to_string(),
+        volume_id: test_volume_id(volume_id),
         name: name.to_string(),
         pinned,
         connected: false,

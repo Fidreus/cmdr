@@ -30,7 +30,7 @@ use std::time::Duration;
 use cmdr_agent_tools::IndexReads as _;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::rt::Runtime as FsRuntime;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_sync::content::compare_content;
 use cmdr_sync::model::ContentOutcome;
 use futures_util::stream::{self, StreamExt as _};
@@ -258,7 +258,7 @@ async fn link_check(candidate: &Place) -> LinkCheck {
 /// One index to search, and the scope paths on it (`None`: the whole volume).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Area {
-    pub index_volume_id: String,
+    pub index_volume_id: VolumeId,
     pub name: String,
     pub include_paths: Option<Vec<String>>,
 }
@@ -267,7 +267,7 @@ pub struct Area {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NotSearched {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub name: String,
     /// `notConnected` (nothing can read its bytes), `notIndexed` (nothing lists its sizes), or
     /// `indexUnreadable` (its index wouldn't open or answer; logged).
@@ -298,7 +298,7 @@ pub fn areas_everywhere(facts: &VolumeFacts) -> (Vec<Area>, Vec<NotSearched>) {
             continue;
         }
         let name = facts
-            .get(index_id)
+            .get(index_id.as_str())
             .map_or_else(|| volume.name.clone(), |owner| owner.name.clone());
         areas.push(Area {
             index_volume_id: index_id.clone(),
@@ -370,7 +370,7 @@ enum Found {
 async fn search_area(size: u64, area: &Area) -> Found {
     let query = size_query(size, area);
     let volume_id = area.index_volume_id.clone();
-    let answer = tokio::task::spawn_blocking(move || (from_app().search.on_volume)(&query, &volume_id)).await;
+    let answer = tokio::task::spawn_blocking(move || (from_app().search.on_volume)(&query, volume_id.as_str())).await;
     match answer {
         Ok(None) => Found::Skipped("notIndexed"),
         Ok(Some(Err(message))) => {
@@ -404,7 +404,7 @@ async fn search_area(size: u64, area: &Area) -> Found {
 /// volume holding it: `resolve` answers it as the folder a pane enters, which has no bytes to
 /// compare. Only a place a route serves (inside an archive, a repo's `.git` trees) goes through
 /// its route.
-async fn reader_of(volume_id: &str, path: &AppPath) -> Option<Arc<dyn Volume>> {
+async fn reader_of(volume_id: &VolumeId, path: &AppPath) -> Option<Arc<dyn Volume>> {
     let volumes = from_app().volumes;
     if (volumes.routes_over_its_parent)(path) {
         (volumes.resolve)(volume_id, path).await.volume

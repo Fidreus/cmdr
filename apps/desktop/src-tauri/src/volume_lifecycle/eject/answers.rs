@@ -3,6 +3,7 @@
 //!
 //! The pure [`decide_eject_action`] is unit-tested without touching `VolumeManager` or the filesystem.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::eject::EjectError;
 use serde::{Deserialize, Serialize};
 
@@ -106,7 +107,9 @@ pub struct KeptShare {
 impl From<EjectDecisionError> for EjectError {
     fn from(error: EjectDecisionError) -> Self {
         match error {
-            EjectDecisionError::NotEjectable { volume_id } => Self::NotEjectable { volume_id },
+            EjectDecisionError::NotEjectable { volume_id } => Self::NotEjectable {
+                volume_id: VolumeId::from_wire(volume_id),
+            },
         }
     }
 }

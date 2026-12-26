@@ -46,6 +46,7 @@ pub(super) async fn still_holds_items(volume: &dyn Volume, folder: &AppPath, ref
 
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests {
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_operation_log::types::OperationId;
     use std::sync::Arc;
     use std::time::Duration;
@@ -90,12 +91,12 @@ mod tests {
         let engine = TestOperations::new();
         engine
             .volumes()
-            .register("testshare", Arc::clone(&volume) as Arc<dyn Volume>);
+            .register(&test_volume_id("testshare"), Arc::clone(&volume) as Arc<dyn Volume>);
         let events = CollectorEventSink::new();
         let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
         let ended = delete_volume_files_with_progress_inner(
             Arc::clone(&volume) as Arc<dyn Volume>,
-            "testshare",
+            &test_volume_id("testshare"),
             &events,
             &OperationId::from_wire("folder-stayed"),
             &state,

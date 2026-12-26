@@ -8,6 +8,7 @@
 use crate::from_app::from_app;
 use cmdr_agent_tools::write::TransferKind;
 use cmdr_agent_tools::{Caution, PlaceIdentity, WriteIntent};
+use cmdr_fs::volume::VolumeId;
 use cmdr_operations::{ConflictResolution, LeftBehind, PlannedWrite, Reversibility};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -287,11 +288,11 @@ pub(super) async fn plan_quit<R: Runtime>(_app: &AppHandle<R>, _ctx: &ToolCtx, _
 /// What a person calls this volume: its switcher row's name, else the registered volume's
 /// (a row the snapshot doesn't carry: a Linux drive past `root`, a listing that timed out),
 /// else its id, since asking without a name beats not asking.
-async fn volume_name(volume_id: &str) -> String {
+async fn volume_name(volume_id: &VolumeId) -> String {
     let listed = snapshot_volumes()
         .await
         .into_iter()
-        .find(|volume| volume.id == volume_id)
+        .find(|volume| volume.id == volume_id.as_str())
         .map(|volume| volume.name);
     let name = listed
         .or_else(|| (from_app().volumes.get)(volume_id).map(|volume| volume.name().to_string()))
@@ -305,7 +306,7 @@ pub(super) async fn plan_eject<R: Runtime>(_app: &AppHandle<R>, _ctx: &ToolCtx, 
     };
     AskPlan::Ask(AskFacts::Eject {
         volume_id: fact_text(volume_id),
-        name: volume_name(volume_id).await,
+        name: volume_name(&VolumeId::from_wire(volume_id)).await,
         whole_disk: params.get("scope").and_then(|v| v.as_str()) == Some("disk"),
     })
 }
@@ -328,7 +329,7 @@ pub(super) async fn plan_indexing<R: Runtime>(_app: &AppHandle<R>, _ctx: &ToolCt
     AskPlan::Ask(AskFacts::Indexing {
         action,
         volume_id: fact_text(volume_id),
-        name: volume_name(volume_id).await,
+        name: volume_name(&VolumeId::from_wire(volume_id)).await,
     })
 }
 

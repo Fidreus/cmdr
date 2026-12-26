@@ -12,6 +12,7 @@
 //! `export type WriteProgress = WriteProgressEvent`. Always referenced as
 //! `wire::<Name>`: several wrappers share their payload's name.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operations as engine;
 
 macro_rules! wire_event {
@@ -73,11 +74,14 @@ wire_event!(ScanPreviewCancelled(engine::ScanPreviewCancelledEvent) = "scan-prev
 #[serde(rename_all = "camelCase")]
 pub struct VolumesBusyChanged {
     /// IDs of volumes with an in-flight copy / move / delete operation (sorted).
-    pub volume_ids: Vec<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::list")]
+    #[specta(type = Vec<String>)]
+    pub volume_ids: Vec<VolumeId>,
 }
 
 #[cfg(test)]
 mod tests {
+    use cmdr_fs::testing::test_volume_id;
     use std::sync::{Arc, Mutex};
 
     use cmdr_fs::ignore_poison::IgnorePoison;
@@ -103,7 +107,7 @@ mod tests {
         let inner = engine::WriteSettledEvent {
             operation_id: "op-1".into(),
             operation_type: engine::WriteOperationType::Copy,
-            volume_id: Some("vol".into()),
+            volume_id: Some(test_volume_id("vol")),
             skipped: None,
         };
         let expected = serde_json::to_string(&inner).expect("serializes");

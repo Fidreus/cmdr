@@ -15,6 +15,7 @@
     reason = "a by-hand harness: its numbers are what it's run for, on the terminal it's run in"
 )]
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -158,9 +159,9 @@ async fn one_run(door: Door, count: usize, landing: &std::path::Path) -> Run {
             engine
                 .start_volume_move(
                     events,
-                    "root".into(),
+                    root_volume_id(),
                     app_paths_of(&files),
-                    "root".into(),
+                    root_volume_id(),
                     landing.to_string_lossy().into_owned(),
                     VolumeCopyConfig::default(),
                     Initiator::User,

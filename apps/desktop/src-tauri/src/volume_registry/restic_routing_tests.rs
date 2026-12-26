@@ -8,8 +8,7 @@ use crate::volume_registry::test_support::volume_host;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::ListingProgress;
-use cmdr_fs::volume::{InMemoryVolume, VolumeError};
+use cmdr_fs::volume::{InMemoryVolume, ListingProgress, VolumeError};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -168,7 +167,10 @@ async fn a_non_repo_browse_snapshots_folder_passes_through_for_one_listing() {
 #[tokio::test]
 async fn a_repo_the_overlay_met_routes_with_no_confirm_listing() {
     let (manager, parent) = manager_over_a_repo("restic-overlay-seeded").await;
-    wiring::repos().overlay_row("restic-overlay-seeded", &cmdr_fs::testing::app_path_of_wire(REPO));
+    wiring::repos().overlay_row(
+        &test_volume_id("restic-overlay-seeded"),
+        &cmdr_fs::testing::app_path_of_wire(REPO),
+    );
 
     let resolved = manager.resolve("restic-overlay-seeded", &app(VIEW)).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Restic));
@@ -200,7 +202,10 @@ async fn resolve_local_only_routes_on_the_memo_and_never_lists() {
     assert_eq!(manager.resolve_local_only("restic-local-only", &inside).routed, None);
     assert_eq!(parent.listings(), 0, "no confirm listing on the sync path");
 
-    wiring::repos().overlay_row("restic-local-only", &cmdr_fs::testing::app_path_of_wire(REPO));
+    wiring::repos().overlay_row(
+        &test_volume_id("restic-local-only"),
+        &cmdr_fs::testing::app_path_of_wire(REPO),
+    );
     assert_eq!(
         manager.resolve_local_only("restic-local-only", &inside).routed,
         Some(RoutedKind::Restic)
@@ -321,7 +326,7 @@ async fn a_restic_path_inside_a_git_snapshot_belongs_to_the_portal() {
     crate::file_system::git::wiring::set_virtual_portal_enabled(true);
     let backed_up_repo = dir.join(".git/branches/main/backup");
     wiring::repos().overlay_row(
-        "restic-inside-git",
+        &test_volume_id("restic-inside-git"),
         &cmdr_fs::testing::app_path_of_native(&backed_up_repo),
     );
 

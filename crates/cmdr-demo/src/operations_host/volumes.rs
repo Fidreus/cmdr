@@ -8,21 +8,21 @@ use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId};
 use cmdr_operation_log::rollback::VolumeLookup;
 use cmdr_operations::host::{OperationVolumes, UnregisteredVolume, VolumeAnswer};
 
-type ArrivalListener = Box<dyn Fn(&str) + Send + Sync>;
+type ArrivalListener = Box<dyn Fn(&VolumeId) + Send + Sync>;
 
 /// The page's volumes, in the order they arrived.
 pub(crate) struct DemoVolumes {
-    volumes: Mutex<Vec<(String, Arc<dyn Volume>)>>,
+    volumes: Mutex<Vec<(VolumeId, Arc<dyn Volume>)>>,
     arrival_listeners: Mutex<Vec<ArrivalListener>>,
 }
 
 impl DemoVolumes {
     /// A registry holding `volume` under `volume_id`.
-    pub(crate) fn new(volume_id: String, volume: Arc<dyn Volume>) -> Self {
+    pub(crate) fn new(volume_id: VolumeId, volume: Arc<dyn Volume>) -> Self {
         let volumes = Self {
             volumes: Mutex::new(Vec::new()),
             arrival_listeners: Mutex::new(Vec::new()),
@@ -33,11 +33,11 @@ impl DemoVolumes {
 
     /// Files `volume` under `volume_id` (replacing one there) and tells every
     /// arrival listener, as the app's registry does.
-    pub(crate) fn register(&self, volume_id: &str, volume: Arc<dyn Volume>) {
+    pub(crate) fn register(&self, volume_id: &VolumeId, volume: Arc<dyn Volume>) {
         {
             let mut volumes = self.volumes.lock_ignore_poison();
             volumes.retain(|(id, _)| id != volume_id);
-            volumes.push((volume_id.to_string(), volume));
+            volumes.push((volume_id.clone(), volume));
         }
         for listener in self.arrival_listeners.lock_ignore_poison().iter() {
             listener(volume_id);
@@ -46,17 +46,17 @@ impl DemoVolumes {
 }
 
 impl VolumeLookup for DemoVolumes {
-    fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         self.volumes
             .lock_ignore_poison()
             .iter()
-            .find(|(id, _)| id == volume_id)
+            .find(|(id, _)| id.as_str() == volume_id.as_str())
             .map(|(_, volume)| Arc::clone(volume))
     }
 }
 
 impl OperationVolumes for DemoVolumes {
-    fn resolve<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+    fn resolve<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
         Box::pin(async move { ResolvedVolume::passthrough_at(self.get(volume_id), path) })
     }
 
@@ -64,15 +64,15 @@ impl OperationVolumes for DemoVolumes {
         false
     }
 
-    fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+    fn path_is_inside_archive<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
-    fn path_crosses_archive_boundary<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+    fn path_crosses_archive_boundary<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
-    fn find_by_root(&self, root: &AppPath) -> Option<(String, Arc<dyn Volume>)> {
+    fn find_by_root(&self, root: &AppPath) -> Option<(VolumeId, Arc<dyn Volume>)> {
         self.volumes
             .lock_ignore_poison()
             .iter()
@@ -82,16 +82,16 @@ impl OperationVolumes for DemoVolumes {
 
     fn forget_archive_index(&self, _archive_path: &AppPath) {}
 
-    fn on_volume_arrival(&self, listener: ArrivalListener) {
+    fn on_volume_arrival(&self, listener: Box<dyn Fn(&VolumeId) + Send + Sync>) {
         self.arrival_listeners.lock_ignore_poison().push(listener);
     }
 
-    fn unregistered<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume> {
+    fn unregistered<'a>(&'a self, _id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async { UnregisteredVolume::Gone })
     }
 
     /// The page has no disk of its own: its `root` is the in-memory volume.
-    fn local_disk_id(&self) -> Option<&str> {
+    fn local_disk_id(&self) -> Option<&VolumeId> {
         None
     }
 }

@@ -4,6 +4,7 @@
 //! the `errors.eject.*` catalog, and the agents' `eject` tool hands out both this enum's tags and
 //! [`EjectOutcome`]'s. The app runs the eject (`volume_lifecycle/eject/`).
 
+use crate::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use super::eject_holders::HolderScan;
@@ -65,14 +66,18 @@ pub enum EjectError {
     #[error("volume not found: {volume_id}")]
     VolumeNotFound {
         /// The id that no longer resolves.
-        volume_id: String,
+        #[serde(with = "crate::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// The volume can't be ejected at all: not SMB, not a device, and the OS reports
     /// it as fixed. Typical for the boot volume and other internal disks.
     #[error("volume {volume_id} isn't ejectable")]
     NotEjectable {
         /// The volume asked about.
-        volume_id: String,
+        #[serde(with = "crate::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// Disconnect was asked of a volume that isn't a network share. The UI only
     /// offers Disconnect for SMB volumes, so this is a race or an automation
@@ -80,7 +85,9 @@ pub enum EjectError {
     #[error("volume {volume_id} isn't an SMB volume")]
     NotAnSmbVolume {
         /// The volume asked about.
-        volume_id: String,
+        #[serde(with = "crate::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// A remote server (SFTP, WebDAV) had no live session left to close. ❗ The
     /// ONE way a remote disconnect comes back unhappy: dropping the session IS
@@ -88,7 +95,9 @@ pub enum EjectError {
     #[error("volume {volume_id} has no open connection to close")]
     RemoteNotConnected {
         /// The volume asked about.
-        volume_id: String,
+        #[serde(with = "crate::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// The device provider wouldn't retire the volume (MTP: the device wouldn't
     /// close its session).

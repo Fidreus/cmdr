@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_operation_log::store::{open_read_connection, read_operation_items};
 use cmdr_operation_log::types::{Initiator, ItemOutcome, OperationId, SkipReason};
@@ -117,7 +117,7 @@ async fn refuse_long_names(rig: &mut Rig, side: SyncSide) {
     let share: Arc<dyn Volume> = FaultyVolume::wrapping(Arc::new(in_memory(name)))
         .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
         .arc();
-    rig.engine.volumes().register(id, Arc::clone(&share));
+    rig.engine.volumes().register(&test_volume_id(id), Arc::clone(&share));
     match side {
         Left => rig.left = share,
         Right => rig.right = share,
@@ -247,7 +247,9 @@ async fn a_name_refused_on_the_last_look_is_asked_about_too() {
         .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
         .refusing_them_on_lookup()
         .arc();
-    rig.engine.volumes().register("right", Arc::clone(&share));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&share));
     rig.right = share;
     rig.mkdir(Right, "").await;
 
@@ -367,7 +369,9 @@ async fn no_contents_at(rig: &mut Rig, rel: &str) {
             VolumeError::NoContent(link.as_str().to_string()),
         )
         .arc();
-    rig.engine.volumes().register("left", Arc::clone(&backup));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("left"), Arc::clone(&backup));
     rig.left = backup;
     rig.mkdir(Left, "").await;
 }

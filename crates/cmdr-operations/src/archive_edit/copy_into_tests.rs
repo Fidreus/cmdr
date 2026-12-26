@@ -5,6 +5,7 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use super::test_support::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 
 #[tokio::test]
@@ -49,7 +50,7 @@ async fn copy_into_adds_a_local_directory_tree_and_skips_conflicts() {
             source_volume,
             vec![src_root.join("payload")],
             dest,
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Skip,
             0,
             false,
@@ -104,7 +105,7 @@ pub(super) async fn run_policy_copy_into(
             source_volume,
             vec![src_root.join(src_rel)],
             archive.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             policy,
             0,
             is_move,
@@ -515,7 +516,7 @@ async fn move_into_a_top_level_symlink_preserves_the_source_and_surfaces_the_ski
             source_volume,
             vec![src_root.join("link")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true, // is_move
@@ -567,7 +568,7 @@ async fn moving_a_backslash_name_into_a_zip_is_refused_and_keeps_both_files() {
             Arc::clone(&source) as Arc<dyn Volume>,
             vec![PathBuf::from("/x\\a.txt"), PathBuf::from("/y\\a.txt")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true, // is_move
@@ -628,7 +629,7 @@ async fn move_into_a_dir_containing_a_symlink_preserves_the_whole_source_tree() 
             source_volume,
             vec![src_root.join("d")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true, // is_move
@@ -695,7 +696,7 @@ async fn move_into_a_broken_symlink_preserves_the_source() {
             source_volume,
             vec![src_root.join("broken")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true, // is_move
@@ -756,7 +757,7 @@ async fn copy_into_a_remote_archive_lands_the_file_via_the_pulled_local_copy() {
             source_volume,
             vec![src_root.join("new.txt")],
             archive_path.clone(), // dest is the archive root
-            parent_id.clone(),
+            test_volume_id(&parent_id),
             ConflictResolution::Overwrite,
             0,
             false,
@@ -864,7 +865,7 @@ async fn a_named_copy_into_zip_uses_the_requested_leaf_and_preserves_existing_en
                 source,
                 vec![crate::testing::app_path_of(Path::new("original.txt"))],
                 crate::testing::app_path_of(&archive.join("folder")),
-                unique_lane_id(),
+                test_volume_id(&unique_lane_id()),
                 policy,
                 0,
                 false,
@@ -921,7 +922,7 @@ async fn a_named_move_into_zip_deletes_only_the_source_that_landed() {
                 source,
                 vec![crate::testing::app_path_of(&original)],
                 crate::testing::app_path_of(&archive),
-                unique_lane_id(),
+                test_volume_id(&unique_lane_id()),
                 policy,
                 0,
                 true,
@@ -972,7 +973,7 @@ async fn a_running_copy_into_a_zip_is_journaled_as_an_edit() {
             source,
             vec![crate::testing::app_path_of(&tmp.path().join("new.txt"))],
             crate::testing::app_path_of(&archive),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             false,

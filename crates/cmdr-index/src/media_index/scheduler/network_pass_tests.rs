@@ -33,7 +33,7 @@ fn a_network_pass_refuses_a_local_drive_before_reading_anything() {
     let sched = MediaScheduler::new(data.path().to_path_buf(), fake_backend());
 
     let drive = test_volume_id("media-network-pass-local-drive");
-    volumes.register(&test_volume_id(drive.as_str()), Arc::new(InMemoryVolume::new("Stick")));
+    volumes.register(&drive, Arc::new(InMemoryVolume::new("Stick")));
     network::config::set_opted_in(&drive, true);
     let _drive_index = reserve_initializing_index_for_test(&drive, IndexVolumeKind::LocalExternal);
 
@@ -47,7 +47,7 @@ fn a_network_pass_refuses_a_local_drive_before_reading_anything() {
     );
 
     let share = test_volume_id("media-network-pass-share");
-    volumes.register(&test_volume_id(share.as_str()), Arc::new(InMemoryVolume::new("Share")));
+    volumes.register(&share, Arc::new(InMemoryVolume::new("Share")));
     network::config::set_opted_in(&share, true);
     let _share_index = reserve_initializing_index_for_test(&share, IndexVolumeKind::Smb);
 
@@ -59,7 +59,7 @@ fn a_network_pass_refuses_a_local_drive_before_reading_anything() {
     );
 
     for volume_id in [drive, share] {
-        stop_indexing(&test_volume_id(volume_id.as_str())).expect("stop the test index");
+        stop_indexing(&volume_id).expect("stop the test index");
     }
     reset_gate();
 }

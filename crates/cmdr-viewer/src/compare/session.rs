@@ -2,6 +2,7 @@
 //! layout. Its `Viewer` methods are the compare window's whole API; the window's close
 //! goes through the viewer's one choke point, `close_session`.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -36,9 +37,9 @@ use super::{
 pub struct CompareRequest {
     pub window_label: String,
     pub left_path: AppPathBuf,
-    pub left_volume_id: String,
+    pub left_volume_id: VolumeId,
     pub right_path: AppPathBuf,
-    pub right_volume_id: String,
+    pub right_volume_id: VolumeId,
     pub mode: CompareMode,
     pub view: CompareView,
 }
@@ -234,7 +235,7 @@ impl Viewer {
         &self,
         side: CompareSide,
         path: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         open: &PendingOpen,
         watch: &CompareOpenWatch,
     ) -> Result<OpenedSide, CompareError> {

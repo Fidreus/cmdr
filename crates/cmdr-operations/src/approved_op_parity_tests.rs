@@ -28,7 +28,7 @@ use super::source_binding::{ExpectedSources, SourceFingerprint};
 use super::types::{ConflictResolution, WriteOperationConfig, WriteOperationType};
 use crate::testing::TestOperations;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 /// What one run of a transfer did, in the terms the two runs have to agree on.
@@ -493,10 +493,10 @@ async fn a_bound_cross_volume_copy_skips_the_source_that_changed_while_it_waited
     engine
         .copy_between_volumes(
             events,
-            "share".to_string(),
+            test_volume_id("share"),
             Arc::clone(&source),
             crate::testing::app_paths_of(vec![reviewed.clone(), stale.clone()]),
-            "phone".to_string(),
+            test_volume_id("phone"),
             Arc::clone(&dest),
             crate::testing::app_path_of(&PathBuf::from("/incoming")),
             super::types::VolumeCopyConfig::default(),

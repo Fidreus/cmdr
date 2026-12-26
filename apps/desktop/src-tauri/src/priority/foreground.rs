@@ -48,6 +48,7 @@
 //! The timestamp decision is the pure [`is_idle`] over millis, unit-tested against
 //! a fake clock; the global just supplies "now" from a monotonic base instant.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, RwLock};
@@ -107,7 +108,7 @@ pub struct ForegroundActivity {
     last_activity_millis: AtomicU64,
     /// Per volume id. An entry means somebody has browsed OR is watching this
     /// volume; `VolumeActivity::last_millis` is what says which.
-    per_volume: RwLock<HashMap<String, VolumeActivity>>,
+    per_volume: RwLock<HashMap<VolumeId, VolumeActivity>>,
 }
 
 impl ForegroundActivity {
@@ -131,13 +132,11 @@ impl ForegroundActivity {
     /// before the timestamp that has to carry the debounce would find the volume
     /// briefly free the instant a listing ended, which is exactly the flap the
     /// debounce exists to prevent.
-    fn stamp(&self, volume_id: &str, adjust_leases: impl FnOnce(&mut usize)) {
+    fn stamp(&self, volume_id: &VolumeId, adjust_leases: impl FnOnce(&mut usize)) {
         let now = millis_now();
         self.last_activity_millis.store(now, Ordering::Relaxed);
         let mut map = self.per_volume.write_ignore_poison();
-        let slot = map
-            .entry(volume_id.to_string())
-            .or_insert_with(VolumeActivity::untouched);
+        let slot = map.entry(volume_id.clone()).or_insert_with(VolumeActivity::untouched);
         slot.last_millis = Some(now);
         adjust_leases(&mut slot.leases);
         slot.changes.send_modify(|version| *version += 1);
@@ -145,7 +144,7 @@ impl ForegroundActivity {
 
     /// Record foreground activity ON a specific volume. Stamps the volume AND the
     /// app-wide timestamp, so an app-wide reader never misses scoped activity.
-    pub fn note_on(&self, volume_id: &str) {
+    pub fn note_on(&self, volume_id: &VolumeId) {
         self.stamp(volume_id, |_| {});
     }
 
@@ -155,18 +154,18 @@ impl ForegroundActivity {
     /// This is the EXACT half of the signal: a directory listing takes one for its
     /// whole duration, so a share the user is waiting on stays busy however long
     /// the listing runs, where a timestamp would have decayed underneath it.
-    pub fn lease_volume(&self, volume_id: &str) -> ForegroundLease<'_> {
+    pub fn lease_volume(&self, volume_id: &VolumeId) -> ForegroundLease<'_> {
         self.stamp(volume_id, |leases| *leases += 1);
         ForegroundLease {
             activity: self,
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         }
     }
 
     /// Give a lease back and restamp the volume, so the post-operation debounce
     /// starts from the moment the operation actually ended. Only [`ForegroundLease`]
     /// calls this.
-    fn release_lease(&self, volume_id: &str) {
+    fn release_lease(&self, volume_id: &VolumeId) {
         self.stamp(volume_id, |leases| *leases = leases.saturating_sub(1));
     }
 
@@ -176,10 +175,10 @@ impl ForegroundActivity {
     /// Creates the volume's entry when it's missing, which is why an entry means
     /// nothing on its own: the entry it creates is `untouched`, so a volume
     /// somebody merely watches still reads idle and lease-free.
-    pub fn watch_volume(&self, volume_id: &str) -> watch::Receiver<u64> {
+    pub fn watch_volume(&self, volume_id: &VolumeId) -> watch::Receiver<u64> {
         self.per_volume
             .write_ignore_poison()
-            .entry(volume_id.to_string())
+            .entry(volume_id.clone())
             .or_insert_with(VolumeActivity::untouched)
             .changes
             .subscribe()
@@ -187,7 +186,7 @@ impl ForegroundActivity {
 
     /// How many foreground operations are in flight on `volume_id` right now. A
     /// volume nobody has browsed holds none.
-    pub fn volume_lease_count(&self, volume_id: &str) -> usize {
+    pub fn volume_lease_count(&self, volume_id: &VolumeId) -> usize {
         self.per_volume
             .read_ignore_poison()
             .get(volume_id)
@@ -207,7 +206,7 @@ impl ForegroundActivity {
     /// `(now, last foreground activity on `volume_id`)` in the same millis clock,
     /// or `None` when nobody has browsed this volume. Callers that want a decision
     /// rather than raw millis take the `None` arm as "idle".
-    pub fn volume_activity_millis(&self, volume_id: &str) -> Option<(u64, u64)> {
+    pub fn volume_activity_millis(&self, volume_id: &VolumeId) -> Option<(u64, u64)> {
         let last = self.per_volume.read_ignore_poison().get(volume_id)?.last_millis?;
         Some((millis_now(), last))
     }
@@ -215,14 +214,14 @@ impl ForegroundActivity {
     /// How long `volume_id` has been quiet, or `None` when nobody has browsed it.
     /// The raw signal behind [`idle_for_volume`](Self::idle_for_volume), for a
     /// caller that needs the remaining window rather than a yes or no.
-    pub fn volume_quiet_for(&self, volume_id: &str) -> Option<Duration> {
+    pub fn volume_quiet_for(&self, volume_id: &VolumeId) -> Option<Duration> {
         let (now, last) = self.volume_activity_millis(volume_id)?;
         Some(Duration::from_millis(now.saturating_sub(last)))
     }
 
     /// Whether `volume_id` has been idle (no foreground activity on THIS volume)
     /// for at least `threshold`. A volume nobody has browsed reads as idle.
-    pub fn idle_for_volume(&self, volume_id: &str, threshold: Duration) -> bool {
+    pub fn idle_for_volume(&self, volume_id: &VolumeId, threshold: Duration) -> bool {
         match self.volume_activity_millis(volume_id) {
             Some((now, last)) => is_idle(now, last, threshold),
             None => true, // never browsed ⇒ nothing to stand aside for
@@ -243,7 +242,7 @@ impl ForegroundActivity {
 #[must_use = "the volume is busy only while the lease is alive; binding it to `_` drops it immediately"]
 pub struct ForegroundLease<'a> {
     activity: &'a ForegroundActivity,
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 impl Drop for ForegroundLease<'_> {
@@ -278,7 +277,7 @@ pub fn note_foreground_activity() {
 /// volume the user navigated). Feeds both the app-wide and the per-volume readers,
 /// so the network index scan and SMB transfers back off for THIS share while media
 /// enrichment backs off for any activity at all.
-pub fn note_foreground_activity_on(volume_id: &str) {
+pub fn note_foreground_activity_on(volume_id: &VolumeId) {
     GLOBAL.note_on(volume_id);
 }
 
@@ -287,13 +286,15 @@ pub fn note_foreground_activity_on(volume_id: &str) {
 /// Taken by the spawned directory-listing task (`cmdr_listing`'s streaming read),
 /// which is what makes "is the user waiting on this share?" a fact for the real
 /// duration of a listing instead of an estimate that expires mid-wait.
-pub fn lease_foreground_on(volume_id: &str) -> ForegroundLease<'static> {
+pub fn lease_foreground_on(volume_id: &VolumeId) -> ForegroundLease<'static> {
     GLOBAL.lease_volume(volume_id)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
+    use cmdr_fs::volume::root_volume_id;
 
     #[test]
     fn idle_only_after_the_threshold_elapses() {
@@ -331,13 +332,13 @@ mod tests {
     fn activity_on_one_volume_leaves_other_volumes_idle() {
         let tracker = ForegroundActivity::new();
         let window = Duration::from_secs(1);
-        tracker.note_on("smb://testshare/media");
+        tracker.note_on(&test_volume_id("smb://testshare/media"));
         assert!(
-            !tracker.idle_for_volume("smb://testshare/media", window),
+            !tracker.idle_for_volume(&test_volume_id("smb://testshare/media"), window),
             "the browsed volume is busy"
         );
         assert!(
-            tracker.idle_for_volume("root", window),
+            tracker.idle_for_volume(&root_volume_id(), window),
             "a volume nobody browsed stays idle"
         );
     }
@@ -347,7 +348,7 @@ mod tests {
     #[test]
     fn an_unknown_volume_reads_as_idle() {
         let tracker = ForegroundActivity::new();
-        assert!(tracker.idle_for_volume("never-seen", Duration::from_millis(1)));
+        assert!(tracker.idle_for_volume(&test_volume_id("never-seen"), Duration::from_millis(1)));
     }
 
     /// A scoped note also feeds the app-wide reader, so media enrichment (which
@@ -355,7 +356,7 @@ mod tests {
     #[test]
     fn a_scoped_note_also_marks_the_app_busy() {
         let tracker = ForegroundActivity::new();
-        tracker.note_on("smb://testshare/media");
+        tracker.note_on(&test_volume_id("smb://testshare/media"));
         assert!(!tracker.idle_for(Duration::from_secs(1)));
     }
 }
@@ -363,6 +364,8 @@ mod tests {
 #[cfg(test)]
 mod lease_tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
+    use cmdr_fs::volume::root_volume_id;
 
     /// THE reason the lease exists: a listing that takes longer than the threshold
     /// must keep the volume busy for its whole duration. A timestamp alone decays
@@ -371,10 +374,10 @@ mod lease_tests {
     fn a_held_lease_keeps_the_volume_busy_however_long_the_threshold_has_passed() {
         let tracker = ForegroundActivity::new();
         let volume = "smb://testshare/media";
-        let _listing = tracker.lease_volume(volume);
-        assert_eq!(tracker.volume_lease_count(volume), 1);
+        let _listing = tracker.lease_volume(&test_volume_id(volume));
+        assert_eq!(tracker.volume_lease_count(&test_volume_id(volume)), 1);
         assert!(
-            tracker.idle_for_volume(volume, Duration::ZERO),
+            tracker.idle_for_volume(&test_volume_id(volume), Duration::ZERO),
             "the timestamp alone has already decayed"
         );
     }
@@ -385,9 +388,9 @@ mod lease_tests {
         let tracker = ForegroundActivity::new();
         let volume = "smb://testshare/media";
         {
-            let _listing = tracker.lease_volume(volume);
+            let _listing = tracker.lease_volume(&test_volume_id(volume));
         }
-        assert_eq!(tracker.volume_lease_count(volume), 0);
+        assert_eq!(tracker.volume_lease_count(&test_volume_id(volume)), 0);
     }
 
     /// Releasing RESTAMPS the volume, so the post-listing debounce measures from
@@ -398,9 +401,9 @@ mod lease_tests {
     fn releasing_a_lease_restamps_the_volume_so_the_debounce_starts_then() {
         let tracker = ForegroundActivity::new();
         let volume = "smb://testshare/restamp";
-        let listing = tracker.lease_volume(volume);
+        let listing = tracker.lease_volume(&test_volume_id(volume));
         let (_, taken_at) = tracker
-            .volume_activity_millis(volume)
+            .volume_activity_millis(&test_volume_id(volume))
             .expect("taking a lease stamps the volume");
 
         // The millis clock has to actually tick, or "restamped" and "not
@@ -410,14 +413,14 @@ mod lease_tests {
             "the millis clock to advance past the moment the lease was taken",
             || {
                 tracker
-                    .volume_activity_millis(volume)
+                    .volume_activity_millis(&test_volume_id(volume))
                     .is_some_and(|(now, _)| now > taken_at)
             },
         );
 
         drop(listing);
         let (_, released_at) = tracker
-            .volume_activity_millis(volume)
+            .volume_activity_millis(&test_volume_id(volume))
             .expect("the volume keeps its entry");
         assert!(
             released_at > taken_at,
@@ -431,13 +434,17 @@ mod lease_tests {
     fn two_listings_on_one_volume_both_have_to_finish() {
         let tracker = ForegroundActivity::new();
         let volume = "smb://testshare/media";
-        let first = tracker.lease_volume(volume);
-        let second = tracker.lease_volume(volume);
-        assert_eq!(tracker.volume_lease_count(volume), 2);
+        let first = tracker.lease_volume(&test_volume_id(volume));
+        let second = tracker.lease_volume(&test_volume_id(volume));
+        assert_eq!(tracker.volume_lease_count(&test_volume_id(volume)), 2);
         drop(first);
-        assert_eq!(tracker.volume_lease_count(volume), 1, "one listing is still running");
+        assert_eq!(
+            tracker.volume_lease_count(&test_volume_id(volume)),
+            1,
+            "one listing is still running"
+        );
         drop(second);
-        assert_eq!(tracker.volume_lease_count(volume), 0);
+        assert_eq!(tracker.volume_lease_count(&test_volume_id(volume)), 0);
     }
 
     /// The scope contract again, for the exact half: a listing on one share must
@@ -445,9 +452,9 @@ mod lease_tests {
     #[test]
     fn a_lease_on_one_volume_leaves_every_other_volume_free() {
         let tracker = ForegroundActivity::new();
-        let _listing = tracker.lease_volume("smb://testshare/media");
-        assert_eq!(tracker.volume_lease_count("root"), 0);
-        assert!(tracker.idle_for_volume("root", Duration::from_millis(1)));
+        let _listing = tracker.lease_volume(&test_volume_id("smb://testshare/media"));
+        assert_eq!(tracker.volume_lease_count(&root_volume_id()), 0);
+        assert!(tracker.idle_for_volume(&root_volume_id(), Duration::from_millis(1)));
     }
 
     /// RAII is the whole point: a listing task that panics must give the lease
@@ -457,18 +464,21 @@ mod lease_tests {
         let tracker = ForegroundActivity::new();
         let volume = "smb://testshare/panics";
         let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _listing = tracker.lease_volume(volume);
+            let _listing = tracker.lease_volume(&test_volume_id(volume));
             panic!("the listing task blew up");
         }));
         assert!(unwound.is_err(), "the panic has to actually happen");
-        assert_eq!(tracker.volume_lease_count(volume), 0);
+        assert_eq!(tracker.volume_lease_count(&test_volume_id(volume)), 0);
     }
 
     /// A volume nobody has listed holds no lease, rather than panicking on a
     /// missing entry.
     #[test]
     fn an_unknown_volume_holds_no_lease() {
-        assert_eq!(ForegroundActivity::new().volume_lease_count("never-seen"), 0);
+        assert_eq!(
+            ForegroundActivity::new().volume_lease_count(&test_volume_id("never-seen")),
+            0
+        );
     }
 
     /// Watching a volume creates its map entry, and an entry must NOT read as
@@ -478,10 +488,14 @@ mod lease_tests {
     fn watching_a_volume_leaves_it_idle_and_lease_free() {
         let tracker = ForegroundActivity::new();
         let volume = "smb://testshare/watched";
-        let _watch = tracker.watch_volume(volume);
-        assert_eq!(tracker.volume_lease_count(volume), 0);
-        assert!(tracker.idle_for_volume(volume, Duration::from_millis(1)));
-        assert_eq!(tracker.volume_quiet_for(volume), None, "watching is not browsing");
+        let _watch = tracker.watch_volume(&test_volume_id(volume));
+        assert_eq!(tracker.volume_lease_count(&test_volume_id(volume)), 0);
+        assert!(tracker.idle_for_volume(&test_volume_id(volume), Duration::from_millis(1)));
+        assert_eq!(
+            tracker.volume_quiet_for(&test_volume_id(volume)),
+            None,
+            "watching is not browsing"
+        );
     }
 
     /// Every write to either half has to reach the watch, or a parked transfer
@@ -490,14 +504,14 @@ mod lease_tests {
     fn a_note_a_lease_and_its_release_each_move_the_watch() {
         let tracker = ForegroundActivity::new();
         let volume = "smb://testshare/watched_changes";
-        let watch = tracker.watch_volume(volume);
+        let watch = tracker.watch_volume(&test_volume_id(volume));
 
-        tracker.note_on(volume);
+        tracker.note_on(&test_volume_id(volume));
         assert!(watch.has_changed().expect("the tracker holds the sender"));
         let mut watch = watch;
         watch.mark_unchanged();
 
-        let listing = tracker.lease_volume(volume);
+        let listing = tracker.lease_volume(&test_volume_id(volume));
         assert!(watch.has_changed().expect("taking a lease is a change"));
         watch.mark_unchanged();
 
@@ -510,7 +524,7 @@ mod lease_tests {
     #[test]
     fn taking_a_lease_also_marks_the_app_busy() {
         let tracker = ForegroundActivity::new();
-        let _listing = tracker.lease_volume("smb://testshare/media");
+        let _listing = tracker.lease_volume(&test_volume_id("smb://testshare/media"));
         assert!(!tracker.idle_for(Duration::from_secs(30)));
     }
 }

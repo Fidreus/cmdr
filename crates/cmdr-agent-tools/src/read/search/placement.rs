@@ -13,6 +13,7 @@
 //!   volume that isn't connected answers from its index on disk, and a
 //!   not-connected one without an index is `volumeNotConnected`.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_search::translate::LocalDays;
 
 use crate::place::{LocationInput, LocationMiss, LocationMissResult, VolumeFacts, resolve, volume_not_connected};
@@ -44,7 +45,7 @@ pub(crate) struct Offline {
 /// call answers instead of a search, boxed because it's the rare, large side.
 pub(crate) fn place(
     facts: &VolumeFacts,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     include_paths: Option<Vec<String>>,
 ) -> Result<Placement, Box<LocationMissResult>> {
     let Some(volume_id) = volume_id else {
@@ -54,12 +55,16 @@ pub(crate) fn place(
     let paths = match include_paths.filter(|paths| !paths.is_empty()) {
         Some(paths) => paths,
         // An unknown id still resolves below, into its `unknownVolume` miss.
-        None => vec![facts.get(volume_id).map_or_else(|| "/".to_string(), |v| v.root.clone())],
+        None => vec![
+            facts
+                .get(volume_id.as_str())
+                .map_or_else(|| "/".to_string(), |v| v.root.clone()),
+        ],
     };
     let mut placed = Vec::with_capacity(paths.len());
     for path in paths {
         let input = LocationInput {
-            volume_id: Some(volume_id.to_string()),
+            volume_id: Some(volume_id.clone()),
             path,
         };
         placed.push(resolve(facts, &input).map_err(|miss| Box::new(miss.into()))?);
@@ -72,7 +77,7 @@ pub(crate) fn place(
         // The boot disk whole is the unscoped search it always was.
         include_paths: (!(whole && first.root == "/"))
             .then(|| placed.iter().map(|resolved| resolved.location.path.clone()).collect()),
-        on_index: Some(first.index.volume_id.clone()),
+        on_index: Some(first.index.volume_id.to_string()),
         offline: (!first.live).then(|| Offline {
             name: first.name.clone(),
             as_of: first.index.stored_as_of,

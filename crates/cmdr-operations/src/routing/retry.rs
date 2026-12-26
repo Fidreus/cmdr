@@ -45,7 +45,7 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::manager::StartAgain;
 use super::super::types::{ExtractLanding, VolumeCopyConfig, WriteOperationError, WriteOperationStartResult};
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::{Presence, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 /// Which start a retry runs again.
@@ -63,9 +63,9 @@ pub(crate) enum RetryStart {
 pub(crate) struct RetryRecipe {
     pub start: RetryStart,
     pub events: Arc<dyn OperationEventSink>,
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     pub source_paths: Vec<AppPathBuf>,
-    pub dest_volume_id: String,
+    pub dest_volume_id: VolumeId,
     pub dest_path: String,
     pub config: VolumeCopyConfig,
 }
@@ -191,6 +191,8 @@ impl StartAgain for RetryRecipe {
 #[cfg(test)]
 mod tests {
     use cmdr_fs::app_path;
+    use cmdr_fs::testing::test_volume_id;
+    use cmdr_fs::volume::root_volume_id;
 
     use super::*;
     use crate::event_sinks::CollectorEventSink;
@@ -211,9 +213,9 @@ mod tests {
         let recipe = RetryRecipe {
             start: RetryStart::Copy,
             events: Arc::new(CollectorEventSink::new()),
-            source_volume_id: "root".into(),
+            source_volume_id: root_volume_id(),
             source_paths: vec![app_path!("/a.txt").to_owned()],
-            dest_volume_id: "smb-nas".into(),
+            dest_volume_id: test_volume_id("smb-nas"),
             dest_path: "/share".into(),
             config: original,
         };
@@ -237,13 +239,13 @@ mod tests {
         let recipe = RetryRecipe {
             start: RetryStart::Move,
             events: Arc::new(CollectorEventSink::new()),
-            source_volume_id: "root".into(),
+            source_volume_id: root_volume_id(),
             source_paths: vec![
                 app_path!("/a.pdf").to_owned(),
                 app_path!("/b.pdf").to_owned(),
                 app_path!("/c.pdf").to_owned(),
             ],
-            dest_volume_id: "root".into(),
+            dest_volume_id: root_volume_id(),
             dest_path: "/filed".into(),
             config: VolumeCopyConfig {
                 leaves: leaves.clone(),

@@ -11,6 +11,7 @@
 //! The tree, cancel, conflict, and awkward-name scenarios are the shared ones in
 //! `network_transfer_test_support.rs`, with the phone as the remote end.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -20,7 +21,7 @@ use cmdr_adb::AdbDeviceState;
 use cmdr_adb::testing::{FakeAdbServer, FakeNode, FakeTree, split_argv};
 use cmdr_fs::staging::STAGING_TEMP_MARKER;
 use cmdr_fs::volume::host::listings::RecordingListings;
-use cmdr_fs::volume::{DirectoryChange, UnwritableReason, Volume, VolumeError};
+use cmdr_fs::volume::{DirectoryChange, UnwritableReason, Volume, VolumeError, VolumeId};
 
 use super::network_archive_test_support::a_compress_onto_the_server_lands_a_valid_zip;
 use super::network_dates_test_support::{
@@ -65,7 +66,7 @@ const SETTLE_BUDGET: Duration = Duration::from_secs(6);
 pub(super) struct DialedPhone {
     pub(super) fake: FakeAdbServer,
     serial: &'static str,
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     pub(super) volume: Arc<dyn Volume>,
     /// `adb://<serial>/sdcard/<what>`, the spelling a pane holds.
     pub(super) dir: PathBuf,
@@ -97,7 +98,7 @@ pub(super) async fn dialed_phone_with(serial: &'static str, what: &str, tree: Fa
     DialedPhone {
         fake,
         serial,
-        volume_id,
+        volume_id: test_volume_id(&volume_id),
         volume,
         dir,
         device_dir,
@@ -109,7 +110,7 @@ pub(super) async fn dialed_phone_with(serial: &'static str, what: &str, tree: Fa
 /// `adb_index_test.rs`.
 pub(super) struct RegisteredLocal {
     pub(super) dir: TestDir,
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
 }
 
 impl Drop for RegisteredLocal {
@@ -122,14 +123,17 @@ pub(super) fn registered_local(what: &str) -> RegisteredLocal {
     let dir = TestDir::new(what);
     let volume_id = format!("adb-transfer-local-{}", uuid::Uuid::new_v4());
     get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id(&volume_id),
+        &test_volume_id(&volume_id),
         Arc::new(LocalPosixVolume::local_folder(
             "Local",
             &*dir,
             crate::volume_host::host(),
         )),
     );
-    RegisteredLocal { dir, volume_id }
+    RegisteredLocal {
+        dir,
+        volume_id: test_volume_id(&volume_id),
+    }
 }
 
 /// Every `mv` the phone's shell was asked to run, as `(from, to)` device paths.
@@ -401,7 +405,7 @@ async fn a_file_copied_off_a_phone_keeps_its_mode() {
 /// pane honest, and recording it pins exactly that report.
 struct RecordedPhone {
     fake: FakeAdbServer,
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
     listings: Arc<RecordingListings>,
     /// `adb://<serial>/sdcard`.
@@ -421,13 +425,13 @@ async fn recorded_phone(serial: &str, tree: FakeTree) -> RecordedPhone {
     let volume_id = volume.volume_id().to_string();
     let volume: Arc<dyn Volume> = volume;
     assert!(
-        get_volume_manager().register_if_absent(&cmdr_fs::testing::test_volume_id(&volume_id), Arc::clone(&volume)),
+        get_volume_manager().register_if_absent(&test_volume_id(&volume_id), Arc::clone(&volume)),
         "precondition: nothing else holds {volume_id}"
     );
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
     RecordedPhone {
         fake,
-        volume_id,
+        volume_id: test_volume_id(&volume_id),
         volume,
         listings,
         sdcard,
@@ -438,7 +442,7 @@ impl RecordedPhone {
     /// Whether the pane showing `dir` was told `matches` about it.
     fn was_told(&self, dir: &Path, matches: impl Fn(&DirectoryChange) -> bool) -> bool {
         self.listings.changes().iter().any(|(volume_id, parent, change)| {
-            *volume_id == self.volume_id && Some(&*parent.wire()) == dir.to_str() && matches(change)
+            *volume_id == self.volume_id.as_str() && Some(&*parent.wire()) == dir.to_str() && matches(change)
         })
     }
 
@@ -654,7 +658,7 @@ async fn a_delete_on_a_phone_removes_the_file_and_patches_its_pane() {
 /// the list on drop.
 struct UndialedPhone {
     fake: FakeAdbServer,
-    volume_id: String,
+    volume_id: VolumeId,
     /// `adb://<serial>/sdcard`, the spelling a pane holds.
     sdcard: PathBuf,
 }
@@ -676,7 +680,7 @@ async fn undialed_phone(serial: &str, tree: FakeTree) -> UndialedPhone {
     let sdcard = PathBuf::from(format!("{}/sdcard", cmdr_fs::volume::adb_app_root(serial)));
     UndialedPhone {
         fake,
-        volume_id: volume_id.into_unswept(),
+        volume_id,
         sdcard,
     }
 }
@@ -831,10 +835,10 @@ async fn a_copy_preflight_onto_a_phone_nobody_dialed_says_it_is_not_connected() 
 
     let refused = scan_volume_for_conflicts(
         "adb-undialed-check".to_string(),
-        phone.volume_id.clone(),
+        phone.volume_id.to_string(),
         vec![],
         phone.sdcard.to_string_lossy().into_owned(),
-        Some(local.volume_id.clone()),
+        Some(local.volume_id.to_string()),
         Some(vec!["photo.jpg".to_string()]),
     )
     .await

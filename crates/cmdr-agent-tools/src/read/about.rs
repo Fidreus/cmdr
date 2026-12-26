@@ -10,6 +10,7 @@
 //! ❗ The answers are pinned byte for byte by the app's golden cells
 //! (`apps/desktop/src-tauri/src/tool_cells/tests/about_item_golden_tests.rs`), key order included.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 
 use cmdr_about::fact::FactKind;
@@ -61,7 +62,7 @@ impl Tool for AboutItemTool {
         let about = host.about().ok_or(Failure::Unavailable("aboutCard"))?;
         let place = LocationInput {
             // An empty `volumeId` counts as absent.
-            volume_id: request.volume_id.filter(|id| !id.is_empty()),
+            volume_id: request.volume_id.filter(|id| !id.is_empty()).map(VolumeId::from_wire),
             path: request.path,
         };
         Ok(match about.look_up(place, call.started, &call.cancel).await {

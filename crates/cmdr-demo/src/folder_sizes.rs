@@ -363,7 +363,7 @@ impl OperationIndex for FolderSizes {
 
     /// Downgraded: the fold counts, it keeps no leaf list a journal could
     /// search, and no drive index stands behind it.
-    fn search_leaves(&self, _volume_id: &str, _abs_source: &Path, _cap: usize) -> BufferedLeaves {
+    fn search_leaves(&self, _volume_id: &VolumeId, _abs_source: &Path, _cap: usize) -> BufferedLeaves {
         BufferedLeaves::downgraded(SearchCoverageReason::IndexAbsent)
     }
 }

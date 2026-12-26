@@ -1,7 +1,7 @@
 //! What a finished archive edit or compress says of each item (#2528): the ones it left out count
 //! among the ones it went through, each with its reason, and the history's header counts the same.
 
-use cmdr_fs::testing::{skip_without_symlinks, symlink};
+use cmdr_fs::testing::{skip_without_symlinks, symlink, test_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::store::{OperationRow, open_read_connection, read_operation};
 use cmdr_operation_log::types::{Initiator, OperationId, SkipReason};
@@ -74,7 +74,7 @@ async fn a_copy_into_a_zip_counts_what_it_left_out_and_says_why() {
             rig.source(),
             vec![rig.tmp.path().join("src/d")],
             archive,
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Skip,
             0,
             false,
@@ -112,7 +112,7 @@ async fn a_compress_counts_what_it_left_out_and_leaves_the_why_to_its_own_field(
             rig.source(),
             vec![rig.tmp.path().join("src/d")],
             rig.tmp.path().join("new.zip"),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,

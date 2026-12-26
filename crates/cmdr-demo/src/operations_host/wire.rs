@@ -4,6 +4,7 @@
 //! only a name (or `VolumesBusyChanged`, the one payload the host shapes) can
 //! drift; `events_test.rs` pins both against `bindings.ts`.
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 
 use crate::events::EventSink;
@@ -63,7 +64,7 @@ pub(crate) const OPERATION_LOG_TREE_INDEXES_SETTLED: &str = "operation-log-tree-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct VolumesBusyChanged {
-    pub(crate) volume_ids: Vec<String>,
+    pub(crate) volume_ids: Vec<VolumeId>,
 }
 
 /// `operation-log-tree-indexes-settled`'s payload (`OperationLogTreeIndexesSettled` in the

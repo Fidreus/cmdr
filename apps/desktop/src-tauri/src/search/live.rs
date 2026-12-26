@@ -20,6 +20,7 @@
 //! An MCP call gets the same run, the same read, and the same answer, folded into
 //! one reply by [`collect`] because its transport can't carry a stream.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -57,7 +58,7 @@ static RUNS: LazyLock<SearchRuns> = LazyLock::new(SearchRuns::new);
 /// Register a run, superseding the dialog runs it speaks over
 /// ([`SearchRuns::register`]).
 pub(crate) fn register(run_id: &str, volume_id: &str, origin: RunOrigin) -> Arc<LiveRun> {
-    RUNS.register(run_id, volume_id, origin)
+    RUNS.register(run_id, &VolumeId::from_wire(volume_id), origin)
 }
 
 /// Forget a run that has reached its terminal state.

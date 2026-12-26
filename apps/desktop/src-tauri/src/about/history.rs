@@ -11,7 +11,7 @@ use cmdr_about::fact::{Fact, UnknownWhy};
 use cmdr_about::provenance::{CmdrOperation, LandedBy, StartedBy};
 use cmdr_about::text::ItemText;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{DEFAULT_VOLUME_ID, NodeIdentity};
+use cmdr_fs::volume::{DEFAULT_VOLUME_ID, NodeIdentity, VolumeId};
 use cmdr_operation_log::query::{LandedAt, landed_at};
 use cmdr_operation_log::store::{OperationLogStoreError, open_read_connection};
 use cmdr_operation_log::types::{Initiator, OpKind};
@@ -101,7 +101,10 @@ fn read(
     }
     let mut answers = Vec::with_capacity(volume_ids.len());
     for volume_id in volume_ids {
-        answers.push((volume_id.to_string(), landed_at(&conn, volume_id, path, node)?));
+        answers.push((
+            volume_id.to_string(),
+            landed_at(&conn, &VolumeId::from_wire(volume_id), path, node)?,
+        ));
     }
     Ok(strongest(answers))
 }
@@ -151,8 +154,8 @@ fn fact_of(landed: LandedAt, landed_on: &str, volume_name: &dyn Fn(&str) -> Opti
         at,
         initiator: started_by(initiator),
         source_path: (!made_new).then(|| ItemText::new(&source_path)),
-        source_volume: (!made_new && source_volume_id != landed_on)
-            .then(|| volume_name(&source_volume_id))
+        source_volume: (!made_new && source_volume_id.as_str() != landed_on)
+            .then(|| volume_name(source_volume_id.as_str()))
             .flatten()
             .map(|name| ItemText::new(&name)),
         dates_changed,

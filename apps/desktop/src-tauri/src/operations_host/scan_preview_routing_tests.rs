@@ -4,13 +4,14 @@
 //! half on fakes is `cmdr-operations`' `scan_preview_routing_tests.rs`; what only the app
 //! pins is that its archive route confirms a real file.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::io::Write;
 use std::sync::Arc;
 use std::time::Duration;
 
 use crate::volume_registry::get_volume_manager;
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_local::LocalVolume;
 use cmdr_operations::testing::app_path_of;
 use cmdr_operations::{
@@ -39,7 +40,7 @@ impl ScanPreviewEventSink for EndedSink {
 
 fn register_boot_disk() {
     get_volume_manager().register(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(LocalVolume::local_folder("Root", "/", crate::volume_host::host())),
     );
 }
@@ -57,7 +58,7 @@ fn zip_with_two_files(path: &std::path::Path) {
 }
 
 async fn preview(
-    volume_id: &str,
+    volume_id: &VolumeId,
     sources: Vec<AppPathBuf>,
 ) -> (
     Result<String, ScanPreviewRefusal>,
@@ -72,7 +73,7 @@ async fn preview(
             Arc::clone(&sink) as Arc<dyn ScanPreviewEventSink>,
             uuid::Uuid::new_v4().to_string(),
             sources,
-            volume_id.to_string(),
+            volume_id.clone(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
@@ -97,11 +98,11 @@ async fn a_source_inside_a_real_zip_scans_the_archives_entries() {
     let zip = dir.path().join("bundle.zip");
     zip_with_two_files(&zip);
 
-    let (_, counted, _) = preview("root", vec![app_path_of(&zip.join("a.txt"))]).await;
+    let (_, counted, _) = preview(&root_volume_id(), vec![app_path_of(&zip.join("a.txt"))]).await;
     assert_eq!(counted, Some(1), "the zip's entry, not the disk's nothing");
 
     // The `.zip` file itself is one plain file.
-    let (_, counted, _) = preview("root", vec![app_path_of(&zip)]).await;
+    let (_, counted, _) = preview(&root_volume_id(), vec![app_path_of(&zip)]).await;
     assert_eq!(counted, Some(1));
 }
 
@@ -111,7 +112,7 @@ async fn a_plain_local_source_takes_the_local_walk() {
     let file = dir.path().join("plain.txt");
     std::fs::write(&file, b"x").expect("a file");
 
-    let (_, counted, _) = preview("root", vec![app_path_of(&file)]).await;
+    let (_, counted, _) = preview(&root_volume_id(), vec![app_path_of(&file)]).await;
     assert_eq!(counted, Some(1));
 }
 
@@ -119,9 +120,9 @@ async fn a_plain_local_source_takes_the_local_walk() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_volume_nothing_answers_for_is_refused_never_walked_locally() {
     let source = cmdr_fs::app_path!("/sdcard/DCIM/Camera/a.jpg").to_owned();
-    let (started, _, _) = preview("an-unplugged-phone", vec![source]).await;
+    let (started, _, _) = preview(&test_volume_id("an-unplugged-phone"), vec![source]).await;
     assert!(
-        matches!(&started, Err(ScanPreviewRefusal::SourceNotConnected { volume_id }) if volume_id == "an-unplugged-phone"),
+        matches!(&started, Err(ScanPreviewRefusal::SourceNotConnected { volume_id }) if volume_id.as_str() == "an-unplugged-phone"),
         "{started:?}"
     );
 }

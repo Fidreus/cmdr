@@ -7,6 +7,7 @@
 //! A real share is `cmdr-smb`'s `copy_test.rs`
 //! (`smb_integration_copy_then_write_at_an_offset_rebuilds_the_file`, Docker).
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
@@ -117,7 +118,7 @@ async fn edit(
     let landed = commit.landed.clone();
     pull_apply_upload_swap(
         Arc::clone(volume) as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         crate::testing::app_path_buf(ARCHIVE),
         state,
         commit,

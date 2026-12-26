@@ -1,7 +1,8 @@
 //! Where a proposal may point: every place resolves onto a live volume, or onto a proven,
 //! signed-in sibling of the one named, or the whole call refuses in the read tools' miss shape.
 
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -123,7 +124,7 @@ fn a_destination_on_a_live_volume_stages_where_it_was_named() {
         group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some("/Volumes/testshare-1/documents")
     );
-    assert_eq!(group.destination_volume_id.as_deref(), Some("lan"));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id("lan")));
 
     // `volumeId` is optional: a bare path lands on the live volume holding it.
     let bare = move_into(json!({ "path": "/Volumes/testshare-1/documents" }));
@@ -131,7 +132,7 @@ fn a_destination_on_a_live_volume_stages_where_it_was_named() {
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.destination_volume_id.as_deref(), Some("lan"));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id("lan")));
 }
 
 // ── A place that can't ────────────────────────────────────────────────────────
@@ -196,7 +197,7 @@ fn a_place_on_a_volume_that_isnt_connected_refuses_the_whole_call() {
     assert_eq!((group, field), (1, PlaceField::Destination));
     assert_eq!(miss.miss, MissToken::VolumeNotConnected);
     let nearby = miss.nearby.as_deref().expect("nearby");
-    assert_eq!(nearby[0].candidate.volume_id, "stranger");
+    assert_eq!(nearby[0].candidate.volume_id, test_volume_id("stranger"));
     assert_eq!(nearby[0].candidate.path, "/Volumes/testshare-1/documents");
     assert_eq!(miss.same_share_as.as_deref(), Some(&[][..]));
 
@@ -291,7 +292,7 @@ fn a_dead_volume_with_a_signed_in_sibling_is_stored_on_the_sibling() {
     assert_eq!(
         report.groups[0].via,
         Some(Via {
-            volume_id: "ts".to_string()
+            volume_id: test_volume_id("ts")
         })
     );
     let wire = serde_json::to_value(&report).expect("serializes");
@@ -303,7 +304,7 @@ fn a_dead_volume_with_a_signed_in_sibling_is_stored_on_the_sibling() {
         group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some("/Volumes/testshare-1/documents")
     );
-    assert_eq!(group.destination_volume_id.as_deref(), Some("lan"));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id("lan")));
 }
 
 #[test]
@@ -324,7 +325,7 @@ fn hand_listed_sources_re_address_with_their_volume() {
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.source_volume_id, "lan");
+    assert_eq!(group.source_volume_id, test_volume_id("lan"));
     let ops = page_ops(&conn, group.id, 10, 0).expect("ops");
     let paths: Vec<_> = ops.iter().map(|op| op.source_path.as_str()).collect();
     assert_eq!(
@@ -350,11 +351,11 @@ fn an_unproven_or_other_account_sibling_is_only_a_hint() {
         );
         assert_eq!(
             miss.same_share_as.as_deref(),
-            Some(&["lan".to_string()][..]),
+            Some(&[test_volume_id("lan")][..]),
             "{proof:?} {user}"
         );
         let nearby = miss.nearby.as_deref().expect("nearby");
-        assert_eq!(nearby[0].candidate.volume_id, "lan");
+        assert_eq!(nearby[0].candidate.volume_id, test_volume_id("lan"));
         assert_eq!(nearby[0].candidate.path, "/Volumes/testshare-1/documents");
     }
 }
@@ -394,7 +395,7 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
     let conn = migrated_conn();
     let facts = nas(GuidProof::Authenticated, "test_user_3");
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     });
     let call = json!({ "groups": [{
         "verb": "trash",
@@ -409,7 +410,7 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
     else {
         panic!("a selector group");
     };
-    assert_eq!(selector.root.volume_id, "lan");
+    assert_eq!(selector.root.volume_id, test_volume_id("lan"));
     assert_eq!(selector.root.path, "/Volumes/testshare-1/Downloads");
 
     let refusal = super::super::propose::apply_planned_sweep(&conn, &index, planned, None, Initiator::Agent, NOW)
@@ -419,21 +420,21 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
         ApplyRefusal::Selector {
             group: 0,
             refusal: SelectorRefusal::NotIndexed { ref volume_id }
-        } if volume_id == "lan"
+        } if volume_id.as_str() == "lan"
     ));
 }
 
 /// [`nas`] with the sleeping `ts` share's last walk left on disk, finished at `as_of`.
 fn nas_with_ts_index_on_disk(as_of: u64) -> VolumeFacts {
     let mut facts = nas(GuidProof::Authenticated, "test_user_3");
-    for v in facts.volumes.iter_mut().filter(|v| v.id == "ts") {
+    for v in facts.volumes.iter_mut().filter(|v| v.id.as_str() == "ts") {
         v.index.stored = true;
         v.index.stored_as_of = Some(as_of);
     }
     facts
 }
 
-fn dmgs_under(volume_id: &str, path: &str) -> Value {
+fn dmgs_under(volume_id: &VolumeId, path: &str) -> Value {
     json!({ "groups": [{
         "verb": "trash",
         "selector": { "root": { "volumeId": volume_id, "path": path }, "nameGlob": "*.dmg" },
@@ -448,10 +449,10 @@ fn dmgs_under(volume_id: &str, path: &str) -> Value {
 fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none() {
     let conn = migrated_conn();
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     })
     .storing(
-        "ts",
+        &test_volume_id("ts"),
         vec![
             indexed("/Volumes/testshare/Downloads/a.dmg"),
             indexed("/Volumes/testshare/Downloads/old/b.dmg"),
@@ -461,7 +462,7 @@ fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none()
     let report = apply_over(
         &conn,
         &index,
-        &dmgs_under("ts", "/Volumes/testshare/Downloads"),
+        &dmgs_under(&test_volume_id("ts"), "/Volumes/testshare/Downloads"),
         &nas_with_ts_index_on_disk(1_761_000_000),
     )
     .expect("staged");
@@ -469,7 +470,7 @@ fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none()
     assert_eq!(
         *index.stored_asks.borrow(),
         [Location {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
             path: "/Volumes/testshare/Downloads".to_string(),
         }],
         "the sleeping member's index is asked at the member's own path"
@@ -477,7 +478,11 @@ fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none()
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.source_volume_id, "lan", "the group runs on the live sibling");
+    assert_eq!(
+        group.source_volume_id,
+        test_volume_id("lan"),
+        "the group runs on the live sibling"
+    );
     let ops = page_ops(&conn, report.groups[0].group_id, 10, 0).expect("ops");
     assert_eq!(
         ops.iter().map(|op| op.source_path.as_str()).collect::<Vec<_>>(),
@@ -500,14 +505,17 @@ fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none()
 fn a_selector_on_an_unindexed_live_share_resolves_over_its_sleeping_twin() {
     let conn = migrated_conn();
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     })
-    .storing("ts", vec![indexed("/Volumes/testshare/Downloads/a.dmg")]);
+    .storing(
+        &test_volume_id("ts"),
+        vec![indexed("/Volumes/testshare/Downloads/a.dmg")],
+    );
 
     let report = apply_over(
         &conn,
         &index,
-        &dmgs_under("lan", "/Volumes/testshare-1/Downloads"),
+        &dmgs_under(&test_volume_id("lan"), "/Volumes/testshare-1/Downloads"),
         &nas_with_ts_index_on_disk(1_761_000_000),
     )
     .expect("staged");
@@ -526,13 +534,15 @@ fn a_selector_on_an_unindexed_live_share_resolves_over_its_sleeping_twin() {
 #[test]
 fn a_live_index_is_never_shadowed_by_a_sleeping_one() {
     let conn = migrated_conn();
-    let index = FakeIndex::with(vec![indexed("/Volumes/testshare-1/Downloads/live.dmg")])
-        .storing("ts", vec![indexed("/Volumes/testshare/Downloads/stale.dmg")]);
+    let index = FakeIndex::with(vec![indexed("/Volumes/testshare-1/Downloads/live.dmg")]).storing(
+        &test_volume_id("ts"),
+        vec![indexed("/Volumes/testshare/Downloads/stale.dmg")],
+    );
 
     let report = apply_over(
         &conn,
         &index,
-        &dmgs_under("ts", "/Volumes/testshare/Downloads"),
+        &dmgs_under(&test_volume_id("ts"), "/Volumes/testshare/Downloads"),
         &nas_with_ts_index_on_disk(1_761_000_000),
     )
     .expect("staged");
@@ -595,7 +605,7 @@ fn conversation_179_files_onto_the_live_lan_share_or_refuses_whole() {
     let group = get_group(&conn, report.groups[0].group_id)
         .expect("read")
         .expect("exists");
-    assert_eq!(group.destination_volume_id.as_deref(), Some(LAN));
+    assert_eq!(group.destination_volume_id.as_ref(), Some(&test_volume_id(LAN)));
     assert_eq!(
         group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some(format!("/Volumes/testshare-1/{INVOICES}").as_str())
@@ -607,9 +617,9 @@ fn conversation_179_files_onto_the_live_lan_share_or_refuses_whole() {
         (field, miss.miss),
         (PlaceField::Destination, MissToken::VolumeNotConnected)
     );
-    assert_eq!(miss.same_share_as.as_deref(), Some(&[LAN.to_string()][..]));
+    assert_eq!(miss.same_share_as.as_deref(), Some(&[test_volume_id(LAN)][..]));
     let nearby = miss.nearby.as_deref().expect("nearby");
-    assert_eq!(nearby[0].candidate.volume_id, LAN);
+    assert_eq!(nearby[0].candidate.volume_id, test_volume_id(LAN));
     assert_eq!(nearby[0].candidate.path, format!("/Volumes/testshare-1/{INVOICES}"));
 }
 

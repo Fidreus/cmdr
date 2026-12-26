@@ -70,7 +70,10 @@ async fn write_colors(change: TagChange) -> TagsWritten {
     let operation_id = written.finish_off_thread(applied.is_ok()).await;
     match applied {
         Ok(outcome) => {
-            refresh_open_panes(&change.volume_id, outcome.updates.iter().map(|(path, _)| path.as_str()));
+            refresh_open_panes(
+                change.volume_id.as_str(),
+                outcome.updates.iter().map(|(path, _)| path.as_str()),
+            );
             TagsWritten {
                 changed,
                 unchanged: (outcome.updates.len() as u64).saturating_sub(changed),
@@ -135,6 +138,7 @@ fn refresh_open_panes<'a>(volume_id: &str, paths: impl Iterator<Item = &'a str>)
 mod tests {
     use super::*;
     use crate::file_system::tags::{TAGS_XATTR, system_color_name};
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_operation_log::types::Initiator;
 
     /// The seam's colors name Finder's own indexes.
@@ -161,7 +165,7 @@ mod tests {
         const DISK: &str = "hosted-tags-test-disk";
         let disk =
             cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-        crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DISK), Arc::new(disk));
+        crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), Arc::new(disk));
         let dir = crate::test_support::TestDir::new(&format!("hosted_tags_{}", std::process::id()));
         let plain = dir.join("plain.txt");
         let garbled = dir.join("garbled.txt");
@@ -173,7 +177,7 @@ mod tests {
             garbled.to_string_lossy().into_owned(),
         ];
         let change = |action, colors: Vec<TagColor>| TagChange {
-            volume_id: DISK.to_string(),
+            volume_id: test_volume_id(DISK),
             paths: paths.clone(),
             action,
             colors,

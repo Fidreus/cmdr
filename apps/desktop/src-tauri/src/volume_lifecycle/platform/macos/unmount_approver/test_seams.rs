@@ -176,7 +176,7 @@ pub(super) struct FakeHost {
     pub(super) volumes: Mutex<HashMap<PathBuf, String>>,
     pub(super) index: Arc<FakeIndex>,
     pub(super) stops: Arc<Stops>,
-    pub(super) busy: Mutex<HashSet<String>>,
+    pub(super) busy: Mutex<HashSet<VolumeId>>,
     pub(super) ejecting: Mutex<HashSet<String>>,
     /// Volumes Cmdr's own eject is taking down alone, leaving the rest of the disk up.
     pub(super) ejecting_alone: Mutex<HashSet<String>>,
@@ -267,7 +267,7 @@ impl Host for FakeHost {
         self.index.is_indexing(volume_id)
     }
 
-    fn busy_volume_ids(&self) -> Vec<String> {
+    fn busy_volume_ids(&self) -> Vec<VolumeId> {
         self.busy.lock_ignore_poison().iter().cloned().collect()
     }
 

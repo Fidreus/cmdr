@@ -5,6 +5,7 @@
 
 use crate::Host;
 use crate::test_support::TEST_RESULT_TOKENS;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operations::host::Grounds;
 use cmdr_operations::testing::TestOperations;
 
@@ -199,14 +200,14 @@ impl ContentGate for FsGate {
 /// A local volume's fact: connected or saved, rooted at `root`.
 pub(crate) fn local_fact(id: &str, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Local,
         root: root.to_string(),
         live,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }

@@ -15,7 +15,7 @@ use super::packed_sweep_tests::{
 use crate::rollback::Reversal;
 use crate::testing::{TestOperationLog, TestOperations, app_path_of};
 use cmdr_fs::app_path;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 
 /// Undoes operation `op_id` the way the history's "Roll back" does: the gate, then the engine. The
 /// operation's last event goes out before its history row is finished, and the gate reads that row.
@@ -110,7 +110,7 @@ async fn originals_stay_when_their_archive_is_gone_or_changed() {
         let done = cell.delete(volume, &sources, &packed_by).await;
 
         let kept = if remote {
-            let server = cell.engine.volumes().get(REMOTE).expect("registered");
+            let server = cell.engine.volumes().get(&test_volume_id(REMOTE)).expect("registered");
             server.exists(app_path!("/docs/a.txt")).await
         } else {
             cell.local("docs/a.txt").exists()
@@ -130,11 +130,11 @@ async fn originals_stay_when_the_archives_drive_left() {
     cell.server(&[("/docs/a.txt", b"aaaa")]).await;
     let sources = [posix("/docs")];
     let packed_by = cell.compress(REMOTE, &sources, &ActOn::quiet()).await;
-    cell.engine.volumes().unregister(LOCAL);
+    cell.engine.volumes().unregister(&test_volume_id(LOCAL));
 
     let done = cell.delete(REMOTE, &sources, &packed_by).await;
 
-    let server = cell.engine.volumes().get(REMOTE).expect("registered");
+    let server = cell.engine.volumes().get(&test_volume_id(REMOTE)).expect("registered");
     assert!(server.exists(app_path!("/docs/a.txt")).await);
     assert!(done.appeared_during_move.is_some_and(|left| left.archive_unconfirmed));
 }
@@ -225,7 +225,7 @@ async fn the_delete_waits_for_the_archives_server_to_come_back() {
         let cell = Cell::new();
         let inner = Arc::new(InMemoryVolume::new("Testnas"));
         let nas = OutageVolume::wrap(Arc::clone(&inner), "test-server-lane");
-        cell.engine.volumes().register(REMOTE, inner.clone());
+        cell.engine.volumes().register(&test_volume_id(REMOTE), inner.clone());
         let file = cell.write("docs/a.txt", b"aaaa");
         let sources = [app_path_of(&cell.local("docs"))];
         let packing = ActOn::quiet();
@@ -233,9 +233,9 @@ async fn the_delete_waits_for_the_archives_server_to_come_back() {
             .engine
             .start_volume_compress(
                 packing.clone(),
-                LOCAL.to_string(),
+                test_volume_id(LOCAL),
                 sources.to_vec(),
-                REMOTE.to_string(),
+                test_volume_id(REMOTE),
                 "/out.zip".to_string(),
                 VolumeCopyConfig {
                     remember_originals: true,
@@ -249,7 +249,7 @@ async fn the_delete_waits_for_the_archives_server_to_come_back() {
             .operation_id;
         packing.completed().await;
         // The double that can drop takes no writes of its own, so it steps in once the archive is there.
-        cell.engine.volumes().register(REMOTE, nas.clone());
+        cell.engine.volumes().register(&test_volume_id(REMOTE), nas.clone());
         nas.go_away();
 
         let events = ActOn::quiet();

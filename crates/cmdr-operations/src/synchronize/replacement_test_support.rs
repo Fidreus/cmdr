@@ -1,6 +1,7 @@
 //! The two type replacements a mirror makes (a folder for a file, a file for a folder), on the
 //! local disk, a server, and an object store, for the cells that end a run partway.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::volume::{Volume, VolumeError};
@@ -79,7 +80,7 @@ impl Swap {
             let share = OutageVolume::forwarding(Arc::new(side), &lane);
             rig.engine
                 .volumes()
-                .register("right", Arc::clone(&share) as Arc<dyn Volume>);
+                .register(&test_volume_id("right"), Arc::clone(&share) as Arc<dyn Volume>);
             rig.right = Arc::clone(&share) as Arc<dyn Volume>;
             rig.mkdir(Right, "").await;
             server = Some(share);
@@ -150,7 +151,10 @@ impl Swap {
             Right => (self.rig.right_id, &mut self.rig.right),
         };
         *slot = Arc::clone(&staged) as Arc<dyn Volume>;
-        self.rig.engine.volumes().register(id, Arc::clone(slot));
+        self.rig
+            .engine
+            .volumes()
+            .register(&test_volume_id(id), Arc::clone(slot));
         staged
     }
 

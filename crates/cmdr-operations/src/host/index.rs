@@ -6,6 +6,7 @@
 //! Every answer is a best effort the engine can do without: `None`, or a
 //! downgraded [`BufferedLeaves`], whenever the index doesn't cover the path.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 
 use cmdr_operation_log::types::{EntryType, SearchCoverage, SearchCoverageReason};
@@ -31,7 +32,7 @@ pub trait OperationIndex: Send + Sync {
     /// The leaves under `abs_source` on the index volume `volume_id`, at most
     /// `cap` of them, or a downgraded verdict with the honest reason. Read
     /// BEFORE the mutation that moves the subtree (`journal_search.rs`).
-    fn search_leaves(&self, volume_id: &str, abs_source: &Path, cap: usize) -> BufferedLeaves;
+    fn search_leaves(&self, volume_id: &VolumeId, abs_source: &Path, cap: usize) -> BufferedLeaves;
 }
 
 /// What a selection holds, by the index's count.
@@ -104,7 +105,7 @@ impl OperationIndex for NoOperationIndex {
         None
     }
 
-    fn search_leaves(&self, _volume_id: &str, _abs_source: &Path, _cap: usize) -> BufferedLeaves {
+    fn search_leaves(&self, _volume_id: &VolumeId, _abs_source: &Path, _cap: usize) -> BufferedLeaves {
         BufferedLeaves::downgraded(SearchCoverageReason::VolumeNotLive)
     }
 }

@@ -8,7 +8,7 @@
 //! (`dest_inode` + `dest_birth_ns`), and a row that recorded none answers nothing.
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
-use cmdr_fs::volume::NodeIdentity;
+use cmdr_fs::volume::{NodeIdentity, VolumeId};
 use rusqlite::Connection;
 
 use crate::store::{OperationLogStoreError, decode, find_dir, fold_name, join_leaf_text, resolve_dir};
@@ -31,7 +31,7 @@ pub enum LandedAt {
         /// When it ended, or when it started if it hasn't yet. Unix seconds.
         at: i64,
         /// The volume the item came from.
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         /// Where on that volume it came from.
         source_path: String,
         /// The node is the recorded one with its birth time moved EARLIER: on APFS,
@@ -59,7 +59,7 @@ pub enum LandedAt {
 /// Reads the database only, never the disk: the caller brings the node.
 pub fn landed_at(
     conn: &Connection,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     node: NodeIdentity,
 ) -> Result<LandedAt, OperationLogStoreError> {

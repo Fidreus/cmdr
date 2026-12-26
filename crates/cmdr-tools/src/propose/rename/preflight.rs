@@ -15,6 +15,7 @@
 
 use crate::from_app::from_app;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -334,8 +335,8 @@ fn expired_preflight() -> BulkRenamePreflight {
 /// Whether preflight scans with `std::fs` on a pool thread (the boot disk) or awaits the volume's
 /// own `get_metadata` (everything else). Preflight's question only: the plan boundary stats every
 /// volume the same way, through the volume (`sources.rs`).
-pub(super) fn volume_uses_local_paths(volume_id: &str) -> bool {
-    volume_id == "root"
+pub(super) fn volume_uses_local_paths(volume_id: &VolumeId) -> bool {
+    volume_id.as_str() == "root"
 }
 
 /// What a check knows before it touches a file: the rows, the ones allowed, and their sources.

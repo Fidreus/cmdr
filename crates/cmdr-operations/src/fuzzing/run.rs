@@ -16,8 +16,8 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::is_cmdr_scratch_name;
-use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 use super::interrupt::{Armed, Fired, Script, SideHooks, taken_name_bytes};
@@ -225,9 +225,10 @@ async fn run(
     let trace = Arc::new(CallTrace::hooked(Arc::clone(&script) as Arc<dyn CallHook>).admitting_through(turnstile));
     let sides = world::build(&program.world, &trace, host).await;
     for (side, stack) in sides.all() {
-        engine
-            .volumes()
-            .register(sides.id(side), Arc::clone(&stack.volume) as Arc<dyn Volume>);
+        engine.volumes().register(
+            &VolumeId::from_wire(sides.id(side)),
+            Arc::clone(&stack.volume) as Arc<dyn Volume>,
+        );
     }
     let log = Arc::new(EventLog::default());
     let mut sinks = Vec::new();
@@ -296,6 +297,10 @@ async fn run(
                         step_leniency
                             .deletes_refused_at
                             .push((volume, path.wire().into_owned()));
+                    }
+                    for path in fired.refused_looks(step.interrupt.kind) {
+                        let volume = sides.id(fired.side).to_owned();
+                        step_leniency.looks_refused_at.push((volume, path.wire().into_owned()));
                     }
                     if step.interrupt.kind == InterruptKind::SessionGone {
                         // The session stayed away until the step settled; the
@@ -405,11 +410,29 @@ impl StepContext<'_> {
         let paths = sources.clone();
         let started = if step.kind == StepKind::Move {
             self.engine
-                .start_volume_move(events, source_id, paths, dest_id, dest, config, Initiator::User, None)
+                .start_volume_move(
+                    events,
+                    VolumeId::from_wire(source_id),
+                    paths,
+                    VolumeId::from_wire(dest_id),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             self.engine
-                .start_volume_copy(events, source_id, paths, dest_id, dest, config, Initiator::User, None)
+                .start_volume_copy(
+                    events,
+                    VolumeId::from_wire(source_id),
+                    paths,
+                    VolumeId::from_wire(dest_id),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         let outcome = settle(self.engine, &sink, started).await;
@@ -451,7 +474,7 @@ impl StepContext<'_> {
                 Arc::clone(&sink) as Arc<dyn OperationEventSink>,
                 sources.clone(),
                 config,
-                Some(self.sides.id(side).to_owned()),
+                Some(VolumeId::from_wire(self.sides.id(side))),
                 Initiator::User,
                 None,
             )

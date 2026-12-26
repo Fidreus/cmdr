@@ -10,6 +10,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -23,7 +24,7 @@ use super::{copy_volumes_with_progress, move_volumes_with_progress, move_within_
 use crate::host::testing::FakeVolumes;
 use crate::rollback::Reversal;
 use crate::testing::{TestOperationLog, TestOperations};
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_operation_log::rollback::{RollbackReport, execute_rollback, rollback_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind};
 
@@ -82,7 +83,8 @@ async fn read(volume: &InMemoryVolume, path: &str) -> Vec<u8> {
 async fn undoing_a_named_local_copy_deletes_exactly_the_named_copy() {
     for folder in [false, true] {
         let rig = UndoRig::new();
-        rig.vm.register("root", crate::host::testing::scratch_disk_root());
+        rig.vm
+            .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
         let work = tempfile::tempdir().expect("work dir");
         let source = work.path().join("src/original");
         let landed = work.path().join("dst/backup");
@@ -109,7 +111,7 @@ async fn undoing_a_named_local_copy_deletes_exactly_the_named_copy() {
             OpKind::Copy,
             Initiator::User,
             1,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         let config = WriteOperationConfig {
             leaves: crate::types::TransferLeaves::single("backup"),
@@ -146,7 +148,8 @@ async fn undoing_a_named_local_copy_deletes_exactly_the_named_copy() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn undoing_a_copy_naming_each_item_deletes_exactly_its_copies() {
     let rig = UndoRig::new();
-    rig.vm.register("root", crate::host::testing::scratch_disk_root());
+    rig.vm
+        .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
     let work = tempfile::tempdir().expect("work dir");
     let (src, dst) = (work.path().join("src"), work.path().join("dst"));
     std::fs::create_dir_all(src.join("scans/empty")).expect("source folder");
@@ -165,7 +168,7 @@ async fn undoing_a_copy_naming_each_item_deletes_exactly_its_copies() {
         OpKind::Copy,
         Initiator::User,
         3,
-        Some("root"),
+        Some(&root_volume_id()),
     );
     let config = WriteOperationConfig {
         leaves: crate::types::TransferLeaves::per_source([
@@ -220,8 +223,10 @@ async fn undoing_a_named_volume_copy_deletes_exactly_the_named_copy() {
     let rig = UndoRig::new();
     let source = in_memory("Src");
     let dest = in_memory("Dst");
-    rig.vm.register("smb-src", Arc::clone(&source) as Arc<dyn Volume>);
-    rig.vm.register("smb-dst", Arc::clone(&dest) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("smb-src"), Arc::clone(&source) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("smb-dst"), Arc::clone(&dest) as Arc<dyn Volume>);
     source
         .create_file(app_path!("/original.txt"), b"payload")
         .await
@@ -234,15 +239,15 @@ async fn undoing_a_named_volume_copy_deletes_exactly_the_named_copy() {
     let state = Arc::new(
         rig.engine
             .new_operation_state(Duration::ZERO)
-            .with_journal_volumes("smb-src".into(), "smb-dst".into()),
+            .with_journal_volumes(test_volume_id("smb-src"), test_volume_id("smb-dst")),
     );
     journal::open_volume_op(
         state.scope(),
         &OperationId::from_wire(op_id),
         OpKind::Copy,
         Initiator::User,
-        "smb-src",
-        Some("smb-dst"),
+        &test_volume_id("smb-src"),
+        Some(&test_volume_id("smb-dst")),
         1,
     );
     copy_volumes_with_progress(
@@ -289,8 +294,10 @@ async fn undoing_a_named_volume_move_restores_the_original_name() {
         } else {
             ("smb-src", "smb-dst")
         };
-        rig.vm.register(source_id, Arc::clone(&source) as Arc<dyn Volume>);
-        rig.vm.register(dest_id, Arc::clone(&dest) as Arc<dyn Volume>);
+        rig.vm
+            .register(&test_volume_id(source_id), Arc::clone(&source) as Arc<dyn Volume>);
+        rig.vm
+            .register(&test_volume_id(dest_id), Arc::clone(&dest) as Arc<dyn Volume>);
         source
             .create_file(app_path!("/original.txt"), b"payload")
             .await
@@ -308,15 +315,15 @@ async fn undoing_a_named_volume_move_restores_the_original_name() {
         let state = Arc::new(
             rig.engine
                 .new_operation_state(Duration::ZERO)
-                .with_journal_volumes(source_id.into(), dest_id.into()),
+                .with_journal_volumes(test_volume_id(source_id), test_volume_id(dest_id)),
         );
         journal::open_volume_op(
             state.scope(),
             &OperationId::from_wire(op_id),
             OpKind::Move,
             Initiator::User,
-            source_id,
-            Some(dest_id),
+            &test_volume_id(source_id),
+            Some(&test_volume_id(dest_id)),
             1,
         );
         let config = VolumeCopyConfig {

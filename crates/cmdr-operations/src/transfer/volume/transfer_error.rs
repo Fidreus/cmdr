@@ -19,7 +19,7 @@ use super::super::super::types::{
 use super::super::recovered_name::{FinalizeFailure, LandingAftermath};
 use super::super::volume_outage::{self, LostConnection, OutageFailure};
 use cmdr_fs::error_detail::ErrorDetail;
-use cmdr_fs::volume::{VolumeError, git_error::FriendlyGitErrorKind};
+use cmdr_fs::volume::{VolumeError, VolumeId, git_error::FriendlyGitErrorKind};
 
 /// Which side of a transfer a failing path belongs to.
 ///
@@ -391,7 +391,7 @@ pub(super) fn write_error_event_from(
 /// `IoError` naming the id. The classification itself: `OperationVolumes::unregistered`.
 pub(crate) async fn unregistered_volume_error(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &str,
     role: PathRole,
 ) -> WriteOperationError {
@@ -412,7 +412,7 @@ impl crate::Operations {
     /// [`unregistered_volume_error`] for a SOURCE, for a caller outside the engine that
     /// checks the volume before it hands anything over (Ask Cmdr's approval bridge), so its
     /// refusal is worded exactly as a clicked copy's would be.
-    pub async fn unregistered_source_error(&self, volume_id: &str, path: &str) -> WriteOperationError {
+    pub async fn unregistered_source_error(&self, volume_id: &VolumeId, path: &str) -> WriteOperationError {
         unregistered_volume_error(self.host(), volume_id, path, PathRole::Source).await
     }
 }

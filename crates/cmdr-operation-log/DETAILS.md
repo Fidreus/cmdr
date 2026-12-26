@@ -213,9 +213,13 @@ fifth, `operation_originals`, § "A compress's originals must still be there", a
     `/srv/media` into one row spelled whichever came first, so on a case-sensitive volume a rollback looked in, or
     deleted from, the wrong twin (#527). `name_folded` stays as a plain column for search. On a case-insensitive volume
     two spellings of one folder now intern twice, which costs a row and nothing else: both resolve to the same folder.
-    **Rows merged before v3 stay merged**: only the first spelling was kept and nothing recorded which items meant the
-    other, so there's nothing to split them by. An item recorded under the lost spelling still resolves to the first
-    one. Pinned by `intern_dir_keeps_case_and_normalization_twins_apart` and
+  - **A `volume_id` that starts with `/` is a path, read as the drive at that path** (`filed_source_drive`, the source
+    side only). Up to 0.66.0 a compress out of an archive or a snapshot on a local disk filed its originals under the
+    disk's queue lane (`/`), and its undo then asked for a drive nobody could connect. A server's lane text
+    (`sftp:host:22:user`) names no one place, so those rows stay refused. **Rows merged before v3 stay merged**: only
+    the first spelling was kept and nothing recorded which items meant the other, so there's nothing to split them by.
+    An item recorded under the lost spelling still resolves to the first one. Pinned by
+    `intern_dir_keeps_case_and_normalization_twins_apart` and
     `v3_migration_keeps_merged_dirs_and_stops_merging_new_twins`.
   - **A remote volume's root is ONE name.** A remote path is rooted at `scheme://authority` (`adb://serial/…`,
     `sftp://test_user_1@nas:22/…`, `smb://nas/share`), and `intern_dir` keeps that head whole as the first name under

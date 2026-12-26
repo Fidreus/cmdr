@@ -9,19 +9,19 @@ use std::sync::Arc;
 
 use cmdr_agent_tools::LiveListing;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId};
 
 /// The app's own registry.
 pub(super) struct AppLiveListing;
 
 impl LiveListing for AppLiveListing {
-    fn volume(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn volume(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         (from_app().volumes.get)(volume_id)
     }
 
     fn resolve_for_listing<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
         Box::pin((from_app().volumes.resolve_to_list)(volume_id, path))

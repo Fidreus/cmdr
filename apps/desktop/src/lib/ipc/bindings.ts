@@ -5271,7 +5271,7 @@ export const commands = {
   acceptCloudAiConsent: () => typedError<null, CloudAiConsentWriteError>(__TAURI_INVOKE('accept_cloud_ai_consent')),
   /**
    *  Turn cloud AI off: clear the record, then stop every in-flight cloud call (running Ask Cmdr
-   *  turns, rail and wake alike, and folder-suggestion streams). The cancel runs whether or not
+   *  turns, rail and wake alike, folder suggestions, and translations). The cancel runs whether or not
    *  the store took the clear: the user said "stop", and a refused write is held as a "no" by the
    *  frontend, which closes every gate on the next check anyway. `ai.provider` stays as it is.
    */
@@ -5751,7 +5751,8 @@ export const commands = {
    *  Every volume, not just `root`: a search walks the drive it's pointed at, so
    *  the disk this reclaims can belong to a share or an external drive the user
    *  never turned indexing on for. Per-drive clearing has its own action
-   *  ([`forget_drive_index`], from the drive's badge menu).
+   *  ([`forget_drive_index`], from the drive's badge menu). Which folders the user opened
+   *  stays: that's their data, and an index is a cache.
    */
   clearDriveIndex: () => typedError<null, string>(__TAURI_INVOKE('clear_drive_index')),
   /**
@@ -5863,7 +5864,8 @@ export const commands = {
    *  Forget a drive's index entirely: stop it, DELETE its index DB and the
    *  folder-importance DB that scores it (each with its WAL/SHM sidecars), and
    *  drop its registry instance, so its badge goes gray and a future enable does a
-   *  clean fresh scan rather than resuming a stale DB. The media index stays.
+   *  clean fresh scan rather than resuming a stale DB. How often the user opened its
+   *  folders goes too, since this is the user forgetting the drive. The media index stays.
    *
    *  This is the per-volume sibling of `clear_drive_index` (which clears every volume):
    *  the user-facing "forget this drive" action for an external (SMB/MTP) index
@@ -5891,12 +5893,7 @@ export const commands = {
    *  Recorded for any background-scored volume — Local and SMB. A volume
    *  that isn't registered, or is MTP (on-demand only, never scored), is silently
    *  ignored: recording a visit no recompute ever reads is dead weight, so the gate
-   *  is the volume's TYPED kind, never its id string. The
-   *  write goes through the scheduler's SHARED long-lived writer for the volume (one
-   *  writer thread per DB — the subsystem invariant held in spirit, not absorbed by
-   *  WAL busy-timeouts), reached through Tauri managed state. If the scheduler isn't
-   *  managed yet (startup raced ahead of `start`), the visit is silently dropped —
-   *  the next navigation records it.
+   *  is the volume's TYPED kind, never its id string.
    */
   recordVisit: (location: Location) => typedError<null, string>(__TAURI_INVOKE('record_visit', { location })),
   /**
@@ -10066,11 +10063,11 @@ export type AiConnectionCheckResult = {
   models: string[]
   // What went wrong, typed so the UI renders its own translated copy.
   problem: AiConnectionProblem | null
-  // The user hasn't allowed cloud AI, so nothing was sent. The other fields are empty.
+  // Cloud AI isn't allowed: nothing was sent, or the check was dropped when it went off. The other fields are empty.
   cloudConsentMissing: boolean
   /**
-   *  The organization's policy refuses this endpoint, so nothing was sent. The other fields are
-   *  empty. Decided before consent.
+   *  The organization's policy refuses this endpoint: nothing was sent, or the check was dropped
+   *  when it did. The other fields are empty. Decided before consent.
    */
   managed: ManagedAiRefusal | null
 }
@@ -10279,6 +10276,11 @@ export type AiTranslateErrorKind =
    *  says which rule.
    */
   | 'managed'
+  /**
+   *  Cloud AI was turned off (or the policy narrowed) while the translation was out, so it was
+   *  dropped. The person did that themselves: the dialogs go back to normal and say nothing.
+   */
+  | 'stopped'
 
 export type AiVerifying = null
 

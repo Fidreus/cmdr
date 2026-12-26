@@ -3,6 +3,7 @@
 //! set or started, whatever state the inverse stored, and the files and the journal
 //! stay as the undo left them. The tag kind's cell is `tag_tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
@@ -74,8 +75,8 @@ fn an_undo_that_stored_rollbackable_is_still_refused_first() {
             kind: OpKind::Move,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("gone".to_string()),
-            dest_volume_id: Some("gone".to_string()),
+            source_volume_id: Some(test_volume_id("gone")),
+            dest_volume_id: Some(test_volume_id("gone")),
             item_count: 0,
             started_at: 100,
             rolls_back_op_id: Some(OperationId::from_wire("op")),

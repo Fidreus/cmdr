@@ -26,7 +26,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison as _;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 
 use super::safe_replace_grid_tests::TarGzFixture;
@@ -247,7 +247,7 @@ async fn run_on(site: Site, cut: Cut, meanwhile: Meanwhile, replace: Replace) ->
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("swap-outage-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("swap-outage-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(OutagePolicy {
                 budget,
@@ -500,7 +500,7 @@ impl Ran {
         self.nas.reconnected_elsewhere();
         self.engine
             .volumes()
-            .register(NAS_ID, Arc::clone(&self.nas) as Arc<dyn Volume>);
+            .register(&test_volume_id(NAS_ID), Arc::clone(&self.nas) as Arc<dyn Volume>);
         wait_until_async(WAIT, "the arrival sweep to settle the aside's record", || {
             !self.ledger.live_paths().iter().any(|path| path == aside)
         })
@@ -719,7 +719,7 @@ async fn a_stale_error_on_a_claimed_names_delete_keeps_the_temp_and_its_resume_l
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("swap-outage-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("swap-outage-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(Ledger::for_test()),
     );
     let claimed =
@@ -769,7 +769,7 @@ async fn resume_after_someone_saved_at_the_cleared_name(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("swap-outage-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("swap-outage-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(Ledger::for_test()),
     );
     let claimed =

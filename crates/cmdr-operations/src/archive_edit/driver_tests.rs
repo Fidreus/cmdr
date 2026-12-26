@@ -6,6 +6,8 @@
 use super::test_support::*;
 use super::*;
 use cmdr_archive::mutator::{AddEntry, AddSource};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use cmdr_operation_log::types::{
     ArchiveSubkind, ExecutionStatus, Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState,
 };
@@ -25,7 +27,7 @@ async fn a_successful_edit_rewrites_the_archive_and_emits_complete_then_settled(
     let parent = unique_lane_id();
     let request = ArchiveEditRequest {
         archive_path: crate::testing::app_path_of(&path),
-        parent_volume_id: parent.clone(),
+        parent_volume_id: test_volume_id(&parent),
         changeset: Changeset {
             adds: vec![AddEntry {
                 inner_path: "added.txt".to_string(),
@@ -71,7 +73,10 @@ async fn a_successful_edit_rewrites_the_archive_and_emits_complete_then_settled(
     // A NON-root parent carries its volume id in the settle event (the FE clears
     // that drive's eject guard on it). The `root` → `None` case is pinned by
     // `move_out_tests`.
-    assert_eq!(events.settled.lock_ignore_poison()[0].volume_id, Some(parent));
+    assert_eq!(
+        events.settled.lock_ignore_poison()[0].volume_id,
+        Some(VolumeId::from_wire(parent))
+    );
 }
 
 #[tokio::test]
@@ -97,7 +102,7 @@ async fn route_archive_delete_removes_entries_and_completes() {
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             &crate::testing::app_paths_of(&sources),
-            &parent,
+            &test_volume_id(&parent),
             0,
             None,
             None,
@@ -137,7 +142,7 @@ async fn an_edit_inside_a_cbz_rewrites_it_like_a_zip() {
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             &crate::testing::app_paths_of([path.join("page_02.png")]),
-            &unique_lane_id(),
+            &test_volume_id(&unique_lane_id()),
             0,
             None,
             None,
@@ -170,7 +175,7 @@ async fn deleting_inside_a_remote_archive_reports_its_upload() {
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             &[cmdr_fs::app_path!("/device/bundle.zip/drop.txt").to_owned()],
-            &parent_id,
+            &test_volume_id(&parent_id),
             0,
             None,
             None,
@@ -210,7 +215,7 @@ async fn route_archive_delete_reports_the_deleted_count_not_the_retained_count()
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             &crate::testing::app_paths_of([path.join("drop.txt")]),
-            &parent,
+            &test_volume_id(&parent),
             0,
             None,
             None,
@@ -240,7 +245,7 @@ async fn a_missing_archive_emits_a_write_error_not_a_panic() {
     let events = Arc::new(CollectorEventSink::new());
     let request = ArchiveEditRequest {
         archive_path: crate::testing::app_path_of(&path),
-        parent_volume_id: unique_lane_id(),
+        parent_volume_id: test_volume_id(&unique_lane_id()),
         changeset: Changeset {
             mkdirs: vec!["dir".to_string()],
             ..Default::default()
@@ -419,7 +424,7 @@ async fn a_rename_in_a_zip_is_journaled_as_an_edit() {
             crate::testing::app_path_of(&edit.path.join("old.txt")),
             crate::testing::rename_target(&crate::testing::app_path_of(&edit.path.join("new.txt"))),
             false,
-            "root".into(),
+            root_volume_id(),
             Initiator::Agent,
         )
         .await
@@ -440,7 +445,7 @@ async fn a_same_name_rename_in_a_zip_leaves_no_journal_row() {
             old.clone(),
             crate::testing::rename_target(&old),
             false,
-            "root".into(),
+            root_volume_id(),
             Initiator::Agent,
         )
         .await
@@ -543,7 +548,7 @@ async fn an_empty_changeset_in_a_zip_leaves_no_journal_row() {
     let edit = EditHistory::new();
     let request = ArchiveEditRequest {
         archive_path: crate::testing::app_path_of(&edit.path),
-        parent_volume_id: "root".into(),
+        parent_volume_id: root_volume_id(),
         changeset: Changeset::default(),
         summary: OperationSummaryText::default(),
         preview_id: None,
@@ -593,7 +598,7 @@ async fn a_rename_of_only_capitals_or_accent_form_in_a_zip_goes_through() {
                 crate::testing::app_path_of(&edit.path.join(from)),
                 crate::RenameTarget::edited_name(to),
                 false,
-                "root".into(),
+                root_volume_id(),
                 Initiator::User,
             )
             .await
@@ -620,7 +625,7 @@ async fn an_edit_canceled_while_it_writes_is_journaled_as_canceled() {
             .route_archive_delete(
                 gate.clone(),
                 &[crate::testing::app_path_of(&edit.path.join("old.txt"))],
-                "root",
+                &root_volume_id(),
                 0,
                 None,
                 None,
@@ -656,7 +661,8 @@ async fn an_edit_canceled_in_the_queue_leaves_no_journal_row() {
         let picked = [crate::testing::app_path_of(&edit.path.join(name))];
         let engine = &edit.engine;
         async move {
-            let started = engine.route_archive_delete(events, &picked, "root", 0, None, None, Initiator::User);
+            let started =
+                engine.route_archive_delete(events, &picked, root_volume_id_ref(), 0, None, None, Initiator::User);
             OperationId::from_wire(started.await.expect("start delete").operation_id)
         }
     };
@@ -688,14 +694,16 @@ async fn a_remote_edit_whose_upload_is_refused_is_journaled_as_failed() {
     let faulty = FaultyVolume::wrapping(parent.clone())
         .failing_call(FaultyOp::WriteFromStream, 1, refusal)
         .arc();
-    engine.volumes().register(&id, faulty.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), faulty.clone() as Arc<dyn Volume>);
 
     let events = Arc::new(CollectorEventSink::new());
     engine
         .route_archive_delete(
             events.clone(),
             &[cmdr_fs::app_path!("/device/bundle.zip/old.txt").to_owned()],
-            &id,
+            &test_volume_id(&id),
             0,
             None,
             None,
@@ -711,7 +719,7 @@ async fn a_remote_edit_whose_upload_is_refused_is_journaled_as_failed() {
     assert_eq!(events.errors.lock_ignore_poison().len(), 1);
     let row = only_row(&log);
     assert_eq!(row.execution_status, ExecutionStatus::Failed);
-    assert_eq!(row.dest_volume_id.as_deref(), Some(id.as_str()));
+    assert_eq!(row.dest_volume_id.as_ref(), Some(&test_volume_id(&id)));
     assert!(
         read_remote_entry(parent.as_ref(), &archive_path, "old.txt")
             .await

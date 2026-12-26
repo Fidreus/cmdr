@@ -1,6 +1,7 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::NameRules;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_main_db::proposals::{GroupIntent, NewSweep};
 use cmdr_main_db::proposals::{get_group, page_ops};
 use cmdr_main_db::types::{ProposalStatus, ProposalVerb};
@@ -246,7 +247,7 @@ fn a_proposal_stages_the_ready_rows_as_one_pending_rename_group() {
     assert_eq!(Counts::of(&rows).problems, 1, "gone.jpg is Missing");
 
     let group = rename_group(
-        "root",
+        &root_volume_id(),
         dir(),
         &rows,
         &folder,
@@ -302,7 +303,7 @@ fn a_drive_folders_rows_join_with_the_app_paths_slash() {
         .expect("a canonical drive folder");
     let entries = vec![file("a.jpg")];
     let rows = preview_of(json!({ "nameMask": "[N]_x" }), &entries, &["a.jpg"]);
-    let group = rename_group("root", folder, &rows, &entries, None, Initiator::Agent).expect("a ready row");
+    let group = rename_group(&root_volume_id(), folder, &rows, &entries, None, Initiator::Agent).expect("a ready row");
     let GroupIntent::Rename { parent, renames } = group.intent else {
         panic!("a rename group");
     };
@@ -313,7 +314,8 @@ fn a_drive_folders_rows_join_with_the_app_paths_slash() {
     let entries = vec![file("a\\b.jpg")];
     let rows = preview_of(json!({ "nameMask": "[N]_x" }), &entries, &["a\\b.jpg"]);
     assert_eq!(
-        rename_group("root", folder, &rows, &entries, None, Initiator::Agent).expect_err("not one name under a drive"),
+        rename_group(&root_volume_id(), folder, &rows, &entries, None, Initiator::Agent)
+            .expect_err("not one name under a drive"),
         ProposalRefusal::NameNotJoinable {
             name: "a\\b.jpg".to_owned()
         }
@@ -325,7 +327,7 @@ fn a_batch_with_nothing_ready_is_refused_rather_than_staged_empty() {
     let folder = vec![file("a.jpg")];
     let rows = preview_of(json!({}), &folder, &["a.jpg"]);
     assert_eq!(
-        rename_group("root", dir(), &rows, &folder, None, Initiator::Agent).expect_err("nothing ready"),
+        rename_group(&root_volume_id(), dir(), &rows, &folder, None, Initiator::Agent).expect_err("nothing ready"),
         ProposalRefusal::NothingReady
     );
 }
@@ -567,7 +569,7 @@ mod media {
         let held = Held::of(rig.scope());
         let named = async |held: Option<&Held>| {
             let (names, siblings) = (["photo.jpg".to_string()], [photo.clone()]);
-            let loader = loader_for(held, &folder, "root".into(), &tokio::runtime::Handle::current());
+            let loader = loader_for(held, &folder, root_volume_id(), &tokio::runtime::Handle::current());
             let media = read_media(&folder, &names, &siblings, &[], loader, MAX_MEDIA_READS).await;
             let compiled = compile(
                 &parse_request(&json!({ "nameMask": "[=exif.taken:YMD]" }))
@@ -594,7 +596,7 @@ mod media {
     async fn an_open_sheets_reads_are_reused_rather_than_read_again() {
         let (dir, entries, listing) = folder("mcp-rename-media-reuse", &FILES);
         let sheet = read_sheet(&listing, loader(&Calls::default(), facts)).await;
-        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&dir));
+        let open = app_multi_rename().media_over(&root_volume_id(), &cmdr_operations::testing::app_path_of(&dir));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
 
         let calls = Calls::default();
@@ -723,7 +725,7 @@ mod media {
     async fn an_open_sheets_answer_holding_a_private_key_is_not_taken() {
         let (dir, entries, listing) = folder("mcp-rename-key-sheet", &["song.mp3"]);
         let sheet = read_sheet(&listing, loader(&Calls::default(), keyed_title)).await;
-        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&dir));
+        let open = app_multi_rename().media_over(&root_volume_id(), &cmdr_operations::testing::app_path_of(&dir));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
         let refused = RefusedReads::default();
 
@@ -851,7 +853,7 @@ mod media {
         let dir = TestDir::new("mcp-rename-gate-sheet");
         let (folder, entries, listing) = protected_folder(&dir, "mcp-rename-gate-sheet", &["song.mp3"]);
         let sheet = read_sheet(&listing, loader(&Calls::default(), facts)).await;
-        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&folder));
+        let open = app_multi_rename().media_over(&root_volume_id(), &cmdr_operations::testing::app_path_of(&folder));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
         let calls = Calls::default();
         let refused = RefusedReads::default();
@@ -944,7 +946,7 @@ mod media {
         let store = PaneStateStore::new();
         store.set_left(PaneState {
             path: as_app(&dir).wire().into_owned(),
-            volume_id: Some("root".to_string()),
+            volume_id: Some(root_volume_id()),
             files: ["photo.jpg", "song.mp3"]
                 .iter()
                 .map(|name| PaneFileEntry {

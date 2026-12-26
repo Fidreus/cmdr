@@ -2,6 +2,7 @@
 //! `cmdr_operations::AttributesSummary` plus the listing's owner and group,
 //! `crate::file_system::attributes_overview`) and the confirmed change's start. Thin.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -104,7 +105,7 @@ pub async fn get_attributes_summary(
         |detail| AttributesSummaryError::Internal { detail },
         async move {
             engine
-                .attributes_summary(&volume_id, paths, &reading)
+                .attributes_summary(&VolumeId::from_wire(&volume_id), paths, &reading)
                 .await
                 .ok_or(if reading.is_cancelled() {
                     AttributesSummaryError::Cancelled
@@ -153,6 +154,6 @@ pub async fn change_attributes(
     };
     let events: Arc<dyn OperationEventSink> = event_sink().map_err(refuse_not_installed)?;
     engine
-        .start_change_attributes(events, volume_id, sources, config, initiator)
+        .start_change_attributes(events, VolumeId::from_wire(volume_id), sources, config, initiator)
         .await
 }

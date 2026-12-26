@@ -8,6 +8,7 @@
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -16,7 +17,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use super::scan_preview::run_oracle_aware_batch_scan;
 use crate::host::testing::PaneListings;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{BatchScanResult, CopyScanResult, InMemoryVolume, Volume, VolumeError, WatchCoverage};
+use cmdr_fs::volume::{BatchScanResult, CopyScanResult, InMemoryVolume, Volume, VolumeError, VolumeId, WatchCoverage};
 use cmdr_listing::testing::{TestListing, TestListingGuard};
 
 /// Wraps an `InMemoryVolume` and counts `list_directory` calls so tests can
@@ -166,12 +167,12 @@ fn make_symlinked_dir_entry(name: &str, parent: &str) -> FileEntry {
 fn insert_listing(
     panes: &PaneListings,
     tag: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &str,
     entries: Vec<FileEntry>,
 ) -> TestListingGuard {
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(path)
         .entries(entries)
         .sequence(1)
@@ -190,14 +191,14 @@ async fn scan_preview_uses_authoritative_listing_for_top_level_files() {
     let vol = Arc::new(CountingWatchedVolume::new("watched-vol", true));
     // Note: we do NOT also seed entries via `create_file`. The whole point is
     // that the oracle reads from the cached listing rather than the backend.
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     let cached = vec![
         make_file_entry("a.jpg", "/dcim", 1000),
         make_file_entry("b.jpg", "/dcim", 2000),
         make_file_entry("c.jpg", "/dcim", 3000),
     ];
-    let _listing = insert_listing(&panes, "listing", &vid, "/dcim", cached);
+    let _listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/dcim", cached);
 
     let sources = vec![
         cmdr_fs::app_path!("/dcim/a.jpg").to_owned(),
@@ -209,7 +210,7 @@ async fn scan_preview_uses_authoritative_listing_for_top_level_files() {
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -250,13 +251,13 @@ async fn scan_preview_falls_through_when_watcher_dead() {
         .create_file(app_path!("/cold/a.jpg"), b"hello-12byte")
         .await
         .unwrap();
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Cached entries with a clearly-bogus size: if the oracle were used despite
     // the watcher being dead, the result would carry this size instead of the
     // backend's real 12 bytes.
     let cached = vec![make_file_entry("a.jpg", "/cold", 99999)];
-    let _listing = insert_listing(&panes, "listing", &vid, "/cold", cached);
+    let _listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/cold", cached);
 
     let sources = vec![cmdr_fs::app_path!("/cold/a.jpg").to_owned()];
     let is_cancelled = || false;
@@ -264,7 +265,7 @@ async fn scan_preview_falls_through_when_watcher_dead() {
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -292,11 +293,11 @@ async fn scan_preview_uses_cached_subfolder_listing_when_other_pane_has_it() {
     let vid = unique("subfolder_pane");
 
     let vol = Arc::new(CountingWatchedVolume::new("subfolder-vol", true));
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Parent pane lists `/a` with one entry: subfolder `sub` (a directory).
     let parent_cached = vec![make_dir_entry("sub", "/a")];
-    let _parent_listing = insert_listing(&panes, "listing", &vid, "/a", parent_cached);
+    let _parent_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/a", parent_cached);
 
     // Other pane lists `/a/sub` with two cached files. Both panes share the
     // same volume; `listing_watch_coverage` returns true volume-wide so the oracle
@@ -305,7 +306,7 @@ async fn scan_preview_uses_cached_subfolder_listing_when_other_pane_has_it() {
         make_file_entry("x.txt", "/a/sub", 100),
         make_file_entry("y.txt", "/a/sub", 200),
     ];
-    let _sub_listing = insert_listing(&panes, "listing", &vid, "/a/sub", sub_cached);
+    let _sub_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/a/sub", sub_cached);
 
     // Scanning a copy of `/a` (selecting the subfolder).
     let sources = vec![cmdr_fs::app_path!("/a/sub").to_owned()];
@@ -314,7 +315,7 @@ async fn scan_preview_uses_cached_subfolder_listing_when_other_pane_has_it() {
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -346,18 +347,18 @@ async fn sizes_that_add_up_past_what_a_number_holds_never_wrap_round_to_a_small_
     let panes = PaneListings::new();
     let vid = unique("huge_claims");
     let vol = Arc::new(CountingWatchedVolume::new("huge-claims", true));
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
     let top = vec![
         make_file_entry("one", "/a", HALF),
         make_file_entry("two", "/a", HALF),
         make_dir_entry("sub", "/a"),
     ];
-    let _top = insert_listing(&panes, "listing", &vid, "/a", top);
+    let _top = insert_listing(&panes, "listing", &test_volume_id(&vid), "/a", top);
     let sub = vec![
         make_file_entry("three", "/a/sub", HALF),
         make_file_entry("four", "/a/sub", HALF),
     ];
-    let _sub = insert_listing(&panes, "listing", &vid, "/a/sub", sub);
+    let _sub = insert_listing(&panes, "listing", &test_volume_id(&vid), "/a/sub", sub);
     for sources in [vec!["/a/one", "/a/two"], vec!["/a/sub"], vec!["/a/sub", "/a/one"]] {
         let sources: Vec<_> = sources
             .into_iter()
@@ -366,7 +367,7 @@ async fn sizes_that_add_up_past_what_a_number_holds_never_wrap_round_to_a_small_
         let result = run_oracle_aware_batch_scan(
             panes.as_ref(),
             vol.as_ref(),
-            &vid,
+            &test_volume_id(&vid),
             &sources,
             &|| false,
             None,
@@ -390,18 +391,18 @@ async fn scan_preview_records_what_the_oracle_serves() {
 
     let vid = unique("oracle_records");
     let vol = Arc::new(CountingWatchedVolume::new("records-vol", true));
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
     let _parent = insert_listing(
         &panes,
         "listing",
-        &vid,
+        &test_volume_id(&vid),
         "/a",
         vec![make_dir_entry("sub", "/a"), make_file_entry("top.txt", "/a", 7)],
     );
     let _sub = insert_listing(
         &panes,
         "listing",
-        &vid,
+        &test_volume_id(&vid),
         "/a/sub",
         vec![make_file_entry("x.txt", "/a/sub", 100)],
     );
@@ -416,7 +417,7 @@ async fn scan_preview_records_what_the_oracle_serves() {
     run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -446,11 +447,11 @@ async fn scan_preview_preserves_symlink_semantics() {
     let vid = unique("symlink");
 
     let vol = Arc::new(CountingWatchedVolume::new("symlink-vol", true));
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // /a is open, has one entry: `link-to-elsewhere`, a symlinked directory.
     let parent_cached = vec![make_symlinked_dir_entry("link-to-elsewhere", "/a")];
-    let _parent_listing = insert_listing(&panes, "listing", &vid, "/a", parent_cached);
+    let _parent_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/a", parent_cached);
 
     // We do NOT cache anything for /a/link-to-elsewhere. If the walker were
     // to recurse into a symlinked directory, the oracle would miss for that
@@ -462,7 +463,7 @@ async fn scan_preview_preserves_symlink_semantics() {
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -500,15 +501,15 @@ async fn scan_preview_handles_listing_closed_mid_walk() {
         .create_file(app_path!("/a/sub/real.bin"), b"abcdef")
         .await
         .unwrap();
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
 
     // Parent pane lists `/a` with one entry: subfolder `sub`.
     let parent_cached = vec![make_dir_entry("sub", "/a")];
-    let _parent_listing = insert_listing(&panes, "listing", &vid, "/a", parent_cached);
+    let _parent_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/a", parent_cached);
 
     // Pane B has `/a/sub` cached too, but we close it BEFORE running the scan.
     let sub_entries = vec![make_file_entry("phantom.bin", "/a/sub", 12345)];
-    let sub_listing = insert_listing(&panes, "listing", &vid, "/a/sub", sub_entries);
+    let sub_listing = insert_listing(&panes, "listing", &test_volume_id(&vid), "/a/sub", sub_entries);
     // Simulate pane B closing: remove the listing right before the scan.
     drop(sub_listing);
 
@@ -518,7 +519,7 @@ async fn scan_preview_handles_listing_closed_mid_walk() {
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -626,7 +627,7 @@ async fn scan_preview_keeps_a_result_per_source_that_differs_only_in_a_bare_sche
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
         &vol,
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &is_cancelled,
         None,
@@ -651,12 +652,12 @@ async fn scan_preview_reads_a_backslash_name_from_its_own_folder() {
     let panes = PaneListings::new();
     let vid = unique("backslash");
     let vol = Arc::new(CountingWatchedVolume::new("watched-vol", true));
-    panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&vid), vol.clone() as Arc<dyn Volume>);
     let mut names = ["sub\\a.jpg", "foo\\..", "..\\bar", "a:b", "trail.", "trail ", "C:\\x"];
     let _own = insert_listing(
         &panes,
         "own",
-        &vid,
+        &test_volume_id(&vid),
         "/dcim",
         names.iter().map(|name| make_file_entry(name, "/dcim", 1000)).collect(),
     );
@@ -664,7 +665,7 @@ async fn scan_preview_reads_a_backslash_name_from_its_own_folder() {
     let _decoy = insert_listing(
         &panes,
         "decoy",
-        &vid,
+        &test_volume_id(&vid),
         "/dcim/sub",
         vec![make_file_entry("a.jpg", "/dcim/sub", 9999)],
     );
@@ -681,7 +682,7 @@ async fn scan_preview_reads_a_backslash_name_from_its_own_folder() {
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &sources,
         &|| false,
         None,
@@ -699,7 +700,7 @@ async fn scan_preview_reads_a_backslash_name_from_its_own_folder() {
     let entry = super::scan_preview::entry_in_parent_listing(
         panes.as_ref(),
         vol.as_ref(),
-        &vid,
+        &test_volume_id(&vid),
         &crate::testing::app_path_buf("/dcim/sub\\a.jpg"),
     )
     .expect("the listed entry");

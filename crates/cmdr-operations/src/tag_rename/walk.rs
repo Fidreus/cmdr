@@ -118,7 +118,7 @@ type Listed = (Vec<AppPathBuf>, Vec<(AppPathBuf, Option<Place>)>);
 /// One tag rename's walk: its context and its counts.
 pub(super) struct Walker<'a> {
     volume: &'a Arc<dyn Volume>,
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
     /// Where progress goes, and as which operation; `None` for the dialog's count, which shows none.
     reports_to: Option<(&'a dyn OperationEventSink, &'a OperationId)>,
     state: &'a Arc<WriteOperationState>,
@@ -142,7 +142,7 @@ pub(super) struct Walker<'a> {
 impl<'a> Walker<'a> {
     pub(super) fn new(
         volume: &'a Arc<dyn Volume>,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         reports_to: Option<(&'a dyn OperationEventSink, &'a OperationId)>,
         state: &'a Arc<WriteOperationState>,
         rename: &'a TagRename,
@@ -320,7 +320,7 @@ impl<'a> Walker<'a> {
             .scope()
             .host()
             .listings()
-            .authoritative_listing(&VolumeId::from_wire(self.volume_id), path)
+            .authoritative_listing(self.volume_id, path)
         {
             return Ok(cached);
         }
@@ -451,7 +451,7 @@ impl<'a> Walker<'a> {
         // it: ask the panes showing the file to read its tags again.
         if let Some(parent) = path.parent() {
             self.state.scope().host().listings().row_xattrs_may_have_changed(
-                &VolumeId::from_wire(self.volume_id),
+                self.volume_id,
                 parent,
                 vec![path.to_owned()],
             );

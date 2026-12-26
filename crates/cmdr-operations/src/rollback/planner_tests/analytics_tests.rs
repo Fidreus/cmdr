@@ -11,7 +11,7 @@ use super::test_support::*;
 use crate::event_sinks::OperationEventSink;
 use crate::testing::{CollectorEventSink, TestOperations};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::InMemoryVolume;
 use cmdr_operation_log::OperationLog;
 use cmdr_operation_log::query::SelectionToggle::Item;
@@ -28,8 +28,8 @@ pub(super) fn seed_rename(writer: &OperationLogWriter, op_id: &str, items: Vec<J
             kind: OpKind::Rename,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("v".to_string()),
-            dest_volume_id: Some("v".to_string()),
+            source_volume_id: Some(test_volume_id("v")),
+            dest_volume_id: Some(test_volume_id("v")),
             item_count: n,
             started_at: 100,
             rolls_back_op_id: None,
@@ -74,7 +74,7 @@ async fn rig() -> (
     let writer = log.writer().expect("an opened log has a writer");
     let engine = TestOperations::with(|builder| builder.operation_log(log));
     let v = Arc::new(InMemoryVolume::new("V"));
-    engine.volumes().register("v", v.clone());
+    engine.volumes().register(&test_volume_id("v"), v.clone());
     (engine, writer, v, dir)
 }
 

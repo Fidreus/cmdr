@@ -17,8 +17,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{TestDir, test_volume_id};
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 
 use super::mounted_dates_tests::{completed, engine, move_into_a_new_archive};
@@ -94,9 +94,9 @@ async fn moved(engine: &TestOperations, docs: &Path, to: (&str, &str)) -> Option
     engine
         .start_volume_move(
             events.clone(),
-            "root".to_string(),
+            root_volume_id(),
             vec![app_path_of(docs)],
-            to.0.to_string(),
+            test_volume_id(to.0),
             to.1.to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -113,7 +113,7 @@ async fn files_just_written_to_a_mounted_share_all_move_away() {
     let engine = engine();
     let here = TestDir::new("mounted-dates-here");
     let server = InMemoryVolume::new("Server").with_space_info(10_000_000, 10_000_000);
-    engine.volumes().register("server", Arc::new(server));
+    engine.volumes().register(&test_volume_id("server"), Arc::new(server));
 
     let (_dir, docs) = just_written();
     let stayed = moved(&engine, &docs, ("root", &here.to_string_lossy())).await;
@@ -159,7 +159,7 @@ async fn files_just_written_to_a_mounted_share_all_move_into_archives() {
             share,
             vec![docs.clone()],
             here.join("out.zip"),
-            "a-lane".to_string(),
+            test_volume_id("a-lane"),
             ConflictResolution::Overwrite,
             0,
             true,

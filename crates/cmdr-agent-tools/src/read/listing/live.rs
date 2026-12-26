@@ -27,7 +27,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::pluralize::grouped;
 use cmdr_fs::rt::time::{now, sleep_until};
 use cmdr_fs::rt::{JoinError, Runtime};
-use cmdr_fs::volume::{RoutedKind, Volume, VolumeError};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeError, VolumeId};
 use tokio_util::sync::CancellationToken;
 
 use cmdr_index::Freshness;
@@ -97,7 +97,7 @@ static IN_FLIGHT: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::defaul
 pub(super) struct Slot(String);
 
 impl Slot {
-    pub(super) fn claim(volume_id: &str) -> Option<Self> {
+    pub(super) fn claim(volume_id: &VolumeId) -> Option<Self> {
         // The lock is released before a `Slot` exists: its drop takes the lock too.
         let claimed = IN_FLIGHT.lock_ignore_poison().insert(volume_id.to_string());
         claimed.then(|| Self(volume_id.to_string()))
@@ -122,7 +122,7 @@ impl Drop for Slot {
 /// finish to free its slot.
 pub(crate) async fn run_bounded<T, F>(
     runtime: &Runtime,
-    volume_id: &str,
+    volume_id: &VolumeId,
     cfg: LiveReadConfig,
     turn_cancel: &CancellationToken,
     read: impl FnOnce(CancellationToken) -> F,
@@ -195,7 +195,7 @@ pub(crate) async fn read_live(
     runtime: Runtime,
     listing: Arc<dyn LiveListing>,
     volume: Arc<dyn Volume>,
-    volume_id: String,
+    volume_id: VolumeId,
     target: LiveTarget,
     policy: GatePolicy,
     stop: CancellationToken,
@@ -336,7 +336,7 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<Lis
     let (listing, policy, volume_id) = (Arc::clone(listing), Arc::clone(policy), location.volume_id.clone());
     let read = {
         let runtime = runtime.clone();
-        move |stop| read_live(runtime, listing, volume, volume_id, target, policy, stop)
+        move |stop| read_live(runtime, listing, volume, volume_id.clone(), target, policy, stop)
     };
     match run_bounded(&runtime, &location.volume_id, ask.cfg, &ask.call.cancel, read).await {
         Ok(rows) => Ok(Reading::Listed(Box::new(build_live_list_dir(
@@ -385,7 +385,7 @@ pub(crate) fn live_target(
         others: facts
             .volumes
             .iter()
-            .filter(|v| v.live && v.id != location.volume_id)
+            .filter(|v| v.live && v.id.as_str() != location.volume_id.as_str())
             .map(|v| OtherVolume {
                 volume_id: v.id.clone(),
                 name: v.name.clone(),
@@ -402,9 +402,9 @@ pub(crate) fn live_target(
 /// Whether `volume_id` is a session Cmdr owns, which the frontend's backoff loop brings back
 /// after a drop and `connect_volume` can wait out. An OS mount or a local disk isn't: Cmdr has
 /// nothing of its own to reconnect there.
-pub(crate) fn reconnects(facts: &VolumeFacts, volume_id: &str) -> bool {
+pub(crate) fn reconnects(facts: &VolumeFacts, volume_id: &VolumeId) -> bool {
     use cmdr_fs::volume::ConnectionState;
-    facts.get(volume_id).is_some_and(|v| {
+    facts.get(volume_id.as_str()).is_some_and(|v| {
         matches!(
             v.connection_state,
             Some(ConnectionState::Direct | ConnectionState::Disconnected)

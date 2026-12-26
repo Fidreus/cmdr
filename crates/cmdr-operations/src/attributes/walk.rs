@@ -16,7 +16,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::dir_read::hidden_loops::Place;
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::metadata::{AttributeChange, AttributeModel, AttributeState, AttributesChange};
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 use cmdr_operation_log::types::EntryType;
 use cmdr_operation_log::writer::JournalItem;
 
@@ -80,7 +80,7 @@ enum Step {
 /// One Change attributes operation's walk: its context, the tree it reached, and its counts.
 pub(super) struct Walker<'a> {
     pub(super) volume: &'a Arc<dyn Volume>,
-    pub(super) volume_id: &'a str,
+    pub(super) volume_id: &'a VolumeId,
     pub(super) events: &'a dyn OperationEventSink,
     pub(super) operation_id: &'a OperationId,
     pub(super) state: &'a Arc<WriteOperationState>,
@@ -104,7 +104,7 @@ pub(super) struct Walker<'a> {
 impl<'a> Walker<'a> {
     pub(super) fn new(
         volume: &'a Arc<dyn Volume>,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         events: &'a dyn OperationEventSink,
         operation_id: &'a OperationId,
         state: &'a Arc<WriteOperationState>,

@@ -2,6 +2,7 @@
 //! ledger file holds is what the kernel kept, and the next launch gives the item its name back.
 //! `cut_off_tests.rs` walks every step; this proves that its simulated death is the real one.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -51,7 +52,7 @@ async fn the_child_that_is_killed_partway() {
     let events = Arc::new(CollectorEventSink::new());
     let rows = rows_on_disk(&dir, BATCHES[batch].renames);
     engine
-        .start_renames(events.clone(), "root".to_string(), rows, Initiator::User, None)
+        .start_renames(events.clone(), root_volume_id(), rows, Initiator::User, None)
         .await
         .expect("the batch starts");
     settled(&events).await;

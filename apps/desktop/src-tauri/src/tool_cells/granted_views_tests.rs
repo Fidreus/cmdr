@@ -1,7 +1,8 @@
 //! The app's own views under a grant (`app_state`, `read_resource`, and an outside client's
 //! `resources/read`): what's outside is left out, and the view reads the same whatever is there.
 
-use cmdr_fs::volume::VolumeId;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_index::IndexVolumeKind;
 use cmdr_operations::testing::QueuedOperationFixture;
 use serde_json::{Value, json};
@@ -44,7 +45,7 @@ fn telling(rig: &Rig, folder: &str, names: &[&str]) -> impl Fn(&mut PaneState) {
     move |pane| {
         *pane = PaneState {
             path: path.clone(),
-            volume_id: Some("secret-volume".into()),
+            volume_id: Some(test_volume_id("secret-volume")),
             volume_name: Some("Secret volume".into()),
             cursor_index: files.len().saturating_sub(1),
             total_files: files.len(),
@@ -198,7 +199,7 @@ async fn the_state_says_nothing_of_how_many_folders_outside_didnt_list() {
     stand(&rig, |_, _| {});
     let went_wrong = |folder: &str| {
         let listing = cmdr_listing::ListingId::from_wire("listing-1");
-        cmdr_ui_state::listing_errors::record(&listing, "root", &rig.text(folder), "gone", None);
+        cmdr_ui_state::listing_errors::record(&listing, &root_volume_id(), &rig.text(folder), "gone", None);
     };
     went_wrong("Work/reports");
     let before = read(&rig, "cmdr://state").await;
@@ -229,8 +230,8 @@ async fn importance_ranks_counts_and_scores_only_whats_inside() {
             .map(|path| (path.trim_end_matches('/'), scored_signals(PathClass::ProjectRoot, now)))
             .collect();
         // Into the same files: a reader keeps its connection, and one to a file that's gone reads the old rows.
-        write_db(&data, "root", &rows, now);
-        write_db(&data, "smb-nas", &rows, now);
+        write_db(&data, &root_volume_id(), &rows, now);
+        write_db(&data, &test_volume_id("smb-nas"), &rows, now);
     };
     let uris = [
         "cmdr://importance".to_string(),
@@ -297,7 +298,7 @@ async fn indexing_says_nothing_of_a_volume_outside() {
     assert_eq!(one, "No index found for volume 'smb-nas'.");
     let none = read(&rig, "cmdr://indexing").await;
     assert!(none.starts_with("No volumes"), "{none}");
-    let _home = indexed(&cmdr_fs::volume::root_volume_id(), IndexVolumeKind::Local);
+    let _home = indexed(&root_volume_id(), IndexVolumeKind::Local);
     let whole = read(&rig, "cmdr://indexing").await;
     assert!(whole.contains("root") && !whole.contains("smb-nas"), "{whole}");
     assert!(!read(&rig, "cmdr://indexing?volume=root").await.starts_with("No index"));
@@ -349,7 +350,7 @@ async fn a_password_prompt_names_its_archive_only_when_its_inside() {
             .set(ArchivePasswordPrompt {
                 archive_name: place.rsplit('/').next().unwrap_or_default().into(),
                 archive_path: rig.text(place),
-                parent_volume_id: "root".into(),
+                parent_volume_id: root_volume_id(),
                 container: LockedContainer::Archive,
                 mode: ArchivePromptMode::Transfer,
                 wrong_attempt: false,

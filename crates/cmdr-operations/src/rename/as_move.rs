@@ -3,6 +3,7 @@
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::Initiator;
 
 use super::app_name_of;
@@ -23,7 +24,7 @@ pub(super) async fn start_rename_as_move(
     from: &AppPath,
     to: &AppPath,
     force: bool,
-    volume_id: &str,
+    volume_id: &VolumeId,
     initiator: Initiator,
 ) -> Result<(), MutationError> {
     let events = engine
@@ -52,7 +53,7 @@ pub(super) async fn start_rename_as_move(
     engine
         .start_renames_by_move(
             events,
-            volume_id.to_string(),
+            volume_id.clone(),
             vec![(from.to_owned(), app_name_of(to))],
             parent.wire().into_owned(),
             config,

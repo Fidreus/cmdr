@@ -51,8 +51,9 @@ landed.
 
 Two calls, one question, and two ways to act on the answer:
 
-- **`coverage(volume_id, scope_path, dimension)`** — the frontier (the shallowest directories nothing has listed), the
-  directories a walk has tried and can't read, and the token saying which state of the index the answer describes.
+- **`coverage(volume_id, scope_path, dimension, most_folders)`** — the frontier (the shallowest directories nothing has
+  listed), the directories a walk has tried and can't read, and the token saying which state of the index the answer
+  describes.
 - **`coverage_token(volume_id)`** — that token without doing a descent, so a caller can take one when it loads a
   snapshot of the index and re-ask when the two stop matching. This is what absorbed the plan's "an epoch read is
   needed": `IndexStore::read_current_epoch` never reaches the handle, because a bare epoch isn't the question. A walk
@@ -353,7 +354,7 @@ parent). A grant of "one item" for such a type is `RootPromises` moving by one a
   the disk-footprint pair below. The cold-volume bootstrap took none of it: it went behind `cover` rather than becoming
   a method (above, "Why standing a cold volume's index up is NOT a method of its own"). No reserved slot is left, so the
   next method has to be argued the way these were.
-- **17 public modules** and **158 public items inside them** — the surface the root re-exports don't capture, which is
+- **17 public modules** and **157 public items inside them** — the surface the root re-exports don't capture, which is
   where `media_index` and `importance` live. Unchanged: the coverage module is `pub(crate)`, reaching a host only
   through the handle and the root re-exports. The 157th (2026-11-14) is `MediaKind::enriches_extension`, the predicate's
   own format list asked by name: the About card's "What it shows" row plans from it, and the alternative was a second
@@ -362,6 +363,7 @@ parent). A grant of "one item" for such a type is `RootPromises` moving by one a
   host calls it at launch and when semantic search turns off, to settle a model swap a crash or I/O error left half done
   and drop a staged download nothing will finish. Folding it into `state` would break that call's "cheap, any thread"
   contract, and into `downloads` would make planning a fetch the way to repair the disk.
+  (`ImportanceScheduler::writer_for` left with the visits, #2177: only passes write through it.)
 - **10 gated items**, counted apart: the `testing` / `tooling` doors aren't the API.
 
 It counts source, not rustdoc JSON, because that output is nightly-only and a check needing a second toolchain is a

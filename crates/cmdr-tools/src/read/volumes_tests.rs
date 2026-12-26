@@ -1,8 +1,8 @@
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::testing::test_volume_id;
 
 use super::*;
 use cmdr_agent_tools::place::{IndexSources, VolumeFact};
-use cmdr_fs::volume::SpaceInfo;
+use cmdr_fs::volume::{ConnectionState, SpaceInfo};
 
 const TAILSCALE: &str = "smb-100-64-0-10-445-testshare-test_user_3";
 const LAN: &str = "smb-192-168-50-10-445-testshare-test_user_3";
@@ -30,14 +30,14 @@ fn summary(
 
 fn fact(id: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind,
         root: root.to_string(),
         live,
         connection_state: (!live).then_some(ConnectionState::Saved),
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -243,7 +243,7 @@ fn rows_of_one_share_sit_together_most_recently_connected_first() {
         summary("smb-other", VolumeKind::Smb, Some("off"), Some("saved")),
     ];
     let share = |id: &str, name: &str, at: &str| ShareRecency {
-        volume_id: id.to_string(),
+        volume_id: test_volume_id(id),
         share_name: name.to_string(),
         last_connected_at: at.to_string(),
     };

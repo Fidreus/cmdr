@@ -10,8 +10,7 @@
 //! Paths are user-chosen navigation targets shown in the favorites menu, so, like the
 //! `listings:` section, they render unredacted.
 
-use cmdr_fs::volume::{FavoriteReach, FavoriteTarget};
-use cmdr_fs::volume::{LocationCategory, LocationInfo};
+use cmdr_fs::volume::{FavoriteReach, FavoriteTarget, LocationCategory, LocationInfo, VolumeId};
 
 /// One `favorites:` entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,7 +19,7 @@ pub(crate) struct FavoriteSummary {
     pub id: String,
     pub name: String,
     pub path: String,
-    pub volume_id: Option<String>,
+    pub volume_id: Option<VolumeId>,
     pub volume_name: Option<String>,
     /// `None` when the store stood in for the listing.
     pub reach: Option<&'static str>,
@@ -49,7 +48,11 @@ fn from_store() -> Vec<FavoriteSummary> {
             id: favorite.id,
             name: favorite.name,
             path: favorite.path,
-            volume_id: favorite.volume.as_ref().map(|volume| volume.id.clone()),
+            volume_id: favorite
+                .volume
+                .as_ref()
+                .map(|volume| volume.id.clone())
+                .map(VolumeId::from_wire),
             volume_name: favorite.volume.map(|volume| volume.name),
             reach: None,
         })
@@ -61,7 +64,10 @@ fn summary_of_row(row_id: &str, name: &str, path: &str, target: Option<&Favorite
         id: row_id.strip_prefix("fav-").unwrap_or(row_id).to_string(),
         name: name.to_string(),
         path: path.to_string(),
-        volume_id: target.and_then(|target| target.volume_id.clone()),
+        volume_id: target
+            .and_then(|target| target.volume_id.clone())
+            .map(|id| id.to_string())
+            .map(VolumeId::from_wire),
         volume_name: target.and_then(|target| target.volume_name.clone()),
         reach: target.map(|target| reach_token(&target.reach)),
     }
@@ -106,11 +112,12 @@ pub(crate) fn build_favorites_yaml(favorites: &[FavoriteSummary]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_fs::volume::{DeviceBackend, UnpluggedKind};
 
-    fn target(volume_id: &str, reach: FavoriteReach) -> FavoriteTarget {
+    fn target(volume_id: &VolumeId, reach: FavoriteReach) -> FavoriteTarget {
         FavoriteTarget {
-            volume_id: Some(volume_id.to_string()),
+            volume_id: Some(volume_id.clone()),
             volume_name: Some("testshare on testnas.local".to_string()),
             volume_root: None,
             reach,
@@ -124,7 +131,7 @@ mod tests {
             "fav-9f1c",
             "docs",
             "/Volumes/testshare/docs",
-            Some(&target("smb-testshare", FavoriteReach::Connects)),
+            Some(&target(&test_volume_id("smb-testshare"), FavoriteReach::Connects)),
         );
 
         assert_eq!(summary.id, "9f1c", "the id the favorites tool takes is the bare one");

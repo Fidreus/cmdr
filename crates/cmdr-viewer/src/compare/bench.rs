@@ -18,6 +18,7 @@
     reason = "Bench harness reports its own numbers via eprintln so `--no-capture` shows them"
 )]
 
+use cmdr_fs::volume::root_volume_id;
 use std::alloc::{GlobalAlloc, Layout as AllocLayout, System};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -322,9 +323,9 @@ fn measure(case: Case, ignore_whitespace: bool) -> Reading {
     let request = CompareRequest {
         window_label: String::new(),
         left_path: cmdr_fs::testing::app_path_of_native(&left_path),
-        left_volume_id: "root".into(),
+        left_volume_id: root_volume_id(),
         right_path: cmdr_fs::testing::app_path_of_native(&right_path),
-        right_volume_id: "root".into(),
+        right_volume_id: root_volume_id(),
         mode: CompareMode::Auto,
         view: view(ignore_whitespace),
     };

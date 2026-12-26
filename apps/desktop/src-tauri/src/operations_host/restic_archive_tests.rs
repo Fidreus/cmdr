@@ -78,7 +78,7 @@ async fn copy_out(
     let engine = super::test_engine();
     let (source, resolved) = engine
         .resolve_source_volume(
-            &drive.volume_id,
+            &test_volume_id(&drive.volume_id),
             Some(&cmdr_operations::testing::app_path_of(&sources[0])),
         )
         .await
@@ -236,9 +236,9 @@ async fn a_locked_archive_in_a_snapshot_unlocks_and_extracts() {
         let started = super::test_engine()
             .start_extract(
                 Arc::clone(&events) as _,
-                drive.volume_id.clone(),
+                test_volume_id(&drive.volume_id),
                 native_app_path(&sevenz),
-                dest_id,
+                test_volume_id(&dest_id),
                 dest_root.display().to_string(),
                 ExtractLanding::OwnFolder,
                 VolumeCopyConfig::default(),
@@ -309,9 +309,9 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
     let copy_in = engine
         .start_volume_copy(
             Arc::new(CollectorEventSink::new()),
-            dest_id.clone(),
+            test_volume_id(&dest_id),
             vec![cmdr_operations::testing::app_path_of(&dest_root.join("new.txt"))],
-            drive.volume_id.clone(),
+            test_volume_id(&drive.volume_id),
             zip.join("docs").to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -323,9 +323,9 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
     let move_out = engine
         .start_volume_move(
             Arc::new(CollectorEventSink::new()),
-            drive.volume_id.clone(),
+            test_volume_id(&drive.volume_id),
             vec![cmdr_operations::testing::app_path_of(&zip.join("readme.txt"))],
-            dest_id,
+            test_volume_id(&dest_id),
             dest_root.to_string_lossy().into_owned(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -340,7 +340,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
             Arc::new(CollectorEventSink::new()),
             vec![cmdr_operations::testing::app_path_of(&zip.join("readme.txt"))],
             WriteOperationConfig::default(),
-            Some(drive.volume_id.clone()),
+            Some(test_volume_id(&drive.volume_id)),
             Initiator::User,
             None,
         )
@@ -352,7 +352,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
             cmdr_operations::testing::app_path_of(&zip.join("readme.txt")),
             cmdr_operations::testing::rename_target(&cmdr_operations::testing::app_path_of(&zip.join("renamed.txt"))),
             false,
-            drive.volume_id.clone(),
+            test_volume_id(&drive.volume_id),
             Initiator::User,
         )
         .await;
@@ -360,7 +360,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
 
     let folder = engine
         .create_directory_managed(
-            Some(drive.volume_id.clone()),
+            Some(test_volume_id(&drive.volume_id)),
             cmdr_operations::testing::app_path_of(&zip.join("docs")),
             "new".to_string(),
             Initiator::User,

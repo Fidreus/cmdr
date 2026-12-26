@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::RelativeAppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{PlayedTwin, symlink};
-use cmdr_fs::volume::InMemoryVolume;
+use cmdr_fs::testing::{PlayedTwin, symlink, test_volume_id};
+use cmdr_fs::volume::{InMemoryVolume, root_volume_id};
 use cmdr_operation_log::types::SkipReason;
 
 use super::replacement_test_support::{PLACE, Shape, Swap, WORLDS, copy_into};
@@ -224,7 +224,9 @@ async fn a_look_alike_that_turned_up_during_the_run_keeps_the_old_folder_too() {
     let first = rig.path(Right, "first.txt");
     let held = Arc::new(StagedVolume::over(Arc::clone(&rig.right)).holding_open(first, 1));
     rig.right = Arc::clone(&held) as _;
-    rig.engine.volumes().register("right", Arc::clone(&rig.right));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&rig.right));
     let (events, _) = rig.start(steps).await;
     held.reached().await;
 
@@ -290,7 +292,9 @@ async fn a_link_that_leads_to_the_old_folder_by_the_time_its_turn_comes_keeps_it
         (rig.left_root, rig.right_root) = (left_root, right_root);
         // Two volumes store the link as a link, one follows it.
         rig.right = crate::host::testing::scratch_disk_root();
-        rig.engine.volumes().register("right", Arc::clone(&rig.right));
+        rig.engine
+            .volumes()
+            .register(&test_volume_id("right"), Arc::clone(&rig.right));
         if !apart {
             rig.right = Arc::clone(&rig.left);
             rig.right_id = "root";
@@ -316,7 +320,7 @@ async fn a_link_that_leads_to_the_old_folder_by_the_time_its_turn_comes_keeps_it
         if !apart {
             rig.right = Arc::clone(&held) as _;
         }
-        rig.engine.volumes().register("root", Arc::clone(&rig.left));
+        rig.engine.volumes().register(&root_volume_id(), Arc::clone(&rig.left));
         let (events, _) = rig.start(steps).await;
         held.reached().await;
 
@@ -405,7 +409,9 @@ async fn an_object_saved_over_while_the_folder_moves_aside_survives() {
     // The first file on its way; `deep/two.jpg` goes after it.
     let held = Arc::new(StagedVolume::over(Arc::clone(&rig.right)).holding_rename_of("one.jpg"));
     rig.right = Arc::clone(&held) as _;
-    rig.engine.volumes().register("right", Arc::clone(&rig.right));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), Arc::clone(&rig.right));
     let (events, _) = rig.start(steps).await;
     held.reached().await;
     rig.file(Right, "photos/deep/two.jpg", b"NEW TWO").await;

@@ -9,6 +9,7 @@ use super::{
     is_network_fs_type, is_smb_fs_type, is_volume_ejectable, parse_smb_mount_source, supports_trash_for_mount,
     volume_id_for, volume_name_from_path,
 };
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::canonical_root::collapse_by_volume_id;
 use cmdr_fs::volume::friendly_error::Provider;
 use std::path::Path;
@@ -454,8 +455,8 @@ struct Discovered {
 }
 
 impl cmdr_fs::volume::canonical_root::MountRootCandidate for Discovered {
-    fn volume_id(&self) -> &str {
-        self.row.id.as_str()
+    fn volume_id(&self) -> &VolumeId {
+        &self.row.id
     }
     fn mount_root(&self) -> &str {
         &self.row.path

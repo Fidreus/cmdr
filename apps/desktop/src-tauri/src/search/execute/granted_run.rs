@@ -14,6 +14,7 @@
 //!   inside that the index doesn't cover are answered beside the rows instead.
 //! - **What the index can't answer for is named only where it's inside.**
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
@@ -94,7 +95,7 @@ fn run_granted(
             ..CoverageFacts::new(
                 WalkEnding::NothingToWalk,
                 crate::search::live::CoverageKind::Live,
-                volume_id.clone(),
+                VolumeId::from_wire(volume_id.clone()),
             )
         });
         return;
@@ -151,7 +152,7 @@ fn run_granted(
             .map(|path| UnresolvedScope { path, walked: false })
             .collect(),
         tag_coverage,
-        ..CoverageFacts::new(WalkEnding::NothingToWalk, kind, volume_id.clone())
+        ..CoverageFacts::new(WalkEnding::NothingToWalk, kind, VolumeId::from_wire(volume_id.clone()))
     });
 }
 

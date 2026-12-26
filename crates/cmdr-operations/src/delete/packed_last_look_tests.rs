@@ -1,6 +1,7 @@
 //! "Move into the archive" on a server without a trash asks about each original again right
 //! before it goes: one saved after its folder was listed stays.
 
+use cmdr_fs::testing::test_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -80,7 +81,7 @@ impl SharedServer {
         });
         cell.engine
             .volumes()
-            .register(REMOTE, Arc::clone(&server) as Arc<dyn Volume>);
+            .register(&test_volume_id(REMOTE), Arc::clone(&server) as Arc<dyn Volume>);
         server
     }
 

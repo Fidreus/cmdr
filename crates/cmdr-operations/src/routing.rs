@@ -41,8 +41,7 @@ use super::types::{
 };
 use super::wire_paths::{distinct_sources, start_key, start_native, start_native_on, start_natives};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::RoutedKind;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 pub(crate) use destination::ResolvedDestination;
 pub use destination::resolve_dest_path;
@@ -194,7 +193,7 @@ impl crate::Operations {
     /// MOVE: an archive can delete the source entries afterwards, a snapshot can't.
     pub async fn resolve_source_volume(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         first_path: Option<&AppPath>,
     ) -> Option<(Arc<dyn Volume>, Option<RoutedKind>)> {
         let manager = self.host().volumes();
@@ -223,7 +222,7 @@ impl crate::Operations {
     /// `volume_id`.
     pub(crate) async fn one_source_volume(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sources: &[AppPathBuf],
     ) -> Result<(Arc<dyn Volume>, Option<RoutedKind>), WriteOperationError> {
         if let Some(path) = self.source_on_another_volume(volume_id, sources).await {
@@ -299,7 +298,7 @@ fn route_cannot_hold_a_binding(route: &str) -> WriteOperationError {
 /// first source (`unregistered_volume_error`).
 pub(crate) async fn source_volume_missing(
     host: &host::EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     source_paths: &[AppPathBuf],
 ) -> WriteOperationError {
     let path = source_paths
@@ -310,7 +309,7 @@ pub(crate) async fn source_volume_missing(
 
 /// The refusal for a destination volume that isn't registered, named by the
 /// destination the caller sent.
-async fn dest_volume_missing(host: &host::EngineHost, volume_id: &str, dest_path: &str) -> WriteOperationError {
+async fn dest_volume_missing(host: &host::EngineHost, volume_id: &VolumeId, dest_path: &str) -> WriteOperationError {
     unregistered_volume_error(host, volume_id, dest_path, PathRole::Destination).await
 }
 
@@ -330,9 +329,9 @@ impl crate::Operations {
     async fn route_volume_copy(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -433,9 +432,9 @@ impl crate::Operations {
     async fn route_volume_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -588,9 +587,9 @@ impl crate::Operations {
     pub async fn start_volume_copy(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -644,9 +643,9 @@ impl crate::Operations {
     pub async fn start_volume_move(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_path: String,
         config: VolumeCopyConfig,
         initiator: Initiator,
@@ -714,9 +713,9 @@ impl crate::Operations {
     pub async fn start_volume_compress(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_zip_path: String,
         config: VolumeCopyConfig,
         encryption: Option<CompressEncryption>,
@@ -793,7 +792,8 @@ impl crate::Operations {
             CompressSettings {
                 level: config.compression_level,
                 encryption,
-                remember_originals_on: config.remember_originals.then_some(source_volume_id),
+                remember_originals_on: config.remember_originals.then_some(source_volume_id.clone()),
+                source_volume_id: Some(source_volume_id),
                 // `compress_start_leaving_out` sets it from the destination's name.
                 ..CompressSettings::default()
             },

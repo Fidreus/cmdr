@@ -19,7 +19,7 @@ use crate::outage_slot::OutagePolicy;
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::silent_server_test_support::SilentServer;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume};
 
 const NAS_ID: &str = "displaced-destination-nas";
@@ -62,7 +62,7 @@ async fn share(lane: &str, meanwhile: Meanwhile) -> Share {
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("displaced-destination-source".into(), NAS_ID.into())
+            .with_journal_volumes(test_volume_id("displaced-destination-source"), test_volume_id(NAS_ID))
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(OutagePolicy {
                 budget,
@@ -156,7 +156,7 @@ impl Share {
     /// The share answers again and registers, so its arrival sweep runs.
     async fn arrives(&self) {
         self.nas.reconnected_elsewhere();
-        self.engine.volumes().register(NAS_ID, self.volume());
+        self.engine.volumes().register(&test_volume_id(NAS_ID), self.volume());
     }
 }
 

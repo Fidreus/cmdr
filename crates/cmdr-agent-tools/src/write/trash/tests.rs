@@ -7,6 +7,7 @@
 //! real Trash, so none is left behind. Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
@@ -40,7 +41,9 @@ async fn host_with_a_remote() -> (Host, TestOperations, Arc<InMemoryVolume>) {
     mem.create_file(AppPath::from_normalized("/stuff/a.txt").expect("canonical"), b"a")
         .await
         .expect("seed");
-    engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id("mem"), Arc::clone(&mem) as Arc<dyn Volume>);
     let host = write_host_gated(
         &engine,
         vec![local_fact("root", "/", true), local_fact("mem", "/", true)],

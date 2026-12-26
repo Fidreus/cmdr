@@ -11,12 +11,12 @@
 //!   space, an index's entries, the push counter) is in no view.
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use cmdr_agent_tools::{CallCtx, GrantedGround, Host, jobs};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::VolumeId;
 use cmdr_grants::Containment;
 use cmdr_operation_log::types::OperationId;
 use serde_json::json;
@@ -100,13 +100,13 @@ impl<'a> GrantedViews<'a> {
 
     /// Whether anything on the volume is inside. `path` is where the app lists it, which names a cloud
     /// drive: a row of its own on the disk home is on.
-    pub(crate) fn covers_volume(&self, volume_id: &str, path: Option<&str>) -> bool {
+    pub(crate) fn covers_volume(&self, volume_id: &VolumeId, path: Option<&str>) -> bool {
         !self.scope.roots_on(volume_id).is_empty() || path.is_some_and(|path| self.scope.holds(path))
     }
 
     /// Whether the caller hears of a volume: one with something inside, or one that's away and its grant covers,
     /// such as a saved server it can connect. `path` as [`Self::covers_volume`] takes it.
-    pub(crate) fn lists_volume(&self, volume_id: &str, path: Option<&str>) -> bool {
+    pub(crate) fn lists_volume(&self, volume_id: &VolumeId, path: Option<&str>) -> bool {
         self.covers_volume(volume_id, path) || self.scope.covers_away(volume_id)
     }
 
@@ -264,9 +264,9 @@ impl<'a> GrantedViews<'a> {
 
 /// The listing a pane shows, every entry of it. Empty when it's gone.
 fn listed(pane: &PaneState) -> Vec<FileEntry> {
-    let listed = pane.volume_id.as_deref().and_then(|volume_id| {
+    let listed = pane.volume_id.as_ref().and_then(|volume_id| {
         let folder = cmdr_fs::app_path::app_text::parse_on_volume(&pane.path).ok()?;
-        (from_app().engines.listings)().cached_entries(&VolumeId::from_wire(volume_id), &folder)
+        (from_app().engines.listings)().cached_entries(volume_id, &folder)
     });
     listed.unwrap_or_default()
 }
@@ -329,10 +329,10 @@ pub(super) async fn read<R: Runtime>(
             let views = GrantedViews::open(app, ctx, scope).await?;
             let text = match super::parse_query(query).get("volume") {
                 Some(volume_id) => Some(volume_id)
-                    .filter(|volume_id| views.covers_volume(volume_id, None))
-                    .and_then(|volume_id| indexing::snapshot_volume_indexing(volume_id))
+                    .filter(|volume_id| views.covers_volume(&VolumeId::from_wire(volume_id.as_str()), None))
+                    .and_then(|volume_id| indexing::snapshot_volume_indexing(&VolumeId::from_wire(volume_id.as_str())))
                     .map_or_else(
-                        || indexing::no_index_text(volume_id),
+                        || indexing::no_index_text(&VolumeId::from_wire(volume_id)),
                         |found| indexing::build_outline_text(&[found], now),
                     ),
                 None => {
@@ -391,12 +391,12 @@ async fn state_yaml<R: Runtime>(
             // Before anything asks a volume how it stands: one outside that doesn't answer is a wait.
             let inside: Vec<_> = rows
                 .iter()
-                .filter(|row| views.lists_volume(row.id.as_str(), Some(&row.path)))
+                .filter(|row| views.lists_volume(&row.id, Some(&row.path)))
                 .cloned()
                 .collect();
             let known = volumes::snapshot_volumes_from(&inside).await.into_iter();
             let known: Vec<VolumeSummary> = known
-                .filter(|volume| views.lists_volume(&volume.id, volume.mount_path.as_deref()))
+                .filter(|volume| views.lists_volume(&VolumeId::from_wire(&volume.id), volume.mount_path.as_deref()))
                 .map(|volume| VolumeSummary { space: None, ..volume })
                 .collect();
             yaml.push_str(&volumes::build_volumes_yaml(&known));

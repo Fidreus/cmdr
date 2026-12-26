@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::metadata::{AttributeModelAnswer, AttributesUnavailable};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::{Initiator, OpKind, OperationId};
 
 use super::AttributesConfig;
@@ -46,7 +46,7 @@ impl crate::Operations {
     pub async fn start_change_attributes(
         &self,
         events: Arc<dyn OperationEventSink>,
-        volume_id: String,
+        volume_id: VolumeId,
         sources: Vec<AppPathBuf>,
         config: AttributesConfig,
         initiator: Initiator,
@@ -57,8 +57,8 @@ impl crate::Operations {
         let Some(volume) = self.host().volumes().get(&volume_id) else {
             let first = sources
                 .first()
-                .map_or_else(|| volume_id.clone(), |p| failed_path_text(p));
-            return Err(unregistered_volume_error(self.host(), &volume_id, &first, PathRole::Source).await);
+                .map_or_else(|| volume_id.to_string(), |p| failed_path_text(p));
+            return Err(unregistered_volume_error(self.host(), &volume_id, first.as_str(), PathRole::Source).await);
         };
         let sources = self.models_of(&volume, &volume_id, sources).await?;
 
@@ -109,7 +109,7 @@ impl crate::Operations {
     async fn models_of(
         &self,
         volume: &Arc<dyn Volume>,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sources: Vec<AppPathBuf>,
     ) -> Result<Vec<(AppPathBuf, AttributeModelAnswer)>, WriteOperationError> {
         if first_routed(self.host(), volume_id, &sources).await.is_some() {
@@ -145,7 +145,7 @@ struct Admitted {
     operation_id: OperationId,
     state: Arc<WriteOperationState>,
     volume: Arc<dyn Volume>,
-    volume_id: String,
+    volume_id: VolumeId,
     sources: Vec<(AppPathBuf, AttributeModelAnswer)>,
     config: AttributesConfig,
     initiator: Initiator,

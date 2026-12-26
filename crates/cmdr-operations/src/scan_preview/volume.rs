@@ -63,7 +63,7 @@ pub(crate) async fn run_volume_scan_preview(
     preview_id: String,
     sources: Vec<AppPathBuf>,
     volume: Arc<dyn Volume>,
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     state: Arc<ScanPreviewState>,
     purpose: ScanPreviewPurpose,
     watchdog: Arc<ScanWatchdog>,
@@ -299,7 +299,7 @@ pub(crate) async fn run_volume_scan_preview(
 pub(crate) async fn run_oracle_aware_batch_scan(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     sources: &[AppPathBuf],
     is_cancelled: &(dyn Fn() -> bool + Sync),
     pause: Option<&Arc<ScanPause>>,
@@ -353,7 +353,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
     // backends leave them `None` (no dedup, source == write footprint).
     let mut seen_inodes: HashSet<u64> = HashSet::new();
 
-    let pane_id = VolumeId::from_wire(volume_id);
+    let pane_id = volume_id.clone();
     for parent in &group_order {
         if is_cancelled() {
             return Err(cmdr_fs::volume::VolumeError::Cancelled(
@@ -590,7 +590,7 @@ pub(crate) async fn run_oracle_aware_batch_scan(
 fn kind_in_parent_listing(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     source: &AppPath,
 ) -> Option<EntryKind> {
     entry_in_parent_listing(listings, volume, volume_id, source).map(|entry| EntryKind::of(&entry))
@@ -606,10 +606,10 @@ fn kind_in_parent_listing(
 pub(crate) fn entry_in_parent_listing(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     source: &AppPath,
 ) -> Option<FileEntry> {
-    let entries = listings.authoritative_listing(&VolumeId::from_wire(volume_id), source.parent()?)?;
+    let entries = listings.authoritative_listing(volume_id, source.parent()?)?;
     let name = source.file_name()?;
     entries
         .iter()
@@ -627,7 +627,7 @@ pub(crate) fn entry_in_parent_listing(
 pub(crate) async fn count_selected_links_as_links(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     batch: &mut BatchScanResult,
 ) {
     for (source, scan) in &mut batch.per_path {

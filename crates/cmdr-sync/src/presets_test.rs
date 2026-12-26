@@ -3,13 +3,14 @@
 
 use crate::model::{CompareBy, CompareOptions, SyncMode};
 use crate::presets::{MAX_PRESETS, SyncLocation, SyncPreset, save_in};
+use cmdr_fs::volume::root_volume_id;
 
 fn preset(id: &str, name: &str) -> SyncPreset {
     SyncPreset {
         id: id.to_string(),
         name: name.to_string(),
         left: Some(SyncLocation {
-            volume_id: "root".to_string(),
+            volume_id: root_volume_id(),
             path: format!("/tmp/test_{id}"),
         }),
         right: None,

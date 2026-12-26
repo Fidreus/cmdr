@@ -5,6 +5,7 @@
 //! path every time. Each is an [`Operations`] method. Move has no start here: every
 //! move goes through `start_volume_move` (`routing.rs`).
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
@@ -35,12 +36,12 @@ impl Operations {
         events: Arc<dyn OperationEventSink>,
         sources: Vec<AppPathBuf>,
         config: WriteOperationConfig,
-        volume_id: Option<String>,
+        volume_id: Option<VolumeId>,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
-        let volume_id_str = volume_id.unwrap_or_else(|| "root".to_string());
+        let volume_id_str = volume_id.unwrap_or_else(root_volume_id);
         // Each one at the root its share answers at now (`serving_root.rs`).
         let root = self.serving_root(&volume_id_str).await;
         let typed_sources = distinct_sources(root.places(sources));
@@ -111,7 +112,8 @@ impl Operations {
                 if config.packed_by.is_none() && !config.accept_hidden_links {
                     self.host().volumes().connect_share_soon(&asked_on).await;
                 }
-                let direct = |share: &str| (self.host().volumes().get(share)).is_some_and(|v| v.local_path().is_none());
+                let direct =
+                    |share: &VolumeId| (self.host().volumes().get(share)).is_some_and(|v| v.local_path().is_none());
                 match by_its_name && direct(&asked_on) {
                     true => (asked_on, asked.clone(), asked),
                     false => (volume_id_str, keyed, typed_sources),
@@ -166,11 +168,7 @@ impl Operations {
         // Never the person's own home folder, nor a folder holding it
         // (`home_folder.rs`). Before the preview is freed: the dialog that asked
         // is still up and owns it.
-        if let Some(refusal) = self.home_folder_guard(
-            cmdr_fs::volume::DEFAULT_VOLUME_ID,
-            &typed_sources,
-            HomeFolderAction::Delete,
-        ) {
+        if let Some(refusal) = self.home_folder_guard(&root_volume_id(), &typed_sources, HomeFolderAction::Delete) {
             return Err(refusal);
         }
 
@@ -188,20 +186,15 @@ impl Operations {
         }
 
         // A routed path is read-only, as for delete (`routed_writes.rs`).
-        if let Some(routed) = first_routed(self.host(), cmdr_fs::volume::DEFAULT_VOLUME_ID, &typed_sources).await {
+        if let Some(routed) = first_routed(self.host(), &root_volume_id(), &typed_sources).await {
             return Err(routed.transfer_refusal(ReadOnlySide::Source));
         }
 
         // Never the other of two files one name shows (`twin_names.rs`).
-        refuse_shared_source_names(self.host(), cmdr_fs::volume::DEFAULT_VOLUME_ID, &typed_sources).await?;
+        refuse_shared_source_names(self.host(), &root_volume_id(), &typed_sources).await?;
 
         #[cfg(not(target_family = "wasm"))]
-        if self
-            .host()
-            .volumes()
-            .local_disk(cmdr_fs::volume::DEFAULT_VOLUME_ID)
-            .is_some()
-        {
+        if self.host().volumes().local_disk(&root_volume_id()).is_some() {
             // The native engine's one crossing (`wire_paths::start_native`): `x/link/` names the
             // link, ❌ never its target.
             let sources = start_natives(&typed_sources)?;

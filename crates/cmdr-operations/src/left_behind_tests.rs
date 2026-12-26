@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 use tokio_util::sync::CancellationToken;
@@ -53,12 +53,16 @@ impl World {
             Between::TwoVolumes => InMemoryVolume::new("Src"),
             Between::OneBucket => InMemoryVolume::new("Src").with_object_store_renames(),
         });
-        engine.volumes().register("src", Arc::clone(&source) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id("src"), Arc::clone(&source) as Arc<dyn Volume>);
         let (dest, dest_id) = match between {
             Between::OneBucket => (Arc::clone(&source), "src"),
             Between::TwoVolumes => {
                 let dest = Arc::new(InMemoryVolume::new("Dst"));
-                engine.volumes().register("dst", Arc::clone(&dest) as Arc<dyn Volume>);
+                engine
+                    .volumes()
+                    .register(&test_volume_id("dst"), Arc::clone(&dest) as Arc<dyn Volume>);
                 (dest, "dst")
             }
         };
@@ -80,9 +84,9 @@ impl World {
         let sources: Vec<AppPathBuf> = sources.iter().map(|source| path(source)).collect();
         self.engine
             .left_behind_within(
-                "src",
+                &test_volume_id("src"),
                 &sources,
-                (self.dest_id, "/out"),
+                (&test_volume_id(self.dest_id), "/out"),
                 answers,
                 limits,
                 &CancellationToken::new(),
@@ -95,9 +99,9 @@ impl World {
         let sources: Vec<AppPathBuf> = sources.iter().map(|source| path(source)).collect();
         self.engine
             .a_move_leaves_behind(
-                "src",
+                &test_volume_id("src"),
                 &sources,
-                (self.dest_id, "/out"),
+                (&test_volume_id(self.dest_id), "/out"),
                 answers,
                 &CancellationToken::new(),
             )
@@ -112,9 +116,9 @@ impl World {
         self.engine
             .start_volume_move(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                "src".to_string(),
+                test_volume_id("src"),
                 sources.iter().map(|source| path(source)).collect(),
-                self.dest_id.to_string(),
+                test_volume_id(self.dest_id),
                 "/out".to_string(),
                 VolumeCopyConfig {
                     answers: Some(answers),
@@ -292,7 +296,7 @@ async fn links_inside_a_folder_are_named_too() {
     world
         .engine
         .volumes()
-        .register("src", Arc::clone(&source) as Arc<dyn Volume>);
+        .register(&test_volume_id("src"), Arc::clone(&source) as Arc<dyn Volume>);
     put(&source, "/src/proj/real.txt").await;
     source
         .create_symlink(&path("/src/proj/shortcut"), Path::new("real.txt"))
@@ -323,7 +327,10 @@ async fn a_picked_link_to_a_folder_is_looked_into_like_the_folder() {
         dir.to_path_buf(),
         crate::host::testing::pane_order_host(),
     ));
-    world.engine.volumes().register("src", source as Arc<dyn Volume>);
+    world
+        .engine
+        .volumes()
+        .register(&test_volume_id("src"), source as Arc<dyn Volume>);
     let picked = app_path_of(&dir.join("src/proj")).wire().into_owned();
 
     let told = world.told(&[&picked], &skipping()).await;
@@ -347,9 +354,9 @@ async fn a_move_that_renames_leaves_nothing_behind() {
     let told = world
         .engine
         .a_move_leaves_behind(
-            "src",
+            &test_volume_id("src"),
             &[path("/src/proj")],
-            ("src", "/out"),
+            (&test_volume_id("src"), "/out"),
             &skipping(),
             &CancellationToken::new(),
         )
@@ -392,7 +399,10 @@ async fn a_slow_server_never_keeps_the_person_waiting() {
     let source = Arc::new(never_lists::NeverLists {
         inner: Arc::clone(&world.source),
     });
-    world.engine.volumes().register("src", source as Arc<dyn Volume>);
+    world
+        .engine
+        .volumes()
+        .register(&test_volume_id("src"), source as Arc<dyn Volume>);
     let started = tokio::time::Instant::now();
 
     let told = world.told(&["/src/proj"], &skipping()).await;

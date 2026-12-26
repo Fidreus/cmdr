@@ -9,10 +9,11 @@
 //! The model guessed `/Volumes/testshare/documents`, a dead mount point, and read
 //! `root`'s fresh, empty, "authoritative" answer three times.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
-use cmdr_fs::volume::{ConnectionState, Volume};
+use cmdr_fs::volume::{ConnectionState, Volume, VolumeId, root_volume_id};
 use cmdr_index::importance::PathClass;
 use cmdr_local::LocalVolume;
 use serde_json::{Value, json};
@@ -44,7 +45,7 @@ pub(super) fn conversation_179() -> VolumeFacts {
 /// `/Volumes/testshare-1`, so a live read has a real folder to list) in `lan_state`.
 pub(super) fn conversation_179_with(lan_root: &str, lan_state: ConnectionState) -> VolumeFacts {
     let share = |id: &str, server: &str, root: &str, state: ConnectionState, stored: bool| VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: format!("testshare on {server}"),
         kind: VolumeKind::Smb,
         root: root.to_string(),
@@ -54,7 +55,7 @@ pub(super) fn conversation_179_with(lan_root: &str, lan_state: ConnectionState) 
         index: IndexSources {
             stored,
             stored_as_of: stored.then_some(TAILSCALE_AS_OF),
-            ..IndexSources::none(id)
+            ..IndexSources::none(&test_volume_id(id))
         },
         share: Some(share_identity::from_stored(
             Some((TESTNAS, GuidProof::Authenticated)),
@@ -65,7 +66,7 @@ pub(super) fn conversation_179_with(lan_root: &str, lan_state: ConnectionState) 
     VolumeFacts {
         volumes: vec![
             VolumeFact {
-                id: "root".to_string(),
+                id: root_volume_id(),
                 name: "Macintosh HD".to_string(),
                 kind: VolumeKind::Local,
                 root: "/".to_string(),
@@ -75,7 +76,7 @@ pub(super) fn conversation_179_with(lan_root: &str, lan_state: ConnectionState) 
                 index: IndexSources {
                     live: true,
                     stored: true,
-                    ..IndexSources::none("root")
+                    ..IndexSources::none(&root_volume_id())
                 },
                 share: None,
             },
@@ -134,7 +135,7 @@ fn lan_mount() -> TestDir {
 
 /// One `list_dir`, the way the handler answers it, with the LAN mount standing in
 /// for the registered volume and the app's own index answering.
-fn list_dir(facts: &VolumeFacts, mount: &Path, volume_id: &str, path: &str) -> Value {
+fn list_dir(facts: &VolumeFacts, mount: &Path, volume_id: &VolumeId, path: &str) -> Value {
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
         "testshare",
         mount,
@@ -142,7 +143,7 @@ fn list_dir(facts: &VolumeFacts, mount: &Path, volume_id: &str, path: &str) -> V
     ));
     let host = host(
         facts.clone(),
-        Volumes::of(LAN, volume, Route::Plain),
+        Volumes::of(&test_volume_id(LAN), volume, Route::Plain),
         Disk { question_open: false },
         Arc::new(AppIndexReads),
     );
@@ -203,13 +204,13 @@ fn important_folders_hands_over_the_live_share_and_list_dir_reads_it() {
     let store_path = format!("/{INVOICES}");
     write_db(
         &data,
-        TAILSCALE,
+        &test_volume_id(TAILSCALE),
         &[(store_path.as_str(), scored_signals(PathClass::UserContent, NOW))],
         NOW,
     );
     write_db(
         &data,
-        LAN,
+        &test_volume_id(LAN),
         &[("/photos", scored_signals(PathClass::UserContent, NOW))],
         NOW,
     );
@@ -239,7 +240,7 @@ fn important_folders_hands_over_the_live_share_and_list_dir_reads_it() {
     let wire = list_dir(
         &facts,
         &mount,
-        location["volumeId"].as_str().expect("id"),
+        &test_volume_id(location["volumeId"].as_str().expect("id")),
         location["path"].as_str().expect("path"),
     );
     assert_eq!(wire["coverage"]["source"], "live");
@@ -247,7 +248,12 @@ fn important_folders_hands_over_the_live_share_and_list_dir_reads_it() {
     assert!(wire.get("via").is_none(), "asked on the LAN share, answered there");
     assert_eq!(child_names(&wire), ["2025", "invoice-2026-09.pdf"]);
 
-    let asked_offline = list_dir(&facts, &mount, TAILSCALE, &format!("/Volumes/testshare/{INVOICES}"));
+    let asked_offline = list_dir(
+        &facts,
+        &mount,
+        &test_volume_id(TAILSCALE),
+        &format!("/Volumes/testshare/{INVOICES}"),
+    );
     assert_eq!(
         asked_offline["coverage"]["source"], "live",
         "the live share beats the offline index"
@@ -269,7 +275,7 @@ fn with_the_lan_share_gone_the_tailscale_index_lists_invoices_paid_offline() {
     let facts = conversation_179_with("/Volumes/testshare-1", ConnectionState::Saved);
     let path = format!("/Volumes/testshare/{INVOICES}");
 
-    let wire = list_dir(&facts, &data, TAILSCALE, &path);
+    let wire = list_dir(&facts, &data, &test_volume_id(TAILSCALE), &path);
 
     assert_eq!(wire["coverage"]["source"], "offlineIndex");
     assert_eq!(wire["coverage"]["indexStatus"], "stale");
@@ -292,7 +298,12 @@ fn asked_on_the_disconnected_lan_share_the_tailscale_index_answers_via() {
     tailscale_index_on_disk(&data);
     let facts = conversation_179_with("/Volumes/testshare-1", ConnectionState::Saved);
 
-    let wire = list_dir(&facts, &data, LAN, &format!("/Volumes/testshare-1/{INVOICES}"));
+    let wire = list_dir(
+        &facts,
+        &data,
+        &test_volume_id(LAN),
+        &format!("/Volumes/testshare-1/{INVOICES}"),
+    );
 
     assert_eq!(wire["coverage"]["source"], "offlineIndex");
     assert_eq!(wire["location"]["volumeId"], TAILSCALE);
@@ -317,7 +328,7 @@ fn a_probe_filled_tailscale_guid_never_answers_for_the_lan_share() {
     let (_index, _installed) = cmdr_index::Index::builder().data_dir(&*data).install_for_test();
     tailscale_index_on_disk(&data);
     let mut facts = conversation_179_with("/Volumes/testshare-1", ConnectionState::Saved);
-    for v in facts.volumes.iter_mut().filter(|v| v.id == TAILSCALE) {
+    for v in facts.volumes.iter_mut().filter(|v| v.id.as_str() == TAILSCALE) {
         v.share = Some(share_identity::from_stored(
             Some((TESTNAS, GuidProof::Unauthenticated)),
             "testshare",
@@ -325,7 +336,12 @@ fn a_probe_filled_tailscale_guid_never_answers_for_the_lan_share() {
         ));
     }
 
-    let wire = list_dir(&facts, &data, LAN, &format!("/Volumes/testshare-1/{INVOICES}"));
+    let wire = list_dir(
+        &facts,
+        &data,
+        &test_volume_id(LAN),
+        &format!("/Volumes/testshare-1/{INVOICES}"),
+    );
 
     assert_eq!(wire["miss"], "volumeNotConnected");
     assert_eq!(wire["sameShareAs"], json!([TAILSCALE]));

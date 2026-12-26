@@ -25,7 +25,7 @@ use crate::types::{LeftoversKeptEvent, OperationsChanged, RenamedItemBack};
 use crate::types::{
     WriteConflictCompareProgressEvent, WriteConflictComparedEvent, WriteOperationType, WriteProgressEvent,
 };
-use cmdr_fs::volume::{ConnectionLiveness, Volume, VolumeReadStream};
+use cmdr_fs::volume::{ConnectionLiveness, Volume, VolumeId, VolumeReadStream};
 use std::sync::Weak;
 
 /// A probe whose stall-abort window is `window` AND whose connection is proven
@@ -1065,9 +1065,9 @@ struct TableWatchingEvents {
 
 impl EngineEvents for TableWatchingEvents {
     fn operations_changed(&self, _snapshot: OperationsChanged) {}
-    fn volumes_busy_changed(&self, _volume_ids: Vec<String>) {}
-    fn transfer_started(&self, _volume_ids: &[String]) {}
-    fn transfer_finished(&self, _volume_ids: &[String]) {}
+    fn volumes_busy_changed(&self, _volume_ids: Vec<VolumeId>) {}
+    fn transfer_started(&self, _volume_ids: &[VolumeId]) {}
+    fn transfer_finished(&self, _volume_ids: &[VolumeId]) {}
     fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}

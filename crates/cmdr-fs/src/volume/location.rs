@@ -182,8 +182,8 @@ pub struct LocationInfo {
 /// Lets discovery collapse a doubly-mounted filesystem down to one published
 /// location ([`super::canonical_root`]).
 impl MountRootCandidate for LocationInfo {
-    fn volume_id(&self) -> &str {
-        self.id.as_str()
+    fn volume_id(&self) -> &VolumeId {
+        &self.id
     }
 
     fn mount_root(&self) -> &str {
@@ -192,8 +192,8 @@ impl MountRootCandidate for LocationInfo {
 }
 
 impl PublishedLocation for LocationInfo {
-    fn location_id(&self) -> &str {
-        self.id.as_str()
+    fn location_id(&self) -> &VolumeId {
+        &self.id
     }
 
     fn location_path(&self) -> &str {

@@ -202,8 +202,9 @@ impl ColdDrive {
 
     fn coverage(&self, path: &str) -> crate::indexing::read::coverage::CoverageMap {
         self.index
-            .coverage(&self.volume_id, path, CoverageDimension::Listing)
+            .coverage(&self.volume_id, path, CoverageDimension::Listing, usize::MAX)
             .expect("the volume answers for its own coverage")
+            .expect("asked without a limit")
     }
 
     /// Walk one scope to the end, waiting for the rows to land.

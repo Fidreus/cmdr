@@ -75,6 +75,7 @@ mod tests;
 pub(crate) mod text;
 
 use crate::from_app::from_app;
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 use std::io::{ErrorKind, Read};
 use std::path::Path;
@@ -416,7 +417,7 @@ pub fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extract: Ex
         return FileRow::UnsupportedVolume { path: owned };
     }
     let volume_id = owning_volume.unwrap_or_else(cmdr_fs::volume::root_volume_id);
-    if let Routed::Row(row) = archive::route_archive_path(path, volume_id.as_str(), ask, cancel, extract) {
+    if let Routed::Row(row) = archive::route_archive_path(path, &volume_id, ask, cancel, extract) {
         return row;
     }
 
@@ -424,7 +425,7 @@ pub fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extract: Ex
     let Ok(at) = cmdr_fs::app_path::app_text::parse_on_volume(path) else {
         return status_for(owned, ReadFailure::Io(ErrorKind::NotFound.into()));
     };
-    if let Some(row) = inspect_routed_path(&owned, &at, volume_id.as_str(), ask, cancel, extract) {
+    if let Some(row) = inspect_routed_path(&owned, &at, &volume_id, ask, cancel, extract) {
         return row;
     }
     match (from_app().previews.pull)(&at, volume_id.as_str(), cancel) {
@@ -467,7 +468,7 @@ pub fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extract: Ex
 fn inspect_routed_path(
     owned: &str,
     at: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     ask: &Ask,
     cancel: &AtomicBool,
     extract: ExtractFn,
@@ -475,7 +476,7 @@ fn inspect_routed_path(
     if !(from_app().volumes.routes_over_its_parent)(at) {
         return None;
     }
-    let materialized = match extract(at, volume_id, cancel) {
+    let materialized = match extract(at, volume_id.as_str(), cancel) {
         Ok(Some(entry)) => entry,
         Ok(None) => return None,
         Err(e) => return Some(status_for(owned.to_string(), ReadFailure::Viewer(e))),

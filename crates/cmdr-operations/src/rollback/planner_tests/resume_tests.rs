@@ -3,6 +3,7 @@
 //! the whole op came back on a pass that proved nothing.
 
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -264,8 +265,8 @@ async fn an_undo_a_crash_cut_off_after_it_removed_something_never_says_nothing_c
             kind: OpKind::Delete,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("v".to_string()),
-            dest_volume_id: Some("v".to_string()),
+            source_volume_id: Some(test_volume_id("v")),
+            dest_volume_id: Some(test_volume_id("v")),
             item_count: 2,
             started_at: 300,
             rolls_back_op_id: Some(op_id),

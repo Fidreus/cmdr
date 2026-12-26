@@ -20,6 +20,8 @@ mod propose;
 mod read;
 mod server;
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -74,7 +76,7 @@ impl FakeIndex {
     }
 
     /// `volume_id`'s index on disk holds `files`, under any root.
-    fn storing(mut self, volume_id: &str, files: Vec<IndexedFile>) -> Self {
+    fn storing(mut self, volume_id: &VolumeId, files: Vec<IndexedFile>) -> Self {
         self.stored.push((volume_id.to_string(), files));
         self
     }
@@ -93,7 +95,7 @@ impl SelectorIndex for FakeIndex {
         self.stored_asks.borrow_mut().push(selector.root.clone());
         self.stored
             .iter()
-            .find(|(volume_id, _)| *volume_id == selector.root.volume_id)
+            .find(|(volume_id, _)| *volume_id == selector.root.volume_id.as_str())
             .map(|(_, files)| files.clone())
             .ok_or_else(|| SelectorRefusal::RootNotFound {
                 path: selector.root.path.clone(),
@@ -172,14 +174,14 @@ fn boot_disk_facts() -> VolumeFacts {
 /// One volume with no index and no share identity, named after its id.
 fn volume(id: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind,
         root: root.to_string(),
         live,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }

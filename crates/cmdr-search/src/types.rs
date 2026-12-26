@@ -1,6 +1,7 @@
 //! Pure data definitions for search queries and results.
 
 use cmdr_fs::entry::{ShownOnWire, ShownSizes, TagRef};
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 // ── Query types ──────────────────────────────────────────────────────
@@ -101,6 +102,12 @@ pub enum PatternType {
     Regex,
 }
 
+/// The empty id a result nothing routed carries ([`SearchResult::target_volume_id`]). It names no
+/// volume, so every lookup by it comes back empty.
+pub(crate) fn no_routed_volume() -> VolumeId {
+    VolumeId::from_wire("")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchResult {
@@ -129,8 +136,9 @@ pub struct SearchResult {
     /// path frontend-side would fork routing (an SMB id keys on the ADDRESS, cloud
     /// drives route to `root`). Empty only on a result nothing routed (the test-only
     /// pure-engine wrapper).
-    #[serde(default)]
-    pub target_volume_id: String,
+    #[serde(default = "no_routed_volume", with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub target_volume_id: VolumeId,
     /// How many matches an exclusion rule kept out of `total_count`: the
     /// system/build/cache tier (on unless `exclude_system_dirs: Some(false)`) plus
     /// any `!` excludes in the scope.
@@ -271,6 +279,7 @@ pub struct ParsedScope {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::volume::root_volume_id;
 
     // ── A hit's shown sizes ──────────────────────────────────────────
 
@@ -404,7 +413,7 @@ mod tests {
             total_count: 1,
             uncovered_scopes: Vec::new(),
             unresolved_scopes: Vec::new(),
-            target_volume_id: "root".to_string(),
+            target_volume_id: root_volume_id(),
             tag_coverage: TagCoverage::AllRead,
             hidden_by_excludes: 0,
             hidden_in_system_dirs: 0,

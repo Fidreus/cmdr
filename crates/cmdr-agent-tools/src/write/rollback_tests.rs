@@ -15,7 +15,7 @@ use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::app_text;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume};
+use cmdr_fs::volume::{InMemoryVolume, RoutedKind, Volume, root_volume_id};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
 use cmdr_operation_log::writer::OpenOperation;
@@ -622,7 +622,7 @@ async fn a_tag_edit_that_is_still_being_written_is_running_not_beyond_undo() {
         kind: OpKind::Tag,
         archive_subkind: None,
         initiator: Initiator::Agent,
-        source_volume_id: Some("root".into()),
+        source_volume_id: Some(root_volume_id()),
         dest_volume_id: None,
         item_count: 2,
         started_at: 1,

@@ -1,3 +1,4 @@
+use crate::volume::{network_volume_id, root_volume_id};
 use std::collections::HashMap;
 use std::hash::Hash;
 
@@ -104,6 +105,37 @@ fn an_id_crosses_the_wire_and_the_store_as_the_same_plain_string() {
     assert!(serde_json::from_str::<Row>("{\"volume\":7}").is_err());
 
     assert_eq!(VolumeId::from_wire(text), id, "a minted id comes back as itself");
+}
+
+/// A codec takes away serde's own "absent means `None`", so a row an older version wrote
+/// without the field has to be pinned.
+#[test]
+fn an_optional_id_and_a_list_read_as_their_plain_text_forms_do() {
+    #[derive(serde::Serialize, serde::Deserialize, PartialEq, Debug)]
+    struct Row {
+        #[serde(default, with = "stored_volume_id::option")]
+        volume: Option<VolumeId>,
+        #[serde(with = "stored_volume_id::list")]
+        seen: Vec<VolumeId>,
+    }
+    let read = |json: &str| serde_json::from_str::<Row>(json).unwrap();
+
+    let id = smb_volume_id("testnas.local", 445, "public");
+    let row = Row {
+        volume: Some(id.clone()),
+        seen: vec![id.clone()],
+    };
+    let json = serde_json::to_string(&row).unwrap();
+    assert_eq!(json, format!("{{\"volume\":\"{id}\",\"seen\":[\"{id}\"]}}"));
+    assert_eq!(read(&json), row);
+
+    let none = Row {
+        volume: None,
+        seen: vec![],
+    };
+    assert_eq!(serde_json::to_string(&none).unwrap(), "{\"volume\":null,\"seen\":[]}");
+    assert_eq!(read("{\"volume\":null,\"seen\":[]}"), none);
+    assert_eq!(read("{\"seen\":[]}"), none, "an absent id is no id");
 }
 
 /// `bindings.ts` names every volume id `string`, never a type of its own.

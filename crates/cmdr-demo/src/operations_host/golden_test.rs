@@ -9,6 +9,7 @@
 //! where it catches what only the browser runtime does differently: the
 //! `JoinSet` ordering, the inline op-log writer, and inline `spawn_blocking`.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_operations::golden::{Scenario, VOLUME_GOLDENS, VolumeWorld, render};
@@ -34,7 +35,7 @@ fn world() -> (Demo, VolumeWorld) {
     let demo = Demo::new(tree, Arc::new(Silent)).expect("valid tree");
     let host = demo.operations();
     let world = VolumeWorld::new(host.engine().clone(), host.log_db().to_path_buf(), |id, volume| {
-        host.register_volume(id, volume)
+        host.register_volume(&VolumeId::from_wire(id), volume)
     });
     (demo, world)
 }

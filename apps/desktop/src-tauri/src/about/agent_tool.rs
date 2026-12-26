@@ -22,7 +22,12 @@ impl About for AppAbout {
         user_started: bool,
         cancel: &'a CancellationToken,
     ) -> Pin<Box<dyn Future<Output = Result<AboutLookup, Box<LocationMissResult>>> + Send + 'a>> {
-        Box::pin(look_up(place.path, place.volume_id, started(user_started), cancel))
+        Box::pin(look_up(
+            place.path,
+            place.volume_id.map(|id| id.to_string()),
+            started(user_started),
+            cancel,
+        ))
     }
 }
 

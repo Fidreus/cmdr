@@ -54,16 +54,30 @@ fn connected(undone: &str) -> Option<&'static AiEffects> {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct Stopped {
     pub turns: usize,
-    pub streams: usize,
+    /// Folder suggestions, search and selection translations, model-list refreshes, and connection checks.
+    pub requests: usize,
     pub verdicts: usize,
 }
 
-/// Ends every in-flight AI call, in this order: turns, suggestion streams, the card's verdict.
-pub(super) fn stop_calls() -> Stopped {
+/// Which of `ai`'s own requests a stop ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum StopReach {
+    /// The person turned cloud AI off: what the on-device model is answering goes on.
+    Cloud,
+    /// The organization's AI policy narrowed.
+    Everything,
+}
+
+/// Ends the in-flight AI calls, in this order: turns, `ai`'s own requests, the card's verdict. Turns and
+/// verdicts end whichever model they talk to: neither says where it goes.
+pub(super) fn stop_calls(reach: StopReach) -> Stopped {
     let effects = connected("running turns and verdicts weren't stopped");
     Stopped {
         turns: effects.map_or(0, |effects| (effects.stop_turns)()),
-        streams: super::stream_registry::cancel_all(),
+        requests: match reach {
+            StopReach::Cloud => super::stream_registry::cancel_cloud(),
+            StopReach::Everything => super::stream_registry::cancel_all(),
+        },
         verdicts: effects.map_or(0, |effects| (effects.stop_verdicts)()),
     }
 }

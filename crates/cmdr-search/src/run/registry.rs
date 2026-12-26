@@ -1,6 +1,7 @@
 //! The runs in flight: who asked, what supersedes what, and the tokens that stop
 //! them. A value the host holds ([`SearchRuns`]), ❌ never a static here.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -36,7 +37,7 @@ pub struct LiveRun {
     /// What every fact this run reports is stamped with.
     pub run_id: String,
     /// The one volume it covers.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// Who asked for it.
     origin: RunOrigin,
     /// Stops the walk AND the run. It's the token the host hands its walk, so
@@ -52,10 +53,10 @@ pub struct LiveRun {
 }
 
 impl LiveRun {
-    fn new(run_id: &str, volume_id: &str, origin: RunOrigin) -> Self {
+    fn new(run_id: &str, volume_id: &VolumeId, origin: RunOrigin) -> Self {
         Self {
             run_id: run_id.to_string(),
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             origin,
             cancel: CancellationToken::new(),
             superseded: AtomicBool::new(false),
@@ -106,7 +107,7 @@ impl LiveRun {
 
     /// A dialog run outside any registry, so a test never supersedes another's.
     #[cfg(any(test, feature = "testing"))]
-    pub fn detached(run_id: &str, volume_id: &str) -> Arc<Self> {
+    pub fn detached(run_id: &str, volume_id: &VolumeId) -> Arc<Self> {
         Arc::new(Self::new(run_id, volume_id, RunOrigin::Dialog { order: 0 }))
     }
 }
@@ -141,7 +142,7 @@ impl SearchRuns {
     /// ❌ It reaches no [`RunOrigin::Agent`] run, in either direction: an agent's
     /// call has its own caller waiting on its own answer, and a person typing has no
     /// business emptying it (nor the other way round).
-    pub fn register(&self, run_id: &str, volume_id: &str, origin: RunOrigin) -> Arc<LiveRun> {
+    pub fn register(&self, run_id: &str, volume_id: &VolumeId, origin: RunOrigin) -> Arc<LiveRun> {
         let run = Arc::new(LiveRun::new(run_id, volume_id, origin));
         let mut runs = self.runs.lock_ignore_poison();
         if let RunOrigin::Dialog { order } = origin {

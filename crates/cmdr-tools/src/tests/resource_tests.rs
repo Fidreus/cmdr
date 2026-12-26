@@ -1,4 +1,5 @@
 use crate::resources::{format_archive_password_dialog, format_available_dialogs_yaml, get_all_resources};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_ui_state::archive_password::{ArchivePasswordPrompt, ArchivePromptMode, LockedContainer};
 use cmdr_ui_state::dialog_state::KnownDialog;
 
@@ -36,7 +37,7 @@ fn prompt(mode: ArchivePromptMode, wrong_attempt: bool) -> ArchivePasswordPrompt
     ArchivePasswordPrompt {
         archive_name: "photos.zip".to_string(),
         archive_path: "/tmp/left/photos.zip/holiday.raw".to_string(),
-        parent_volume_id: "drive-1".to_string(),
+        parent_volume_id: test_volume_id("drive-1"),
         container: LockedContainer::Archive,
         mode,
         wrong_attempt,

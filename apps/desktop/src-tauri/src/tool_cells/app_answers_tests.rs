@@ -1,6 +1,7 @@
 //! What the tools hear of the running app, through its own answers (`host_wiring/tools/`): the host's seams, the
 //! security log, the organization's policy, the `.git` portal's switch, and where a trash runs as a permanent delete.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use serde_json::json;
@@ -218,7 +219,7 @@ fn the_agent_hears_that_a_trash_group_on_a_volume_without_a_trash_runs_as_a_perm
             seq: 0,
             verb: ProposalVerb::Trash,
             status: ProposalStatus::Pending,
-            source_volume_id: volume_id.to_string(),
+            source_volume_id: test_volume_id(volume_id),
             destination: None,
             destination_volume_id: None,
             reversible: Reversibility::RestoreMove,

@@ -34,20 +34,17 @@ use crate::media_index::network::config::NetworkEnrichConfig;
 /// Everything the index needs from the product.
 #[derive(Clone, Debug)]
 pub struct IndexConfig {
-    /// Where importance's visits and the media databases live: the durable app
-    /// data dir, resolved once by the app so dev, production, and each worktree
-    /// stay separated. The visits are navigation history nothing can rebuild, and
-    /// the media index is hours of image analysis, so both stay where backups
-    /// reach. Also the name a caller hands the crate's API for this index.
+    /// Where the media databases live: the durable app data dir, resolved once by
+    /// the app so dev, production, and each worktree stay separated. The media index
+    /// is hours of image analysis, so it stays where backups reach. Also the name a
+    /// caller hands the crate's API for this index.
     pub data_dir: PathBuf,
     /// Where the rebuildable caches live: the drive index's databases and
     /// importance's weights. Gigabytes that churn, so the app points it at a folder
     /// backups skip (on macOS, `~/Library/Caches`). May equal `data_dir`.
     ///
     /// When it differs, building the index moves any drive index an older build
-    /// left in `data_dir` over here (`drive_index_relocation.rs`). Either way it
-    /// splits an older build's combined importance store
-    /// (`importance/store/legacy_split.rs`).
+    /// left in `data_dir` over here (`drive_index_relocation.rs`).
     pub drive_index_dir: PathBuf,
     /// The media index's user-controlled policy.
     pub media: MediaConfig,
@@ -185,10 +182,21 @@ pub struct DataDirUnset;
 #[cfg(any(test, feature = "testing"))]
 #[must_use = "the config is restored when the guard drops"]
 pub fn install_data_dir_for_test(dir: impl AsRef<std::path::Path>) -> TestConfigGuard {
-    let dir = dir.as_ref().to_path_buf();
+    install_dirs(dir.as_ref(), dir.as_ref())
+}
+
+/// [`install_data_dir_for_test`], with the drive index in a folder of its own, as the app
+/// lays them out.
+#[cfg(test)]
+pub(crate) fn install_dirs_for_test(data: &std::path::Path, drive_index: &std::path::Path) -> TestConfigGuard {
+    install_dirs(data, drive_index)
+}
+
+#[cfg(any(test, feature = "testing"))]
+fn install_dirs(data: &std::path::Path, drive_index: &std::path::Path) -> TestConfigGuard {
     let previous = DIRS.write_ignore_poison().replace(Dirs {
-        data: dir.clone(),
-        drive_index: dir,
+        data: data.to_path_buf(),
+        drive_index: drive_index.to_path_buf(),
     });
     TestConfigGuard { previous }
 }

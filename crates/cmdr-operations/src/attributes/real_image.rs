@@ -6,6 +6,7 @@
 //! `cargo nextest run -p cmdr-operations --run-ignored only -E 'test(attributes::real_image::)'`,
 //! or through `pnpm check disk-images`. The fixture: `mount_boundary::test_support::NestedMount`.
 
+use cmdr_fs::volume::root_volume_id;
 use std::os::unix::fs::PermissionsExt as _;
 use std::sync::Arc;
 
@@ -34,13 +35,13 @@ async fn a_recursive_change_never_enters_a_mounted_drive() {
     let engine = TestOperations::new();
     engine
         .volumes()
-        .register("root", crate::host::testing::scratch_disk_root());
+        .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
     let events = Arc::new(CollectorEventSink::new());
 
     engine
         .start_change_attributes(
             Arc::clone(&events) as _,
-            "root".to_string(),
+            root_volume_id(),
             vec![app_path_of(&folder)],
             config(mode_change(0o002, BitChange::On), Some(Both)),
             Initiator::User,

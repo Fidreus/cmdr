@@ -11,7 +11,7 @@ use cmdr_archive::mutator::Changeset;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic, PathFlavor};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{RoutedKind, Volume};
+use cmdr_fs::volume::{RoutedKind, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 use super::{StepContext, StepOutcome, StepRecord, pick_from, ran, record, seed_preview, settle};
@@ -212,11 +212,29 @@ impl StepContext<'_> {
         let (source_id, dest_id) = (source_id.to_owned(), dest_id.to_owned());
         let started = if is_move {
             self.engine
-                .start_volume_move(events, source_id, sources, dest_id, dest, config, Initiator::User, None)
+                .start_volume_move(
+                    events,
+                    VolumeId::from_wire(source_id),
+                    sources,
+                    VolumeId::from_wire(dest_id),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             self.engine
-                .start_volume_copy(events, source_id, sources, dest_id, dest, config, Initiator::User, None)
+                .start_volume_copy(
+                    events,
+                    VolumeId::from_wire(source_id),
+                    sources,
+                    VolumeId::from_wire(dest_id),
+                    dest,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         let outcome = settle(self.engine, &sink, started).await;
@@ -290,11 +308,12 @@ impl StepContext<'_> {
         let sink = self.sink(step);
         let events = Arc::clone(&sink) as Arc<dyn OperationEventSink>;
         let started = if let ZipEditKind::Delete = step.zip_edit {
-            crate::testing::route_archive_delete(self.engine, events, &picked, volume, 0, None).await
+            crate::testing::route_archive_delete(self.engine, events, &picked, &VolumeId::from_wire(volume), 0, None)
+                .await
         } else {
             let request = ArchiveEditRequest {
                 archive_path: app(ZIP).to_owned(),
-                parent_volume_id: volume.to_owned(),
+                parent_volume_id: VolumeId::from_wire(volume),
                 changeset,
                 summary: OperationSummaryText::default(),
                 preview_id: None,

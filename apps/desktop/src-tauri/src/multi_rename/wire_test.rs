@@ -2,6 +2,7 @@
 //! specta). The sheet reads exactly these shapes, and any second host must send them
 //! too, so a moved type or a changed `serde` attribute shows up here first.
 
+use cmdr_fs::testing::test_volume_id;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -234,7 +235,7 @@ fn every_error() {
         (MultiRenameError::NothingToRename, json!({ "type": "nothingToRename" })),
         (
             MultiRenameError::NotConnected {
-                volume_id: "v1".to_string(),
+                volume_id: test_volume_id("v1"),
             },
             json!({ "type": "notConnected", "volumeId": "v1" }),
         ),

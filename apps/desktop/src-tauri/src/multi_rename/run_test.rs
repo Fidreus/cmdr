@@ -531,7 +531,7 @@ async fn read_only_answers_before_not_connected() {
     let listing = listing_on(volume_id, &plain, "multi-rename-unplugged-plain");
     let outcome = apply_mask(&listing, "[N]-old").await;
     assert!(
-        matches!(&outcome, Err(MultiRenameError::NotConnected { volume_id: id }) if id == volume_id),
+        matches!(&outcome, Err(MultiRenameError::NotConnected { volume_id: id }) if id.as_str() == volume_id),
         "{outcome:?}"
     );
     assert_eq!(names_on_disk(&dot_git), vec!["worktrees"]);

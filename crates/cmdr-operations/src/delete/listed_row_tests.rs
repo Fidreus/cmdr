@@ -3,6 +3,7 @@
 //! SFTP's, or MTP's one-name `foo\..`) is a plain name on every host's POSIX volume. An
 //! absolute row outside the listed folder still passes, as it always did (#1444).
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,7 +24,7 @@ fn make_state(engine: &TestOperations) -> Arc<WriteOperationState> {
 async fn delete(engine: &TestOperations, volume: Arc<dyn Volume>, source: &str) -> Result<(), String> {
     delete_volume_files_with_progress_inner(
         volume,
-        "mem",
+        &test_volume_id("mem"),
         &CollectorEventSink::new(),
         &OperationId::from_wire("op-delete-listed-row"),
         &make_state(engine),

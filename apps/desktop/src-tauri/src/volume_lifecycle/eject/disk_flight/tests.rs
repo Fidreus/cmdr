@@ -1,6 +1,7 @@
 use super::*;
 use crate::volume_lifecycle::drive_release::IndexDoor;
 use crate::volume_lifecycle::eject::fake_index::FakeIndex;
+use cmdr_fs::testing::test_volume_id;
 use std::time::Instant;
 
 /// Well past `RESUME_SETTLE`, so a resume batch's quiet period is over.
@@ -124,8 +125,8 @@ fn a_write_op_on_any_volume_of_the_disk_refuses_the_eject() {
     // The teardown takes the whole disk down, so a transfer on a sibling would be
     // truncated just as surely as one on the volume clicked.
     let ids = ["vol-a".to_string(), "vol-b".to_string()];
-    assert_eq!(busy_sibling(&ids, &["vol-b".to_string()]), Some("vol-b"));
-    assert_eq!(busy_sibling(&ids, &["vol-elsewhere".to_string()]), None);
+    assert_eq!(busy_sibling(&ids, &[test_volume_id("vol-b")]), Some("vol-b"));
+    assert_eq!(busy_sibling(&ids, &[test_volume_id("vol-elsewhere")]), None);
 }
 
 #[test]

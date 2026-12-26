@@ -40,56 +40,45 @@ fn a_second_build_reports_already_built_rather_than_a_second_index() {
     }
 }
 
-/// Building the index splits an older build's combined importance store before
-/// anything can open it: the visits land in their own file in the data dir, and
-/// the old file leaves the data dir (and with it, the backups).
+/// Clearing the index, for one drive or all of them, never costs a person the record of
+/// which folders they opened: that's theirs, and an index is a cache. Before the visits
+/// had a store of their own, both of these deleted them.
 #[test]
-fn building_splits_an_older_builds_importance_store() {
+fn no_way_of_clearing_an_index_takes_what_a_person_visited() {
     let _serialized = crate::indexing::handle::test_lock();
-    let _released = Index::release_build_claim_for_test();
-    let root = tempfile::tempdir().expect("temp dir");
-    let (data, cache) = (root.path().join("data"), root.path().join("cache"));
-    std::fs::create_dir_all(&data).expect("data");
-    // Restores the config `build()` installs for good (see the test above).
-    let _config = crate::indexing::host::config::install_data_dir_for_test(&data);
-    let old = data.join("importance-root.db");
-    {
-        let conn = cmdr_fs::sqlite_util::open(&old).expect("open");
-        conn.execute_batch(
-            "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-             INSERT INTO meta VALUES ('schema_version', '3');
-             CREATE TABLE weights (path_folded TEXT PRIMARY KEY, path TEXT NOT NULL, score REAL NOT NULL,
-                 signals TEXT NOT NULL, as_of_generation INTEGER NOT NULL);
-             CREATE TABLE visits (path_folded TEXT PRIMARY KEY, path TEXT NOT NULL,
-                 visit_count INTEGER NOT NULL DEFAULT 0, last_visit_secs INTEGER NOT NULL DEFAULT 0);
-             INSERT INTO visits VALUES ('/users/me', '/Users/me', 4, 40);",
-        )
-        .expect("an older build's combined store");
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (index, _installed) = Index::builder().data_dir(dir.path()).install_for_test();
+    let ids = ["root", "smb-cleared-share"];
+    let caches: Vec<_> = ids
+        .iter()
+        .flat_map(|id| ["index", "importance"].map(|store| dir.path().join(format!("{store}-{id}.db"))))
+        .collect();
+    let write_caches = || {
+        for file in &caches {
+            std::fs::write(file, [0u8; 64]).expect("write a cache");
+        }
+    };
+    let visits = ids.map(|id| dir.path().join(format!("visits-{id}.db")));
+    for file in &visits {
+        std::fs::write(file, b"where the person went").expect("visits");
     }
 
-    Index::builder()
-        .config(crate::host::config::IndexConfig {
-            data_dir: data.clone(),
-            drive_index_dir: cache.clone(),
-            ..crate::host::config::IndexConfig::default()
-        })
-        .build()
-        .expect("build");
-    // It runs off the building thread; whatever needs the visits waits for it.
-    crate::importance::store::wait_for_background_split();
+    write_caches();
+    index.forget_all_volumes().expect("clear everything");
+    assert!(caches.iter().all(|file| !file.exists()), "every cache went");
+    write_caches();
+    for id in ids {
+        index.forget_volume(&test_volume_id(id)).expect("clear one");
+    }
+    assert!(caches.iter().all(|file| !file.exists()), "every cache went");
 
-    assert!(!old.exists(), "the combined store left the data dir");
-    let visits: (String, i64) = cmdr_fs::sqlite_util::open(&data.join("visits-root.db"))
-        .expect("visits")
-        .query_row("SELECT path, visit_count FROM visits", [], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })
-        .expect("the visit came over");
-    assert_eq!(visits, ("/Users/me".to_string(), 4));
+    for file in &visits {
+        assert_eq!(std::fs::read(file).expect("kept"), b"where the person went");
+    }
     assert_eq!(
-        crate::importance::store::importance_db_path(&data, &test_volume_id("root")),
-        cache.join("importance-root.db"),
-        "the weights now live beside the drive index"
+        index.disk_footprint(),
+        0,
+        "and they don't count as the index's disk use"
     );
 }
 
@@ -269,9 +258,7 @@ async fn a_handle_scans_an_in_memory_volume_and_reports_to_its_own_sink() {
     let volume_id = test_volume_id("smb-acceptance-test");
 
     let volumes = FakeVolumeProvider::shared();
-    volumes
-        .register(&test_volume_id(volume_id.as_str()), in_memory_share(root))
-        .mark_network(root);
+    volumes.register(&volume_id, in_memory_share(root)).mark_network(root);
 
     let events = Arc::new(RecordingSink::new());
     let (index, _installed) = Index::builder()
@@ -326,8 +313,9 @@ async fn a_handle_scans_an_in_memory_volume_and_reports_to_its_own_sink() {
     // descent rule reads both back. A frontier here would mean a search over this
     // freshly indexed share would re-walk it.
     let coverage = index
-        .coverage(&volume_id, root, CoverageDimension::Listing)
-        .expect("the scanned share answers for its own coverage");
+        .coverage(&volume_id, root, CoverageDimension::Listing, usize::MAX)
+        .expect("the scanned share answers for its own coverage")
+        .expect("asked without a limit");
     assert!(
         coverage.frontier.is_empty() && coverage.permission_denied.is_empty() && coverage.declined.is_empty(),
         "a completed walk leaves nothing to cover: {coverage:?}"

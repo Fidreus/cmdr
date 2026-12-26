@@ -73,6 +73,7 @@ pub enum AskFacts {
     },
     Quit,
     Eject {
+        // Cleaned for a person to read (`fact_text`), so it's text and no `VolumeId`.
         volume_id: String,
         name: String,
         /// The whole disk, with every volume on it, over the one volume.
@@ -84,6 +85,7 @@ pub enum AskFacts {
     },
     Indexing {
         action: IndexingAction,
+        // Cleaned for a person to read (`fact_text`), so it's text and no `VolumeId`.
         volume_id: String,
         name: String,
     },

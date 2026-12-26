@@ -1653,18 +1653,25 @@ The doors in, each greppable:
 - **`stored_volume_id`**: `#[serde(with = "…")]` on a stored struct's field, or on one an event payload reads back
   (`LocationInfo`). `VolumeId` has no `Deserialize`, which would be a second way in that no search for `from_wire`
   finds. A field that's also in `bindings.ts` needs `#[specta(type = String)]` beside it: specta refuses a serde codec
-  that doesn't name its wire type.
+  that doesn't name its wire type. `stored_volume_id::option` and `::list` are for an `Option` and a `Vec`; `option`
+  goes with `#[serde(default)]`, or an absent field stops reading as `None`.
 - **`testing::test_volume_id`**: a test's own volume, so tests don't drown the two above.
 
 A caller holding only text that wants to register a successor asks the registry for its own key
 (`VolumeManager::registered`), ❌ never `from_wire`.
 
 One door leads out by value, `into_unswept`: the edge of the sweep (#1871), where a declaration still says `String`.
-What's typed: the mounts, the switcher's rows, the registry, the backends, the server connect code, `cmdr-grants`, this
-crate with its host seams, `cmdr-listing`, and `cmdr-index`. What isn't yet: `cmdr-operations`, `cmdr-agent-tools`, and
-the app's IPC payloads, stores, and search. Typing a declaration deletes its calls, and the method goes when the last
-one does. The same edge the other way is a `from_wire`: `cmdr-operations` got its id from IPC as text, so it adopts it
-where it asks a seam here, once per walk where one type holds it.
+What's typed: every crate under `crates/`. What isn't yet: the app's own code between its IPC commands, its stores, its
+search, and its wiring, which adopts with `from_wire` where it calls a crate. Typing a declaration deletes its calls,
+and the method goes when the last one does.
+
+What stays text on purpose, and is adopted right where it's read:
+
+- an IPC command's parameters, and an agent tool's argument struct (its schema is part of what a model reads);
+- a database row: `row.get::<_, String>(n)` then `from_wire`. An id binds to SQL by itself (`ToSql`), and ❌ has no
+  `FromSql`, a way in no search finds;
+- the scripted fakes in `volume/host/`, which only compile for tests;
+- `cmdr_tools`' `AskFacts`: its drive was cleaned for a person to read, so it's no id any more.
 
 What reads an id takes it typed or as text (`&(impl Borrow<str> + ?Sized)`): the registry's lookups, which can only find
 what was registered, and `mtp_ids`' readers. ❌ Not a host seam or anything that stores or reports one.
@@ -1920,10 +1927,10 @@ would otherwise be left holding the unlinked file. A refused unlink retires once
 while a handle is open, and a reader may have opened in between). A missing file is fine, every file is attempted, and
 the second attempt's first refusal is returned. ⚠️ It only reaches cached READ connections: the caller stops whatever
 writes the database first. Every place that deletes or replaces a database goes through it (the index reset, the
-importance, media, and visits stores, the operation log's and `main.db`'s set-aside), and "Delete all Cmdr data" closes
-the caches under each target with `retire_read_connections_under` before it moves the folder. `cmdr-index` builds its
-per-volume removal on it (`crates/cmdr-index/DETAILS.md` § "A volume's files, and the one door they leave by"), and the
-three stores' schema-mismatch wipes call it too.
+importance and media stores, a forgotten drive's visits, the operation log's and `main.db`'s set-aside), and "Delete all
+Cmdr data" closes the caches under each target with `retire_read_connections_under` before it moves the folder.
+`cmdr-index` builds its per-volume removal on it (`crates/cmdr-index/DETAILS.md` § "A volume's files, and the one door
+they leave by"), and the three stores' schema-mismatch wipes call it too.
 
 ## What the app kept, and why
 

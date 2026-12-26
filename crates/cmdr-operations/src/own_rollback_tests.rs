@@ -8,7 +8,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, RelativeAppPath};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::rollback::RollbackRefusal;
 use cmdr_operation_log::types::{ItemOutcome, NotRollbackableReason, OperationId, RollbackState, SkipReason};
@@ -100,7 +100,7 @@ impl World {
             let volume = Arc::new(InMemoryVolume::new(id).with_space_info(10_000_000, 10_000_000));
             rig.engine
                 .volumes()
-                .register(id, Arc::clone(&volume) as Arc<dyn Volume>);
+                .register(&test_volume_id(id), Arc::clone(&volume) as Arc<dyn Volume>);
             volume
         };
         let (from, to) = (volume("own-from"), volume("own-to"));

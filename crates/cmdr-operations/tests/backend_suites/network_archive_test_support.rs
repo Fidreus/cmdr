@@ -17,6 +17,7 @@
 //! cells in the backend files the lane selects by name prefix.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
@@ -193,7 +194,7 @@ pub(super) async fn a_remote_zip_edit_deletes_an_entry_on_the_server(remote: Arc
     let state = Arc::new(new_operation_state(suite_engine(), Duration::from_millis(50)));
     let result = pull_apply_upload_swap(
         Arc::clone(&remote),
-        "zip-edit",
+        &test_volume_id("zip-edit"),
         cmdr_operations::testing::app_path_of(&zip_path),
         state,
         Default::default(),
@@ -230,7 +231,7 @@ pub(super) async fn a_cancel_before_the_swap_keeps_the_original_zip(remote: Arc<
     let cancel = Arc::clone(&state);
     let result = pull_apply_upload_swap(
         Arc::clone(&remote),
-        "zip-edit",
+        &test_volume_id("zip-edit"),
         cmdr_operations::testing::app_path_of(&zip_path),
         state,
         Default::default(),
@@ -282,7 +283,7 @@ pub(super) async fn local_files_copied_into_a_zip_on_the_server_join_it(remote: 
             local,
             vec![PathBuf::from("new.txt"), PathBuf::from("folder")],
             zip_path.clone(),
-            registered.id.clone(),
+            test_volume_id(&registered.id),
             ConflictResolution::Stop,
             0,
             false,
@@ -326,7 +327,7 @@ pub(super) async fn compress_onto(
         Arc::clone(source),
         sources,
         dest_zip,
-        parent_id.to_string(),
+        test_volume_id(parent_id),
         ConflictResolution::Overwrite,
         100,
         None,

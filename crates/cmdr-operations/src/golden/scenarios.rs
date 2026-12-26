@@ -8,7 +8,7 @@ use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 use serde_json::{Value, json};
 
@@ -218,9 +218,9 @@ async fn copy(world: &impl World, config: VolumeCopyConfig) -> (Value, Arc<Trace
         .engine()
         .start_volume_copy(
             Arc::clone(&sink) as Arc<dyn OperationEventSink>,
-            s.from_volume,
+            VolumeId::from_wire(s.from_volume),
             sources(world),
-            s.to_volume,
+            VolumeId::from_wire(s.to_volume),
             s.dest,
             config,
             Initiator::User,
@@ -287,9 +287,9 @@ async fn start_move(world: &impl World, s: Sides) -> Value {
         .engine()
         .start_volume_move(
             Arc::clone(&sink) as Arc<dyn OperationEventSink>,
-            s.from_volume,
+            VolumeId::from_wire(s.from_volume),
             sources(world),
-            s.to_volume,
+            VolumeId::from_wire(s.to_volume),
             s.dest,
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -322,7 +322,7 @@ async fn delete(world: &impl World) -> Value {
             Arc::clone(&sink) as Arc<dyn OperationEventSink>,
             sources(world),
             WriteOperationConfig::default(),
-            Some(world.within().from_volume),
+            Some(VolumeId::from_wire(world.within().from_volume)),
             Initiator::User,
             None,
         )
@@ -347,7 +347,7 @@ async fn rename_and_mkdir(world: &impl World) -> Value {
             world.source("a.txt"),
             target(&world.source("renamed.txt")),
             false,
-            volume_id.clone(),
+            VolumeId::from_wire(volume_id.clone()),
             Initiator::User,
         )
         .await;
@@ -357,13 +357,13 @@ async fn rename_and_mkdir(world: &impl World) -> Value {
             world.source("b.txt"),
             target(&world.source("c.txt")),
             false,
-            volume_id.clone(),
+            VolumeId::from_wire(volume_id.clone()),
             Initiator::User,
         )
         .await;
     let made = engine
         .create_directory_managed(
-            Some(volume_id.clone()),
+            Some(VolumeId::from_wire(volume_id.clone())),
             AppPath::from_normalized(&world.folder())
                 .expect("a canonical folder")
                 .to_owned(),
@@ -373,7 +373,7 @@ async fn rename_and_mkdir(world: &impl World) -> Value {
         .await;
     let taken = engine
         .create_directory_managed(
-            Some(volume_id),
+            Some(VolumeId::from_wire(volume_id)),
             AppPath::from_normalized(&world.folder())
                 .expect("a canonical folder")
                 .to_owned(),

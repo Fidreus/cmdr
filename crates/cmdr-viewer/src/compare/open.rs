@@ -4,6 +4,7 @@
 //! (an archive entry, a phone), else the local file itself, through the same
 //! `origin::open_local_for_viewer` step a text session ends with.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
@@ -26,7 +27,7 @@ pub(crate) struct OpenedSide {
 pub(crate) fn open_side(
     viewer: &Viewer,
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     open: &PendingOpen,
 ) -> Result<OpenedSide, ViewerError> {
     if let Some(found) = open_for_viewer(viewer.host(), viewer.runtime(), requested, volume_id)? {

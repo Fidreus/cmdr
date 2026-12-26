@@ -3,6 +3,7 @@
 //! says why. The save comes at each step of the remote edit, ❌ never by the clock.
 //! One during an outage is `remote_outage_tests`' `a_zip_saved_while_the_share_was_out_stays`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::io::{Cursor, Write as _};
 use std::path::Path;
 use std::pin::Pin;
@@ -166,7 +167,7 @@ async fn edit_on(
     let editing = Arc::clone(&shared);
     let result = pull_apply_upload_swap(
         Arc::clone(&shared) as Arc<dyn Volume>,
-        "remote",
+        &test_volume_id("remote"),
         app_path_buf(ARCHIVE),
         Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50))),
         commit,

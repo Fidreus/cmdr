@@ -28,7 +28,7 @@ use super::problem::PlaceField;
 use crate::read::expand_tilde;
 use cmdr_agent_tools::place::{LocationInput, Via, VolumeFacts};
 use cmdr_fs::location::Location;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_main_db::proposals::{GroupIntent, NewOp, NewRename, TransferOp, UnwritableDestination, WritableDestination};
 use cmdr_main_db::types::ProposalVerb;
 use cmdr_suggested_ops::{OpSelector, SleepingIndex};
@@ -69,7 +69,8 @@ pub(super) struct GroupInput {
     pub parent: Option<String>,
     /// The volume every source lives on. Required with `paths` / `renames`, refused with a
     /// selector (whose root already names one).
-    pub source_volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    pub source_volume_id: Option<VolumeId>,
     /// The group's title in the review dialog. Required with `paths` / `renames`, refused
     /// with a selector (whose pattern names the group).
     pub display_name: Option<String>,
@@ -194,13 +195,13 @@ impl NamedShape {
 /// the sources rather than on every group.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ExplicitNaming {
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     pub display_name: String,
 }
 
 impl ExplicitNaming {
     /// The same naming, on the volume its sources were placed on.
-    fn on(self, source_volume_id: String) -> Self {
+    fn on(self, source_volume_id: VolumeId) -> Self {
         Self {
             source_volume_id,
             ..self
@@ -397,7 +398,7 @@ pub(super) fn plan_sweep(
 /// it as missing anyway.
 pub(super) fn check_own_names(
     planned: &PlannedSweep,
-    volume_for: impl Fn(&str) -> Option<Arc<dyn Volume>>,
+    volume_for: impl Fn(&VolumeId) -> Option<Arc<dyn Volume>>,
 ) -> Result<(), PlanRefusal> {
     let mut refusals = Vec::new();
     for (index, group) in planned.groups.iter().enumerate() {
@@ -512,12 +513,12 @@ fn plan_group(
             )?;
             // On the PLACED group: names are checked where they will really land.
             let destination = shape.destination().location();
-            let kind = facts.get(&destination.volume_id).map(|volume| volume.kind);
+            let kind = facts.get(destination.volume_id.as_str()).map(|volume| volume.kind);
             check_transfer_names(&mut ops, &destination.path, kind)?;
             PlannedOps::Named {
                 shape,
                 ops,
-                naming: naming.on(on),
+                naming: naming.on(VolumeId::from_wire(on)),
             }
         }
         (Some(renames), _, _) => {
@@ -541,7 +542,7 @@ fn plan_group(
             PlannedOps::Rename {
                 parent,
                 renames,
-                naming: naming.on(on),
+                naming: naming.on(VolumeId::from_wire(on)),
             }
         }
         (None, Some(paths), _) => {
@@ -562,7 +563,7 @@ fn plan_group(
                 shape,
                 sources: PlannedSources::Paths {
                     ops,
-                    naming: naming.on(on),
+                    naming: naming.on(VolumeId::from_wire(on)),
                 },
             }
         }
@@ -596,7 +597,7 @@ fn plan_group(
 /// The volume and title a hand-listed group must carry, or the typed refusal naming the one
 /// that's missing.
 fn explicit_naming(
-    source_volume_id: Option<String>,
+    source_volume_id: Option<VolumeId>,
     display_name: Option<String>,
 ) -> Result<ExplicitNaming, GroupProblem> {
     Ok(ExplicitNaming {

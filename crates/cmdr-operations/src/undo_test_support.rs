@@ -2,6 +2,7 @@
 //! the sinks that stop one or answer it: for the cells about an undo that does what it says
 //! (`local_undo_tests.rs`, `volume_undo_tests.rs`, `own_rollback_tests.rs`).
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -97,11 +98,29 @@ impl Journaled {
         let engine = &self.engine;
         let started = if route.is_move {
             engine
-                .start_volume_move(sink, from, sources, to, into, config, Initiator::User, None)
+                .start_volume_move(
+                    sink,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id(&to),
+                    into,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         } else {
             engine
-                .start_volume_copy(sink, from, sources, to, into, config, Initiator::User, None)
+                .start_volume_copy(
+                    sink,
+                    test_volume_id(&from),
+                    sources,
+                    test_volume_id(&to),
+                    into,
+                    config,
+                    Initiator::User,
+                    None,
+                )
                 .await
         };
         cmdr_fs::testing::wait_until_async(Duration::from_secs(5), "the transfer settles", || {

@@ -4,6 +4,7 @@
 //! their cells in `crates/cmdr-agent-tools/src/read/listing/`; the index tiers, over the app's
 //! real index, are `transcript_179_tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
@@ -23,14 +24,14 @@ const VOLUME_ID: &str = "lan";
 fn facts_for(root: &str, connection_state: Option<ConnectionState>) -> VolumeFacts {
     VolumeFacts {
         volumes: vec![VolumeFact {
-            id: VOLUME_ID.to_string(),
+            id: test_volume_id(VOLUME_ID),
             name: "testshare on testnas".to_string(),
             kind: VolumeKind::Smb,
             root: root.to_string(),
             live: true,
             connection_state,
             earlier_roots: Vec::new(),
-            index: IndexSources::none(VOLUME_ID),
+            index: IndexSources::none(&test_volume_id(VOLUME_ID)),
             share: None,
         }],
         mount_areas: Vec::new(),
@@ -301,7 +302,7 @@ async fn a_file_inside_a_zip_is_not_a_folder() {
 #[tokio::test]
 async fn an_archive_the_resolve_couldnt_decide_is_unreachable() {
     let dir = folder_with_release_zip("live-archive-undecided");
-    let volumes = Volumes::of(VOLUME_ID, local_volume(&dir), Route::Undecided);
+    let volumes = Volumes::of(&test_volume_id(VOLUME_ID), local_volume(&dir), Route::Undecided);
     let answer = list_with(
         &dir,
         "guarded/release.zip/docs",

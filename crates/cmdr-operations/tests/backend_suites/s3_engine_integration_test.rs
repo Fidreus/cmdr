@@ -10,7 +10,6 @@
 //! runs the same bodies against real accounts. Multipart cells cut 5 MiB parts
 //! (`S3Volume::set_part_floor`), so a few megabytes make several parts.
 
-use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -32,7 +31,7 @@ use cmdr_operations::testing::{CollectorEventSink, Reversal, TestOperationLog};
 use cmdr_operations::{ConflictResolution, OperationEventSink, Operations, VolumeCopyConfig, WriteOperationConfig};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::rollback::{execute_rollback, rollback_operation};
 use cmdr_operation_log::types::Initiator;
@@ -419,7 +418,7 @@ pub(super) async fn a_folder_of_1005_objects_deletes(target: &S3Target) {
             events.clone() as Arc<dyn OperationEventSink>,
             vec![cmdr_operations::testing::app_path_of(&dir.join("folder"))],
             WriteOperationConfig::default(),
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )

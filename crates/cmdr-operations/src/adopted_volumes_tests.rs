@@ -1,6 +1,7 @@
 //! #2072: a write on a cloud drive set up while the app runs, which nothing registered yet. Every
 //! start gives the host its chance to register the volume before it checks or refuses anything.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::event_sinks::CollectorEventSink;
@@ -44,9 +45,13 @@ async fn volume_at(root: &str) -> Arc<dyn Volume> {
 /// An engine whose cloud drive nobody registered, beside a registered disk.
 async fn engine() -> TestOperations {
     let engine = TestOperations::new();
-    engine.volumes().appears_when_asked(DRIVE, volume_at(ROOTS.0).await);
-    engine.volumes().register(OTHER, volume_at(ROOTS.1).await);
-    assert!(engine.volumes().get(DRIVE).is_none(), "precondition");
+    engine
+        .volumes()
+        .appears_when_asked(&test_volume_id(DRIVE), volume_at(ROOTS.0).await);
+    engine
+        .volumes()
+        .register(&test_volume_id(OTHER), volume_at(ROOTS.1).await);
+    assert!(engine.volumes().get(&test_volume_id(DRIVE)).is_none(), "precondition");
     engine
 }
 
@@ -60,12 +65,12 @@ async fn an_instant_write_reaches_a_drive_nobody_registered() {
     let user = Initiator::User;
     let made = engine()
         .await
-        .create_directory_managed(Some(drive()), on_drive("docs"), "new".into(), user)
+        .create_directory_managed(Some(test_volume_id(&drive())), on_drive("docs"), "new".into(), user)
         .await;
     assert!(made.is_ok(), "a new folder: {made:?}");
     let made = engine()
         .await
-        .create_file_managed(Some(drive()), on_drive("docs"), "new.txt".into(), user)
+        .create_file_managed(Some(test_volume_id(&drive())), on_drive("docs"), "new.txt".into(), user)
         .await;
     assert!(made.is_ok(), "a new file: {made:?}");
     let renamed = engine()
@@ -74,7 +79,7 @@ async fn an_instant_write_reaches_a_drive_nobody_registered() {
             on_drive("docs/a.txt"),
             RenameTarget::edited_name("b.txt"),
             false,
-            drive(),
+            test_volume_id(&drive()),
             user,
         )
         .await;
@@ -90,9 +95,9 @@ async fn a_queued_write_starts_on_a_drive_nobody_registered() {
     let copied = from_drive
         .start_volume_copy(
             sink(),
-            DRIVE.into(),
+            test_volume_id(DRIVE),
             vec![on_drive("docs/a.txt")],
-            OTHER.into(),
+            test_volume_id(OTHER),
             other("copies").wire().into_owned(),
             config(),
             user,
@@ -105,9 +110,9 @@ async fn a_queued_write_starts_on_a_drive_nobody_registered() {
     let moved = onto_drive
         .start_volume_move(
             sink(),
-            OTHER.into(),
+            test_volume_id(OTHER),
             vec![other("docs/a.txt")],
-            DRIVE.into(),
+            test_volume_id(DRIVE),
             on_drive("moved").wire().into_owned(),
             config(),
             user,
@@ -122,14 +127,17 @@ async fn a_queued_write_starts_on_a_drive_nobody_registered() {
             sink(),
             vec![on_drive("docs/a.txt")],
             WriteOperationConfig::default(),
-            Some(DRIVE.into()),
+            Some(test_volume_id(DRIVE)),
             user,
             None,
         )
         .await;
     assert!(deleted.is_ok(), "a delete: {deleted:?}");
     // The delete's own refusal comes from its run, so the start alone wouldn't tell.
-    assert!(deleting.volumes().get(DRIVE).is_some(), "registered before the run");
+    assert!(
+        deleting.volumes().get(&test_volume_id(DRIVE)).is_some(),
+        "registered before the run"
+    );
 }
 
 /// The dialogs ask before the write does.
@@ -141,7 +149,7 @@ async fn a_preview_reads_a_drive_nobody_registered() {
             Arc::new(super::event_sinks::CollectorScanPreviewSink::new()),
             "adopted-preview".into(),
             vec![on_drive("docs")],
-            DRIVE.into(),
+            test_volume_id(DRIVE),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,

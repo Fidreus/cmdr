@@ -3,6 +3,7 @@
 //! reads of real folders and archives are the app's cells (`apps/desktop/src-tauri/src/tool_cells/tests/list_dir_host_tests.rs`).
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::testing::test_volume_id;
 use serde_json::Value;
 
 use super::live::{LIVE_ENTRY_CAP, build_live_list_dir};
@@ -33,7 +34,7 @@ fn unindexed() -> VolumeView {
 
 fn at(path: &str) -> Location {
     Location {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
         path: path.to_string(),
     }
 }
@@ -112,14 +113,14 @@ fn a_folder_past_the_cap_keeps_the_first_ten_thousand_and_says_the_total_is_a_fl
 fn facts_for(root: &str) -> VolumeFacts {
     VolumeFacts {
         volumes: vec![VolumeFact {
-            id: "lan".to_string(),
+            id: test_volume_id("lan"),
             name: "testshare on testnas".to_string(),
             kind: VolumeKind::Smb,
             root: root.to_string(),
             live: true,
             connection_state: None,
             earlier_roots: Vec::new(),
-            index: IndexSources::none("lan"),
+            index: IndexSources::none(&test_volume_id("lan")),
             share: None,
         }],
         mount_areas: Vec::new(),
@@ -132,7 +133,7 @@ async fn an_offset_past_the_cap_is_refused_before_anything_is_read() {
     let resolved = resolve(
         &facts,
         &LocationInput {
-            volume_id: Some("lan".to_string()),
+            volume_id: Some(test_volume_id("lan")),
             path: "/Volumes/testshare-1/scans".to_string(),
         },
     )

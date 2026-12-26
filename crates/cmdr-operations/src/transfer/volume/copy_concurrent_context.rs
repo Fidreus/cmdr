@@ -18,7 +18,7 @@ use super::copy::CopyCells;
 use super::preflight::SourceHint;
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// Everything the concurrent driver needs from its caller.
 ///
@@ -55,7 +55,7 @@ pub(super) struct ConcurrentCopy<'a> {
     pub(super) progress_interval: Duration,
     /// Real (source, dest) volume ids for the operation-log journal. `None` for
     /// the both-local shortcut and in tests that install no journal.
-    pub(super) journal_volumes: &'a Option<(String, String)>,
+    pub(super) journal_volumes: &'a Option<(VolumeId, VolumeId)>,
     pub(super) op_probe: &'a Option<Arc<OperationProbe>>,
     pub(super) leaf_ledger: Arc<LeafProgressLedger>,
     pub(super) last_progress_mutex: Arc<std::sync::Mutex<Instant>>,

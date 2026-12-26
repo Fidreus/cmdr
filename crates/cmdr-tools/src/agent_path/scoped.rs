@@ -29,7 +29,7 @@ use cmdr_agent_tools::{DiskAccess, Host, WalkedPlaces};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathArithmetic, PathFlavor, PathKind, is_scheme_url};
 use cmdr_fs::physical_walk::Step;
 use cmdr_fs::typed_path::{TypedBy, TypedPathHost, TypedPathRefusal, resolve_typed_with};
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId};
 use cmdr_grants::{Containment, LentClass, NeverKind};
 use serde_json::Value;
 
@@ -240,7 +240,7 @@ impl<'a> ScopedDoor<'a> {
     pub(crate) fn volume(&self, id: Option<&str>, name: Option<&str>) -> Option<&VolumeFact> {
         let live = || self.volumes.volumes.iter().filter(|volume| volume.live);
         let mut named = live().filter(|volume| match (id, name) {
-            (Some(id), _) => volume.id == id,
+            (Some(id), _) => volume.id.as_str() == id,
             (None, Some(name)) => volume.name == name,
             (None, None) => false,
         });
@@ -608,7 +608,7 @@ pub fn on_the_named_volume(volumes: &VolumeFacts, id: &str, place: &str) -> bool
     resolve(
         volumes,
         &LocationInput {
-            volume_id: Some(id.to_string()),
+            volume_id: Some(VolumeId::from_wire(id)),
             path: place.to_string(),
         },
     )

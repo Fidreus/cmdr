@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
 use super::OperationEventSink;
@@ -63,7 +63,7 @@ async fn start_move(
                 preview_id: Some(preview_id.to_string()),
                 ..WriteOperationConfig::default()
             },
-            vec![unique("vol")],
+            vec![test_volume_id(&unique("vol"))],
             None,
             Initiator::User,
             None,

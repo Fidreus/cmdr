@@ -4,6 +4,8 @@ use super::*;
 use crate::file_system::volume::VolumeError;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_main_db::proposals::ProposalGroup;
 use cmdr_tools::agent_path::Landing;
 use std::path::Path;
@@ -117,7 +119,7 @@ fn group(id: i64, set_id: i64, verb: ProposalVerb) -> GroupSummary {
             seq: 0,
             verb,
             status: ProposalStatus::Pending,
-            source_volume_id: "root".into(),
+            source_volume_id: root_volume_id(),
             destination: cmdr_main_db::proposals::typed_place("/Users/someone/Documents/Invoices"),
             destination_volume_id: None,
             reversible: Reversibility::RestoreMove,
@@ -208,9 +210,9 @@ fn a_trash_group_on_a_volume_without_a_trash_says_it_runs_as_a_permanent_delete(
     trash.destination = None;
 
     let on_root = read_facts(&trash, volume_facts(), DestinationState::NotApplicable);
-    trash.source_volume_id = "smb-testshare".into();
+    trash.source_volume_id = test_volume_id("smb-testshare");
     let on_share = read_facts(&trash, volume_facts(), DestinationState::NotApplicable);
-    trash.source_volume_id = "smb-saved".into();
+    trash.source_volume_id = test_volume_id("smb-saved");
     let on_unconnected = read_facts(&trash, volume_facts(), DestinationState::NotApplicable);
 
     assert_eq!(on_root.runs_as, None);
@@ -227,9 +229,9 @@ fn a_trash_group_on_a_volume_without_a_trash_says_it_runs_as_a_permanent_delete(
 #[test]
 fn the_destination_volume_is_named_even_before_anyone_connects_it() {
     let mut moving = group(1, 1, ProposalVerb::Move).group;
-    moving.destination_volume_id = Some("smb-testshare".into());
+    moving.destination_volume_id = Some(test_volume_id("smb-testshare"));
     let mut onto_saved = group(2, 1, ProposalVerb::Move).group;
-    onto_saved.destination_volume_id = Some("smb-saved".into());
+    onto_saved.destination_volume_id = Some(test_volume_id("smb-saved"));
     let mut renaming = group(3, 1, ProposalVerb::Rename).group;
     renaming.destination_volume_id = None;
     let mut trashing = group(4, 1, ProposalVerb::Trash).group;
@@ -258,14 +260,14 @@ fn a_re_addressed_destination_is_named_as_the_volume_written_to() {
     use cmdr_tools::resources::volumes::VolumeKind;
 
     let nas = |id: &str, root: &str, live: bool| VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Smb,
         root: root.to_string(),
         live,
         connection_state: None,
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: Some(share_identity::from_stored(
             Some(("6ba7b810-9dad-11d1-80b4-00c04fd430c8", GuidProof::Authenticated)),
             "testshare",
@@ -431,7 +433,7 @@ fn only_the_verbs_that_can_create_a_folder_answer_the_destination_question() {
 fn move_to(destination_volume_id: &str, destination: &str) -> ProposalGroup {
     let mut summary = group(1, 1, ProposalVerb::Move);
     summary.group.destination = cmdr_main_db::proposals::typed_place(destination);
-    summary.group.destination_volume_id = Some(destination_volume_id.into());
+    summary.group.destination_volume_id = Some(test_volume_id(destination_volume_id));
     summary.group
 }
 
@@ -665,11 +667,11 @@ fn the_source_volume_is_named_even_before_anyone_connects_it() {
     let name =
         |group: &ProposalGroup| read_facts(group, volume_facts(), DestinationState::NotApplicable).source_volume_name;
 
-    group.source_volume_id = "smb-testshare".into();
+    group.source_volume_id = test_volume_id("smb-testshare");
     assert_eq!(name(&group).as_deref(), Some("testshare on 192.168.1.5"));
-    group.source_volume_id = "smb-saved".into();
+    group.source_volume_id = test_volume_id("smb-saved");
     assert_eq!(name(&group).as_deref(), Some("archive on 192.168.1.5"));
-    group.source_volume_id = "nothing-knows-this".into();
+    group.source_volume_id = test_volume_id("nothing-knows-this");
     assert_eq!(name(&group), None);
 }
 

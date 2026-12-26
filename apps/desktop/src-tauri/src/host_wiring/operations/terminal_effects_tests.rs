@@ -4,6 +4,8 @@
 //! engine of the test's own. The engine's half of that contract, on its bare
 //! manager, is `manager/tests/failures.rs`.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -259,7 +261,7 @@ fn an_operation_that_lost_its_drive_is_what_tells_and_any_other_failure_isnt() {
         operations: Some(crate::operations_host::app_engine()),
     };
     // As the wire spells it: the engine keeps the side's type to itself.
-    let lost = |volume_id: &str| -> WriteOperationError {
+    let lost = |volume_id: &VolumeId| -> WriteOperationError {
         serde_json::from_value(serde_json::json!({
             "type": "device_disconnected",
             "path": "/Volumes/TEST-STICK/a.txt",
@@ -276,7 +278,7 @@ fn an_operation_that_lost_its_drive_is_what_tells_and_any_other_failure_isnt() {
     let event = WriteErrorEvent::new(
         &OperationId::from_wire("op-lost"),
         WriteOperationType::Copy,
-        lost(pulled),
+        lost(&test_volume_id(pulled)),
     );
     terminal_effects::error(&fx, event, |_| {});
     assert_eq!(

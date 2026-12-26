@@ -184,7 +184,7 @@ async fn moving_a_server_while_a_copy_runs_on_it_is_refused_and_moves_nothing() 
     let _copy = QueuedOperationFixture::park_naming_on(
         app_engine(),
         "server-move-running",
-        vec![sftp_id(old_host, 22).into_unswept()],
+        vec![sftp_id(old_host, 22)],
         Vec::new(),
     );
 
@@ -219,7 +219,7 @@ async fn moving_a_server_a_queued_copy_waits_on_is_refused() {
         app_engine(),
         "server-move-queued",
         Vec::new(),
-        vec![sftp_id(old_host, 22).into_unswept()],
+        vec![sftp_id(old_host, 22)],
     );
 
     let outcome = update_saved_server(
@@ -269,7 +269,7 @@ async fn an_in_place_edit_saves_while_a_copy_runs() {
     let _copy = QueuedOperationFixture::park_naming_on(
         app_engine(),
         "server-edit-running",
-        vec![sftp_id(host, 22).into_unswept()],
+        vec![sftp_id(host, 22)],
         Vec::new(),
     );
     let renamed = ServerTarget::Sftp {
@@ -485,12 +485,8 @@ async fn moving_an_s3_account_while_a_copy_runs_on_one_of_its_buckets_is_refused
     let photos = s3_place_at(old.clone(), "AKIABUSY", Some("photos"));
     s3_known_places::remember(photos.clone());
     let account = s3_id(&s3_place_at(old, "AKIABUSY", None));
-    let _copy = QueuedOperationFixture::park_naming_on(
-        app_engine(),
-        "s3-move-running",
-        vec![s3_id(&photos).into_unswept()],
-        Vec::new(),
-    );
+    let _copy =
+        QueuedOperationFixture::park_naming_on(app_engine(), "s3-move-running", vec![s3_id(&photos)], Vec::new());
 
     let outcome = update_saved_s3_account(account.into_unswept(), String::new(), Some(new)).await;
 

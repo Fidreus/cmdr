@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::super::super::host::EngineHost;
 use super::super::super::in_flight_temps::Parked;
@@ -25,7 +25,7 @@ pub(super) async fn bulk_rename_remote(
     host: &EngineHost,
     volume: &Arc<dyn Volume>,
     rows: &[BulkRenameRow],
-    volume_id: &str,
+    volume_id: &VolumeId,
     state: &WriteOperationState,
     recorder: &BulkRenameRecorder,
 ) -> BulkRenameRun {
@@ -72,7 +72,7 @@ pub(super) async fn bulk_rename_remote(
 /// What a rotation works with.
 struct OnVolume<'a> {
     volume: &'a dyn Volume,
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
     recorder: &'a BulkRenameRecorder,
     state: &'a WriteOperationState,
 }

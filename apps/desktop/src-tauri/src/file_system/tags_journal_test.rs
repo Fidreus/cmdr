@@ -1,3 +1,4 @@
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::*;
@@ -39,10 +40,8 @@ impl Share {
                     .expect("tagged");
             }
         }
-        crate::volume_registry::get_volume_manager().register(
-            &cmdr_fs::testing::test_volume_id(id),
-            Arc::clone(&volume) as Arc<dyn Volume>,
-        );
+        crate::volume_registry::get_volume_manager()
+            .register(&test_volume_id(id), Arc::clone(&volume) as Arc<dyn Volume>);
         Self { id, volume }
     }
 
@@ -87,7 +86,10 @@ async fn the_history_knows_every_file_before_the_first_is_written() {
 
     let (op, rows) = journaled(&log);
     assert_eq!((op.kind, op.execution_status), (OpKind::Tag, ExecutionStatus::Running));
-    assert_eq!((op.item_count, op.source_volume_id.as_deref()), (2, Some("v")));
+    assert_eq!(
+        (op.item_count, op.source_volume_id.as_ref()),
+        (2, Some(&test_volume_id("v")))
+    );
     assert_eq!(names(&rows, ItemOutcome::Pending), ["a.txt", "b.txt"]);
     assert_eq!(
         rows[0].tags.as_ref().map(|tags| tags.before.clone()),
@@ -157,7 +159,7 @@ async fn toggling_two_colors_writes_and_journals_each_file_once() {
 async fn a_tag_write_journals_each_files_exact_prior_value() {
     const DISK: &str = "tags-journal-test-disk";
     let disk = cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-    crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DISK), Arc::new(disk));
+    crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), Arc::new(disk));
     let dir = crate::test_support::TestDir::new(&format!("tags_journal_{}", std::process::id()));
     let custom = dir.join("custom.txt");
     let garbled = dir.join("garbled.txt");
@@ -189,7 +191,7 @@ async fn a_tag_write_journals_each_files_exact_prior_value() {
     assert_eq!(op.kind, OpKind::Tag);
     assert_eq!(op.initiator, Initiator::AiClient);
     assert_eq!(op.rollback_state, RollbackState::Rollbackable);
-    assert_eq!(op.source_volume_id.as_deref(), Some(DISK));
+    assert_eq!(op.source_volume_id.as_ref(), Some(&test_volume_id(DISK)));
     let items = read_operation_items(&conn, &op_id, 10).unwrap();
     assert_eq!(items.len(), 2);
     let custom_row = items[0].tags.as_ref().expect("tag values");
@@ -214,7 +216,7 @@ async fn a_clear_skips_a_file_it_cannot_read_and_journals_nothing_for_it() {
 
     const DISK: &str = "tags-journal-unreadable-disk";
     let disk = cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-    crate::volume_registry::get_volume_manager().register(&cmdr_fs::testing::test_volume_id(DISK), Arc::new(disk));
+    crate::volume_registry::get_volume_manager().register(&test_volume_id(DISK), Arc::new(disk));
     let dir = crate::test_support::TestDir::new(&format!("tags_journal_unreadable_{}", std::process::id()));
     let gone = dir.join("gone.txt").to_string_lossy().into_owned();
 

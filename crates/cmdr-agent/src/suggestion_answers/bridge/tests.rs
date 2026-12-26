@@ -5,6 +5,7 @@
 //! two different databases. This is the production shape.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::root_volume_id;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -69,7 +70,7 @@ fn fixture(dir: &TestDir) -> (Connection, Connection, i64, Vec<ProposalOp>) {
                     })
                     .collect(),
             },
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             display_name: "two installers".to_string(),
             rationale: None,
             selector: None,
@@ -284,7 +285,7 @@ fn a_settled_run_retires_other_suggestions_ops_on_the_files_it_changed() {
                         })
                         .collect(),
                 },
-                source_volume_id: "root".to_string(),
+                source_volume_id: root_volume_id(),
                 display_name: "later".to_string(),
                 rationale: None,
                 selector: None,
@@ -519,7 +520,7 @@ async fn a_rename_the_review_started_settles_its_group_and_its_thread_line() {
                     snapshot: None,
                 }],
             },
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             display_name: "one screenshot".to_string(),
             rationale: None,
             selector: None,
@@ -556,7 +557,7 @@ async fn a_rename_the_review_started_settles_its_group_and_its_thread_line() {
         reporting,
         Arc::clone(&collector) as Arc<dyn OperationEventSink>,
         claimed,
-        "root".to_string(),
+        root_volume_id(),
         rows,
         cmdr_operation_log::types::Initiator::Agent,
         None,
@@ -656,7 +657,7 @@ async fn an_approved_group_is_journaled_under_its_proposer() {
                         snapshot: None,
                     }],
                 },
-                source_volume_id: "root".to_string(),
+                source_volume_id: root_volume_id(),
                 display_name: "one installer".to_string(),
                 rationale: None,
                 selector: None,

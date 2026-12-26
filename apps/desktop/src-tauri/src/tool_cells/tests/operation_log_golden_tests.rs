@@ -10,6 +10,7 @@
 //! its own process, so the env var is the cell's alone) and seeds the journal there through the
 //! log's own store and writer, the way the engine writes it.
 
+use cmdr_fs::volume::root_volume_id;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
@@ -102,8 +103,8 @@ fn seed_with(data_dir: &TestDir, ops: &[Op], names_of: impl Fn(&Op) -> Vec<Strin
                 kind: op.kind,
                 archive_subkind: None,
                 initiator: op.initiator,
-                source_volume_id: Some("root".to_string()),
-                dest_volume_id: Some("root".to_string()),
+                source_volume_id: Some(root_volume_id()),
+                dest_volume_id: Some(root_volume_id()),
                 item_count: names.len() as u64,
                 started_at: op.started_at,
                 rolls_back_op_id: None,
@@ -117,10 +118,10 @@ fn seed_with(data_dir: &TestDir, ops: &[Op], names_of: impl Fn(&Op) -> Vec<Strin
                 seq: seq as i64,
                 entry_type: EntryType::File,
                 row_role: RowRole::RollbackUnit,
-                source_volume_id: "root".to_string(),
+                source_volume_id: root_volume_id(),
                 source_dir: "/test_user_1/from".to_string(),
                 source_name: name.clone(),
-                dest_volume_id: Some("root".to_string()),
+                dest_volume_id: Some(root_volume_id()),
                 dest_dir: Some("/test_user_1/to".to_string()),
                 dest_name: Some(name.clone()),
                 size: Some(10),

@@ -10,6 +10,7 @@
 //! with a typed [`SelectionOmitted`] reason, never a partial list the model would read as
 //! the whole selection.
 
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Runtime};
@@ -35,7 +36,7 @@ pub struct PaneSnapshot {
     /// The backing volume for this pane: the `volumeId` a rename plan for this pane's folder
     /// names.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub volume_id: Option<String>,
+    pub volume_id: Option<VolumeId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub volume_name: Option<String>,
     /// The item under the cursor, or `None` when the pane is empty or the cursor

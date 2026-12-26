@@ -14,7 +14,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
 use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::Initiator;
 
 use super::bulk::BulkRenameRow;
@@ -59,10 +59,10 @@ fn rows(dir: &Path, renames: &[(&str, &str)]) -> Vec<BulkRenameRow> {
         .collect()
 }
 
-async fn run(engine: &TestOperations, volume_id: &str, rows: Vec<BulkRenameRow>) -> Arc<CollectorEventSink> {
+async fn run(engine: &TestOperations, volume_id: &VolumeId, rows: Vec<BulkRenameRow>) -> Arc<CollectorEventSink> {
     let events = Arc::new(CollectorEventSink::new());
     engine
-        .start_renames(events.clone(), volume_id.to_string(), rows, Initiator::User, None)
+        .start_renames(events.clone(), volume_id.clone(), rows, Initiator::User, None)
         .await
         .expect("the batch starts");
     wait_until_async(WAIT, "the batch to settle", || {
@@ -128,9 +128,16 @@ async fn a_drive_pulled_in_the_middle_of_a_swap_hides_nothing_once_its_back_else
         });
         let engine = TestOperations::with(|builder| builder.own_writes(writes));
         engine.claim_ledger(Some(&data)).expect("the first claim").wait();
-        engine.volumes().register(DRIVE, drive_at(&first_root));
-        run(&engine, DRIVE, rows(&dir, &[("a", "b"), ("b", "a")])).await;
-        engine.volumes().unregister(DRIVE);
+        engine
+            .volumes()
+            .register(&VolumeId::from_wire(DRIVE), drive_at(&first_root));
+        run(
+            &engine,
+            &VolumeId::from_wire(DRIVE),
+            rows(&dir, &[("a", "b"), ("b", "a")]),
+        )
+        .await;
+        engine.volumes().unregister(&VolumeId::from_wire(DRIVE));
         assert!(!dir.exists(), "the drive is gone");
 
         let root = {
@@ -153,7 +160,7 @@ async fn a_drive_pulled_in_the_middle_of_a_swap_hides_nothing_once_its_back_else
             false => engine,
         };
         assert_eq!(hides_one(&dir), was_hidden, "it waits for its drive");
-        next.volumes().register(DRIVE, drive_at(&root));
+        next.volumes().register(&VolumeId::from_wire(DRIVE), drive_at(&root));
         wait_until_async(WAIT, "every leftover to be settled", || {
             next.stores().ledger().live_paths().is_empty()
         })

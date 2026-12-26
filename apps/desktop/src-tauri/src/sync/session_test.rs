@@ -2,6 +2,7 @@
 //! options that re-plan, re-classify, or re-walk, the content pass, the review and
 //! its guards, cancel, close, and the cap.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -327,7 +328,7 @@ async fn a_missing_root_is_typed_per_side() {
 #[tokio::test]
 async fn an_unknown_volume_is_refused_before_a_session_opens() {
     let missing = cmdr_sync::presets::SyncLocation {
-        volume_id: "sync-test-no-such-volume".to_string(),
+        volume_id: test_volume_id("sync-test-no-such-volume"),
         path: "/x".to_string(),
     };
     assert!(matches!(

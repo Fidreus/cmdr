@@ -14,6 +14,7 @@ use crate::event_sinks::{CollectorEventSink, OperationEventSink};
 use crate::journal;
 use crate::testing::{TestOperationLog, TestOperations};
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState};
 
@@ -129,7 +130,15 @@ async fn merge_cancelled_after_one_child(
     };
     let events = Arc::new(CollectorEventSink::new());
     let scope = op.state().scope();
-    journal::open_volume_op(scope, op.id(), OpKind::Move, Initiator::User, "v", Some("v"), 1);
+    journal::open_volume_op(
+        scope,
+        op.id(),
+        OpKind::Move,
+        Initiator::User,
+        &test_volume_id("v"),
+        Some(&test_volume_id("v")),
+        1,
+    );
     let result = move_within_same_volume_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
         op.id(),

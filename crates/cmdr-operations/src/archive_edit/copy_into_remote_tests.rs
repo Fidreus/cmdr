@@ -8,6 +8,7 @@
 
 use super::test_support::*;
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::{OperationId, SkipReason};
 
 #[tokio::test]
@@ -18,7 +19,10 @@ async fn copy_into_from_a_remote_source_lands_the_file() {
     write_multi_zip(&archive, &[("keep.txt", b"keep")]);
 
     let (source_id, _source) = register_remote_source(&engine, &[("new.txt", b"fresh")]).await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -27,7 +31,7 @@ async fn copy_into_from_a_remote_source_lands_the_file() {
             source_volume,
             vec![PathBuf::from("new.txt")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             false,
@@ -64,7 +68,10 @@ async fn copy_into_from_a_remote_source_lands_a_nested_tree() {
     // A remote tree: d/{top.txt, sub/deep.txt}.
     let (source_id, _source) =
         register_remote_source(&engine, &[("d/top.txt", b"top"), ("d/sub/deep.txt", b"deep")]).await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -73,7 +80,7 @@ async fn copy_into_from_a_remote_source_lands_a_nested_tree() {
             source_volume,
             vec![PathBuf::from("d")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             false,
@@ -114,7 +121,10 @@ async fn copy_into_from_a_remote_source_uses_the_real_bytes_not_the_lying_size()
     let (source_id, source) = register_remote_source(&engine, &[("liar.txt", real_bytes)]).await;
     // Make the directory entry claim a laughably wrong size (5 bytes).
     source.set_reported_size(Path::new("/liar.txt"), 5);
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -123,7 +133,7 @@ async fn copy_into_from_a_remote_source_uses_the_real_bytes_not_the_lying_size()
             source_volume,
             vec![PathBuf::from("liar.txt")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             false,
@@ -158,7 +168,10 @@ async fn move_into_from_a_remote_source_deletes_the_remote_originals_after_commi
 
     let (source_id, source) =
         register_remote_source(&engine, &[("d/top.txt", b"top"), ("d/sub/deep.txt", b"deep")]).await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -167,7 +180,7 @@ async fn move_into_from_a_remote_source_deletes_the_remote_originals_after_commi
             source_volume,
             vec![PathBuf::from("d")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true, // is_move
@@ -216,7 +229,10 @@ async fn move_into_from_a_remote_source_keeps_originals_when_a_collision_is_skip
         ],
     )
     .await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -225,7 +241,7 @@ async fn move_into_from_a_remote_source_keeps_originals_when_a_collision_is_skip
             source_volume,
             vec![PathBuf::from("d")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Skip,
             0,
             true, // is_move
@@ -257,7 +273,10 @@ async fn copy_into_from_a_remote_source_surfaces_a_pull_failure_and_leaves_the_z
 
     // The remote source has NO such file, so the pull's stat/stream faults.
     let (source_id, _source) = register_remote_source(&engine, &[("present.txt", b"here")]).await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -266,7 +285,7 @@ async fn copy_into_from_a_remote_source_surfaces_a_pull_failure_and_leaves_the_z
             source_volume,
             vec![PathBuf::from("missing.txt")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             false,
@@ -302,7 +321,10 @@ async fn copy_into_from_a_remote_source_cancelled_before_the_pull_leaves_the_zip
     let before = std::fs::read(&archive).expect("read archive before");
 
     let (source_id, _source) = register_remote_source(&engine, &[("new.txt", b"fresh")]).await;
-    let source_volume: Arc<dyn Volume> = engine.volumes().get(&source_id).expect("source volume");
+    let source_volume: Arc<dyn Volume> = engine
+        .volumes()
+        .get(&test_volume_id(&source_id))
+        .expect("source volume");
 
     let events = Arc::new(CollectorEventSink::new());
     let start = engine
@@ -311,7 +333,7 @@ async fn copy_into_from_a_remote_source_cancelled_before_the_pull_leaves_the_zip
             source_volume,
             vec![PathBuf::from("new.txt")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             false,
@@ -376,7 +398,7 @@ async fn move_into_whose_source_refuses_the_delete_reports_the_source_not_remove
             source_volume,
             vec![PathBuf::from("new.txt")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true, // is_move
@@ -430,7 +452,9 @@ async fn a_broken_link_on_a_remote_source_is_counted_and_keeps_a_moves_originals
         )),
     });
     let source_id = unique_lane_id();
-    engine.volumes().register(&source_id, Arc::clone(&server));
+    engine
+        .volumes()
+        .register(&test_volume_id(&source_id), Arc::clone(&server));
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -439,7 +463,7 @@ async fn a_broken_link_on_a_remote_source_is_counted_and_keeps_a_moves_originals
             server,
             vec![PathBuf::from("/d"), PathBuf::from("/alone")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             true, // is_move
@@ -495,7 +519,9 @@ async fn a_link_back_up_its_path_on_a_remote_source_names_its_reason_once() {
             crate::host::testing::pane_order_host(),
         )),
     });
-    engine.volumes().register(&unique_lane_id(), Arc::clone(&server));
+    engine
+        .volumes()
+        .register(&test_volume_id(&unique_lane_id()), Arc::clone(&server));
 
     let events = Arc::new(CollectorEventSink::new());
     engine
@@ -504,7 +530,7 @@ async fn a_link_back_up_its_path_on_a_remote_source_names_its_reason_once() {
             server,
             vec![PathBuf::from("/d")],
             archive.clone(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             false, // is_move

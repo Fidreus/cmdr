@@ -12,7 +12,8 @@ use crate::types::{
     ArchiveReadLimit, LifecycleStatus, TransferWaitReason, WriteLockedSourcesEvent, WriteOperationPhase,
     WriteOperationType, WriteUnopenableArchiveEvent,
 };
-use cmdr_fs::volume::LaneKey;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{LaneKey, VolumeId, root_volume_id};
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -345,7 +346,7 @@ fn volumes_busy_changed_fires_once_per_distinct_change() {
     engine.status().register(
         &OperationId::from_wire(&first),
         WriteOperationType::Copy,
-        vec![volume.clone()],
+        vec![test_volume_id(&volume)],
     );
     assert_eq!(engine.status().busy_emit_count(), emits + 1, "the volume became busy");
     engine.status().update(
@@ -360,12 +361,12 @@ fn volumes_busy_changed_fires_once_per_distinct_change() {
     engine.status().register(
         &OperationId::from_wire(&second),
         WriteOperationType::Copy,
-        vec![volume.clone()],
+        vec![test_volume_id(&volume)],
     );
     engine.status().register(
         &OperationId::from_wire(&local),
         WriteOperationType::Copy,
-        vec!["root".to_string()],
+        vec![root_volume_id()],
     );
     engine.status().unregister(&OperationId::from_wire(&first));
     assert_eq!(
@@ -389,13 +390,13 @@ fn volumes_busy_changed_fires_once_per_distinct_change() {
 ///
 /// [`RecordingEngineEvents`]: super::super::host::testing::RecordingEngineEvents
 struct GatedBusyEvents {
-    reports: std::sync::Mutex<Vec<Vec<String>>>,
+    reports: std::sync::Mutex<Vec<Vec<VolumeId>>>,
     first_entered: std::sync::Mutex<Option<std::sync::mpsc::Sender<()>>>,
     first_release: std::sync::Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
 impl EngineEvents for GatedBusyEvents {
-    fn volumes_busy_changed(&self, volume_ids: Vec<String>) {
+    fn volumes_busy_changed(&self, volume_ids: Vec<VolumeId>) {
         let entered = self.first_entered.lock_ignore_poison().take();
         if let Some(entered) = entered {
             let release = self
@@ -409,8 +410,8 @@ impl EngineEvents for GatedBusyEvents {
         self.reports.lock_ignore_poison().push(volume_ids);
     }
     fn operations_changed(&self, _snapshot: crate::types::OperationsChanged) {}
-    fn transfer_started(&self, _volume_ids: &[String]) {}
-    fn transfer_finished(&self, _volume_ids: &[String]) {}
+    fn transfer_started(&self, _volume_ids: &[VolumeId]) {}
+    fn transfer_finished(&self, _volume_ids: &[VolumeId]) {}
     fn renamed_item_back(&self, _notice: crate::types::RenamedItemBack) {}
     fn leftovers_kept(&self, _notice: crate::types::LeftoversKeptEvent) {}
     fn instant_mutation_settled(&self, _fact: super::super::host::InstantMutationFact) {}
@@ -449,7 +450,7 @@ fn racing_updates_report_the_current_busy_set_last() {
             cache.register(
                 &OperationId::from_wire("first-op"),
                 WriteOperationType::Copy,
-                vec!["usb-a".to_string()],
+                vec![test_volume_id("usb-a")],
             )
         })
     };
@@ -462,7 +463,7 @@ fn racing_updates_report_the_current_busy_set_last() {
             cache.register(
                 &OperationId::from_wire("second-op"),
                 WriteOperationType::Copy,
-                vec!["usb-b".to_string()],
+                vec![test_volume_id("usb-b")],
             );
             let _ = second_done_tx.send(());
         })
@@ -479,7 +480,7 @@ fn racing_updates_report_the_current_busy_set_last() {
     let reports = events.reports.lock_ignore_poison();
     assert_eq!(
         reports.last(),
-        Some(&vec!["usb-a".to_string(), "usb-b".to_string()]),
+        Some(&vec![test_volume_id("usb-a"), test_volume_id("usb-b")]),
         "the busy set reported last must be the current one, got {reports:?}"
     );
 }
@@ -506,7 +507,7 @@ async fn every_transfer_start_has_exactly_one_finish_however_the_op_ends() {
 
     for ending in [Ending::Completes, Ending::Cancels, Ending::Fails, Ending::HandlerPanics] {
         let engine = TestOperations::new();
-        let volume = vec!["gauge-volume".to_string()];
+        let volume = vec![test_volume_id("gauge-volume")];
 
         let events = Arc::new(CollectorEventSink::new());
         let started_inside = Arc::new(AtomicBool::new(false));
@@ -572,7 +573,7 @@ async fn a_panicking_op_task_finishes_its_transfer_start_exactly_once() {
     use crate::manager::ManagedTaskGuard;
 
     let engine = TestOperations::new();
-    let volume = vec!["gauge-panic-volume".to_string()];
+    let volume = vec![test_volume_id("gauge-panic-volume")];
     let op = OperationId::from_wire("gauge-panic-op");
     let id = op.clone();
     engine.manager().spawn_managed(
@@ -631,11 +632,11 @@ fn a_poisoned_cache_still_marks_a_running_transfers_volume_busy() {
     cache.register(
         &OperationId::from_wire("poisoned-op"),
         WriteOperationType::Copy,
-        vec!["usb-stick".to_string()],
+        vec![test_volume_id("usb-stick")],
     );
     assert_eq!(
         cache.busy_volume_ids(),
-        vec!["usb-stick".to_string()],
+        vec![test_volume_id("usb-stick")],
         "the volume a transfer touches is busy, poison or not"
     );
     cache.update(

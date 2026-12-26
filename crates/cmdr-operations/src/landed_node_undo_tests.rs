@@ -9,6 +9,7 @@
 //! before nodes were kept, or on a filesystem that keeps none) undoes exactly as
 //! it always did.
 
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
@@ -46,7 +47,7 @@ impl UndoRig {
     fn new() -> Self {
         let log = TestOperationLog::new("landed-node-undo");
         let vm = FakeVolumes::default();
-        vm.register("root", crate::host::testing::scratch_disk_root());
+        vm.register(&root_volume_id(), crate::host::testing::scratch_disk_root());
         UndoRig {
             engine: TestOperations::journaling_into(&log),
             log,
@@ -63,7 +64,7 @@ impl UndoRig {
             kind,
             Initiator::User,
             1,
-            Some("root"),
+            Some(&root_volume_id()),
         );
         if rows == Rows::WithoutNode {
             // Settles the scope's once-per-operation answer the way a filesystem

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_agent_tools::LiveListing;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{ResolvedVolume, Volume};
+use cmdr_fs::volume::{ResolvedVolume, Volume, VolumeId};
 
 use crate::volume_registry::VolumeManager;
 
@@ -30,16 +30,16 @@ impl RegistryVolumes {
 }
 
 impl LiveListing for RegistryVolumes {
-    fn volume(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn volume(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         self.manager.get(volume_id)
     }
 
     fn resolve_for_listing<'a>(
         &'a self,
-        volume_id: &'a str,
+        volume_id: &'a VolumeId,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = ResolvedVolume> + Send + 'a>> {
         self.routed.store(true, Ordering::SeqCst);
-        Box::pin(self.manager.resolve_to_list(volume_id, path))
+        Box::pin(self.manager.resolve_to_list(volume_id.as_str(), path))
     }
 }

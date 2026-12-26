@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
-use cmdr_fs::testing::{symlink, wait_until_async};
+use cmdr_fs::testing::{symlink, test_volume_id, wait_until_async};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::{Initiator, OperationId};
 
@@ -65,7 +65,7 @@ impl Drives {
     fn know(&self, rig: &Journaled) {
         for id in [TELLS_CAPITALS_APART, TAKES_THEM_FOR_ONE] {
             let volume = LocalVolume::local_folder(id, self.root(id), pane_order_host());
-            rig.engine.volumes().register(id, Arc::new(volume));
+            rig.engine.volumes().register(&test_volume_id(id), Arc::new(volume));
         }
     }
 }
@@ -388,7 +388,13 @@ async fn a_rename_to_other_capitals_works_on_both_drives_and_takes_nothing() {
 
             let started = rig
                 .engine
-                .start_renames(rig.events.clone(), id.to_owned(), vec![row], Initiator::User, answers)
+                .start_renames(
+                    rig.events.clone(),
+                    test_volume_id(id),
+                    vec![row],
+                    Initiator::User,
+                    answers,
+                )
                 .await;
 
             if started.is_ok() {

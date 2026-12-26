@@ -10,6 +10,7 @@
 use cmdr_about::card::{AboutFact, PlannedSection, Section, VolumeNote};
 use cmdr_about::fact::{AboutTarget, FactKind};
 use cmdr_about::text::ItemText;
+use cmdr_fs::volume::VolumeId;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
@@ -98,7 +99,8 @@ pub struct HandedCard {
 /// The item the card is about.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HandedItem {
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    pub volume_id: VolumeId,
     /// Exactly as the volume has it: for navigating there and for `about_item`.
     pub path: String,
     pub name: ItemText,

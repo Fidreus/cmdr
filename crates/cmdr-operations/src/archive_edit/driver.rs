@@ -28,7 +28,7 @@ use super::opened_zip::{apply_edit, open_for_edit};
 use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use crate::transfer::volume::{failed_path_text, leftover_folder_name};
 use cmdr_archive::mutator::Changeset;
-use cmdr_fs::volume::{LaneKey, RoutedKind};
+use cmdr_fs::volume::{LaneKey, RoutedKind, VolumeId};
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator, OperationId};
 
 /// Everything the driver needs to run one archive edit.
@@ -38,7 +38,7 @@ pub struct ArchiveEditRequest {
     /// The parent drive's volume id: the op's lane key comes from it (archive
     /// work shares the drive's serialization lane), and it's the id marked busy
     /// so the drive can't be ejected mid-edit. `"root"` for a local disk.
-    pub parent_volume_id: String,
+    pub parent_volume_id: VolumeId,
     /// The resolved batch of changes (conflicts already folded in).
     pub changeset: Changeset,
     /// Queue-window summary (e.g. the added item's name, "Delete note.txt").
@@ -60,7 +60,7 @@ pub struct ArchiveEditRequest {
 #[derive(Clone)]
 struct OriginalsInArchive {
     state: Arc<WriteOperationState>,
-    parent_volume_id: String,
+    parent_volume_id: VolumeId,
     archive: AppPathBuf,
     packed_by: OperationId,
     /// Why its entries stayed, set when they did.
@@ -82,13 +82,13 @@ enum Kept {
 impl OriginalsInArchive {
     fn of(
         state: &Arc<WriteOperationState>,
-        parent_volume_id: &str,
+        parent_volume_id: &VolumeId,
         archive: &AppPathBuf,
         packed_by: Option<OperationId>,
     ) -> Option<Self> {
         Some(Self {
             state: Arc::clone(state),
-            parent_volume_id: parent_volume_id.to_string(),
+            parent_volume_id: parent_volume_id.clone(),
             archive: archive.clone(),
             packed_by: packed_by?,
             kept: Arc::default(),
@@ -218,7 +218,7 @@ impl crate::Operations {
         &self,
         events: Arc<dyn OperationEventSink>,
         sources: &[AppPathBuf],
-        parent_volume_id: &str,
+        parent_volume_id: &VolumeId,
         progress_interval_ms: u64,
         preview_id: Option<String>,
         packed_by: Option<OperationId>,
@@ -253,7 +253,7 @@ impl crate::Operations {
         let summary_source = deletes.first().map(|d| d.rsplit('/').next().unwrap_or(d).to_string());
         let request = ArchiveEditRequest {
             archive_path,
-            parent_volume_id: parent_volume_id.to_string(),
+            parent_volume_id: parent_volume_id.clone(),
             changeset: Changeset {
                 deletes,
                 ..Default::default()
@@ -305,7 +305,7 @@ impl crate::Operations {
             .volumes()
             .get(&request.parent_volume_id)
             .map(|v| v.lane_key())
-            .unwrap_or_else(|| LaneKey::new(request.parent_volume_id.clone()));
+            .unwrap_or_else(|| LaneKey::new(request.parent_volume_id.as_str()));
 
         let descriptor = OperationDescriptor {
             operation_id: operation_id.clone(),
@@ -343,7 +343,7 @@ impl crate::Operations {
                 // `write-settled` fires at end of scope (after the terminal event and
                 // `on_settled`). `root` local edits carry no volume id (matches the
                 // local-op convention).
-                let settle_volume = (parent_volume_id != "root").then(|| parent_volume_id.clone());
+                let settle_volume = (parent_volume_id.as_str() != "root").then(|| parent_volume_id.clone());
                 let _settled = WriteSettledGuard::new(
                     Arc::clone(&events),
                     op_id.clone(),

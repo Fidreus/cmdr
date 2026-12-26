@@ -9,6 +9,7 @@
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::name_fold::fold_name;
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::SkipReason;
 
 use super::test_support::{Rig, verdict_for};
@@ -31,7 +32,9 @@ const SPELLINGS: [(&str, &str); 5] = [
 async fn onto(image: &DiskImage) -> Rig {
     let mut rig = Rig::local_mem().await;
     let disk = crate::host::testing::scratch_disk_root();
-    rig.engine.volumes().register("right", std::sync::Arc::clone(&disk));
+    rig.engine
+        .volumes()
+        .register(&test_volume_id("right"), std::sync::Arc::clone(&disk));
     let root = image.volumes()[0].mount_point.join("R"); // allowed-std-join: a real disk image's native mount
     (rig.right, rig.right_root) = (disk, app_path_of(&root));
     rig.mkdir(Right, "").await;

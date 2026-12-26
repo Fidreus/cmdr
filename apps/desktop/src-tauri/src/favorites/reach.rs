@@ -18,7 +18,7 @@
 use cmdr_fs::volume::app_paths::{path_is_under, rebase};
 use cmdr_fs::volume::{
     ConnectionState, DEFAULT_VOLUME_ID, DeviceBackend, DeviceReadiness, FavoriteReach, FavoriteVolume,
-    LocationCategory, LocationInfo, OnDisk, UnpluggedKind, VolumeScheme, mtp_ids,
+    LocationCategory, LocationInfo, OnDisk, UnpluggedKind, VolumeId, VolumeScheme, mtp_ids,
 };
 
 /// The two settings that decide whether an absent phone is unplugged or switched off. Both
@@ -82,7 +82,7 @@ pub(crate) fn annotate(rows: &mut [LocationInfo], facts: &ReachFacts) -> Vec<(St
             },
         };
 
-        target.volume_id = Some(volume.id.clone());
+        target.volume_id = Some(VolumeId::from_wire(volume.id.clone()));
         let Some(volume_row) = volumes.iter().find(|candidate| candidate.id.as_str() == volume.id) else {
             target.volume_name = Some(volume.name);
             target.volume_root = None;

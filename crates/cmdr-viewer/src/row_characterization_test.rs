@@ -14,9 +14,9 @@
 //! Two tests are RED on purpose (`red_*`) and stay red until the rows land. They are the
 //! spec's invariant I1 in test form.
 
+use cmdr_fs::volume::root_volume_id;
 use std::fs;
 
-use cmdr_fs::testing::app_path_of_native;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
@@ -31,7 +31,7 @@ use super::session;
 use super::{CHUNK_BUDGET_BYTES, ChunkEnd, FileViewerBackend, SearchMatch, SeekTarget, TotalRows};
 use crate::session_test_support::viewer;
 use cmdr_fs::pluralize::pluralize;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, app_path_of_native};
 
 /// The row grid the rewrite introduces (`rows::SEGMENT_BYTES`).
 /// Only the `red_*` tests use it; everything else predates rows.
@@ -596,7 +596,7 @@ fn save_as_writes_exactly_the_range_that_was_asked_for() {
     let content = uniform_content();
     let file = fixture(&dir, "uniform.txt", content.as_bytes());
     let sid = viewer()
-        .open_session(&app_path_of_native(&file), "root")
+        .open_session(&app_path_of_native(&file), &root_volume_id())
         .expect("session opens")
         .session_id;
 
@@ -757,7 +757,7 @@ fn saving_a_newline_free_file_writes_it_back_byte_for_byte() {
     let content: String = (0..120_000).map(|i| char::from(b'0' + (i % 10) as u8)).collect();
     let file = fixture(&dir, "minified.json", content.as_bytes());
     let sid = viewer()
-        .open_session(&app_path_of_native(&file), "root")
+        .open_session(&app_path_of_native(&file), &root_volume_id())
         .expect("session opens")
         .session_id;
 

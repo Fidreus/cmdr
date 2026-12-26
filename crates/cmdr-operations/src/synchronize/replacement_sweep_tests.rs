@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::Volume;
 
 use super::replacement_test_support::{PLACE, Shape, Swap, WORLDS, World};
@@ -31,7 +31,7 @@ async fn cut_off(swap: &mut Swap, data_dir: &TestDir) {
 fn launch(volumes: &[(&str, &Arc<dyn Volume>)], data_dir: &TestDir) -> (TestOperations, Ledger) {
     let next = TestOperations::new();
     for (id, volume) in volumes {
-        next.volumes().register(id, Arc::clone(volume));
+        next.volumes().register(&test_volume_id(id), Arc::clone(volume));
     }
     let ledger = Ledger::for_test();
     let _ = ledger.launch_in(data_dir, &next).wait();
@@ -133,8 +133,9 @@ async fn a_drive_that_is_not_there_yet_keeps_its_records() {
             };
             let (next, ledger) = launch(there, &data_dir);
             assert_eq!(swap.names().await, before, "{what}");
-            next.volumes().register(swap.rig.right_id, Arc::clone(&swap.rig.right));
-            next.volumes().reconnected(swap.rig.right_id);
+            next.volumes()
+                .register(&test_volume_id(swap.rig.right_id), Arc::clone(&swap.rig.right));
+            next.volumes().reconnected(&test_volume_id(swap.rig.right_id));
             wait_until_async(WAIT, "the drive's records to settle", || ledger.live_paths().is_empty()).await;
 
             swap.assert_put_back(&what).await;
@@ -162,7 +163,7 @@ async fn a_drive_that_comes_back_elsewhere_keeps_its_records() {
     let engine = TestOperations::new();
     let state = engine
         .new_operation_state(std::time::Duration::ZERO)
-        .with_journal_volumes("backup".into(), "backup".into())
+        .with_journal_volumes(test_volume_id("backup"), test_volume_id("backup"))
         .with_in_flight_ledger(ledger.clone());
     let place = crate::testing::app_path_of(&backup.join(PLACE));
     let kind = |destination| ItemKind::HeldForFolder {
@@ -207,7 +208,7 @@ async fn two_records_for_one_place_lose_nothing() {
         };
         let state = engine
             .new_operation_state(std::time::Duration::ZERO)
-            .with_journal_volumes(id.into(), id.into())
+            .with_journal_volumes(test_volume_id(id), test_volume_id(id))
             .with_in_flight_ledger(ledger.clone());
         let state = Arc::new(state);
         let held = |destination| ItemKind::HeldForFolder {

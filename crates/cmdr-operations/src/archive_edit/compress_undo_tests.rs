@@ -10,6 +10,8 @@
 use super::test_support::*;
 use crate::host::testing::FakeVolumes;
 use crate::rollback::Reversal;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::query::{BackfillRegistry, OperationTreeRequest, operation_tree};
 use cmdr_operation_log::rollback::{RollbackRefusal, RollbackReport, execute_rollback, rollback_operation};
@@ -61,6 +63,11 @@ impl CompressedRig {
 
     /// [`Self::new`] with `prepare` run over the source folder before the compress.
     async fn new_with(prepare: impl FnOnce(&Path)) -> Self {
+        Self::new_from(&test_volume_id("card"), prepare).await
+    }
+
+    /// [`Self::new_with`], the history filing the originals under `card`.
+    async fn new_from(card: &VolumeId, prepare: impl FnOnce(&Path)) -> Self {
         let tmp = tempfile::tempdir().expect("tempdir");
         let source = tmp.path().join("card");
         let backup = tmp.path().join("backup");
@@ -75,18 +82,18 @@ impl CompressedRig {
         let engine = TestOperations::journaling_into(&log);
         let volumes = FakeVolumes::default();
         for registry in [engine.volumes().as_ref(), &volumes] {
-            registry.register("card", local("Card", &source));
-            registry.register("backup", local("Backup", &backup));
+            registry.register(card, local("Card", &source));
+            registry.register(&test_volume_id("backup"), local("Backup", &backup));
         }
 
         let archive = backup.join("bundle.zip");
         let start = engine
             .compress_start(
                 Arc::new(CollectorEventSink::new()) as Arc<dyn OperationEventSink>,
-                engine.volumes().get("card").expect("the source volume"),
+                engine.volumes().get(card).expect("the source volume"),
                 vec![source.join("one.txt"), source.join("album")],
                 archive.clone(),
-                "backup".to_string(),
+                test_volume_id("backup"),
                 ConflictResolution::Stop,
                 0,
                 None,
@@ -254,14 +261,19 @@ async fn undoing_a_compress_keeps_the_archive_when_an_original_changed_since() {
 async fn undoing_a_compress_keeps_the_archive_when_the_originals_drive_isnt_connected() {
     let rig = CompressedRig::new().await;
     let unplugged = FakeVolumes::default();
-    unplugged.register("backup", rig.volumes.get("backup").expect("the archive's volume"));
+    unplugged.register(
+        &test_volume_id("backup"),
+        rig.volumes
+            .get(&test_volume_id("backup"))
+            .expect("the archive's volume"),
+    );
 
     let refusal = rig.undo_on(&unplugged).await.expect_err("the gate refuses");
 
     assert_eq!(
         refusal,
         RollbackRefusal::VolumeUnavailable {
-            volume_id: "card".to_string()
+            volume_id: test_volume_id("card")
         }
     );
     assert_eq!(std::fs::read(&rig.archive).expect("kept"), rig.archive_bytes);
@@ -270,6 +282,27 @@ async fn undoing_a_compress_keeps_the_archive_when_the_originals_drive_isnt_conn
     let report = rig.undo().await;
     assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
     assert!(!rig.archive.exists());
+}
+
+/// A compress out of an archive on the startup disk was once filed under the disk's queue lane, `/`
+/// (0.66.0 and before). No drive has that id, so its undo asked for a drive to be connected that
+/// was there all along.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_compress_filed_under_the_startup_disks_path_can_be_undone() {
+    let rig = CompressedRig::new_from(&test_volume_id("/"), |_source| {}).await;
+    let today = FakeVolumes::default();
+    today.register(&root_volume_id(), local("Startup disk", &rig.source));
+    today.register(
+        &test_volume_id("backup"),
+        rig.volumes
+            .get(&test_volume_id("backup"))
+            .expect("the archive's volume"),
+    );
+
+    let report = rig.undo_on(&today).await.expect("the gate knows the drive");
+
+    assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
+    assert!(!rig.archive.exists(), "every original is in place");
 }
 
 /// What the archive never held doesn't matter to its undo: a file added next to the

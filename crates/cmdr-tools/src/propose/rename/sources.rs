@@ -18,7 +18,7 @@ use cmdr_fs::deadline::Deadline;
 
 use super::rows::{RowProblem, RowRejection, looks_like_a_snapshot_view};
 use super::store::RenameDraftRow;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_suggested_ops::facts::{SourceStat, stat_sources};
 
 /// Stat every row's source on `volume` within `deadline`, freezing each present file's snapshot
@@ -30,7 +30,7 @@ use cmdr_suggested_ops::facts::{SourceStat, stat_sources};
 /// anything, so the plan names the wrong folder or invented names. Reported in the same answer
 /// as the folders, so the model doesn't learn it one retry later.
 pub(super) async fn check_sources(
-    volume_id: &str,
+    volume_id: &VolumeId,
     volume: Arc<dyn Volume>,
     rows: &mut [RenameDraftRow],
     reads_through_links: bool,

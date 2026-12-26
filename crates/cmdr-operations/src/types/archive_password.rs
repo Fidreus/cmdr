@@ -11,6 +11,7 @@
 //! It is shared (`Arc`) because a compress cut off by a dropped share runs its
 //! producer again from the plan, and every run needs it.
 
+use cmdr_fs::volume::VolumeId;
 use std::fmt;
 use std::fs::File;
 use std::path::Path;
@@ -88,7 +89,10 @@ pub(crate) struct CompressSettings {
     pub(crate) encryption: Option<CompressEncryption>,
     /// The id of the volume the sources are on, when the compress remembers what
     /// it packed (`packed_originals.rs`); `None` keeps no record.
-    pub(crate) remember_originals_on: Option<String>,
+    pub(crate) remember_originals_on: Option<VolumeId>,
+    /// The drive the caller named for the sources, which the history files the compress under.
+    /// `None` where an engine test starts one below the route.
+    pub(crate) source_volume_id: Option<VolumeId>,
     /// What the finished archive may hold.
     pub(crate) read_limits: ReadLimits,
     /// How a zip finds what a Mac keeps beside a file's bytes.
@@ -173,6 +177,7 @@ mod tests {
                 encrypt_filenames: false,
             }),
             remember_originals_on: None,
+            source_volume_id: None,
             ..CompressSettings::default()
         };
         let printed = format!("{settings:?}");

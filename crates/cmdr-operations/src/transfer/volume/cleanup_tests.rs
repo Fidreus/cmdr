@@ -20,7 +20,7 @@ use crate::transfer::outage_volume_test_support::OutageVolume;
 use crate::types::{CancelRollback, CancelRollbackOutcome, StagedLeftoverFate, StagedLeftovers};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, PathArithmetic, PathFlavor};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
 use std::path::PathBuf;
@@ -61,12 +61,12 @@ fn stopped_with_a_temp_on(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("cleanup-test-source".to_string(), volume_id.to_string())
+            .with_journal_volumes(test_volume_id("cleanup-test-source"), test_volume_id(volume_id))
             .with_in_flight_ledger(ledger.clone())
             .with_outage_policy(QUICK_OUTAGE)
             .with_cleanup_policy(QUICK_CLEANUP),
     );
-    in_flight_temps::track_temp(&state, Some(VolumeHome::new(volume_id)), temp);
+    in_flight_temps::track_temp(&state, Some(VolumeHome::new(&test_volume_id(volume_id))), temp);
     state
 }
 
@@ -1067,7 +1067,7 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("cleanup-test-source".to_string(), VOLUME_ID.to_string())
+            .with_journal_volumes(test_volume_id("cleanup-test-source"), test_volume_id(VOLUME_ID))
             .with_in_flight_ledger(Ledger::for_test()),
     );
     let volume = Arc::new(InMemoryVolume::new("nas"));
@@ -1084,17 +1084,17 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
     }
     in_flight_temps::track_temp(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&streaming),
     );
     in_flight_temps::track_temp(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&landing),
     );
     in_flight_temps::hold_for_landing(
         &state,
-        Some(VolumeHome::new(VOLUME_ID)),
+        Some(VolumeHome::new(&test_volume_id(VOLUME_ID))),
         &crate::testing::app_path_of(&landing),
         &crate::testing::app_path_of(Path::new("/landing.mov")),
         5,

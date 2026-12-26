@@ -9,7 +9,7 @@ use crate::create::create_directory_core_on;
 use crate::host::testing::PaneListings;
 use crate::mutation_error::MutationError;
 use crate::testing::TestOperations;
-use cmdr_fs::testing::unique_test_id;
+use cmdr_fs::testing::{test_volume_id, unique_test_id};
 use cmdr_fs::volume::{InMemoryVolume, WatchCoverage};
 use cmdr_listing::testing::{TestListing, TestListingGuard, WatchCoverageVolume};
 
@@ -83,7 +83,7 @@ async fn share_with_pane_listing(
         .create_directory(app_path!("/dir"))
         .await
         .expect("the fixture folder");
-    panes.show_volume(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
     let listing = TestListing::new()
         .volume(&id)
         .path("/dir")
@@ -101,7 +101,7 @@ async fn a_folder_a_watched_pane_shows_is_answered_from_its_listing() {
     let (id, volume, _listing) =
         share_with_pane_listing(&panes, "pane-hit", WatchCoverage::EveryWriter, CAFE_NFC).await;
 
-    let answer = ListedFolders::with_pane_listings(panes.as_ref(), volume.as_ref(), &id)
+    let answer = ListedFolders::with_pane_listings(panes.as_ref(), volume.as_ref(), &test_volume_id(&id))
         .look_alike_in(app_path!("/dir"), CAFE_NFD)
         .await;
 
@@ -121,7 +121,7 @@ async fn a_pane_listing_only_this_machine_keeps_current_is_read_past() {
     let (id, volume, _listing) =
         share_with_pane_listing(&panes, "pane-blind", WatchCoverage::ThisMachineOnly, CAFE_NFC).await;
 
-    let answer = ListedFolders::with_pane_listings(panes.as_ref(), volume.as_ref(), &id)
+    let answer = ListedFolders::with_pane_listings(panes.as_ref(), volume.as_ref(), &test_volume_id(&id))
         .look_alike_in(app_path!("/dir"), CAFE_NFD)
         .await;
 
@@ -153,18 +153,20 @@ async fn a_new_folder_beside_a_watched_pane_is_placed_without_a_listing() {
         share_with_pane_listing(&panes, "pane-create", WatchCoverage::EveryWriter, CAFE_NFC).await;
     // The engine sees the same panes and knows the share by the same id.
     let engine = TestOperations::seeing(&panes);
-    engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
 
     let refused = create_directory_core_on(
         engine.host(),
-        Some(id.clone()),
+        Some(test_volume_id(&id)),
         &crate::testing::app_path_of(Path::new("/dir")),
         CAFE_NFD,
     )
     .await;
     let created = create_directory_core_on(
         engine.host(),
-        Some(id.clone()),
+        Some(test_volume_id(&id)),
         &crate::testing::app_path_of(Path::new("/dir")),
         "\u{f6}k\u{f6}r",
     )

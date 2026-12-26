@@ -1,6 +1,8 @@
 //! The index with everything outside a grant left out: totals added up from what's inside, entries outside with a
 //! name and nothing else, and no answer that moves with what's out there.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 
 use cmdr_index::Freshness;
@@ -30,15 +32,18 @@ impl GrantedGround for HomeWithoutDocuments {
         below(HOME, path.trim_end_matches('/')) && path != HOME
     }
 
-    fn roots_on(&self, volume_id: &str) -> Vec<String> {
-        (volume_id == "root").then(|| HOME.to_string()).into_iter().collect()
+    fn roots_on(&self, volume_id: &VolumeId) -> Vec<String> {
+        (volume_id.as_str() == "root")
+            .then(|| HOME.to_string())
+            .into_iter()
+            .collect()
     }
 
     fn leaves_out_below(&self, path: &str) -> bool {
         below(HOME, path.trim_end_matches('/'))
     }
 
-    fn holding_ground_outside(&self, _: &str) -> Vec<String> {
+    fn holding_ground_outside(&self, _: &VolumeId) -> Vec<String> {
         vec!["/".into(), "/Users".into(), HOME.into()]
     }
 }
@@ -107,16 +112,16 @@ impl Tree {
 }
 
 impl IndexReads for Tree {
-    fn list_children(&self, _: &str, path: &str) -> Result<Option<Vec<EntryRow>>, String> {
+    fn list_children(&self, _: &VolumeId, path: &str) -> Result<Option<Vec<EntryRow>>, String> {
         let rows = self.folders.get(path);
         Ok(rows.map(|rows| rows.iter().map(|(name, size)| self.row(name, *size)).collect()))
     }
 
-    fn entry(&self, _: &str, path: &str) -> Result<Option<EntryRow>, String> {
+    fn entry(&self, _: &VolumeId, path: &str) -> Result<Option<EntryRow>, String> {
         Ok(Some(self.row(path.rsplit('/').next().unwrap_or_default(), None)))
     }
 
-    fn dir_stats(&self, _: &str, path: &str) -> Result<Option<DirStats>, String> {
+    fn dir_stats(&self, _: &VolumeId, path: &str) -> Result<Option<DirStats>, String> {
         let (size, files, dirs) = self.total(path);
         let holds_documents = below(&format!("{HOME}/Documents"), path);
         Ok(Some(DirStats {
@@ -134,11 +139,11 @@ impl IndexReads for Tree {
         }))
     }
 
-    fn dir_stats_batch(&self, volume_id: &str, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
+    fn dir_stats_batch(&self, volume_id: &VolumeId, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
         paths.iter().map(|path| self.dir_stats(volume_id, path)).collect()
     }
 
-    fn volume_status(&self, _: &str) -> IndexVolumeFact {
+    fn volume_status(&self, _: &VolumeId) -> IndexVolumeFact {
         IndexVolumeFact {
             enabled: true,
             freshness: Some(Freshness::Fresh),
@@ -147,11 +152,11 @@ impl IndexReads for Tree {
         }
     }
 
-    fn walked_roots(&self, _: &str) -> Vec<String> {
+    fn walked_roots(&self, _: &VolumeId) -> Vec<String> {
         self.moving()
     }
 
-    fn scan_skips(&self, _: &str, _: &str) -> bool {
+    fn scan_skips(&self, _: &VolumeId, _: &str) -> bool {
         false
     }
 }
@@ -169,14 +174,14 @@ struct TwoVolumes;
 impl VolumeFactsSource for TwoVolumes {
     fn now(&self) -> std::pin::Pin<Box<dyn Future<Output = VolumeFacts> + Send + '_>> {
         let volume = |id: &str, root: &str| VolumeFact {
-            id: id.into(),
+            id: test_volume_id(id),
             name: format!("Test {id}"),
             kind: VolumeKind::Local,
             root: root.into(),
             live: true,
             connection_state: None,
             earlier_roots: Vec::new(),
-            index: IndexSources::none(id),
+            index: IndexSources::none(&test_volume_id(id)),
             share: None,
         };
         let volumes = vec![volume("root", "/"), volume("usb", "/Volumes/usb")];
@@ -192,7 +197,7 @@ impl VolumeFactsSource for TwoVolumes {
 struct FullDisk;
 
 impl crate::host::Space for FullDisk {
-    fn space(&self, _: &str) -> Option<cmdr_fs::volume::SpaceInfo> {
+    fn space(&self, _: &VolumeId) -> Option<cmdr_fs::volume::SpaceInfo> {
         Some(cmdr_fs::volume::SpaceInfo::Bounded {
             total_bytes: 1_000,
             available_bytes: 1,
@@ -298,10 +303,13 @@ async fn a_listing_says_nothing_of_an_entry_outside_but_its_name() {
 async fn a_granted_call_knows_only_the_volumes_it_was_given() {
     let ids = |facts: VolumeFacts| facts.volumes.into_iter().map(|volume| volume.id).collect::<Vec<_>>();
     let host = host(Tree::with(1));
-    assert_eq!(ids(volume_facts(&host, &granted()).await.expect("facts")), ["root"]);
+    assert_eq!(
+        ids(volume_facts(&host, &granted()).await.expect("facts")),
+        [test_volume_id("root")]
+    );
     assert_eq!(
         ids(volume_facts(&host, &agent_call()).await.expect("facts")),
-        ["root", "usb"]
+        [test_volume_id("root"), test_volume_id("usb")]
     );
     let named = |id: &str| json!({ "path": "/Volumes/nowhere/x", "volumeId": id });
     let there = super::super::list_dir(&host, &granted(), &named("usb"))

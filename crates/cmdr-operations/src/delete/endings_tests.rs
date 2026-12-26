@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::{ExecutionStatus, SkipReason};
 
@@ -128,7 +128,7 @@ async fn a_volume_delete_stopped_at_any_point_says_what_is_gone() {
 
         let ended = delete_volume_files_with_progress_inner(
             Arc::clone(&volume) as Arc<dyn Volume>,
-            "nas",
+            &test_volume_id("nas"),
             &events,
             &OperationId::from_wire("op"),
             &state,
@@ -207,7 +207,7 @@ async fn a_delete_of_empty_folders_beside_an_item_that_left_counts_the_folders()
             let config = WriteOperationConfig::default();
             delete_volume_files_with_progress_inner(
                 volume,
-                "nas",
+                &test_volume_id("nas"),
                 &events,
                 &OperationId::from_wire("op"),
                 &state,

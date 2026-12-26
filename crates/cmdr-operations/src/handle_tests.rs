@@ -13,7 +13,7 @@ use super::Operations;
 use super::host::testing::{FakeVolumes, RecordingEngineEvents};
 use super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
 use super::types::{LifecycleStatus, WriteOperationType};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 
 /// An operation registered in one engine is invisible to another: not in its
 /// queue, its registry, its status cache, or its busy set.
@@ -29,7 +29,7 @@ async fn an_operation_registered_in_one_engine_is_invisible_to_another() {
             operation_id: op.clone(),
             operation_type: WriteOperationType::Copy,
             lanes: vec![LaneKey::new(format!("{op}-lane"))],
-            volume_ids: vec!["side-by-side-volume".to_string()],
+            volume_ids: vec![test_volume_id("side-by-side-volume")],
             summary: OperationSummaryText::default(),
             rollback_support: crate::types::RollbackSupport::Supported,
             preview_id: None,
@@ -56,7 +56,10 @@ async fn an_operation_registered_in_one_engine_is_invisible_to_another() {
     assert!(b.registry().get(&op).is_none(), "not in the other registry");
     assert!(a.get_operation_status(&op).is_some());
     assert!(b.get_operation_status(&op).is_none(), "not in the other status cache");
-    assert_eq!(a.status().busy_volume_ids(), vec!["side-by-side-volume".to_string()]);
+    assert_eq!(
+        a.status().busy_volume_ids(),
+        vec![test_volume_id("side-by-side-volume")]
+    );
     assert!(b.status().busy_volume_ids().is_empty(), "the other busy set is empty");
 
     let _ = release_tx.send(());
@@ -120,7 +123,7 @@ async fn an_engine_reports_its_facts_to_its_own_events() {
     );
     let a = Operations::builder(Arc::new(FakeVolumes::default()), events_a.clone()).build();
     let _b = Operations::builder(Arc::new(FakeVolumes::default()), events_b.clone()).build();
-    let volume = vec!["reported-volume".to_string()];
+    let volume = vec![test_volume_id("reported-volume")];
 
     a.status().register(
         &OperationId::from_wire("reported-op"),

@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::SkipReason;
 
 use super::super::super::conflict::ApplyToAll;
@@ -113,7 +113,7 @@ pub(super) struct LinkPass<'a> {
     pub(super) config: &'a VolumeCopyConfig,
     pub(super) apply_to_all: &'a Mutex<ApplyToAll>,
     pub(super) links: &'a LinkCarry,
-    pub(super) journal_volumes: &'a Option<(String, String)>,
+    pub(super) journal_volumes: &'a Option<(VolumeId, VolumeId)>,
     pub(super) leaf_ledger: &'a Arc<LeafProgressLedger>,
     pub(super) displaced: &'a DisplacedLedger,
     pub(super) copied_paths: &'a Mutex<Vec<WrittenFile<AppPathBuf>>>,

@@ -4,7 +4,7 @@
 //! that nests a future per level aborts this test binary instead.
 #![cfg(unix)] // A 400-level path outgrows a Windows path without the long-path prefix.
 
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::Volume;
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::OperationId;
@@ -44,7 +44,7 @@ fn a_four_hundred_level_tree_deletes_on_a_workers_stack() {
             let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)));
             delete_volume_files_with_progress_inner(
                 volume,
-                "deep-tree-volume",
+                &test_volume_id("deep-tree-volume"),
                 &CollectorEventSink::new(),
                 &OperationId::from_wire("op-deep-delete"),
                 &state,

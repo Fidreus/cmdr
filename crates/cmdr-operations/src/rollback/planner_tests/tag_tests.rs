@@ -7,6 +7,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use super::test_support::*;
@@ -27,7 +28,7 @@ fn tagged(seq: i64, path: &str) -> JournalItem {
         seq,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "v".to_string(),
+        source_volume_id: test_volume_id("v"),
         source_dir: dir,
         source_name: name,
         dest_volume_id: None,

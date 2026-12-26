@@ -241,10 +241,7 @@ fn refresh_listing_tags(
     if updates.is_empty() {
         return;
     }
-    let volume_id = state
-        .volume_id
-        .as_deref()
-        .map_or_else(cmdr_fs::volume::root_volume_id, cmdr_fs::volume::VolumeId::from_wire);
+    let volume_id = state.volume_id.clone().unwrap_or_else(cmdr_fs::volume::root_volume_id);
     let listings = (from_app().engines.listings)();
     // The youngest listing showing the pane's folder, as the pane's own.
     let Ok(folder) = cmdr_fs::app_path::app_text::parse_on_volume(&state.path) else {

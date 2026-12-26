@@ -4,7 +4,7 @@
 //! is the same whatever is out there. The host's half (which rows are inside) is `LiveSearch::run_within`.
 
 use cmdr_fs::pluralize::pluralize_grouped;
-use cmdr_index::ROOT_VOLUME_ID;
+use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 
 use super::SearchRefusal;
 use super::placement::{Placement, place};
@@ -19,7 +19,7 @@ pub(super) const NOT_INDEXED_NAMED: usize = 20;
 pub(super) async fn place_inside(
     host: &Host,
     ground: &dyn GrantedGround,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     include_paths: Option<Vec<String>>,
 ) -> Result<Placement, Failure<SearchRefusal>> {
     let outside = |field, path: &str| {
@@ -38,10 +38,10 @@ pub(super) async fn place_inside(
             offline: None,
         });
     }
-    let volume_id = volume_id.unwrap_or(ROOT_VOLUME_ID);
+    let volume_id = volume_id.unwrap_or(root_volume_id_ref());
     let paths = include_paths.unwrap_or_else(|| ground.roots_on(volume_id));
     if paths.is_empty() {
-        return Err(outside("/volumeId", volume_id));
+        return Err(outside("/volumeId", volume_id.as_str()));
     }
     let facts = host.volume_facts().await.ok_or(Failure::Unavailable("volumeFacts"))?;
     // A miss names other volumes, so it's never handed on; and a volume that would move the paths, or
@@ -52,7 +52,7 @@ pub(super) async fn place_inside(
         {
             Ok(placed)
         }
-        _ => Err(outside("/volumeId", volume_id)),
+        _ => Err(outside("/volumeId", volume_id.as_str())),
     }
 }
 

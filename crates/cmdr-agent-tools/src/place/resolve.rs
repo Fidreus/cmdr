@@ -14,8 +14,8 @@
 //!   shares can share one last root, and a reused mount point would resolve to
 //!   the wrong one.
 
-use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::app_paths::{path_is_under, path_under, rebase};
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -36,7 +36,8 @@ const NEARBY_CAP: usize = 8;
 pub struct LocationInput {
     /// The volume named, if any: a bare path resolves to whichever live volume holds it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub volume_id: Option<String>,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id::option")]
+    pub volume_id: Option<VolumeId>,
     /// The path as asked.
     pub path: String,
 }
@@ -52,7 +53,7 @@ impl LocationInput {
             .filter(|id| !id.is_empty())
             .map(str::to_string);
         Some(Self {
-            volume_id,
+            volume_id: volume_id.map(VolumeId::from_wire),
             path: path.to_string(),
         })
     }
@@ -65,7 +66,7 @@ pub struct IndexSources {
     /// The index that holds this volume's rows. ❗ Not always the volume's own id:
     /// a cloud drive in `~/Library/CloudStorage` is its own volume, but the boot
     /// disk's index (`root`) walks it.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// A live index instance serves reads (registered; not a promise it's scanned).
     pub live: bool,
     /// An index database is on disk, live instance or not.
@@ -79,9 +80,9 @@ pub struct IndexSources {
 
 impl IndexSources {
     /// A volume's own index, with nothing in it: the base a test overrides.
-    pub fn none(volume_id: &str) -> Self {
+    pub fn none(volume_id: &VolumeId) -> Self {
         Self {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             live: false,
             stored: false,
             stored_as_of: None,
@@ -94,7 +95,7 @@ impl IndexSources {
 #[derive(Clone, Debug)]
 pub struct VolumeFact {
     /// The volume's id, as `list_volumes` names it.
-    pub id: String,
+    pub id: VolumeId,
     /// The name a person reads (`testshare on testnas`).
     pub name: String,
     /// The volume's transport kind.
@@ -130,7 +131,7 @@ pub struct VolumeFacts {
 impl VolumeFacts {
     /// The volume `id` names, if any.
     pub fn get(&self, id: &str) -> Option<&VolumeFact> {
-        self.volumes.iter().find(|v| v.id == id)
+        self.volumes.iter().find(|v| v.id.as_str() == id)
     }
 
     /// The mount point `path` falls under inside a mount area, and its name:
@@ -240,7 +241,7 @@ pub enum LocationMiss {
 #[serde(rename_all = "camelCase")]
 pub struct NearbyVolume {
     /// The suggested volume's id.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// Its name, as a person reads it.
     pub name: String,
     /// Its kind's wire word ([`VolumeKind::token`]).
@@ -263,8 +264,8 @@ pub fn resolve(facts: &VolumeFacts, input: &LocationInput) -> Result<ResolvedLoc
         volume_id: input.volume_id.clone(),
         path: cmdr_fs::tilde::expand_tilde(&input.path),
     };
-    match requested.volume_id.as_deref() {
-        Some(id) => resolve_named(facts, id, &requested),
+    match requested.volume_id.as_ref() {
+        Some(id) => resolve_named(facts, id.as_str(), &requested),
         None => resolve_bare(facts, &requested),
     }
 }

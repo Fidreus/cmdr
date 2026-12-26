@@ -24,7 +24,7 @@ use std::collections::HashSet;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::name_fold::fold_name;
-use cmdr_fs::volume::RenameWork;
+use cmdr_fs::volume::{RenameWork, VolumeId};
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{
     BulkRenameRow, ClashAnswer, ConflictResolution, MutationError, Operations, PlannedWrite, RenameStartError,
@@ -298,7 +298,7 @@ fn is_case_only(source: &AppPathBuf, new_name: &str) -> bool {
 /// follows.
 async fn rename_copies(
     engine: &Operations,
-    volume_id: &str,
+    volume_id: &VolumeId,
     source: &AppPathBuf,
 ) -> Result<bool, Failure<TransferRefusal>> {
     // Resolved by path: an entry inside a zip is the archive's own, one call to start. A volume

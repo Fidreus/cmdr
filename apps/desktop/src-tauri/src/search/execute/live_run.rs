@@ -12,6 +12,7 @@
 //! it's looked at, so nothing falls between the two. The coverage model itself is
 //! `coverage.rs`; the first half is the same answer a plain `run_blocking` gives.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 
 use super::coverage::{CoverageQuestion, arena_for_coverage, coverage_kind, coverage_of, coverage_scopes};
@@ -160,7 +161,11 @@ pub(super) fn run_live_blocking(query: SearchQuery, target: Target, run: &LiveRu
     if !target.can_be_indexed {
         stream.finish(CoverageFacts {
             uncovered_scopes: target.include_paths.clone(),
-            ..CoverageFacts::new(WalkEnding::NothingToWalk, CoverageKind::Live, target.volume_id.clone())
+            ..CoverageFacts::new(
+                WalkEnding::NothingToWalk,
+                CoverageKind::Live,
+                VolumeId::from_wire(target.volume_id.clone()),
+            )
         });
         return;
     }
@@ -198,7 +203,7 @@ pub(super) fn run_live_blocking(query: SearchQuery, target: Target, run: &LiveRu
     let facts = |walk: WalkEnding| CoverageFacts {
         unresolved_scopes: unresolved_scopes.clone(),
         tag_coverage,
-        ..CoverageFacts::new(walk, kind, target.volume_id.clone())
+        ..CoverageFacts::new(walk, kind, VolumeId::from_wire(target.volume_id.clone()))
     };
 
     // Nothing left to read, or nobody left waiting for it, or a volume that wouldn't

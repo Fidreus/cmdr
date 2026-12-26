@@ -83,7 +83,9 @@ pub(super) fn to_server_approval_view(
     outcome: ServerApprovalOutcome,
 ) -> Result<ServerApprovalResultView, SuggestedOpsError> {
     Ok(match outcome {
-        ServerApprovalOutcome::Saved { volume_id } => ServerApprovalResultView::Saved { volume_id },
+        ServerApprovalOutcome::Saved { volume_id } => ServerApprovalResultView::Saved {
+            volume_id: volume_id.map(|id| id.to_string()),
+        },
         ServerApprovalOutcome::ListChanged => ServerApprovalResultView::ListChanged,
         ServerApprovalOutcome::AlreadyAnswered => ServerApprovalResultView::AlreadyAnswered,
         ServerApprovalOutcome::Unknown => ServerApprovalResultView::Unknown,

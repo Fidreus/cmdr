@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use super::test_support::*;
 use crate::host::testing::pane_order_host;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::{OpKind, RollbackState};
@@ -102,9 +102,10 @@ async fn undo_of(count: usize, flush: Flush) {
         flush,
         flushes: AtomicUsize::new(0),
     });
-    rig.vm.register("home", Arc::clone(&at_home) as Arc<dyn Volume>);
+    rig.vm
+        .register(&test_volume_id("home"), Arc::clone(&at_home) as Arc<dyn Volume>);
     let there = Arc::new(LocalVolume::local_folder("There", there.clone(), pane_order_host()));
-    rig.vm.register("there", there);
+    rig.vm.register(&test_volume_id("there"), there);
     rig.seed(
         "op",
         OpKind::Move,

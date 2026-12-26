@@ -117,6 +117,7 @@
 //! the one kind it removes on sight — which is exactly the aside it must never
 //! touch.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -337,7 +338,12 @@ pub(super) enum OnDisk {
 ///
 /// `root` is the volume's own (`Volume::root`); only a mount-homed record reads
 /// it, in its native spelling (`Record::names`).
-pub(super) fn is_recorded_on(state: &WriteOperationState, volume_id: &str, root: &AppPath, path: &AppPath) -> bool {
+pub(super) fn is_recorded_on(
+    state: &WriteOperationState,
+    volume_id: &VolumeId,
+    root: &AppPath,
+    path: &AppPath,
+) -> bool {
     Ledger::of(state)
         .store()
         .recorded
@@ -484,7 +490,7 @@ pub(super) fn retire<A: Listed>(state: &WriteOperationState, record: &TrackedRec
 /// answers for it, since the boot volume never "arrives".
 pub(super) fn keep_for_arrival<A: Listed>(state: &WriteOperationState, record: TrackedRecord<A>) {
     record.absolute.unlist(state);
-    let Some(volume_id) = record.record.volume_id().map(str::to_string) else {
+    let Some(volume_id) = record.record.volume_id().cloned() else {
         return;
     };
     let ledger = Ledger::of(state);
@@ -614,11 +620,11 @@ impl Ledger {
     }
 
     /// The volume IDs the ledger is currently waiting on.
-    fn pending_volume_ids(&self) -> BTreeSet<String> {
+    fn pending_volume_ids(&self) -> BTreeSet<VolumeId> {
         self.store()
             .pending
             .iter()
-            .filter_map(|record| record.volume_id().map(str::to_string))
+            .filter_map(|record| record.volume_id().cloned())
             .collect()
     }
 
@@ -637,7 +643,7 @@ impl Ledger {
     /// launch sweep finding it registered, its listener firing) race here, and
     /// a pick that let go before taking hands both the same records. Pinned by
     /// `in_flight_shuttle_tests.rs`.
-    fn claim_pending(&self, volume_id: &str) -> Vec<Record> {
+    fn claim_pending(&self, volume_id: &VolumeId) -> Vec<Record> {
         let waits_on_it = |record: &Record| record.volume_id() == Some(volume_id);
         self.store().pending.extract_if(.., waits_on_it).collect()
     }

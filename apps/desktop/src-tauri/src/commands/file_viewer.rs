@@ -1,5 +1,6 @@
 //! Tauri commands for the file viewer.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -210,7 +211,7 @@ impl OpenRequest {
     fn open(&self, open: &PendingOpen) -> Result<ViewerOpenResult, ViewerError> {
         file_viewer::app_viewer().open_for_window(
             &self.path,
-            &self.volume_id,
+            &VolumeId::from_wire(&self.volume_id),
             &self.window_label,
             self.force_text,
             self.rows,

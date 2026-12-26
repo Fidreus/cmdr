@@ -2,6 +2,7 @@
 //! merged, and with `requires_rollbackable` a clash met after the check never voids the undo.
 //! A person's move keeps merging (`move_journal_tests.rs` pins that).
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::PathBuf;
 
 use std::sync::Arc;
@@ -324,7 +325,7 @@ impl OperationJournal for Unconfirmed {
     fn record_own_rollback(&self, op_id: &OperationId, own: OwnRollback) {
         self.0.record_own_rollback(op_id, own);
     }
-    fn retract_sources(&self, _: &OperationId, _: &str, sources: Vec<(String, String)>) -> Option<Vec<u64>> {
+    fn retract_sources(&self, _: &OperationId, _: &VolumeId, sources: Vec<(String, String)>) -> Option<Vec<u64>> {
         self.1.map(|taken| vec![taken; sources.len()])
     }
     fn hold_rows(&self, op_id: &OperationId) {
@@ -365,7 +366,14 @@ fn a_retraction_the_log_cant_confirm_voids_the_op_as_before() {
         std::fs::write(src.join("notes.txt"), b"SRC").expect("write source");
         std::fs::write(dst.join("notes.txt"), b"DEST").expect("write the clash");
         let op = OperationId::from_wire("op-unconfirmed");
-        journal::open_local_op(state.scope(), &op, OpKind::Move, Initiator::Agent, 1, Some("root"));
+        journal::open_local_op(
+            state.scope(),
+            &op,
+            OpKind::Move,
+            Initiator::Agent,
+            1,
+            Some(&root_volume_id()),
+        );
 
         super::cross_fs::move_with_staging(
             &CollectorEventSink::new(),

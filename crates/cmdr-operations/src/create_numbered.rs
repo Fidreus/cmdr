@@ -12,7 +12,7 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::numbered_names::numbered_name;
 
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{VolumeError, VolumeId, root_volume_id};
 use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
 
 use super::mutation_error::MutationError;
@@ -32,14 +32,14 @@ impl super::Operations {
     /// new file lands in the pane and the cursor-land plumbing works like mkfile.
     pub async fn create_numbered_file(
         &self,
-        volume_id: Option<String>,
+        volume_id: Option<VolumeId>,
         dir: &AppPath,
         stem: &str,
         ext: &str,
         bytes: &[u8],
         initiator: Initiator,
     ) -> Result<String, MutationError> {
-        let volume_id_str = volume_id.clone().unwrap_or_else(|| "root".to_string());
+        let volume_id_str = volume_id.clone().unwrap_or_else(root_volume_id);
         self.adopt_unregistered(&volume_id_str).await;
         // The stem and extension are typed text: read literally, in the volume's alphabet.
         let namer = self.namer_of_volume(&volume_id_str);
@@ -70,7 +70,7 @@ impl super::Operations {
             self.host(),
             cmdr_operation_log::new_operation_id(),
             WriteOperationType::CreateFile,
-            volume_id.as_deref(),
+            volume_id.as_ref(),
             stem,
         );
         let op_id = descriptor.operation_id.clone();
@@ -135,11 +135,11 @@ impl super::Operations {
         // (mirrors create_file). Local-FS volumes only.
         // Under its own folder, as `create`'s `CreatedEntry` files it.
         // A local-FS volume's entry patches at the native spelling its stat takes.
-        if super::create::should_emit_synthetic_diff(self.host(), volume_id.as_deref())
+        if super::create::should_emit_synthetic_diff(self.host(), volume_id.as_ref())
             && let Ok(new_path) = crate::wire_paths::start_native(&new_path_app)
             && let Some(parent) = new_path.parent()
         {
-            super::create::patch_listings_after_create(self.host(), volume_id.as_deref(), &new_path, parent);
+            super::create::patch_listings_after_create(self.host(), volume_id.as_ref(), &new_path, parent);
         }
 
         Ok(final_name)

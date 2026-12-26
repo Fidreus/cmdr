@@ -3,6 +3,8 @@
 //! cell fills; the live stat and the dispatch are pinned by the app's golden cells
 //! (`apps/desktop/src-tauri/src/tool_cells/tests/folder_sizes_golden_tests.rs`).
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -80,23 +82,23 @@ impl FakeIndex {
 }
 
 impl IndexReads for FakeIndex {
-    fn list_children(&self, _: &str, _: &str) -> Result<Option<Vec<EntryRow>>, String> {
+    fn list_children(&self, _: &VolumeId, _: &str) -> Result<Option<Vec<EntryRow>>, String> {
         Ok(None)
     }
 
-    fn entry(&self, volume_id: &str, path: &str) -> Result<Option<EntryRow>, String> {
-        Ok(self.entries.get(&(volume_id.into(), path.into())).cloned())
+    fn entry(&self, volume_id: &VolumeId, path: &str) -> Result<Option<EntryRow>, String> {
+        Ok(self.entries.get(&(volume_id.to_string(), path.into())).cloned())
     }
 
-    fn dir_stats(&self, volume_id: &str, path: &str) -> Result<Option<DirStats>, String> {
-        Ok(self.stats.get(&(volume_id.into(), path.into())).cloned())
+    fn dir_stats(&self, volume_id: &VolumeId, path: &str) -> Result<Option<DirStats>, String> {
+        Ok(self.stats.get(&(volume_id.to_string(), path.into())).cloned())
     }
 
-    fn dir_stats_batch(&self, volume_id: &str, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
+    fn dir_stats_batch(&self, volume_id: &VolumeId, paths: &[String]) -> Result<Vec<Option<DirStats>>, String> {
         paths.iter().map(|path| self.dir_stats(volume_id, path)).collect()
     }
 
-    fn volume_status(&self, _: &str) -> IndexVolumeFact {
+    fn volume_status(&self, _: &VolumeId) -> IndexVolumeFact {
         IndexVolumeFact {
             enabled: self.freshness.is_some(),
             freshness: self.freshness,
@@ -105,18 +107,18 @@ impl IndexReads for FakeIndex {
         }
     }
 
-    fn walked_roots(&self, _: &str) -> Vec<String> {
+    fn walked_roots(&self, _: &VolumeId) -> Vec<String> {
         self.walked.clone()
     }
 
-    fn scan_skips(&self, _: &str, _: &str) -> bool {
+    fn scan_skips(&self, _: &VolumeId, _: &str) -> bool {
         false
     }
 }
 
 fn volume(id: &str, root: &str, live: bool, index: IndexSources) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: format!("{id} drive"),
         kind: VolumeKind::Local,
         root: root.to_string(),
@@ -137,7 +139,7 @@ fn facts() -> VolumeFacts {
                 "/",
                 true,
                 IndexSources {
-                    volume_id: "root".into(),
+                    volume_id: root_volume_id(),
                     live: true,
                     stored: true,
                     stored_as_of: None,
@@ -148,7 +150,7 @@ fn facts() -> VolumeFacts {
                 "/Volumes/archive",
                 false,
                 IndexSources {
-                    volume_id: "archive".into(),
+                    volume_id: test_volume_id("archive"),
                     live: false,
                     stored: true,
                     stored_as_of: Some(1_699_964_000),
@@ -165,7 +167,10 @@ fn resolved(path: &str) -> ResolvedLocation {
     resolve(
         &facts(),
         &LocationInput {
-            volume_id: path.starts_with("/Volumes/archive").then(|| "archive".to_string()),
+            volume_id: path
+                .starts_with("/Volumes/archive")
+                .then(|| "archive".to_string())
+                .map(VolumeId::from_wire),
             path: path.to_string(),
         },
     )
@@ -328,7 +333,7 @@ fn a_path_no_live_index_holds_waits_on_a_stat() {
     let Pending::Stat { reader, fallback, .. } = from_index(&fresh(), "/data/new") else {
         panic!("waits on a stat");
     };
-    assert_eq!(reader.location.volume_id, "root");
+    assert_eq!(reader.location.volume_id, root_volume_id());
     assert!(fallback.is_none());
 }
 
@@ -360,7 +365,7 @@ fn a_path_outside_every_volume_is_a_miss_row() {
     let miss = resolve(
         &facts(),
         &LocationInput {
-            volume_id: Some("nope".into()),
+            volume_id: Some(test_volume_id("nope")),
             path: "/x".into(),
         },
     )
@@ -483,7 +488,7 @@ fn a_stat_that_couldnt_read_is_a_typed_miss_never_a_zero() {
 fn sized(path: &str, bytes: u64, lower: bool, updating: bool) -> Row {
     Row::Found(Box::new(Found {
         location: Location {
-            volume_id: "root".into(),
+            volume_id: root_volume_id(),
             path: path.into(),
         },
         kind: RowKind::Folder,

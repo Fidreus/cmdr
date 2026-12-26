@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::test_support::{agent_call, host_without_engine};
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_operation_log::types::SearchCoverage;
 
 /// The request as the adapter decodes it, then the query's filters and paging.
@@ -280,9 +281,9 @@ fn item(source: &str, dest: Option<&str>) -> OperationItemView {
         seq: 0,
         entry_type: cmdr_operation_log::types::EntryType::File,
         row_role: cmdr_operation_log::types::RowRole::RollbackUnit,
-        source_volume_id: "root".to_string(),
+        source_volume_id: root_volume_id(),
         source_path: source.to_string(),
-        dest_volume_id: dest.map(|_| "root".to_string()),
+        dest_volume_id: dest.map(|_| "root".to_string()).map(VolumeId::from_wire),
         dest_path: dest.map(str::to_string),
         size: None,
         mtime: None,

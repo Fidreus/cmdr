@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 
@@ -53,9 +53,11 @@ async fn an_agents_rename_as_a_move_never_asks_and_never_merges() {
                 builder.operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
             });
             let volume = store().await;
-            engine.volumes().register(STORE, Arc::clone(&volume) as Arc<dyn Volume>);
+            engine
+                .volumes()
+                .register(&test_volume_id(STORE), Arc::clone(&volume) as Arc<dyn Volume>);
 
-            start_rename_as_move(&engine, from, to, false, STORE, initiator)
+            start_rename_as_move(&engine, from, to, false, &test_volume_id(STORE), initiator)
                 .await
                 .expect("it starts");
             wait_until_async(WAIT, "the rename to settle with nobody answering", || {

@@ -23,7 +23,7 @@ use crate::state::ConflictResolutionResponse;
 use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, WriteOperationError};
 use cmdr_fs::app_path;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{InMemoryVolume, UnwritableReason, WriteAccess};
 use cmdr_local::LocalPosixVolume;
 use std::path::Path;
@@ -799,10 +799,10 @@ async fn a_volume_move_reports_why_it_cant_roll_back() {
         let start = engine
             .move_between_volumes(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                "source-vol".to_string(),
+                test_volume_id("source-vol"),
                 Arc::clone(&source),
                 crate::testing::app_paths_of(vec![PathBuf::from(file)]),
-                dest_volume_id.to_string(),
+                test_volume_id(dest_volume_id),
                 dest_volume,
                 crate::testing::app_path_of(&PathBuf::from("/moved")),
                 VolumeCopyConfig {
@@ -860,10 +860,10 @@ async fn a_local_move_from_a_folder_volume_never_reads_a_failure_as_a_disconnect
     engine
         .move_between_volumes(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            "vol-dropbox".to_string(),
+            test_volume_id("vol-dropbox"),
             source,
             crate::testing::app_paths_of(vec![PathBuf::from("/a.txt")]),
-            "vol-stick".to_string(),
+            test_volume_id("vol-stick"),
             dest,
             crate::testing::app_path_of(&PathBuf::from("/")),
             VolumeCopyConfig::default(),

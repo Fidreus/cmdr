@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;
@@ -234,18 +234,18 @@ async fn copy_proj(
     dest_dir: &str,
     config: VolumeCopyConfig,
 ) -> Option<SkippedItems> {
-    engine.volumes().register("src", Arc::clone(&source));
+    engine.volumes().register(&test_volume_id("src"), Arc::clone(&source));
     if !Arc::ptr_eq(&source, &dest) {
-        engine.volumes().register("dest", Arc::clone(&dest));
+        engine.volumes().register(&test_volume_id("dest"), Arc::clone(&dest));
     }
     let dest_id = if Arc::ptr_eq(&source, &dest) { "src" } else { "dest" };
     let collector = Arc::new(CollectorEventSink::new());
     engine
         .start_volume_copy(
             collector.clone() as Arc<dyn OperationEventSink>,
-            "src".into(),
+            test_volume_id("src"),
             vec![crate::testing::under_root(&*source, "src/proj")],
-            dest_id.into(),
+            test_volume_id(dest_id),
             dest_dir.to_string(),
             config,
             Initiator::AiClient,

@@ -1,8 +1,8 @@
 //! Tests for preview-in-zip temp-extraction (`materialize`).
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};
+use cmdr_fs::testing::{app_path_of_native, app_path_of_wire, test_volume_id};
+use cmdr_fs::volume::root_volume_id;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -182,7 +182,7 @@ fn text_file_in_zip_round_trips_and_its_temp_goes_after_close() {
 
     let inner = zip.join("notes.txt");
     let result = viewer()
-        .open_session(&app_path_of_native(&inner), "root")
+        .open_session(&app_path_of_native(&inner), &root_volume_id())
         .expect("open preview");
 
     // The viewer shows the entry's basename, not the uuid temp name.
@@ -228,7 +228,7 @@ fn image_in_zip_opens_as_media_and_its_temp_goes_after_close() {
 
     let inner = zip.join("logo.png");
     let result = viewer()
-        .open_session(&app_path_of_native(&inner), "root")
+        .open_session(&app_path_of_native(&inner), &root_volume_id())
         .expect("open image preview");
 
     // The extracted image renders inline (media session): a media token, right title.
@@ -283,7 +283,7 @@ fn a_file_on_a_volume_the_os_cant_open_is_pulled_into_a_temp_and_its_lines_read(
     let path = a_volume_the_os_cant_open("viewer-pull-cell", b"first line\nsecond line\n");
 
     let opened = viewer()
-        .open_session(&app_path_of_wire(&path), "viewer-pull-cell")
+        .open_session(&app_path_of_wire(&path), &test_volume_id("viewer-pull-cell"))
         .expect("the file opens");
     assert_eq!(opened.file_name, "notes.txt");
     assert_eq!(opened.initial_lines.rows[0].text, "first line");
@@ -601,7 +601,7 @@ fn closing_the_window_mid_pull_stops_reading_and_leaves_no_temp() {
         std::thread::spawn(move || {
             viewer().open_for_window(
                 &app_path_of_wire(&path),
-                "viewer-close-mid-pull-cell",
+                &test_volume_id("viewer-close-mid-pull-cell"),
                 window,
                 false,
                 super::RowText::Raw,
@@ -719,7 +719,7 @@ fn switching_the_view_mode_reuses_the_windows_temp_and_reads_nothing_from_the_ph
     let first = viewer()
         .open_for_window(
             &app_path_of_wire(&path),
-            "viewer-mode-switch-cell",
+            &test_volume_id("viewer-mode-switch-cell"),
             window,
             false,
             super::RowText::Raw,
@@ -736,7 +736,7 @@ fn switching_the_view_mode_reuses_the_windows_temp_and_reads_nothing_from_the_ph
     let second = viewer()
         .open_for_window(
             &app_path_of_wire(&path),
-            "viewer-mode-switch-cell",
+            &test_volume_id("viewer-mode-switch-cell"),
             window,
             true,
             super::RowText::Raw,
@@ -790,7 +790,7 @@ fn another_window_on_the_same_file_shares_the_kept_copy() {
     let first = viewer()
         .open_for_window(
             &app_path_of_wire(&path),
-            "viewer-two-windows-cell",
+            &test_volume_id("viewer-two-windows-cell"),
             "viewer-window-one",
             false,
             super::RowText::Raw,
@@ -801,7 +801,7 @@ fn another_window_on_the_same_file_shares_the_kept_copy() {
     let second = viewer()
         .open_for_window(
             &app_path_of_wire(&path),
-            "viewer-two-windows-cell",
+            &test_volume_id("viewer-two-windows-cell"),
             "viewer-window-two",
             false,
             super::RowText::Raw,
@@ -962,7 +962,9 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
     std::fs::write(&zip, zip_bytes).expect("write the locked zip");
     let inner = app_path_of_native(&zip.join("secret.txt"));
 
-    let first = viewer().open_session(&inner, "root").expect_err("no password yet");
+    let first = viewer()
+        .open_session(&inner, &root_volume_id())
+        .expect_err("no password yet");
     assert!(
         matches!(
             first,
@@ -975,7 +977,9 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
     );
 
     unlock_archive_at(&inner.wire(), "not the password");
-    let wrong = viewer().open_session(&inner, "root").expect_err("a wrong password");
+    let wrong = viewer()
+        .open_session(&inner, &root_volume_id())
+        .expect_err("a wrong password");
     assert!(
         matches!(
             wrong,
@@ -990,7 +994,7 @@ fn assert_locked_entry_prompts_then_opens(zip_bytes: Vec<u8>, archive_name: &str
 
     unlock_archive_at(&inner.wire(), password);
     let opened = viewer()
-        .open_session(&inner, "root")
+        .open_session(&inner, &root_volume_id())
         .expect("the right password opens it");
     assert_eq!(opened.file_name, "secret.txt");
     let temps = temps_in(extract.path());

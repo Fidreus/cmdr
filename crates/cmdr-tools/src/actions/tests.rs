@@ -6,6 +6,7 @@ use super::nav::{
     select_volume_result, still_on_another_volume,
 };
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 
 #[test]
@@ -681,7 +682,7 @@ fn volume_id_selects_the_adb_connection_when_mtp_has_the_same_name() {
         },
     ];
 
-    let selected = resolve_volume_selector(&rows, Some("adb-pixel"), Some("stale name"))
+    let selected = resolve_volume_selector(&rows, Some(&test_volume_id("adb-pixel")), Some("stale name"))
         .expect("the stable id wins over display copy");
     assert_eq!(selected.id, "adb-pixel");
 }
@@ -719,7 +720,8 @@ fn unknown_volume_id_reports_the_available_stable_references() {
         is_favorite: false,
     }];
 
-    let err = resolve_volume_selector(&rows, Some("missing"), None).expect_err("an unknown id is not selectable");
+    let err = resolve_volume_selector(&rows, Some(&test_volume_id("missing")), None)
+        .expect_err("an unknown id is not selectable");
     assert_eq!(
         err.data,
         Some(json!({

@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::deadline::Deadline;
-use cmdr_fs::volume::{RoutedKind, ScanConflict, Volume, VolumeError};
+use cmdr_fs::volume::{RoutedKind, ScanConflict, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 use super::conflict_preflight::{CONFLICT_CHECK_BUDGET, SourceItemInput, VolumeScanError};
@@ -60,13 +60,13 @@ pub struct ReversibilityQuery {
     /// What it does.
     pub kind: PlannedWrite,
     /// The volume every source is on.
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// The items it takes (for a create, none).
     pub sources: Vec<AppPathBuf>,
     /// Where it lands, as `(volume id, path)`: the folder for a copy, move, or
     /// create, the archive file for a compress. `None` for a trash, a rename,
     /// and a tag.
-    pub destination: Option<(String, String)>,
+    pub destination: Option<(VolumeId, String)>,
     /// What a name already taken at the destination gets.
     pub policy: ConflictResolution,
     /// The start will carry `StartAnswers::skips_folder_merges`: a move leaves a folder that
@@ -326,7 +326,7 @@ impl crate::Operations {
         &self,
         deadline: Deadline,
         query: &ReversibilityQuery,
-        dest_volume_id: &str,
+        dest_volume_id: &VolumeId,
         dest_path: &str,
     ) -> Result<Vec<ScanConflict>, ReversibilityUnknown> {
         let items = query
@@ -348,7 +348,7 @@ impl crate::Operations {
             .scan_volume_for_conflicts_within(
                 deadline,
                 check_id,
-                dest_volume_id.to_string(),
+                dest_volume_id.clone(),
                 items,
                 dest_path.to_string(),
                 Some(query.source_volume_id.clone()),

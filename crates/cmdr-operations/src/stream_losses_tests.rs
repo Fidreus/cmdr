@@ -3,12 +3,13 @@
 //! a FAT stick, so `drop_all_for_test` plays one: the copy itself then runs on NTFS, and the count
 //! is off the source either way.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 use super::*;
 use crate::event_sinks::CollectorEventSink;
@@ -278,20 +279,24 @@ fn a_preview_that_is_gone_holds_no_stream() {
     fs::write(dir.join("a.txt"), "a").expect("a file");
     engine.register_local_root();
     assert_eq!(
-        engine.find_stream_left_behind("nobody's preview", "root", &crate::testing::app_path_of(&dir)),
+        engine.find_stream_left_behind(
+            "nobody's preview",
+            &root_volume_id(),
+            &crate::testing::app_path_of(&dir)
+        ),
         None
     );
 }
 
 /// A transfer's finished scan of `source` on `volume_id`.
-async fn finished_scan(engine: &TestOperations, volume_id: &str, source: &Path) -> String {
+async fn finished_scan(engine: &TestOperations, volume_id: &VolumeId, source: &Path) -> String {
     let sink = Arc::new(crate::event_sinks::CollectorScanPreviewSink::new());
     let started = engine
         .start_scan_preview(
             Arc::clone(&sink) as Arc<dyn crate::event_sinks::ScanPreviewEventSink>,
             uuid::Uuid::new_v4().to_string(),
             vec![crate::testing::app_path_of(source)],
-            volume_id.to_string(),
+            volume_id.clone(),
             50,
             crate::types::ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Skip,
@@ -318,7 +323,9 @@ async fn the_look_reaches_every_item_on_the_boot_drive_and_on_another() {
     let engine = TestOperations::new();
     engine.register_local_root();
     let other = cmdr_local::LocalVolume::local_folder("Data", dir.to_path_buf(), engine.host().volume_host().clone());
-    engine.volumes().register("data-drive", Arc::new(other));
+    engine
+        .volumes()
+        .register(&test_volume_id("data-drive"), Arc::new(other));
 
     for volume_id in ["root", "data-drive"] {
         for (wanted, found) in [
@@ -329,7 +336,7 @@ async fn the_look_reaches_every_item_on_the_boot_drive_and_on_another() {
             ("nowhere", None),
             (".DS_Store", None),
         ] {
-            let preview = finished_scan(&engine, volume_id, &work).await;
+            let preview = finished_scan(&engine, &test_volume_id(volume_id), &work).await;
             let holds = |path: &Path| path.file_name().is_some_and(|name| name == wanted);
             assert_eq!(
                 engine.first_in_preview(&preview, holds).as_deref(),
@@ -372,7 +379,7 @@ mod on_ntfs {
         let watchdog = ScanWatchdog::start(
             engine,
             id.clone(),
-            ScanTarget::of(&sources, cmdr_fs::volume::DEFAULT_VOLUME_ID),
+            ScanTarget::of(&sources, cmdr_fs::volume::root_volume_id_ref()),
             SCAN_INACTIVITY_LIMIT,
             Arc::clone(&state),
             Arc::clone(&events) as Arc<dyn ScanPreviewEventSink>,
@@ -520,7 +527,11 @@ mod on_ntfs {
             let preview = finished_preview(&engine, sources);
             assert_eq!(engine.stream_in_preview(&preview).as_deref(), found);
             assert_eq!(
-                engine.find_stream_left_behind(&preview, "root", &crate::testing::app_path_of(&dst)),
+                engine.find_stream_left_behind(
+                    &preview,
+                    cmdr_fs::volume::root_volume_id_ref(),
+                    &crate::testing::app_path_of(&dst)
+                ),
                 None,
                 "NTFS keeps them"
             );

@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::app_paths::RootMove;
-use cmdr_fs::volume::{FolderRoutes, ResolvedVolume, Volume};
+use cmdr_fs::volume::{FolderRoutes, ResolvedVolume, Volume, VolumeId, root_volume_id_ref};
 use cmdr_operation_log::rollback::VolumeLookup;
 
 use crate::types::LinkDoubt;
@@ -31,14 +31,14 @@ pub trait OperationVolumes: VolumeLookup {
     /// The volume that serves `path` on `volume_id`, routed through an archive
     /// or the git portal where the path crosses one. The path comes back
     /// unchanged.
-    fn resolve<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume>;
+    fn resolve<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume>;
 
     /// [`resolve`](Self::resolve) for a FOLDER something lands in (a transfer's
     /// destination): the one place an archive inside an archive is entered rather
     /// than acted on as a file, so a paste into one meets its read-only route,
     /// ❌ never the outer archive's edit driver. Default: `resolve`, for a host
     /// with no nested archives.
-    fn resolve_folder<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+    fn resolve_folder<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
         self.resolve(volume_id, path)
     }
 
@@ -57,21 +57,25 @@ pub trait OperationVolumes: VolumeLookup {
 
     /// Whether `path` lies INSIDE a confirmed archive on `volume_id` (the `.zip`
     /// file itself doesn't), confirmed through the parent's own I/O.
-    fn path_is_inside_archive<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, bool>;
+    fn path_is_inside_archive<'a>(&'a self, volume_id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, bool>;
 
     /// Whether `path` crosses into a confirmed archive on `volume_id`: the `.zip`
     /// file itself, or anything inside it.
-    fn path_crosses_archive_boundary<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, bool>;
+    fn path_crosses_archive_boundary<'a>(
+        &'a self,
+        volume_id: &'a VolumeId,
+        path: &'a AppPath,
+    ) -> VolumeAnswer<'a, bool>;
 
     /// Where the paths of a share reached at several roots under one id go (Windows: `Z:/` and
     /// `//server/share/`): its active root, and its others. Every write start takes its paths
     /// there first (`serving_root.rs`). `None`, the default, for any other volume.
-    fn share_root_move(&self, _volume_id: &str) -> Option<RootMove> {
+    fn share_root_move(&self, _volume_id: &VolumeId) -> Option<RootMove> {
         None
     }
 
     /// The registered volume one of whose mount roots is `root`, with its id.
-    fn find_by_root(&self, root: &AppPath) -> Option<(String, Arc<dyn Volume>)>;
+    fn find_by_root(&self, root: &AppPath) -> Option<(VolumeId, Arc<dyn Volume>)>;
 
     /// Drops the parsed index of the archive at `archive_path`, so the next read
     /// sees an edit the engine just committed.
@@ -83,7 +87,7 @@ pub trait OperationVolumes: VolumeLookup {
     ///
     /// ❗ The listener runs INSIDE the registration or the backend's report of
     /// the reconnect: it returns at once and hands real work to a task.
-    fn on_volume_arrival(&self, listener: Box<dyn Fn(&str) + Send + Sync>);
+    fn on_volume_arrival(&self, listener: Box<dyn Fn(&VolumeId) + Send + Sync>);
 
     /// Tells `listener` whenever a pane starts listing a folder: the volume's
     /// id and the folder, as the pane addressed it. The ledger settles the
@@ -96,25 +100,25 @@ pub trait OperationVolumes: VolumeLookup {
         clippy::type_complexity,
         reason = "the same boxed-listener shape as `on_volume_arrival`, one arg wider; a public alias would widen the crate surface for one seam"
     )]
-    fn on_folder_listed(&self, _listener: Box<dyn Fn(&str, &AppPath) + Send + Sync>) {}
+    fn on_folder_listed(&self, _listener: Box<dyn Fn(&VolumeId, &AppPath) + Send + Sync>) {}
 
     /// Why nothing is registered under `volume_id`. Ask it only after a lookup
     /// came back empty: it doesn't consult the registry. ❗ Asking never dials.
-    fn unregistered<'a>(&'a self, volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume>;
+    fn unregistered<'a>(&'a self, volume_id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume>;
 
     /// Registers the volume `volume_id` names when nothing is registered under it and the host
     /// can tell from the id alone what it is: a cloud drive's folder that appeared while the app
     /// ran. Every start asks before it looks at anything (`../serving_root.rs`), so its checks run
     /// on the volume the write lands on. Changes nothing for an id it can't place, and is free for
     /// a registered one. ❗ It never dials.
-    fn adopt_unregistered<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, ()> {
+    fn adopt_unregistered<'a>(&'a self, _volume_id: &'a VolumeId) -> VolumeAnswer<'a, ()> {
         Box::pin(async {})
     }
 
     /// Whether an eject of `volume_id` is under way. An operation touching one
     /// waits in the queue until it isn't. ❗ Answered from memory, under the
     /// engine's admission lock.
-    fn is_ejecting(&self, _volume_id: &str) -> bool {
+    fn is_ejecting(&self, _volume_id: &VolumeId) -> bool {
         false
     }
 
@@ -128,14 +132,14 @@ pub trait OperationVolumes: VolumeLookup {
     /// The network share `path` sits on, by the volume id that serves it, whichever id the caller
     /// addressed it through; `None` for a local disk and anything else whose listings show their
     /// links. ❗ Answered from memory: a start asks it on every call.
-    fn share_at(&self, _volume_id: &str, _path: &AppPath) -> Option<String> {
+    fn share_at(&self, _volume_id: &VolumeId, _path: &AppPath) -> Option<VolumeId> {
         None
     }
 
     /// The network share the OS mounted at or above `path`, whether or not a volume serves it here
     /// yet, by the id it would have, with the share's name. For a path off a mount that isn't a
     /// local disk and that [`share_at`](Self::share_at) doesn't know: it reads the mount table.
-    fn mounted_share_at(&self, _path: &AppPath) -> Option<(String, String)> {
+    fn mounted_share_at(&self, _path: &AppPath) -> Option<(VolumeId, String)> {
         None
     }
 
@@ -148,7 +152,7 @@ pub trait OperationVolumes: VolumeLookup {
     /// # Errors
     ///
     /// Why nobody can tell.
-    fn connect_share<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, Result<(), LinkDoubt>> {
+    fn connect_share<'a>(&'a self, _volume_id: &'a VolumeId) -> VolumeAnswer<'a, Result<(), LinkDoubt>> {
         Box::pin(async { Err(LinkDoubt::NotReachable) })
     }
 
@@ -159,7 +163,7 @@ pub trait OperationVolumes: VolumeLookup {
     ///
     /// ❗ A person is waiting for something as plain as deleting a file, so it gives up early, and
     /// at once where the connection didn't come up a moment ago.
-    fn connect_share_soon<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, ()> {
+    fn connect_share_soon<'a>(&'a self, _volume_id: &'a VolumeId) -> VolumeAnswer<'a, ()> {
         Box::pin(async {})
     }
 
@@ -169,14 +173,14 @@ pub trait OperationVolumes: VolumeLookup {
     /// [`DEFAULT_VOLUME_ID`](cmdr_fs::volume::DEFAULT_VOLUME_ID), and a host with
     /// no local disk (the browser demo, whose one volume is also called `"root"`)
     /// answers `None`, so every operation takes the volume engine.
-    fn local_disk_id(&self) -> Option<&str> {
-        Some(cmdr_fs::volume::DEFAULT_VOLUME_ID)
+    fn local_disk_id(&self) -> Option<&VolumeId> {
+        Some(root_volume_id_ref())
     }
 
     /// The local disk, when `volume_id` names it: the capability every local-disk
     /// branch of the engine needs to run, so the `std::fs` engine can't start on
     /// a volume that isn't one. ❌ Don't override it; answer [`Self::local_disk_id`].
-    fn local_disk<'a>(&self, volume_id: &'a str) -> Option<LocalDisk<'a>> {
+    fn local_disk<'a>(&self, volume_id: &'a VolumeId) -> Option<LocalDisk<'a>> {
         (self.local_disk_id() == Some(volume_id)).then_some(LocalDisk { volume_id })
     }
 }
@@ -187,12 +191,12 @@ pub trait OperationVolumes: VolumeLookup {
 /// a volume that isn't the local disk" can't be written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalDisk<'a> {
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
 }
 
 impl<'a> LocalDisk<'a> {
     /// The local disk's volume id.
-    pub fn volume_id(&self) -> &'a str {
+    pub fn volume_id(&self) -> &'a VolumeId {
         self.volume_id
     }
 }
@@ -216,14 +220,14 @@ pub(super) struct NoOperationVolumes;
 
 #[cfg(any(test, feature = "testing"))]
 impl VolumeLookup for NoOperationVolumes {
-    fn get(&self, _volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, _volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         None
     }
 }
 
 #[cfg(any(test, feature = "testing"))]
 impl OperationVolumes for NoOperationVolumes {
-    fn resolve<'a>(&'a self, _volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+    fn resolve<'a>(&'a self, _id: &'a VolumeId, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
         Box::pin(async move { ResolvedVolume::passthrough_at(None, path) })
     }
 
@@ -231,23 +235,23 @@ impl OperationVolumes for NoOperationVolumes {
         false
     }
 
-    fn path_is_inside_archive<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+    fn path_is_inside_archive<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
-    fn path_crosses_archive_boundary<'a>(&'a self, _volume_id: &'a str, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
+    fn path_crosses_archive_boundary<'a>(&'a self, _id: &'a VolumeId, _path: &'a AppPath) -> VolumeAnswer<'a, bool> {
         Box::pin(async { false })
     }
 
-    fn find_by_root(&self, _root: &AppPath) -> Option<(String, Arc<dyn Volume>)> {
+    fn find_by_root(&self, _root: &AppPath) -> Option<(VolumeId, Arc<dyn Volume>)> {
         None
     }
 
     fn forget_archive_index(&self, _archive_path: &AppPath) {}
 
-    fn on_volume_arrival(&self, _listener: Box<dyn Fn(&str) + Send + Sync>) {}
+    fn on_volume_arrival(&self, _listener: Box<dyn Fn(&VolumeId) + Send + Sync>) {}
 
-    fn unregistered<'a>(&'a self, _volume_id: &'a str) -> VolumeAnswer<'a, UnregisteredVolume> {
+    fn unregistered<'a>(&'a self, _id: &'a VolumeId) -> VolumeAnswer<'a, UnregisteredVolume> {
         Box::pin(async { UnregisteredVolume::Gone })
     }
 }

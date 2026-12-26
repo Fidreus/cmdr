@@ -7,6 +7,7 @@
 //! `rename_used`. Cmdr's answer is `TauriEngineEvents`, in the app's
 //! `host_wiring::operations::events`.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::Initiator;
 
@@ -31,15 +32,15 @@ pub trait EngineEvents: Send + Sync {
     /// The set of volumes an in-flight operation touches changed. Deduped:
     /// called only when membership moved, never per progress tick. Sorted, and
     /// never holding the default `root` volume.
-    fn volumes_busy_changed(&self, volume_ids: Vec<String>);
+    fn volumes_busy_changed(&self, volume_ids: Vec<VolumeId>);
 
     /// An operation touching `volume_ids` started running. Exactly one
     /// [`Self::transfer_finished`] follows with the same ids, however the
     /// operation ends, panics included.
-    fn transfer_started(&self, volume_ids: &[String]);
+    fn transfer_started(&self, volume_ids: &[VolumeId]);
 
     /// The operation that started on `volume_ids` is over.
-    fn transfer_finished(&self, volume_ids: &[String]);
+    fn transfer_finished(&self, volume_ids: &[VolumeId]);
 
     /// The leftover sweep kept something on a drive: a non-empty staging
     /// folder, or an unfinished landing it couldn't prove whole.
@@ -85,9 +86,9 @@ pub(super) struct NoEngineEvents;
 #[cfg(any(test, feature = "testing"))]
 impl EngineEvents for NoEngineEvents {
     fn operations_changed(&self, _snapshot: OperationsChanged) {}
-    fn volumes_busy_changed(&self, _volume_ids: Vec<String>) {}
-    fn transfer_started(&self, _volume_ids: &[String]) {}
-    fn transfer_finished(&self, _volume_ids: &[String]) {}
+    fn volumes_busy_changed(&self, _volume_ids: Vec<VolumeId>) {}
+    fn transfer_started(&self, _volume_ids: &[VolumeId]) {}
+    fn transfer_finished(&self, _volume_ids: &[VolumeId]) {}
     fn leftovers_kept(&self, _notice: LeftoversKeptEvent) {}
     fn renamed_item_back(&self, _notice: RenamedItemBack) {}
     fn instant_mutation_settled(&self, _fact: InstantMutationFact) {}

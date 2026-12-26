@@ -23,7 +23,7 @@ use super::network_transfer_test_support::place_on;
 use super::network_transfer_test_support::{budget, clean_deep, read_all};
 use super::suite_host::volumes;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 
 const SETTLE_BUDGET: std::time::Duration = std::time::Duration::from_secs(6);
 
@@ -55,7 +55,7 @@ impl Rig {
 
     fn register(&self, end: &str, volume: &Arc<dyn Volume>) -> String {
         let id = format!("{}-{end}", self.label);
-        volumes().register(&cmdr_fs::testing::test_volume_id(&id), Arc::clone(volume));
+        volumes().register(&test_volume_id(&id), Arc::clone(volume));
         id
     }
 
@@ -81,9 +81,9 @@ impl Rig {
                 self.engine
                     .start_volume_copy(
                         events,
-                        from,
+                        test_volume_id(&from),
                         cmdr_operations::testing::app_paths_of(sources),
-                        to,
+                        test_volume_id(&to),
                         dest,
                         config,
                         Initiator::User,
@@ -95,9 +95,9 @@ impl Rig {
                 self.engine
                     .start_volume_move(
                         events,
-                        from,
+                        test_volume_id(&from),
                         cmdr_operations::testing::app_paths_of(sources),
-                        to,
+                        test_volume_id(&to),
                         dest,
                         config,
                         Initiator::User,

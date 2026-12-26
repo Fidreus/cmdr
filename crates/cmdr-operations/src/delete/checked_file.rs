@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 
 use super::super::state::WriteOperationState;
 use super::super::types::WriteOperationError;
@@ -54,7 +54,7 @@ pub(crate) async fn first_locked_path(
 /// What stopped it, named as `named`.
 pub(crate) async fn delete_checked_file(
     volume: &Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     state: &Arc<WriteOperationState>,
     at: &AppPath,
     named: &AppPath,

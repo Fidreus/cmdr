@@ -35,7 +35,7 @@ use crate::transfer::volume::{PathRole, failed_path_text};
 use cmdr_archive::mutator::{Changeset, OriginalZip};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator};
 
 /// The zip a move out is about to extract from, for the delete that follows.
@@ -48,7 +48,7 @@ enum ExtractedFrom {
 }
 
 impl ExtractedFrom {
-    async fn now(state: &Arc<WriteOperationState>, parent_volume_id: &str, archive: &AppPath) -> Self {
+    async fn now(state: &Arc<WriteOperationState>, parent_volume_id: &VolumeId, archive: &AppPath) -> Self {
         // Plain `get`: the `.zip` file itself is a plain file on its parent drive. A local
         // or unregistered one is edited in place (`engine::run_managed_edit`).
         let parent = state.volume(parent_volume_id).filter(|p| !p.supports_local_fs_access());
@@ -116,10 +116,10 @@ impl crate::Operations {
     pub(crate) async fn route_archive_move_out(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_volume: Arc<dyn Volume>,
         dest_path: AppPathBuf,
         config: VolumeCopyConfig,
@@ -207,7 +207,7 @@ impl crate::Operations {
                 let op_id = op_id_outer;
                 let state = state_for_op;
                 let task_guard = ManagedTaskGuard::new(ops.manager(), op_id.clone());
-                let settle_volume = (source_volume_id != "root").then(|| source_volume_id.clone());
+                let settle_volume = (source_volume_id.as_str() != "root").then(|| source_volume_id.clone());
                 let _settled = WriteSettledGuard::new(
                     Arc::clone(&events),
                     op_id.clone(),

@@ -8,10 +8,8 @@ use crate::testing::TestOperations;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::testing::WedgedVolume;
-use cmdr_fs::volume::Volume;
-use cmdr_fs::volume::WatchCoverage;
-use cmdr_fs::volume::{InMemoryVolume, ScanConflict};
+use cmdr_fs::testing::{WedgedVolume, test_volume_id};
+use cmdr_fs::volume::{InMemoryVolume, ScanConflict, Volume, WatchCoverage};
 use cmdr_listing::testing::{TestListing, WatchCoverageVolume};
 use cmdr_local::LocalPosixVolume;
 use std::sync::Arc;
@@ -29,11 +27,11 @@ async fn a_check_against_volumes_that_never_answer_gives_up_inside_its_budget() 
     let engine = TestOperations::new();
     let budget = Duration::from_millis(300);
     engine.volumes().register(
-        "wedged-source",
+        &test_volume_id("wedged-source"),
         Arc::new(WedgedVolume::new("WedgedSource")) as Arc<dyn Volume>,
     );
     engine.volumes().register(
-        "wedged-dest",
+        &test_volume_id("wedged-dest"),
         Arc::new(WedgedVolume::new("WedgedDest")) as Arc<dyn Volume>,
     );
 
@@ -43,7 +41,7 @@ async fn a_check_against_volumes_that_never_answer_gives_up_inside_its_budget() 
         engine.scan_volume_for_conflicts_within(
             Deadline::new(budget),
             String::from("test-check"),
-            String::from("wedged-dest"),
+            test_volume_id(&String::from("wedged-dest")),
             vec![SourceItemInput {
                 name: String::from("holiday.mov"),
                 size: 0,
@@ -51,7 +49,7 @@ async fn a_check_against_volumes_that_never_answer_gives_up_inside_its_budget() 
                 is_directory: false,
             }],
             String::from("/incoming"),
-            Some(String::from("wedged-source")),
+            Some(test_volume_id(&String::from("wedged-source"))),
             Some(crate::testing::app_paths_of([String::from("/media/holiday.mov")])),
         ),
     )
@@ -86,11 +84,11 @@ async fn a_source_that_never_answers_still_lets_the_destination_answer() {
     let dest_dir = tempfile::tempdir().expect("dest dir");
     std::fs::write(dest_dir.path().join("photo.jpg"), b"theirs").expect("write dest");
     engine.volumes().register(
-        "starving-source",
+        &test_volume_id("starving-source"),
         Arc::new(WedgedVolume::new("WedgedSource")) as Arc<dyn Volume>,
     );
     engine.volumes().register(
-        "starving-dest",
+        &test_volume_id("starving-dest"),
         Arc::new(LocalPosixVolume::local_folder(
             "Dest",
             dest_dir.path(),
@@ -103,10 +101,10 @@ async fn a_source_that_never_answers_still_lets_the_destination_answer() {
         .scan_volume_for_conflicts_within(
             Deadline::new(budget),
             String::from("test-check"),
-            String::from("starving-dest"),
+            test_volume_id(&String::from("starving-dest")),
             vec![input("photo.jpg")],
             dest_dir.path().to_string_lossy().into_owned(),
-            Some(String::from("starving-source")),
+            Some(test_volume_id(&String::from("starving-source"))),
             Some(crate::testing::app_paths_of([String::from("/media/photo.jpg")])),
         )
         .await
@@ -129,11 +127,11 @@ async fn a_check_with_no_collisions_never_asks_the_source() {
     let engine = TestOperations::new();
     let dest_dir = tempfile::tempdir().expect("dest dir");
     engine.volumes().register(
-        "unasked-source",
+        &test_volume_id("unasked-source"),
         Arc::new(WedgedVolume::new("WedgedSource")) as Arc<dyn Volume>,
     );
     engine.volumes().register(
-        "empty-dest",
+        &test_volume_id("empty-dest"),
         Arc::new(LocalPosixVolume::local_folder(
             "Dest",
             dest_dir.path(),
@@ -147,10 +145,10 @@ async fn a_check_with_no_collisions_never_asks_the_source() {
         .scan_volume_for_conflicts_within(
             Deadline::new(budget),
             String::from("test-check"),
-            String::from("empty-dest"),
+            test_volume_id(&String::from("empty-dest")),
             vec![input("photo.jpg")],
             dest_dir.path().to_string_lossy().into_owned(),
-            Some(String::from("unasked-source")),
+            Some(test_volume_id(&String::from("unasked-source"))),
             Some(crate::testing::app_paths_of([String::from("/media/photo.jpg")])),
         )
         .await
@@ -179,7 +177,7 @@ async fn a_same_folder_copy_finds_no_conflicts() {
     std::fs::write(dir.path().join("photo.jpg"), b"bytes").expect("write source");
     std::fs::create_dir(dir.path().join("docs")).expect("create source dir");
     engine.volumes().register(
-        "self-collision-scan",
+        &test_volume_id("self-collision-scan"),
         Arc::new(LocalPosixVolume::local_folder(
             "Duplicates",
             dir.path(),
@@ -191,10 +189,10 @@ async fn a_same_folder_copy_finds_no_conflicts() {
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("self-collision-scan"),
+            test_volume_id(&String::from("self-collision-scan")),
             vec![input("photo.jpg"), input("docs")],
             dir.path().to_string_lossy().into_owned(),
-            Some(String::from("self-collision-scan")),
+            Some(test_volume_id(&String::from("self-collision-scan"))),
             Some(crate::testing::app_paths_of([
                 dir.path().join("photo.jpg").to_string_lossy().into_owned(),
                 dir.path().join("docs").to_string_lossy().into_owned(),
@@ -219,7 +217,7 @@ async fn a_different_file_of_the_same_name_is_still_a_conflict() {
     std::fs::write(source_dir.path().join("photo.jpg"), b"mine").expect("write source");
     std::fs::write(dest_dir.path().join("photo.jpg"), b"theirs").expect("write dest");
     engine.volumes().register(
-        "self-collision-scan-source",
+        &test_volume_id("self-collision-scan-source"),
         Arc::new(LocalPosixVolume::local_folder(
             "Source",
             source_dir.path(),
@@ -227,7 +225,7 @@ async fn a_different_file_of_the_same_name_is_still_a_conflict() {
         )) as Arc<dyn Volume>,
     );
     engine.volumes().register(
-        "self-collision-scan-dest",
+        &test_volume_id("self-collision-scan-dest"),
         Arc::new(LocalPosixVolume::local_folder(
             "Dest",
             dest_dir.path(),
@@ -239,10 +237,10 @@ async fn a_different_file_of_the_same_name_is_still_a_conflict() {
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("self-collision-scan-dest"),
+            test_volume_id(&String::from("self-collision-scan-dest")),
             vec![input("photo.jpg")],
             dest_dir.path().to_string_lossy().into_owned(),
-            Some(String::from("self-collision-scan-source")),
+            Some(test_volume_id(&String::from("self-collision-scan-source"))),
             Some(crate::testing::app_paths_of([source_dir
                 .path()
                 .join("photo.jpg")
@@ -273,7 +271,7 @@ async fn a_batch_drops_only_the_clashes_that_are_its_own_sources() {
     }
     std::fs::write(elsewhere.join("b.txt"), b"elsewhere").expect("write the other b");
     engine.volumes().register(
-        "mixed-batch",
+        &test_volume_id("mixed-batch"),
         Arc::new(LocalPosixVolume::local_folder(
             "Mixed",
             dir.path(),
@@ -285,10 +283,10 @@ async fn a_batch_drops_only_the_clashes_that_are_its_own_sources() {
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("mixed-batch"),
+            test_volume_id(&String::from("mixed-batch")),
             vec![input("a.txt"), input("b.txt"), input("c.txt")],
             here.to_string_lossy().into_owned(),
-            Some(String::from("mixed-batch")),
+            Some(test_volume_id(&String::from("mixed-batch"))),
             Some(crate::testing::app_paths_of([
                 here.join("a.txt"),
                 elsewhere.join("b.txt"),
@@ -316,7 +314,7 @@ async fn a_source_reached_through_a_symlinked_parent_finds_no_conflicts() {
     let link = dir.path().join("link");
     cmdr_fs::testing::symlink(&real, &link).expect("symlink the parent");
     engine.volumes().register(
-        "self-collision-scan-symlink",
+        &test_volume_id("self-collision-scan-symlink"),
         Arc::new(LocalPosixVolume::local_folder(
             "Duplicates",
             dir.path(),
@@ -328,10 +326,10 @@ async fn a_source_reached_through_a_symlinked_parent_finds_no_conflicts() {
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("self-collision-scan-symlink"),
+            test_volume_id(&String::from("self-collision-scan-symlink")),
             vec![input("photo.jpg")],
             real.to_string_lossy().into_owned(),
-            Some(String::from("self-collision-scan-symlink")),
+            Some(test_volume_id(&String::from("self-collision-scan-symlink"))),
             Some(crate::testing::app_paths_of([link
                 .join("photo.jpg")
                 .to_string_lossy()
@@ -362,16 +360,16 @@ async fn a_same_folder_copy_on_a_remote_volume_finds_no_conflicts() {
         .expect("create file");
     engine
         .volumes()
-        .register("self-collision-scan-device", Arc::clone(&volume));
+        .register(&test_volume_id("self-collision-scan-device"), Arc::clone(&volume));
 
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("self-collision-scan-device"),
+            test_volume_id(&String::from("self-collision-scan-device")),
             vec![input("photo.jpg")],
             String::from("/photos"),
-            Some(String::from("self-collision-scan-device")),
+            Some(test_volume_id(&String::from("self-collision-scan-device"))),
             Some(crate::testing::app_paths_of([String::from("/photos/Photo.JPG")])),
         )
         .await
@@ -409,16 +407,16 @@ async fn a_source_from_a_case_differing_folder_is_still_a_conflict() {
     }
     engine
         .volumes()
-        .register("self-collision-scan-case-parent", Arc::clone(&volume));
+        .register(&test_volume_id("self-collision-scan-case-parent"), Arc::clone(&volume));
 
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("self-collision-scan-case-parent"),
+            test_volume_id(&String::from("self-collision-scan-case-parent")),
             vec![input("photo.jpg")],
             String::from("/photos"),
-            Some(String::from("self-collision-scan-case-parent")),
+            Some(test_volume_id(&String::from("self-collision-scan-case-parent"))),
             Some(crate::testing::app_paths_of([String::from("/PHOTOS/photo.jpg")])),
         )
         .await
@@ -445,17 +443,21 @@ async fn the_same_path_on_two_volumes_is_still_a_conflict() {
             .await
             .expect("create file");
     }
-    engine.volumes().register("self-collision-scan-two-source", source);
-    engine.volumes().register("self-collision-scan-two-dest", dest);
+    engine
+        .volumes()
+        .register(&test_volume_id("self-collision-scan-two-source"), source);
+    engine
+        .volumes()
+        .register(&test_volume_id("self-collision-scan-two-dest"), dest);
 
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("self-collision-scan-two-dest"),
+            test_volume_id(&String::from("self-collision-scan-two-dest")),
             vec![input("photo.jpg")],
             String::from("/photos"),
-            Some(String::from("self-collision-scan-two-source")),
+            Some(test_volume_id(&String::from("self-collision-scan-two-source"))),
             Some(crate::testing::app_paths_of([String::from("/photos/photo.jpg")])),
         )
         .await
@@ -478,15 +480,21 @@ async fn source_stats_come_from_the_watched_pane_they_were_picked_in() {
     let panes = PaneListings::new();
     let engine = TestOperations::seeing(&panes);
     let source = Arc::new(WatchCoverageVolume::new("PaneSource", WatchCoverage::EveryWriter));
-    engine
-        .volumes()
-        .register("pane-stat-source", Arc::clone(&source) as Arc<dyn Volume>);
-    panes.show_volume("pane-stat-source", Arc::clone(&source) as Arc<dyn Volume>);
+    engine.volumes().register(
+        &test_volume_id("pane-stat-source"),
+        Arc::clone(&source) as Arc<dyn Volume>,
+    );
+    panes.show_volume(
+        &test_volume_id("pane-stat-source"),
+        Arc::clone(&source) as Arc<dyn Volume>,
+    );
     let dest = Arc::new(InMemoryVolume::new("Dest")) as Arc<dyn Volume>;
     dest.create_directory(app_path!("/Burst"))
         .await
         .expect("seeding the destination folder");
-    engine.volumes().register("pane-stat-dest", Arc::clone(&dest));
+    engine
+        .volumes()
+        .register(&test_volume_id("pane-stat-dest"), Arc::clone(&dest));
 
     let dir = "/phone/Camera";
     let _pane = TestListing::new()
@@ -503,10 +511,10 @@ async fn source_stats_come_from_the_watched_pane_they_were_picked_in() {
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
             String::from("test-check"),
-            String::from("pane-stat-dest"),
+            test_volume_id(&String::from("pane-stat-dest")),
             vec![input("a.jpg"), input("Burst")],
             String::from("/"),
-            Some(String::from("pane-stat-source")),
+            Some(test_volume_id(&String::from("pane-stat-source"))),
             Some(crate::testing::app_paths_of([
                 format!("{dir}/a.jpg"),
                 format!("{dir}/Burst"),
@@ -619,11 +627,11 @@ fn a_named_target_keeps_its_original_sources_type_and_size() {
 async fn a_cancelled_check_answers_cancelled_without_waiting_out_its_legs() {
     let engine = TestOperations::new();
     engine.volumes().register(
-        "wedged-source",
+        &test_volume_id("wedged-source"),
         Arc::new(WedgedVolume::new("WedgedSource")) as Arc<dyn Volume>,
     );
     engine.volumes().register(
-        "wedged-dest",
+        &test_volume_id("wedged-dest"),
         Arc::new(WedgedVolume::new("WedgedDest")) as Arc<dyn Volume>,
     );
     let cancelling: crate::Operations = (*engine).clone();
@@ -638,10 +646,10 @@ async fn a_cancelled_check_answers_cancelled_without_waiting_out_its_legs() {
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(30)),
             String::from("dialog-check"),
-            String::from("wedged-dest"),
+            test_volume_id(&String::from("wedged-dest")),
             vec![input("holiday.mov")],
             String::from("/incoming"),
-            Some(String::from("wedged-source")),
+            Some(test_volume_id(&String::from("wedged-source"))),
             Some(crate::testing::app_paths_of([String::from("/media/holiday.mov")])),
         )
         .await;
@@ -660,7 +668,7 @@ async fn a_cancelled_check_answers_cancelled_without_waiting_out_its_legs() {
 async fn a_check_whose_cancel_arrived_first_stops_at_once() {
     let engine = TestOperations::new();
     engine.volumes().register(
-        "wedged-dest",
+        &test_volume_id("wedged-dest"),
         Arc::new(WedgedVolume::new("WedgedDest")) as Arc<dyn Volume>,
     );
     engine.cancel_conflict_check("early");
@@ -669,7 +677,7 @@ async fn a_check_whose_cancel_arrived_first_stops_at_once() {
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(30)),
             String::from("early"),
-            String::from("wedged-dest"),
+            test_volume_id(&String::from("wedged-dest")),
             vec![input("holiday.mov")],
             String::from("/incoming"),
             None,

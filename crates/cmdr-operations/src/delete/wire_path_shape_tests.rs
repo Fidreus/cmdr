@@ -17,8 +17,8 @@ use super::super::event_sinks::CollectorEventSink;
 use super::super::testing::TestOperations;
 use super::super::types::WriteOperationConfig;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_local::LocalVolume;
 use cmdr_operation_log::types::Initiator;
 
@@ -86,7 +86,9 @@ impl LinkTree {
             );
             let volume =
                 LocalVolume::local_folder("Test", self.dir.to_path_buf(), crate::host::testing::pane_order_host());
-            engine.volumes().register(&id, Arc::new(volume) as Arc<dyn Volume>);
+            engine
+                .volumes()
+                .register(&test_volume_id(&id), Arc::new(volume) as Arc<dyn Volume>);
             id
         });
         let events = Arc::new(CollectorEventSink::new());
@@ -95,7 +97,7 @@ impl LinkTree {
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
                 vec![self.wire(rel)],
                 WriteOperationConfig::default(),
-                volume_id,
+                volume_id.map(VolumeId::from_wire),
                 Initiator::User,
                 None,
             )

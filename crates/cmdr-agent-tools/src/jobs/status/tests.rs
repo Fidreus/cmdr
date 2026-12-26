@@ -1,6 +1,7 @@
 //! `operation_status`'s cells: each state from each source, the outcome and rollback fields, and a
 //! wait that settles, times out, and is stopped, with a counter proving the wait never polls.
 
+use cmdr_fs::volume::root_volume_id;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -98,8 +99,8 @@ impl FakeJournal {
                 kind: OpKind::Copy,
                 archive_subkind: None,
                 initiator: Initiator::Agent,
-                source_volume_id: Some("root".to_string()),
-                dest_volume_id: Some("root".to_string()),
+                source_volume_id: Some(root_volume_id()),
+                dest_volume_id: Some(root_volume_id()),
                 item_count: 4,
                 started_at: 1_000,
                 rolls_back_op_id: None,

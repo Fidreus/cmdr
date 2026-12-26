@@ -81,7 +81,7 @@ async fn root_scale_must_scan_routes_to_scanner_without_a_stuck_hold() {
     let volume_id = test_volume_id("smb://reconciler-test-root-scale");
     let (writer, _dir, conn, instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -134,7 +134,7 @@ async fn a_second_root_scale_must_scan_does_not_reach_the_scanner() {
     let volume_id = test_volume_id("smb://reconciler-test-second-root-scale");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -174,7 +174,7 @@ async fn deep_must_scan_keeps_the_reconcile_drain() {
     let volume_id = test_volume_id("smb://reconciler-test-deep");
     let (writer, _dir, conn, instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -370,7 +370,7 @@ async fn a_subtree_rescan_holds_its_volume_until_its_walk_is_done() {
     let gate = rescan::gate::GateHandle::arm(&anchor);
     let volume = VolumeWork::for_test(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         volume.child(HoldKind::LiveLoop),
     );
@@ -575,7 +575,7 @@ async fn a_branch_watched_volume_never_routes_an_anchor_to_the_whole_volume_scan
     let volume_id = test_volume_id("smb://reconciler-test-branch-confined");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -666,7 +666,7 @@ async fn a_storm_of_distinct_deep_anchors_routes_to_the_visible_sweep() {
     let volume_id = test_volume_id("smb://reconciler-test-anchor-cardinality");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -709,7 +709,7 @@ async fn an_ordinary_machines_deep_anchors_keep_the_reconcile_drain() {
     let volume_id = test_volume_id("smb://reconciler-test-ordinary-cardinality");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -751,7 +751,7 @@ async fn an_external_volume_keeps_the_drain_however_many_anchors_arrive() {
     let volume_id = test_volume_id("smb://reconciler-test-external-cardinality");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::mount_rooted("/Volumes/reconciler-test-external"),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -792,7 +792,7 @@ async fn a_watcher_queue_overflow_schedules_one_rescan_and_the_repeats_are_count
     let volume_id = test_volume_id("smb://reconciler-test-queue-overflow");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -836,7 +836,7 @@ async fn a_watcher_queue_overflow_on_a_branch_watched_volume_rescans_its_branche
     let volume_id = test_volume_id("smb://reconciler-test-queue-overflow-branches");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -894,7 +894,7 @@ async fn a_must_scan_buffered_during_a_scan_reaches_the_scanner_once_the_loop_is
     let volume_id = test_volume_id("smb://reconciler-test-buffered-root-scale");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -938,7 +938,7 @@ async fn a_must_scan_buffered_during_a_completed_scan_is_counted_and_starts_no_s
     let volume_id = test_volume_id("smb://reconciler-test-buffered-coalesced");
     let (writer, _dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );
@@ -972,7 +972,7 @@ async fn a_deep_must_scan_buffered_during_a_scan_walks_on_the_drain() {
     let volume_id = test_volume_id("smb://reconciler-test-buffered-deep");
     let (writer, dir, conn, _instance) = setup_private_writer(&volume_id);
     let mut reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         VolumeWork::for_test(&test_volume_id("reconciler-test")),
     );

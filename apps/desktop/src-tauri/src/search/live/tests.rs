@@ -6,6 +6,7 @@
 //! `crates/cmdr-index/src/indexing/ground_read/`, what's kept of them is
 //! `search/ground/tests.rs`, and the whole of it is `search/execute/tests.rs`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::mpsc::{SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
@@ -23,7 +24,7 @@ use crate::search::types::{PatternType, SearchQuery};
 /// Registry behavior has its own tests (`cmdr_search::run`'s, over a fresh
 /// `SearchRuns`); a test here that registers takes [`test_registry_lock`].
 fn run_for_test(volume_id: &str) -> Arc<LiveRun> {
-    LiveRun::detached(&format!("run-{volume_id}"), volume_id)
+    LiveRun::detached(&format!("run-{volume_id}"), &test_volume_id(volume_id))
 }
 
 /// A plain substring query for `stem`, with the system-directory tier off unless
@@ -357,7 +358,7 @@ fn a_query_refined_mid_walk_drops_the_batches_and_keeps_the_walk() {
     stream.finish(CoverageFacts::new(
         ending,
         CoverageKind::Live,
-        "supersede-volume".to_string(),
+        test_volume_id("supersede-volume"),
     ));
     assert!(
         sink.complete.lock_ignore_poison().is_empty(),

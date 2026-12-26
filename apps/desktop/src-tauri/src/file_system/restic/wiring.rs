@@ -1,6 +1,7 @@
 //! The parked hub every restic view shares, and the memo question the agent's
 //! rename plan asks without probing a mount.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::{Arc, OnceLock};
 
 use cmdr_fs::app_path::AppPath;
@@ -37,5 +38,6 @@ pub(super) const MAX_REPO_ROOT_ENTRIES: usize = 32;
 /// (`crates/cmdr-tools/src/propose/rename/rows.rs`, `MissingUnderSnapshots`); apply's
 /// `is_a_view_row` refuses such a row regardless.
 pub fn memo_says_in_a_restic_view(volume_id: &str, path: &AppPath) -> bool {
-    restic_route_candidates(path).any(|repo_root| repos().serves_confirmed_at(volume_id, repo_root) == Some(true))
+    restic_route_candidates(path)
+        .any(|repo_root| repos().serves_confirmed_at(&VolumeId::from_wire(volume_id), repo_root) == Some(true))
 }

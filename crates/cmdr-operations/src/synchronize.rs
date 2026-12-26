@@ -27,6 +27,7 @@
 //! DETAILS § "Synchronize" holds the decisions and their why.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::OperationId;
 
 use super::source_binding::SourceFingerprint;
@@ -161,11 +162,11 @@ impl SyncStep {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyncRun {
     /// The left folder's volume.
-    pub left_volume_id: String,
+    pub left_volume_id: VolumeId,
     /// The left folder.
     pub left_root: AppPathBuf,
     /// The right folder's volume.
-    pub right_volume_id: String,
+    pub right_volume_id: VolumeId,
     /// The right folder.
     pub right_root: AppPathBuf,
     /// The items, in any order: the run puts deletes first.
@@ -202,7 +203,7 @@ fn root_of(run: &SyncRun, side: SyncSide) -> &AppPathBuf {
 }
 
 /// Which volume id `side` names.
-fn volume_id_of(run: &SyncRun, side: SyncSide) -> &str {
+fn volume_id_of(run: &SyncRun, side: SyncSide) -> &VolumeId {
     match side {
         SyncSide::Left => &run.left_volume_id,
         SyncSide::Right => &run.right_volume_id,

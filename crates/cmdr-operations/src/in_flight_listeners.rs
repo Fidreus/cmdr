@@ -23,6 +23,7 @@
 //! background ([`sweep::settle_in_background`]), so a listing never waits on the
 //! share.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 
 use super::{Ledger, Record, Store, sweep};
@@ -31,7 +32,7 @@ use cmdr_fs::app_path::AppPath;
 
 /// The listener [`Ledger::ensure_arrival_listener`] installs on
 /// `OperationVolumes::on_folder_listed`.
-fn on_folder_listed(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &str, folder: &AppPath) {
+fn on_folder_listed(ledger: &Ledger, host: &Arc<EngineHost>, volume_id: &VolumeId, folder: &AppPath) {
     if ledger.store().pending.is_empty() {
         return;
     }
@@ -55,7 +56,7 @@ impl Ledger {
         self.0.arrival_listener.call_once(|| {
             let ledger = Arc::downgrade(&self.0);
             let weak_host = Arc::downgrade(host);
-            host.volumes().on_volume_arrival(Box::new(move |volume_id: &str| {
+            host.volumes().on_volume_arrival(Box::new(move |volume_id: &VolumeId| {
                 if let (Some(inner), Some(host)) = (ledger.upgrade(), weak_host.upgrade()) {
                     sweep::on_volume_arrival(&Ledger(inner), &host, volume_id);
                 }
@@ -73,7 +74,7 @@ impl Ledger {
     /// and that no listing has tried yet this session, in one lock, as
     /// `claim_pending` takes an arrival's. `root` is the volume's own, which a
     /// mount-homed record is stated relative to.
-    fn claim_listed(&self, volume_id: &str, root: &AppPath, folder: &AppPath) -> Vec<Record> {
+    fn claim_listed(&self, volume_id: &VolumeId, root: &AppPath, folder: &AppPath) -> Vec<Record> {
         let mut store = self.store();
         let Store {
             pending,

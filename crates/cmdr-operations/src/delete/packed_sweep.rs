@@ -32,7 +32,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::UserFlags;
-use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId};
 
 use self::last_look::{CutOff, ends_the_sweep};
 use super::super::endings::{ItemEnding, ORIGINAL_KEPT};
@@ -144,7 +144,7 @@ struct Tally {
 
 struct Sweep<'s> {
     volume: &'s Arc<dyn Volume>,
-    volume_id: &'s str,
+    volume_id: &'s VolumeId,
     events: &'s dyn OperationEventSink,
     operation_id: &'s OperationId,
     state: &'s Arc<WriteOperationState>,
@@ -169,7 +169,7 @@ struct Sweep<'s> {
 )]
 pub(super) async fn delete_packed_originals(
     volume: &Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     events: &dyn OperationEventSink,
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,

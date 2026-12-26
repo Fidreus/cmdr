@@ -39,13 +39,17 @@ pub enum VolumeScanError {
     /// The destination volume isn't registered.
     DestinationVolumeNotFound {
         /// The id that no longer resolves.
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// The destination is a listed phone or a saved server that nothing has
     /// connected yet (`OperationVolumes::unregistered`).
     DestinationVolumeNotConnected {
         /// The id nothing has connected.
-        volume_id: String,
+        #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// The volume refused, and said why in its own vocabulary.
     Volume {
@@ -68,7 +72,7 @@ pub enum VolumeScanError {
 impl VolumeScanError {
     /// The refusal for a destination id the registry had nothing for: not
     /// connected yet, or gone (`OperationVolumes::unregistered`).
-    pub(crate) async fn destination_missing(host: &EngineHost, volume_id: String) -> Self {
+    pub(crate) async fn destination_missing(host: &EngineHost, volume_id: VolumeId) -> Self {
         match host.volumes().unregistered(&volume_id).await {
             UnregisteredVolume::NotConnected => Self::DestinationVolumeNotConnected { volume_id },
             UnregisteredVolume::Gone => Self::DestinationVolumeNotFound { volume_id },
@@ -139,10 +143,10 @@ impl crate::Operations {
         &self,
         deadline: Deadline,
         check_id: String,
-        volume_id: String,
+        volume_id: VolumeId,
         source_items: Vec<SourceItemInput>,
         dest_path: String,
-        source_volume_id: Option<String>,
+        source_volume_id: Option<VolumeId>,
         source_paths: Option<Vec<AppPathBuf>>,
     ) -> Result<Vec<ScanConflict>, VolumeScanError> {
         // Held for the run: dropping it frees the id.
@@ -172,7 +176,7 @@ impl crate::Operations {
         // Anchored on its drive first, typed, so the route question gets the place the
         // box names, as the copy's own start asks it (`routing/destination.rs`).
         let Some(drive) = self.host().volumes().get(&volume_id) else {
-            return Err(VolumeScanError::destination_missing(self.host(), volume_id).await);
+            return Err(VolumeScanError::destination_missing(self.host(), volume_id.clone()).await);
         };
         let no_such_place = |text: &str| VolumeScanError::Volume {
             error: VolumeError::NotFound(text.to_string()),
@@ -192,7 +196,7 @@ impl crate::Operations {
         .await
         .inspect_err(|e| log_conflict_outcome(&deadline, "couldn't reach the destination volume", e))?;
         let Some(volume) = volume else {
-            return Err(VolumeScanError::destination_missing(self.host(), volume_id).await);
+            return Err(VolumeScanError::destination_missing(self.host(), volume_id.clone()).await);
         };
 
         // Same anchoring the copy op applies: the dialog's box is volume-relative,
@@ -222,7 +226,7 @@ impl crate::Operations {
         // sent no source volume: the filter is then inert and the scan keeps its
         // name-only behavior.
         let mut resolved_source: Option<(Arc<dyn Volume>, Vec<AppPathBuf>)> = None;
-        let mut stat_volume_id: Option<String> = None;
+        let mut stat_volume_id: Option<VolumeId> = None;
         if let (Some(src_volume_id), Some(paths)) = (source_volume_id, source_paths) {
             let first = paths.first().cloned();
             // The listing cache keys a pane by the caller's volume id, which the
@@ -325,7 +329,7 @@ impl crate::Operations {
         deadline: &Deadline,
         cancel: &CancellationToken,
         src_volume: &Arc<dyn Volume>,
-        stat_volume_id: &str,
+        stat_volume_id: &VolumeId,
         paths: &[AppPathBuf],
         conflicts: &mut [ScanConflict],
     ) -> Result<(), VolumeScanError> {
@@ -493,7 +497,7 @@ fn log_conflict_outcome(deadline: &Deadline, what: &str, e: &VolumeScanError) {
 async fn stat_source_paths(
     listings: &dyn ListingHost,
     source_volume: &Arc<dyn Volume>,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     paths: &[AppPathBuf],
     cancel: CancellationToken,
 ) -> Vec<(AppPathBuf, FileEntry)> {
@@ -523,7 +527,7 @@ async fn stat_source_paths(
 /// the same bar the delete walker and the copy scan hold a cached entry to.
 fn stats_from_watched_panes(
     listings: &dyn ListingHost,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     paths: &[AppPathBuf],
 ) -> (Vec<(AppPathBuf, FileEntry)>, Vec<AppPathBuf>) {
     use std::collections::HashMap;
@@ -539,7 +543,7 @@ fn stats_from_watched_panes(
         }
     }
 
-    let source_volume_id = VolumeId::from_wire(source_volume_id);
+    let source_volume_id = source_volume_id.clone();
     let mut answered = Vec::new();
     for (parent, children) in by_parent {
         let listing = listings.authoritative_listing(&source_volume_id, parent);

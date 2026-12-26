@@ -32,7 +32,7 @@ use decorator::ProposalReportingSink;
 
 use crate::from_app::from_app;
 use cmdr_agent_memory::MemoryStore;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_main_db::AgentStoreError;
 use cmdr_main_db::proposals::{
     AcceptanceOutcome, ClaimOutcome, ClaimRefusal, ClaimedGroup, OpSelection, ProposalGroup, ProposalOp, get_group,
@@ -245,7 +245,7 @@ pub async fn start_reviewed_renames(
     reporting_conn: Connection,
     events: Arc<dyn OperationEventSink>,
     claimed: ClaimedGroup,
-    volume_id: String,
+    volume_id: VolumeId,
     rows: Vec<BulkRenameRow>,
     initiator: Initiator,
     memory: Option<MemoryStore>,
@@ -319,11 +319,10 @@ fn give_back_after(conn: &Connection, group_id: i64, refusal: &ApprovalRefusal) 
 }
 
 /// The volume every source in the group lives on. A sweep may span volumes; a group may not,
-/// which is what lets one capture rule cover the whole batch.
-fn source_volume_of(conn: &Connection, group_id: i64) -> Result<String, AgentStoreError> {
-    Ok(get_group(conn, group_id)?
-        .map(|group| group.source_volume_id)
-        .unwrap_or_default())
+/// which is what lets one capture rule cover the whole batch. A group that's gone answers the
+/// empty id, which no volume has, so its start is refused as unregistered.
+fn source_volume_of(conn: &Connection, group_id: i64) -> Result<VolumeId, AgentStoreError> {
+    Ok(get_group(conn, group_id)?.map_or_else(|| VolumeId::from_wire(""), |group| group.source_volume_id))
 }
 
 /// Every op in the group live set, paged.
@@ -630,7 +629,7 @@ pub(crate) async fn capture_expected_sources(volume: &dyn Volume, sources: &[App
 }
 
 /// The target a destination-binding verb stored, as the routed entry points take it.
-fn target_of(group: &ProposalGroup) -> Result<(String, String), ApprovalRefusal> {
+fn target_of(group: &ProposalGroup) -> Result<(String, VolumeId), ApprovalRefusal> {
     match (group.destination.clone(), group.destination_volume_id.clone()) {
         // The routed entry points take the app path's text, as a click's call sends it.
         (Some(path), Some(volume)) => Ok((path.wire().into_owned(), volume)),

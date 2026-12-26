@@ -20,8 +20,6 @@ use std::time::Duration;
 
 use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec, MountedVolume};
 
-use cmdr_fs::testing::wait_until_async;
-
 use super::chunked_copy::chunk_park;
 use super::copy::copy_files_with_progress_inner;
 use super::move_op::move_files_with_progress_inner;
@@ -33,8 +31,8 @@ use crate::testing::TestOperations;
 use crate::transfer_sides::{TransferSide, TransferSides};
 use crate::types::{ConflictResolution, TransferRole, WriteOperationConfig, WriteOperationError, WriteOperationType};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 use cmdr_local::LocalVolume;
 
 /// The bytes of the file already on the drive, which an overwrite displaces.
@@ -66,9 +64,9 @@ fn state_onto(
         engine
             .new_operation_state(Duration::from_millis(50))
             .with_sides(Some(TransferSides::new(
-                TransferSide::new("root".to_string(), "Macintosh HD".to_string(), mac_root.to_path_buf()),
+                TransferSide::new(root_volume_id(), "Macintosh HD".to_string(), mac_root.to_path_buf()),
                 TransferSide::new(
-                    "vol-image".to_string(),
+                    test_volume_id("vol-image"),
                     image_name.to_string(),
                     image_root.to_path_buf(),
                 ),
@@ -212,7 +210,7 @@ fn aside_records(ledger: &Ledger) -> Vec<std::path::PathBuf> {
 /// announces the arrival the ledger has been waiting on.
 fn drive_is_back(engine: &TestOperations, volume: &MountedVolume) {
     engine.volumes().register(
-        "vol-image",
+        &test_volume_id("vol-image"),
         Arc::new(LocalVolume::local_folder(
             volume.name.clone(),
             &volume.mount_point,
@@ -675,7 +673,7 @@ async fn a_move_into_a_zip_of_a_folder_that_holds_a_mounted_drive_refuses_and_mo
                 Arc::clone(&source),
                 vec![cmdr_fs::native_text::os_path_buf(source_path)],
                 archive.clone(),
-                format!("lane-{}", uuid::Uuid::new_v4()),
+                VolumeId::from_wire(format!("lane-{}", uuid::Uuid::new_v4())),
                 ConflictResolution::Overwrite,
                 0,
                 true, // is_move
@@ -727,9 +725,9 @@ async fn undoing_a_move_onto_another_drive_puts_every_item_back() {
     let engine = TestOperations::journaling_into(&log);
     engine
         .volumes()
-        .register("root", crate::host::testing::scratch_disk_root());
+        .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
     engine.volumes().register(
-        "vol-image",
+        &test_volume_id("vol-image"),
         Arc::new(LocalVolume::local_folder("Image", drive.clone(), pane_order_host())),
     );
 
@@ -744,12 +742,12 @@ async fn undoing_a_move_onto_another_drive_puts_every_item_back() {
     let started = engine
         .start_volume_move(
             Arc::clone(&events) as Arc<dyn crate::event_sinks::OperationEventSink>,
-            "root".to_string(),
+            root_volume_id(),
             vec![
                 crate::testing::app_path_of(&report),
                 crate::testing::app_path_of(&folder),
             ],
-            "vol-image".to_string(),
+            test_volume_id("vol-image"),
             crate::wire_paths::engine_text(&dest),
             VolumeCopyConfig::default(),
             Initiator::User,

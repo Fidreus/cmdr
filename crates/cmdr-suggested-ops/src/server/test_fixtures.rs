@@ -3,6 +3,7 @@
 //! host (Testnas) with two saved shares.
 
 use super::saved::{SavedPlaceDraft, SavedRow, SavedServers};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_main_db::proposals::{ServerDraft, ServerEdit};
 use cmdr_main_db::types::DraftProtocol;
 use cmdr_saved_servers::S3ProviderChoice;
@@ -31,7 +32,7 @@ pub fn row(id: &str, name: &str, protocol: DraftProtocol, places: Vec<(&str, Ser
         places: places
             .into_iter()
             .map(|(volume_id, draft)| SavedPlaceDraft {
-                volume_id: volume_id.to_string(),
+                volume_id: test_volume_id(volume_id),
                 draft,
             })
             .collect(),
@@ -154,16 +155,16 @@ pub fn saved() -> SavedServers {
             .rows
             .iter()
             .flat_map(|row| row.places.iter())
-            .find(|place| place.volume_id == real)
+            .find(|place| place.volume_id.as_str() == real)
             .cloned()
             .expect("aliased place");
         let row = saved
             .rows
             .iter_mut()
-            .find(|row| row.places.iter().any(|p| p.volume_id == real))
+            .find(|row| row.places.iter().any(|p| p.volume_id.as_str() == real))
             .expect("its row");
         row.places.push(SavedPlaceDraft {
-            volume_id: alias.to_string(),
+            volume_id: test_volume_id(alias),
             draft: place.draft,
         });
     }

@@ -9,7 +9,7 @@ use super::super::look_alike::{LookAlike, folder_and_name, look_alike_in, spelle
 use super::super::transfer::volume::{PathRole, failed_path_text, map_volume_error};
 use super::super::types::{CompressSettings, ConflictResolution, WriteOperationError, WriteOperationStartResult};
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// Picks the concrete remote spelling that the overwrite warning referred to.
 /// One equivalent spelling is the target; several are ambiguous and refused.
@@ -57,7 +57,7 @@ impl crate::Operations {
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<std::path::PathBuf>,
         dest_zip_full_path: std::path::PathBuf,
-        parent_volume_id: String,
+        parent_volume_id: VolumeId,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
         compression_level: Option<i64>,
@@ -108,7 +108,7 @@ impl crate::Operations {
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
         dest_zip_full_path: AppPathBuf,
-        parent_volume_id: String,
+        parent_volume_id: VolumeId,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
         settings: CompressSettings,

@@ -13,7 +13,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{AttributeChange, AttributeRefusal, AttributeState, AttributeWriteError, BitChange};
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, ListingProgress, Volume, VolumeError};
 use cmdr_operation_log::store::{
     OperationItemRow, OperationRow, open_read_connection, read_operation, read_operation_items, reconstruct_dir_path,
@@ -309,7 +309,7 @@ impl Rig {
         let volume = Arc::new(wrap(TestVolume::new(Arc::clone(&store))));
         engine
             .volumes()
-            .register(VOLUME_ID, Arc::clone(&volume) as Arc<dyn Volume>);
+            .register(&test_volume_id(VOLUME_ID), Arc::clone(&volume) as Arc<dyn Volume>);
         Self {
             engine,
             log,
@@ -325,7 +325,7 @@ impl Rig {
         let engine = TestOperations::journaling_into(&log);
         engine
             .volumes()
-            .register(VOLUME_ID, Arc::clone(&self.volume) as Arc<dyn Volume>);
+            .register(&test_volume_id(VOLUME_ID), Arc::clone(&self.volume) as Arc<dyn Volume>);
         Self {
             engine,
             log,
@@ -376,7 +376,7 @@ impl Rig {
             .engine
             .start_change_attributes(
                 Arc::clone(&events) as _,
-                VOLUME_ID.to_string(),
+                test_volume_id(VOLUME_ID),
                 sources.iter().map(|source| app(source)).collect(),
                 config,
                 Initiator::User,

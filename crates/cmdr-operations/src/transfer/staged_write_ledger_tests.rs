@@ -8,6 +8,7 @@ use super::*;
 use crate::types::WriteOperationError;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::testing::test_volume_id;
 use std::path::PathBuf;
 
 /// A destination that notes what the ledger's log held when the landing's
@@ -168,9 +169,10 @@ async fn a_landing_cut_off_after_clearing_the_way_is_finished_by_the_next_launch
     let data_dir = fixture.dir.join("data");
     fixture.ledger.die();
     let next_app = TestOperations::new();
-    next_app
-        .volumes()
-        .register(LEDGER_VOLUME_ID, Arc::clone(&fixture.inner) as Arc<dyn Volume>);
+    next_app.volumes().register(
+        &test_volume_id(LEDGER_VOLUME_ID),
+        Arc::clone(&fixture.inner) as Arc<dyn Volume>,
+    );
     let tally = Ledger::for_test().launch_in(&data_dir, &next_app).wait();
 
     assert_eq!(

@@ -7,13 +7,14 @@ use super::*;
 use crate::place::{
     IndexSources, LocationInput, ServerGuidFact, ShareIdentity, VolumeKind, resolve, volume_not_connected,
 };
+use cmdr_fs::testing::test_volume_id;
 
 const BOX: &str = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 const OTHER_BOX: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
 
 fn share(id: &str, root: &str, live: bool, identity: ShareIdentity) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Smb,
         root: root.to_string(),
@@ -24,7 +25,7 @@ fn share(id: &str, root: &str, live: bool, identity: ShareIdentity) -> VolumeFac
             ConnectionState::Saved
         }),
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: Some(identity),
     }
 }
@@ -92,7 +93,7 @@ fn a_guid_the_server_did_not_mint_never_groups() {
         share("lan", "/Volumes/public-1", true, samba()),
     ]);
     assert!(facts.same_share_as("ts").is_empty());
-    assert_eq!(facts.redirect_group_ids("ts"), ["ts"]);
+    assert_eq!(facts.redirect_group_ids("ts"), [test_volume_id("ts")]);
 }
 
 /// The GUID names the BOX: two shares on one NAS are two places.
@@ -142,13 +143,13 @@ fn the_same_share_under_two_accounts_is_grouped_but_never_redirected() {
     let asked = resolve(
         &facts,
         &LocationInput {
-            volume_id: Some("ts".to_string()),
+            volume_id: Some(test_volume_id("ts")),
             path: "/Volumes/testshare/documents".to_string(),
         },
     )
     .expect("resolves");
 
-    assert_eq!(facts.same_share_as("ts"), ["lan"]);
+    assert_eq!(facts.same_share_as("ts"), [test_volume_id("lan")]);
     assert_eq!(facts.readers(&asked).len(), 1, "only the volume asked reads");
     assert_eq!(facts.preferred_member("ts").map(|v| v.id.as_str()), Some("ts"));
 }
@@ -169,7 +170,7 @@ fn a_volume_not_connected_miss_names_the_same_share() {
     let asked = resolve(
         &facts,
         &LocationInput {
-            volume_id: Some("ts".to_string()),
+            volume_id: Some(test_volume_id("ts")),
             path: "/Volumes/testshare/documents".to_string(),
         },
     )
@@ -177,7 +178,7 @@ fn a_volume_not_connected_miss_names_the_same_share() {
 
     let miss = volume_not_connected(&facts, &asked);
 
-    assert_eq!(miss.same_share_as, Some(vec!["lan".to_string()]));
+    assert_eq!(miss.same_share_as, Some(vec![test_volume_id("lan")]));
 }
 
 /// `documents` on the volume `id`, rooted at `root`, resolved.
@@ -185,7 +186,7 @@ fn papers_on(facts: &VolumeFacts, id: &str, root: &str) -> ResolvedLocation {
     resolve(
         facts,
         &LocationInput {
-            volume_id: Some(id.to_string()),
+            volume_id: Some(test_volume_id(id)),
             path: format!("{root}/documents"),
         },
     )
@@ -195,14 +196,14 @@ fn papers_on(facts: &VolumeFacts, id: &str, root: &str) -> ResolvedLocation {
 /// Asserts `asked` has `sibling` as a `sameShareAs` hint and nothing more: it
 /// answers its own reads, and no member stands in for it.
 fn only_a_hint(facts: &VolumeFacts, asked: &str, root: &str, sibling: &str) {
-    assert_eq!(facts.same_share_as(asked), [sibling], "still a hint");
+    assert_eq!(facts.same_share_as(asked), [test_volume_id(sibling)], "still a hint");
     assert_eq!(
         facts.readers(&papers_on(facts, asked, root)).len(),
         1,
         "only {asked} reads"
     );
     assert_eq!(facts.preferred_member(asked).map(|v| v.id.as_str()), Some(asked));
-    assert_eq!(facts.redirect_group_ids(asked), [asked]);
+    assert_eq!(facts.redirect_group_ids(asked), [test_volume_id(asked)]);
 }
 
 /// ❗ Whatever answers a probe of a saved address (a hotel network handing out the
@@ -275,7 +276,7 @@ fn a_read_is_re_addressed_onto_each_same_account_member_with_via() {
     let asked = resolve(
         &facts,
         &LocationInput {
-            volume_id: Some("ts".to_string()),
+            volume_id: Some(test_volume_id("ts")),
             path: "/Volumes/testshare/documents/invoices".to_string(),
         },
     )
@@ -284,7 +285,7 @@ fn a_read_is_re_addressed_onto_each_same_account_member_with_via() {
     let readers = facts.readers(&asked);
 
     assert_eq!(readers[0], asked, "the volume asked comes first");
-    assert_eq!(readers[1].location.volume_id, "lan");
+    assert_eq!(readers[1].location.volume_id, test_volume_id("lan"));
     assert_eq!(readers[1].location.path, "/Volumes/testshare-1/documents/invoices");
     assert_eq!(readers[1].via.as_deref(), Some("ts"));
     assert!(readers[1].live);

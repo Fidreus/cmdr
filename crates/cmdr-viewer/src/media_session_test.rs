@@ -5,14 +5,14 @@
 //! with empty text fields. A non-media file falls through to the text pipeline, and
 //! `open_session_as_text` forces text even for a media file (the "View as text" override).
 
+use cmdr_fs::volume::root_volume_id;
 use std::fs;
 
-use cmdr_fs::testing::app_path_of_native;
 use std::path::{Path, PathBuf};
 
 use super::content_kind::ViewerContentKind;
 use crate::session_test_support::viewer;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, app_path_of_native};
 
 fn create_test_dir(name: &str) -> TestDir {
     TestDir::new(&format!("viewer_media_session_{}", name))
@@ -46,7 +46,9 @@ fn open_png_yields_image_session_with_token_and_dimensions() {
     let dir = create_test_dir("png");
     let file = write_bytes(&dir, "pixel.png", ONE_BY_ONE_PNG);
 
-    let result = viewer().open_session(&app_path_of_native(&file), "root").unwrap();
+    let result = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap();
 
     assert_eq!(result.kind, ViewerContentKind::Image);
     assert_eq!(result.file_name, "pixel.png");
@@ -77,7 +79,9 @@ fn open_pdf_yields_pdf_session_with_token_and_no_dimensions() {
     let dir = create_test_dir("pdf");
     let file = write_bytes(&dir, "doc.pdf", PDF_HEADER);
 
-    let result = viewer().open_session(&app_path_of_native(&file), "root").unwrap();
+    let result = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap();
 
     assert_eq!(result.kind, ViewerContentKind::Pdf);
     let token = result.media_token.clone().expect("pdf session mints a token");
@@ -97,7 +101,9 @@ fn a_pdf_behind_stray_bytes_opens_as_a_pdf() {
     let dir = create_test_dir("pdf_preamble");
     let bytes = b"Content-Type: application/pdf\r\n\r\n%PDF-1.4\n%\xF6\xE4\xFC\xDF\n1 0 obj\n<<>>\nendobj\n";
     let file = write_bytes(&dir, "download.pdf", bytes);
-    let result = viewer().open_session(&app_path_of_native(&file), "root").unwrap();
+    let result = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap();
     assert_eq!(result.kind, ViewerContentKind::Pdf);
     assert!(result.media_token.is_some());
     assert_eq!(result.total_bytes, bytes.len() as u64);
@@ -109,7 +115,9 @@ fn open_text_file_falls_through_to_text_pipeline() {
     let dir = create_test_dir("text");
     let file = write_bytes(&dir, "notes.txt", b"hello\nworld\n");
 
-    let result = viewer().open_session(&app_path_of_native(&file), "root").unwrap();
+    let result = viewer()
+        .open_session(&app_path_of_native(&file), &root_volume_id())
+        .unwrap();
 
     assert_eq!(result.kind, ViewerContentKind::Text);
     assert!(result.media_token.is_none());
@@ -128,7 +136,7 @@ fn open_as_text_forces_text_for_a_media_file() {
     // The "View as text" override: a real PNG, opened as text, mints no token and
     // flows through the text pipeline (it shows the raw bytes).
     let result = viewer()
-        .open_session_as_text(&app_path_of_native(&file), "root")
+        .open_session_as_text(&app_path_of_native(&file), &root_volume_id())
         .unwrap();
 
     assert_eq!(result.kind, ViewerContentKind::Text);

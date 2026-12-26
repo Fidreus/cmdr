@@ -4,6 +4,7 @@
 
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, as `archive_tests.rs` (windows-port plan, task 35).
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -141,7 +142,7 @@ fn dates_of(row: &FileRow) -> &PhotoDates {
 /// The section for `path` (an archive or a folder inside one) under `limits`, with `cancel`.
 fn summarize_at(path: &Path, media: MediaAsk, cancel: bool, limits: Limits) -> PhotoDates {
     ensure_root_volume();
-    let route = archive::resolve_archive(&wire(path), "root").expect("the zip routes");
+    let route = archive::resolve_archive(&wire(path), &root_volume_id()).expect("the zip routes");
     let volume = route.archive().expect("an archive volume");
     let index = tauri::async_runtime::block_on(volume.index()).expect("the index parses");
     summarize(volume, &index, &route.inner, media, &AtomicBool::new(cancel), limits)

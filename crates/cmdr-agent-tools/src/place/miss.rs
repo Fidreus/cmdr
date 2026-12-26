@@ -5,6 +5,7 @@
 //! shape (`crates/cmdr-tools/DETAILS.md` § The location contract):
 //! `{ miss, location, detail, root?, nearby?, sameShareAs? }`.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use super::resolve::{LocationInput, LocationMiss, NearbyVolume, ResolvedLocation, VolumeFacts, nearby};
@@ -79,7 +80,7 @@ pub struct LocationMissResult {
     /// already did, so one listed here is a hint: another account, or one that
     /// isn't connected either.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub same_share_as: Option<Vec<String>>,
+    pub same_share_as: Option<Vec<VolumeId>>,
 }
 
 impl From<LocationMiss> for LocationMissResult {
@@ -89,7 +90,7 @@ impl From<LocationMiss> for LocationMissResult {
                 miss: MissToken::UnknownVolume,
                 detail: format!(
                     "No volume has the id `{}`. Call list_volumes for the ids, or send the path alone.",
-                    requested.volume_id.as_deref().unwrap_or_default()
+                    requested.volume_id.as_ref().map(VolumeId::as_str).unwrap_or_default()
                 ),
                 location: requested,
                 root: None,
@@ -125,7 +126,11 @@ impl From<LocationMiss> for LocationMissResult {
 /// The miss a tool answers when its location resolved onto a volume that isn't
 /// connected and none of the tool's sources can answer for it.
 pub fn volume_not_connected(facts: &VolumeFacts, resolved: &ResolvedLocation) -> LocationMissResult {
-    let nearby = nearby(facts, &resolved.location.path, Some(&resolved.location.volume_id));
+    let nearby = nearby(
+        facts,
+        &resolved.location.path,
+        Some(resolved.location.volume_id.as_str()),
+    );
     let detail = if nearby.is_empty() {
         format!(
             "{} isn't connected right now, so nothing can read it. Tell the user it needs connecting first.",
@@ -146,6 +151,6 @@ pub fn volume_not_connected(facts: &VolumeFacts, resolved: &ResolvedLocation) ->
         detail,
         root: None,
         nearby: Some(nearby),
-        same_share_as: Some(facts.same_share_as(&resolved.location.volume_id)),
+        same_share_as: Some(facts.same_share_as(resolved.location.volume_id.as_str())),
     }
 }

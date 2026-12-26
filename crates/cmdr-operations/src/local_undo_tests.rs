@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, symlink};
+use cmdr_fs::testing::{TestDir, symlink, test_volume_id};
 use cmdr_operation_log::types::{NotRollbackableReason, OperationId};
 
 use crate::host::OperationEventSink;
@@ -192,7 +192,10 @@ async fn undoing_a_move_to_another_drive_brings_links_home_as_links() {
     for id in ["from", "to"] {
         let root = crate::host::testing::pane_order_host();
         let volume = cmdr_local::LocalVolume::local_folder(id, rig.at(id), root);
-        rig.engine.engine.volumes().register(id, Arc::new(volume));
+        rig.engine
+            .engine
+            .volumes()
+            .register(&test_volume_id(id), Arc::new(volume));
     }
     rig.write("from/album/a.txt", "a");
     let links = [("file", "a.txt"), ("folder", "."), ("nowhere", "gone.txt")];

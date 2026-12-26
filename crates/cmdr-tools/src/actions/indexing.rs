@@ -48,12 +48,12 @@ pub async fn execute_indexing(params: &Value) -> ToolResult {
 
             match outcome {
                 Ok(started) => {
-                    if let Some(reply) = reply_without_a_walk(action, volume_id, &started) {
+                    if let Some(reply) = reply_without_a_walk(action, &VolumeId::from_wire(volume_id), &started) {
                         return reply;
                     }
                     let departed = wait_for_scan_departure(&id, pre).await;
                     let status = freshness_token((from_app().engines.index)().volume_status(&id).freshness);
-                    walk_reply(action, volume_id, status, departed)
+                    walk_reply(action, &VolumeId::from_wire(volume_id), status, departed)
                 }
                 Err(e) => Err(ToolError::internal(format!(
                     "Couldn't {action} indexing for {volume_id}: {e}"
@@ -83,7 +83,7 @@ pub async fn execute_indexing(params: &Value) -> ToolResult {
 /// Exhaustive on purpose, so a new outcome has to say what it tells an agent: the
 /// master switch used to fall through to the freshness wait and answer OK with
 /// nothing walking.
-fn reply_without_a_walk(action: &str, volume_id: &str, outcome: &EnableIndexingOutcome) -> Option<ToolResult> {
+fn reply_without_a_walk(action: &str, volume_id: &VolumeId, outcome: &EnableIndexingOutcome) -> Option<ToolResult> {
     match outcome {
         EnableIndexingOutcome::Started => None,
         // An SMB volume that can't index yet is a typed refusal, surfaced as an
@@ -118,7 +118,7 @@ fn reply_without_a_walk(action: &str, volume_id: &str, outcome: &EnableIndexingO
 /// a follow-up `await index_status` reads. Not a failure either, since a tiny volume
 /// can finish between two polls. An `enable` that stays put is fine: a finished index
 /// on a phone or a share resumes into Stale and stays browsable.
-fn walk_reply(action: &str, volume_id: &str, status: &str, departed: bool) -> ToolResult {
+fn walk_reply(action: &str, volume_id: &VolumeId, status: &str, departed: bool) -> ToolResult {
     if action == "rescan" && !departed {
         return Err(ToolError::outcome_unknown(format!(
             "rescan indexing for {volume_id} started no visible walk: status is still {status} after {} seconds, \
@@ -156,30 +156,37 @@ async fn wait_for_scan_departure(volume_id: &VolumeId, pre: Option<Freshness>) -
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
+    use cmdr_fs::volume::root_volume_id;
 
     /// The master switch used to fall through to the freshness wait and answer
     /// "OK ... status now stale" with nothing walking.
     #[test]
     fn a_rescan_with_drive_indexing_off_says_it_did_not_walk() {
-        let reply = reply_without_a_walk("rescan", "mtp-1:65537", &EnableIndexingOutcome::IndexingDisabled);
+        let reply = reply_without_a_walk(
+            "rescan",
+            &test_volume_id("mtp-1:65537"),
+            &EnableIndexingOutcome::IndexingDisabled,
+        );
         assert!(matches!(reply, Some(Err(_))), "got {reply:?}");
     }
 
     #[test]
     fn only_a_start_goes_on_to_wait_for_the_walk() {
-        assert!(reply_without_a_walk("rescan", "root", &EnableIndexingOutcome::Started).is_none());
+        assert!(reply_without_a_walk("rescan", &root_volume_id(), &EnableIndexingOutcome::Started).is_none());
     }
 
     #[test]
     fn a_rescan_whose_status_never_moved_doesnt_claim_a_walk() {
-        let err = walk_reply("rescan", "mtp-1:65537", "stale", false).expect_err("no visible walk isn't an OK");
+        let err = walk_reply("rescan", &test_volume_id("mtp-1:65537"), "stale", false)
+            .expect_err("no visible walk isn't an OK");
         assert!(err.outcome_is_unknown(), "got {err:?}");
     }
 
     #[test]
     fn an_enable_that_resumed_into_stale_is_still_an_ok() {
         assert_eq!(
-            walk_reply("enable", "mtp-1:65537", "stale", false).expect("a resume is what enable does"),
+            walk_reply("enable", &test_volume_id("mtp-1:65537"), "stale", false).expect("a resume is what enable does"),
             json!("OK: enable indexing for mtp-1:65537; status now stale")
         );
     }
@@ -187,7 +194,7 @@ mod tests {
     #[test]
     fn a_rescan_that_moved_reports_the_new_status() {
         assert_eq!(
-            walk_reply("rescan", "root", "scanning", true).expect("the walk showed up"),
+            walk_reply("rescan", &root_volume_id(), "scanning", true).expect("the walk showed up"),
             json!("OK: rescan indexing for root; status now scanning")
         );
     }

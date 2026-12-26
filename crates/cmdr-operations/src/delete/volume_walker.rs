@@ -24,7 +24,7 @@ use super::outage::{EntryStop, Listed, Removed, delete_entry};
 use super::volume_loops;
 use super::volume_scan::{VolumeDeleteEntry, VolumeScanTracker, listed_in_parent_listing, scan_volume_recursive};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 
 /// Counts each top-level source's entries down as the delete removes them, so
 /// `source_item_done` fires once per source, after its LAST entry (a
@@ -180,7 +180,7 @@ async fn first_locked_file(
 /// dog.jpg" is searchable for SMB / MTP too. Delete is never rollbackable (the
 /// op finalizes `permanent_delete`), so these rows exist purely for search —
 /// one per leaf, deliberately.
-fn record_deleted_leaf(state: &Arc<WriteOperationState>, volume_id: &str, entry: &VolumeDeleteEntry) {
+fn record_deleted_leaf(state: &Arc<WriteOperationState>, volume_id: &VolumeId, entry: &VolumeDeleteEntry) {
     super::super::journal::record_volume_leaf(
         state.scope(),
         cmdr_operation_log::types::EntryType::File,
@@ -228,7 +228,7 @@ fn emit_cancelled_if_aborted(
 )]
 pub(crate) async fn delete_volume_files_with_progress_inner(
     volume: Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     events: &dyn OperationEventSink,
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
@@ -265,7 +265,7 @@ pub(crate) async fn delete_volume_files_with_progress_inner(
 )]
 pub(super) async fn delete_volume_files_with_progress_probed(
     volume: Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     events: &dyn OperationEventSink,
     operation_id: &OperationId,
     state: &Arc<WriteOperationState>,

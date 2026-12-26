@@ -5,6 +5,7 @@
 //! later. Re-propose is the one way an op list changes afterwards, it belongs to the group's
 //! author, and it works only while the group is `pending`.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::types::Initiator;
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 
@@ -93,7 +94,7 @@ pub struct NewGroup {
     /// The volume every source lives on. A sweep may span volumes; a group may not. Ignored
     /// for a server group, which has no sources: the spine stores the edited place's id, or
     /// `""` for an add (`GroupIntent::stored_source_volume`).
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// The friendly name the review dialog leads with. Carries the selector's pattern as
     /// display text when a selector produced the group.
     pub display_name: String,
@@ -147,7 +148,7 @@ pub fn create_group(conn: &Connection, set_id: i64, group: &NewGroup, now: i64) 
         seq,
         group.intent.verb().as_token(),
         ProposalStatus::Pending.as_token(),
-        group.intent.stored_source_volume(&group.source_volume_id),
+        group.intent.stored_source_volume(group.source_volume_id.as_str()),
         destination,
         destination_volume_id,
         group.intent.reversibility().as_token(),
@@ -247,7 +248,7 @@ pub fn repropose_group(
         .execute(params![
             group_id,
             group.intent.verb().as_token(),
-            group.intent.stored_source_volume(&group.source_volume_id),
+            group.intent.stored_source_volume(group.source_volume_id.as_str()),
             destination,
             destination_volume_id,
             group.intent.reversibility().as_token(),

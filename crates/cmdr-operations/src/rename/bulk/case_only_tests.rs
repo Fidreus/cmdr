@@ -2,6 +2,7 @@
 //! never lost under the private name between them. Called directly, since a batch on Linux makes
 //! the change in one step.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -52,7 +53,7 @@ fn a_change_of_case_that_dies_between_its_two_steps_gets_its_old_name_back() {
         });
         let engine = TestOperations::with(|builder| builder.own_writes(writes));
         engine.claim_ledger(Some(&data)).expect("the first claim").wait();
-        let recorder = BulkRenameRecorder::new(Arc::new(engine.op_scope()), "root".to_string());
+        let recorder = BulkRenameRecorder::new(Arc::new(engine.op_scope()), root_volume_id());
         let row = BulkRenameRow {
             row_id: "1".to_string(),
             expected_fingerprint: SourceFingerprint::capture_local(&dir.join("IMG_1.JPG")).expect("a fingerprint"),

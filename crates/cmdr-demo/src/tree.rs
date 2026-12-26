@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{InMemoryContent, InMemoryVolume, Volume};
+use cmdr_fs::volume::{InMemoryContent, InMemoryVolume, Volume, VolumeId};
 use serde::Deserialize;
 
 /// One volume's whole tree. Every parent folder is listed explicitly.
@@ -15,7 +15,8 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 pub struct DemoTree {
     /// The id panes list it under (`"root"` is the app's main volume).
-    pub volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    pub volume_id: VolumeId,
     /// The name people read it by (`"Macintosh HD"`), as a transfer's summary words
     /// its ends; the id when the page gives none.
     #[serde(default)]
@@ -162,7 +163,7 @@ impl DemoTree {
             let row = file_entry(entry, &name, &dirs, stored).ok_or_else(|| TreeError::BadPath(entry.path.clone()))?;
             entries.push(row);
         }
-        let name = self.volume_name.unwrap_or(self.volume_id);
+        let name = self.volume_name.unwrap_or(self.volume_id.to_string());
         let mut volume = InMemoryVolume::with_entries(name, entries)
             .with_root(root)
             .with_held_folders_only();

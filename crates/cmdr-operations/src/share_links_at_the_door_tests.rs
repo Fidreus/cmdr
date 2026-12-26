@@ -4,6 +4,7 @@
 //! themselves refuse there (`cmdr_fs::dir_read::hidden_loops::refuse_acting_through`).
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 
 /// The person went on without a connection, and the folder holds a link the mount gives away.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -18,7 +19,7 @@ async fn going_on_still_stops_a_delete_at_a_link_the_mount_gives_away() {
             remove_link(&rig.at("picked/link")).expect("clear");
             symlink(rig.at(to), rig.at("picked").join(name)).expect("symlink");
             rig.give_links_away();
-            match rig.delete(volume_id, "picked", true).await {
+            match rig.delete(&test_volume_id(volume_id), "picked", true).await {
                 Err(WriteOperationError::LinkOnMount { path, why, .. }) => {
                     assert_eq!(path, app_path_of(&rig.at("picked").join(name)).wire(), "{what}");
                     assert_eq!(why, LinkDoubt::SignInNeeded, "{what}");
@@ -48,7 +49,7 @@ async fn a_file_that_became_a_link_after_the_question_keeps_its_target() {
         }
     });
     let mount = Rig::volume_with(&rig.share, Reached::Mounted, &rig.questions, Some(swap));
-    rig.engine.volumes().register(SHARE, mount);
+    rig.engine.volumes().register(&test_volume_id(SHARE), mount);
     let events = Arc::new(CollectorEventSink::new());
     let picked = [rig.at("picked/own.txt"), second.clone()].map(|at| app_path_of(&at));
     let started = rig
@@ -57,7 +58,7 @@ async fn a_file_that_became_a_link_after_the_question_keeps_its_target() {
             Arc::clone(&events) as _,
             picked.to_vec(),
             WriteOperationConfig::default(),
-            Some(SHARE.to_string()),
+            Some(test_volume_id(SHARE)),
             Initiator::User,
             None,
         )
@@ -92,9 +93,11 @@ async fn undoing_a_links_rename_without_a_connection_leaves_both() {
     .await;
 
     let mounted = Rig::volume(&rig.share, Reached::Mounted, &rig.questions);
-    rig.engine.volumes().register(SHARE, mounted);
+    rig.engine.volumes().register(&test_volume_id(SHARE), mounted);
     let off = Err(LinkDoubt::SwitchedOffForShare);
-    rig.engine.volumes().play_share(SHARE, &app_path_of(&rig.share), off);
+    rig.engine
+        .volumes()
+        .play_share(&test_volume_id(SHARE), &app_path_of(&rig.share), off);
     rig.give_links_away();
     let events = Arc::new(CollectorEventSink::new());
     let undone = OperationId::from_wire(op_id.expect("just found"));
@@ -129,7 +132,8 @@ async fn an_edit_of_a_linked_zip_is_refused_where_the_mount_gives_the_link_away(
     symlink(&real, &linked).expect("symlink");
     rig.give_links_away();
     let volumes = Arc::clone(rig.engine.volumes());
-    let inside = cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, SHARE).expect("registered");
+    let inside =
+        cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, &test_volume_id(SHARE)).expect("registered");
     for zip in [&linked, &real] {
         volumes.route(
             &app_path_of(zip),
@@ -138,7 +142,7 @@ async fn an_edit_of_a_linked_zip_is_refused_where_the_mount_gives_the_link_away(
         );
     }
     let before = std::fs::read(&real).expect("read");
-    let outcome = rig.delete(SHARE, "box.zip/a.txt", false).await;
+    let outcome = rig.delete(&test_volume_id(SHARE), "box.zip/a.txt", false).await;
     assert!(
         matches!(outcome, Err(WriteOperationError::LinkOnMount { .. })),
         "{outcome:?}"
@@ -146,7 +150,7 @@ async fn an_edit_of_a_linked_zip_is_refused_where_the_mount_gives_the_link_away(
     assert_eq!(std::fs::read(&real).expect("read"), before, "the archive is as it was");
     assert!(is_link(&linked));
 
-    rig.delete(SHARE, "real.zip/a.txt", false)
+    rig.delete(&test_volume_id(SHARE), "real.zip/a.txt", false)
         .await
         .expect("the archive itself");
     assert_ne!(

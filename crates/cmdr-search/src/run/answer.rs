@@ -5,6 +5,7 @@
 
 use super::state::{SearchRunCoverage, SearchRunError};
 use crate::types::SearchResultEntry;
+use cmdr_fs::volume::VolumeId;
 
 /// How a folded run ended, from the point of view of whoever was waiting.
 #[derive(Debug, Clone)]
@@ -31,7 +32,7 @@ pub enum AnswerEnding {
 #[derive(Debug, Clone)]
 pub struct LiveAnswer {
     /// The ONE volume routing picked.
-    pub target_volume_id: String,
+    pub target_volume_id: VolumeId,
     /// The rows, in arrival order: the index's half, then the walk's. Empty for
     /// a count-only run.
     pub entries: Vec<SearchResultEntry>,

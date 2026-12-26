@@ -4,6 +4,7 @@
 //! Each saved place is a [`ServerDraft`], the spine's own shape, so what a proposal stores as an edit's `previous` is
 //! exactly what this read, and the checks compare like with like.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_main_db::proposals::ServerDraft;
 use cmdr_main_db::types::DraftProtocol;
 use cmdr_saved_servers::S3ProviderChoice;
@@ -36,18 +37,18 @@ pub struct SavedRow {
 #[derive(Debug, Clone)]
 pub struct SavedPlaceDraft {
     /// The place's id, as `list_volumes` shows it.
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// Its fields and address, as the spine stores a server.
     pub draft: ServerDraft,
 }
 
 impl SavedServers {
     /// The row and place a saved place's id names.
-    pub fn place(&self, volume_id: &str) -> Option<(&SavedRow, &SavedPlaceDraft)> {
+    pub fn place(&self, volume_id: &VolumeId) -> Option<(&SavedRow, &SavedPlaceDraft)> {
         self.rows.iter().find_map(|row| {
             row.places
                 .iter()
-                .find(|place| place.volume_id == volume_id)
+                .find(|place| place.volume_id == *volume_id)
                 .map(|place| (row, place))
         })
     }

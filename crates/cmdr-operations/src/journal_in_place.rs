@@ -4,6 +4,7 @@
 //! happens").
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::VolumeId;
 use cmdr_operation_log::capture::IntendedRows;
 use cmdr_operation_log::types::{EntryType, ItemOutcome, NotRollbackableReason, RowRole};
 use cmdr_operation_log::writer::JournalItem;
@@ -26,7 +27,7 @@ pub(crate) enum InPlaceChange {
 /// and what the write leaves.
 pub(crate) fn in_place_row(
     entry_type: EntryType,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     change: InPlaceChange,
 ) -> JournalItem {
@@ -40,7 +41,7 @@ pub(crate) fn in_place_row(
         seq: 0,
         entry_type,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: volume_id.to_string(),
+        source_volume_id: volume_id.clone(),
         source_dir,
         source_name,
         dest_volume_id: None,

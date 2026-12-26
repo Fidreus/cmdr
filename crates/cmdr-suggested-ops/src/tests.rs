@@ -1,6 +1,8 @@
 //! Selector resolution, and the group it freezes into. That an approval never resolves again is
 //! `crates/cmdr-agent/src/suggestion_answers/tests.rs`'s.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 
@@ -52,7 +54,7 @@ fn the_group_carries_the_pattern_as_text_and_the_selector_as_json() {
 #[test]
 fn an_unindexed_volume_refuses_rather_than_resolving_to_nothing() {
     let index = FakeIndex::refusing(SelectorRefusal::NotIndexed {
-        volume_id: "smb-nas".to_string(),
+        volume_id: test_volume_id("smb-nas"),
     });
 
     let refusal = resolve_selector_ops(&index, &downloads_dmgs(), &[]).expect_err("must refuse");
@@ -204,7 +206,7 @@ fn the_drive_index_resolves_a_selector_over_a_real_index() {
 
     let resolved = drive_index().resolve(&OpSelector {
         root: Location {
-            volume_id: cmdr_index::ROOT_VOLUME_ID.to_string(),
+            volume_id: root_volume_id(),
             path: on_boot_disk("/Users/someone/Downloads"),
         },
         name_glob: Some("*.dmg".to_string()),
@@ -243,7 +245,7 @@ fn a_root_off_the_disk_or_misspelled_never_answers_with_the_disks_files() {
     let resolve = |path: &str| {
         drive_index().resolve(&OpSelector {
             root: Location {
-                volume_id: cmdr_index::ROOT_VOLUME_ID.to_string(),
+                volume_id: root_volume_id(),
                 path: path.to_string(),
             },
             ..downloads_dmgs()
@@ -283,24 +285,27 @@ fn a_root_off_the_disk_or_misspelled_never_answers_with_the_disks_files() {
 /// Without one, `/Downloads/a.dmg` on that drive would name the boot disk's file.
 #[test]
 fn a_volume_with_no_root_refuses_rather_than_naming_the_boot_disks_files() {
-    let on = |volume_id: &str| OpSelector {
+    let on = |volume_id: &VolumeId| OpSelector {
         root: Location {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             path: "/Volumes/backup/Downloads".to_string(),
         },
         ..downloads_dmgs()
     };
     assert_eq!(
-        mount_root_to_join(&on("drive-backup"), None),
+        mount_root_to_join(&on(&test_volume_id("drive-backup")), None),
         Err(SelectorRefusal::NotOnVolume {
-            volume_id: "drive-backup".to_string(),
+            volume_id: test_volume_id("drive-backup"),
             path: "/Volumes/backup/Downloads".to_string(),
         })
     );
     let mounted = Some("/Volumes/backup".to_string());
-    assert_eq!(mount_root_to_join(&on("drive-backup"), mounted.clone()), Ok(mounted));
     assert_eq!(
-        mount_root_to_join(&on(cmdr_index::ROOT_VOLUME_ID), None),
+        mount_root_to_join(&on(&test_volume_id("drive-backup")), mounted.clone()),
+        Ok(mounted)
+    );
+    assert_eq!(
+        mount_root_to_join(&on(&root_volume_id()), None),
         Ok(None),
         "the boot disk's rows are whole paths where it's rooted at `/`"
     );
@@ -318,7 +323,7 @@ fn a_root_the_index_doesnt_hold_refuses_rather_than_matching_nothing() {
 
     let resolved = drive_index().resolve(&OpSelector {
         root: Location {
-            volume_id: cmdr_index::ROOT_VOLUME_ID.to_string(),
+            volume_id: root_volume_id(),
             path: on_boot_disk("/Users/someone/Downloadz"),
         },
         ..downloads_dmgs()

@@ -4,6 +4,7 @@
 //! `session_store.rs` (which stores it), so the two don't depend on each other in a circle.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -22,7 +23,7 @@ pub(super) struct MarkdownDocument {
     /// The document's path on its volume (never a temp copy's), which relative image
     /// sources resolve against. `None` resolves no relative source or link.
     path: Option<AppPathBuf>,
-    volume_id: String,
+    volume_id: VolumeId,
     /// Set when the session closes, so an image pull still running stops.
     closed: Arc<AtomicBool>,
     /// Set by the user's "Load remote images"; until then no web image is fetched.
@@ -43,7 +44,7 @@ impl MarkdownDocument {
         tokens: &Arc<MediaTokens>,
         host: &ViewerHost,
         path: Option<AppPathBuf>,
-        volume_id: String,
+        volume_id: VolumeId,
     ) -> Self {
         Self {
             path,
@@ -61,7 +62,7 @@ impl MarkdownDocument {
         self.path.as_deref()
     }
 
-    pub(super) fn volume_id(&self) -> &str {
+    pub(super) fn volume_id(&self) -> &VolumeId {
         &self.volume_id
     }
 

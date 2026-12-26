@@ -10,7 +10,7 @@ use super::types::{ConflictResolution, VolumeCopyConfig, WriteOperationConfig};
 use super::{OperationEventSink, RenameTarget};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::app_paths::RootMove;
 use cmdr_fs::volume::{InMemoryVolume, Volume, smb_volume_id};
 use cmdr_operation_log::types::Initiator;
@@ -54,9 +54,11 @@ impl Share {
             .create_file(&at(&format!("{LIVE}/docs/a.txt")), BYTES)
             .await
             .expect("a.txt");
-        engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
         engine.volumes().reach_share_at(
-            &id,
+            &test_volume_id(&id),
             RootMove {
                 live: format!("{LIVE}/"),
                 earlier: vec![format!("{OTHER}/")],
@@ -110,9 +112,9 @@ impl Share {
             .engine
             .start_volume_move(
                 self.sink(),
-                self.id.clone(),
+                test_volume_id(&self.id),
                 vec![at(source)],
-                self.id.clone(),
+                test_volume_id(&self.id),
                 dest.to_string(),
                 config,
                 Initiator::User,
@@ -136,7 +138,7 @@ async fn a_delete_named_at_the_other_root_deletes_the_file() {
             share.sink(),
             vec![at(&format!("{OTHER}/docs/a.txt"))],
             WriteOperationConfig::default(),
-            Some(share.id.clone()),
+            Some(test_volume_id(&share.id)),
             Initiator::User,
             None,
         )
@@ -203,7 +205,7 @@ async fn a_rename_and_a_new_folder_named_at_the_other_root_land() {
             from,
             RenameTarget::edited_name("b.txt"),
             false,
-            share.id.clone(),
+            test_volume_id(&share.id),
             Initiator::User,
         )
         .await
@@ -212,7 +214,7 @@ async fn a_rename_and_a_new_folder_named_at_the_other_root_land() {
     share
         .engine
         .create_directory_managed(
-            Some(share.id.clone()),
+            Some(test_volume_id(&share.id)),
             at(&format!("{OTHER}/docs")),
             "new".into(),
             Initiator::User,
@@ -231,7 +233,13 @@ async fn any_other_volumes_paths_stay_as_sent() {
         live: format!("{LIVE}/"),
         earlier: vec![format!("{OTHER}/")],
     };
-    engine.volumes().move_root("vol-stick", roots);
+    engine.volumes().move_root(&test_volume_id("vol-stick"), roots);
     let sent = at(&format!("{OTHER}/a"));
-    assert_eq!(engine.serving_root("vol-stick").await.place(sent.clone()), sent);
+    assert_eq!(
+        engine
+            .serving_root(&test_volume_id("vol-stick"))
+            .await
+            .place(sent.clone()),
+        sent
+    );
 }

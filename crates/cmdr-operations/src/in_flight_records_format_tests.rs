@@ -4,6 +4,7 @@
 //! addressed the volume with, so these pin that nothing about the log's format
 //! moves with either.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
@@ -54,7 +55,7 @@ fn a_record_line_is_byte_identical_and_decodes_to_itself() {
                     expected_size: 7,
                 },
                 ItemHome::Mount {
-                    volume_id: "usb-1".to_string(),
+                    volume_id: test_volume_id("usb-1"),
                 },
                 "photos/.cafe\u{0301}.jpg.cmdr-aside-1",
             ),
@@ -65,7 +66,7 @@ fn a_record_line_is_byte_identical_and_decodes_to_itself() {
             item(
                 ItemKind::Temp,
                 ItemHome::VolumeSpace {
-                    volume_id: "smb-testnas".to_string(),
+                    volume_id: test_volume_id("smb-testnas"),
                 },
                 "/srv/a\\b/c:d.cmdr-tmp-2",
             ),
@@ -94,7 +95,7 @@ fn a_volume_record_line_is_byte_identical_and_decodes_to_itself() {
     let cases = [
         (
             Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
-                volume_id: "smb-testnas".to_string(),
+                volume_id: test_volume_id("smb-testnas"),
                 path: volume_path("/srv/x.cmdr-tmp-4"),
             })),
             r#"{"volume_id":"smb-testnas","path":"/srv/x.cmdr-tmp-4"}"#,
@@ -105,7 +106,7 @@ fn a_volume_record_line_is_byte_identical_and_decodes_to_itself() {
                     destination: PathBuf::from("/srv/a b/c\u{0301}.txt"),
                 },
                 ItemHome::VolumeSpace {
-                    volume_id: "smb-testnas".to_string(),
+                    volume_id: test_volume_id("smb-testnas"),
                 },
                 "/srv/a b/.c\u{0301}.txt.cmdr-temp-5",
             ),
@@ -120,7 +121,7 @@ fn a_volume_record_line_is_byte_identical_and_decodes_to_itself() {
                     expected_size: 9,
                 },
                 ItemHome::VolumeSpace {
-                    volume_id: "sftp-testnas".to_string(),
+                    volume_id: test_volume_id("sftp-testnas"),
                 },
                 "/srv/caf\u{10FEE9}.txt.cmdr-tmp-6",
             ),
@@ -150,7 +151,7 @@ fn a_volume_record_whose_name_is_not_text_round_trips_as_its_escaped_spelling() 
         hidden_link: false,
         kind: ItemKind::Temp,
         home: ItemHome::VolumeSpace {
-            volume_id: "smb-testnas".to_string(),
+            volume_id: test_volume_id("smb-testnas"),
         },
         path: RecordPath::App(path.clone()),
     });
@@ -162,7 +163,7 @@ fn a_volume_record_whose_name_is_not_text_round_trips_as_its_escaped_spelling() 
         "the ledger reads the line back to the same app path"
     );
     let legacy = Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
-        volume_id: "smb-testnas".to_string(),
+        volume_id: test_volume_id("smb-testnas"),
         path,
     }));
     let line = legacy.encode().expect("a line");
@@ -179,7 +180,7 @@ fn a_line_this_build_writes_is_tagged_and_reads_its_escapes_live() {
         hidden_link: false,
         kind: ItemKind::Temp,
         home: ItemHome::VolumeSpace {
-            volume_id: "sftp-testnas".to_string(),
+            volume_id: test_volume_id("sftp-testnas"),
         },
         path: RecordPath::App(path),
     });
@@ -217,14 +218,17 @@ fn an_untagged_line_keeps_an_escape_range_code_point_literal() {
     for namer in [Namer::Bytes, Namer::Units] {
         let literal = AppPathBuf::from_native_text(TEXT, namer, PathFlavor::Posix).expect("literal");
         assert_eq!(item.path.in_volume(namer).as_deref(), Some(&*literal), "{namer:?}");
-        assert!(record.names("sftp-testnas", &row_spelled("/"), &literal), "{namer:?}");
+        assert!(
+            record.names(&test_volume_id("sftp-testnas"), &row_spelled("/"), &literal),
+            "{namer:?}"
+        );
     }
     let live = volume_path(TEXT);
     assert!(
-        !record.names("sftp-testnas", &row_spelled("/"), &live),
+        !record.names(&test_volume_id("sftp-testnas"), &row_spelled("/"), &live),
         "❌ never the live reading"
     );
-    assert!(record.sits_in("sftp-testnas", &row_spelled("/"), &volume_path("/srv")));
+    assert!(record.sits_in(&test_volume_id("sftp-testnas"), &row_spelled("/"), &volume_path("/srv")));
 
     assert!(!record.is_tagged_live());
     assert_eq!(
@@ -249,7 +253,7 @@ fn a_mount_record_states_its_path_by_components() {
         "/Volumes/USB"
     };
     let at = |rest: &str| format!("{mount}{rest}");
-    let home = RecordHome::mount("usb-1", Path::new(mount));
+    let home = RecordHome::mount(&test_volume_id("usb-1"), Path::new(mount));
     assert_eq!(home.record_path(Path::new(&at("/a/b"))), PathBuf::from("a/b"));
     assert_eq!(home.record_path(Path::new(&at("/a/b/"))), PathBuf::from("a/b"));
     assert_eq!(home.record_path(Path::new(&at("/./a/b"))), PathBuf::from("a/b"));
@@ -258,15 +262,15 @@ fn a_mount_record_states_its_path_by_components() {
     let record = item(
         ItemKind::Temp,
         ItemHome::Mount {
-            volume_id: "usb-1".to_string(),
+            volume_id: test_volume_id("usb-1"),
         },
         "a/b",
     );
     let root = &row_spelled(mount);
-    assert!(record.names("usb-1", root, &row_spelled(&at("/a/b"))));
-    assert!(record.names("usb-1", root, &row_spelled(&at("/a/b/"))));
-    assert!(!record.names("usb-1", root, &row_spelled(&at("/a/b/c"))));
-    assert!(!record.names("usb-2", root, &row_spelled(&at("/a/b"))));
+    assert!(record.names(&test_volume_id("usb-1"), root, &row_spelled(&at("/a/b"))));
+    assert!(record.names(&test_volume_id("usb-1"), root, &row_spelled(&at("/a/b/"))));
+    assert!(!record.names(&test_volume_id("usb-1"), root, &row_spelled(&at("/a/b/c"))));
+    assert!(!record.names(&test_volume_id("usb-2"), root, &row_spelled(&at("/a/b"))));
 }
 
 /// A volume-space record keeps the path as given, and matches by the app path's
@@ -276,14 +280,14 @@ fn a_volume_space_record_matches_by_components() {
     let record = item(
         ItemKind::Temp,
         ItemHome::VolumeSpace {
-            volume_id: "smb-testnas".to_string(),
+            volume_id: test_volume_id("smb-testnas"),
         },
         "/srv/a/b",
     );
     let unused_root = &row_spelled("/");
-    assert!(record.names("smb-testnas", unused_root, &row_spelled("/srv/a/b")));
-    assert!(record.names("smb-testnas", unused_root, &row_spelled("/srv/a/b/")));
-    assert!(record.names("smb-testnas", unused_root, &row_spelled("/srv//a/./b")));
+    assert!(record.names(&test_volume_id("smb-testnas"), unused_root, &row_spelled("/srv/a/b")));
+    assert!(record.names(&test_volume_id("smb-testnas"), unused_root, &row_spelled("/srv/a/b/")));
+    assert!(record.names(&test_volume_id("smb-testnas"), unused_root, &row_spelled("/srv//a/./b")));
     // A climb names nothing a record can match: no app path holds one (the row door refuses it).
     assert!(AppPath::from_listed_row("/srv/a/../a/b").is_err());
 }
@@ -292,7 +296,7 @@ fn a_volume_space_record_matches_by_components() {
 /// line stays as it was, and one without the word is no such link.
 #[test]
 fn a_line_says_when_its_item_may_be_a_hidden_link() {
-    let home = VolumeHome::new("smb-testnas");
+    let home = VolumeHome::new(&test_volume_id("smb-testnas"));
     let record = |home: &VolumeHome| {
         let destination = volume_path("/photos/link");
         volume_record(

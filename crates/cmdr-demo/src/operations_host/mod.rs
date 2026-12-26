@@ -25,8 +25,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_collation::NameCollator;
-use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_listing::Listings;
 use cmdr_operation_log::OperationLog;
 use cmdr_operations::host::{NameOrder, OperationIndex};
@@ -38,7 +38,7 @@ use crate::events::EventSink;
 #[derive(Clone)]
 pub struct DemoOperations {
     engine: Operations,
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
     /// The registry the engine resolves volume ids through.
     volumes: Arc<volumes::DemoVolumes>,
@@ -58,7 +58,7 @@ impl DemoOperations {
         reason = "the host's seams, each its own value; a struct would only rename them"
     )]
     pub(crate) fn new(
-        volume_id: String,
+        volume_id: VolumeId,
         volume: Arc<dyn Volume>,
         volume_host: VolumeHost,
         listings: &Listings,
@@ -136,7 +136,7 @@ impl DemoOperations {
 
     /// Files another volume beside the page's.
     #[cfg(test)]
-    pub(crate) fn register_volume(&self, volume_id: &str, volume: Arc<dyn Volume>) {
+    pub(crate) fn register_volume(&self, volume_id: &VolumeId, volume: Arc<dyn Volume>) {
         self.volumes.register(volume_id, volume);
     }
 

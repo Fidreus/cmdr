@@ -10,6 +10,7 @@ use super::test_support::*;
 use crate::types::ArchiveNameRefusal;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::AppNameBuf;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::InMemoryVolume;
 use cmdr_fs::volume::host::VolumeHost;
 
@@ -58,7 +59,7 @@ async fn settled_copy_into(
             source_volume,
             sources,
             archive.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             policy,
             0,
             is_move,
@@ -94,7 +95,7 @@ async fn compress(
             source_volume,
             sources,
             dest.to_path_buf(),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             None,

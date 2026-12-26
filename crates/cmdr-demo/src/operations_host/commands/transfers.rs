@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::deadline::{Deadline, TimedOut};
-use cmdr_fs::volume::{SpaceInfo, VolumeError, WriteAccess, anchor_at_root};
+use cmdr_fs::volume::{SpaceInfo, VolumeError, VolumeId, WriteAccess, anchor_at_root};
 use cmdr_operation_log::rollback::VolumeLookup;
 use cmdr_operation_log::types::{Initiator, OperationId};
 use cmdr_operations::{
@@ -282,9 +282,11 @@ impl DemoOperations {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TransferArgs {
-    source_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    source_volume_id: VolumeId,
     source_paths: Vec<String>,
-    dest_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    dest_volume_id: VolumeId,
     dest_path: String,
     config: Option<VolumeCopyConfig>,
     initiator: Initiator,
@@ -294,7 +296,8 @@ struct TransferArgs {
 #[serde(rename_all = "camelCase")]
 struct DeleteArgs {
     sources: Vec<String>,
-    volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
     config: Option<WriteOperationConfig>,
     initiator: Initiator,
 }
@@ -320,7 +323,8 @@ struct CancelArgs {
 struct ScanPreviewArgs {
     preview_id: String,
     sources: Vec<String>,
-    source_volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    source_volume_id: Option<VolumeId>,
     progress_interval_ms: Option<u64>,
     purpose: ScanPreviewPurpose,
     #[serde(default)]
@@ -331,7 +335,8 @@ struct ScanPreviewArgs {
 #[serde(rename_all = "camelCase")]
 struct HomeFolderGuardArgs {
     sources: Vec<String>,
-    volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    volume_id: Option<VolumeId>,
     action: HomeFolderAction,
 }
 
@@ -345,10 +350,12 @@ struct PreviewIdArgs {
 #[serde(rename_all = "camelCase")]
 struct ConflictScanArgs {
     check_id: String,
-    volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    volume_id: VolumeId,
     source_items: Vec<SourceItemInput>,
     dest_path: String,
-    source_volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    source_volume_id: Option<VolumeId>,
     source_paths: Option<Vec<String>>,
 }
 
@@ -369,7 +376,8 @@ struct EditedDestinationArgs {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DestArgs {
-    dest_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    dest_volume_id: VolumeId,
     dest_path: String,
 }
 

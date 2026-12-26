@@ -1,6 +1,7 @@
 //! `compare_folders`: counts, paging, the budget cut, an unreadable folder, and a missing place, over
 //! in-memory volumes in the app's volume manager (the sync cells' rig).
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_sync::classify::classify;
 use cmdr_sync::model::{CompareOptions, NodeKind, SyncNode, SyncTreeBuilder};
 use tokio_util::sync::CancellationToken;
@@ -230,7 +231,7 @@ async fn an_unreadable_folder_is_unknown_and_counted_never_empty() {
     let done = Comparison { left, right, pairs };
     let request = CompareRequest::from_params(&json!({})).expect("defaults");
     let place = |path: &str| Location {
-        volume_id: "v".to_string(),
+        volume_id: test_volume_id("v"),
         path: path.to_string(),
     };
 
@@ -287,11 +288,11 @@ async fn a_walk_past_its_budget_answers_timed_out_with_no_counts() {
     let (l, r) = two_trees().await;
     let places = (
         Location {
-            volume_id: l.id.clone(),
+            volume_id: test_volume_id(&l.id.clone()),
             path: "/l".to_string(),
         },
         Location {
-            volume_id: r.id.clone(),
+            volume_id: test_volume_id(&r.id.clone()),
             path: "/r".to_string(),
         },
     );
@@ -310,11 +311,11 @@ async fn a_stopped_turn_answers_cancelled() {
     let (l, r) = two_trees().await;
     let places = (
         Location {
-            volume_id: l.id.clone(),
+            volume_id: test_volume_id(&l.id.clone()),
             path: "/l".to_string(),
         },
         Location {
-            volume_id: r.id.clone(),
+            volume_id: test_volume_id(&r.id.clone()),
             path: "/r".to_string(),
         },
     );

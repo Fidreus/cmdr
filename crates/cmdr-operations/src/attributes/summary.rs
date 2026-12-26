@@ -12,7 +12,7 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::metadata::{
     AttributeModel, AttributeModelAnswer, AttributeState, AttributesUnavailable, DosAttributes, UserFlags,
 };
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 use futures_util::{StreamExt, stream};
 use serde::Serialize;
 use tokio_util::sync::CancellationToken;
@@ -250,7 +250,7 @@ impl crate::Operations {
     /// every start's guard does (`home_folder.rs`).
     pub async fn attributes_summary(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         items: Vec<AppPathBuf>,
         cancel: &CancellationToken,
     ) -> Option<AttributesSummary> {

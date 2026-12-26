@@ -2,6 +2,7 @@
 //! name and a kind alone, a selection in an order that tells nothing, and the media fields of the files that were
 //! judged. Why each: `crates/cmdr-tools/DETAILS.md` § Scopes.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashSet;
 
 use cmdr_fs::app_path::AppPath;
@@ -25,7 +26,7 @@ pub fn without_what_links_lead_to(mut siblings: Vec<FileEntry>) -> Vec<FileEntry
 pub fn loader_for(
     held: Option<&Held>,
     folder: &AppPath,
-    volume_id: String,
+    volume_id: VolumeId,
     runtime: &tokio::runtime::Handle,
 ) -> Loader {
     let disk = held.and_then(|held| {

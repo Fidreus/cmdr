@@ -272,7 +272,7 @@ impl Host for AppHost {
             == Some(cmdr_index::IndexVolumeKind::LocalExternal)
     }
 
-    fn busy_volume_ids(&self) -> Vec<String> {
+    fn busy_volume_ids(&self) -> Vec<VolumeId> {
         crate::operations_host::operations()
             .map(cmdr_operations::Operations::busy_volume_ids)
             .unwrap_or_default()

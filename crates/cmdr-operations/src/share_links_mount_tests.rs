@@ -8,6 +8,8 @@
 #![allow(clippy::print_stdout, reason = "what each server did is the point of a run by hand")]
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 
 /// One real share, mounted, with `{elsewhere, picked/link -> ../elsewhere}` in a folder of its own.
 struct Mounted {
@@ -54,7 +56,7 @@ impl Mounted {
             mount.to_path_buf(),
             crate::host::testing::pane_order_host(),
         ));
-        engine.volumes().register(SHARE, mounted);
+        engine.volumes().register(&test_volume_id(SHARE), mounted);
         let direct = match why {
             Some(why) => Err(why),
             None => {
@@ -70,7 +72,9 @@ impl Mounted {
                 Ok(Arc::new(direct) as Arc<dyn Volume>)
             }
         };
-        engine.volumes().play_share(SHARE, &app_path_of(mount), direct);
+        engine
+            .volumes()
+            .play_share(&test_volume_id(SHARE), &app_path_of(mount), direct);
         let this = Self {
             port: port.to_string(),
             at: mount.join(&dir),
@@ -123,7 +127,7 @@ impl Mounted {
                 Arc::clone(&sink),
                 vec![app_path_of(&path)],
                 config,
-                on,
+                on.map(VolumeId::from_wire),
                 Initiator::User,
                 None,
             )
@@ -141,13 +145,31 @@ impl Mounted {
             "move away" => {
                 let (from, to) = (vec![app_path_of(&picked)], wire(&self.disk));
                 self.engine
-                    .start_volume_move(sink, share, from, root, to, config, Initiator::User, None)
+                    .start_volume_move(
+                        sink,
+                        test_volume_id(&share),
+                        from,
+                        test_volume_id(&root),
+                        to,
+                        config,
+                        Initiator::User,
+                        None,
+                    )
                     .await
             }
             "merge" => {
                 let (from, to) = (vec![app_path_of(&picked)], wire(&self.at.join("target")));
                 self.engine
-                    .start_volume_move(sink, share.clone(), from, share, to, config, Initiator::User, None)
+                    .start_volume_move(
+                        sink,
+                        test_volume_id(&share),
+                        from,
+                        test_volume_id(&share),
+                        to,
+                        config,
+                        Initiator::User,
+                        None,
+                    )
                     .await
             }
             "overwrite" => {
@@ -155,7 +177,16 @@ impl Mounted {
                 std::fs::write(&file, b"a file now").expect("write");
                 let (from, to) = (vec![app_path_of(&file)], wire(&self.at));
                 self.engine
-                    .start_volume_copy(sink, root, from, share, to, config, Initiator::User, None)
+                    .start_volume_copy(
+                        sink,
+                        test_volume_id(&root),
+                        from,
+                        test_volume_id(&share),
+                        to,
+                        config,
+                        Initiator::User,
+                        None,
+                    )
                     .await
             }
             other => panic!("no such operation: {other}"),
@@ -312,7 +343,7 @@ async fn smb_integration_only_a_folder_listed_twice_is_asked_about() {
         );
         let guard = async |folder: &str| {
             let picked = [app_path_of(&rig.at.join(folder))];
-            match rig.engine.hidden_links_guard(SHARE, &picked).await {
+            match rig.engine.hidden_links_guard(&test_volume_id(SHARE), &picked).await {
                 Some(WriteOperationError::FoldersMayBeLinks { why, same_as, .. }) => Some((why, same_as)),
                 None => None,
                 other => panic!("{name}: {folder}: {other:?}"),
@@ -353,7 +384,14 @@ impl Mounted {
             "delete" => {
                 let sources = vec![app_path_of(&picked)];
                 self.engine
-                    .delete_files_start(sink, sources, WriteOperationConfig::default(), Some(on), user, None)
+                    .delete_files_start(
+                        sink,
+                        sources,
+                        WriteOperationConfig::default(),
+                        Some(test_volume_id(&on)),
+                        user,
+                        None,
+                    )
                     .await
             }
             "move on the share" | "move away" => {
@@ -363,7 +401,16 @@ impl Mounted {
                 };
                 let from = vec![app_path_of(&picked)];
                 self.engine
-                    .start_volume_move(sink, on, from, to, dest, config, user, None)
+                    .start_volume_move(
+                        sink,
+                        test_volume_id(&on),
+                        from,
+                        test_volume_id(&to),
+                        dest,
+                        config,
+                        user,
+                        None,
+                    )
                     .await
             }
             _ => {
@@ -373,12 +420,30 @@ impl Mounted {
                 match what {
                     "move over" => {
                         self.engine
-                            .start_volume_move(sink, root, from, on, dest, config, user, None)
+                            .start_volume_move(
+                                sink,
+                                test_volume_id(&root),
+                                from,
+                                test_volume_id(&on),
+                                dest,
+                                config,
+                                user,
+                                None,
+                            )
                             .await
                     }
                     _ => {
                         self.engine
-                            .start_volume_copy(sink, root, from, on, dest, config, user, None)
+                            .start_volume_copy(
+                                sink,
+                                test_volume_id(&root),
+                                from,
+                                test_volume_id(&on),
+                                dest,
+                                config,
+                                user,
+                                None,
+                            )
                             .await
                     }
                 }

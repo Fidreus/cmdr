@@ -2,7 +2,7 @@
 //! volume, served by position, with no temp, and honest when the server goes quiet.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::testing::app_path_of_wire;
+use cmdr_fs::testing::{app_path_of_wire, test_volume_id};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -218,7 +218,7 @@ fn a_volume_claiming(
         reads,
         counters: Arc::clone(&counters),
     });
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), volume as Arc<dyn Volume>);
+    get_volume_manager().register(&test_volume_id(id), volume as Arc<dyn Volume>);
     (file.wire().into_owned(), bytes, counters)
 }
 /// The reported bug (getcmdr/cmdr-reports#91): a HEIC on a share opened as text.
@@ -226,7 +226,9 @@ fn a_volume_claiming(
 fn a_heic_on_a_share_opens_as_an_image() {
     let id = "viewer-media-heic";
     let (path, _bytes, _counters) = a_volume(id, "photo.HEIC", a_heic(2048), Reads::Held);
-    let result = viewer().open_session(&app_path_of_wire(&path), id).expect("opens");
+    let result = viewer()
+        .open_session(&app_path_of_wire(&path), &test_volume_id(id))
+        .expect("opens");
     assert_eq!(result.kind, ViewerContentKind::Image);
     assert!(result.media_token.is_some());
     viewer().close_session(&result.session_id).unwrap();
@@ -240,7 +242,7 @@ fn a_file_behind_a_dead_link_says_so() {
     let id = "viewer-media-dead-link";
     let (path, _bytes, _counters) = a_volume(id, "photo.HEIC", a_heic(2048), Reads::DeadLink);
     assert!(matches!(
-        viewer().open_session(&app_path_of_wire(&path), id),
+        viewer().open_session(&app_path_of_wire(&path), &test_volume_id(id)),
         Err(ViewerError::LinkTargetUnreachable)
     ));
     get_volume_manager().unregister(id);
@@ -253,7 +255,7 @@ fn a_file_behind_a_dead_link_says_so() {
 fn a_file_open_somewhere_else_says_so() {
     let id = "viewer-media-in-use";
     let (path, _bytes, _counters) = a_volume(id, "report.pdf", b"%PDF-1.7".to_vec(), Reads::InUse);
-    let opened = viewer().open_session(&app_path_of_wire(&path), id);
+    let opened = viewer().open_session(&app_path_of_wire(&path), &test_volume_id(id));
     assert!(matches!(opened, Err(ViewerError::FileInUse)), "got {opened:?}");
     get_volume_manager().unregister(id);
 }
@@ -301,7 +303,9 @@ fn both_ways_of_reading_by_position_serve_the_whole_file_and_a_range() {
         ("viewer-media-ranged", Reads::Ranged),
     ] {
         let (path, bytes, _counters) = a_volume(id, "photo.png", a_png(3 * 1024 * 1024), reads);
-        let opened = viewer().open_session(&app_path_of_wire(&path), id).expect("opens");
+        let opened = viewer()
+            .open_session(&app_path_of_wire(&path), &test_volume_id(id))
+            .expect("opens");
         assert_eq!(opened.kind, ViewerContentKind::Image);
         assert!(opened.media_from_volume, "the window follows this request");
         let dimensions = opened.media_dimensions.expect("a PNG header reads through the volume");
@@ -347,7 +351,7 @@ fn a_pdf_on_a_server_opens_with_no_pull_and_a_range_reads_only_its_blocks() {
     pdf.resize(40 * 1024 * 1024, b' ');
     let (path, _bytes, counters) = a_volume(id, "scan.pdf", pdf, Reads::Ranged);
     let opened = viewer()
-        .open_session(&app_path_of_wire(&path), id)
+        .open_session(&app_path_of_wire(&path), &test_volume_id(id))
         .expect("opens without a stream");
     assert_eq!(opened.kind, ViewerContentKind::Pdf);
     assert!(opened.media_dimensions.is_none());
@@ -375,7 +379,9 @@ fn raw_bytes_of_a_picture_on_a_volume_read_through_the_volume() {
         ("viewer-media-raw-ranged", Reads::Ranged),
     ] {
         let (path, bytes, _counters) = a_volume(id, "photo.heic", a_heic(4096), reads);
-        let opened = viewer().open_session(&app_path_of_wire(&path), id).expect("opens");
+        let opened = viewer()
+            .open_session(&app_path_of_wire(&path), &test_volume_id(id))
+            .expect("opens");
         let raw = viewer()
             .get_bytes(&opened.session_id, 8, 16)
             .expect("reads through the volume");
@@ -391,7 +397,7 @@ fn view_as_text_and_svg_keep_their_rules_on_a_volume() {
     let id = "viewer-media-as-text";
     let (path, _bytes, _counters) = a_volume(id, "photo.heic", a_heic(4096), Reads::Held);
     let opened = viewer()
-        .open_session_as_text(&app_path_of_wire(&path), id)
+        .open_session_as_text(&app_path_of_wire(&path), &test_volume_id(id))
         .expect("opens");
     assert_eq!(opened.kind, ViewerContentKind::Text);
     assert!(opened.media_token.is_none());
@@ -401,7 +407,9 @@ fn view_as_text_and_svg_keep_their_rules_on_a_volume() {
     let id = "viewer-media-svg";
     let svg = br#"<svg xmlns="http://www.w3.org/2000/svg"></svg>"#.to_vec();
     let (path, _bytes, _counters) = a_volume(id, "logo.svg", svg, Reads::Held);
-    let opened = viewer().open_session(&app_path_of_wire(&path), id).expect("opens");
+    let opened = viewer()
+        .open_session(&app_path_of_wire(&path), &test_volume_id(id))
+        .expect("opens");
     assert_eq!(opened.kind, ViewerContentKind::Image);
     let token = opened.media_token.clone().expect("a token");
     let (response, _) = request(&token, None, STALL_LIMIT);
@@ -417,7 +425,9 @@ fn a_picture_past_the_memory_line_opens_as_text_on_a_held_reader() {
     let id = "viewer-media-too-big";
     let claimed = MEDIA_ON_VOLUME_MAX_BYTES + 1;
     let (path, _bytes, _counters) = a_volume_claiming(id, "huge.png", a_png(4096), claimed, Reads::Held);
-    let opened = viewer().open_session(&app_path_of_wire(&path), id).expect("opens");
+    let opened = viewer()
+        .open_session(&app_path_of_wire(&path), &test_volume_id(id))
+        .expect("opens");
     assert_eq!(opened.kind, ViewerContentKind::Text);
     viewer().close_session(&opened.session_id).unwrap();
     get_volume_manager().unregister(id);
@@ -429,7 +439,9 @@ fn a_picture_past_the_memory_line_opens_as_text_on_a_held_reader() {
 fn a_server_that_stops_answering_fails_the_request_on_the_stall_limit() {
     let id = "viewer-media-hung";
     let (path, _bytes, counters) = a_volume(id, "photo.png", a_png(3 * 1024 * 1024), Reads::Ranged);
-    let opened = viewer().open_session(&app_path_of_wire(&path), id).expect("opens");
+    let opened = viewer()
+        .open_session(&app_path_of_wire(&path), &test_volume_id(id))
+        .expect("opens");
     let token = opened.media_token.clone().expect("a token");
 
     counters.hold_reads.store(true, Ordering::SeqCst);
@@ -480,7 +492,9 @@ fn a_read_the_server_refuses_tells_the_window_why() {
     for (i, (refusal, is_expected)) in refusals.into_iter().enumerate() {
         let id = format!("viewer-media-refused-{i}");
         let (path, _bytes, counters) = a_volume(&id, "photo.png", a_png(3 * 1024 * 1024), Reads::Held);
-        let opened = viewer().open_session(&app_path_of_wire(&path), &id).expect("opens");
+        let opened = viewer()
+            .open_session(&app_path_of_wire(&path), &test_volume_id(&id))
+            .expect("opens");
         let token = opened.media_token.clone().expect("a token");
 
         *counters.fail_reads_with.lock().unwrap() = Some(refusal.clone());
@@ -502,7 +516,9 @@ fn a_read_the_server_refuses_tells_the_window_why() {
 fn closing_the_session_stops_a_read_in_flight() {
     let id = "viewer-media-closed";
     let (path, _bytes, counters) = a_volume(id, "photo.png", a_png(64 * 1024 * 1024), Reads::Ranged);
-    let opened = viewer().open_session(&app_path_of_wire(&path), id).expect("opens");
+    let opened = viewer()
+        .open_session(&app_path_of_wire(&path), &test_volume_id(id))
+        .expect("opens");
     let token = opened.media_token.clone().expect("a token");
     let media = volume_media(&token);
 

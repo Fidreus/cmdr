@@ -2,6 +2,7 @@
 //! confirmed replace (`force`) goes (#2100, `../../DETAILS.md` § "Renames that run as moves").
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::VolumeId;
 
 use super::same_local_file;
 use super::validity;
@@ -47,7 +48,7 @@ pub(super) enum ForcedLanding {
 /// name an exclusive one.
 pub(super) async fn forced_landing(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     natives: Option<&(std::path::PathBuf, std::path::PathBuf)>,
     from: &AppPath,
     to: &AppPath,

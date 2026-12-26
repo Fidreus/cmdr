@@ -4,6 +4,7 @@
 //! Every cell starts as the report did: `laptop/Album` holds a link to something in
 //! `backup/Album`, and the first `Album` goes to `backup` with Overwrite.
 
+use cmdr_fs::volume::root_volume_id;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -396,7 +397,8 @@ async fn an_undo_leaves_the_file_and_the_link_alone() {
     }
     for engine in [Engine::Copy, Engine::Move] {
         let rig = UndoRig::new();
-        rig.vm.register("root", crate::host::testing::scratch_disk_root());
+        rig.vm
+            .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
         let albums = Albums::new();
         fs::create_dir_all(albums.backup("2026")).unwrap();
         fs::write(albums.backup("2026").join("photo.jpg"), THE_ONLY_COPY).unwrap();
@@ -413,7 +415,7 @@ async fn an_undo_leaves_the_file_and_the_link_alone() {
         };
         let id = OperationId::from_wire("op-link");
         let state = Arc::new(rig.engine.new_operation_state(Duration::ZERO));
-        journal::open_local_op(state.scope(), &id, kind, Initiator::User, 2, Some("root"));
+        journal::open_local_op(state.scope(), &id, kind, Initiator::User, 2, Some(&root_volume_id()));
         let into = albums.dir.join("backup");
         // The local engines wait for an answer on their own blocking thread.
         tokio::task::block_in_place(|| run_under(engine, &state, &[link.clone(), note.clone()], &into, OVERWRITE));

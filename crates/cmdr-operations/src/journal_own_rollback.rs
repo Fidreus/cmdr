@@ -2,6 +2,7 @@
 //! (`cmdr-operation-log`'s `capture/own_rollback.rs`). Called right before `write-cancelled` says
 //! the same to the person, by every place that sends one after a rollback.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -20,7 +21,7 @@ pub(crate) fn record_own_rollback(
     outcome: CancelRollbackOutcome,
     decided: Vec<(PathBuf, ItemResult)>,
 ) {
-    let landed_on = |path: &PathBuf| scope.local_ids_for(path, Some(path)).1.to_string();
+    let landed_on = |path: &PathBuf| scope.local_ids_for(path, Some(path)).1.clone();
     let items = (decided.into_iter()).map(|(path, result)| (landed_on(&path), journal_split(&path), result));
     record(scope, outcome, items);
 }
@@ -28,12 +29,11 @@ pub(crate) fn record_own_rollback(
 /// [`record_own_rollback`] for a copy onto the volume `dest_volume_id`.
 pub(crate) fn record_own_rollback_on(
     scope: &OpScope,
-    dest_volume_id: &str,
+    dest_volume_id: &VolumeId,
     outcome: CancelRollbackOutcome,
     decided: Vec<(AppPathBuf, ItemResult)>,
 ) {
-    let items =
-        (decided.into_iter()).map(|(path, result)| (dest_volume_id.to_string(), journal_split_app(&path), result));
+    let items = (decided.into_iter()).map(|(path, result)| (dest_volume_id.clone(), journal_split_app(&path), result));
     record(scope, outcome, items);
 }
 
@@ -41,7 +41,7 @@ pub(crate) fn record_own_rollback_on(
 fn record(
     scope: &OpScope,
     outcome: CancelRollbackOutcome,
-    decided: impl Iterator<Item = (String, (String, String), ItemResult)>,
+    decided: impl Iterator<Item = (VolumeId, (String, String), ItemResult)>,
 ) {
     let Some(journal) = scope.journal() else { return };
     let mut own = OwnRollback {

@@ -21,8 +21,8 @@ use crate::rollback::Reversal;
 use crate::testing::{TestOperationLog, TestOperations};
 use crate::types::TransferLeaves;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_fs::volume::{InMemoryVolume, LaneKey, Volume};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, LaneKey, Volume, root_volume_id};
 use cmdr_operation_log::rollback::{execute_rollback, rollback_operation};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
@@ -194,15 +194,15 @@ impl Rig {
         } else {
             crate::host::testing::scratch_disk_root()
         };
-        engine.volumes().register("root", Arc::clone(&local));
+        engine.volumes().register(&root_volume_id(), Arc::clone(&local));
         let mem: Arc<dyn Volume> = Arc::new(match route {
             // An object store's double: no rename, and every write publishes whole.
             Route::MoveWithinByCopy => in_memory("Mem", lane).with_renames_by_copy().with_whole_publish(),
             _ => in_memory("Mem", lane),
         });
         let other: Arc<dyn Volume> = Arc::new(in_memory("Other", lane));
-        engine.volumes().register("mem", Arc::clone(&mem));
-        engine.volumes().register("other", Arc::clone(&other));
+        engine.volumes().register(&test_volume_id("mem"), Arc::clone(&mem));
+        engine.volumes().register(&test_volume_id("other"), Arc::clone(&other));
         let usb_root = tmp.join("usb");
         std::fs::create_dir_all(&usb_root).expect("the second local volume's root");
         let usb: Arc<dyn Volume> = Arc::new(cmdr_local::LocalVolume::local_folder(
@@ -210,7 +210,7 @@ impl Rig {
             usb_root,
             crate::host::testing::pane_order_host(),
         ));
-        engine.volumes().register("usb", Arc::clone(&usb));
+        engine.volumes().register(&test_volume_id("usb"), Arc::clone(&usb));
         let (source, source_id, dest, dest_id) = match route {
             Route::CopyAcross | Route::MoveAcross => (mem, "mem", other, "other"),
             Route::MoveWithin | Route::MoveWithinByCopy => (Arc::clone(&mem), "mem", mem, "mem"),
@@ -301,9 +301,9 @@ impl Rig {
             self.engine
                 .start_volume_move(
                     events,
-                    from,
+                    test_volume_id(&from),
                     crate::testing::app_paths_of(sources),
-                    to,
+                    test_volume_id(&to),
                     dest,
                     config,
                     Initiator::User,
@@ -314,9 +314,9 @@ impl Rig {
             self.engine
                 .start_volume_copy(
                     events,
-                    from,
+                    test_volume_id(&from),
                     crate::testing::app_paths_of(sources),
-                    to,
+                    test_volume_id(&to),
                     dest,
                     config,
                     Initiator::User,
@@ -996,13 +996,21 @@ async fn a_transfer_onto_a_second_local_volume_journals_each_end_under_its_own_v
         let header = read_operation(&conn, &OperationId::from_wire(&op_id))
             .expect("read")
             .expect("journaled");
-        assert_eq!(header.source_volume_id.as_deref(), Some("root"), "{route:?}");
-        assert_eq!(header.dest_volume_id.as_deref(), Some("usb"), "{route:?}");
+        assert_eq!(header.source_volume_id.as_ref(), Some(&root_volume_id()), "{route:?}");
+        assert_eq!(
+            header.dest_volume_id.as_ref(),
+            Some(&test_volume_id("usb")),
+            "{route:?}"
+        );
         let units = read_typed_rollback_units(&conn, &OperationId::from_wire(&op_id), i64::MAX, 100).expect("units");
         assert!(!units.is_empty(), "{route:?}: the landing is journaled");
         for unit in &units {
-            assert_eq!(unit.source_volume_id, "root", "{route:?}: {unit:?}");
-            assert_eq!(unit.dest_volume_id.as_deref(), Some("usb"), "{route:?}: {unit:?}");
+            assert_eq!(unit.source_volume_id, root_volume_id(), "{route:?}: {unit:?}");
+            assert_eq!(
+                unit.dest_volume_id.as_ref(),
+                Some(&test_volume_id("usb")),
+                "{route:?}: {unit:?}"
+            );
         }
         drop(conn);
 
@@ -1038,13 +1046,21 @@ async fn a_transfer_onto_a_volume_mounted_under_root_keeps_every_row_on_root() {
         let header = read_operation(&conn, &OperationId::from_wire(&op_id))
             .expect("read")
             .expect("journaled");
-        assert_eq!(header.source_volume_id.as_deref(), Some("root"), "{route:?}");
-        assert_eq!(header.dest_volume_id.as_deref(), Some("usb"), "{route:?}");
+        assert_eq!(header.source_volume_id.as_ref(), Some(&root_volume_id()), "{route:?}");
+        assert_eq!(
+            header.dest_volume_id.as_ref(),
+            Some(&test_volume_id("usb")),
+            "{route:?}"
+        );
         let units = read_typed_rollback_units(&conn, &OperationId::from_wire(&op_id), i64::MAX, 100).expect("units");
         assert!(units.len() >= 2, "{route:?}: the file and the folder: {units:?}");
         for unit in &units {
-            assert_eq!(unit.source_volume_id, "root", "{route:?}: {unit:?}");
-            assert_eq!(unit.dest_volume_id.as_deref(), Some("root"), "{route:?}: {unit:?}");
+            assert_eq!(unit.source_volume_id, root_volume_id(), "{route:?}: {unit:?}");
+            assert_eq!(
+                unit.dest_volume_id.as_ref(),
+                Some(&root_volume_id()),
+                "{route:?}: {unit:?}"
+            );
         }
         drop(conn);
 

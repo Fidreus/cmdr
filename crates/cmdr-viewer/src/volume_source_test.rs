@@ -16,7 +16,7 @@ use super::volume_source::{BLOCK_BYTES, PositionedRead, VolumeSource};
 use super::{SeekTarget, ViewerError};
 use crate::session_test_support::viewer;
 use crate::testing::test_volumes;
-use cmdr_fs::testing::wait_until;
+use cmdr_fs::testing::{test_volume_id, wait_until};
 use cmdr_fs::volume::{ListingProgress, Volume, VolumeError, VolumeRandomReader};
 
 /// Every synthetic row is 15 digits plus a newline.
@@ -195,7 +195,7 @@ fn a_multi_gigabyte_file_on_a_share_opens_and_jumps_through_one_held_reader() {
     let (path, _share, state) = a_share("viewer-vsrc-5gib", FIVE_GIB, false);
 
     let opened = viewer()
-        .open_session(&path, "viewer-vsrc-5gib")
+        .open_session(&path, &test_volume_id("viewer-vsrc-5gib"))
         .expect("a 5 GiB file on a share opens");
     assert_eq!(opened.total_bytes, FIVE_GIB);
     assert_eq!(row_number(&opened.initial_lines.rows[0].text), 0);
@@ -242,7 +242,9 @@ fn a_multi_gigabyte_file_on_a_share_opens_and_jumps_through_one_held_reader() {
 #[test]
 fn a_scrollbar_drag_on_a_slow_share_answers_every_fetch_inside_the_deadline() {
     let (path, _share, state) = a_share("viewer-vsrc-drag", FIVE_GIB, true);
-    let opened = viewer().open_session(&path, "viewer-vsrc-drag").expect("opens");
+    let opened = viewer()
+        .open_session(&path, &test_volume_id("viewer-vsrc-drag"))
+        .expect("opens");
     state.latency_ms.store(200, Ordering::SeqCst);
 
     let fetches: Vec<_> = (0..10)
@@ -326,7 +328,7 @@ fn a_missing_file_on_the_share_is_not_found() {
         .root
         .join(AppName::from_app_spelling("nope.log").expect("a name"))
         .expect("the file joins");
-    let result = viewer().open_session(&missing, "viewer-vsrc-missing");
+    let result = viewer().open_session(&missing, &test_volume_id("viewer-vsrc-missing"));
     assert!(
         matches!(result, Err(ViewerError::NotFound { .. })),
         "got {:?}",
@@ -341,7 +343,9 @@ fn a_missing_file_on_the_share_is_not_found() {
 #[test]
 fn a_file_rewritten_under_its_held_reader_reloads_the_session() {
     let (path, _share, state) = a_share("viewer-vsrc-changed", FIVE_GIB, false);
-    let opened = viewer().open_session(&path, "viewer-vsrc-changed").expect("opens");
+    let opened = viewer()
+        .open_session(&path, &test_volume_id("viewer-vsrc-changed"))
+        .expect("opens");
     assert_eq!(opened.total_bytes, FIVE_GIB);
 
     let rewritten = FIVE_GIB + ROW_BYTES;

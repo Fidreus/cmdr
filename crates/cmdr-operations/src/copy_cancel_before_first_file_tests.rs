@@ -2,6 +2,7 @@
 //! nothing, and leaves nothing it made. Each cell runs the real start and stops it from the
 //! event that marks the place, so no cell waits on a clock.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -75,7 +76,7 @@ async fn stopped(place: Place, rollback: bool, previewed: bool, from: &Path, to:
                 Arc::clone(&sink) as Arc<_>,
                 "preview".into(),
                 app_paths_of(&sources),
-                "root".into(),
+                root_volume_id(),
                 0,
                 purpose,
                 junk,

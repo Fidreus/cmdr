@@ -3,6 +3,7 @@
 //! managed operation the rename dialog starts.
 
 use crate::from_app::{TagEdits, TagRenameAsk, TagRenameWhere, TagWriteAsk, from_app};
+use cmdr_fs::volume::root_volume_id;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Runtime};
 
@@ -113,7 +114,7 @@ pub(super) async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx
     let pane = super::super::required_pane_param(params)?.to_string();
     super::super::flush_pane_state(app, &pane).await?;
     let (_pane, state) = super::super::target_pane_state(app, params)?;
-    let volume_id = state.volume_id.clone().unwrap_or_else(|| "root".to_string());
+    let volume_id = state.volume_id.clone().unwrap_or_else(root_volume_id);
     // A merge takes the existing tag's color, by the dialog's rule (Finder's registry first).
     let merge_color = Some(())
         .filter(|()| !cmdr_fs::finder_tags::same_tag_name(&from, &to))

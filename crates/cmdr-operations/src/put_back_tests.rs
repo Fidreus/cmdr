@@ -20,7 +20,7 @@ use crate::transfer::volume::held_volume::{HeldVolume, busy_error};
 use crate::types::{KeptAsideReason, RecoveredOriginal, WriteOperationError};
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::InMemoryVolume;
 
 /// The tries one held file gets: the first, and one after each wait.
@@ -37,7 +37,7 @@ impl Op {
         let ledger = Ledger::for_test();
         let state = TestOperations::new()
             .new_operation_state(Duration::from_millis(50))
-            .with_journal_volumes("put-back-source".into(), "put-back-dest".into())
+            .with_journal_volumes(test_volume_id("put-back-source"), test_volume_id("put-back-dest"))
             .with_in_flight_ledger(ledger.clone());
         let op = Self {
             dir: TestDir::new(tag),

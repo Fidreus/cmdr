@@ -3,6 +3,8 @@
 //! the link leads to stays.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 
 /// Every item of `picked` as the mount lists it, the link's contents among them.
 pub(super) const REVIEWED: [&str; 8] = [
@@ -50,9 +52,9 @@ impl Rig {
 
     pub(super) async fn mirror(&self, steps: Vec<SyncStep>, accept: bool) -> Arc<CollectorEventSink> {
         let run = SyncRun {
-            left_volume_id: "root".to_string(),
+            left_volume_id: root_volume_id(),
             left_root: app_path_of(&self.disk),
-            right_volume_id: SHARE.to_string(),
+            right_volume_id: test_volume_id(SHARE),
             right_root: app_path_of(&self.share),
             steps,
             progress_interval_ms: 0,
@@ -127,9 +129,9 @@ async fn a_mirror_removes_the_old_folder_over_a_connection_that_came_up_meanwhil
     // `extra.txt` goes before the replacement's turn, and the connection is up from then on.
     let (volumes, root) = (Arc::clone(rig.engine.volumes()), app_path_of(&rig.share));
     let direct = Rig::volume(&rig.share, Reached::Directly, &rig.questions);
-    let comes_up: Hook = Box::new(move || volumes.play_share(SHARE, &root, Ok(direct)));
+    let comes_up: Hook = Box::new(move || volumes.play_share(&test_volume_id(SHARE), &root, Ok(direct)));
     let mount = Rig::volume_with(&rig.share, Reached::Mounted, &rig.questions, Some(comes_up));
-    rig.engine.volumes().register(SHARE, mount);
+    rig.engine.volumes().register(&test_volume_id(SHARE), mount);
 
     let events = rig.mirror(steps, true).await;
 

@@ -377,7 +377,7 @@ fn a_cloud_drive_is_never_already_unmounted_and_never_reads_the_mount_table() {
 #[test]
 fn eject_error_crosses_the_wire_as_a_tagged_value() {
     let json = serde_json::to_value(EjectError::VolumeNotFound {
-        volume_id: "volumes-usb".to_string(),
+        volume_id: test_volume_id("volumes-usb"),
     })
     .unwrap();
     assert_eq!(
@@ -443,7 +443,7 @@ fn a_decision_refusal_keeps_its_variant() {
         volume_id: "root".to_string(),
     }
     .into();
-    assert!(matches!(err, EjectError::NotEjectable { ref volume_id } if volume_id == "root"));
+    assert!(matches!(err, EjectError::NotEjectable { ref volume_id } if volume_id.as_str() == "root"));
 
     let json = serde_json::to_value(EjectError::DeviceDisconnectRefused {
         provider: "mtp".to_string(),

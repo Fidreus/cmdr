@@ -119,7 +119,8 @@ async fn a_search_scoped_to_an_indexed_phone_finds_its_files_as_phone_paths() {
         .expect("the search thread")
         .expect("the search");
     assert_eq!(
-        result.target_volume_id, phone.volume_id,
+        result.target_volume_id,
+        test_volume_id(&phone.volume_id),
         "the phone's own index answers"
     );
     assert!(result.uncovered_scopes.is_empty(), "an indexed phone is covered");
@@ -134,7 +135,7 @@ async fn a_search_scoped_to_an_indexed_phone_finds_its_files_as_phone_paths() {
         .await
         .expect("the search thread")
         .expect("the live search");
-    assert_eq!(answer.target_volume_id, phone.volume_id);
+    assert_eq!(answer.target_volume_id, test_volume_id(&phone.volume_id));
     assert_eq!(
         paths_of(&answer.entries),
         expected,
@@ -168,7 +169,8 @@ async fn a_live_search_over_a_phone_nobody_indexed_walks_it() {
         .expect("the live search");
 
     assert_eq!(
-        answer.target_volume_id, phone.volume_id,
+        answer.target_volume_id,
+        test_volume_id(&phone.volume_id),
         "the phone is the one volume searched"
     );
     assert_eq!(

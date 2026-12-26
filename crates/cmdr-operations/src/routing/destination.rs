@@ -5,10 +5,9 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer, NotAnAppPath, PathFlavor, PathKind};
-use cmdr_fs::volume::AnchorRefusal;
 use std::path::Path;
 
-use cmdr_fs::volume::{RoutedKind, Volume};
+use cmdr_fs::volume::{AnchorRefusal, RoutedKind, Volume, VolumeId};
 
 use super::{dest_volume_missing, destination_takes_no_writes, host};
 use crate::routed_writes::unanswered_archive;
@@ -145,7 +144,7 @@ impl crate::Operations {
     /// showed it.
     pub(crate) async fn resolve_destination(
         &self,
-        dest_volume_id: &str,
+        dest_volume_id: &VolumeId,
         dest_path: String,
     ) -> Result<ResolvedDestination, WriteOperationError> {
         let volumes: &dyn host::OperationVolumes = self.host().volumes();

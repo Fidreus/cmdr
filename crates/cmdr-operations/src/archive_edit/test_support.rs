@@ -4,6 +4,7 @@
 //! bodies read the same as when they lived in one file.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathFlavor};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::{DirectoryChange, VolumeId};
 use std::pin::Pin;
@@ -209,7 +210,9 @@ pub(super) async fn register_remote_zip(
     entries: &[(&str, &[u8])],
 ) -> (String, Arc<cmdr_fs::volume::InMemoryVolume>) {
     let (id, parent) = remote_zip(archive_path, entries).await;
-    engine.volumes().register(&id, Arc::clone(&parent) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&parent) as Arc<dyn Volume>);
     (id, parent)
 }
 
@@ -264,7 +267,9 @@ pub(super) async fn register_remote_source(
     }
     let source = Arc::new(source);
     let id = format!("remote-source-{}", Uuid::new_v4());
-    engine.volumes().register(&id, Arc::clone(&source) as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&id), Arc::clone(&source) as Arc<dyn Volume>);
     (id, source)
 }
 

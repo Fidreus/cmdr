@@ -3,6 +3,7 @@
 //! ❌ never from a touch or a chain of sessions. Each cell starts a real run on an engine
 //! journaling into a scratch log and reads the rows' initiator back.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -292,7 +293,7 @@ async fn an_open_that_failed_first_doesnt_hand_the_person_s_plan_to_the_agent() 
     let sessions = store();
     let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
     let missing = SyncLocation {
-        volume_id: "no-such-volume".to_string(),
+        volume_id: test_volume_id("no-such-volume"),
         path: "/L".to_string(),
     };
     assert!(super::session::resolve_sides(&missing, &right.at("/R")).await.is_err());

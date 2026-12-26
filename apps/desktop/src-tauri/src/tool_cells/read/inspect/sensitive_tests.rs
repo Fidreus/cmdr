@@ -2,6 +2,7 @@
 //! symlinks, archives, and every way a private key's text could otherwise slip through a window
 //! or a `find`.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -356,7 +357,7 @@ fn a_protected_row_counts_toward_the_answer() {
     let placed = PlacedRows {
         rows: vec![
             Some(InspectRow {
-                volume_id: Some("root".into()),
+                volume_id: Some(root_volume_id()),
                 row: FileRow::protected(paths[0].clone(), Protected::Credentials),
             }),
             None,

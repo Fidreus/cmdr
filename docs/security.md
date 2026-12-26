@@ -244,11 +244,12 @@ The folder-importance subsystem records a lightweight navigation-visit signal to
 (feeding the importance scorer). Privacy posture:
 
 - **Local-only, and no agent gets them.** Visits live in a per-volume `visits-{id}.db` in the app data dir on the user's
-  disk, apart from the rebuildable importance weights, and go when the user forgets the volume or clears the index. The
-  user's own backups (Time Machine) include that file; nothing else copies it. Nothing from that file goes to the
-  maintainer, to PostHog analytics, or into error reports. It's not telemetry. (An error report's log lines do record
-  folders being opened, with names redacted as § Shared redactor says.) An agent, whichever AI it runs on, gets a
-  folder's rank and the other reasons for it, never how often or how recently the folder was opened
+  disk, in a store of their own that no index can delete from (`crates/cmdr-visits/CLAUDE.md`). Only the user forgetting
+  the drive takes them; clearing, rebuilding, or evicting an index doesn't, nor does an agent's forget. The user's own
+  backups (Time Machine) include that file; nothing else copies it. Nothing from that file goes to the maintainer, to
+  PostHog analytics, or into error reports. It's not telemetry. (An error report's log lines do record folders being
+  opened, with names redacted as § Shared redactor says.) An agent, whichever AI it runs on, gets a folder's rank and
+  the other reasons for it, never how often or how recently the folder was opened
   (`apps/desktop/src-tauri/src/tool_cells/tests/visits_stay_home_tests.rs` walks the reads an agent can make). Visits
   are one part of the rank, so the score an agent gets has one decimal: a second one would give the count away.
 - **What an agent does see of folders being opened.** What's open right now: both panes, their tabs, and the folders
@@ -427,9 +428,11 @@ this" (its card's facts, below), and Ask Cmdr (detailed below). Local AI sends n
   `ai::cloud_consent::has_current_cloud_consent` for Cloud before the key or endpoint, and `AiBackend::remote` is
   private to `ai/`, so no code path builds a cloud backend around the check. An absent, stale, or unreadable record, or
   a held "no", refuses. The connection check (`GET /models`) is gated too. Turning it off cancels in-flight Ask Cmdr
-  turns, suggestion streams, and the card's AI take at once. The disclosure (`ai.cloudConsent.*`) enumerates exactly
-  what egresses and what the agent can do; bump `CLOUD_AI_CONSENT_VERSION` when that set changes so users re-accept. MCP
-  can't flip it. Depth: `apps/desktop/src-tauri/src/ai/DETAILS.md` § Cloud AI consent.
+  turns, suggestion streams, search and selection translations, connection checks, and the card's AI take at once (a
+  suggestion or translation the on-device model answers goes on, since it sends nothing). The disclosure
+  (`ai.cloudConsent.*`) enumerates exactly what egresses and what the agent can do; bump `CLOUD_AI_CONSENT_VERSION` when
+  that set changes so users re-accept. MCP can't flip it. Depth: `apps/desktop/src-tauri/src/ai/DETAILS.md` § Cloud AI
+  consent.
 - **An organization's policy comes before consent.** `resolve_backend` asks the managed policy first (AI off, on-device
   only, or a cloud host list), the LLM client re-asks before every request and at every redirect hop, and no consent the
   user gives can override it. Canonical: `apps/desktop/src-tauri/src/managed_policy/DETAILS.md`.

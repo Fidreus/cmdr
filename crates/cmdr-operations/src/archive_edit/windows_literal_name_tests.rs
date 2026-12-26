@@ -32,7 +32,7 @@ async fn put_into(folder: &Path, sources: Vec<PathBuf>, archive: &Path, is_move:
             source_volume,
             sources,
             archive.to_path_buf(),
-            unique_lane_id(),
+            cmdr_fs::testing::test_volume_id(&unique_lane_id()),
             ConflictResolution::Skip,
             0,
             is_move,

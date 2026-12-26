@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use cmdr_fs::testing::test_volume_id;
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::volume::{ConnectionState, VolumeId, root_volume_id};
 use cmdr_index::importance::PathClass;
 use serde_json::{Value, json};
 
@@ -23,7 +23,7 @@ const BONJOUR: &str = "smb-testnas-smb-tcp-local-4-testshare-test_user_3";
 
 fn volume(id: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind,
         root: root.to_string(),
@@ -34,7 +34,7 @@ fn volume(id: &str, kind: VolumeKind, root: &str, live: bool) -> VolumeFact {
             (_, false) => Some(ConnectionState::Saved),
         },
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: None,
     }
 }
@@ -70,7 +70,7 @@ fn locations(result: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
-fn loc(volume_id: &str, path: &str) -> (String, String) {
+fn loc(volume_id: &VolumeId, path: &str) -> (String, String) {
     (volume_id.to_string(), path.to_string())
 }
 
@@ -79,19 +79,19 @@ fn every_row_is_a_location_on_its_volumes_root() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        LAN,
+        &test_volume_id(LAN),
         &[("/documents/x", scored_signals(PathClass::UserContent, NOW))],
         NOW,
     );
     write_db(
         dir.path(),
-        TAILSCALE,
+        &test_volume_id(TAILSCALE),
         &[("/photos", scored_signals(PathClass::UserContent, NOW))],
         NOW,
     );
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/Users/test/Projects", scored_signals(PathClass::ProjectRoot, NOW))],
         NOW,
     );
@@ -101,9 +101,9 @@ fn every_row_is_a_location_on_its_volumes_root() {
     assert_eq!(
         got,
         [
-            loc("root", "/Users/test/Projects"),
-            loc(TAILSCALE, "/Volumes/testshare/photos"),
-            loc(LAN, "/Volumes/testshare-1/documents/x"),
+            loc(&root_volume_id(), "/Users/test/Projects"),
+            loc(&test_volume_id(TAILSCALE), "/Volumes/testshare/photos"),
+            loc(&test_volume_id(LAN), "/Volumes/testshare-1/documents/x"),
         ],
         "a share's store paths join onto its root (the last one, offline); the boot disk's are already absolute"
     );
@@ -118,11 +118,11 @@ fn a_volume_id_alone_ranks_that_volume() {
         ("/documents", scored_signals(PathClass::UserContent, NOW)),
         ("/photos", scored_signals(PathClass::UserContent, NOW)),
     ];
-    write_db(dir.path(), LAN, &rows, NOW);
-    write_db(dir.path(), TAILSCALE, &rows, NOW);
+    write_db(dir.path(), &test_volume_id(LAN), &rows, NOW);
+    write_db(dir.path(), &test_volume_id(TAILSCALE), &rows, NOW);
     write_db(
         dir.path(),
-        "root",
+        &root_volume_id(),
         &[("/Users/test/Projects", scored_signals(PathClass::ProjectRoot, NOW))],
         NOW,
     );
@@ -131,8 +131,8 @@ fn a_volume_id_alone_ranks_that_volume() {
     assert_eq!(
         locations(&lan),
         [
-            loc(LAN, "/Volumes/testshare-1/documents"),
-            loc(LAN, "/Volumes/testshare-1/photos")
+            loc(&test_volume_id(LAN), "/Volumes/testshare-1/documents"),
+            loc(&test_volume_id(LAN), "/Volumes/testshare-1/photos")
         ]
     );
     assert!(lan.get("under").is_none());
@@ -141,8 +141,8 @@ fn a_volume_id_alone_ranks_that_volume() {
     assert_eq!(
         locations(&offline),
         [
-            loc(TAILSCALE, "/Volumes/testshare/documents"),
-            loc(TAILSCALE, "/Volumes/testshare/photos")
+            loc(&test_volume_id(TAILSCALE), "/Volumes/testshare/documents"),
+            loc(&test_volume_id(TAILSCALE), "/Volumes/testshare/photos")
         ]
     );
 }
@@ -152,14 +152,22 @@ fn a_volume_that_cant_be_placed_yields_no_rows_and_is_named_unplaced() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        BONJOUR,
+        &test_volume_id(BONJOUR),
         &[("/documents", scored_signals(PathClass::ProjectRoot, NOW))],
         NOW,
     );
-    write_db(dir.path(), LAN, &[("/documents", low_score_signals())], NOW);
+    write_db(
+        dir.path(),
+        &test_volume_id(LAN),
+        &[("/documents", low_score_signals())],
+        NOW,
+    );
 
     let result = important(dir.path(), json!({ "top": 5 }));
-    assert_eq!(locations(&result), [loc(LAN, "/Volumes/testshare-1/documents")]);
+    assert_eq!(
+        locations(&result),
+        [loc(&test_volume_id(LAN), "/Volumes/testshare-1/documents")]
+    );
     let overview = result["volumes"].as_array().expect("volumes");
     let bonjour = overview
         .iter()
@@ -181,8 +189,8 @@ fn under_takes_a_location_and_reads_only_that_volume() {
         ("/documents/invoices", scored_signals(PathClass::UserContent, NOW)),
         ("/docs", scored_signals(PathClass::UserContent, NOW)),
     ];
-    write_db(dir.path(), LAN, &papers, NOW);
-    write_db(dir.path(), TAILSCALE, &papers, NOW);
+    write_db(dir.path(), &test_volume_id(LAN), &papers, NOW);
+    write_db(dir.path(), &test_volume_id(TAILSCALE), &papers, NOW);
 
     for params in [
         json!({ "under": "/Volumes/testshare-1/documents", "volumeId": LAN }),
@@ -192,8 +200,8 @@ fn under_takes_a_location_and_reads_only_that_volume() {
         assert_eq!(
             locations(&result),
             [
-                loc(LAN, "/Volumes/testshare-1/documents"),
-                loc(LAN, "/Volumes/testshare-1/documents/invoices"),
+                loc(&test_volume_id(LAN), "/Volumes/testshare-1/documents"),
+                loc(&test_volume_id(LAN), "/Volumes/testshare-1/documents/invoices"),
             ],
             "{params}"
         );
@@ -209,7 +217,7 @@ fn under_takes_a_location_and_reads_only_that_volume() {
     );
     assert_eq!(
         locations(&offline),
-        [loc(TAILSCALE, "/Volumes/testshare/documents/invoices")]
+        [loc(&test_volume_id(TAILSCALE), "/Volumes/testshare/documents/invoices")]
     );
 
     let dead = important(dir.path(), json!({ "under": "/Volumes/testshare/documents" }));
@@ -225,14 +233,19 @@ fn folder_importance_reads_only_the_resolved_volumes_store() {
     // Both stores hold `/documents`; only the Tailscale one scores it.
     write_db(
         dir.path(),
-        TAILSCALE,
+        &test_volume_id(TAILSCALE),
         &[("/documents", scored_signals(PathClass::UserContent, NOW))],
         NOW,
     );
-    write_db(dir.path(), LAN, &[("/elsewhere", low_score_signals())], NOW);
-    let explain = |volume_id: Option<&str>, path: &str| {
+    write_db(
+        dir.path(),
+        &test_volume_id(LAN),
+        &[("/elsewhere", low_score_signals())],
+        NOW,
+    );
+    let explain = |volume_id: Option<&VolumeId>, path: &str| {
         let input = LocationInput {
-            volume_id: volume_id.map(str::to_string),
+            volume_id: volume_id.cloned(),
             path: path.to_string(),
         };
         folder_importance_on(dir.path(), &facts(), &input, NOW).expect("answers")
@@ -248,14 +261,17 @@ fn folder_importance_reads_only_the_resolved_volumes_store() {
         json!({ "volumeId": LAN, "path": "/Volumes/testshare-1/documents" })
     );
 
-    let tailscale = explain(Some(TAILSCALE), "/Volumes/testshare/documents");
+    let tailscale = explain(Some(&test_volume_id(TAILSCALE)), "/Volumes/testshare/documents");
     assert_eq!(tailscale["status"], "scored");
     assert_eq!(
         tailscale["location"],
         json!({ "volumeId": TAILSCALE, "path": "/Volumes/testshare/documents" })
     );
 
-    let floored = explain(Some(LAN), "/Volumes/testshare-1/documents/node_modules");
+    let floored = explain(
+        Some(&test_volume_id(LAN)),
+        "/Volumes/testshare-1/documents/node_modules",
+    );
     assert_eq!(floored["status"], "floored");
     assert_eq!(floored["location"]["volumeId"], LAN);
 
@@ -309,7 +325,7 @@ fn important_folders_rounds_scores_and_keeps_empty_fields_off_the_wire() {
 #[test]
 fn scored_result_flags_stale_when_score_predates_recompute() {
     let at = Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: "/p".to_string(),
     };
     let FolderImportanceResult::Scored { stale, .. } = scored_result(at.clone(), 0.8, 3, 5, String::new()) else {
@@ -356,14 +372,19 @@ fn a_share_members_rows_land_on_the_preferred_member_once() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        TAILSCALE,
+        &test_volume_id(TAILSCALE),
         &[
             ("/documents", scored_signals(PathClass::ProjectRoot, NOW)),
             ("/photos", scored_signals(PathClass::UserContent, NOW)),
         ],
         NOW,
     );
-    write_db(dir.path(), LAN, &[("/documents", low_score_signals())], NOW);
+    write_db(
+        dir.path(),
+        &test_volume_id(LAN),
+        &[("/documents", low_score_signals())],
+        NOW,
+    );
 
     let result = important_folders_on(dir.path(), &one_share("test_user_3"), &json!({ "threshold": 0.0 }), NOW)
         .expect("answers");
@@ -374,8 +395,8 @@ fn a_share_members_rows_land_on_the_preferred_member_once() {
     assert_eq!(
         got,
         [
-            loc(LAN, "/Volumes/testshare-1/documents"),
-            loc(LAN, "/Volumes/testshare-1/photos")
+            loc(&test_volume_id(LAN), "/Volumes/testshare-1/documents"),
+            loc(&test_volume_id(LAN), "/Volumes/testshare-1/photos")
         ]
     );
     let papers = folders
@@ -404,14 +425,17 @@ fn a_share_opened_as_another_account_keeps_its_own_rows() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        TAILSCALE,
+        &test_volume_id(TAILSCALE),
         &[("/photos", scored_signals(PathClass::UserContent, NOW))],
         NOW,
     );
 
     let result = important_folders_on(dir.path(), &one_share("test_user_7"), &json!({}), NOW).expect("answers");
 
-    assert_eq!(locations(&result), [loc(TAILSCALE, "/Volumes/testshare/photos")]);
+    assert_eq!(
+        locations(&result),
+        [loc(&test_volume_id(TAILSCALE), "/Volumes/testshare/photos")]
+    );
     assert!(result["folders"][0].get("via").is_none());
 }
 
@@ -422,7 +446,7 @@ fn shares_on_a_name_derived_guid_keep_their_own_rows() {
     let dir = tempfile::tempdir().expect("temp dir");
     write_db(
         dir.path(),
-        TAILSCALE,
+        &test_volume_id(TAILSCALE),
         &[("/photos", scored_signals(PathClass::UserContent, NOW))],
         NOW,
     );
@@ -430,7 +454,10 @@ fn shares_on_a_name_derived_guid_keep_their_own_rows() {
 
     let result = important_folders_on(dir.path(), &facts, &json!({}), NOW).expect("answers");
 
-    assert_eq!(locations(&result), [loc(TAILSCALE, "/Volumes/testshare/photos")]);
+    assert_eq!(
+        locations(&result),
+        [loc(&test_volume_id(TAILSCALE), "/Volumes/testshare/photos")]
+    );
     assert!(result["folders"][0].get("via").is_none());
     let overview = result["volumes"].as_array().expect("volumes");
     assert!(overview.iter().all(|v| v.get("sameShareAs").is_none()), "{overview:?}");
@@ -438,10 +465,9 @@ fn shares_on_a_name_derived_guid_keep_their_own_rows() {
 
 /// An importance store with no rows and no full pass yet: the scheduler opened it
 /// and is still scoring.
-fn write_empty_db(dir: &Path, volume_id: &str) {
+fn write_empty_db(dir: &Path, volume_id: &VolumeId) {
     use cmdr_index::importance::testing::{ImportanceWriter, importance_db_path};
-    let writer =
-        ImportanceWriter::spawn(&importance_db_path(dir, &test_volume_id(volume_id)), None).expect("spawn writer");
+    let writer = ImportanceWriter::spawn(&importance_db_path(dir, volume_id)).expect("spawn writer");
     writer.flush_blocking().expect("flush");
     writer.shutdown();
 }
@@ -485,14 +511,19 @@ fn an_empty_ranking_says_why() {
         "stillScoring",
         "indexed but no store yet"
     );
-    write_empty_db(dir.path(), STICK);
+    write_empty_db(dir.path(), &test_volume_id(STICK));
     assert_eq!(
         empty_reason(dir.path(), &indexed, json!({ "volumeId": STICK })),
         "stillScoring",
         "a store with no rows at generation 0 hasn't finished its first pass"
     );
 
-    write_db(dir.path(), LAN, &[("/documents", low_score_signals())], NOW);
+    write_db(
+        dir.path(),
+        &test_volume_id(LAN),
+        &[("/documents", low_score_signals())],
+        NOW,
+    );
     assert_eq!(
         empty_reason(
             dir.path(),
@@ -521,7 +552,7 @@ fn an_empty_ranking_says_why() {
 #[test]
 fn floored_and_unscored_carry_honest_reasons() {
     let at = |path: &str| Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: path.to_string(),
     };
     let floored =

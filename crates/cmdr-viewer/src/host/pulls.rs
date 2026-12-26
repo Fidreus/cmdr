@@ -4,6 +4,7 @@
 //! The host owns the temp: where it lives, how it's pulled, and how it's removed. The
 //! viewer only holds the [`PreviewTemp`] for as long as a session needs it.
 
+use cmdr_fs::volume::VolumeId;
 use std::fmt;
 use std::path::PathBuf;
 
@@ -37,18 +38,23 @@ pub struct PreviewTemp {
 #[derive(Debug)]
 struct TempSource {
     path: AppPathBuf,
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 impl PreviewTemp {
     /// The copy `temp_file` of `source_path` on `volume_id`, removed by `removal` once the
     /// last holder drops it.
-    pub fn new(temp_file: PathBuf, source_path: AppPathBuf, volume_id: &str, removal: Box<dyn TempRemoval>) -> Self {
+    pub fn new(
+        temp_file: PathBuf,
+        source_path: AppPathBuf,
+        volume_id: &VolumeId,
+        removal: Box<dyn TempRemoval>,
+    ) -> Self {
         Self {
             temp_file,
             source: Some(TempSource {
                 path: source_path,
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
             }),
             _removal: removal,
         }
@@ -65,10 +71,10 @@ impl PreviewTemp {
     }
 
     /// Whether this is a copy of `source_path` on `volume_id`, still on disk.
-    pub fn is_copy_of(&self, source_path: &AppPath, volume_id: &str) -> bool {
+    pub fn is_copy_of(&self, source_path: &AppPath, volume_id: &VolumeId) -> bool {
         self.source
             .as_ref()
-            .is_some_and(|source| source.path == *source_path && source.volume_id == volume_id)
+            .is_some_and(|source| source.path == *source_path && source.volume_id == *volume_id)
             && self.temp_file.exists()
     }
 }
@@ -84,7 +90,7 @@ pub trait ViewerPulls: Send + Sync {
     fn pull_for_viewer(
         &self,
         requested: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         open: &PendingOpen,
     ) -> Result<Option<PreviewTemp>, ViewerError>;
 }
@@ -96,7 +102,7 @@ impl ViewerPulls for NoPulls {
     fn pull_for_viewer(
         &self,
         _requested: &AppPath,
-        _volume_id: &str,
+        _volume_id: &VolumeId,
         _open: &PendingOpen,
     ) -> Result<Option<PreviewTemp>, ViewerError> {
         Ok(None)

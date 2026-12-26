@@ -1,6 +1,7 @@
 //! A counting fake of the drive index and the selector the suggestion tests share, here and in
 //! `crates/cmdr-agent/src/suggestion_answers/`.
 
+use cmdr_fs::volume::root_volume_id;
 use std::cell::RefCell;
 
 use rusqlite::Connection;
@@ -77,7 +78,7 @@ pub fn migrated_conn() -> Connection {
 pub fn downloads_dmgs() -> OpSelector {
     OpSelector {
         root: Location {
-            volume_id: "root".to_string(),
+            volume_id: root_volume_id(),
             path: "/Users/someone/Downloads".to_string(),
         },
         name_glob: Some("*.dmg".to_string()),

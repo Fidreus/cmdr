@@ -8,13 +8,14 @@
 //! group, and machine-wide by the harness's session lock. The fixture:
 //! `mount_boundary::test_support::NestedMount`.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, root_volume_id};
 use cmdr_local::LocalPosixVolume;
 
 use super::volume_walker::delete_volume_files_with_progress_inner;
@@ -44,7 +45,7 @@ async fn run_delete_preview(engine: &TestOperations, sources: &[PathBuf], previe
     let watchdog = ScanWatchdog::start(
         engine,
         preview_id.to_string(),
-        ScanTarget::of(sources, "root"),
+        ScanTarget::of(sources, &root_volume_id()),
         Duration::from_secs(600),
         Arc::clone(&preview_state),
         Arc::new(CollectorScanPreviewSink::new()) as Arc<dyn ScanPreviewEventSink>,
@@ -201,12 +202,14 @@ async fn a_volume_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes
         nested.dir.to_path_buf(),
         crate::host::testing::pane_order_host(),
     ));
-    engine.volumes().register("vol-nested-mount", Arc::clone(&volume));
+    engine
+        .volumes()
+        .register(&test_volume_id("vol-nested-mount"), Arc::clone(&volume));
     let folder = crate::testing::under_root(&*volume, "folder");
 
     let result = delete_volume_files_with_progress_inner(
         volume,
-        "vol-nested-mount",
+        &test_volume_id("vol-nested-mount"),
         &CollectorEventSink::new(),
         &OperationId::from_wire("op-volume-delete-nested-mount"),
         &state(&engine),

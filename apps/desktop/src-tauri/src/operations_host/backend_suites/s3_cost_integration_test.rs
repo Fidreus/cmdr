@@ -205,9 +205,9 @@ pub(super) async fn requests_sent_against_the_estimate(target: &S3Target) -> Vec
     suite_engine()
         .start_volume_move(
             events.clone() as Arc<dyn OperationEventSink>,
-            volume_id.clone(),
+            test_volume_id(&volume_id),
             vec![cmdr_operations::testing::app_path_of(&dir.join("copied/batch"))],
-            volume_id.clone(),
+            test_volume_id(&volume_id),
             dir.join("moved").display().to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -226,7 +226,7 @@ pub(super) async fn requests_sent_against_the_estimate(target: &S3Target) -> Vec
     suite_engine()
         .start_rename_by_move(
             events.clone() as Arc<dyn OperationEventSink>,
-            volume_id.clone(),
+            test_volume_id(&volume_id),
             vec![(
                 cmdr_operations::testing::app_path_of(&dir.join("moved/batch")),
                 "renamed".to_string(),
@@ -253,9 +253,9 @@ pub(super) async fn requests_sent_against_the_estimate(target: &S3Target) -> Vec
     suite_engine()
         .start_volume_move(
             events.clone() as Arc<dyn OperationEventSink>,
-            volume_id.clone(),
+            test_volume_id(&volume_id),
             vec![cmdr_operations::testing::app_path_of(&dir.join("moved/renamed"))],
-            off_id,
+            test_volume_id(&off_id),
             off_dir.display().to_string(),
             VolumeCopyConfig::default(),
             Initiator::User,
@@ -276,7 +276,7 @@ pub(super) async fn requests_sent_against_the_estimate(target: &S3Target) -> Vec
             events.clone() as Arc<dyn OperationEventSink>,
             vec![cmdr_operations::testing::app_path_of(&dir.join("batch"))],
             WriteOperationConfig::default(),
-            Some(volume_id.clone()),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )
@@ -327,7 +327,7 @@ pub(super) async fn requests_sent_against_the_estimate(target: &S3Target) -> Vec
                 cmdr_operations::testing::app_path_of(&dir.join("files/t1.bin")),
             ],
             WriteOperationConfig::default(),
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )

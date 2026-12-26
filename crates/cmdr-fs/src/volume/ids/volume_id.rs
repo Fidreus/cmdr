@@ -72,6 +72,14 @@ impl Serialize for VolumeId {
     }
 }
 
+/// Binds the id as its text. ❌ No `FromSql`: a row's id comes back through
+/// [`from_wire`](VolumeId::from_wire), where a search finds it.
+impl rusqlite::ToSql for VolumeId {
+    fn to_sql(&self, assign: rusqlite::types::Assign) -> rusqlite::Result<()> {
+        self.0.to_sql(assign)
+    }
+}
+
 impl specta::Type for VolumeId {
     fn definition(types: &mut specta::Types) -> specta::datatype::DataType {
         <String as specta::Type>::definition(types)
@@ -96,6 +104,43 @@ pub mod stored_volume_id {
     /// Adopts the stored text ([`VolumeId::from_wire`]).
     pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<VolumeId, D::Error> {
         String::deserialize(deserializer).map(VolumeId::from_wire)
+    }
+
+    /// The same for an `Option<VolumeId>`: `#[serde(default, with = "…::stored_volume_id::option")]`.
+    /// ❗ The `default` keeps an absent field reading as `None`, which serde does by itself for a
+    /// plain `Option` and stops doing once a field names a codec.
+    pub mod option {
+        use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+        use crate::volume::VolumeId;
+
+        /// Writes the id as its text, or null.
+        pub fn serialize<S: Serializer>(id: &Option<VolumeId>, serializer: S) -> Result<S::Ok, S::Error> {
+            id.serialize(serializer)
+        }
+
+        /// Adopts the stored text, if there is one.
+        pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<VolumeId>, D::Error> {
+            Ok(Option::<String>::deserialize(deserializer)?.map(VolumeId::from_wire))
+        }
+    }
+
+    /// The same for a `Vec<VolumeId>`.
+    pub mod list {
+        use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+        use crate::volume::VolumeId;
+
+        /// Writes each id as its text.
+        pub fn serialize<S: Serializer>(ids: &[VolumeId], serializer: S) -> Result<S::Ok, S::Error> {
+            ids.serialize(serializer)
+        }
+
+        /// Adopts each stored text.
+        pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<VolumeId>, D::Error> {
+            let ids = Vec::<String>::deserialize(deserializer)?;
+            Ok(ids.into_iter().map(VolumeId::from_wire).collect())
+        }
     }
 }
 

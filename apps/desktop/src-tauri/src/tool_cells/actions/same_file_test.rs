@@ -5,6 +5,7 @@ use crate::sync::test_support::{Disk, app};
 use cmdr_agent_tools::place::VolumeFacts;
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::location::Location;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::Volume;
 use cmdr_tools::testing::actions::same_file::*;
 use std::sync::Arc;
@@ -111,7 +112,7 @@ async fn one_listed_name_is_one_file_and_two_are_two() {
     let volume = Arc::clone(&disk.volume) as Arc<dyn Volume>;
     let at = |path: &str| {
         let location = Location {
-            volume_id: disk.id.clone(),
+            volume_id: test_volume_id(&disk.id.clone()),
             path: path.to_string(),
         };
         Place::new(location, Arc::clone(&volume), app(path))

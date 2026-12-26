@@ -31,8 +31,8 @@
 use crate::from_app::{DialAsk, from_app};
 use std::time::Duration;
 
-use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::host::events::{ConnectionNews, VolumeConnection};
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use futures_util::future::{BoxFuture, FutureExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -142,17 +142,17 @@ pub(crate) enum Settled {
 pub(crate) trait ConnectPorts: Sync {
     fn facts(&self) -> BoxFuture<'_, VolumeFacts>;
     /// When the saved row was last connected, in seconds since the epoch.
-    fn last_connected(&self, volume_id: &str) -> Option<i64>;
-    fn standing(&self, volume_id: &str) -> Standing;
+    fn last_connected(&self, volume_id: &VolumeId) -> Option<i64>;
+    fn standing(&self, volume_id: &VolumeId) -> Standing;
     /// Hands a registered, dropped volume to the frontend's reconnect manager and
     /// waits up to [`RECONNECT_WAIT`] for how it settles.
-    fn reconnect<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, Settled>;
+    fn reconnect<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, Settled>;
     /// Dials a saved place with its stored credentials.
-    fn dial<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, SavedPlaceDial>;
+    fn dial<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, SavedPlaceDial>;
     /// A registered volume's root as an app path.
-    fn root(&self, volume_id: &str) -> Option<String>;
+    fn root(&self, volume_id: &VolumeId) -> Option<String>;
     /// Where the volume opens when that isn't its root, as an app path.
-    fn landing(&self, volume_id: &str) -> Option<String>;
+    fn landing(&self, volume_id: &VolumeId) -> Option<String>;
 }
 
 /// `connect_volume`'s schema: one volume id, nothing else. ❌ No secret, account,
@@ -180,15 +180,15 @@ pub(crate) async fn execute_connect_volume<R: Runtime>(
     };
     let volume_id = asked_volume(params)?;
     let views = GrantedViews::open(app, ctx, scope).await?;
-    if !views.lists_volume(volume_id, None) {
+    if !views.lists_volume(&VolumeId::from_wire(volume_id), None) {
         return Err(outside_grant("/volumeId", volume_id));
     }
     let given = Given {
         ports: AppPorts,
-        lists: &|id, root| views.lists_volume(id, root),
-        holds: &|id, place| scope.holds_on(id, place),
+        lists: &|id, root| views.lists_volume(&VolumeId::from_wire(id), root),
+        holds: &|id, place| scope.holds_on(&VolumeId::from_wire(id), place),
     };
-    answer(run(&given, volume_id, &ctx.cancel).await)
+    answer(run(&given, &VolumeId::from_wire(volume_id), &ctx.cancel).await)
 }
 
 /// `connect_volume` under the turn's Stop.
@@ -197,7 +197,7 @@ pub(crate) async fn execute_connect_volume_cancellable<R: Runtime>(
     params: &Value,
     cancel: &CancellationToken,
 ) -> ToolResult {
-    answer(run(&AppPorts, asked_volume(params)?, cancel).await)
+    answer(run(&AppPorts, &VolumeId::from_wire(asked_volume(params)?), cancel).await)
 }
 
 fn asked_volume(params: &Value) -> Result<&str, ToolError> {
@@ -218,21 +218,21 @@ fn answer(answer: ConnectAnswer) -> ToolResult {
 }
 
 /// Connect `volume_id`, or answer why not, until Stop.
-pub(crate) async fn run(ports: &impl ConnectPorts, volume_id: &str, cancel: &CancellationToken) -> ConnectAnswer {
+pub(crate) async fn run(ports: &impl ConnectPorts, volume_id: &VolumeId, cancel: &CancellationToken) -> ConnectAnswer {
     tokio::select! {
         biased;
         () = cancel.cancelled() => ConnectAnswer::of(ConnectOutcome::Cancelled),
-        answer = connect(ports, volume_id) => with_landing(answer, ports),
+        answer = connect(ports, volume_id.as_str()) => with_landing(answer, ports),
     }
 }
 
 async fn connect(ports: &impl ConnectPorts, asked: &str) -> ConnectAnswer {
     let facts = ports.facts().await;
-    let Some(target) = facts.connect_target(asked, |id| ports.last_connected(id)) else {
+    let Some(target) = facts.connect_target(asked, |id| ports.last_connected(&VolumeId::from_wire(id))) else {
         return ConnectAnswer::of(ConnectOutcome::NotSaved);
     };
     let target = target.id.clone();
-    let via = (target != asked).then_some(asked);
+    let via = (target.as_str() != asked).then_some(asked);
     match ports.standing(&target) {
         Standing::Registered(None | Some(ConnectionState::Direct | ConnectionState::OsMount)) => {
             on_volume(ConnectOutcome::AlreadyConnected, &target, via, ports.root(&target))
@@ -272,7 +272,9 @@ async fn connect(ports: &impl ConnectPorts, asked: &str) -> ConnectAnswer {
         Standing::Registered(Some(ConnectionState::NeedsHostKeyApproval)) => {
             ConnectAnswer::of(ConnectOutcome::NeedsApproval)
         }
-        Standing::Absent => answer_dial(via, ports.dial(&target).await, |id| ports.root(id)),
+        Standing::Absent => answer_dial(via, ports.dial(&target).await, |id| {
+            ports.root(&VolumeId::from_wire(id))
+        }),
     }
 }
 
@@ -297,7 +299,7 @@ pub(crate) fn answer_dial(
 ) -> ConnectAnswer {
     match dial {
         Ok(ServerConnectOutcome::Connected { volume_id }) => {
-            on_volume(ConnectOutcome::Connected, &volume_id, via, root(&volume_id))
+            on_volume(ConnectOutcome::Connected, &volume_id, via, root(volume_id.as_str()))
         }
         Ok(outcome) => {
             let (class, reason) = classify(&outcome);
@@ -312,9 +314,12 @@ pub(crate) fn answer_dial(
             }
         }
         // A pane's dial registered it between the standing read and this one.
-        Err(SavedPlaceRefusal::AlreadyConnected { volume_id }) => {
-            on_volume(ConnectOutcome::AlreadyConnected, &volume_id, via, root(&volume_id))
-        }
+        Err(SavedPlaceRefusal::AlreadyConnected { volume_id }) => on_volume(
+            ConnectOutcome::AlreadyConnected,
+            &volume_id,
+            via,
+            root(volume_id.as_str()),
+        ),
         Err(SavedPlaceRefusal::NoSuchServer { .. }) => ConnectAnswer::of(ConnectOutcome::NotSaved),
     }
 }
@@ -362,10 +367,10 @@ pub(crate) fn classify(outcome: &ServerConnectOutcome) -> (ConnectOutcome, &'sta
 }
 
 /// An answer about a volume that is (or just became) live: its root as the location.
-fn on_volume(outcome: ConnectOutcome, volume_id: &str, via: Option<&str>, root: Option<String>) -> ConnectAnswer {
+fn on_volume(outcome: ConnectOutcome, volume_id: &VolumeId, via: Option<&str>, root: Option<String>) -> ConnectAnswer {
     ConnectAnswer {
         location: root.map(|path| Location {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             path,
         }),
         via: via.map(via_of),
@@ -375,7 +380,7 @@ fn on_volume(outcome: ConnectOutcome, volume_id: &str, via: Option<&str>, root: 
 
 fn via_of(asked: &str) -> Via {
     Via {
-        volume_id: asked.to_string(),
+        volume_id: VolumeId::from_wire(asked),
     }
 }
 
@@ -415,14 +420,14 @@ fn detail(outcome: ConnectOutcome) -> &'static str {
 /// registry when the channel lagged past news it can't replay.
 pub(crate) async fn settle(
     mut news: broadcast::Receiver<ConnectionNews>,
-    volume_id: String,
+    volume_id: VolumeId,
     within: Duration,
     current: impl Fn() -> Option<Settled>,
 ) -> Settled {
     let wait = async {
         loop {
             match news.recv().await {
-                Ok(item) if item.volume_id.as_str() == volume_id => match item.connection {
+                Ok(item) if item.volume_id == volume_id => match item.connection {
                     VolumeConnection::Connected => return Settled::Live,
                     VolumeConnection::NeedsCredentials => return Settled::NeedsCredentials,
                     VolumeConnection::NeedsHostKeyApproval => return Settled::NeedsApproval,
@@ -458,20 +463,20 @@ impl ConnectPorts for AppPorts {
         (from_app().volumes.facts)().boxed()
     }
 
-    fn last_connected(&self, volume_id: &str) -> Option<i64> {
-        (from_app().servers.last_connected_at)(volume_id)?
+    fn last_connected(&self, volume_id: &VolumeId) -> Option<i64> {
+        (from_app().servers.last_connected_at)(volume_id.as_str())?
             .parse::<jiff::Timestamp>()
             .ok()
             .map(jiff::Timestamp::as_second)
     }
 
-    fn standing(&self, volume_id: &str) -> Standing {
+    fn standing(&self, volume_id: &VolumeId) -> Standing {
         (from_app().volumes.get)(volume_id).map_or(Standing::Absent, |volume| {
             Standing::Registered(volume.connection_state())
         })
     }
 
-    fn reconnect<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, Settled> {
+    fn reconnect<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, Settled> {
         async move {
             // Subscribed first, so a reconnect that lands at once is still heard. With no window listening, the
             // wait answers `stillReconnecting`, which is honest.
@@ -486,19 +491,19 @@ impl ConnectPorts for AppPorts {
                 Standing::Registered(Some(ConnectionState::Disconnected | ConnectionState::Saved))
                 | Standing::Absent => None,
             };
-            (from_app().servers.ask_to_reconnect)(volume_id);
-            settle(news, volume_id.to_string(), RECONNECT_WAIT, now).await
+            (from_app().servers.ask_to_reconnect)(volume_id.as_str());
+            settle(news, volume_id.clone(), RECONNECT_WAIT, now).await
         }
         .boxed()
     }
 
-    fn dial<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, SavedPlaceDial> {
+    fn dial<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, SavedPlaceDial> {
         async move {
             // Nothing outside this call cancels it: Stop drops the future, which
             // leaves the dial's flight (`network::dial_flights`).
             let attempt_id = format!("ask-cmdr-connect-{}", uuid::Uuid::new_v4());
             (from_app().servers.dial)(DialAsk {
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
                 attempt_id,
             })
             .await
@@ -506,7 +511,7 @@ impl ConnectPorts for AppPorts {
         .boxed()
     }
 
-    fn root(&self, volume_id: &str) -> Option<String> {
+    fn root(&self, volume_id: &VolumeId) -> Option<String> {
         let volume = (from_app().volumes.get)(volume_id)?;
         let live = volume.root().wire().into_owned();
         volume_root(RootSources {
@@ -515,8 +520,8 @@ impl ConnectPorts for AppPorts {
         })
     }
 
-    fn landing(&self, volume_id: &str) -> Option<String> {
-        (from_app().servers.landing)(volume_id)
+    fn landing(&self, volume_id: &VolumeId) -> Option<String> {
+        (from_app().servers.landing)(volume_id.as_str())
     }
 }
 
@@ -536,36 +541,36 @@ impl<P: ConnectPorts> ConnectPorts for Given<'_, P> {
             let mut facts = self.ports.facts().await;
             facts
                 .volumes
-                .retain(|volume| (self.lists)(&volume.id, Some(&volume.root)));
+                .retain(|volume| (self.lists)(volume.id.as_str(), Some(&volume.root)));
             facts
         }
         .boxed()
     }
 
-    fn last_connected(&self, volume_id: &str) -> Option<i64> {
+    fn last_connected(&self, volume_id: &VolumeId) -> Option<i64> {
         self.ports.last_connected(volume_id)
     }
 
-    fn standing(&self, volume_id: &str) -> Standing {
+    fn standing(&self, volume_id: &VolumeId) -> Standing {
         self.ports.standing(volume_id)
     }
 
-    fn reconnect<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, Settled> {
+    fn reconnect<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, Settled> {
         self.ports.reconnect(volume_id)
     }
 
-    fn dial<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, SavedPlaceDial> {
+    fn dial<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, SavedPlaceDial> {
         self.ports.dial(volume_id)
     }
 
-    fn root(&self, volume_id: &str) -> Option<String> {
+    fn root(&self, volume_id: &VolumeId) -> Option<String> {
         self.ports.root(volume_id)
     }
 
-    fn landing(&self, volume_id: &str) -> Option<String> {
+    fn landing(&self, volume_id: &VolumeId) -> Option<String> {
         self.ports
             .landing(volume_id)
-            .filter(|place| (self.holds)(volume_id, place))
+            .filter(|place| (self.holds)(volume_id.as_str(), place))
     }
 }
 

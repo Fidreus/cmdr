@@ -3,6 +3,7 @@
 use super::{NOW, migrated_conn};
 use crate::suggestions::group::shape_group;
 use crate::suggestions::list::{shape_list, to_group_summary};
+use cmdr_fs::volume::root_volume_id;
 use cmdr_main_db::proposals::{
     GroupIntent, GroupSummary, NewGroup, NewOp, NewSweep, ProposalOp, ProposalSweep, create_group, create_sweep,
 };
@@ -19,7 +20,7 @@ fn summary(group_id: i64, set_id: i64, live: u64, total: u64, selector: Option<&
             seq: 0,
             verb: ProposalVerb::Trash,
             status: ProposalStatus::Pending,
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             destination: None,
             destination_volume_id: None,
             reversible: Reversibility::RestoreMove,
@@ -181,7 +182,7 @@ fn the_stores_sweep_reader_answers_for_a_sweep_and_for_no_sweep() {
                     snapshot: None,
                 }],
             },
-            source_volume_id: "root".to_string(),
+            source_volume_id: root_volume_id(),
             display_name: "x".to_string(),
             rationale: None,
             selector: None,

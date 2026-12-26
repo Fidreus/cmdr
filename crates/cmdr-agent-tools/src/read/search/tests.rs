@@ -3,6 +3,8 @@
 //! the placement's `placement_tests.rs`'s; the whole tool's bytes are pinned by the app's goldens
 //! (`apps/desktop/src-tauri/src/tool_cells/tests/search_golden_tests.rs`).
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -85,7 +87,7 @@ fn coverage() -> SearchRunCoverage {
         failed_roots: Vec::new(),
         tag_coverage: TagCoverage::AllRead,
         capped: false,
-        target_volume_id: "root".to_string(),
+        target_volume_id: root_volume_id(),
         hidden_by_excludes: 0,
         hidden_in_system_dirs: 0,
     }
@@ -93,7 +95,7 @@ fn coverage() -> SearchRunCoverage {
 
 fn live(ending: AnswerEnding) -> LiveAnswer {
     LiveAnswer {
-        target_volume_id: "root".to_string(),
+        target_volume_id: root_volume_id(),
         entries: Vec::new(),
         match_count: 0,
         dirs_found: 0,
@@ -307,7 +309,7 @@ async fn an_unknown_sort_is_an_invalid_param_never_a_default() {
 #[tokio::test]
 async fn a_scope_across_volumes_is_a_refusal_with_the_volumes() {
     let fake = FakeSearch::answering(Err(LiveSearchError::ScopeSpansVolumes {
-        volume_ids: vec!["a".to_string(), "b".to_string()],
+        volume_ids: vec![test_volume_id("a"), test_volume_id("b")],
     }));
     let host = host_over(&fake);
     let refused = call(&host, json!({})).await;
@@ -452,8 +454,8 @@ impl GrantedGround for Given {
         self.0.iter().any(|folder| folder.starts_with(path))
     }
 
-    fn roots_on(&self, volume_id: &str) -> Vec<String> {
-        match volume_id {
+    fn roots_on(&self, volume_id: &VolumeId) -> Vec<String> {
+        match volume_id.as_str() {
             "root" => self.0.iter().map(|folder| (*folder).to_string()).collect(),
             _ => Vec::new(),
         }
@@ -463,7 +465,7 @@ impl GrantedGround for Given {
         false
     }
 
-    fn holding_ground_outside(&self, _: &str) -> Vec<String> {
+    fn holding_ground_outside(&self, _: &VolumeId) -> Vec<String> {
         Vec::new()
     }
 }

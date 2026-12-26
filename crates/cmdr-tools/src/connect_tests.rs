@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use cmdr_fs::volume::ConnectionState;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use futures_util::future::{BoxFuture, FutureExt};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
@@ -67,18 +67,21 @@ impl ConnectPorts for Fake {
         async move { facts }.boxed()
     }
 
-    fn last_connected(&self, volume_id: &str) -> Option<i64> {
-        self.recency.iter().find(|(id, _)| *id == volume_id).map(|(_, at)| *at)
+    fn last_connected(&self, volume_id: &VolumeId) -> Option<i64> {
+        self.recency
+            .iter()
+            .find(|(id, _)| *id == volume_id.as_str())
+            .map(|(_, at)| *at)
     }
 
-    fn standing(&self, volume_id: &str) -> Standing {
+    fn standing(&self, volume_id: &VolumeId) -> Standing {
         self.standings
             .iter()
-            .find(|(id, _)| *id == volume_id)
+            .find(|(id, _)| *id == volume_id.as_str())
             .map_or(Standing::Absent, |(_, standing)| *standing)
     }
 
-    fn reconnect<'a>(&'a self, _volume_id: &'a str) -> BoxFuture<'a, Settled> {
+    fn reconnect<'a>(&'a self, _volume_id: &'a VolumeId) -> BoxFuture<'a, Settled> {
         self.reconnects.fetch_add(1, Ordering::SeqCst);
         let (hang, settles) = (self.hang, self.reconnect_settles);
         async move {
@@ -90,7 +93,7 @@ impl ConnectPorts for Fake {
         .boxed()
     }
 
-    fn dial<'a>(&'a self, volume_id: &'a str) -> BoxFuture<'a, SavedPlaceDial> {
+    fn dial<'a>(&'a self, volume_id: &'a VolumeId) -> BoxFuture<'a, SavedPlaceDial> {
         self.dialed.lock().expect("test lock").push(volume_id.to_string());
         let (hang, answer) = (self.hang, self.dial_answers.clone());
         async move {
@@ -102,8 +105,8 @@ impl ConnectPorts for Fake {
         .boxed()
     }
 
-    fn root(&self, volume_id: &str) -> Option<String> {
-        match volume_id {
+    fn root(&self, volume_id: &VolumeId) -> Option<String> {
+        match volume_id.as_str() {
             "lan" => Some("/Volumes/testshare-2".to_string()),
             "ts" => Some("/Volumes/testshare".to_string()),
             "sftp" => Some("sftp://test_user_1@testnas.local:22/".to_string()),
@@ -111,21 +114,21 @@ impl ConnectPorts for Fake {
         }
     }
 
-    fn landing(&self, volume_id: &str) -> Option<String> {
-        (volume_id == "sftp").then(|| "sftp://test_user_1@testnas.local:22/home/test_user_1".to_string())
+    fn landing(&self, volume_id: &VolumeId) -> Option<String> {
+        (volume_id.as_str() == "sftp").then(|| "sftp://test_user_1@testnas.local:22/home/test_user_1".to_string())
     }
 }
 
 fn volume(id: &str, root: &str, live: bool, state: ConnectionState, username: &str) -> VolumeFact {
     VolumeFact {
-        id: id.to_string(),
+        id: test_volume_id(id),
         name: id.to_string(),
         kind: VolumeKind::Smb,
         root: root.to_string(),
         live,
         connection_state: Some(state),
         earlier_roots: Vec::new(),
-        index: IndexSources::none(id),
+        index: IndexSources::none(&test_volume_id(id)),
         share: Some(share_identity::from_stored(
             Some((BOX, GuidProof::Authenticated)),
             "testshare",
@@ -138,7 +141,7 @@ fn saved(id: &str, root: &str) -> VolumeFact {
     volume(id, root, false, ConnectionState::Saved, "test_user_3")
 }
 
-async fn connect(ports: &Fake, volume_id: &str) -> Value {
+async fn connect(ports: &Fake, volume_id: &VolumeId) -> Value {
     serde_json::to_value(run(ports, volume_id, &CancellationToken::new()).await).expect("serializes")
 }
 
@@ -158,7 +161,7 @@ async fn a_member_whose_sibling_is_live_answers_already_connected_via_it_and_nev
     ])
     .standing_of("lan", Standing::Registered(Some(ConnectionState::Direct)));
 
-    let answer = connect(&ports, "ts").await;
+    let answer = connect(&ports, &test_volume_id("ts")).await;
 
     assert_eq!(answer["outcome"], "alreadyConnected");
     assert_eq!(
@@ -177,10 +180,10 @@ async fn with_no_member_live_the_more_recently_connected_one_is_dialed() {
     ]);
     ports.recency = vec![("ts", 1_000), ("lan", 9_000)];
     ports.dial_answers = Ok(ServerConnectOutcome::Connected {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
     });
 
-    let answer = connect(&ports, "ts").await;
+    let answer = connect(&ports, &test_volume_id("ts")).await;
 
     assert_eq!(ports.dialed(), ["lan"]);
     assert_eq!(answer["outcome"], "connected");
@@ -207,7 +210,7 @@ async fn another_accounts_member_is_never_picked() {
     .standing_of("lan", Standing::Registered(Some(ConnectionState::Direct)));
     ports.recency = vec![("ts", 1_000), ("lan", 9_000)];
 
-    let answer = connect(&ports, "ts").await;
+    let answer = connect(&ports, &test_volume_id("ts")).await;
 
     assert_eq!(ports.dialed(), ["ts"]);
     assert!(answer.get("via").is_none(), "{answer}");
@@ -226,7 +229,7 @@ async fn a_live_volume_answers_already_connected_without_a_dial() {
     )])
     .standing_of("lan", Standing::Registered(Some(ConnectionState::Direct)));
 
-    let answer = connect(&ports, "lan").await;
+    let answer = connect(&ports, &test_volume_id("lan")).await;
 
     assert_eq!(answer["outcome"], "alreadyConnected");
     assert_eq!(answer["location"]["path"], "/Volumes/testshare-2");
@@ -256,10 +259,10 @@ async fn a_place_that_opens_elsewhere_than_its_root_says_where() {
     dropped.reconnect_settles = Settled::Live;
     let mut absent = Fake::new(vec![sftp(false, ConnectionState::Saved)]);
     absent.dial_answers = Ok(ServerConnectOutcome::Connected {
-        volume_id: "sftp".to_string(),
+        volume_id: test_volume_id("sftp"),
     });
     for ports in [live, dropped, absent] {
-        let answer = connect(&ports, "sftp").await;
+        let answer = connect(&ports, &test_volume_id("sftp")).await;
         assert_eq!(answer["opensAt"], home, "{answer}");
         assert_eq!(answer["location"]["path"], "sftp://test_user_1@testnas.local:22/");
     }
@@ -277,7 +280,7 @@ async fn a_dropped_volume_is_handed_to_the_reconnect_manager_once_and_never_dial
     .standing_of("lan", Standing::Registered(Some(ConnectionState::Disconnected)));
     ports.reconnect_settles = Settled::Live;
 
-    let answer = connect(&ports, "lan").await;
+    let answer = connect(&ports, &test_volume_id("lan")).await;
 
     assert_eq!(ports.reconnects.load(Ordering::SeqCst), 1);
     assert!(ports.dialed().is_empty());
@@ -296,7 +299,7 @@ async fn a_reconnect_still_going_says_so_and_never_asks_to_be_polled() {
     )])
     .standing_of("lan", Standing::Registered(Some(ConnectionState::Disconnected)));
 
-    let answer = connect(&ports, "lan").await;
+    let answer = connect(&ports, &test_volume_id("lan")).await;
 
     assert_eq!(answer["outcome"], "stillReconnecting");
     assert!(answer.get("location").is_none());
@@ -313,7 +316,7 @@ async fn a_volume_waiting_for_a_sign_in_needs_credentials_without_a_dial() {
     )])
     .standing_of("lan", Standing::Registered(Some(ConnectionState::NeedsSignIn)));
 
-    let answer = connect(&ports, "lan").await;
+    let answer = connect(&ports, &test_volume_id("lan")).await;
 
     assert_eq!(answer["outcome"], "needsCredentials");
     assert!(ports.dialed().is_empty());
@@ -324,10 +327,10 @@ async fn a_volume_waiting_for_a_sign_in_needs_credentials_without_a_dial() {
 async fn a_saved_place_is_the_only_standing_that_dials() {
     let mut ports = Fake::new(vec![saved("ts", "/Volumes/testshare")]);
     ports.dial_answers = Ok(ServerConnectOutcome::Connected {
-        volume_id: "ts".to_string(),
+        volume_id: test_volume_id("ts"),
     });
 
-    let answer = connect(&ports, "ts").await;
+    let answer = connect(&ports, &test_volume_id("ts")).await;
 
     assert_eq!(ports.dialed(), ["ts"]);
     assert_eq!(answer["outcome"], "connected");
@@ -338,7 +341,7 @@ async fn a_saved_place_is_the_only_standing_that_dials() {
 async fn an_id_nothing_saved_answers_not_saved() {
     let ports = Fake::new(Vec::new());
 
-    let answer = connect(&ports, "smb-who-knows").await;
+    let answer = connect(&ports, &test_volume_id("smb-who-knows")).await;
 
     assert_eq!(answer["outcome"], "notSaved");
     assert!(ports.dialed().is_empty());
@@ -352,7 +355,8 @@ async fn stop_ends_a_dial_and_answers_cancelled() {
     ports.hang = true;
     let cancel = CancellationToken::new();
 
-    let call = run(&ports, "ts", &cancel);
+    let id = test_volume_id("ts");
+    let call = run(&ports, &id, &cancel);
     tokio::pin!(call);
     assert!(futures_util::poll!(&mut call).is_pending(), "the dial is out");
     cancel.cancel();
@@ -375,7 +379,8 @@ async fn stop_ends_a_reconnect_wait_and_answers_cancelled() {
     ports.hang = true;
     let cancel = CancellationToken::new();
 
-    let call = run(&ports, "lan", &cancel);
+    let id = test_volume_id("lan");
+    let call = run(&ports, &id, &cancel);
     tokio::pin!(call);
     assert!(futures_util::poll!(&mut call).is_pending());
     cancel.cancel();
@@ -388,9 +393,9 @@ async fn stop_ends_a_reconnect_wait_and_answers_cancelled() {
 
 // ── The reconnect wait ────────────────────────────────────────────────
 
-fn news(volume_id: &str, connection: VolumeConnection) -> ConnectionNews {
+fn news(volume_id: &VolumeId, connection: VolumeConnection) -> ConnectionNews {
     ConnectionNews {
-        volume_id: test_volume_id(volume_id),
+        volume_id: volume_id.clone(),
         connection,
     }
 }
@@ -398,16 +403,16 @@ fn news(volume_id: &str, connection: VolumeConnection) -> ConnectionNews {
 #[tokio::test(start_paused = true)]
 async fn a_reconnect_that_lands_inside_the_window_answers_live() {
     let (sender, receiver) = broadcast::channel(8);
-    let wait = tokio::spawn(settle(receiver, "lan".to_string(), RECONNECT_WAIT, || None));
+    let wait = tokio::spawn(settle(receiver, test_volume_id("lan"), RECONNECT_WAIT, || None));
 
     sender
-        .send(news("other", VolumeConnection::Connected))
+        .send(news(&test_volume_id("other"), VolumeConnection::Connected))
         .expect("a listener");
     sender
-        .send(news("lan", VolumeConnection::Disconnected))
+        .send(news(&test_volume_id("lan"), VolumeConnection::Disconnected))
         .expect("a listener");
     sender
-        .send(news("lan", VolumeConnection::Connected))
+        .send(news(&test_volume_id("lan"), VolumeConnection::Connected))
         .expect("a listener");
 
     assert_eq!(wait.await.expect("joins"), Settled::Live);
@@ -424,8 +429,10 @@ async fn a_reconnect_that_stops_on_a_credential_or_a_key_says_which() {
         (VolumeConnection::EncryptionUnavailable, Settled::EncryptionUnavailable),
     ] {
         let (sender, receiver) = broadcast::channel(8);
-        let wait = tokio::spawn(settle(receiver, "lan".to_string(), RECONNECT_WAIT, || None));
-        sender.send(news("lan", connection)).expect("a listener");
+        let wait = tokio::spawn(settle(receiver, test_volume_id("lan"), RECONNECT_WAIT, || None));
+        sender
+            .send(news(&test_volume_id("lan"), connection))
+            .expect("a listener");
         assert_eq!(wait.await.expect("joins"), settled, "{connection:?}");
     }
 }
@@ -435,7 +442,7 @@ async fn a_reconnect_with_no_news_in_the_window_is_still_reconnecting() {
     let (_sender, receiver) = broadcast::channel(8);
 
     assert_eq!(
-        settle(receiver, "lan".to_string(), Duration::from_secs(10), || None).await,
+        settle(receiver, test_volume_id("lan"), Duration::from_secs(10), || None).await,
         Settled::StillReconnecting
     );
 }
@@ -466,7 +473,7 @@ fn every_dial_outcome_maps_to_the_models_vocabulary() {
     let cases: Vec<(ServerConnectOutcome, ConnectOutcome)> = vec![
         (
             ServerConnectOutcome::Connected {
-                volume_id: "v".to_string(),
+                volume_id: test_volume_id("v"),
             },
             ConnectOutcome::Connected,
         ),
@@ -522,7 +529,7 @@ fn the_saved_place_refusals_map_too() {
     let already = answer_dial(
         None,
         Err(SavedPlaceRefusal::AlreadyConnected {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
         }),
         |_| Some("/Volumes/testshare".to_string()),
     );
@@ -534,7 +541,7 @@ fn the_saved_place_refusals_map_too() {
     let gone = answer_dial(
         None,
         Err(SavedPlaceRefusal::NoSuchServer {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
         }),
         |_| None,
     );
@@ -560,12 +567,12 @@ async fn a_granted_callers_share_is_never_reached_at_an_address_outside() {
         ])
         .standing_of("lan", Standing::Registered(Some(ConnectionState::Direct)));
         ports.dial_answers = Ok(ServerConnectOutcome::Connected {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
         });
         ports
     };
     assert_eq!(
-        connect(&ports(), "ts").await["location"]["volumeId"],
+        connect(&ports(), &test_volume_id("ts")).await["location"]["volumeId"],
         "lan",
         "for a caller without one"
     );
@@ -574,7 +581,7 @@ async fn a_granted_callers_share_is_never_reached_at_an_address_outside() {
         lists: &|id, _| id == "ts",
         holds: &|_, _| false,
     };
-    let answer = run(&given, "ts", &CancellationToken::new()).await;
+    let answer = run(&given, &test_volume_id("ts"), &CancellationToken::new()).await;
     let answer = serde_json::to_value(answer).expect("serializes");
     assert_eq!(given.ports.dialed(), ["ts"]);
     assert!(!answer.to_string().contains("lan"), "{answer}");
@@ -592,7 +599,11 @@ async fn a_granted_callers_share_is_never_reached_at_an_address_outside() {
         lists: &|_, _| true,
         holds: &|_, _| true,
     };
-    let opens_at = async |given: &Given<'_, Fake>| run(given, "sftp", &CancellationToken::new()).await.opens_at;
+    let opens_at = async |given: &Given<'_, Fake>| {
+        run(given, &test_volume_id("sftp"), &CancellationToken::new())
+            .await
+            .opens_at
+    };
     assert!(opens_at(&given).await.is_some());
     given.holds = &|_, _| false;
     assert!(

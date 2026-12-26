@@ -334,9 +334,7 @@ pub async fn connect_saved_share(
             .or(row.volume_id.map(VolumeId::from_wire))
             .or(Some(volume_id))
         {
-            Some(volume_id) => ServerConnectOutcome::Connected {
-                volume_id: volume_id.into_unswept(),
-            },
+            Some(volume_id) => ServerConnectOutcome::Connected { volume_id },
             None => ServerConnectOutcome::Unreachable,
         };
     }
@@ -391,9 +389,7 @@ pub async fn connect_saved_share(
     })
     .await;
     match volume_id.or(row.volume_id.map(VolumeId::from_wire)) {
-        Some(volume_id) => ServerConnectOutcome::Connected {
-            volume_id: volume_id.into_unswept(),
-        },
+        Some(volume_id) => ServerConnectOutcome::Connected { volume_id },
         None => ServerConnectOutcome::Unreachable,
     }
 }

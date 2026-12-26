@@ -2,6 +2,7 @@
 //! all? An `lstat` plus `access` on the local disk, after the home folder's guard, and a skip
 //! on a volume that serves its own I/O.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -30,7 +31,7 @@ impl crate::Operations {
     pub async fn check_rename_permission_for_volume(
         &self,
         path: AppPathBuf,
-        volume_id: String,
+        volume_id: VolumeId,
     ) -> Result<(), MutationError> {
         // The home folder's refusal holds on every volume kind the guard covers,
         // so it comes before the reach check (`home_folder.rs`).
@@ -75,7 +76,7 @@ impl crate::Operations {
 }
 
 /// Whether a local `lstat` / `access` can answer for a path on this volume.
-fn preflight_reaches(host: &host::EngineHost, volume_id: &str) -> bool {
+fn preflight_reaches(host: &host::EngineHost, volume_id: &VolumeId) -> bool {
     if host.volumes().local_disk(volume_id).is_some() {
         return true;
     }

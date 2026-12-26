@@ -3,6 +3,7 @@
 //! nothing about it, and a look that had to stop early never turns a yes down.
 #![cfg(unix)]
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_agent_tools::write::{TransferKind, start_transfer};
@@ -23,13 +24,11 @@ async fn rig_with_a_bucket(label: &str) -> (Rig, Arc<InMemoryVolume>) {
             .with_root("/bucket")
             .with_object_store_renames(),
     );
-    crate::volume_registry::get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id("cloud"),
-        Arc::clone(&cloud) as Arc<dyn Volume>,
-    );
+    crate::volume_registry::get_volume_manager()
+        .register_if_absent(&test_volume_id("cloud"), Arc::clone(&cloud) as Arc<dyn Volume>);
     let rig = rig_over(label, |mut facts| {
         let mut bucket = facts.volumes[0].clone();
-        bucket.id = "cloud".into();
+        bucket.id = test_volume_id("cloud");
         bucket.name = "Cloud".into();
         bucket.root = "/bucket".into();
         facts.volumes.push(bucket);

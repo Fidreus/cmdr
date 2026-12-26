@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::error_detail::ErrorDetail;
-use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError};
+use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError, VolumeId};
 
 use super::host::EngineHost;
 use super::mutation_error::MutationError;
@@ -89,7 +89,7 @@ pub(crate) fn unanswered_archive(path: &AppPath) -> WriteOperationError {
 /// restic repo folder whose listing failed or outran its deadline, an archive
 /// whose server didn't answer), the caller refuses the write rather than put a
 /// real entry into what may be a read-only view.
-pub(crate) async fn route_serving(host: &EngineHost, volume_id: &str, path: &AppPath) -> Option<RoutedAway> {
+pub(crate) async fn route_serving(host: &EngineHost, volume_id: &VolumeId, path: &AppPath) -> Option<RoutedAway> {
     let volumes = host.volumes();
     // Pure string gate, so an ordinary path pays nothing.
     if !volumes.routes_over_its_parent(path) {
@@ -104,7 +104,7 @@ pub(crate) async fn route_serving(host: &EngineHost, volume_id: &str, path: &App
 /// future not general enough for a Tauri command to hold.
 pub(crate) async fn first_routed<P: Borrow<AppPath> + Sync>(
     host: &EngineHost,
-    volume_id: &str,
+    volume_id: &VolumeId,
     paths: &[P],
 ) -> Option<RoutedAway> {
     for path in paths {

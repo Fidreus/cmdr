@@ -24,7 +24,7 @@ use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::transfer::volume::{FaultyOp, FaultyVolume};
 use crate::types::{WriteOperationConfig, WriteOperationError};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume, VolumeError};
 
 const WAIT: Duration = Duration::from_secs(10);
@@ -94,7 +94,7 @@ async fn delete(
     let _op = engine.register_state(op_id, Arc::clone(state));
     let result = delete_volume_files_with_progress_inner(
         volume,
-        op_id,
+        &test_volume_id(op_id),
         &sink,
         &OperationId::from_wire(op_id),
         state,
@@ -497,8 +497,10 @@ async fn a_selected_file_its_pane_listing_describes_costs_no_stat() {
         },
     });
     let volume_id = "delete-pane-hint";
-    engine.volumes().register(volume_id, watched.clone() as Arc<dyn Volume>);
-    panes.show_volume(volume_id, watched.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(volume_id), watched.clone() as Arc<dyn Volume>);
+    panes.show_volume(&test_volume_id(volume_id), watched.clone() as Arc<dyn Volume>);
     let mut listed = cmdr_fs::entry::FileEntry::test_row("b.txt", "/dir/b.txt", false, false);
     listed.size = Some(4);
     let _listing = cmdr_listing::testing::TestListing::new()

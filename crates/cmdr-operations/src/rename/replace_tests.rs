@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path;
-use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
+use cmdr_fs::volume::{InMemoryVolume, Volume, root_volume_id};
 use cmdr_operation_log::rollback::RollbackRefusal;
 use cmdr_operation_log::store::{OperationRow, open_read_connection, read_operation_items, recent_operations};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, NotRollbackableReason, OperationId, RollbackState};
@@ -85,7 +85,7 @@ async fn a_local_rename_that_replaces_a_file_is_not_rollbackable() {
             app_path_of(&old),
             rename_target(&app_path_of(&new)),
             true,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -113,16 +113,17 @@ async fn a_volume_rename_that_replaces_a_file_is_not_rollbackable() {
         .create_file(app_path!("/dir/b.txt"), b"the original")
         .await
         .unwrap();
-    engine
-        .volumes()
-        .register("testnas-replace", Arc::clone(&volume) as Arc<dyn Volume>);
+    engine.volumes().register(
+        &test_volume_id("testnas-replace"),
+        Arc::clone(&volume) as Arc<dyn Volume>,
+    );
 
     engine
         .rename_managed(
             app_path!("/dir/a.txt").to_owned(),
             rename_target(app_path!("/dir/b.txt")),
             true,
-            "testnas-replace".to_string(),
+            test_volume_id("testnas-replace"),
             Initiator::User,
         )
         .await
@@ -166,7 +167,7 @@ async fn a_forced_rename_onto_an_empty_folder_says_it_overwrote() {
             app_path_of(&old),
             rename_target(&app_path_of(&full)),
             true,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await;
@@ -179,7 +180,7 @@ async fn a_forced_rename_onto_an_empty_folder_says_it_overwrote() {
             app_path_of(&old),
             rename_target(&app_path_of(&empty)),
             true,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -205,7 +206,7 @@ async fn a_forced_rename_onto_a_free_name_stays_rollbackable() {
             app_path_of(&old),
             rename_target(&app_path_of(&new)),
             true,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await
@@ -233,7 +234,7 @@ async fn a_forced_case_only_rename_stays_an_instant_rename() {
             app_path_of(&old),
             rename_target(&app_path_of(&new)),
             true,
-            "root".to_string(),
+            root_volume_id(),
             Initiator::User,
         )
         .await

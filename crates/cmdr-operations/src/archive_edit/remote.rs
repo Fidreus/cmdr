@@ -76,7 +76,7 @@ use super::remote_tail::{
 use cmdr_archive::mutator::TailRewrite;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 /// `foo.zip` uploads as the same-directory sibling `foo.zip.cmdr-tmp-<uuid>`, the
@@ -117,7 +117,7 @@ const REMOTE_TEMP_REAP_MIN_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 /// against a real remote volume.
 pub async fn pull_apply_upload_swap<T, F>(
     parent: Arc<dyn Volume>,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
     commit: RemoteCommit,
@@ -222,7 +222,7 @@ where
 /// file of a copy.
 async fn place_local_file(
     parent: &Arc<dyn Volume>,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     upload: Upload<'_>,
     remote_path: &AppPath,
     state: &Arc<WriteOperationState>,
@@ -581,7 +581,7 @@ async fn swap_into_place(
 async fn reap_remote_temps(
     state: &WriteOperationState,
     parent: &dyn Volume,
-    parent_volume_id: &str,
+    parent_volume_id: &VolumeId,
     archive_path: &AppPath,
 ) {
     // Split by the app path: on Windows `Path` read a POSIX server's `a\b.zip` as `b.zip`

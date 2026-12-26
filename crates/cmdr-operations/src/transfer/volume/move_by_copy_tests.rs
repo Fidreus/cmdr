@@ -23,6 +23,7 @@ use crate::types::SourceItemOutcome;
 use crate::types::{ClashAnswer, ConflictResolution, DestinationEntry, SkipCause, StartAnswers, WriteOperationError};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::PathArithmetic as _;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::{BatchScanResult, InMemoryVolume, ScanBoundary};
 use std::future::Future;
 use std::pin::Pin;
@@ -193,13 +194,15 @@ async fn a_rename_by_move_of_a_source_sent_with_a_trailing_slash_takes_its_new_n
         let engine = TestOperations::new();
         seed_tree(&volume, "/a/foo").await;
         let id = format!("trailing-rename-{}-{label}", std::process::id());
-        engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
+        engine
+            .volumes()
+            .register(&test_volume_id(&id), Arc::clone(&volume) as Arc<dyn Volume>);
         let events = Arc::new(CollectorEventSink::new());
 
         engine
             .start_rename_by_move(
                 events.clone(),
-                id,
+                test_volume_id(&id),
                 vec![(
                     AppPath::from_listed_row("/a/foo/")
                         .expect("a row spelling")

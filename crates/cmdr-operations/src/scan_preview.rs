@@ -53,7 +53,7 @@ use super::types::{
 };
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::{DeadlineError, timeout_detached_typed};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 /// How long the routed pick may take before the preview reads the parent volume instead.
 const ROUTED_PICK_LIMIT: Duration = Duration::from_secs(15);
@@ -107,7 +107,7 @@ impl Operations {
         events: Arc<dyn ScanPreviewEventSink>,
         preview_id: String,
         sources: Vec<AppPathBuf>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         progress_interval_ms: u64,
         purpose: ScanPreviewPurpose,
         os_junk: cmdr_fs::os_junk_files::OsJunkFiles,
@@ -254,7 +254,7 @@ impl Operations {
     /// it, which walks an `adb://…` path on the Mac and fails behind a Retry that can't help.
     async fn scan_source_volume(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         first_source: Option<&AppPathBuf>,
     ) -> Result<Option<Arc<dyn Volume>>, ScanPreviewRefusal> {
         let volumes = self.host().volumes();
@@ -269,7 +269,7 @@ impl Operations {
                 // dialog on its spinner with no preview to give up on. A deadline here
                 // degrades to the parent volume below, which reaches a terminal outcome the
                 // ordinary way.
-                let (volumes, owned_id) = (self.host().volumes_arc(), volume_id.to_string());
+                let (volumes, owned_id) = (self.host().volumes_arc(), volume_id.clone());
                 let resolved = timeout_detached_typed(
                     ROUTED_PICK_LIMIT,
                     || DeadlineError::TimedOut,
@@ -294,7 +294,7 @@ impl Operations {
             .get(volume_id)
             .map(Some)
             .ok_or_else(|| ScanPreviewRefusal::SourceNotConnected {
-                volume_id: volume_id.to_string(),
+                volume_id: volume_id.clone(),
             })
     }
 

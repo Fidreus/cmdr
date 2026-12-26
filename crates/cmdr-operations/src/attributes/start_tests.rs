@@ -3,6 +3,7 @@
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{AttributeModelAnswer, AttributesUnavailable, BitChange};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::Volume;
 
 use super::AttributesInside::Files;
@@ -77,7 +78,7 @@ async fn an_unregistered_volume_refuses_the_start() {
         .engine
         .start_change_attributes(
             std::sync::Arc::new(crate::event_sinks::CollectorEventSink::new()) as _,
-            "not-registered".to_string(),
+            test_volume_id("not-registered"),
             vec![app("/a.txt")],
             config(mode_change(0o020, BitChange::On), None),
             cmdr_operation_log::types::Initiator::User,

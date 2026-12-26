@@ -3,6 +3,8 @@
 //! link goes as itself; where there's none, everything goes as it always did, and nobody is asked.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 
 impl Rig {
     /// Adds `picked/file.txt -> elsewhere/keep.txt`.
@@ -13,7 +15,8 @@ impl Rig {
 
     fn is_direct(&self) -> bool {
         let volumes = Arc::clone(self.engine.volumes());
-        let volume = cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, SHARE).expect("registered");
+        let volume =
+            cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, &test_volume_id(SHARE)).expect("registered");
         volume.backend_kind() == BackendKind::Smb
     }
 
@@ -21,7 +24,7 @@ impl Rig {
         let to = crate::RenameTarget::edited_name(name);
         let from = app_path_of(&self.at(rel));
         self.engine
-            .rename_managed(from, to, false, SHARE.to_string(), Initiator::User)
+            .rename_managed(from, to, false, test_volume_id(SHARE), Initiator::User)
             .await
     }
 }
@@ -32,10 +35,16 @@ async fn deleting_a_picked_link_to_a_file_leaves_that_file() {
         return;
     }
     let rig = Rig::connectable("picked-delete").with_a_link_to_a_file();
-    rig.delete(SHARE, "picked/file.txt", false).await.expect("the delete");
+    rig.delete(&test_volume_id(SHARE), "picked/file.txt", false)
+        .await
+        .expect("the delete");
     rig.assert_target_kept("a picked link to a file");
     assert!(!is_link(&rig.at("picked/file.txt")), "the link went");
-    assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 0, "nobody is asked");
+    assert_eq!(
+        rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)),
+        0,
+        "nobody is asked"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -91,7 +100,7 @@ async fn a_batch_rename_leaves_what_a_link_leads_to() {
         .engine
         .start_renames(
             Arc::clone(&events) as _,
-            SHARE.to_string(),
+            test_volume_id(SHARE),
             vec![row],
             Initiator::User,
             None,
@@ -149,7 +158,9 @@ async fn without_a_connection_a_file_goes_as_ever_and_nobody_is_asked() {
         LinkDoubt::NotReachable,
     ] {
         let rig = Rig::new("picked-none", Err(why));
-        rig.delete(SHARE, "picked/own.txt", false).await.expect("a delete");
+        rig.delete(&test_volume_id(SHARE), "picked/own.txt", false)
+            .await
+            .expect("a delete");
         rig.rename_picked("picked/sub/more.txt", "new.txt")
             .await
             .expect("a rename");
@@ -162,8 +173,18 @@ async fn without_a_connection_a_file_goes_as_ever_and_nobody_is_asked() {
             "{why:?}"
         );
         assert!(!rig.is_direct());
-        assert_eq!(rig.engine.volumes().times_share_was_asked(SHARE), 0, "{why:?}");
-        assert_eq!(rig.engine.volumes().times_share_was_connected_soon(SHARE), 3, "{why:?}");
+        assert_eq!(
+            rig.engine.volumes().times_share_was_asked(&test_volume_id(SHARE)),
+            0,
+            "{why:?}"
+        );
+        assert_eq!(
+            rig.engine
+                .volumes()
+                .times_share_was_connected_soon(&test_volume_id(SHARE)),
+            3,
+            "{why:?}"
+        );
     }
 }
 
@@ -184,13 +205,18 @@ async fn a_compresss_originals_never_change_connections_on_their_own() {
             Arc::clone(&events) as _,
             picked,
             config,
-            Some(SHARE.to_string()),
+            Some(test_volume_id(SHARE)),
             Initiator::User,
             None,
         )
         .await;
     let _ = Rig::outcome(&events, started).await;
-    assert_eq!(rig.engine.volumes().times_share_was_connected_soon(SHARE), 0);
+    assert_eq!(
+        rig.engine
+            .volumes()
+            .times_share_was_connected_soon(&test_volume_id(SHARE)),
+        0
+    );
 }
 
 /// What an Overwrite replaces can be a link too: through the mount, the file it leads to went, and
@@ -244,7 +270,12 @@ async fn deleting_a_picked_link_through_a_link_to_the_share_leaves_its_file() {
         Rig::outcome(&events, started).await.expect("the delete");
         rig.assert_target_kept("a picked link through a shortcut");
         assert!(!is_link(&rig.at("picked/file.txt")), "the link went");
-        assert_eq!(rig.engine.volumes().times_share_was_connected_soon(SHARE), 1);
+        assert_eq!(
+            rig.engine
+                .volumes()
+                .times_share_was_connected_soon(&test_volume_id(SHARE)),
+            1
+        );
         assert_eq!(rig.is_direct(), direct.is_ok());
     }
 }
@@ -264,9 +295,9 @@ async fn a_synchronize_that_replaces_a_link_leaves_what_it_leads_to() {
         .await
         .expect("readable");
     let run = SyncRun {
-        left_volume_id: "root".to_string(),
+        left_volume_id: root_volume_id(),
         left_root: app_path_of(&rig.disk),
-        right_volume_id: SHARE.to_string(),
+        right_volume_id: test_volume_id(SHARE),
         right_root: app_path_of(&rig.share),
         steps: vec![SyncStep::Copy {
             from: SyncSide::Left,
@@ -312,9 +343,9 @@ async fn a_compress_over_a_link_leaves_the_archive_it_leads_to() {
         .engine
         .start_volume_compress(
             Arc::clone(&events) as _,
-            SHARE.to_string(),
+            test_volume_id(SHARE),
             vec![app_path_of(&rig.at("picked/own.txt"))],
-            SHARE.to_string(),
+            test_volume_id(SHARE),
             app_path_of(&rig.at("old.zip")).wire().into_owned(),
             config,
             None,
@@ -350,12 +381,13 @@ async fn an_edit_of_a_linked_zip_lands_in_the_zip_it_leads_to() {
     let linked = rig.at("box.zip");
     symlink(&real, &linked).expect("symlink");
     // The connection is up, as it is for a pane that listed the zip.
-    crate::host::OperationVolumes::connect_share_soon(&**rig.engine.volumes(), SHARE).await;
+    crate::host::OperationVolumes::connect_share_soon(&**rig.engine.volumes(), &test_volume_id(SHARE)).await;
     let volumes = Arc::clone(rig.engine.volumes());
-    let inside = cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, SHARE).expect("registered");
+    let inside =
+        cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, &test_volume_id(SHARE)).expect("registered");
     volumes.route(&app_path_of(&linked), cmdr_fs::volume::RoutedKind::Archive, inside);
     let before = std::fs::read(&real).expect("read");
-    let outcome = rig.delete(SHARE, "box.zip/a.txt", false).await;
+    let outcome = rig.delete(&test_volume_id(SHARE), "box.zip/a.txt", false).await;
     outcome.expect("the edit");
     assert!(is_link(&linked), "the link stays");
     assert_ne!(std::fs::read(&real).expect("read"), before, "the zip was edited");
@@ -376,7 +408,7 @@ async fn undoing_a_links_rename_leaves_what_it_leads_to() {
     assert!(is_link(&rig.at("picked/new")));
 
     let mounted = Rig::volume(&rig.share, Reached::Mounted, &rig.questions);
-    rig.engine.volumes().register(SHARE, mounted);
+    rig.engine.volumes().register(&test_volume_id(SHARE), mounted);
     let mut op_id = None;
     wait_until_async(WAIT, "the rename to be journaled", || {
         let conn = cmdr_operation_log::store::open_read_connection(log.db()).expect("read");

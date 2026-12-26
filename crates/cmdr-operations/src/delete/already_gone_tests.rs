@@ -26,7 +26,7 @@ use super::super::types::{
 use super::walker::delete_files_with_progress_inner;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{CopyScanResult, EntryKind, InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::types::Initiator;
 
@@ -169,7 +169,9 @@ async fn a_volume_delete_of_an_item_that_is_already_gone_completes() {
     volume.create_file(app_path!("/here.txt"), b"here").await.expect("file");
     let engine = TestOperations::new();
     let volume_id = format!("already-gone-volume-{}", std::process::id());
-    engine.volumes().register(&volume_id, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), volume.clone() as Arc<dyn Volume>);
     let events = Arc::new(CollectorEventSink::new());
 
     engine
@@ -177,7 +179,7 @@ async fn a_volume_delete_of_an_item_that_is_already_gone_completes() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             vec![app_path!("/here.txt").to_owned(), app_path!("/gone.txt").to_owned()],
             WriteOperationConfig::default(),
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )
@@ -406,7 +408,9 @@ async fn a_volume_delete_probes_each_selected_item_once() {
         .expect("child");
     let engine = TestOperations::new();
     let volume_id = format!("already-gone-probe-once-{}", std::process::id());
-    engine.volumes().register(&volume_id, volume.clone() as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), volume.clone() as Arc<dyn Volume>);
     let events = Arc::new(CollectorEventSink::new());
 
     engine
@@ -414,7 +418,7 @@ async fn a_volume_delete_probes_each_selected_item_once() {
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             vec![app_path!("/file.txt").to_owned(), app_path!("/folder").to_owned()],
             WriteOperationConfig::default(),
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )
@@ -490,7 +494,9 @@ async fn a_volume_delete_whose_preview_found_the_item_gone_completes() {
     let volume = Arc::new(InMemoryVolume::new("testshare"));
     let engine = TestOperations::new();
     let volume_id = format!("already-gone-preview-volume-{}", std::process::id());
-    engine.volumes().register(&volume_id, volume as Arc<dyn Volume>);
+    engine
+        .volumes()
+        .register(&test_volume_id(&volume_id), volume as Arc<dyn Volume>);
     let preview_id = unique_preview_id("volume");
     register_walking_preview(&engine, &preview_id);
     let gone = PathBuf::from("/notes/gone.json");
@@ -504,7 +510,7 @@ async fn a_volume_delete_whose_preview_found_the_item_gone_completes() {
                 preview_id: Some(preview_id.clone()),
                 ..WriteOperationConfig::default()
             },
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )
@@ -684,14 +690,14 @@ async fn delete_on(volume: &Arc<RacingVolume>, label: &str) -> Arc<CollectorEven
     let volume_id = format!("already-gone-{label}-{}", std::process::id());
     engine
         .volumes()
-        .register(&volume_id, Arc::clone(volume) as Arc<dyn Volume>);
+        .register(&test_volume_id(&volume_id), Arc::clone(volume) as Arc<dyn Volume>);
     let events = Arc::new(CollectorEventSink::new());
     engine
         .delete_files_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             vec![app_path!("/folder").to_owned()],
             WriteOperationConfig::default(),
-            Some(volume_id),
+            Some(test_volume_id(&volume_id)),
             Initiator::User,
             None,
         )

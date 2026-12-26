@@ -44,7 +44,7 @@ use cmdr_fs::app_path::AppPathBuf;
 
 use super::transfer_error::{WriteFailure, failed_path_text, write_error_event_from};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use cmdr_operation_log::types::OpKind;
 
 impl crate::Operations {
@@ -64,10 +64,10 @@ impl crate::Operations {
     pub(crate) async fn move_between_volumes(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_volume: Arc<dyn Volume>,
         dest_path: AppPathBuf,
         config: VolumeCopyConfig,
@@ -102,10 +102,10 @@ impl crate::Operations {
     pub(crate) async fn move_between_volumes_timed(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_volume: Arc<dyn Volume>,
         dest_path: AppPathBuf,
         config: VolumeCopyConfig,
@@ -177,8 +177,8 @@ impl crate::Operations {
             // reserves, so it waits for those as well as for copies (which take the volume's
             // own lane). A trash vs a copy stays as it was: they don't share a lane.
             let boot = cmdr_fs::volume::LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID);
-            if (source_volume_id == cmdr_fs::volume::DEFAULT_VOLUME_ID
-                || dest_volume_id == cmdr_fs::volume::DEFAULT_VOLUME_ID)
+            if (source_volume_id.as_str() == cmdr_fs::volume::DEFAULT_VOLUME_ID
+                || dest_volume_id.as_str() == cmdr_fs::volume::DEFAULT_VOLUME_ID)
                 && !lanes.contains(&boot)
             {
                 lanes.push(boot);
@@ -285,7 +285,7 @@ impl crate::Operations {
         // Occupies both volumes' lanes (source AND destination). Both volume IDs go
         // in `volume_ids` for the eject guard.
         let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
-        let source_volume_name = source_volume.name().to_string();
+        let settled_volume_id = source_volume_id.clone();
         let summary = manager::OperationSummaryText {
             source: Some(source_volume.name().to_string()),
             destination: Some(dest_volume.name().to_string()),
@@ -322,7 +322,7 @@ impl crate::Operations {
                     Arc::clone(&events),
                     op_id.clone(),
                     WriteOperationType::Move,
-                    Some(source_volume_name),
+                    Some(settled_volume_id),
                 )
                 .reporting_skips(&state.skips);
                 // What the source keeps warm for this transfer, held until it settles

@@ -4,6 +4,7 @@
 //! partial and empty outcomes.
 #![cfg(unix)]
 
+use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -85,7 +86,7 @@ async fn a_tag_change_reaches_the_seam_placed_and_credited_to_the_caller() {
         let asked = tags.asked.lock().expect("the log");
         assert_eq!(asked.len(), 1);
         assert_eq!(asked[0].initiator, initiator, "every write passes its initiator");
-        assert_eq!(asked[0].volume_id, "root");
+        assert_eq!(asked[0].volume_id, root_volume_id());
         assert_eq!(asked[0].paths, ["/Users/test/a.txt", "/Users/test/b.txt"]);
         assert_eq!(asked[0].action, TagAction::Set);
         assert_eq!(

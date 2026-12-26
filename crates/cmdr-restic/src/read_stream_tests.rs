@@ -6,7 +6,7 @@ use crate::hub::{ResticRepos, Tuning};
 use crate::path::VIRTUAL_ENTRY_NAME;
 use crate::test_fixtures::{self, FixtureRepo, app, path_in};
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::testing::{TestDir, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use std::sync::Arc;
@@ -49,7 +49,12 @@ async fn big_file() -> (TestDir, Arc<InMemoryVolume>, ResticVolume, AppPathBuf) 
     let root = app(ROOT);
     fixture.write_into(parent.as_ref(), &root).await;
     let hub = Arc::new(ResticRepos::with_tuning(VolumeHost::detached(), Tuning::default()));
-    let volume = ResticVolume::new_at(hub, "smb-share", Arc::clone(&parent) as Arc<dyn Volume>, root);
+    let volume = ResticVolume::new_at(
+        hub,
+        &test_volume_id("smb-share"),
+        Arc::clone(&parent) as Arc<dyn Volume>,
+        root,
+    );
     assert!(test_fixtures::unlock(&volume, PASSWORD).await);
     // The backup holds the source under its own absolute path, spelled the way
     // the OS that made it spells it: walk down to it rather than rebuild it.

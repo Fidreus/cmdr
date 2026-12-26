@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{test_volume_id, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
@@ -696,7 +696,7 @@ async fn bucket_rig(
     }
     engine
         .volumes()
-        .register("bucket", Arc::clone(&bucket) as Arc<dyn Volume>);
+        .register(&test_volume_id("bucket"), Arc::clone(&bucket) as Arc<dyn Volume>);
     let host = write_host_gated(
         &engine,
         vec![local_fact("bucket", "/", true)],

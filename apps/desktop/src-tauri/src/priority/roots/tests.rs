@@ -2,6 +2,7 @@
 //! never depends on what happens to be on the machine running them.
 
 use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 
 use super::*;
 use crate::test_support::TestDir;
@@ -539,7 +540,7 @@ fn an_unreadable_store_yields_no_tabs_rather_than_an_opinion() {
 #[test]
 fn only_favorites_on_an_os_path_become_priority_roots() {
     use crate::favorites::store::{Favorite, FavoriteVolume};
-    let favorite = |path: &str, volume_id: Option<&str>| Favorite {
+    let favorite = |path: &str, volume_id: Option<&VolumeId>| Favorite {
         id: "f".to_string(),
         path: path.to_string(),
         name: "f".to_string(),
@@ -551,7 +552,7 @@ fn only_favorites_on_an_os_path_become_priority_roots() {
         }),
     };
     assert_eq!(
-        local_favorite_path(favorite(&local("/Users/me/Docs"), Some("root"))),
+        local_favorite_path(favorite(&local("/Users/me/Docs"), Some(&root_volume_id()))),
         Some(PathBuf::from(local("/Users/me/Docs")))
     );
     assert_eq!(
@@ -560,11 +561,14 @@ fn only_favorites_on_an_os_path_become_priority_roots() {
         "an unclaimed legacy entry with an absolute path is still a local folder"
     );
     assert_eq!(
-        local_favorite_path(favorite("sftp://test_user_1@nas:22/srv", Some("sftp-nas-1"))),
+        local_favorite_path(favorite(
+            "sftp://test_user_1@nas:22/srv",
+            Some(&test_volume_id("sftp-nas-1"))
+        )),
         None
     );
     assert_eq!(
-        local_favorite_path(favorite("mtp://p1/65537/DCIM", Some("mtp-p1:65537"))),
+        local_favorite_path(favorite("mtp://p1/65537/DCIM", Some(&test_volume_id("mtp-p1:65537")))),
         None
     );
     assert_eq!(local_favorite_path(favorite("adb://s1/sdcard", None)), None);

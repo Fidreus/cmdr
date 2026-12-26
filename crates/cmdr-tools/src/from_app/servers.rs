@@ -1,5 +1,6 @@
 //! What the tools need of the servers and shares a person saved.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::host::events::ConnectionNews;
 use cmdr_nfs::NfsIdentity;
 use cmdr_saved_servers::{SavedPlaceDial, SshHost};
@@ -48,7 +49,7 @@ pub struct Servers {
 
 /// A dial of one saved place.
 pub struct DialAsk {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     /// Names this attempt.
     pub attempt_id: String,
 }
@@ -61,7 +62,7 @@ pub struct AddedServer {
 
 /// One saved share.
 pub struct SavedShare {
-    pub volume_id: String,
+    pub volume_id: VolumeId,
     pub share_name: String,
     pub last_connected_at: String,
 }

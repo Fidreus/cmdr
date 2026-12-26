@@ -10,7 +10,7 @@ use crate::store::{open_read_connection, operation_log_db_path, read_operation, 
 use crate::types::{EntryType, ExecutionStatus, Initiator, ItemOutcome, OpKind, RollbackState, RowRole, test_op_id};
 use crate::writer::{JournalItem, OpenOperation, OperationLogWriter};
 use crate::{OpJournal, OperationLog};
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 
 struct Rig {
     _dir: tempfile::TempDir,
@@ -59,8 +59,8 @@ impl Rig {
             kind: OpKind::Copy,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("root".to_string()),
-            dest_volume_id: Some("root".to_string()),
+            source_volume_id: Some(root_volume_id()),
+            dest_volume_id: Some(root_volume_id()),
             item_count: 2,
             started_at: 1,
             rolls_back_op_id: None,
@@ -80,7 +80,7 @@ impl Rig {
 struct NoVolumes;
 
 impl VolumeLookup for NoVolumes {
-    fn get(&self, _volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn get(&self, _volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         None
     }
 }
@@ -90,10 +90,10 @@ fn record(journal: &OpJournal, name: &str) {
         seq: 0,
         entry_type: EntryType::File,
         row_role: RowRole::RollbackUnit,
-        source_volume_id: "root".to_string(),
+        source_volume_id: root_volume_id(),
         source_dir: "/src".to_string(),
         source_name: name.to_string(),
-        dest_volume_id: Some("root".to_string()),
+        dest_volume_id: Some(root_volume_id()),
         dest_dir: Some("/dst".to_string()),
         dest_name: Some(name.to_string()),
         size: Some(10),

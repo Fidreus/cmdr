@@ -8,6 +8,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::PathArithmetic;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -403,10 +404,10 @@ async fn contents_rows_and_foreign_folders_are_normalized_away() {
                 seq: 2,
                 entry_type: EntryType::File,
                 row_role: RowRole::SearchOnly,
-                source_volume_id: "v".into(),
+                source_volume_id: test_volume_id("v"),
                 source_dir: dir,
                 source_name: name,
-                dest_volume_id: Some("v".into()),
+                dest_volume_id: Some(test_volume_id("v")),
                 dest_dir: Some(dest_dir),
                 dest_name: Some(dest_name),
                 size: Some(1),

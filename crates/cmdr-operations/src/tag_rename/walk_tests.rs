@@ -3,6 +3,7 @@
 //! prefix, which Linux requires.
 #![cfg(target_os = "macos")]
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -48,7 +49,7 @@ impl Local {
         let engine = TestOperations::journaling_into(&log);
         engine
             .volumes()
-            .register("root", crate::host::testing::scratch_disk_root());
+            .register(&root_volume_id(), crate::host::testing::scratch_disk_root());
         Self {
             engine,
             log,
@@ -62,7 +63,7 @@ impl Local {
             .engine
             .start_tag_rename(
                 Arc::clone(&events) as _,
-                "root".to_string(),
+                root_volume_id(),
                 TagRenameConfig {
                     rename,
                     reach,
@@ -188,7 +189,7 @@ async fn the_count_says_how_many_carry_each_name_and_writes_nothing() {
     let count = local
         .engine
         .tag_rename_count(
-            "root",
+            &root_volume_id(),
             &rename,
             &TagRenameReach::FolderAndInside(app_path_of(&tree)),
             &cancel,
@@ -203,7 +204,7 @@ async fn the_count_says_how_many_carry_each_name_and_writes_nothing() {
     let stopped = local
         .engine
         .tag_rename_count(
-            "root",
+            &root_volume_id(),
             &rename,
             &TagRenameReach::FolderAndInside(app_path_of(&tree)),
             &cancel,

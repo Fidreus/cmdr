@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId, root_volume_id};
 
 use super::super::hidden_links::may_be_a_hidden_link;
 use super::super::host::EngineHost;
@@ -86,7 +86,7 @@ impl ParkedItems {
     /// [`Self::park_local`] for an item on `volume`, registered as `volume_id`.
     pub(crate) async fn park_on(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         volume: &dyn Volume,
         parked: &AppPath,
         from: &AppPath,
@@ -120,7 +120,7 @@ impl ParkedItems {
         Ok(Parked(record))
     }
 
-    fn space_of(&self, volume_id: &str, volume: &dyn Volume) -> Space {
+    fn space_of(&self, volume_id: &VolumeId, volume: &dyn Volume) -> Space {
         let Some(root) = volume.local_path() else {
             return Space::OfVolume(VolumeHome::new(volume_id));
         };
@@ -151,8 +151,8 @@ impl ParkedItems {
     /// finalized, since the sweep then writes the rows of the finished operation.
     pub(crate) fn release(&self) {
         for record in std::mem::take(&mut *self.left.lock_ignore_poison()) {
-            let Some(volume_id) = record.volume_id().map(str::to_string) else {
-                sweep::settle_in_background(&self.ledger, &self.host, "root", vec![record]);
+            let Some(volume_id) = record.volume_id().cloned() else {
+                sweep::settle_in_background(&self.ledger, &self.host, &root_volume_id(), vec![record]);
                 continue;
             };
             self.ledger.store().pending.insert(record);

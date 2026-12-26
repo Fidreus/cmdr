@@ -2,6 +2,7 @@
 //! vouch for. The work is `crates/cmdr-tools/src/actions/find_copies.rs`'s.
 
 use cmdr_agent_tools::{IndexReads as _, IndexVolumeFact};
+use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -92,7 +93,7 @@ impl Standing {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SearchedVolume<'a> {
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
     name: &'a str,
     /// `list_dir`'s own block for this index.
     coverage: Value,

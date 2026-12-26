@@ -317,13 +317,23 @@ pub(crate) fn eject_target(mount_path: &str) -> Option<EjectTarget> {
 /// The root an eject of the mapped share `volume_id` takes away, over the drive table read now
 /// (`cmdr_fs::volume::windows_eject::share_root_to_eject`). Blocking.
 pub(crate) fn share_eject_root(volume_id: &str, active: &str, shown: Option<&str>) -> String {
-    cmdr_fs::volume::windows_eject::share_root_to_eject(&fresh_drive_table(), volume_id, active, shown)
+    cmdr_fs::volume::windows_eject::share_root_to_eject(
+        &fresh_drive_table(),
+        &VolumeId::from_wire(volume_id),
+        active,
+        shown,
+    )
 }
 
 /// Whether the letter root `root` may be taken away for an eject of `volume_id`, from what it
 /// maps this moment; `None` for a root that's no letter's. No round trip to a server.
 pub(crate) fn check_share_letter(volume_id: &str, root: &str) -> Option<LetterCheck> {
-    is_letter_root(root).then(|| check_letter(volume_id, drives::letter_now(root, &system_drive_root()).as_ref()))
+    is_letter_root(root).then(|| {
+        check_letter(
+            &VolumeId::from_wire(volume_id),
+            drives::letter_now(root, &system_drive_root()).as_ref(),
+        )
+    })
 }
 
 /// Drops the cached drive table, for a letter Cmdr mapped or took away itself: for up to

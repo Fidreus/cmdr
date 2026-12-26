@@ -7,7 +7,7 @@ use std::path::Path;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 
 use super::super::store::RollbackUnit;
 use super::super::types::SkipReason;
@@ -15,7 +15,7 @@ use super::ItemResult;
 
 /// The (volume, path) a removal inverse targets: the item's dest (the copy /
 /// created path), falling back to source when no dest was recorded.
-pub(super) fn removal_target<P>(unit: &RollbackUnit<P>) -> (&str, &P) {
+pub(super) fn removal_target<P>(unit: &RollbackUnit<P>) -> (&VolumeId, &P) {
     match (&unit.dest_volume_id, &unit.dest_path) {
         (Some(vol), Some(path)) => (vol, path),
         _ => (&unit.source_volume_id, &unit.source_path),

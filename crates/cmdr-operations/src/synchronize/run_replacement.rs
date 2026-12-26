@@ -500,7 +500,7 @@ impl Runner {
         }
         let kind = PartKind::Delete(item.side);
         let part = self.open_part(kind, None);
-        let volume_id = self.volume_id(item.side).to_string();
+        let volume_id = self.volume_id(item.side).clone();
         match delete_checked_file(volume, &volume_id, &part, at, &item.path, &entry).await {
             Ok(()) => {
                 self.parts.note_done(kind, 1);

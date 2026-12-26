@@ -260,11 +260,11 @@ triggered refetch re-reads `pending = true`. The mark/clear mechanics that feed 
 
 ## The coverage frontier (`coverage.rs`)
 
-`Index::coverage(volume_id, scope_path, dimension)` answers **what a scope still needs walked before the index alone can
-answer for it**: the shallowest directories nothing has listed, the ones a walk has tried and can't read, and a token
-saying which state of the index the answer describes. The covered half is never returned — the two are complementary
-over the same subtree, so a caller runs its own query over the scope unfiltered and gets exactly the covered rows.
-That's the whole reason there's no deduplication anywhere in the search path.
+`Index::coverage(volume_id, scope_path, dimension, most_folders)` answers **what a scope still needs walked before the
+index alone can answer for it**: the shallowest directories nothing has listed, the ones a walk has tried and can't
+read, and a token saying which state of the index the answer describes. The covered half is never returned — the two are
+complementary over the same subtree, so a caller runs its own query over the scope unfiltered and gets exactly the
+covered rows. That's the whole reason there's no deduplication anywhere in the search path.
 
 Two fields of the answer are not a read of the database at all. `being_walked` names the frontier roots a walk is
 covering RIGHT NOW, and `Index::coverage` fills it from the in-flight claims
@@ -368,3 +368,8 @@ covered subtree is one row lookup and the descent stops. No new database index w
 when to revisit that call are in `docs/notes/coverage-frontier-query-2026-08-05.md`. Re-measure with
 `coverage::tests::measure_frontier_query_on_a_real_index` (`#[ignore]`d; it WRITES to the DB you point it at, so use a
 copy).
+
+In the middle of a long walk the bound is gone: sizes roll up at its end, so until then no listed folder is known to be
+covered and the descent visits all of them, about a microsecond each (62–91 ms at 70,000 folders,
+`docs/notes/search-typing-during-first-scan-2026-12-26.md`). A caller somebody waits on passes `Index::coverage` a
+`most_folders`, and gets `None` past it.

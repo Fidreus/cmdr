@@ -1,5 +1,7 @@
 //! `cmdr://state`'s recent errors, through the app's own redactor.
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_listing::testing::test_listing_id;
 use cmdr_tools::testing::resources::build_recent_errors_yaml;
 use cmdr_ui_state::listing_errors::RecentListingError;
@@ -10,7 +12,7 @@ fn a_recent_error_names_no_folder_someone_opened() {
     let errors = [RecentListingError {
         at_unix_ms: 1_789_000_000_001,
         listing_id: test_listing_id("a-listing"),
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: "/Users/test_user_8/Documents".to_string(),
         message: "Permission denied: /Users/test_user_8/Documents (os error 13)".to_string(),
         reason: None,
@@ -28,7 +30,7 @@ fn recent_listing_errors_redact_remote_references_and_identities_with_bare_token
         RecentListingError {
             at_unix_ms: 1_789_000_000_001,
             listing_id: test_listing_id("listing-private-server"),
-            volume_id: "smb-nas-private-445-client-0123456789abcdef".to_string(),
+            volume_id: test_volume_id("smb-nas-private-445-client-0123456789abcdef"),
             path: "sftp://test_user_1:secret@files.example.test:2222/home/test_user_1/report.pdf?token=secret#customer".to_string(),
             message: r#"host="Client Nimbus" share="Private Vault" source=https://10.24.8.3/acme?owner=test_user_1@example.test#customer"#.to_string(),
             reason: None,
@@ -37,7 +39,7 @@ fn recent_listing_errors_redact_remote_references_and_identities_with_bare_token
         RecentListingError {
             at_unix_ms: 1_789_000_000_002,
             listing_id: test_listing_id("listing-webdav"),
-            volume_id: "manual-192-168-40-9-1445".to_string(),
+            volume_id: test_volume_id("manual-192-168-40-9-1445"),
             path: "webdav://testnas.local/dav/test_user_1/report.json?owner=test_user_1@example.test#customer".to_string(),
             message: r"Could not list \\testnas.local\Finance\Downloads\report.pdf".to_string(),
             reason: None,

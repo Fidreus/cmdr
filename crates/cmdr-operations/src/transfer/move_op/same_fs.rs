@@ -11,6 +11,7 @@
 //! engines share, live in `move_op` itself.
 
 use cmdr_fs::disk as fs;
+use cmdr_fs::volume::root_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -210,7 +211,7 @@ pub(super) fn move_with_rename(
             let buffered_leaves = if source_is_dir {
                 Some(journal_search::enumerate_subtree_for_search(
                     state.scope().host().index(),
-                    "root",
+                    &root_volume_id(),
                     source,
                     journal_search::SEARCH_LEAF_CAP,
                 ))

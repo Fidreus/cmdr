@@ -7,6 +7,7 @@
 //! Same rig as its siblings (`test_support`), so a reversal is driven the same
 //! way here as anywhere else.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
@@ -26,8 +27,14 @@ use cmdr_operation_log::writer::{JournalItem, OpenOperation};
 #[test]
 fn check_rollbackable_gates_state_and_connectivity() {
     let vm = FakeVolumes::default();
-    vm.register("src", Arc::new(InMemoryVolume::new("Src")) as Arc<dyn Volume>);
-    vm.register("dst", Arc::new(InMemoryVolume::new("Dst")) as Arc<dyn Volume>);
+    vm.register(
+        &test_volume_id("src"),
+        Arc::new(InMemoryVolume::new("Src")) as Arc<dyn Volume>,
+    );
+    vm.register(
+        &test_volume_id("dst"),
+        Arc::new(InMemoryVolume::new("Dst")) as Arc<dyn Volume>,
+    );
 
     let base = |state: RollbackState, reason: Option<NotRollbackableReason>, dst: Option<&str>| OperationRow {
         op_id: "op".into(),
@@ -40,8 +47,8 @@ fn check_rollbackable_gates_state_and_connectivity() {
         rolls_back_op_id: None,
         inverse_op_id: None,
         nothing_rolled_back: false,
-        source_volume_id: Some("src".into()),
-        dest_volume_id: dst.map(str::to_string),
+        source_volume_id: Some(test_volume_id("src")),
+        dest_volume_id: dst.map(test_volume_id),
         started_at: 1,
         ended_at: Some(2),
         item_count: 1,
@@ -94,7 +101,7 @@ fn check_rollbackable_gates_state_and_connectivity() {
     assert_eq!(
         check_rollbackable(&vm, &base(RollbackState::Rollbackable, None, Some("backup"))),
         Err(RollbackRefusal::VolumeUnavailable {
-            volume_id: "backup".into()
+            volume_id: test_volume_id("backup")
         })
     );
 }
@@ -205,13 +212,13 @@ async fn synchronous_spawn_failure_resets_to_rollbackable_and_a_retry_is_accepte
     // The spawn fails synchronously (a volume dropped between the gate and spawn).
     let failed = rollback_operation(&rig.vm, &rig.writer, &OperationId::from_wire("op"), |_plan| {
         Err(RollbackRefusal::VolumeUnavailable {
-            volume_id: "dst".into(),
+            volume_id: test_volume_id("dst"),
         })
     });
     assert_eq!(
         failed.unwrap_err(),
         RollbackRefusal::VolumeUnavailable {
-            volume_id: "dst".into()
+            volume_id: test_volume_id("dst")
         }
     );
     // NOT wedged: the op was reset to rollbackable, so an immediate retry is taken.
@@ -260,7 +267,7 @@ async fn entry_refuses_unknown_and_not_rollbackable_and_disconnected() {
     assert_eq!(
         rollback_operation(&rig.vm, &rig.writer, &OperationId::from_wire("x"), |_| Ok(())).unwrap_err(),
         RollbackRefusal::VolumeUnavailable {
-            volume_id: "gonevol".into()
+            volume_id: test_volume_id("gonevol")
         }
     );
 }
@@ -292,8 +299,8 @@ fn seed_rolling_back(rig: &Rig, original: &[Row], inverses: &[Inverse<'_>]) {
             kind: OpKind::Copy,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("src".into()),
-            dest_volume_id: Some("dst".into()),
+            source_volume_id: Some(test_volume_id("src")),
+            dest_volume_id: Some(test_volume_id("dst")),
             item_count: original.len() as u64,
             started_at: SEEDED_AT as i64,
             rolls_back_op_id: None,
@@ -324,7 +331,7 @@ fn seed_rolling_back(rig: &Rig, original: &[Row], inverses: &[Inverse<'_>]) {
                 kind: OpKind::Delete,
                 archive_subkind: None,
                 initiator: Initiator::User,
-                source_volume_id: Some("dst".into()),
+                source_volume_id: Some(test_volume_id("dst")),
                 dest_volume_id: None,
                 item_count: outcomes.len() as u64,
                 started_at,
@@ -339,7 +346,7 @@ fn seed_rolling_back(rig: &Rig, original: &[Row], inverses: &[Inverse<'_>]) {
                 seq: i as i64,
                 entry_type: EntryType::File,
                 row_role: RowRole::RollbackUnit,
-                source_volume_id: "dst".into(),
+                source_volume_id: test_volume_id("dst"),
                 source_dir: "/".into(),
                 source_name: format!("f{i}"),
                 dest_volume_id: None,
@@ -511,8 +518,8 @@ async fn reconcile_with_no_inverse_row_returns_to_rollbackable_and_a_reissue_res
             kind: OpKind::Copy,
             archive_subkind: None,
             initiator: Initiator::User,
-            source_volume_id: Some("src".into()),
-            dest_volume_id: Some("dst".into()),
+            source_volume_id: Some(test_volume_id("src")),
+            dest_volume_id: Some(test_volume_id("dst")),
             item_count: 1,
             started_at: SEEDED_AT as i64,
             rolls_back_op_id: None,

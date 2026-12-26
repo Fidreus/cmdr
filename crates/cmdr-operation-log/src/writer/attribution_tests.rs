@@ -1,5 +1,6 @@
 //! Credits through the writer: before the row, after it, and with none to come.
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::attribution::{HeldAttributions, MAX_HELD, apply_open_credited};
@@ -29,7 +30,7 @@ fn header(id: &str, started_at: i64) -> OpenOperation {
         kind: OpKind::CreateFolder,
         archive_subkind: None,
         initiator: Initiator::AiClient,
-        source_volume_id: Some("root".into()),
+        source_volume_id: Some(root_volume_id()),
         dest_volume_id: None,
         item_count: 1,
         started_at,

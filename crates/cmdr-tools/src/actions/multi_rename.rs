@@ -300,7 +300,7 @@ pub enum ProposalRefusal {
 /// looked like in the listing, for the bridge's drift check at approval. Each source is the
 /// app path's own join, so a drive folder's row reads `C:/x/a.jpg` on Windows too.
 pub fn rename_group(
-    volume_id: &str,
+    volume_id: &VolumeId,
     folder: &AppPath,
     rows: &[PreviewRow],
     siblings: &[FileEntry],
@@ -336,7 +336,7 @@ pub fn rename_group(
     Ok(NewGroup {
         proposer,
         intent: GroupIntent::Rename { parent, renames },
-        source_volume_id: volume_id.to_string(),
+        source_volume_id: volume_id.clone(),
         display_name,
         rationale,
         selector: None,
@@ -591,7 +591,7 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
         })
         .collect::<Result<_, _>>()?;
     let siblings = (from_app().engines.listings)()
-        .cached_entries(&VolumeId::from_wire(volume_id.as_str()), &folder)
+        .cached_entries(&volume_id, &folder)
         .ok_or_else(|| ToolError::internal("The pane's listing isn't available yet"))?;
     let siblings = match ctx.reads_through_links() {
         true => siblings,

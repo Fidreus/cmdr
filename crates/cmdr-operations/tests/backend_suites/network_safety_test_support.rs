@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
 
 use super::network_gated_source_test_support::{
     CANCEL_PAYLOAD_BYTES, gated_files_failing_at, gated_reads, gated_upload,
@@ -36,7 +36,7 @@ use super::network_transfer_test_support::{
 use super::suite_host::suite_engine;
 use super::suite_host::volumes;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_local::LocalPosixVolume;
 use cmdr_operations::testing::new_operation_state;
 use cmdr_operations::testing::{
@@ -181,7 +181,7 @@ pub(super) struct Registered {
 impl Registered {
     pub(super) fn new(remote: &Arc<dyn Volume>, what: &str) -> Self {
         let id = format!("{what}-{}", uuid::Uuid::new_v4());
-        volumes().register(&cmdr_fs::testing::test_volume_id(&id), Arc::clone(remote));
+        volumes().register(&test_volume_id(&id), Arc::clone(remote));
         Self { id }
     }
 
@@ -193,7 +193,7 @@ impl Registered {
 /// Runs one volume delete of `sources` to the end.
 pub(super) async fn delete_on(
     remote: &Arc<dyn Volume>,
-    volume_id: &str,
+    volume_id: &VolumeId,
     label: &str,
     sources: &[PathBuf],
     preview_id: Option<String>,
@@ -245,7 +245,7 @@ pub(super) async fn a_delete_with_a_local_shaped_preview_removes_only_the_reques
     seed_incoherent_scan_result(suite_engine(), preview_id.clone(), vec![requested.clone()], 4, 4);
     let result = delete_on(
         &remote,
-        &registered.id,
+        &test_volume_id(&registered.id),
         "delete-preview",
         std::slice::from_ref(&requested),
         Some(preview_id),
@@ -293,7 +293,7 @@ pub(super) async fn a_delete_of_a_non_empty_folder_takes_exactly_the_selection(r
 
     let result = delete_on(
         &remote,
-        &registered.id,
+        &test_volume_id(&registered.id),
         "delete-tree",
         &[dir.join("doomed"), dir.join("loose.txt")],
         None,

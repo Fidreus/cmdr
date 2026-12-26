@@ -18,7 +18,7 @@ use super::scan_preview::{run_scan_preview, run_volume_scan_preview};
 use super::scan_watchdog::{ScanTarget, ScanWatchdog};
 use super::transfer_tree::test_support::outline;
 use super::types::ScanPreviewPurpose;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 
 fn fresh_state() -> Arc<ScanPreviewState> {
@@ -33,7 +33,7 @@ fn watchdog(engine: &TestOperations, preview_id: &str, sources: &[PathBuf]) -> A
     ScanWatchdog::start(
         engine,
         preview_id.to_string(),
-        ScanTarget::of(sources, "test"),
+        ScanTarget::of(sources, &test_volume_id("test")),
         Duration::from_secs(600),
         fresh_state(),
         Arc::new(CollectorScanPreviewSink::new()) as Arc<dyn ScanPreviewEventSink>,
@@ -185,7 +185,7 @@ async fn a_transfer_preview_of_a_volume_records_its_tree() {
         preview_id.clone(),
         typed,
         Arc::new(volume) as Arc<dyn Volume>,
-        String::from("tree-volume"),
+        test_volume_id(&String::from("tree-volume")),
         fresh_state(),
         ScanPreviewPurpose::Transfer,
         watchdog(&engine, &preview_id, &sources),

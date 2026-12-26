@@ -158,7 +158,7 @@ pub(crate) enum NewEntry {
 pub(crate) async fn place_new_entry(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
-    volume_id: &str,
+    volume_id: &VolumeId,
     path: &AppPath,
     renaming: Option<&AppPath>,
 ) -> Result<NewEntry, VolumeError> {
@@ -225,10 +225,10 @@ impl<'v> ListedFolders<'v> {
     pub(crate) fn with_pane_listings(
         listings: &'v dyn ListingHost,
         volume: &'v dyn Volume,
-        volume_id: &'v str,
+        volume_id: &'v VolumeId,
     ) -> Self {
         Self {
-            pane_listings_of: Some((listings, VolumeId::from_wire(volume_id))),
+            pane_listings_of: Some((listings, volume_id.clone())),
             ..Self::new(volume)
         }
     }

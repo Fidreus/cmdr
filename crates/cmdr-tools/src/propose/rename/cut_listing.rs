@@ -132,6 +132,7 @@ mod tests {
     use super::*;
     use crate::propose::evidence::{EvidenceSource, RenameEvidence};
     use crate::propose::rename::RenameProposalRowSnapshot;
+    use cmdr_fs::volume::root_volume_id;
     use serde_json::json;
 
     const THREAD: EvidenceScope = EvidenceScope::Thread(7);
@@ -162,7 +163,7 @@ mod tests {
                     source_name: format!("IMG_{i}.jpg"),
                     destination_name: format!("Photo {i}.jpg"),
                     source_path: format!("{folder}/IMG_{i}.jpg"),
-                    volume_id: "root".to_string(),
+                    volume_id: root_volume_id(),
                     evidence: RenameEvidence {
                         source: EvidenceSource::Filename,
                         detail: format!("IMG_{i}.jpg"),

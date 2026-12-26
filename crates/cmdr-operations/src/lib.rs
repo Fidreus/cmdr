@@ -231,6 +231,8 @@ mod scratch_dir;
 mod serving_root;
 #[cfg(test)]
 mod serving_root_tests;
+#[cfg(test)]
+mod settled_volume_id_tests;
 mod share_links;
 #[cfg(all(test, feature = "shuttle"))]
 mod shuttle_support;

@@ -25,7 +25,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::MetadataComparison;
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::content_compare::{CompareSide, ContentVerdict, compare_files};
-use cmdr_fs::volume::{EntryKind, Volume};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeId};
 use tokio_util::sync::CancellationToken;
 
 use super::conflict_slot::{ClashFile, ClashFiles};
@@ -93,7 +93,7 @@ fn compare_offer(source: SideFacts, destination: SideFacts) -> CompareOffer {
 
 /// One side of a clash, read for [`ClashCompare`].
 struct Side<'a> {
-    volume_id: &'a str,
+    volume_id: &'a VolumeId,
     file: ClashFile,
     facts: SideFacts,
 }
@@ -117,8 +117,8 @@ impl ClashCompare {
         };
         Self {
             volumes: Some(CompareVolumes {
-                source: source.volume_id.to_owned(),
-                destination: destination.volume_id.to_owned(),
+                source: source.volume_id.to_string(),
+                destination: destination.volume_id.to_string(),
             }),
             files: size.map(|size| ClashFiles {
                 source: source.file,
@@ -192,7 +192,7 @@ impl ClashCompare {
 }
 
 /// The ids of the two volumes a volume-engine transfer runs between.
-fn volume_ids(state: &WriteOperationState) -> Option<(&str, &str)> {
+fn volume_ids(state: &WriteOperationState) -> Option<(&VolumeId, &VolumeId)> {
     if let Some(sides) = &state.sides {
         return Some((&sides.source.volume_id, &sides.destination.volume_id));
     }

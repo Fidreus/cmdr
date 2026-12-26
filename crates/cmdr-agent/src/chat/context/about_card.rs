@@ -43,7 +43,7 @@ impl AboutCardPart {
         let mut body = format!(
             "path: {}\nvolumeId: {}\nfacts: {}",
             quoted(&card.item.path),
-            quoted(&card.item.volume_id),
+            quoted(card.item.volume_id.as_str()),
             self.facts_for_model
         );
         if self.take_left_out {

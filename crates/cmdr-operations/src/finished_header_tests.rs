@@ -3,12 +3,13 @@
 //! its header and every row name (#1433). An undo reads each row's own volume id, so
 //! a header naming the drive over rows naming `root` would be a mismatch of its own.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{AppTestDir, wait_until_async};
+use cmdr_fs::testing::{AppTestDir, test_volume_id, wait_until_async};
 use cmdr_operation_log::store::{open_read_connection, read_operation, read_operation_items};
 use cmdr_operation_log::types::{Initiator, OperationId};
 
@@ -48,7 +49,7 @@ fn register(engine: &TestOperations, layout: &Layout, drive_root: &Path, label: 
     let host = crate::host::testing::pane_order_host;
     let volumes = engine.volumes();
     volumes.register(
-        "root",
+        &root_volume_id(),
         crate::local_disk::folder_volume("System drive", root_folder, host()),
     );
     let drive_id = match layout {
@@ -56,7 +57,7 @@ fn register(engine: &TestOperations, layout: &Layout, drive_root: &Path, label: 
         Layout::UnderRoot => "usb-1",
     };
     volumes.register(
-        drive_id,
+        &test_volume_id(drive_id),
         crate::local_disk::folder_volume("Second drive", drive_root.to_path_buf(), host()),
     );
     system_drive
@@ -64,7 +65,7 @@ fn register(engine: &TestOperations, layout: &Layout, drive_root: &Path, label: 
 
 #[derive(Debug)]
 struct Header {
-    source_volume_id: Option<String>,
+    source_volume_id: Option<VolumeId>,
     items_done: u64,
     item_count: u64,
     /// Every row's source volume, then every row's dest volume (a trash's in-Trash end).
@@ -73,7 +74,7 @@ struct Header {
 
 impl Header {
     fn all_on(&self, volume: &str) -> bool {
-        self.source_volume_id.as_deref() == Some(volume)
+        self.source_volume_id.as_ref() == Some(&test_volume_id(volume))
             && !self.row_volumes.is_empty()
             && self.row_volumes.iter().all(|v| v == volume)
     }
@@ -325,21 +326,39 @@ async fn an_instant_operation_counts_its_one_item() {
     let (made_folder, made_file, renamed, refused) = (new_id(), new_id(), new_id(), new_id());
     let root = || "root".to_string();
     engine
-        .create_directory_managed_as(made_folder.clone(), Some(root()), into(), "made".into(), user)
+        .create_directory_managed_as(
+            made_folder.clone(),
+            Some(test_volume_id(&root())),
+            into(),
+            "made".into(),
+            user,
+        )
         .await
         .expect("the folder lands");
     engine
-        .create_file_managed_as(made_file.clone(), Some(root()), into(), "made.txt".into(), user)
+        .create_file_managed_as(
+            made_file.clone(),
+            Some(test_volume_id(&root())),
+            into(),
+            "made.txt".into(),
+            user,
+        )
         .await
         .expect("the file lands");
     let to = super::testing::rename_target(&super::testing::app_path_of(&folder.join("renamed.txt")));
     let from = super::testing::app_path_of(&file);
     engine
-        .rename_managed_as(renamed.clone(), from, to, false, root(), user)
+        .rename_managed_as(renamed.clone(), from, to, false, test_volume_id(&root()), user)
         .await
         .expect("the rename lands");
     engine
-        .create_directory_managed_as(refused.clone(), Some(root()), into(), "made".into(), user)
+        .create_directory_managed_as(
+            refused.clone(),
+            Some(test_volume_id(&root())),
+            into(),
+            "made".into(),
+            user,
+        )
         .await
         .expect_err("the name is taken");
 

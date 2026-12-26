@@ -678,16 +678,24 @@ impl Index {
     /// It says how far those walks have got, too ([`CoverageMap::walk_pulse`]),
     /// which is what lets a caller stop waiting on one that has stopped moving
     /// instead of on the clock.
+    ///
+    /// `None` once the answer takes looking at more than `most_folders`, about a
+    /// microsecond each, for a caller somebody is waiting on: in the middle of a
+    /// long walk it takes every folder listed so far. `usize::MAX` always answers.
     pub fn coverage(
         &self,
         volume_id: &VolumeId,
         scope_path: &str,
         dimension: CoverageDimension,
-    ) -> Result<CoverageMap, IndexError> {
-        let mut map = crate::indexing::read::coverage::coverage_on_volume(volume_id, scope_path, dimension)?;
-        map.being_walked = cover::ground_being_walked(volume_id, &map.frontier);
-        map.walk_pulse = cover::walk_pulse(volume_id, &map.frontier);
-        Ok(map)
+        most_folders: usize,
+    ) -> Result<Option<CoverageMap>, IndexError> {
+        let answer =
+            crate::indexing::read::coverage::coverage_on_volume_within(volume_id, scope_path, dimension, most_folders)?;
+        Ok(answer.map(|mut map| {
+            map.being_walked = cover::ground_being_walked(volume_id, &map.frontier);
+            map.walk_pulse = cover::walk_pulse(volume_id, &map.frontier);
+            map
+        }))
     }
 
     /// Which state of a volume's index is current right now.

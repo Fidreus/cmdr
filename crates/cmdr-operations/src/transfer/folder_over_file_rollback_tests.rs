@@ -10,6 +10,7 @@
 //! `X/` where an `X` file used to be, with nothing to put back and nothing to
 //! remove.
 
+use cmdr_fs::volume::root_volume_id;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -374,7 +375,14 @@ impl RolledBack {
 
         let state = Arc::new(engine.new_operation_state(Duration::from_millis(0)));
         let id = OperationId::from_wire("op");
-        crate::journal::open_local_op(state.scope(), &id, OpKind::Copy, Initiator::User, 1, Some("root"));
+        crate::journal::open_local_op(
+            state.scope(),
+            &id,
+            OpKind::Copy,
+            Initiator::User,
+            1,
+            Some(&root_volume_id()),
+        );
         let events = AnswerThenRollBack {
             inner: CollectorEventSink::new(),
             state: Arc::clone(&state),
@@ -425,7 +433,7 @@ impl RolledBack {
 
     async fn roll_back_from_history(&self) -> RollbackReport {
         let volumes = FakeVolumes::default();
-        volumes.register("root", scratch_disk_root());
+        volumes.register(&root_volume_id(), scratch_disk_root());
         let writer = self.log.writer();
         let plan = rollback_operation(&volumes, writer, &OperationId::from_wire("op"), |_plan| Ok(()))
             .expect("what the stop kept can be undone");

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::testing::app_path_of_wire;
+use cmdr_fs::testing::{app_path_of_wire, test_volume_id};
 
 use super::super::ViewerError;
 use super::super::pending_open::PendingOpen;
@@ -268,7 +268,7 @@ fn a_phone(id: &str) -> (Arc<InMemoryVolume>, AppPathBuf) {
         &[7u8; 500],
     ))
     .expect("seed the file");
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), volume.clone());
+    get_volume_manager().register(&test_volume_id(id), volume.clone());
     (volume, app_path_of_wire(&path))
 }
 
@@ -304,7 +304,7 @@ fn either_caller_reuses_the_copy_the_other_made_without_a_pull() {
         .expect("a copy");
     assert_eq!(viewer.temp_file, shown, "F3 opens Quick Look's copy");
     assert!(
-        viewer.is_copy_of(&path, "kept-copy-shared"),
+        viewer.is_copy_of(&path, &test_volume_id("kept-copy-shared")),
         "keyed, so the window's view switch shares it"
     );
 

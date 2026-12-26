@@ -7,6 +7,7 @@ use crate::types::{ArchivePassword, CompressEncryption, CompressSettings};
 use cmdr_archive::{ArchiveByteSource, ArchiveError, ArchiveFormat, ArchiveIndex, BytesSource};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::rt::Runtime;
+use cmdr_fs::testing::test_volume_id;
 
 const PASSWORD: &str = "test-password-12345678";
 
@@ -45,7 +46,7 @@ async fn compress(src_root: &Path, dest: &Path, settings: CompressSettings) -> R
             source_volume,
             vec![crate::testing::app_path_of(&src_root.join("project"))],
             crate::testing::app_path_of(dest),
-            unique_lane_id(),
+            test_volume_id(&unique_lane_id()),
             ConflictResolution::Overwrite,
             0,
             settings,

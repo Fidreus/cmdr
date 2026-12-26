@@ -126,7 +126,8 @@ pub(crate) fn arrived(key: &str) {
 /// mounted there, `None` when none was registered.
 pub(crate) fn cause_of_leaving(volume_path: &str, served: Option<&str>) -> DepartureCause {
     let in_use = served.is_some_and(|id| {
-        crate::operations_host::operations().is_ok_and(|ops| ops.busy_volume_ids().iter().any(|busy| busy == id))
+        crate::operations_host::operations()
+            .is_ok_and(|ops| ops.busy_volume_ids().iter().any(|busy| busy.as_str() == id))
     });
     let keys: Vec<&str> = served.into_iter().chain([volume_path]).collect();
     DEPARTURES.lock_ignore_poison().leave(&keys, in_use)

@@ -51,7 +51,7 @@ use super::preflight::{SourceHint, scan_volume_sources, sources_in_tree_order};
 use super::sources_at_turn::{SourcesAtTurn, Turn};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{DirectoryCreation, SpaceInfo, Volume, VolumeError};
+use cmdr_fs::volume::{DirectoryCreation, SpaceInfo, Volume, VolumeError, VolumeId};
 use cmdr_operation_log::types::OpKind;
 
 use super::super::super::ledger::WrittenFile;
@@ -169,10 +169,10 @@ impl crate::Operations {
     pub(crate) async fn copy_between_volumes(
         &self,
         events: Arc<dyn OperationEventSink>,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
-        dest_volume_id: String,
+        dest_volume_id: VolumeId,
         dest_volume: Arc<dyn Volume>,
         dest_path: AppPathBuf,
         config: VolumeCopyConfig,
@@ -307,7 +307,7 @@ impl crate::Operations {
         // go in `volume_ids` so the picker disables Eject for the source and
         // destination devices (MTP/SMB/USB) while the copy runs.
         let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
-        let source_volume_name = source_volume.name().to_string();
+        let settled_volume_id = source_volume_id.clone();
         let summary = manager::OperationSummaryText {
             source: Some(source_volume.name().to_string()),
             destination: Some(dest_volume.name().to_string()),
@@ -347,7 +347,7 @@ impl crate::Operations {
                     Arc::clone(&events),
                     op_id.clone(),
                     WriteOperationType::Copy,
-                    Some(source_volume_name),
+                    Some(settled_volume_id),
                 )
                 .reporting_skips(&state.skips);
                 // What the source keeps warm for this copy (a restic repo's index),

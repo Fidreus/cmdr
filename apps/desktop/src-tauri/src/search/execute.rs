@@ -32,6 +32,7 @@
 //! settles which half reports those.
 
 use crate::index_host::index;
+use cmdr_fs::volume::VolumeId;
 use cmdr_index::ROOT_VOLUME_ID;
 
 use super::NameRules;
@@ -203,20 +204,15 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
     let home_dir = super::host_home_dir();
     let scope = scope_pairs(&target.include_paths, home_dir.as_deref(), target.namespace);
 
-    // Folders an earlier search read, which the index still doesn't cover. Asked in the
-    // live run's order: the coverage answer first, then an arena that can honor it.
+    // For folders an earlier search read, which the index still doesn't cover. Asked in the live run's
+    // order: the coverage answer first, then an arena that can honor it.
     let (load, plan, frontier) = if ground::has_any(&target.volume_id) {
         let question = coverage::coverage_of(&target.volume_id, &coverage::coverage_scopes(&target));
         let load = coverage::arena_for_coverage(&target.volume_id, target.from_scope, &question);
         let plan = ground::from_memory(&target.volume_id, &question.frontier);
         (load, plan, question.frontier)
     } else {
-        let load = if target.from_scope {
-            volumes::ensure_volume_in_step(&target.volume_id, &scope)
-        } else {
-            volumes::ensure_volume(&target.volume_id)
-        };
-        (load, Plan::default(), Vec::new())
+        (coverage::arena_for_index_only(&target), Plan::default(), Vec::new())
     };
     let loaded = match load {
         VolumeLoad::Loaded(v) => Some(v),
@@ -255,7 +251,7 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
                 .collect(),
         },
         unresolved_scopes: half.unresolved_scopes,
-        target_volume_id: target.volume_id,
+        target_volume_id: VolumeId::from_wire(target.volume_id),
         tag_coverage,
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
@@ -282,7 +278,7 @@ pub(crate) fn run_if_loaded(query: &SearchQuery, volume_id: &str) -> Option<Resu
 /// as "nothing found". Synchronous, like [`run_blocking`].
 pub(crate) fn run_blocking_on(query: &SearchQuery, volume_id: &str) -> Option<Result<SearchResult, String>> {
     volumes::touch_activity();
-    let loaded = match volumes::ensure_volume(volume_id) {
+    let loaded = match coverage::arena_for_index_only(&target_on(query, volume_id)) {
         VolumeLoad::Loaded(v) => v,
         VolumeLoad::NotIndexed => return None,
         VolumeLoad::Failed(e) => {
@@ -305,7 +301,7 @@ fn run_on_loaded(query: &SearchQuery, volume_id: &str, loaded: &LoadedVolume) ->
         total_count: half.total,
         uncovered_scopes: Vec::new(),
         unresolved_scopes: half.unresolved_scopes,
-        target_volume_id: target.volume_id,
+        target_volume_id: VolumeId::from_wire(target.volume_id),
         tag_coverage: disk_tags::coverage(query, volume_id, Some(loaded)),
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
@@ -350,7 +346,7 @@ fn uncovered_result(target: Target, tag_coverage: TagCoverage) -> SearchResult {
             Vec::new()
         },
         unresolved_scopes: Vec::new(),
-        target_volume_id: target.volume_id,
+        target_volume_id: VolumeId::from_wire(target.volume_id),
         tag_coverage,
         hidden_by_excludes: 0,
         hidden_in_system_dirs: 0,

@@ -35,8 +35,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::from_app::{UnlockAsk, from_app};
-use cmdr_fs::volume::UnlockError;
-use cmdr_fs::volume::UnlockOutcome;
+use cmdr_fs::volume::{UnlockError, UnlockOutcome};
 use cmdr_ui_state::archive_password::{ArchivePasswordPrompt, ArchivePasswordPromptStore, ArchivePromptMode};
 
 use super::{AckSignal, DEFAULT_ACK_TIMEOUT, ToolError, ToolResult, expand_user_path, wait_for_ack};
@@ -239,13 +238,14 @@ fn report(prompt: &ArchivePasswordPrompt, unlock: UnlockOutcome) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_ui_state::archive_password::LockedContainer;
 
     fn prompt(mode: ArchivePromptMode) -> ArchivePasswordPrompt {
         ArchivePasswordPrompt {
             archive_name: "photos.zip".to_string(),
             archive_path: "/tmp/photos.zip".to_string(),
-            parent_volume_id: "drive-1".to_string(),
+            parent_volume_id: test_volume_id("drive-1"),
             container: LockedContainer::Archive,
             mode,
             wrong_attempt: false,

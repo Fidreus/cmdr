@@ -417,7 +417,7 @@ async fn the_agent_tags_a_file_itself_either_way() {
         std::fs::write(&path, "a").expect("write the file");
         let front = FakeFrontend::new();
         let pane = PaneState {
-            volume_id: Some(DISK.to_string()),
+            volume_id: Some(cmdr_fs::testing::test_volume_id(DISK)),
             ..pane_holding(&folder.to_string_lossy(), &["a.txt"])
         };
         front.app.state::<PaneStateStore>().set_left(pane);

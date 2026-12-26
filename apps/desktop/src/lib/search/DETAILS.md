@@ -544,7 +544,8 @@ The shared parts of this flow (debounce / IME guard / cursor model / Press-Enter
 **Index not available state**: when the backend can't answer at all, `prepareSearchIndex()` throws and the dialog shows
 "Drive index not ready…" with scan progress if available, inputs and filters disabled. It is NOT the "this drive has no
 index" state: a `prepare` that returns `{ ready: false, loading: false }` is a fine, answerable session — the search
-runs and comes back with its coverage gap named.
+runs and comes back with its coverage gap named. The state outlives the dialog, and every open asks again: the first
+`prepareSearchIndex()` that gets through turns the inputs back on (`SearchDialog.session.svelte.test.ts`).
 
 **AI single-pass flow**: `executeAiSearch()` calls `translateSearchQuery()` once (LLM classifies intent into enums +
 extracts keywords, Rust builds the query deterministically), then runs `executeSearch()`. No preflight, no refinement
@@ -1025,9 +1026,8 @@ line) and makes the query model transparent. Users see exactly what's being sear
 
 ## Search-specific gotchas
 
-**Gotcha**: `prepareSearchIndex()` failure means index unavailable. **Why**: The backend returns an error when
-`get_read_pool()` returns `None` (indexing disabled or not started). The dialog catches this and enters the disabled
-state.
+**Gotcha**: `prepareSearchIndex()` throwing means the call itself didn't get through, ❌ never "no index here". **Why**:
+indexing that's off or hasn't started answers `{ ready: false, loading: false }`, which is searchable.
 
 ## References
 

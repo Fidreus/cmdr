@@ -89,7 +89,7 @@ pub(super) fn start(
             placed = gather_for(&request, Started::ByPerson) => match placed {
                 Ok(mut placed) => {
                     watched.set_place(CardPlace {
-                        volume_id: placed.location.volume_id.clone(),
+                        volume_id: placed.location.volume_id.to_string(),
                         path: placed.location.path.clone(),
                         gate_reach: placed.gate_reach,
                     });
@@ -99,7 +99,7 @@ pub(super) fn start(
                     placed.gathered.actions.ask_cmdr = ask_cmdr.await.unwrap_or(false);
                     let verdict = VerdictRun {
                         request_id: request.request_id.clone(),
-                        volume_id: placed.location.volume_id.clone(),
+                        volume_id: placed.location.volume_id.to_string(),
                         path: placed.location.path.clone(),
                         gate_reach: placed.gate_reach,
                         item: placed.gathered.item,

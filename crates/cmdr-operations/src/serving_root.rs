@@ -8,6 +8,7 @@
 //! (`OperationVolumes::share_root_move`), and answers for no other volume.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::VolumeId;
 use cmdr_fs::volume::app_paths::RootMove;
 
 use super::Operations;
@@ -59,8 +60,8 @@ impl Operations {
     /// sources as it hands them on.
     pub(crate) async fn placed_transfer(
         &self,
-        (source_volume_id, source_paths): (&str, Vec<AppPathBuf>),
-        (dest_volume_id, dest_path): (&str, String),
+        (source_volume_id, source_paths): (&VolumeId, Vec<AppPathBuf>),
+        (dest_volume_id, dest_path): (&VolumeId, String),
         config: VolumeCopyConfig,
         expected_sources: Option<ExpectedSources>,
     ) -> PlacedTransfer {
@@ -77,20 +78,20 @@ impl Operations {
 
     /// Where the paths a start got for `volume_id` go. ❗ The first thing a start asks: it also
     /// registers a cloud drive nothing had registered yet ([`Self::adopt_unregistered`]).
-    pub(crate) async fn serving_root(&self, volume_id: &str) -> ServingRoot {
+    pub(crate) async fn serving_root(&self, volume_id: &VolumeId) -> ServingRoot {
         self.adopt_unregistered(volume_id).await;
         self.serving_root_again(volume_id)
     }
 
     /// [`Self::serving_root`] for an operation that already started.
-    pub(crate) fn serving_root_again(&self, volume_id: &str) -> ServingRoot {
+    pub(crate) fn serving_root_again(&self, volume_id: &VolumeId) -> ServingRoot {
         ServingRoot(self.host().volumes().share_root_move(volume_id))
     }
 
     /// Gives the host its one chance to register `volume_id` where nothing is
     /// (`OperationVolumes::adopt_unregistered`), for a start whose paths need no
     /// [`Self::serving_root`].
-    pub(crate) async fn adopt_unregistered(&self, volume_id: &str) {
+    pub(crate) async fn adopt_unregistered(&self, volume_id: &VolumeId) {
         let volumes = self.host().volumes();
         if volumes.get(volume_id).is_none() {
             volumes.adopt_unregistered(volume_id).await;

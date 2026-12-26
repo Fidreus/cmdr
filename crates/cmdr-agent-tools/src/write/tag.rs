@@ -5,6 +5,7 @@
 //! `operations_rollback` undoes file by file. A file whose existing tags can't be read whole is
 //! left alone and named, ❌ never written over: a write would drop tags nobody saw.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::BTreeMap;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -143,9 +144,9 @@ impl From<&TagSkip> for SkippedFile {
 /// The one volume a call's sources sit on, those sources, and their paths there. Sources on several volumes
 /// refuse with `spans`, naming each volume's first few so the next call can be spelled out.
 pub(super) fn sources_on_one_volume<R: WireRefusal>(
-    groups: BTreeMap<String, Vec<Location>>,
+    groups: BTreeMap<VolumeId, Vec<Location>>,
     spans: impl FnOnce(Vec<SourceGroup>) -> R,
-) -> Result<(String, Vec<Location>, Vec<AppPathBuf>), Failure<R>> {
+) -> Result<(VolumeId, Vec<Location>, Vec<AppPathBuf>), Failure<R>> {
     if groups.len() > 1 {
         return Err(Failure::Tool(spans(
             groups
@@ -173,7 +174,7 @@ pub(super) fn sources_on_one_volume<R: WireRefusal>(
 #[derive(Serialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SourceGroup {
-    pub(super) volume_id: String,
+    pub(super) volume_id: VolumeId,
     pub(super) count: usize,
     /// The first few, so the next call can be spelled out.
     pub(super) first: Vec<String>,
@@ -253,7 +254,7 @@ async fn plan_tags(
 ) -> Result<Planned, Failure<TagRefusal>> {
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let facts = volume_facts(host).await?;
-    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
+    let mut groups: BTreeMap<VolumeId, Vec<Location>> = BTreeMap::new();
     for path in paths {
         let input = LocationInput {
             volume_id: volume_id_of(asked_volume.clone()),
