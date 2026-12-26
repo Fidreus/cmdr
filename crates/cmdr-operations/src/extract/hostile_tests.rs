@@ -92,16 +92,22 @@ async fn an_entry_named_as_its_archive_lands_in_another_folder() {
 
 /// Names that differ only in case, or in how an accent is spelled, are one file on most Macs. The
 /// first one stays and the other is a counted skip, ❌ never a replacement and never the end of the
-/// extract; a disk that tells them apart gets both.
+/// extract. A disk that tells two cases apart gets both. Two spellings of an accent look the same
+/// to a person, so they're a clash on every disk (`transfer/volume/DETAILS.md` § "Look-alike names
+/// and new-name spelling").
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn entries_that_share_a_name_on_the_disk_never_replace_each_other() {
-    for (one, two) in [("Photo.txt", "photo.txt"), ("\u{e9}.txt", "e\u{301}.txt")] {
+    for (one, two, look_alikes) in [("Photo.txt", "photo.txt", false), ("\u{e9}.txt", "e\u{301}.txt", true)] {
         for landing in BOTH {
             for policy in [ConflictResolution::Stop, ConflictResolution::Overwrite] {
                 let case = format!("{one:?} {landing:?} {policy:?}");
                 let scene = Scene::new();
                 std::fs::write(scene.dir.join(one), "").expect("a file");
-                let twins = if scene.dir.join(two).exists() { 1 } else { 2 };
+                let twins = if look_alikes || scene.dir.join(two).exists() {
+                    1
+                } else {
+                    2
+                };
                 let entries = [stored(one, "one"), stored(two, "two"), stored("z.txt", "z")];
                 scene.archive("photos.zip", &build_zip(&entries));
                 let events = Arc::new(CollectorEventSink::new());
