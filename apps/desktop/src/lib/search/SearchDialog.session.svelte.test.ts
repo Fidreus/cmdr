@@ -30,6 +30,7 @@ import {
   dispatchKey,
   getRecentSearchesMock,
   mountDialog,
+  prepareSearchIndexMock,
   resetSearchDialogTest,
   searchFilesMock,
   testSettings,
@@ -102,6 +103,23 @@ describe('SearchDialog state preservation and ⌘N', () => {
       expect(getRecentSearchesList().map((entry) => entry.id)).toEqual(['second', 'first'])
     })
     expect(getRecentSearchesMock, 'one read per open').toHaveBeenCalledOnce()
+    cleanup2()
+  })
+
+  it('takes a search again on the next open after getting the index ready went wrong once', async () => {
+    const queryField = (overlay: Element) =>
+      overlay.querySelector<HTMLInputElement>('.query-bar input.text-field-control')
+    prepareSearchIndexMock.mockRejectedValueOnce(new Error('the backend is unavailable'))
+    const { overlay, cleanup } = await mountDialog()
+    await vi.waitFor(() => {
+      expect(queryField(overlay)?.disabled).toBe(true)
+    })
+    cleanup()
+
+    const { overlay: overlay2, cleanup: cleanup2 } = await mountDialog()
+    await vi.waitFor(() => {
+      expect(queryField(overlay2)?.disabled).toBe(false)
+    })
     cleanup2()
   })
 

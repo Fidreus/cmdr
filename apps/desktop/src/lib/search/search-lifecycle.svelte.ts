@@ -3,8 +3,8 @@
  * answers while the session lasts.
  *
  * On mount: subscribe to `search-index-ready`, ask the backend to pre-load root's arena,
- * and fetch the system-dir exclude list for the tooltip. On destroy: release the index (naming the one run a pane is still being fed
- * by) and drop the listener.
+ * and fetch the system-dir exclude list for the tooltip. On destroy: release the index
+ * (naming the one run a pane is still being fed by) and drop the listener.
  *
  * In between it owns the gate: **"is the volume this run will land on worth waiting
  * for?"**, not "is root loaded". The rationale for each of the gate's three inputs, and
@@ -69,7 +69,7 @@ export interface SearchLifecycle {
   readonly isIndexReady: boolean
   /** The target's own indexed entry count: 0 (so the empty state stays quiet) until its arena lands. */
   readonly indexEntryCount: number
-  /** Whether the backend can answer at all (a failed `prepare` turns this off). */
+  /** Whether the backend can answer at all: a failed `prepare` turns this off until one gets through, asked on each open. */
   readonly isIndexAvailable: boolean
   /** Whether the LOCAL index is still being built, and how far it has got. */
   readonly scanning: boolean
@@ -149,6 +149,8 @@ export function createSearchLifecycle(deps: SearchLifecycleDeps): SearchLifecycl
     const wasGated = getPendingIndexVolumeId() === volumeId
     try {
       const result = await prepareSearchIndex(volumeId)
+      // An earlier one may have thrown, and that word outlives its dialog.
+      setIsIndexAvailable(true)
       if (result.ready) {
         markVolumeIndexReady(volumeId, result.entryCount)
         setPendingIndexVolumeId(null)
