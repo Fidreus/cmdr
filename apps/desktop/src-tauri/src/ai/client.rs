@@ -134,6 +134,12 @@ impl AiBackend {
         }
     }
 
+    /// Whether the on-device model Cmdr runs answers this. A cloud provider at a loopback address isn't
+    /// it, and needs consent like any other.
+    pub(super) fn is_on_device(&self) -> bool {
+        self.managed_local_port.is_some()
+    }
+
     /// Remote / cloud provider. The adapter is chosen from the model name: `claude-*` and
     /// `gemini-*` use their native protocols, `gpt-*` / `o*` / `chatgpt-*` use OpenAI (with
     /// `genai`'s gpt-5*/codex/pro → Responses-API auto-routing), and EVERYTHING ELSE is forced

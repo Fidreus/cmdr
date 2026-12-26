@@ -43,7 +43,10 @@ pub fn apply_policy_change(old: &ManagedPolicy, new: &ManagedPolicy) {
 
 fn stop(stops: &Stops) {
     if stops.in_flight_calls {
-        super::cloud_consent::stop_in_flight_calls("the organization's AI policy narrowed");
+        super::cloud_consent::stop_in_flight_calls(
+            "the organization's AI policy narrowed",
+            super::effects::StopReach::Everything,
+        );
     }
     if stops.local_model {
         log::info!("AI: the organization turned AI off; stopping the local server and any model download");

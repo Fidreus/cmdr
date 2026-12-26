@@ -2,8 +2,8 @@
 //! frontend also stops by its request id, and the calls nobody names (a search or selection
 //! translation, a model-list refresh, a connection check), which take a [`CallRegistration`].
 //!
-//! Turning cloud AI off trips all of them ([`cancel_all`]). ❗ Register BEFORE the call's consent
-//! check: a "no" after the check then always finds the entry.
+//! Turning cloud AI off trips all of them but the ones the on-device model answers ([`cancel_cloud`]).
+//! ❗ Register BEFORE the call's consent check: a "no" after the check then always finds the entry.
 //!
 //! Why a separate registry rather than reusing `MANAGER`: this state is purely about
 //! AI call lifecycle, not file-manager AI state. Keeping it isolated avoids
@@ -15,8 +15,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 use tokio_util::sync::CancellationToken;
 
-static STREAM_CANCEL_TOKENS: LazyLock<Mutex<HashMap<String, CancellationToken>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
+struct Entry {
+    token: CancellationToken,
+    /// Whether the on-device model answers it. A call counts as cloud until it says otherwise.
+    on_device: bool,
+}
+
+static STREAM_CANCEL_TOKENS: LazyLock<Mutex<HashMap<String, Entry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Registers a fresh `CancellationToken` for `request_id` and returns a clone for the
 /// task to await. If `request_id` collides with an existing entry (UUID collision is
@@ -24,10 +29,24 @@ static STREAM_CANCEL_TOKENS: LazyLock<Mutex<HashMap<String, CancellationToken>>>
 /// orphaned; the prior task will keep running until natural completion.
 pub(crate) fn register_stream(request_id: &str) -> CancellationToken {
     let token = CancellationToken::new();
+    let entry = Entry {
+        token: token.clone(),
+        on_device: false,
+    };
     STREAM_CANCEL_TOKENS
         .lock_ignore_poison()
-        .insert(request_id.to_owned(), token.clone());
+        .insert(request_id.to_owned(), entry);
     token
+}
+
+/// Says where the call registered as `request_id` goes, so cloud AI going off leaves an on-device one be.
+///
+/// ❗ `true` only once a backend past its gates is the local one, and `false` again BEFORE asking for the
+/// next: a call that may go to the cloud has to be there for a "no" to find.
+pub(super) fn set_on_device(request_id: &str, on_device: bool) {
+    if let Some(entry) = STREAM_CANCEL_TOKENS.lock_ignore_poison().get_mut(request_id) {
+        entry.on_device = on_device;
+    }
 }
 
 /// Removes the token for `request_id` from the registry. The task calls this from its
@@ -40,8 +59,8 @@ pub(super) fn unregister_stream(request_id: &str) {
 /// (the stream may have already completed and unregistered). `CancellationToken::cancel`
 /// is itself idempotent.
 pub fn cancel_stream(request_id: &str) {
-    if let Some(token) = STREAM_CANCEL_TOKENS.lock_ignore_poison().remove(request_id) {
-        token.cancel();
+    if let Some(entry) = STREAM_CANCEL_TOKENS.lock_ignore_poison().remove(request_id) {
+        entry.token.cancel();
     }
 }
 
@@ -58,6 +77,11 @@ impl CallRegistration {
         let id = format!("call-{}", NEXT.fetch_add(1, Ordering::Relaxed));
         let token = register_stream(&id);
         Self { id, token }
+    }
+
+    /// [`set_on_device`] for this call.
+    pub(super) fn set_on_device(&self, on_device: bool) {
+        set_on_device(&self.id, on_device);
     }
 
     pub(super) fn is_stopped(&self) -> bool {
@@ -81,18 +105,28 @@ impl Drop for CallRegistration {
     }
 }
 
-/// Cancel and remove every registered call: cloud AI was just turned off. Returns how many
+/// Cancel and remove every registered call: the organization's AI policy narrowed. Returns how many
 /// were cancelled.
 pub(super) fn cancel_all() -> usize {
-    let drained: Vec<CancellationToken> = STREAM_CANCEL_TOKENS
+    cancel_where(|_| true)
+}
+
+/// The same for the calls that go to a cloud service: the person turned cloud AI off, which says nothing
+/// about the model on their own machine.
+pub(super) fn cancel_cloud() -> usize {
+    cancel_where(|entry| !entry.on_device)
+}
+
+fn cancel_where(goes: impl Fn(&Entry) -> bool) -> usize {
+    let taken: Vec<Entry> = STREAM_CANCEL_TOKENS
         .lock_ignore_poison()
-        .drain()
-        .map(|(_, t)| t)
+        .extract_if(|_, entry| goes(entry))
+        .map(|(_, entry)| entry)
         .collect();
-    for token in &drained {
-        token.cancel();
+    for entry in &taken {
+        entry.token.cancel();
     }
-    drained.len()
+    taken.len()
 }
 
 #[cfg(test)]

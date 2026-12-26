@@ -59,7 +59,8 @@ impl Translation {
 /// options, and parses the returned raw response itself.
 ///
 /// ❗ Registered BEFORE the backend's gates, so cloud AI going off at any moment after them drops the
-/// request, and the retry resolves its own backend: consent is asked for again right before it.
+/// request, and the retry resolves its own backend: consent is asked for again right before it. One the
+/// on-device model answers goes on: that switch isn't about it.
 pub async fn translate_once<R: Runtime>(
     app: &AppHandle<R>,
     translation: Translation,
@@ -68,7 +69,13 @@ pub async fn translate_once<R: Runtime>(
     options: &ChatOptions,
 ) -> Result<String, AiTranslateError> {
     let call = CallRegistration::new();
-    let backend = translation.backend(app)?;
+    let next_backend = || {
+        call.set_on_device(false);
+        let backend = translation.backend(app)?;
+        call.set_on_device(backend.is_on_device());
+        Ok::<_, AiTranslateError>(backend)
+    };
+    let backend = next_backend()?;
     let label = translation.label();
     let t0 = std::time::Instant::now();
 
@@ -76,7 +83,7 @@ pub async fn translate_once<R: Runtime>(
         if call.is_stopped() {
             return Err(translation.ended(app));
         }
-        translation.backend(app).map_err(|_| translation.ended(app))
+        next_backend().map_err(|_| translation.ended(app))
     };
     let request = client::chat_completion_with_empty_retry(&backend, system_prompt, user_query, options, ask_again);
     let answer = match call.unless_stopped(request).await {

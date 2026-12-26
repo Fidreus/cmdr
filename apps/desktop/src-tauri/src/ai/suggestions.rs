@@ -219,6 +219,7 @@ pub async fn stream_folder_suggestions(
         let _ = on_event.send(SuggestionStreamEvent::Done);
         return Ok(());
     };
+    super::stream_registry::set_on_device(&request_id, backend.is_on_device());
 
     let file_names = get_file_names(&ListingId::from_wire(listing_id), include_hidden);
     let prompt = build_prompt(&current_path, &file_names);

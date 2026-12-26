@@ -27,7 +27,7 @@ fn a_stop_ends_turns_then_streams_then_verdicts() {
         provider_configured: Box::new(|_| {}),
     });
 
-    let stopped = stop_calls();
+    let stopped = stop_calls(StopReach::Cloud);
     unregister_stream("effects-order-test");
 
     assert_eq!(
@@ -44,7 +44,7 @@ fn a_stop_ends_turns_then_streams_then_verdicts() {
 fn a_stop_with_nobody_connected_is_an_error_in_the_log() {
     let stream = register_stream("effects-unconnected-test");
 
-    let (stopped, logs) = capture_logs(stop_calls);
+    let (stopped, logs) = capture_logs(|| stop_calls(StopReach::Cloud));
     unregister_stream("effects-unconnected-test");
 
     assert!(stream.is_cancelled());

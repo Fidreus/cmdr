@@ -237,3 +237,41 @@ async fn a_policy_that_ends_a_translation_is_named() {
     assert_eq!(error.kind, AiTranslateErrorKind::Managed);
     assert_eq!(error.managed, Some(ManagedAiRefusal::CloudAiOff));
 }
+
+/// The switch is about cloud services, and this one never leaves the machine: neither the request that's
+/// out nor the empty answer's retry.
+#[cfg(unix)]
+#[tokio::test]
+async fn turning_cloud_ai_off_leaves_the_on_device_model_be() {
+    let world = World::new().await;
+    // Stands in for llama-server, which is up while its process is.
+    let mut process = std::process::Command::new("/bin/sleep")
+        .arg("60")
+        .spawn()
+        .expect("start the stand-in");
+    if let Some(manager) = super::state::MANAGER.lock_ignore_poison().as_mut() {
+        manager.provider = "local".to_string();
+        manager.child_pid = Some(process.id());
+        manager.state.port = Some(world.server.address().port());
+    }
+    let reached = Arc::new(Notify::new());
+    let says = Arc::clone(&reached);
+    world
+        .provider(move |asked| {
+            says.notify_one();
+            // Long enough for the withdrawal to be through while it's out.
+            reply((asked > 0).then_some("keywords: invoice")).set_delay(Duration::from_millis(300))
+        })
+        .await;
+
+    let (translated, withdrawn) = tokio::join!(world.translate(), async {
+        reached.notified().await;
+        withdraw_for_test(world.app.handle()).await
+    });
+    let _ = process.kill();
+    let _ = process.wait();
+
+    assert_eq!(withdrawn, Ok(()));
+    assert!(translated.is_ok(), "{:?}", translated.err());
+    assert_eq!(world.requests().await, 2);
+}

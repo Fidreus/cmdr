@@ -17,6 +17,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_specta::Event as _;
 
+use super::effects::StopReach;
 use crate::managed_policy::{ManagedAiRefusal, ManagedPolicy};
 use cmdr_main_db::AgentDb;
 use cmdr_main_db::{AgentStoreError, ConsentRecord};
@@ -260,7 +261,7 @@ pub async fn revoke_cloud_ai_consent(app: AppHandle) -> Result<(), CloudAiConsen
 
 async fn withdraw<R: Runtime>(app: &AppHandle<R>) -> Result<(), CloudAiConsentWriteError> {
     let cleared = write(app, revoke_on).await;
-    stop_in_flight_calls("cloud AI turned off");
+    stop_in_flight_calls("cloud AI turned off", StopReach::Cloud);
     announce_change(app);
     cleared
 }
@@ -307,7 +308,7 @@ pub async fn cloud_ai_consent_revoke_pending_changed(app: AppHandle) {
 
 fn held_no_changed<R: Runtime>(app: &AppHandle<R>) {
     if RevokePending::load(app) == RevokePending::Yes {
-        stop_in_flight_calls("cloud AI turned off");
+        stop_in_flight_calls("cloud AI turned off", StopReach::Cloud);
     }
     announce_change(app);
 }
@@ -318,16 +319,16 @@ pub(crate) fn held_no_changed_for_test<R: Runtime>(app: &AppHandle<R>) {
     held_no_changed(app);
 }
 
-/// Cancel every in-flight AI call: running Ask Cmdr turns, `ai`'s own requests (`stream_registry`:
-/// suggestions, translations, model-list refreshes), and the "Tell me about this" verdict. The first
+/// Cancel the in-flight AI calls: running Ask Cmdr turns, `ai`'s own requests that `reach` takes in
+/// (`stream_registry`: suggestions, translations, model-list refreshes, connection checks), and the "Tell me about this" verdict. The first
 /// and the last are the app's own (`super::effects`). `reason` labels the log line. Also what a
 /// narrowing managed policy runs (`super::managed`).
-pub(super) fn stop_in_flight_calls(reason: &str) {
+pub(super) fn stop_in_flight_calls(reason: &str, reach: StopReach) {
     let super::effects::Stopped {
         turns,
         requests,
         verdicts,
-    } = super::effects::stop_calls();
+    } = super::effects::stop_calls(reach);
     if turns + requests + verdicts > 0 {
         log::info!(
             target: LOG_TARGET,
