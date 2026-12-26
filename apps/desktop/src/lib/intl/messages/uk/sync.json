@@ -428,6 +428,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Шлях до однієї з цих папок проходить через посилання, яке, можливо, веде всередину іншої. Відкрийте папку там, де вона насправді розташована, або виберіть дві окремі папки.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Щось змінилося, відколи ви відкрили цю перевірку. Ось як усе виглядає тепер: перевірте й почніть знову.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

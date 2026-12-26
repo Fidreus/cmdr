@@ -428,6 +428,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Az egyik mappa egy olyan linken át érhető el, amely talán a másikba vezet. Nyisd meg a mappát a tényleges helyén, vagy válassz két különálló mappát.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Valami megváltozott, mióta megnyitottad ezt az áttekintést. Így néz ki most; ellenőrizd, aztán indítsd el újra.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

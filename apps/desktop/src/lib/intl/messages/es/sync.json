@@ -429,6 +429,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Se llega a una de estas carpetas por un enlace que quizá lleve al interior de la otra. Abre la carpeta en su ubicación real o elige dos carpetas distintas.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Algo ha cambiado desde que abriste esta revisión. Así es como queda ahora; revísala y vuelve a empezar.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

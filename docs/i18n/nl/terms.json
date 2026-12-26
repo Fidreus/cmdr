@@ -830,7 +830,8 @@
       "errors.write.linkLeadsBack.message": "A symbolic link in the file system is a koppeling, as Finder’s symbolische koppeling; link is the web word",
       "errors.write.linkLeadsBack.suggestion": "A symbolic link in the file system is a koppeling, as Finder’s symbolische koppeling; link is the web word",
       "transfer.skipReason.linkLoop": "A symbolic link in the file system is a koppeling, as Finder’s symbolische koppeling; link is the web word",
-      "operationLog.skipReason.linkLoop": "A symbolic link in the file system is a koppeling, as Finder’s symbolische koppeling; link is the web word"
+      "operationLog.skipReason.linkLoop": "A symbolic link in the file system is a koppeling, as Finder’s symbolische koppeling; link is the web word",
+      "sync.problem.linkIntoTheOther": "A symbolic link in the file system is a koppeling, as Finder’s symbolische koppeling; link is the web word"
     }
   },
   "mcp-server": {

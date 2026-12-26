@@ -428,6 +428,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Đường dẫn tới một trong hai thư mục này đi qua một liên kết có thể dẫn vào thư mục kia. Hãy mở thư mục tại vị trí thật của nó hoặc chọn hai thư mục riêng biệt.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Có gì đó đã thay đổi kể từ lúc bạn mở bước xem lại này. Đây là kết quả hiện tại; hãy kiểm tra rồi bắt đầu lại.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

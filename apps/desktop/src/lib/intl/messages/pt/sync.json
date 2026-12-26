@@ -429,6 +429,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "O caminho até uma destas pastas passa por um link que talvez leve para dentro da outra. Abra a pasta no local em que ela realmente está ou escolha duas pastas separadas.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Algo mudou desde que você abriu esta revisão. Veja como ela está agora; confira e depois comece de novo.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

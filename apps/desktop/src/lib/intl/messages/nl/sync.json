@@ -430,6 +430,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Het pad naar een van deze mappen loopt via een koppeling die misschien in de andere uitkomt. Open de map op de plek waar die echt staat, of kies twee aparte mappen.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Er is iets gewijzigd sinds je deze beoordeling opende. Zo ziet het er nu uit: controleer het en start dan opnieuw.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"
