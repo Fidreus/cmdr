@@ -2,7 +2,7 @@
   What a wake noticed, opening a thread the agent started for itself.
 
   ⚠️ The backend hands this over as COUNTS AND PATHS, never as the sentence the model read
-  (`agent/llm/types.rs`, `WakeDigest`). Every word here is ours and is translated; the English
+  (`crates/cmdr-agent/src/llm/types.rs`, `WakeDigest`). Every word here is ours and is translated; the English
   digest is a prompt and stays one. So: never render a backend string in this block.
 
   Collapsed by default. The thread's own title already names the busiest folder, and the
@@ -86,7 +86,7 @@
           rail's rendering down for as long as the block stays expanded. Expanding a digest must
           never cost the user the panel.
 
-          The backend folds its digest by folder (`agent/wake/compact.rs`, pinned by
+          The backend folds its digest by folder (`crates/cmdr-agent/src/wake/compact.rs`, pinned by
           `a_folder_busy_across_windows_gets_one_line`), so a repeat is a bug there and gets
           caught there, ❌ never here at the price of the panel.
         -->

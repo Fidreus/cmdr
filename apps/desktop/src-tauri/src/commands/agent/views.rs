@@ -5,17 +5,17 @@
 //! (`ask_cmdr_tool_result`); never in the stream or a history page.
 //!
 //! One stored row's display projection ([`MessageView`]) lives one level down, in
-//! `agent::chat::message_view`, because the live stream carries it too; it is re-exported here.
-//! A turn's live progress is one conversation-keyed event, `agent::chat::stream`.
+//! `cmdr_agent::chat::message_view`, because the live stream carries it too; it is re-exported here.
+//! A turn's live progress is one conversation-keyed event, `cmdr_agent::chat::stream`.
 
 use serde::{Deserialize, Serialize};
 
-use crate::agent::chat::context::{AttachmentKind, EnvelopeAttachment};
-use crate::agent::chat::message_view::about_card::AboutCardView;
-pub use crate::agent::chat::message_view::thread::ToolResultDetailView;
-pub use crate::agent::chat::message_view::{MessageBlock, MessageRoleView, MessageView};
-use crate::agent::chat::stream::AgentErrorKindView;
-use crate::agent::store::ConversationRow;
+use cmdr_agent::chat::context::{AttachmentKind, EnvelopeAttachment};
+use cmdr_agent::chat::message_view::about_card::AboutCardView;
+pub use cmdr_agent::chat::message_view::thread::ToolResultDetailView;
+pub use cmdr_agent::chat::message_view::{MessageBlock, MessageRoleView, MessageView};
+use cmdr_agent::chat::stream::AgentErrorKindView;
+use cmdr_agent::store::ConversationRow;
 
 /// Why a send never started.
 ///
@@ -45,7 +45,7 @@ pub struct AskCmdrSendRefusal {
 impl AskCmdrSendRefusal {
     /// A refusal the kind says everything about.
     pub(super) fn of(kind: AgentErrorKindView) -> Self {
-        crate::agent::chat::runtime::send_refused(kind);
+        cmdr_agent::chat::runtime::send_refused(kind);
         Self {
             kind,
             detail: None,
@@ -54,8 +54,8 @@ impl AskCmdrSendRefusal {
     }
 
     /// The send gate's refusal, carrying the organization's reason when the policy refused.
-    pub(super) fn gated(gate: crate::agent::chat::session::SendGateRefusal) -> Self {
-        crate::agent::chat::runtime::send_refused(gate.view());
+    pub(super) fn gated(gate: cmdr_agent::chat::session::SendGateRefusal) -> Self {
+        cmdr_agent::chat::runtime::send_refused(gate.view());
         Self {
             kind: gate.view(),
             detail: None,
@@ -65,7 +65,7 @@ impl AskCmdrSendRefusal {
 
     /// A refusal carrying the source problem's own wording for display.
     pub(super) fn detailed(kind: AgentErrorKindView, detail: String) -> Self {
-        crate::agent::chat::runtime::send_refused(kind);
+        cmdr_agent::chat::runtime::send_refused(kind);
         Self {
             kind,
             detail: Some(detail),
@@ -77,7 +77,7 @@ impl AskCmdrSendRefusal {
 /// What the chat-memory setting needs to warn honestly: the model the next turn would use,
 /// and the context window we believe it has.
 ///
-/// The window knowledge stays in `agent::chat::budget` (one table, not two), and the COMPARISON
+/// The window knowledge stays in `cmdr_agent::chat::budget` (one table, not two), and the COMPARISON
 /// stays in the settings UI: the user's pick has to warn the moment it's chosen, and the stored
 /// value the backend reads lands up to half a second later.
 #[derive(Clone, Serialize, specta::Type)]
@@ -95,7 +95,7 @@ pub struct ModelWindowView {
 }
 
 /// What a Stop reached, so the rail waits for exactly the terminals still coming
-/// (`agent::chat::cancel::CancelOutcome`).
+/// (`cmdr_agent::chat::cancel::CancelOutcome`).
 #[derive(Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelOutcomeView {
@@ -105,8 +105,8 @@ pub struct CancelOutcomeView {
     pub live: u32,
 }
 
-impl From<crate::agent::chat::cancel::CancelOutcome> for CancelOutcomeView {
-    fn from(outcome: crate::agent::chat::cancel::CancelOutcome) -> Self {
+impl From<cmdr_agent::chat::cancel::CancelOutcome> for CancelOutcomeView {
+    fn from(outcome: cmdr_agent::chat::cancel::CancelOutcome) -> Self {
         Self {
             tripped: outcome.tripped as u32,
             live: outcome.live as u32,
@@ -133,10 +133,10 @@ pub struct ConversationDetailView {
     /// The running turn's run (the `run` its events carry), set exactly when
     /// `turn_in_flight_since_seq` is. A reloaded rail stops that turn before it says anything more,
     /// so it needs to know which terminal is its own (#802).
-    pub turn_in_flight_run: Option<crate::agent::chat::cancel::TurnRun>,
+    pub turn_in_flight_run: Option<cmdr_agent::chat::cancel::TurnRun>,
     /// The question the running turn is paused on, waiting for Keep going or Stop, so a reloaded
     /// rail puts it back on screen. `None` when no turn is paused.
-    pub spend_question: Option<crate::agent::chat::spend_pause::SpendQuestion>,
+    pub spend_question: Option<cmdr_agent::chat::spend_pause::SpendQuestion>,
     /// The "Tell me about this" card this thread's next message will carry, because its first turn
     /// hasn't stored one yet (it's still running, the provider refused it, or it was stopped): draw
     /// it, or it goes out unseen. `None` for every thread with a stored message; once the card is

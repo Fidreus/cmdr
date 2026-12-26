@@ -142,7 +142,8 @@ sections compose).
   anything knows it), then its levels. No Off: thinking stays on for users, and a stored `off` from an older build reads
   as Recommended (`readEffortChoice`, as the backend's `EffortChoice::parse` does). Hidden for a model known not to
   reason; Recommended alone, with a note, when nothing knows the levels. A stored pick the model can't take shows as the
-  nearest it can (`effectiveEffortChoice`, mirroring `agent::chat::effort::resolve_effort`, which is the actual guard).
+  nearest it can (`effectiveEffortChoice`, mirroring `cmdr_agent::chat::effort::resolve_effort`, which is the actual
+  guard).
 - **`AiLocalSection.svelte`**: Local llama-server lifecycle, model install with multi-step tracking, context window
   "Apply" (server restart), RAM gauge, delete confirmation. Only the context-window registry-row cluster (`SettingRow`
   - the RAM gauge) is wrapped in an unlabeled `SectionCard`, and that wrapper sits INSIDE the
@@ -152,13 +153,13 @@ sections compose).
     `SectionCard`s keep (`--spacing-xl`), and the button row isn't rendered while it has no button (verifying,
     starting), since an empty one would still take its gap. **The window starts at 32,768**: below that an Ask Cmdr turn
     can't fit its own prefix plus a paged tool result, so smaller sizes are absent from the picker and a stored one
-    resolves to the 32,768 default (`agent/chat/DETAILS.md` § A local window too small to use). **The Server row renders
-    the backend's `serverState`** (`notInstalled` / `stopped` / `failed` / `unloaded` / `loading` / `running`, from
-    `apps/desktop/src-tauri/src/ai/on_demand.rs`) through the pure `local-server-row.ts`, and decides nothing itself:
-    each state has its copy and ONE button (Stop server while loaded or loading, Load now when unloaded, Try again after
-    a failed start, Start server after a Stop). The "unloads in" countdown is `unloadsInSecs`, rounded up to whole
-    minutes and refreshed with the 5 s memory poll while running; every state change also arrives as an event
-    (`ai-starting`, `ai-server-ready`, `ai-server-down`). The RAM gauge counts the model only while it's loaded;
+    resolves to the 32,768 default (`crates/cmdr-agent/src/chat/DETAILS.md` § A local window too small to use). **The
+    Server row renders the backend's `serverState`** (`notInstalled` / `stopped` / `failed` / `unloaded` / `loading` /
+    `running`, from `apps/desktop/src-tauri/src/ai/on_demand.rs`) through the pure `local-server-row.ts`, and decides
+    nothing itself: each state has its copy and ONE button (Stop server while loaded or loading, Load now when unloaded,
+    Try again after a failed start, Start server after a Stop). The "unloads in" countdown is `unloadsInSecs`, rounded
+    up to whole minutes and refreshed with the 5 s memory poll while running; every state change also arrives as an
+    event (`ai-starting`, `ai-server-ready`, `ai-server-down`). The RAM gauge counts the model only while it's loaded;
     unloaded, its size shows as the faded segment with "Cmdr AI ~N GB when loaded". A context-size change while unloaded
     goes straight to the backend (`pushConfigToBackend`), since the next load uses it; while loaded it still needs
     Apply. The `ai.localUnloadWhenIdle` switch shares the card.
@@ -914,8 +915,9 @@ entries all live at `section: ['AI', 'Ask Cmdr']`. Its parts:
   (16,000 / 32,000 / 60,000 / 128,000 / 200,000). Presets rather than a number field, so there is no bound to misstate,
   no below-minimum case, and no numeric validation copy. Automatic spends the WHOLE window the backend knows the model
   to have (the provider's report, else the family table), less the reply's room; an explicit size is an optional lower
-  limit, to spend less per message, and is used as chosen. Resolution is `agent::chat::budget::resolve_prompt_budget`,
-  read fresh per send, so there is no `settings-applier` case (same as the model override).
+  limit, to spend less per message, and is used as chosen. Resolution is
+  `cmdr_agent::chat::budget::resolve_prompt_budget`, read fresh per send, so there is no `settings-applier` case (same
+  as the model override).
   - **The warning lives here, the window knowledge doesn't.** `ask_cmdr_model_window` answers with the model the next
     turn would use plus the window Cmdr believes it has, and re-asks on `AiModelCapabilitiesChanged` since the
     provider's report can land after mount; the section compares the just-picked value against it and shows
@@ -927,7 +929,7 @@ entries all live at `section: ['AI', 'Ask Cmdr']`. Its parts:
   `askCmdr.wakeDelay` (how soon it looks at a folder that just changed), and `askCmdr.wakeToast` (whether a staged
   suggestion raises a corner message). The cadence and the notice are disabled while the gate is off, so the group reads
   as one decision with two refinements.
-  - ⚠️ **The gate and the cadence drive a timer parked on the wake loop's own thread** (`agent::wake`), which never
+  - ⚠️ **The gate and the cadence drive a timer parked on the wake loop's own thread** (`cmdr_agent::wake`), which never
     re-reads on its own. The backend follows both itself once the store holds a change (`settings::store_watch`), and
     the loop re-reads and re-prices what is already waiting. The notice is the frontend's gate alone.
   - **The cadence slider is index-mapped** (`constraints.stopsAreDiscrete`), because its stops run 5 seconds to 2 hours.
@@ -935,8 +937,8 @@ entries all live at `section: ['AI', 'Ask Cmdr']`. Its parts:
   - **Its description names both waits the setting produces**, which `descriptionKey` can't do (it resolves to a static
     string). The section passes a computed `tString('settings.askCmdr.wakeDelay.summary', { hot, warm })` as
     `SettingRow`'s `description`, with both durations preformatted by `formatDuration` from `#lib/units`; the registry
-    keeps its static text for the search index. ⚠️ The warm derivation here mirrors `agent::wake::interest`, which is
-    what actually schedules the wake — change the two together or the row describes a cadence the loop doesn't run.
+    keeps its static text for the search index. ⚠️ The warm derivation here mirrors `cmdr_agent::wake::interest`, which
+    is what actually schedules the wake — change the two together or the row describes a cadence the loop doesn't run.
 - **Spend** is the per-day rollup from `ask_cmdr_cost_summary`, formatted with the same honest miss-path as the rail
   footer (`lib/ask-cmdr/ask-cmdr-cost.ts`): a fully-priced day shows an estimate, a zero-cost fully-priced day is
   local/free, an unpriced day is "cost unknown", never a silent $0.

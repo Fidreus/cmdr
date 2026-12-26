@@ -48,8 +48,8 @@ Continue in Ask Cmdr), so `AboutFact` and everything under it derives `Deseriali
 take one as an IPC argument, or the frontend could author a fact. Two types read back by hand, so the invariants their
 constructors hold survive a tampered or old row: `Unknown` reads only its reason and takes today's prominence, and
 `ItemText` sanitizes again (a text already cut reads back unchanged). The types stay strict, so a fact with a value this
-build doesn't know fails whole; the reader (`apps/desktop/src-tauri/src/agent/llm/types/about_card.rs`) parses facts one
-by one and drops that one. `Importance::reasons_besides_visits` is never written, so it reads back empty.
+build doesn't know fails whole; the reader (`crates/cmdr-agent/src/llm/types/about_card.rs`) parses facts one by one and
+drops that one. `Importance::reasons_besides_visits` is never written, so it reads back empty.
 
 ## Text from the item: `ItemText`
 

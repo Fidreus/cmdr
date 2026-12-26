@@ -1,0 +1,82 @@
+[package]
+name = "cmdr-agent"
+version = "0.0.0"
+edition = "2024"
+license = "LicenseRef-BSL-1.1"
+publish = false
+
+# The house lint set lives in the workspace root's `[workspace.lints]`, so this
+# crate can't quietly become a lint-free zone. `unused_crate_dependencies` is the
+# one lint that stays at the crate root instead (it's judged per compilation unit).
+[lints]
+workspace = true
+
+[features]
+# The app's E2E feature: publishes the hold on tool calls a spec steers, and lets a message steer the
+# scripted fake in a release build. Never enable it in a production build.
+playwright-e2e = []
+# "This is a test build." The app turns it on through a dev-dependency, which keeps it off in
+# every shipped build. It publishes `testing`: what the cells that need the running app
+# (`apps/desktop/src-tauri/src/agent_cells/`) call.
+testing = ["cmdr-fs/testing", "cmdr-main-db/testing"]
+
+[dependencies]
+# The card a chat is handed.
+cmdr-about = { path = "../cmdr-about" }
+# The agent's notes.
+cmdr-agent-memory = { path = "../cmdr-agent-memory" }
+# The location vocabulary, and the token estimator.
+cmdr-agent-tools = { path = "../cmdr-agent-tools" }
+cmdr-fs = { path = "../cmdr-fs" }
+# The folder-importance index a wake ranks by.
+cmdr-index = { path = "../cmdr-index" }
+# `main.db`: chats, spend, proposals, and the wake backlog.
+cmdr-main-db = { path = "../cmdr-main-db" }
+# The journal the activity view reads.
+cmdr-operation-log = { path = "../cmdr-operation-log" }
+# The write engine an approved card starts on.
+cmdr-operations = { path = "../cmdr-operations" }
+cmdr-saved-servers = { path = "../cmdr-saved-servers" }
+cmdr-search = { path = "../cmdr-search" }
+cmdr-suggested-ops = { path = "../cmdr-suggested-ops" }
+# Every tool a turn can call, and `admit`, which decides whether it may.
+cmdr-tools = { path = "../cmdr-tools" }
+cmdr-ui-state = { path = "../cmdr-ui-state" }
+dirs = "7"
+futures-util = "0.3"
+jiff = "1.0.3"
+log = "0.4"
+# The jitter between retries of a busy provider.
+rand = "0.10"
+# The features match every other copy in the workspace, so the graph links one SQLite.
+rusqlite = { version = "0.44", features = ["bundled", "collation", "fallible_uint"] }
+serde = { version = "1", features = ["derive"] }
+# `preserve_order`: the tool schemas go out in the order they're written, and those bytes are the
+# provider's cache key.
+serde_json = { version = "1", features = ["preserve_order"] }
+# Type export for the Rust↔TS bindings. Pinned to the EXACT same version the app
+# uses: two `specta` crates in one graph would make these `Type` impls stop
+# satisfying `tauri-specta`.
+specta = { version = "=2.0.0-rc.24", features = ["derive", "serde_json"] }
+# Managed state and events (`DETAILS.md` § Why it links tauri).
+tauri = { version = "2.13.1", default-features = false }
+tauri-specta = { version = "=2.0.0-rc.24", features = ["derive"] }
+thiserror.workspace = true
+tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
+tokio-util = { version = "0.7.18", features = ["rt"] }
+unicode-normalization = "0.1"
+url = "2"
+
+[dev-dependencies]
+cmdr-agent-memory = { path = "../cmdr-agent-memory", features = ["testing"] }
+cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
+cmdr-local = { path = "../cmdr-local", features = ["testing"] }
+cmdr-main-db = { path = "../cmdr-main-db", features = ["testing"] }
+cmdr-operation-log = { path = "../cmdr-operation-log", features = ["testing"] }
+cmdr-operations = { path = "../cmdr-operations", features = ["testing"] }
+cmdr-suggested-ops = { path = "../cmdr-suggested-ops", features = ["testing"] }
+cmdr-tools = { path = "../cmdr-tools", features = ["testing"] }
+# `tauri::test::mock_app`.
+tauri = { version = "2", features = ["test"] }
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "test-util"] }

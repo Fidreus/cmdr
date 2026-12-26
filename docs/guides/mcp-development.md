@@ -127,7 +127,8 @@ authentication sits above the registry and automatically covers every entry.
   times. Say what the tool answers and, when a neighboring tool would be the wrong pick, where the line falls (`search`
   vs `list_dir`); leave everything else to the schema, the result, or the system prompt.
   `test_tools_have_bounded_descriptions` caps a description at 512 chars, and most sit far under;
-  `agent/chat/context/cost_tests.rs` is what actually holds the prefix to `FIXED_PROMPT_OVERHEAD_TOKENS`.
+  `crates/cmdr-agent/src/chat/context/cost_tests.rs` is what actually holds the prefix to
+  `FIXED_PROMPT_OVERHEAD_TOKENS`.
 - **`access`** says what the tool does, and `admit` decides from it alone who may run it, so pick the class honestly:
   `Read`, `ReadContents`, `Propose`, `Memory`, `Session`, `AppState`, `Initiate`, `LightWrite`, `Sensitive` (it needs an
   `ask:` plan the table entry names, and a person confirms before it runs), or `DevOnly("one-line reason")`. Every class
@@ -156,7 +157,8 @@ No separate dispatch match, and nothing else names the tool in Rust unless its `
 If the handler emits a new Tauri event, add a parser plus dispatch for it in the frontend's MCP transport adapter,
 `apps/desktop/src/routes/(main)/mcp-listeners.ts` (`setupMcpListeners`). That adapter validate-parses each `mcp-*`
 payload into a typed command and dispatches on the command bus. No business logic lives there. Add the event's name to
-`FRONTEND_EVENTS` in `agent/chat/runtime/capability_tests.rs`, and a dialog opener's payload goes through `ctx.stamp`.
+`FRONTEND_EVENTS` in `apps/desktop/src-tauri/src/agent_cells/chat/capability_tests.rs`, and a dialog opener's payload
+goes through `ctx.stamp`.
 
 ### Step 4: add tests
 

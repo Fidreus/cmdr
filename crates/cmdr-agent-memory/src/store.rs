@@ -22,7 +22,7 @@ pub(crate) const HUB_FILE: &str = "AGENTS.md";
 /// refuse the ring.
 ///
 /// ⚠️ **This cap protects DISK, and it is not the one that protects the prompt.** A turn feeds
-/// a slice sized as a share of the resolved prompt budget (`agent::chat::budget::memory_slice_bytes`),
+/// a slice sized as a share of the resolved prompt budget (`cmdr_agent::chat::budget::memory_slice_bytes`),
 /// which is a different number for a different reason. Conflating them is how a byte cap ends
 /// up sized for a 16k window and starving a 60k one, or the other way round.
 #[cfg(any(test, feature = "testing"))] // the two caps are what a write checks; the sum is what the tests hold the budget to
@@ -96,7 +96,7 @@ impl MemoryStore {
 
     /// What one turn carries of memory: the hub file, then the decision ring, each cut to its
     /// own share of `max_bytes`, one entry per file so a thread re-sends only the file that
-    /// changed (`agent::chat::context::memory_notes_for_turn`). A file with nothing worth carrying is
+    /// changed (`cmdr_agent::chat::context::memory_notes_for_turn`). A file with nothing worth carrying is
     /// left out.
     ///
     /// The ring takes its bounded share FIRST and the hub gets everything left, so a busy week

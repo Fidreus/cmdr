@@ -190,11 +190,14 @@ is the crate's, so the app's callers read `crate::location::facts::now()` until 
   (`apps/desktop/src-tauri/src/tool_cells/tests/operation_log_golden_tests.rs`).
 - **An `operations_list` row says what it worked on**: `from`, `to`, and up to three `names` (`newNames` when they
   changed) from its first items by `seq`, one paged `get_operation` per row. They're examples: `itemCount` says how many
-  there are, and `operations_get` lists them all. An operation that journaled no items has none of the four. Its times
-  and bytes are spoken beside the raw ones, on the host's calendar.
+  it did (`itemsSkipped` how many it left out, `null` where the journal doesn't know), and `operations_get` lists them
+  all. An operation that journaled no items has none of the four. Its times and bytes are spoken beside the raw ones, on
+  the host's calendar.
 - **The journal's times are Unix SECONDS**: `startedAt` / `endedAt` in every job answer, and `since` / `until`, so a
   row's `startedAt` goes straight back in as a filter. The engine's live rows (`OperationRow.startedAt` over IPC) are
   milliseconds. ❌ Test these with a real date: `1_000` reads as 1970 either way.
+- **`filesDone` is what an operation did, `filesSkipped` what it left out**, ❌ never one inside the other, from the
+  settled record and the journal alike. A journal row that doesn't know what was skipped leaves `filesSkipped` out.
 - **`operation_status`** reads three sources per call, in this order: the settled record (just finished), the engine's
   live snapshot (queued, running, paused, or a retained failure), the journal (finished long ago). An id in none, or
   journaled as still running with the engine holding nothing, is `unknown`, ❌ never "running".
@@ -609,7 +612,7 @@ with when its index was last walked.
   sibling field carries is a flag the model sheds the moment it restates the number. It is `≥` whenever ground went
   uncovered or the cap was hit, and `~` when missed changes are all that's in doubt, since they put a count off either
   way. `groundCovered`, present only beside `missedChanges`, tells the two apart for a reader that counts (the rail's
-  line, `apps/desktop/src-tauri/src/agent/line/outcome.rs`).
+  line, `crates/cmdr-agent/src/line/outcome.rs`).
 - **`sizeHuman` / `modifiedHuman` come from `cmdr_search::query::format_size` and the host's calendar**, the dialog's
   own pair. ❌ Never a second formatter. `iconId` is dropped: a model can't render an icon. An absent size stays absent,
   ❌ never `0` (a NULL logical size is a hardlink-deduped row).
@@ -772,7 +775,7 @@ How big each of up to 200 files and folders is, with the coverage each size earn
 
 - **One fitter, one estimate.** `fit_to_result_budget` takes the budget as a value; the app's
   `cmdr_tools::fit_to_result_budget` wraps it at `MAX_TOOL_RESULT_TOKENS`. The estimate (`CHARS_PER_TOKEN_ESTIMATE`,
-  `estimate_tokens_str`, `estimate_serialized_tokens`) lives here, and `agent::chat` measures with it too, so the
+  `estimate_tokens_str`, `estimate_serialized_tokens`) lives here, and `cmdr_agent::chat` measures with it too, so the
   agent's elision and every tool's self-cap still share ONE divisor.
 - **The shown-text helpers** are re-exported from the app's `crates/cmdr-tools/src/read/mod.rs`; `shown_location` stays
   there with its only users, the app's pane-driven tools, until a path-addressed tool needs it.

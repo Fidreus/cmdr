@@ -1,0 +1,713 @@
+//! What the decorator writes back, and what it must leave alone.
+//!
+//! A file-backed DB rather than an in-memory one: the decorator owns its own connection
+//! because the operation outlives the call that started it, and two in-memory connections are
+//! two different databases. This is the production shape.
+
+use cmdr_fs::app_path::AppPathBuf;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use rusqlite::Connection;
+
+use super::decorator::ProposalReportingSink;
+use crate::test_support::{TestDir, engine, wait_until_async};
+use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_main_db::open_write_connection;
+use cmdr_main_db::proposals::{
+    GroupIntent, NewGroup, NewOp, NewSweep, ProposalOp, create_group, create_sweep, page_ops,
+};
+use cmdr_main_db::types::{OpStatus, ProposalStatus};
+use cmdr_operation_log::types::OperationId;
+use cmdr_operations::testing::CollectorEventSink;
+use cmdr_operations::{
+    OperationEventSink, SourceItemOutcome, WriteOperationType, WriteSettledEvent, WriteSourceItemDoneEvent,
+};
+
+/// A scratch path as the proposal store holds it: app text (`C:/…` on Windows), as the
+/// drive index hands the agent a path, ❌ never the native `C:\…` spelling, which the
+/// approval's command edge refuses. Its TEXT (`to_text`), the pair the store reads back, ❌
+/// never `into_string`.
+fn stored_text(path: &std::path::Path) -> String {
+    AppPathBuf::from_native(path)
+        .expect("a scratch path is an app path")
+        .to_text()
+        .into_owned()
+}
+
+/// A scratch path as the start path the bridge reads a stored op into.
+fn typed(path: &std::path::Path) -> AppPathBuf {
+    AppPathBuf::from_native(path).expect("a scratch path is an app path")
+}
+
+/// Start paths as a start hands them to the engine's `std::path` bodies, for a cell driving
+/// one of those bodies with the binding directly.
+fn as_started(paths: &[AppPathBuf]) -> Vec<std::path::PathBuf> {
+    paths
+        .iter()
+        .map(|path| cmdr_operations::testing::start_native_of(path))
+        .collect()
+}
+
+/// A trash group over two sources on a real file DB, plus a second connection for the
+/// decorator to own.
+fn fixture(dir: &TestDir) -> (Connection, Connection, i64, Vec<ProposalOp>) {
+    let db_path = dir.join("main.db");
+    let conn = open_write_connection(&db_path).expect("open");
+    let set_id = create_sweep(&conn, &NewSweep::default(), 100).expect("sweep");
+    let group_id = create_group(
+        &conn,
+        set_id,
+        &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
+            intent: GroupIntent::Trash {
+                sources: ["/Users/someone/Downloads/one.dmg", "/Users/someone/Downloads/two.dmg"]
+                    .into_iter()
+                    .map(|path| NewOp {
+                        source_path: path.to_string(),
+                        snapshot: None,
+                    })
+                    .collect(),
+            },
+            source_volume_id: "root".to_string(),
+            display_name: "two installers".to_string(),
+            rationale: None,
+            selector: None,
+        },
+        100,
+    )
+    .expect("group");
+    let ops = page_ops(&conn, group_id, 10, 0).expect("ops");
+    let reporting = open_write_connection(&db_path).expect("second connection");
+    (conn, reporting, group_id, ops)
+}
+
+fn sink_over(
+    ops: &[ProposalOp],
+    group_id: i64,
+    reporting: Connection,
+) -> (Arc<CollectorEventSink>, ProposalReportingSink) {
+    let collector = Arc::new(CollectorEventSink::new());
+    let op_ids: HashMap<AppPathBuf, i64> = ops
+        .iter()
+        .filter_map(|op| Some((super::decorator::op_key(&op.source_path)?, op.id)))
+        .collect();
+    let sink = ProposalReportingSink::new(collector.clone(), group_id, op_ids, reporting, None);
+    (collector, sink)
+}
+
+fn done(source_path: &str, outcome: SourceItemOutcome) -> WriteSourceItemDoneEvent {
+    WriteSourceItemDoneEvent {
+        operation_id: "op-1".to_string(),
+        source_path: source_path.to_string(),
+        source_removed: matches!(outcome, SourceItemOutcome::Done),
+        outcome,
+        skip_reason: None,
+    }
+}
+
+fn status_of_op(conn: &Connection, group_id: i64, source_path: &str) -> OpStatus {
+    page_ops(conn, group_id, 10, 0)
+        .expect("ops")
+        .into_iter()
+        .find(|op| op.source_path == source_path)
+        .expect("the op exists")
+        .status
+}
+
+fn group_status(conn: &Connection, group_id: i64) -> ProposalStatus {
+    cmdr_main_db::proposals::get_group(conn, group_id)
+        .expect("read")
+        .expect("exists")
+        .status
+}
+
+#[test]
+fn each_outcome_the_engine_reports_lands_on_its_op() {
+    for (reported, stored) in [
+        (SourceItemOutcome::Done, OpStatus::Done),
+        (SourceItemOutcome::Skipped, OpStatus::Skipped),
+        (SourceItemOutcome::Failed, OpStatus::Failed),
+    ] {
+        let dir = TestDir::new("bridge_outcome");
+        let (conn, reporting, group_id, ops) = fixture(&dir);
+        let (collector, sink) = sink_over(&ops, group_id, reporting);
+
+        sink.emit_source_item_done(done("/Users/someone/Downloads/one.dmg", reported));
+
+        assert_eq!(
+            status_of_op(&conn, group_id, "/Users/someone/Downloads/one.dmg"),
+            stored
+        );
+        assert_eq!(
+            status_of_op(&conn, group_id, "/Users/someone/Downloads/two.dmg"),
+            OpStatus::Pending,
+            "the source nothing was said about is untouched"
+        );
+        assert_eq!(
+            collector.source_items_done.lock_ignore_poison().len(),
+            1,
+            "the decorator adds a write, it never swallows the event"
+        );
+    }
+}
+
+/// A cross-filesystem move speaks twice for one source, and staging succeeding says nothing
+/// about where the item ended up. Recording the FIRST word would tell the review surface a
+/// move happened that did not.
+#[test]
+fn the_last_word_about_a_source_is_the_one_recorded() {
+    let dir = TestDir::new("bridge_last_word");
+    let (conn, reporting, group_id, ops) = fixture(&dir);
+    let (_collector, sink) = sink_over(&ops, group_id, reporting);
+
+    sink.emit_source_item_done(done("/Users/someone/Downloads/one.dmg", SourceItemOutcome::Done));
+    sink.emit_source_item_done(done("/Users/someone/Downloads/one.dmg", SourceItemOutcome::Skipped));
+
+    assert_eq!(
+        status_of_op(&conn, group_id, "/Users/someone/Downloads/one.dmg"),
+        OpStatus::Skipped
+    );
+}
+
+/// Nothing stops a caller running an approved group beside sources of its own, and the engine
+/// reports every top-level source it was handed. An unknown path is not an error.
+#[test]
+fn a_path_the_group_never_proposed_is_passed_through_untouched() {
+    let dir = TestDir::new("bridge_stranger");
+    let (conn, reporting, group_id, ops) = fixture(&dir);
+    let (collector, sink) = sink_over(&ops, group_id, reporting);
+
+    sink.emit_source_item_done(done("/Users/someone/Elsewhere/other.dmg", SourceItemOutcome::Done));
+
+    assert_eq!(
+        status_of_op(&conn, group_id, "/Users/someone/Downloads/one.dmg"),
+        OpStatus::Pending
+    );
+    assert_eq!(collector.source_items_done.lock_ignore_poison().len(), 1);
+}
+
+fn settled() -> WriteSettledEvent {
+    WriteSettledEvent {
+        operation_id: "op-1".to_string(),
+        operation_type: WriteOperationType::Trash,
+        volume_id: None,
+        skipped: None,
+    }
+}
+
+/// Settle is the hook because it fires on every ending, including a cancel. Marking only on
+/// success would leave a cancelled group `approved`, and the next launch would call it
+/// `interrupted`: a claim that the app died, about an operation the user stopped on purpose.
+#[test]
+fn settling_ends_the_group_whatever_the_operation_did() {
+    let dir = TestDir::new("bridge_settle");
+    let (conn, reporting, group_id, ops) = fixture(&dir);
+    cmdr_main_db::proposals::record_acceptance(
+        &conn,
+        group_id,
+        0,
+        &cmdr_main_db::proposals::OpSelection::all_except(&[]),
+        200,
+    )
+    .expect("preflight");
+    cmdr_main_db::proposals::claim_group_for_execution(&conn, group_id, 200).expect("claim");
+    let (collector, sink) = sink_over(&ops, group_id, reporting);
+
+    sink.emit_settled(settled());
+
+    assert_eq!(group_status(&conn, group_id), ProposalStatus::Completed);
+    assert_eq!(
+        collector.settled.lock_ignore_poison().len(),
+        1,
+        "the settle still reaches every surface waiting for it"
+    );
+}
+
+/// The whole point, end to end through the decorator: a group that settled is not asked about
+/// again on the next launch.
+#[test]
+fn a_group_the_decorator_settled_survives_the_next_launch_sweep() {
+    let dir = TestDir::new("bridge_survives");
+    let (conn, reporting, group_id, ops) = fixture(&dir);
+    cmdr_main_db::proposals::record_acceptance(
+        &conn,
+        group_id,
+        0,
+        &cmdr_main_db::proposals::OpSelection::all_except(&[]),
+        200,
+    )
+    .expect("preflight");
+    cmdr_main_db::proposals::claim_group_for_execution(&conn, group_id, 200).expect("claim");
+    let (_collector, sink) = sink_over(&ops, group_id, reporting);
+
+    sink.emit_source_item_done(done("/Users/someone/Downloads/one.dmg", SourceItemOutcome::Done));
+    sink.emit_source_item_done(done("/Users/someone/Downloads/two.dmg", SourceItemOutcome::Done));
+    sink.emit_settled(settled());
+
+    cmdr_main_db::proposals::recover_interrupted_groups(&conn).expect("sweep");
+    assert_eq!(group_status(&conn, group_id), ProposalStatus::Completed);
+}
+
+/// #1524: a suggestion proposed while another one ran names a file that run then trashed. At the
+/// run's settle the later op learns its file is gone, so it can't be approved into a refusal,
+/// and a group left with nothing to offer retires. (A skipped file staying put:
+/// `crates/cmdr-main-db/src/proposals/tests/overlap.rs`.)
+#[test]
+fn a_settled_run_retires_other_suggestions_ops_on_the_files_it_changed() {
+    let dir = TestDir::new("bridge_handled_elsewhere");
+    let (conn, reporting, group_id, ops) = fixture(&dir);
+    cmdr_main_db::proposals::record_acceptance(
+        &conn,
+        group_id,
+        0,
+        &cmdr_main_db::proposals::OpSelection::all_except(&[]),
+        200,
+    )
+    .expect("preflight");
+    cmdr_main_db::proposals::claim_group_for_execution(&conn, group_id, 200).expect("claim");
+    // Proposed while the run is in flight: an approved group is the user's answer, so nothing
+    // supersedes it, and these overlap it.
+    let later_group = |paths: &[&str]| {
+        let set_id = create_sweep(&conn, &NewSweep::default(), 210).expect("sweep");
+        create_group(
+            &conn,
+            set_id,
+            &NewGroup {
+                proposer: cmdr_operation_log::types::Initiator::Agent,
+                intent: GroupIntent::Trash {
+                    sources: paths
+                        .iter()
+                        .map(|path| NewOp {
+                            source_path: (*path).to_string(),
+                            snapshot: None,
+                        })
+                        .collect(),
+                },
+                source_volume_id: "root".to_string(),
+                display_name: "later".to_string(),
+                rationale: None,
+                selector: None,
+            },
+            210,
+        )
+        .expect("group")
+    };
+    // Each names its own file: two PENDING groups never share one (newest wins).
+    let shrinks = later_group(&["/Users/someone/Downloads/one.dmg", "/Users/someone/Downloads/three.dmg"]);
+    let retires = later_group(&["/Users/someone/Downloads/two.dmg"]);
+    let (_collector, sink) = sink_over(&ops, group_id, reporting);
+
+    sink.emit_source_item_done(done("/Users/someone/Downloads/one.dmg", SourceItemOutcome::Done));
+    sink.emit_source_item_done(done("/Users/someone/Downloads/two.dmg", SourceItemOutcome::Done));
+    sink.emit_settled(settled());
+
+    assert_eq!(
+        status_of_op(&conn, shrinks, "/Users/someone/Downloads/one.dmg"),
+        OpStatus::HandledElsewhere
+    );
+    assert_eq!(
+        status_of_op(&conn, shrinks, "/Users/someone/Downloads/three.dmg"),
+        OpStatus::Pending
+    );
+    assert_eq!(group_status(&conn, shrinks), ProposalStatus::Pending);
+    assert_eq!(group_status(&conn, retires), ProposalStatus::Retired);
+}
+
+/// ⚠️ **An approval's real outcome is only known at SETTLE.** Recording it at the claim would
+/// tell the agent the user got what they approved; here, one of the two files was skipped, and
+/// the lesson has to say so or the agent learns from a claim rather than from what happened.
+#[test]
+fn what_the_agent_learns_from_an_approval_is_what_actually_ran() {
+    let dir = TestDir::new("bridge_learns");
+    let (_conn, reporting, group_id, ops) = fixture(&dir);
+    let memory_root = dir.join("memory");
+    std::fs::create_dir_all(&memory_root).expect("memory root");
+    let memory = cmdr_agent_memory::MemoryStore::new(&memory_root);
+    let collector = Arc::new(CollectorEventSink::new());
+    let op_ids: HashMap<AppPathBuf, i64> = ops
+        .iter()
+        .filter_map(|op| Some((super::decorator::op_key(&op.source_path)?, op.id)))
+        .collect();
+    let sink = ProposalReportingSink::new(collector, group_id, op_ids, reporting, Some(memory));
+
+    sink.emit_source_item_done(done("/Users/someone/Downloads/one.dmg", SourceItemOutcome::Done));
+    sink.emit_source_item_done(done("/Users/someone/Downloads/two.dmg", SourceItemOutcome::Skipped));
+    sink.emit_settled(settled());
+
+    let learned = std::fs::read_to_string(memory_root.join(cmdr_agent_memory::OUTCOMES_FILE)).expect("the ring");
+    assert!(learned.contains("approved: trash"), "{learned:?}");
+    assert!(
+        learned.contains("1 done, 1 skipped, 0 failed"),
+        "the lesson is what ran, not what was claimed: {learned:?}"
+    );
+}
+
+/// The binding is a LIVE capture, and this is the difference that makes: it holds the file as
+/// it was while the user was deciding, at nanosecond precision, so a rewrite in the window
+/// between the review and the operation getting its lane is caught. The stored creation
+/// snapshot could not do this — whole seconds, and no device.
+#[tokio::test]
+async fn the_binding_holds_what_preflight_saw_not_what_the_agent_saw() {
+    let dir = TestDir::new("bridge_live_binding");
+    let reviewed = dir.join("reviewed.dmg");
+    std::fs::write(&reviewed, b"as reviewed").expect("seed");
+
+    let volume = cmdr_local::LocalVolume::local_folder("Root", "/", cmdr_fs::volume::host::VolumeHost::detached());
+    let sources = vec![typed(&reviewed)];
+    let expected = super::capture_expected_sources(&volume, &sources).await.expected;
+
+    // Somebody rewrites it between the review and the operation getting its turn.
+    std::fs::write(&reviewed, b"edited while it waited in the queue").expect("rewrite");
+
+    let sink = CollectorEventSink::new();
+    let kept = cmdr_operations::testing::retain_bound_sources(
+        &sink,
+        &OperationId::from_wire("op-1"),
+        WriteOperationType::Trash,
+        &cmdr_operations::testing::new_operation_state(engine(), std::time::Duration::ZERO),
+        Some(&expected),
+        as_started(&sources),
+    );
+
+    assert!(kept.is_err(), "the file the user approved is not the file on disk now");
+}
+
+/// The other half: an untouched source survives, so the binding is not simply refusing
+/// everything.
+#[tokio::test]
+async fn an_untouched_source_survives_its_own_binding() {
+    let dir = TestDir::new("bridge_live_binding_ok");
+    let reviewed = dir.join("reviewed.dmg");
+    std::fs::write(&reviewed, b"as reviewed").expect("seed");
+
+    let volume = cmdr_local::LocalVolume::local_folder("Root", "/", cmdr_fs::volume::host::VolumeHost::detached());
+    let sources = vec![typed(&reviewed)];
+    let expected = super::capture_expected_sources(&volume, &sources).await.expected;
+
+    let sink = CollectorEventSink::new();
+    let kept = cmdr_operations::testing::retain_bound_sources(
+        &sink,
+        &OperationId::from_wire("op-1"),
+        WriteOperationType::Trash,
+        &cmdr_operations::testing::new_operation_state(engine(), std::time::Duration::ZERO),
+        Some(&expected),
+        as_started(&sources),
+    );
+
+    assert_eq!(kept, Ok(as_started(&sources)));
+}
+
+/// A source that vanished between the proposal and the review gets no fingerprint, and the
+/// binding drops what it cannot name. Skipping it is the honest answer, and it is the same
+/// answer every other unverifiable source gets.
+#[tokio::test]
+async fn a_source_that_vanished_before_preflight_is_left_out_of_the_binding() {
+    let dir = TestDir::new("bridge_live_binding_gone");
+    let gone = dir.join("gone.dmg");
+
+    let volume = cmdr_local::LocalVolume::local_folder("Root", "/", cmdr_fs::volume::host::VolumeHost::detached());
+    let preflight = super::capture_expected_sources(&volume, &[typed(&gone)]).await;
+    assert_eq!(preflight.nothing_left(), Some(super::NothingLeft::Gone));
+
+    let sink = CollectorEventSink::new();
+    let kept = cmdr_operations::testing::retain_bound_sources(
+        &sink,
+        &OperationId::from_wire("op-1"),
+        WriteOperationType::Trash,
+        &cmdr_operations::testing::new_operation_state(engine(), std::time::Duration::ZERO),
+        Some(&preflight.expected),
+        as_started(&[typed(&gone)]),
+    );
+
+    assert!(kept.is_err());
+}
+
+/// #1524: a file whose folder won't let Cmdr look is NOT gone, so a batch left with nothing says
+/// "couldn't read", never "isn't there". Typed by the errno's kind, never its message.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_source_that_refuses_its_stat_reads_as_unreadable_not_gone() {
+    use std::os::unix::fs::PermissionsExt;
+    // Root stats through a `0o000` folder, so nothing refuses (the Linux Docker lane runs as root).
+    if cmdr_fs::testing::is_root() {
+        return;
+    }
+    let dir = TestDir::new("bridge_live_binding_unreadable");
+    let locked = dir.join("locked");
+    std::fs::create_dir_all(&locked).expect("folder");
+    let inside = locked.join("hidden.dmg");
+    std::fs::write(&inside, b"here").expect("seed");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("lock");
+
+    let volume = cmdr_local::LocalVolume::local_folder("Root", "/", cmdr_fs::volume::host::VolumeHost::detached());
+    let preflight = super::capture_expected_sources(&volume, &[typed(&inside)]).await;
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).expect("unlock");
+
+    assert_eq!(preflight.nothing_left(), Some(super::NothingLeft::Unreadable));
+}
+
+/// One readable file means something runs, so there's no "nothing left" to word.
+#[tokio::test]
+async fn one_present_file_leaves_something_to_run() {
+    let dir = TestDir::new("bridge_live_binding_some");
+    let here = dir.join("here.dmg");
+    std::fs::write(&here, b"here").expect("seed");
+
+    let volume = cmdr_local::LocalVolume::local_folder("Root", "/", cmdr_fs::volume::host::VolumeHost::detached());
+    let preflight = super::capture_expected_sources(&volume, &[typed(&here), typed(&dir.join("gone.dmg"))]).await;
+
+    assert_eq!(preflight.nothing_left(), None);
+}
+
+/// The fallback runs only when the review showed it AND the drive still calls for it, so a
+/// stale review can't turn a trash into a permanent delete nobody saw, and a drive that gained
+/// a Trash since takes the trash the verb asked for.
+#[test]
+fn a_fallback_runs_only_when_the_review_showed_it_and_the_drive_still_needs_it() {
+    use super::RunsAs::PermanentDelete;
+    assert_eq!(
+        super::approved_runs_as(Some(PermanentDelete), Some(PermanentDelete)),
+        Some(PermanentDelete)
+    );
+    assert_eq!(
+        super::approved_runs_as(None, Some(PermanentDelete)),
+        None,
+        "the review offered a trash: never delete for good"
+    );
+    assert_eq!(
+        super::approved_runs_as(Some(PermanentDelete), None),
+        None,
+        "the drive has a Trash now: trash, as the verb asked"
+    );
+    assert_eq!(super::approved_runs_as(None, None), None);
+}
+
+/// The rename review starts its batch itself (`apply_bulk_rename`), from rows it built out of
+/// the plan the user saw. Its group must settle like any other approval: started through a
+/// plain sink, it stayed `approved`, never got a line in its thread, and came back
+/// `interrupted` at the next launch, asking the user to re-approve renames that already ran.
+#[tokio::test]
+async fn a_rename_the_review_started_settles_its_group_and_its_thread_line() {
+    use crate::store::{ConversationEvent, StoredContent, create_conversation, list_messages};
+    use cmdr_main_db::proposals::{ClaimOutcome, NewRename, record_acceptance};
+    use cmdr_main_db::types::ProposalOutcomeKind;
+
+    let dir = TestDir::new("bridge_reviewed_rename_settles");
+    let db_path = dir.join("main.db");
+    let conn = open_write_connection(&db_path).expect("open");
+    let reader = open_write_connection(&db_path).expect("a connection to read back with");
+    let conversation_id = create_conversation(&conn, "Shots", 50, None).expect("thread");
+    let sweep = NewSweep {
+        conversation_id: Some(conversation_id),
+        ..NewSweep::default()
+    };
+    let set_id = create_sweep(&conn, &sweep, 100).expect("sweep");
+    let parent = stored_text(&dir.join("shots"));
+    std::fs::create_dir_all(dir.join("shots")).expect("parent");
+    std::fs::write(dir.join("shots").join("old.png"), b"pixels").expect("seed");
+    let group_id = create_group(
+        &conn,
+        set_id,
+        &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
+            intent: GroupIntent::Rename {
+                parent: parent.clone(),
+                renames: vec![NewRename {
+                    source_path: format!("{parent}/old.png"),
+                    new_name: "renamed.png".to_string(),
+                    snapshot: None,
+                }],
+            },
+            source_volume_id: "root".to_string(),
+            display_name: "one screenshot".to_string(),
+            rationale: None,
+            selector: None,
+        },
+        100,
+    )
+    .expect("group");
+    record_acceptance(
+        &conn,
+        group_id,
+        0,
+        &cmdr_main_db::proposals::OpSelection::all_except(&[]),
+        150,
+    )
+    .expect("preflight");
+    let ops = page_ops(&conn, group_id, 10, 0).expect("ops");
+    let typed = (crate::from_app::from_app().writes.start_paths)(
+        &ops.iter().map(|op| op.source_path.as_str()).collect::<Vec<_>>(),
+    )
+    .expect("app paths");
+    let volume = cmdr_operations::host::testing::scratch_disk_root();
+    let expected = super::capture_expected_sources(volume.as_ref(), &typed).await.expected;
+    let parent = cmdr_fs::app_path::app_text::read_on_volume(&parent).expect("the parent's app path");
+    let rows = super::rename_rows(&parent, &ops, &typed, &expected).expect("rows");
+    let ClaimOutcome::Claimed(claimed) = crate::suggestion_answers::approve(&conn, group_id, 200).expect("approve")
+    else {
+        panic!("the claim is refused");
+    };
+    let reporting = open_write_connection(&db_path).expect("second connection");
+    let collector = Arc::new(CollectorEventSink::new());
+
+    super::start_reviewed_renames(
+        conn,
+        reporting,
+        Arc::clone(&collector) as Arc<dyn OperationEventSink>,
+        claimed,
+        "root".to_string(),
+        rows,
+        cmdr_operation_log::types::Initiator::Agent,
+        None,
+        210,
+    )
+    .await
+    .expect("the batch starts");
+
+    // Wait for the settle to reach the inner sink, ❌ not for `Completed`: the decorator marks the
+    // group first and rewrites the thread line after, so a poll on the status could read the
+    // line still saying "running". It forwards the settle only once both writes are done.
+    wait_until_async(std::time::Duration::from_secs(5), "the group settles", || {
+        !collector.settled.lock_ignore_poison().is_empty()
+    })
+    .await;
+    assert_eq!(group_status(&reader, group_id), ProposalStatus::Completed);
+    let lines: Vec<_> = list_messages(&reader, conversation_id, 100, 0)
+        .expect("messages")
+        .into_iter()
+        .filter_map(|message| match message.content {
+            StoredContent::Event(ConversationEvent::ProposalDecided { decision }) => Some(decision.outcome),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        lines,
+        [ProposalOutcomeKind::Ran {
+            done: 1,
+            skipped: 0,
+            failed: 0
+        }],
+        "one line, saying what ran"
+    );
+}
+
+/// A move or copy op that lands under a new name carries it into the engine, keyed by exactly
+/// the sources the binding keeps: one preflight couldn't read is dropped from the names too,
+/// and an op keeping its own name sends none.
+#[tokio::test]
+async fn the_names_a_move_carries_are_keyed_by_the_sources_the_binding_keeps() {
+    let dir = TestDir::new("bridge_named_leaves");
+    let renamed = dir.join("Invoice-X.pdf");
+    let kept = dir.join("receipt.pdf");
+    let gone = dir.join("gone.pdf");
+    std::fs::write(&renamed, b"invoice").expect("seed");
+    std::fs::write(&kept, b"receipt").expect("seed");
+
+    let volume = cmdr_local::LocalVolume::local_folder("Root", "/", cmdr_fs::volume::host::VolumeHost::detached());
+    let sources = vec![typed(&renamed), typed(&kept), typed(&gone)];
+    let expected = super::capture_expected_sources(&volume, &sources).await.expected;
+    let op = |id: i64, path: &std::path::Path, name: Option<&str>| ProposalOp {
+        id,
+        group_id: 1,
+        seq: id,
+        source_path: path.display().to_string(),
+        destination: name.map(str::to_string),
+        status: OpStatus::Pending,
+        snapshot_size: None,
+        snapshot_mtime: None,
+        snapshot_inode: None,
+    };
+    let ops = [
+        op(1, &renamed, Some("2026 OpenAI.pdf")),
+        op(2, &kept, None),
+        op(3, &gone, Some("gone renamed.pdf")),
+    ];
+
+    assert_eq!(
+        super::transfer_names(&ops, &sources, &expected),
+        vec![(typed(&renamed), "2026 OpenAI.pdf".to_string())]
+    );
+}
+
+/// ❗ **An approved group credits whoever proposed it.** The bridge hard-coded `Initiator::Agent`,
+/// so an outside MCP client's approved proposal was journaled as Ask Cmdr's.
+#[tokio::test]
+async fn an_approved_group_is_journaled_under_its_proposer() {
+    use cmdr_main_db::proposals::{ClaimOutcome, OpSelection, record_acceptance};
+    use cmdr_operation_log::store::{open_read_connection, read_operation};
+    use cmdr_operation_log::types::{ExecutionStatus, Initiator};
+    use cmdr_operations::testing::{TestOperationLog, TestOperations};
+
+    for proposer in [Initiator::Agent, Initiator::AiClient] {
+        let dir = TestDir::new("bridge_credits_the_proposer");
+        let file = dir.join("old.dmg");
+        std::fs::write(&file, b"installer").expect("seed");
+        let conn = open_write_connection(&dir.join("main.db")).expect("open");
+        let set_id = create_sweep(&conn, &NewSweep::default(), 100).expect("sweep");
+        let group_id = create_group(
+            &conn,
+            set_id,
+            &NewGroup {
+                proposer,
+                intent: GroupIntent::Delete {
+                    sources: vec![NewOp {
+                        source_path: stored_text(&file),
+                        snapshot: None,
+                    }],
+                },
+                source_volume_id: "root".to_string(),
+                display_name: "one installer".to_string(),
+                rationale: None,
+                selector: None,
+            },
+            100,
+        )
+        .expect("group");
+        record_acceptance(&conn, group_id, 0, &OpSelection::all_except(&[]), 150).expect("preflight");
+        let ops = page_ops(&conn, group_id, 10, 0).expect("ops");
+        let sources = vec![typed(&file)];
+        let volume = cmdr_operations::host::testing::scratch_disk_root();
+        let expected = super::capture_expected_sources(volume.as_ref(), &sources)
+            .await
+            .expected;
+        let ClaimOutcome::Claimed(claimed) = crate::suggestion_answers::approve(&conn, group_id, 200).expect("approve")
+        else {
+            panic!("the claim is refused");
+        };
+        let log = TestOperationLog::new("bridge_credits_the_proposer");
+        let engine = TestOperations::journaling_into(&log);
+        engine.register_local_root();
+
+        let started = super::start_for(
+            &engine,
+            &claimed.group,
+            None,
+            sources,
+            super::BoundOps { ops: &ops, expected },
+            Arc::new(CollectorEventSink::new()),
+        )
+        .await
+        .expect("the delete starts");
+
+        let db = log.db().to_path_buf();
+        let op_id = started.operation_id.clone();
+        wait_until_async(std::time::Duration::from_secs(5), "the delete's row finishes", || {
+            open_read_connection(&db)
+                .ok()
+                .and_then(|c| read_operation(&c, &OperationId::from_wire(&op_id)).ok().flatten())
+                .is_some_and(|row| row.execution_status != ExecutionStatus::Running)
+        })
+        .await;
+        let row = read_operation(
+            &open_read_connection(log.db()).expect("read"),
+            &OperationId::from_wire(&started.operation_id),
+        )
+        .expect("read")
+        .expect("the delete journaled a row");
+        assert_eq!(
+            row.initiator, proposer,
+            "the approval credits whoever proposed the group"
+        );
+    }
+}

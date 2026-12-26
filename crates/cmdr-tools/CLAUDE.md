@@ -1,6 +1,6 @@
 # `cmdr-tools`: the AI tools
 
-Every AI-callable tool, for both callers: outside clients (the app's `mcp/`) and Ask Cmdr (its `agent/`). It links
+Every AI-callable tool, for both callers: outside clients (the app's `mcp/`) and Ask Cmdr (`cmdr-agent`). It links
 `tauri`, never the app.
 
 ## Module map

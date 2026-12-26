@@ -12,7 +12,7 @@
 //! Raw user input must NEVER be fed into `... MATCH ?` — ordinary filename/text
 //! fragments (`report(v2)`, `foo:bar`, a bareword `AND`/`OR`) throw an fts5 syntax
 //! error, and binding doesn't help (the string is parsed as query syntax). Same
-//! gotcha as `agent/store`'s `sanitize_fts_query`; [`build_ocr_match_query`] is our
+//! gotcha as `crates/cmdr-agent/src/store`'s `sanitize_fts_query`; [`build_ocr_match_query`] is our
 //! sanitizer — it quotes each whitespace token so every term is a literal.
 //!
 //! ## Excluded folders

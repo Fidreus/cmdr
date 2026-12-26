@@ -12,7 +12,7 @@
 //!
 //! ⚠️ **It is a pure signal**, `Access::Read`, mutating nothing. A handler that deleted the
 //! thread would delete a USER's thread when the rail called it, since a wake and the rail declare
-//! the same tools. The deletion belongs to the wake path, after the turn (`agent/wake/`).
+//! the same tools. The deletion belongs to the wake path, after the turn (`crates/cmdr-agent/src/wake/`).
 
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};

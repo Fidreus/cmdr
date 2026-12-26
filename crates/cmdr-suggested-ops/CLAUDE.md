@@ -1,10 +1,10 @@
 # cmdr-suggested-ops
 
 The service over the proposal spine for whoever PROPOSES: the app's propose tools, for Ask Cmdr and outside clients
-alike. It can name neither `tools` nor `agent` (`index-crate-isolation`). The rows, the lifecycle machine, and the claim
-transaction are `crates/cmdr-main-db/src/proposals/CLAUDE.md`'s; what the user's answer does is
-`apps/desktop/src-tauri/src/agent/suggestion_answers/CLAUDE.md`'s; the metric, the event, and reading the saved servers
-are `apps/desktop/src-tauri/src/suggested_ops/CLAUDE.md`'s. Depth: `DETAILS.md`.
+alike. It can name neither `tools` nor `cmdr-agent` (`index-crate-isolation`). The rows, the lifecycle machine, and the
+claim transaction are `crates/cmdr-main-db/src/proposals/CLAUDE.md`'s; what the user's answer does is
+`crates/cmdr-agent/src/suggestion_answers/CLAUDE.md`'s; the metric, the event, and reading the saved servers are
+`apps/desktop/src-tauri/src/suggested_ops/CLAUDE.md`'s. Depth: `DETAILS.md`.
 
 ## Module map
 
@@ -23,7 +23,7 @@ are `apps/desktop/src-tauri/src/suggested_ops/CLAUDE.md`'s. Depth: `DETAILS.md`.
   there.
 - **We do not trust the agent.** A suggestion can be formally valid and factually hallucinated, and we can never know
   which, so the job is to lay it all out for the user to decide. Put the effort into disclosure, ❌ never into safety
-  behaviour on the execution path (`apps/desktop/src-tauri/src/agent/suggestion_answers/CLAUDE.md`).
+  behaviour on the execution path (`crates/cmdr-agent/src/suggestion_answers/CLAUDE.md`).
 - **A selector resolves ONCE, at creation, against the drive INDEX**, never at approval (a test counts the calls):
   that's what makes "what the user saw is what runs" true. ❌ Never by walking the filesystem: a walk blocks on a dead
   mount and reads ground the user never consented to index.
@@ -38,4 +38,4 @@ are `apps/desktop/src-tauri/src/suggested_ops/CLAUDE.md`'s. Depth: `DETAILS.md`.
 - **Symlinks are skipped during resolution**: their indexed size and date describe the LINK, not the file.
 
 The review dialog: `apps/desktop/src/lib/suggested-ops/CLAUDE.md`. What wakes the agent:
-`apps/desktop/src-tauri/src/agent/wake/CLAUDE.md`.
+`crates/cmdr-agent/src/wake/CLAUDE.md`.

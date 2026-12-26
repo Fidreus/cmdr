@@ -27,8 +27,8 @@ pub use super::suggested_ops_checks::DestinationState;
 use super::suggested_ops_checks::destination_check_applies;
 use super::suggested_ops_checks::{destination_lands_on, destination_state, with_landing};
 use super::{now_secs, with_read_connection};
-use crate::agent::suggestion_answers::bridge::{ApprovalOutcome, ApprovalRefusal, NothingLeft};
 use crate::file_system::volume::Volume;
+use cmdr_agent::suggestion_answers::bridge::{ApprovalOutcome, ApprovalRefusal, NothingLeft};
 use cmdr_main_db::proposals::{AcceptanceOutcome, ClaimRefusal, OpSelection};
 use cmdr_main_db::proposals::{
     GroupSummary, ProposalGroup, ProposalOp, ProposalSweep, count_ops, get_sweep, list_groups, page_ops,
@@ -333,7 +333,7 @@ pub async fn suggested_ops_reject(
     group_id: i64,
     reason: Option<String>,
 ) -> Result<RejectResultView, SuggestedOpsError> {
-    let reason = reason.as_deref().and_then(crate::agent::outcomes::RejectReason::new);
+    let reason = reason.as_deref().and_then(cmdr_agent::outcomes::RejectReason::new);
     let db_path = super::db_path(&app).ok_or(SuggestedOpsError::StoreNotOpen)?;
     let now = now_secs();
     // Resolved here because the agent's own seams are pure: the store is parameterized on a
@@ -343,11 +343,11 @@ pub async fn suggested_ops_reject(
         let conn = cmdr_main_db::open_write_connection(&db_path)
             .map_err(|e| SuggestedOpsError::Store { detail: e.to_string() })?;
         // A real "no" from the review, which is the one rejection the agent learns from.
-        let rejection = crate::agent::suggestion_answers::reject(
+        let rejection = cmdr_agent::suggestion_answers::reject(
             &conn,
             group_id,
             now,
-            crate::agent::outcomes::RejectSource::Review { reason },
+            cmdr_agent::outcomes::RejectSource::Review { reason },
             memory.as_ref(),
         )
         .map_err(|e| SuggestedOpsError::Store { detail: e.to_string() })?;
@@ -370,7 +370,7 @@ pub enum RejectResultView {
     Rejected {
         /// How much of the typed reason Cmdr kept back as private, for the dialog to say so.
         /// `null` when all of it was kept, or there was none.
-        reason_left_out: Option<crate::agent::outcomes::ReasonLeftOut>,
+        reason_left_out: Option<cmdr_agent::outcomes::ReasonLeftOut>,
     },
     /// Somebody already answered this group. The dialog re-reads rather than insisting.
     AlreadyAnswered { found: ProposalStatus },
@@ -546,7 +546,7 @@ pub async fn suggested_ops_approve(
             // call by minutes, so its writer can't borrow the one above.
             let reporting = cmdr_main_db::open_write_connection(&db_path).map_err(|e| e.to_string())?;
             let sink = crate::operations_host::event_sink().map_err(|e| format!("{e:?}"))?;
-            crate::agent::suggestion_answers::bridge::approve_and_execute(
+            cmdr_agent::suggestion_answers::bridge::approve_and_execute(
                 &conn, reporting, sink, group_id, revision, &selection, runs_as, now, memory,
             )
             .await

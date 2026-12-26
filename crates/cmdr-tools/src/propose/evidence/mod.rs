@@ -264,7 +264,7 @@ struct DeliveredFacts {
 }
 
 /// What `image_facts` delivered to the model, per path. Registered in managed state by
-/// `agent::start` and written by the agent's tool dispatcher.
+/// `cmdr_agent::start` and written by the agent's tool dispatcher.
 ///
 /// **Fails closed**: a path with no live entry can't back a content claim. So a delivery
 /// that never happened, expired, or was revoked refuses the claim rather than trusting it.

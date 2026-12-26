@@ -1,6 +1,6 @@
 /**
  * What one Activity window row says, from the typed entry the backend sends
- * (`src-tauri/src/agent/activity/wire.rs`). Every word comes from a TYPED field
+ * (`crates/cmdr-agent/src/activity/wire.rs`). Every word comes from a TYPED field
  * through an exhaustive switch or an ICU select, never from a string the backend
  * rendered, so a new variant is a compile error until it's worded.
  *
@@ -242,6 +242,7 @@ function fileChangeWords(detail: FileChangeDetail): Omit<ActivityRowView, 'sourc
       archiveSubkind: detail.archiveSubkind,
       itemCount: detail.itemCount,
       itemsDone: detail.itemsDone,
+      itemsSkipped: detail.itemsSkipped,
       executionStatus: detail.executionStatus,
     }),
     tags,

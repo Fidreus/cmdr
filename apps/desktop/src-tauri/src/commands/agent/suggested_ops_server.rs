@@ -6,9 +6,10 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use super::now_secs;
+use super::server_saver::AppSaver;
 use super::suggested_ops::SuggestedOpsError;
-use crate::agent::suggestion_answers::server::{AppSaver, SaveRefusal, ServerApprovalOutcome, approve_server};
 use crate::network::manual_servers::AddServerError;
+use cmdr_agent::suggestion_answers::server::{SaveRefusal, ServerApprovalOutcome, approve_server};
 use cmdr_saved_servers::server_fields::SavedServerOutcome;
 
 /// What approving a server card did, in the terms the dialog acts on.

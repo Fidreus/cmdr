@@ -1,5 +1,5 @@
 //! A counting fake of the drive index and the selector the suggestion tests share, here and in
-//! `agent/suggestion_answers/`.
+//! `crates/cmdr-agent/src/suggestion_answers/`.
 
 use std::cell::RefCell;
 

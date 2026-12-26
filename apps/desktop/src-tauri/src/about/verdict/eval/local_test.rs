@@ -21,7 +21,7 @@ pub(super) struct LocalServer {
 }
 
 /// The context the app gives the server when `ai.localContextSize` is unset.
-const CONTEXT: u32 = crate::agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS;
+const CONTEXT: u32 = cmdr_agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS;
 
 impl LocalServer {
     pub(super) async fn start() -> Self {

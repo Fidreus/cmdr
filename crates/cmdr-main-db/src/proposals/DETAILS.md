@@ -148,8 +148,8 @@ others stayed approvable and refused with "couldn't read any of these files").
   rule covers them as the runs happen.
 
 The **recovery sweep** flips `approved` → `interrupted` and nothing else. It must not touch `completed`: re-approving a
-finished group would run its ops a second time. It runs from `agent::start`, once, and is idempotent because the first
-run leaves no `approved` rows.
+finished group would run its ops a second time. It runs from `cmdr_agent::start`, once, and is idempotent because the
+first run leaves no `approved` rows.
 
 ## DDL notes
 
@@ -166,11 +166,11 @@ run leaves no `approved` rows.
   from the index row; an explicit path list (and a rename plan) gets one bounded stat per path through the source volume
   before the write (`crates/cmdr-tools/src/suggestions/snapshot.rs`), and a path that was missing, refused, or too slow
   stays `NULL`. Display only: execution binds a LIVE stat at preflight
-  (`apps/desktop/src-tauri/src/agent/suggestion_answers/CLAUDE.md`).
+  (`crates/cmdr-agent/src/suggestion_answers/CLAUDE.md`).
 - **`selector` holds the selector's JSON**, for display and provenance. It is never re-run, and that half needs no rule:
-  `apps/desktop/src-tauri/src/agent/suggestion_answers/tests.rs::a_selector_freezes_at_creation_and_is_never_resolved_again`
-  counts the resolver's calls across propose → preflight → approve and fails at two. Why freezing is what makes "what
-  the user saw is what runs" true: `crates/cmdr-suggested-ops/DETAILS.md`.
+  `crates/cmdr-agent/src/suggestion_answers/tests.rs::a_selector_freezes_at_creation_and_is_never_resolved_again` counts
+  the resolver's calls across propose → preflight → approve and fails at two. Why freezing is what makes "what the user
+  saw is what runs" true: `crates/cmdr-suggested-ops/DETAILS.md`.
 - Every classification column is a TEXT token, so `main.db` stays `sqlite3`-inspectable and nothing branches on a
   message string.
 - **A server group's `source_volume_id`** is the edited place's id, or `""` for an add, and nothing reads it (§ A server
@@ -201,9 +201,9 @@ the claim are `server.rs`, the fail-closed read `read.rs`).
 
 **Why a variant, not a sibling `server_proposals` table**: one lifecycle. Sweeps, the `pending`-only amend with its
 `revision`, the claim's `pending → approved`, rejection, the recovery sweep, the thread line, the agent hearing every
-answer (`apps/desktop/src-tauri/src/agent/outcomes.rs`), the badge (`count_pending` counts groups),
-`suggestions-changed`, analytics, and `list_suggestions` all apply unchanged. A sibling table would duplicate each, or
-leave a server card outside one: a badge that doesn't count it, an answer the agent never hears.
+answer (`crates/cmdr-agent/src/outcomes.rs`), the badge (`count_pending` counts groups), `suggestions-changed`,
+analytics, and `list_suggestions` all apply unchanged. A sibling table would duplicate each, or leave a server card
+outside one: a badge that doesn't count it, an answer the agent never hears.
 
 **Against it, and the answer**: file-shaped code assumes ops. The acceptance record and the op binding mean nothing for
 zero ops, so a server group takes its OWN claim, and neither claim takes the other's kind:
@@ -228,10 +228,9 @@ intent and deletes it for a file one, in the same transaction.
 **Completion and give-back.** `mark_server_group_completed` is the file group's conditional `approved → completed` plus
 the `ServerSaveNote` (a save that wrote the host but not its share) in the same transaction. `release_claim` gives a
 server claim back unchanged (zero ops, so its no-outcome guard holds trivially); WHEN it may is the approval service's
-call: only a save that wrote nothing (`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § Approving a
-server, which also says why no save writes a note today). A completed group never goes back.
-`recover_interrupted_groups` freezes an `approved` server group as `interrupted`: the app died mid-save, and nothing
-knows whether it landed.
+call: only a save that wrote nothing (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § Approving a server, which
+also says why no save writes a note today). A completed group never goes back. `recover_interrupted_groups` freezes an
+`approved` server group as `interrupted`: the app died mid-save, and nothing knows whether it landed.
 
 **`source_volume_id` (NOT NULL) of a server group** holds the edited place's id for an edit and `""` for an add
 (`GroupIntent::stored_source_volume`); `NewGroup::source_volume_id` is ignored for one, and nothing reads the column.
@@ -239,8 +238,8 @@ knows whether it landed.
 ## What lives a layer up
 
 Selector resolution, the analytics events, and proposing are `crates/cmdr-suggested-ops/`; approving and rejecting are
-`apps/desktop/src-tauri/src/agent/suggestion_answers/`. This module keeps `rusqlite` as its only real dependency, so
-nothing about the drive index or analytics can reach into the persistence layer.
+`crates/cmdr-agent/src/suggestion_answers/`. This module keeps `rusqlite` as its only real dependency, so nothing about
+the drive index or analytics can reach into the persistence layer.
 
 ## What execution writes back
 
@@ -264,14 +263,14 @@ it `interrupted` and asks the user to re-approve an operation they deliberately 
 
 ## A decided group's thread line
 
-`apps/desktop/src-tauri/src/agent/store/thread_line.rs`, over `proposals.thread_line_id` (migration v10,
-`ON DELETE SET NULL` so a deleted thread just drops the pointer). The row is an ordinary `role = 'event'`
-`ProposalDecided` row; the column is how a settle finds the "running" line its start wrote, so the thread keeps one line
-per decision. `open_running_line` writes only for a group still `approved` with no line yet, and `settle_line` rewrites
-the line it finds (keeping its id and `seq`) or appends one. Each checks the pointer and writes in one
-`BEGIN IMMEDIATE`, because start and settle run on different connections and a quick operation can settle first.
-`running_lines` (a `json_extract` over the joined rows) is the launch pass's read. Why the line exists at all:
-`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § What the user's answer teaches the agent.
+`crates/cmdr-agent/src/store/thread_line.rs`, over `proposals.thread_line_id` (migration v10, `ON DELETE SET NULL` so a
+deleted thread just drops the pointer). The row is an ordinary `role = 'event'` `ProposalDecided` row; the column is how
+a settle finds the "running" line its start wrote, so the thread keeps one line per decision. `open_running_line` writes
+only for a group still `approved` with no line yet, and `settle_line` rewrites the line it finds (keeping its id and
+`seq`) or appends one. Each checks the pointer and writes in one `BEGIN IMMEDIATE`, because start and settle run on
+different connections and a quick operation can settle first. `running_lines` (a `json_extract` over the joined rows) is
+the launch pass's read. Why the line exists at all: `crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § What the
+user's answer teaches the agent.
 
 ## A destination a route serves is unrepresentable
 

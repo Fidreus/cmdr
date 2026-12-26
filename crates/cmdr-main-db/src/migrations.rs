@@ -501,7 +501,7 @@ fn migrate_v7_nullable_deliver_by(tx: &Transaction<'_>) -> rusqlite::Result<()> 
 /// One reserved conversation row that holds what QUIET wakes spent, so deleting their threads
 /// doesn't erase the proactive agent's cost.
 ///
-/// A wake that finds nothing leaves no thread (`agent/wake/`), and `cost_meter.conversation_id`
+/// A wake that finds nothing leaves no thread (`crates/cmdr-agent/src/wake/`), and `cost_meter.conversation_id`
 /// is `ON DELETE CASCADE`, so the plain delete would take the spend with it — out of the one
 /// place the user can see what the proactive agent costs.
 ///
@@ -624,7 +624,7 @@ fn migrate_v13_proposal_server_drafts(tx: &Transaction<'_>) -> rusqlite::Result<
 
 /// Version 14: how much of each prompt the provider's cache served (`cache_read_tokens`) and
 /// stored for the next call (`cache_write_tokens`), both shares of `prompt_tokens`, which stays
-/// the whole input. Cmdr asks every provider to cache (`agent/llm/DETAILS.md` § Prompt
+/// the whole input. Cmdr asks every provider to cache (`agent_llm/DETAILS.md` § Prompt
 /// caching), and `cost_micros` already prices the two at their own rates; these say why a
 /// cached thread costs what it does. Rows metered before this read 0 for both.
 fn migrate_v14_cost_meter_cache_tokens(tx: &Transaction<'_>) -> rusqlite::Result<()> {
@@ -674,7 +674,7 @@ fn migrate_v18_proposal_proposer(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 /// records. A content read (the path, the tool, and where its text went, never the text), a memory
 /// write (the file, never what it says), and a quiet wake (its reason stays here, never in a log).
 /// Proposals, file changes, and consent already have homes, and the view merges them at read time
-/// (`agent/activity/DETAILS.md`).
+/// (`crates/cmdr-agent/src/activity/DETAILS.md`).
 ///
 /// - `source` + `trigger` + `client_name` say who: Ask Cmdr on a chat, wake, or follow-up turn, or an
 ///   outside client, by name once #1213's clients can say theirs.

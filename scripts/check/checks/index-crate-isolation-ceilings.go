@@ -1162,15 +1162,32 @@ var surfaceGuardedCrates = []struct {
 		// keeps, and the ids a target, an S3 account, and an NFS server go by. One public module,
 		// `server_fields`: the name and start-folder rules every store shares. A new item is
 		// argued in `crates/cmdr-saved-servers/DETAILS.md` first.
+		//
+		// Raised the same day (#2051) by what an approved server card takes and answers: an edit's
+		// fields (`PlaceEdit`) and why an SMB add was refused (`AddServerError`, `UnreachableHint`).
+		// The app saves and probes.
 		Name: "cmdr-saved-servers",
 		// Raised on 2026-12-26 (#2051): how a connect to a saved place ended (`ServerConnectOutcome`,
 		// `SavedPlaceRefusal`, `SavedPlaceDial`, `SftpHostKeyIdentity`, `DirectOffScope`) and a host
 		// from the SSH config (`SshHost`, `SshProxy`). The app dials and reads the file; its servers
 		// facade and the agent tools' crate both branch on the answer.
 		Ceilings: surfaceCeilings{
-			RootPromises:   21,
+			RootPromises:   24,
 			PublicModules:  1,
 			SubsystemItems: 12,
+		},
+	},
+	{
+		// Measured 2026-12-26, the day `agent` left the app (#2051): what the app names, as the
+		// compiler listed it, less what only the app's test cells call (`testing` hands them that), with no
+		// headroom. It links `tauri`, so it's capped without being on the app-free list. It should
+		// fall; what the numbers hold is in `crates/cmdr-agent/DETAILS.md` under "The public surface is
+		// capped".
+		Name: "cmdr-agent",
+		Ceilings: surfaceCeilings{
+			RootPromises:   13,
+			PublicModules:  31,
+			SubsystemItems: 263,
 		},
 	},
 	{
@@ -1226,12 +1243,15 @@ var surfaceGuardedCrates = []struct {
 		//
 		// The root holds the file's lifecycle (`AgentStore`, `AgentDb`, the connections, the
 		// typed error) and the consent records. Two public modules: `proposals`, the spine that
-		// `tools` writes and `agent` answers, whose items are its shapes and the one function per
+		// `cmdr-tools` writes and `cmdr-agent` answers, whose items are its shapes and the one function per
 		// step of a group's life; and `types`, the words its columns hold. A new item is argued in
 		// `crates/cmdr-main-db/DETAILS.md` first.
+		//
+		// Raised the same day, `RootPromises` 15 -> 16 (#2051): `AskCmdrSwitch`, which the gates
+		// read beside the consent. The app reads the setting.
 		Name: "cmdr-main-db",
 		Ceilings: surfaceCeilings{
-			RootPromises:   15,
+			RootPromises:   16,
 			PublicModules:  2,
 			SubsystemItems: 72,
 		},

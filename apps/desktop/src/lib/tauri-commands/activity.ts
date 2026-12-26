@@ -1,5 +1,5 @@
 // The Activity window's IPC surface: the merged, paged history of what Ask Cmdr and outside AI
-// clients decided, read, and wrote (backend: `src-tauri/src/agent/activity/`).
+// clients decided, read, and wrote (backend: `crates/cmdr-agent/src/activity/`).
 
 import { commands, events } from '#lib/ipc/bindings.js'
 import { listenEvent, unwrapIpc } from './ipc-types'

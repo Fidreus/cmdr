@@ -84,7 +84,7 @@ describe('AskCmdrWakeDigest', () => {
   })
 
   /**
-   * The backend folds its digest by folder (`agent/wake/compact.rs`), so a repeated path is a
+   * The backend folds its digest by folder (`crates/cmdr-agent/src/wake/compact.rs`), so a repeated path is a
    * backend bug. It must still not be a CRASH here: a throw inside the each block escapes the
    * Svelte flush, which rolls the whole batch back and takes the rail's rendering down with it
    * for as long as the block stays expanded. Expanding a wake digest is not allowed to cost the

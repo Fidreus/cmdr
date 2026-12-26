@@ -110,6 +110,42 @@ pub const MIGRATIONS: &[Migration] = &[
     },
 ];
 
+/// Bring a journal up to what this build reads and writes: the ladder, then the column outside it.
+pub(crate) fn migrate_to_current(conn: &Connection) -> Result<(), OperationLogStoreError> {
+    run_migrations(conn, MIGRATIONS)?;
+    add_items_skipped(conn)
+}
+
+/// Add `operations.items_skipped`, how many items an operation left out (#2549), where it's missing.
+///
+/// ❗ Outside the ladder on purpose: a step's number makes every earlier version refuse the whole log
+/// after a downgrade, and none has to refuse this. 0.66.0 names the columns it reads and writes, so it
+/// skips this one, and a row it writes leaves it NULL, which reads as "not known". Only a nullable
+/// column that no earlier version has to understand may go this way; ❌ never one that changes what
+/// another column means. A later step must not add it again.
+///
+/// **No backfill**: nothing in an older row says how many of its items were skipped. Constant-time.
+fn add_items_skipped(conn: &Connection) -> Result<(), OperationLogStoreError> {
+    if has_items_skipped(conn)? {
+        return Ok(());
+    }
+    // The write lock first, then the look again: another process may have added it since.
+    let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    if !has_items_skipped(&tx)? {
+        tx.execute_batch("ALTER TABLE operations ADD COLUMN items_skipped INTEGER;")?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+fn has_items_skipped(conn: &Connection) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info('operations') WHERE name = 'items_skipped')",
+        [],
+        |row| row.get(0),
+    )
+}
+
 /// The meta key holding the integer schema version (as text). Absent ⇒ 0 (a
 /// fresh DB that hasn't run any step). The migration anchor.
 pub(crate) const SCHEMA_VERSION_KEY: &str = "schema_version";

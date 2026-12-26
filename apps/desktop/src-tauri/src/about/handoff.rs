@@ -22,9 +22,9 @@ use serde_json::{Value, json};
 use super::model::{GateReach, for_agent, gate_within, leave_visits_out};
 use super::session::PROBE_BUDGET;
 use super::verdict::{CardPlace, Watched};
-use crate::agent::chat::message_view::about_card::AboutCardView;
-use crate::agent::llm::types::about_card::{AboutCardPart, HandedCard, HandedItem, HandedTake, VerdictContents};
 use crate::ignore_poison::IgnorePoison;
+use cmdr_agent::chat::message_view::about_card::AboutCardView;
+use cmdr_agent::llm::types::about_card::{AboutCardPart, HandedCard, HandedItem, HandedTake, VerdictContents};
 
 /// The most open cards remembered. The frontend shows one at a time; the rest are closes that
 /// never came (a webview reload).
@@ -132,7 +132,7 @@ fn snapshot(watched: &Watched) -> Option<HandOff> {
     Some(HandOff {
         card: HandedCard {
             gathered_at: shown.gathered_at,
-            utc_offset_secs: crate::agent::chat::session::local_offset().seconds(),
+            utc_offset_secs: cmdr_agent::chat::session::local_offset().seconds(),
             item: HandedItem {
                 volume_id,
                 path,

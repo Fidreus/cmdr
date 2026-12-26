@@ -3,7 +3,7 @@
 //!
 //! ## Streaming
 //!
-//! Progress does NOT come back through this command. It rides `agent::chat::stream`, the one
+//! Progress does NOT come back through this command. It rides `cmdr_agent::chat::stream`, the one
 //! conversation-keyed event a wake's turn uses too, so a reload re-subscribes instead of
 //! losing the turn and the whole surface stays specta-typed. This command only bridges the
 //! runtime's [`AgentChatEvent`] seam onto it (`forward_to_windows`).
@@ -16,8 +16,8 @@
 //!
 //! ## LLM resolution
 //!
-//! The slot, the budget, and the envelope all resolve in `agent::chat::session`, which a wake
-//! shares: `agent/` sits BELOW this layer, so a wake could not import them from here. This
+//! The slot, the budget, and the envelope all resolve in `cmdr_agent::chat::session`, which a wake
+//! shares: `cmdr-agent` sits BELOW this layer, so a wake could not import them from here. This
 //! command only calls down and maps the typed refusal onto its own.
 //!
 //! ## Cancellation
@@ -25,7 +25,7 @@
 //! Cancel is keyed by `conversation_id`. The command resolves/creates the conversation id up
 //! front, emits `Started` on it, and registers the turn's cancel token under that id BEFORE the
 //! turn waits for the thread's single-flight lock, so a send queued behind a running turn holds
-//! its own registration beside that turn's; [`ask_cmdr_cancel`] trips every one of them. The registry itself is `agent::chat::cancel`, one level
+//! its own registration beside that turn's; [`ask_cmdr_cancel`] trips every one of them. The registry itself is `cmdr_agent::chat::cancel`, one level
 //! down, because a WAKE registers in it too and may not import upward.
 
 use std::path::Path;
@@ -39,20 +39,20 @@ use super::{
     ModelWindowView, now_secs,
 };
 use crate::about::handoff::{self, Claimed, Stash};
-use crate::agent::chat::budget;
-use crate::agent::chat::cancel::{self, TurnRun};
-use crate::agent::chat::runtime::{AgentChatEvent, ChatRuntime, RecordedSlotEvent};
-use crate::agent::chat::session::chat_memory_tokens as resolve_chat_memory_tokens;
-use crate::agent::chat::session::{
+use cmdr_agent::chat::budget;
+use cmdr_agent::chat::cancel::{self, TurnRun};
+use cmdr_agent::chat::runtime::{AgentChatEvent, ChatRuntime, RecordedSlotEvent};
+use cmdr_agent::chat::session::chat_memory_tokens as resolve_chat_memory_tokens;
+use cmdr_agent::chat::session::{
     AgentSlot, admit_send, capture_envelope, local_offset, provider_and_model, resolve_agent_llm,
     resolve_call_settings, resolve_prompt_budget_for,
 };
-use crate::agent::chat::slot_status::{SlotStatus, slot_status};
-use crate::agent::chat::spend_pause::{SpendPause, current_limit, refresh_limit, wall_clock};
-use crate::agent::chat::stream::{AgentErrorKindView, AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::{AboutCardPart, ProviderTag};
-use crate::agent::store;
+use cmdr_agent::chat::slot_status::{SlotStatus, slot_status};
+use cmdr_agent::chat::spend_pause::{SpendPause, current_limit, refresh_limit, wall_clock};
+use cmdr_agent::chat::stream::{AgentErrorKindView, AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{AboutCardPart, ProviderTag};
+use cmdr_agent::store;
 use cmdr_main_db::AgentDb;
 
 // ── What a thread's slot would be right now ────────────────────────────────────
@@ -90,10 +90,10 @@ pub fn ask_cmdr_model_window(app: AppHandle) -> ModelWindowView {
         provider,
         &model,
         crate::ai::state::get_local_context_size(),
-        crate::agent::chat::session::reported_window_tokens(&app, provider, &model),
+        cmdr_agent::chat::session::reported_window_tokens(provider, &model),
     )
     .map(|window| window.tokens as u32);
-    let reply_tokens = resolve_call_settings(&app, provider, &model).max_output_tokens;
+    let reply_tokens = resolve_call_settings(provider, &model).max_output_tokens;
     ModelWindowView {
         model,
         known_window_tokens,
@@ -107,8 +107,8 @@ pub fn ask_cmdr_model_window(app: AppHandle) -> ModelWindowView {
 /// `None` only when that read panicked; the rail then keeps what it last knew.
 #[tauri::command]
 #[specta::specta]
-pub async fn ask_cmdr_slot_status(app: AppHandle) -> Option<SlotStatus> {
-    match tauri::async_runtime::spawn_blocking(move || slot_status(&app)).await {
+pub async fn ask_cmdr_slot_status() -> Option<SlotStatus> {
+    match tauri::async_runtime::spawn_blocking(slot_status).await {
         Ok(status) => Some(status),
         Err(e) => {
             log::warn!(target: LOG_TARGET, "reading the Ask Cmdr slot status failed: {e}");
@@ -135,7 +135,7 @@ pub async fn ask_cmdr_record_slot_change(app: AppHandle, conversation_id: i64) -
     // The same resolution a send performs. A refusal (a local window under the floor) means
     // there is no honest size to name, so that facet stays quiet rather than guessing.
     let (provider, _) = provider_and_model(crate::settings::load_ask_cmdr_interactive_model(&app).as_deref());
-    let chat_memory_tokens = resolve_chat_memory_tokens(&app, provider, &model).ok();
+    let chat_memory_tokens = resolve_chat_memory_tokens(provider, &model).ok();
 
     match runtime
         .record_slot_change(conversation_id, &model, chat_memory_tokens)
@@ -197,7 +197,7 @@ pub struct AskCmdrSendAccepted {
 
 /// Send one user message to a thread and stream the answer. `conversation_id` is `None`
 /// to start a fresh thread; the resolved id comes back here, and every event the turn
-/// produces rides `agent::chat::stream` keyed on it.
+/// produces rides `cmdr_agent::chat::stream` keyed on it.
 ///
 /// An `Err` is a refusal decided before the turn existed (no store, Ask Cmdr off, cloud AI not
 /// allowed, no slot, a local window too small, a store that wouldn't take a thread). Those can't be streamed:
@@ -229,7 +229,7 @@ pub async fn ask_cmdr_send_message(
     let Some(db_path) = app.try_state::<AgentDb>().map(|db| db.db_path().to_path_buf()) else {
         return Err(AskCmdrSendRefusal::of(AgentErrorKindView::NotConfigured));
     };
-    // `agent::start` registers it right after the store.
+    // `cmdr_agent::start` registers it right after the store.
     let Some(runtime) = app.try_state::<ChatRuntime>() else {
         return Err(AskCmdrSendRefusal::of(AgentErrorKindView::NotConfigured));
     };
@@ -242,7 +242,7 @@ pub async fn ask_cmdr_send_message(
     // has no registration yet for the stop to find.
     let stops_seen = cancel::stops_seen();
     let ask_cmdr = crate::settings::load_ask_cmdr_switch(&app);
-    let (llm_kind, provider, model) = match admit_send(ask_cmdr, || resolve_agent_llm(&app, AgentSlot::Rail)) {
+    let (llm_kind, provider, model) = match admit_send(ask_cmdr, || resolve_agent_llm(AgentSlot::Rail)) {
         Ok(resolved) => resolved,
         Err(gate) => return Err(AskCmdrSendRefusal::gated(gate)),
     };
@@ -250,10 +250,10 @@ pub async fn ask_cmdr_send_message(
     // Resolve the budget before a thread exists, so a local server too small to hold one
     // prompt is refused honestly instead of assembled against and rejected by the server. The
     // effort comes first: the reply's ceiling it sets is room the prompt must leave free.
-    let call = resolve_call_settings(&app, provider, &model);
+    let call = resolve_call_settings(provider, &model);
     // What the slot-change timeline names; a refusal is the budget's, answered below.
-    let chat_memory_tokens = resolve_chat_memory_tokens(&app, provider, &model).ok();
-    let prompt_budget = match resolve_prompt_budget_for(&app, provider, &model, call) {
+    let chat_memory_tokens = resolve_chat_memory_tokens(provider, &model).ok();
+    let prompt_budget = match resolve_prompt_budget_for(provider, &model, call) {
         Ok(tokens) => tokens,
         Err(budget::BudgetRefusal::LocalWindowBelowFloor {
             window_tokens,
@@ -296,7 +296,7 @@ pub async fn ask_cmdr_send_message(
     let run = cancel.run();
     // Unlike the budget, the limit follows its setting while the turn runs, so even "Never" gets a
     // pause to follow it with. The slot is the registration's, which `ask_cmdr_keep_going` answers.
-    refresh_limit(&app);
+    refresh_limit();
     let spend_pause = SpendPause {
         limit: current_limit(),
         slot: cancel.pause_slot(),
@@ -418,8 +418,8 @@ async fn drive_turn(
     // The chat memory the slot-change timeline names (`session::chat_memory_tokens`).
     chat_memory_tokens: usize,
     // The same, for how hard the model thinks and the reply's ceiling (`session::resolve_call_settings`).
-    call: crate::agent::llm::CallSettings,
-    // Where the turn pauses on spend (`agent::chat::spend_pause`).
+    call: cmdr_agent::llm::CallSettings,
+    // Where the turn pauses on spend (`cmdr_agent::chat::spend_pause`).
     spend_pause: SpendPause,
     conversation_id: i64,
     run: TurnRun,
@@ -518,7 +518,7 @@ fn create_conversation_now(
     let conn = cmdr_main_db::open_write_connection(db_path)?;
     store::create_conversation(
         &conn,
-        &crate::agent::chat::runtime::thread_title(about, text),
+        &cmdr_agent::chat::runtime::thread_title(about, text),
         now_secs(),
         None,
     )

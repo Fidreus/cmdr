@@ -1365,7 +1365,7 @@ through a local helper, a fully-qualified call inline in an expression, a `use` 
 - **`sqlite_util`.** A leaf over `std` + `rusqlite`, whose only two in-crate calls are `pluralize` and `ignore_poison`,
   both already here. It belongs here because the stores that share it sit on both sides of the boundary: the three index
   DBs live in `cmdr-index`, while the agent's and the operation log's stay app-side. Putting it in `cmdr-index` would
-  make `agent/` and `operation_log/` depend on the index for connection plumbing, and there is only one
+  make `cmdr-agent` and `operation_log/` depend on the index for connection plumbing, and there is only one
   `SQLITE_CONFIG_PAGECACHE` slab per process, so it genuinely has to be one instance both sides see.
 - **`staging`.** The two file markers, the `.cmdr-staging-<op>` directory prefix, the `<name>.cmdr-deleting-<uuid>`
   folder a WebDAV delete moves aside, the `StagingTemp` mint, and the in-flight registry. `is_staging_dir_name` and

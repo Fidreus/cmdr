@@ -3,18 +3,18 @@
 Must-knows live in `CLAUDE.md`; the persistence layer is `crates/cmdr-main-db/src/proposals/DETAILS.md`; the app's half
 (the metric, the event, reading the saved servers, what the review reads) is
 `apps/desktop/src-tauri/src/suggested_ops/DETAILS.md`; what the user's answer does is
-`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md`; the review surface is
+`crates/cmdr-agent/src/suggestion_answers/DETAILS.md`; the review surface is
 `apps/desktop/src/lib/suggested-ops/DETAILS.md`; what wakes the agent to propose at all is
-`apps/desktop/src-tauri/src/agent/wake/DETAILS.md`.
+`crates/cmdr-agent/src/wake/DETAILS.md`.
 
 ## The boundary
 
 **Decision**: proposing sits in a crate of its own, below the app's `tools/`; answering sits in
-`agent/suggestion_answers/`. **Why**: the propose tools serve outside clients too, which have no assistant, so what they
-call can't be in `agent/`. It isn't inside `tools/` either: the review's commands and the approval read the same facts,
-and neither is a tool. Answering stays above because every answer ends in the assistant's memory, thread, and wake loop.
-Separate from `cmdr-main-db`, since it needs the drive index and the search matcher, which the database must not drag
-in.
+`crates/cmdr-agent/src/suggestion_answers/`. **Why**: the propose tools serve outside clients too, which have no
+assistant, so what they call can't be in `cmdr-agent`. It isn't inside `tools/` either: the review's commands and the
+approval read the same facts, and neither is a tool. Answering stays above because every answer ends in the assistant's
+memory, thread, and wake loop. Separate from `cmdr-main-db`, since it needs the drive index and the search matcher,
+which the database must not drag in.
 
 What it needs of the app is handed in:
 
@@ -39,9 +39,9 @@ it proposes from then on. Two things depend on that freeze:
 - Re-resolving at approval would silently widen a group between the review and the click. A file that landed in
   `~/Downloads` while the user was reading would get trashed without ever having been shown.
 
-`apps/desktop/src-tauri/src/agent/suggestion_answers/tests.rs` pins it with a fake index that counts how often it's
-asked: after the group exists, the fake grows two more matching files, and the approval still runs the original two ops
-with the resolver asked exactly once.
+`crates/cmdr-agent/src/suggestion_answers/tests.rs` pins it with a fake index that counts how often it's asked: after
+the group exists, the fake grows two more matching files, and the approval still runs the original two ops with the
+resolver asked exactly once.
 
 ## Why the drive index and not the search module
 
@@ -111,7 +111,7 @@ map of the user's life that stays local.
 
 The app turns each `PendingMove` into the typed `suggestions-changed` event
 (`apps/desktop/src-tauri/src/suggested_ops/changed.rs`) and tells the activity view first
-(`agent::activity::on_suggestions_moved`). A count that can't be read is logged and dropped rather than propagated:
+(`cmdr_agent::activity::on_suggestions_moved`). A count that can't be read is logged and dropped rather than propagated:
 failing an approval that already succeeded because a badge couldn't refresh would be the tail wagging the dog.
 
 ## A server card

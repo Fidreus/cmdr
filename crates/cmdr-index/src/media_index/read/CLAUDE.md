@@ -8,7 +8,8 @@ answers OFFLINE after a volume unmounts. ❌ Don't add a second reader elsewhere
 
 - **Raw user input must NEVER reach `MATCH ?`.** fts5 parses the bound string as QUERY SYNTAX, so parens, colons, and a
   bareword `AND`/`OR` throw a syntax error and binding doesn't help. `build_ocr_match_query` quotes each whitespace
-  token into a literal; every FTS entry point goes through it. (Same gotcha as `agent/store`'s `sanitize_fts_query`.)
+  token into a literal; every FTS entry point goes through it. (Same gotcha as `crates/cmdr-agent/src/store`'s
+  `sanitize_fts_query`.)
 - **Empty, never an error.** A missing / never-enriched / purged `media.db`, an empty query, or a feature-off volume
   answers with an empty result. Callers rely on this to voice coverage instead of surfacing a failure.
 - **`media_ocr` holds up to two rows per file**, so any read that means OCR TEXT must filter `source = 'ocr'` — without

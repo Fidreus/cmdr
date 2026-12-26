@@ -54,12 +54,12 @@ pub(super) fn parse_ask_cmdr_chat_memory_size(contents: &str) -> Option<usize> {
 
 /// The default of `askCmdr.spendPause`, in micro-USD, mirrored from the frontend registry
 /// (`definitions/ai.ts`): the store is sparse, so an untouched row reaches here as an absent key.
-/// Why $2: `agent/chat/DETAILS.md` § Constants table.
+/// Why $2: `crates/cmdr-agent/src/chat/DETAILS.md` § Constants table.
 pub const DEFAULT_ASK_CMDR_SPEND_PAUSE_MICROS: i64 = 2_000_000;
 
 /// Where one Ask Cmdr answer pauses on spend and asks to keep going (`askCmdr.spendPause`), in
 /// micro-USD of estimated spend, read fresh from `settings.json`. A change reaches the
-/// answer running now (`agent::chat::spend_pause::refresh_limit`, the one caller). `None` is the
+/// answer running now (`cmdr_agent::chat::spend_pause::refresh_limit`, the one caller). `None` is the
 /// user's "Never".
 pub fn load_ask_cmdr_spend_pause_micros<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<i64> {
     let contents = crate::config::resolved_app_data_dir(app)
@@ -97,7 +97,7 @@ pub(super) fn parse_ask_cmdr_spend_pause_micros(contents: Option<&str>) -> Optio
 
 /// The per-model reasoning-effort choices (`ai.reasoningEfforts`), read fresh from
 /// `settings.json` per send: the stored JSON object, or `"{}"` when absent. Parsing and the
-/// key shape live with the resolution (`agent::chat::effort::choice_for`), which reads anything
+/// key shape live with the resolution (`cmdr_agent::chat::effort::choice_for`), which reads anything
 /// unreadable as Recommended.
 pub fn load_ai_reasoning_efforts<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> String {
     let contents = crate::config::resolved_app_data_dir(app)
@@ -120,7 +120,7 @@ pub(super) fn parse_ai_reasoning_efforts(contents: &str) -> Option<String> {
 ///
 /// ⚠️ `None` means the key is ABSENT, not `false`. The store is sparse (it holds only what an
 /// actor explicitly set), so the caller substitutes the registry default rather than reading
-/// an untouched row as an opt-out. `agent::wake::WakeSettings` is that caller.
+/// an untouched row as an opt-out. `cmdr_agent::wake::WakeSettings` is that caller.
 pub fn load_ask_cmdr_proactive<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<bool> {
     let data_dir = crate::config::resolved_app_data_dir(app).ok()?;
     let contents = fs::read_to_string(data_dir.join("settings.json")).ok()?;

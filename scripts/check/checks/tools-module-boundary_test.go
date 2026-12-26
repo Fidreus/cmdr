@@ -52,6 +52,22 @@ func TestToolsBoundary_FlagsAnInlineAgentPathInMcp(t *testing.T) {
 	}
 }
 
+// The assistant is a crate, so the app's `mcp` could name it by that name, or rename it on the way in.
+func TestToolsBoundary_FlagsTheAssistantsCrate(t *testing.T) {
+	for name, files := range map[string]map[string]string{
+		"path in mcp":        {"mcp/server.rs": "use cmdr_agent::chat::cancel;\n"},
+		"inline path in mcp": {"mcp/auth.rs": "fn f() { cmdr_agent::prompts::followup(); }\n"},
+		"renamed in mcp":     {"mcp/auth.rs": "use cmdr_agent as assistant;\n"},
+		"path in tools":      {"tools/read/a.rs": "use cmdr_agent::store;\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := runToolsBoundaryOn(t, files); err == nil {
+				t.Fatalf("expected a violation for %v", files)
+			}
+		})
+	}
+}
+
 func TestToolsBoundary_FlagsEveryAgentImportInTools(t *testing.T) {
 	for name, source := range map[string]string{
 		"path":        "use crate::agent::wake::job;\n",
@@ -76,6 +92,7 @@ func TestToolsBoundary_FlagsEveryAgentImportInTools(t *testing.T) {
 func TestToolsBoundary_AcceptsWhatSitsBelowBoth(t *testing.T) {
 	for _, source := range []string{
 		"use crate::agent_memory::store_for;\n",
+		"use cmdr_agent_tools::place::Location;\nuse cmdr_agent_memory::MemoryStore;\n",
 		"use cmdr_main_db::proposals::OpSelection;\n",
 		"use crate::suggested_ops::source_runs_as;\n",
 		"use crate::{agent_memory, suggested_ops};\n",

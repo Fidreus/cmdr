@@ -219,7 +219,7 @@ export function sweepHeadingHidden(sweepCount: number, createdAtSeconds: number,
 
 /**
  * The longest reason "Reject with reason…" takes, in characters: the field's `maxlength`. The
- * backend's `REJECT_REASON_MAX_CHARS` (`agent/outcomes.rs`) is the real gate, since the reason
+ * backend's `REJECT_REASON_MAX_CHARS` (`crates/cmdr-agent/src/outcomes.rs`) is the real gate, since the reason
  * rides every later prompt; this one keeps the field from accepting what would be cut.
  */
 export const REJECT_REASON_MAX_CHARS = 200

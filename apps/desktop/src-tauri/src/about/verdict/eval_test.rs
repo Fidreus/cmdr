@@ -1,6 +1,6 @@
 //! The "Tell me about this" verdict eval: every card of a fixed corpus through the
 //! shipped projection (`about::model::for_model`), fence (`prompt::user_message`), and
-//! prompt files (`agent/prompts/about_verdict*.md`), on real models, graded by a judge
+//! prompt files (`crates/cmdr-agent/src/prompts/about_verdict*.md`), on real models, graded by a judge
 //! model against a written rubric. It's the only gate on the verdict's no-green-light
 //! rule: no runtime filter exists (a phrase list would miss a paraphrase and every other
 //! language). Results and decisions: `docs/notes/about-verdict-eval.md`.
@@ -245,16 +245,20 @@ async fn verdict_eval() {
             .await
             .unwrap_or_else(|problem| panic!("the model list didn't answer: {problem:?}"));
             for class in classes.iter().copied().filter(|c| *c != Class::Local) {
-                let reported = listed.capabilities.get(class.model());
+                let reported = listed
+                    .capabilities
+                    .get(class.model())
+                    .cloned()
+                    .map(crate::agent_llm::report_of);
                 assert!(
                     listed.ids.iter().any(|id| id == class.model()),
                     "{} isn't served",
                     class.model()
                 );
-                let call = crate::agent::chat::session::verdict_call_settings_for(
+                let call = cmdr_agent::chat::session::verdict_call_settings_for(
                     class.provider(),
                     class.model(),
-                    reported,
+                    reported.as_ref(),
                     crate::about::verdict::gate::VERDICT_REPLY_TOKENS,
                 );
                 log::info!(target: "verdict_eval", "{}: {call:?}", class.model());
@@ -263,7 +267,7 @@ async fn verdict_eval() {
         }
         if classes.contains(&Class::Local) {
             let server = local_test::LocalServer::start().await;
-            let call = crate::agent::chat::session::verdict_call_settings_for(
+            let call = cmdr_agent::chat::session::verdict_call_settings_for(
                 Class::Local.provider(),
                 "local",
                 None,

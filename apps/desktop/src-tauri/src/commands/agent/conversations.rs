@@ -6,11 +6,11 @@ use tauri::{AppHandle, Manager};
 use super::{
     AskCmdrToolResultError, ConversationDetailView, ToolResultDetailView, with_read_connection, with_write_connection,
 };
-use crate::agent::chat::cancel::{spend_question, turn_in_flight};
-use crate::agent::chat::message_view::about_card::AboutCardView;
-use crate::agent::chat::message_view::thread::{PageContext, project_page, tool_result_detail};
-use crate::agent::chat::runtime::ChatRuntime;
-use crate::agent::store::{self, ConversationDetail, ConversationRow, ConversationSearchHit, TurnContext};
+use cmdr_agent::chat::cancel::{spend_question, turn_in_flight};
+use cmdr_agent::chat::message_view::about_card::AboutCardView;
+use cmdr_agent::chat::message_view::thread::{PageContext, project_page, tool_result_detail};
+use cmdr_agent::chat::runtime::ChatRuntime;
+use cmdr_agent::store::{self, ConversationDetail, ConversationRow, ConversationSearchHit, TurnContext};
 use cmdr_main_db::AgentStoreError;
 
 /// One conversation's header plus a page of its display messages (oldest first). `None`
@@ -141,7 +141,7 @@ pub async fn ask_cmdr_list_conversations(
 }
 
 /// Conversations matching `query` (title or FTS5 message text, sanitized), best first, paged
-/// (`agent/store/search.rs`). Each hit carries its excerpt as plain-text runs, matches flagged. Empty when the store
+/// (`crates/cmdr-agent/src/store/search.rs`). Each hit carries its excerpt as plain-text runs, matches flagged. Empty when the store
 /// never opened or the query has no searchable term.
 #[tauri::command]
 #[specta::specta]

@@ -206,7 +206,7 @@ describe('sparse settings persistence', () => {
     // A tester who picked 4,096 in an earlier build had a chat that could not complete one
     // message: the prefix alone costs more than 60% of that window. 4,096 is no longer an
     // option, so it fails validation on load and the read resolves to the default, which IS
-    // the floor (`agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS`). They get a working chat
+    // the floor (`cmdr_agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS`). They get a working chat
     // without touching a thing.
     disk.set('ai.localContextSize', '4096')
     disk.set('_schemaVersion', 3)

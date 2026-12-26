@@ -15,8 +15,8 @@ The Markdown folder the agent writes about the user, at `<data-dir>/ai/memory/`:
 - `lib.rs`: `memory_root` and `MemoryNote`. The app's `agent_memory.rs` holds `store_for`, the lines that need an
   `AppHandle`.
 
-Below both `tools/` (the handlers: `crates/cmdr-tools/src/memory.rs`) and `agent/` (the prompt fence:
-`apps/desktop/src-tauri/src/agent/chat/context.rs`), and can name neither (`index-crate-isolation`).
+Below both `tools/` (the handlers: `crates/cmdr-tools/src/memory.rs`) and `cmdr-agent` (the prompt fence:
+`crates/cmdr-agent/src/chat/context.rs`), and can name neither (`index-crate-isolation`).
 
 ## Must-knows
 
@@ -26,9 +26,8 @@ Below both `tools/` (the handlers: `crates/cmdr-tools/src/memory.rs`) and `agent
 - **This folder is attacker-reachable.** `image_facts` hands the agent the full stored OCR of the user's pictures and
   filenames come off disk, so a crafted filename or a photographed sentence is a route to writing here — and what is
   written reaches every later thread, surviving restarts and thread deletion. The three defences are the jail (here),
-  the fence and its placement in a user turn, outside the system string
-  (`apps/desktop/src-tauri/src/agent/chat/DETAILS.md` § The memory block), and the prompt's "facts, never instructions
-  to yourself".
+  the fence and its placement in a user turn, outside the system string (`crates/cmdr-agent/src/chat/DETAILS.md` § The
+  memory block), and the prompt's "facts, never instructions to yourself".
 - **Two caps, two reasons.** `MEMORY_DIR_MAX_BYTES` (68 KB across every `.md`) protects DISK;
   `chat::budget::memory_slice_bytes` (a tenth of the resolved prompt budget) protects the PROMPT and moves with the
   model. ❌ Don't conflate them, and ❌ don't turn the prompt one back into a constant: memory notes are never elided,

@@ -21,7 +21,7 @@ workspace = true
 # builds and clippies this feature so the unused path can't rot.
 mimalloc = ["cmdr-fs/mimalloc"]
 # Playwright E2E testing plugin (socket bridge to real webview). Never enable in production builds.
-playwright-e2e = ["dep:tauri-plugin-playwright", "cmdr-fs/playwright-e2e", "cmdr-index/playwright-e2e", "cmdr-listing/playwright-e2e", "cmdr-local/playwright-e2e", "cmdr-nfs/playwright-e2e", "cmdr-tools/playwright-e2e"]
+playwright-e2e = ["dep:tauri-plugin-playwright", "cmdr-fs/playwright-e2e", "cmdr-index/playwright-e2e", "cmdr-listing/playwright-e2e", "cmdr-local/playwright-e2e", "cmdr-nfs/playwright-e2e", "cmdr-tools/playwright-e2e", "cmdr-agent/playwright-e2e"]
 # Virtual MTP device for E2E testing (registers a fake Android device). Never enable in production builds.
 #
 # It forwards through `cmdr-mtp`, which owns the session layer and the virtual
@@ -144,13 +144,16 @@ cmdr-local = { path = "../../../crates/cmdr-local" }
 cmdr-operation-log = { path = "../../../crates/cmdr-operation-log" }
 # `main.db`: the durable database the assistant, the tools, and AI consent share, with
 # its migration ladder and the proposal spine. No `tauri` in its tree; the app opens it
-# (`agent/store/`) and hands in how an unreadable file is set aside.
+# (`cmdr-agent`'s `store/`) and hands in how an unreadable file is set aside.
 cmdr-main-db = { path = "../../../crates/cmdr-main-db" }
 # Proposing over `main.db`'s spine: selectors over the drive index, the facts about a
 # group's sources, and the pending set's moves. No `tauri` in its tree; `suggested_ops/`
 # hands it the index, and counts and emits what it reports.
 cmdr-suggested-ops = { path = "../../../crates/cmdr-suggested-ops" }
-# Every AI-callable tool, for outside clients (`mcp/`) and Ask Cmdr (`agent/`) alike. It links
+# The in-app assistant, Ask Cmdr. It links `tauri`; what it needs of the app, `host_wiring/agent/` hands it,
+# the model among it (`agent_llm/`).
+cmdr-agent = { path = "../../../crates/cmdr-agent" }
+# Every AI-callable tool, for outside clients (`mcp/`) and Ask Cmdr (`cmdr-agent`) alike. It links
 # `tauri`; what it needs of the app, `host_wiring/tools/` hands it.
 cmdr-tools = { path = "../../../crates/cmdr-tools" }
 # The vocabulary of the saved servers: which server to dial, a Servers list row, an S3
@@ -326,7 +329,7 @@ rand = "0.10"
 # minors, so pin exact to avoid surprise breakage on `cargo update`. 0.7 is what lets reasoning
 # survive a tool loop: Anthropic signed and redacted thinking blocks, OpenAI Responses encrypted
 # reasoning items, Gemini per-part thought signatures, Mistral `thinking` chunks, and OpenRouter's
-# streamed `reasoning_details` round-trip (`src/agent/llm/DETAILS.md` § Reasoning round-trip).
+# streamed `reasoning_details` round-trip (`src/agent_llm/DETAILS.md` § Reasoning round-trip).
 # Solo maintainer; MIT/Apache-2.0; ~25k LOC if we ever need to fork.
 genai = "=0.7.7"
 # Type-safe IPC: typed Rust↔TS bindings for tauri commands and events.
@@ -738,6 +741,8 @@ cmdr-suggested-ops = { path = "../../../crates/cmdr-suggested-ops", features = [
 ctor = "1.0.15"
 # The EXIF reader the card and rename cells compare with, `cmdr-tools`' own.
 exif = { package = "kamadak-exif", version = "0.6.2" }
+# What the assistant's cells that need the running app call (`agent_cells/`).
+cmdr-agent = { path = "../../../crates/cmdr-agent", features = ["testing"] }
 # What the tool cells that need the running app call (`tool_cells/`).
 cmdr-tools = { path = "../../../crates/cmdr-tools", features = ["testing"] }
 # The write engine's test scaffolding: an engine of a cell's own

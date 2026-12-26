@@ -387,7 +387,7 @@ pub enum Destination {
     /// the marker behind it.
     AnalyticsOnly,
     /// The agent's wake loop, through its process-global channel
-    /// (`agent::wake::send_rollup`). ❌ Its own variant rather than
+    /// (`cmdr_agent::wake::send_rollup`). ❌ Its own variant rather than
     /// [`AnalyticsOnly`](Self::AnalyticsOnly): this enum's whole job is saying
     /// where an event went, and reusing a neighbour would make it lie.
     AgentWake,
@@ -612,10 +612,10 @@ pub(crate) fn route(event: IndexEvent, app: Option<&AppHandle>) -> Destination {
             folders,
         } => {
             for rollup in folders {
-                crate::agent::wake::send_rollup(crate::agent::wake::FolderActivity {
+                cmdr_agent::wake::send_rollup(cmdr_agent::wake::FolderActivity {
                     volume_id: volume_id.clone(),
                     folder: rollup.folder,
-                    counters: crate::agent::wake::ChangeCounters {
+                    counters: cmdr_agent::wake::ChangeCounters {
                         created: rollup.created,
                         modified: rollup.modified,
                         removed: rollup.removed,

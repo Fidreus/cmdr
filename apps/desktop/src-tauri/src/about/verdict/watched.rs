@@ -13,8 +13,8 @@ use tokio_util::sync::CancellationToken;
 use super::super::event::{AboutUpdate, ModelTrust, VerdictEnding};
 use super::super::model::GateReach;
 use super::super::session::AboutSink;
-use crate::agent::llm::types::about_card::HandedTake;
 use crate::ignore_poison::IgnorePoison;
+use cmdr_agent::llm::types::about_card::HandedTake;
 
 /// How far the card's facts have got.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

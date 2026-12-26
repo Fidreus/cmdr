@@ -6,7 +6,7 @@ use cmdr_about::headline::Headline;
 use cmdr_about::removal::Removal;
 use serde::{Deserialize, Serialize};
 
-pub use crate::agent::llm::types::about_card::{ModelTrust, VerdictContents};
+pub use cmdr_agent::llm::types::about_card::{ModelTrust, VerdictContents};
 
 /// What the card asks about.
 #[derive(Debug, Clone, Deserialize)]

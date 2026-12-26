@@ -20,11 +20,11 @@ is worse than none. `analytics.rs` emits `suggestion_group_proposed`, `suggestio
 rename review's `apply_bulk_rename`) call only once the operation is running. `approve` is the claim, and a
 claim the engine then refuses goes back to pending (`give_back`), so counting there would report approvals nothing came
 of and count a re-approved group once per attempt. A started group never returns to pending, so the event fires exactly
-once per group that ran. `../agent/suggestion_answers/bridge/tests.rs::an_approval_is_counted_once_when_it_starts_and_not_when_the_engine_refuses_it`
+once per group that ran. `crates/cmdr-agent/src/suggestion_answers/bridge/tests.rs::an_approval_is_counted_once_when_it_starts_and_not_when_the_engine_refuses_it`
 holds it.
 
 **A zero here is only readable against a denominator.** `ask_cmdr_turn`
-(`../agent/chat/runtime/analytics.rs`) counts turns and how many of them staged a proposal, which is
+(`crates/cmdr-agent/src/chat/runtime/analytics.rs`) counts turns and how many of them staged a proposal, which is
 what separates "the feature is unused" from "the feature is used and the model never
 proposes" from "these events stopped firing". Read the two together; neither answers the
 question alone.

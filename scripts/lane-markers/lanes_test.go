@@ -41,8 +41,8 @@ func TestLaneInputsAreExactlyWhatTheLaneReads(t *testing.T) {
 		".github/workflows/ci.yml",
 		".mise.toml",
 		"Cargo.lock",
-		"apps/desktop/src-tauri/src/agent/prompts/system.md",
 		"apps/desktop/src-tauri/src/main.rs",
+		"crates/cmdr-agent/src/prompts/system.md",
 		"crates/cmdr-fs/src/lib.rs",
 		"rust-toolchain.toml",
 		"scripts/check/main.go",
@@ -71,7 +71,7 @@ func TestLaneHashMovesExactlyWithItsInputs(t *testing.T) {
 	edit("an action it doesn't use", func(f map[string]string) { f[".github/actions/unused/action.yml"] += "# x\n" }, true)
 	// Everything it reads moves it.
 	edit("source", func(f map[string]string) { f["apps/desktop/src-tauri/src/main.rs"] += "// x\n" }, false)
-	edit("a prompt (non-agent .md)", func(f map[string]string) { f["apps/desktop/src-tauri/src/agent/prompts/system.md"] += "x\n" }, false)
+	edit("a prompt (non-agent .md)", func(f map[string]string) { f["crates/cmdr-agent/src/prompts/system.md"] += "x\n" }, false)
 	edit("new file", func(f map[string]string) { f["crates/cmdr-fs/src/new.rs"] = "" }, false)
 	edit("deleted file", func(f map[string]string) { delete(f, "crates/cmdr-fs/src/lib.rs") }, false)
 	edit("renamed file", func(f map[string]string) {
@@ -289,11 +289,11 @@ func TestRealDocsOnlyClass(t *testing.T) {
 		"README.md":                 true,
 		"CONTRIBUTING.md":           true,
 		"crates/cmdr-fs/DETAILS.md": true,
-		"apps/desktop/src-tauri/src/agent/prompts/CLAUDE.md": true,
-		"scripts/land/DETAILS.md":                            true,
-		"apps/website/CLAUDE.md":                             true,
-		"apps/desktop/src-tauri/src/analytics/DETAILS.md":    false, // `analytics-event-catalog` reads it
-		"apps/desktop/src-tauri/src/agent/prompts/system.md": false, // compiled into the app
+		"crates/cmdr-agent/src/prompts/CLAUDE.md":               true,
+		"scripts/land/DETAILS.md":                               true,
+		"apps/website/CLAUDE.md":                                true,
+		"apps/desktop/src-tauri/src/analytics/DETAILS.md":       false, // `analytics-event-catalog` reads it
+		"crates/cmdr-agent/src/prompts/system.md":               false, // compiled into the app
 		"CHANGELOG.md":                                          false, // compiled into the app, and on the website
 		"SECURITY.md":                                           false, // Scorecard reads it
 		"docs/security.md":                                      false, // the same

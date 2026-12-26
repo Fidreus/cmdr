@@ -169,7 +169,7 @@ pub(crate) fn complete(fx: &impl TerminalEffects, event: WriteCompleteEvent, emi
         SettledOp {
             operation_type: event.operation_type,
             ending: SettledEnding::Completed,
-            files_done: Some(event.files_processed as u64),
+            files_done: Some(event.files_processed.saturating_sub(event.files_skipped) as u64),
             files_skipped: Some(event.files_skipped as u64),
             bytes_done: Some(event.bytes_processed),
             error: None,
@@ -214,7 +214,7 @@ pub(crate) fn error(fx: &impl TerminalEffects, event: WriteErrorEvent, emit: imp
         SettledOp {
             operation_type: event.operation_type,
             ending: SettledEnding::Failed,
-            files_done: stop.map(|at| u64::from(at.files_done)),
+            files_done: stop.map(|at| at.items_done),
             files_skipped: None,
             bytes_done: stop.map(|at| at.bytes_done),
             error: Some(event.error.clone()),

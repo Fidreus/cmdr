@@ -6,30 +6,34 @@ the shared discipline.
 
 ## Who sits on it
 
-Three modules of the app share this file and none of them may use another through it: `tools/` stages proposals, `ai/`
-reads and writes the cloud AI consent, and `agent/` does everything else. So this crate holds what more than one of them
-needs and names none of them: the file's lifecycle, the connections, the proposal spine, the consent records, and the
-words in `types.rs`. SQL that only the assistant runs (conversations, messages, search, spend, the wake inbox, the
-activity rows) is `apps/desktop/src-tauri/src/agent/store/`'s, over connections opened here.
+Three parts of Cmdr share this file and none of them may use another through it: `cmdr-tools` stages proposals, the
+app's `ai/` reads and writes the cloud AI consent, and `cmdr-agent` does everything else. So this crate holds what more
+than one of them needs and names none of them: the file's lifecycle, the connections, the proposal spine, the consent
+records, and the words in `types.rs`. SQL that only the assistant runs (conversations, messages, search, spend, the wake
+inbox, the activity rows) is `crates/cmdr-agent/src/store/`'s, over connections opened here.
 
 **Decision**: every migration stays here, those of the assistant's tables included. **Why**: one file has one version
 number, so its ladder can't be split between two modules. What a table is for is documented with the code that queries
-it: `apps/desktop/src-tauri/src/agent/store/DETAILS.md` for v2, v8, v9, v14, v15, and v17.
+it: `crates/cmdr-agent/src/store/DETAILS.md` for v2, v8, v9, v14, v15, and v17.
 
 The types keep their names (`AgentDb`, `AgentStoreError`), and so do the log targets (`agent::store`).
 
 ## The boundary
 
 - **A crate of its own**, since an edit of the claim transaction or the ladder verifies with
-  `cargo nextest run -p cmdr-main-db`, in under a second and without the app, and since `tools/` and `agent/` can only
-  leave the app on top of crates (#2051). `cmdr-agent-memory` reads two things here (`ProposalDecision`,
+  `cargo nextest run -p cmdr-main-db`, in under a second and without the app, and since `cmdr-tools` and `cmdr-agent`
+  both sit on it and can name nothing of the app. `cmdr-agent-memory` reads two things here (`ProposalDecision`,
   `REASON_CLAUSE`) and changes for other reasons, so it's separate.
 - **Two questions go to the host**, each as a plain function at the call that needs it. `AgentStore::open` hands over an
   unparseable file: the app sets it aside and tells the person (`state_recovery`), and `None` means it couldn't, so the
   file is deleted. `WritableDestination::new` asks whether a route serves a path: the app's answer reads its `.git`
   toggle, and a copy of the rule here would drift from the routing.
-- **The surface** is the lifecycle and consent at the root, plus two public modules, `proposals` and `types`. The ladder
-  (`MIGRATIONS`, `run_migrations`), `live_binding`, and the legacy consent seed are public only in a `testing` build.
+- **Ask Cmdr's switch sits beside the consent** (`switch.rs`): the send gate and the wake's readiness ask the two in one
+  order, and tell the person's own off from the organization's. The setting itself stays the app's
+  (`settings/ai_gates.rs`).
+- **The surface** is the lifecycle, consent, and that switch at the root, plus two public modules, `proposals` and
+  `types`. The ladder (`MIGRATIONS`, `run_migrations`), `live_binding`, and the legacy consent seed are public only in a
+  `testing` build.
 
 ## Why a second durable DB, mirroring the operation log
 
@@ -53,12 +57,12 @@ The exact schema is in `migrations.rs`. The non-obvious choices:
 - **`messages.content_blocks` is typed JSON**, the serialized `Vec<AgentPart>` from the `AgentLlm` seam. The opaque
   provider reasoning blob rides inside it and is backend-only — it must never reach the frontend. `text_for_search` is
   the plain user+assistant prose extracted at insert (never tool blobs), the only thing the FTS index sees. A user row
-  opens with an `Envelope` part (the context it was sent with, rendered;
-  `apps/desktop/src-tauri/src/agent/chat/DETAILS.md` § Anatomy of one call), never indexed or shown. No migration: the
-  column is schemaless JSON. **The downgrade cost** (accepted, as for the event kinds below): `AgentPart` has no
-  tolerant parse, so a build from before the `Envelope` part can't load, or send into, a thread holding one. The same
-  goes for an `AboutCard` part. Inside that part, what a build can't read is dropped alone
-  (`apps/desktop/src-tauri/src/agent/chat/DETAILS.md` § The handed-over card), and its path and AI take are indexed.
+  opens with an `Envelope` part (the context it was sent with, rendered; `crates/cmdr-agent/src/chat/DETAILS.md` §
+  Anatomy of one call), never indexed or shown. No migration: the column is schemaless JSON. **The downgrade cost**
+  (accepted, as for the event kinds below): `AgentPart` has no tolerant parse, so a build from before the `Envelope`
+  part can't load, or send into, a thread holding one. The same goes for an `AboutCard` part. Inside that part, what a
+  build can't read is dropped alone (`crates/cmdr-agent/src/chat/DETAILS.md` § The handed-over card), and its path and
+  AI take are indexed.
 - **`prompt_tokens` / `completion_tokens` are nullable** (assistant turns only).
 - **`messages_fts` is external-content FTS5** (`content='messages'`, `content_rowid='id'`): the index stores the term
   data but not a copy of the text, pointing back at `messages.id`. Three triggers keep it in sync — insert indexes,
@@ -108,27 +112,27 @@ its own sidecar: `proposals/DETAILS.md` § A server group.
 
 What the user typed when they turned a group down with "Reject with reason…", NULL for every other answer. Written by
 `reject_group`, read back by `decision_of` for the memory line and the follow-up turn alike. Why a column:
-`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § What the user's answer teaches the agent.
+`crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § What the user's answer teaches the agent.
 
 ## v18: `proposals.proposer`
 
 The operation-log initiator token (`agent`, `ai_client`) of whoever proposed the group: the propose call's
 `Caller::initiator()`, written by `create_group` and rewritten by `repropose_group` (an amend by another caller hands
-the group over). The approval bridge credits it (`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § the
-operation log records whoever proposed the group). `NOT NULL DEFAULT 'agent'`, so a group stored before v18 reads as
-`agent`: what every stored group was credited as. `read.rs` reads it as the last of `GROUP_COLUMNS`; a summary's count
-columns follow it.
+the group over). The approval bridge credits it (§ "The operation log records whoever proposed the group" in
+`crates/cmdr-agent/src/suggestion_answers/DETAILS.md`). `NOT NULL DEFAULT 'agent'`, so a group stored before v18 reads
+as `agent`: what every stored group was credited as. `read.rs` reads it as the last of `GROUP_COLUMNS`; a summary's
+count columns follow it.
 
 ## The `meta` table's app-state rows
 
 Beside `schema_version`, `meta` holds app state that isn't a preference: the consent records (`consent.rs`) and the wake
-loop's refusal streak (`wake_refused_streak`, `apps/desktop/src-tauri/src/agent/store/inbox.rs`; zero deletes the row),
-so the status corner's `providerRefusing` notice survives a restart. Why the streak persists and how a launch keeps it:
-`apps/desktop/src-tauri/src/agent/wake/DETAILS.md` § Three.
+loop's refusal streak (`wake_refused_streak`, `crates/cmdr-agent/src/store/inbox.rs`; zero deletes the row), so the
+status corner's `providerRefusing` notice survives a restart. Why the streak persists and how a launch keeps it:
+`crates/cmdr-agent/src/wake/DETAILS.md` § Three.
 
 ## Wiring
 
-`agent::start(app)` (in `apps/desktop/src-tauri/src/agent/mod.rs`, modeled on `operation_log_host::start`) opens the DB
-through `agent::store::open_main_db`, over `AgentStore::open` (which runs the schema lifecycle) and registers an
+`cmdr_agent::start(app)` (in `crates/cmdr-agent/src/lib.rs`, modeled on `operation_log_host::start`) opens the DB
+through `cmdr_agent::store::open_main_db`, over `AgentStore::open` (which runs the schema lifecycle) and registers an
 `AgentDb` handle in managed state. `AgentDb` holds the DB path and hands out read/write connections; the chat runtime
 owns the write-connection lifetime and single-writer discipline (the store itself does not add a writer thread).

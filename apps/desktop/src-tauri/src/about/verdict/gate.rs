@@ -16,10 +16,10 @@ use tauri::AppHandle;
 
 use super::super::event::{ModelTrust, VerdictUnavailable};
 use super::prompt::PromptVariant;
-use crate::agent::chat::session::{AgentSlot, SlotRefusal, resolve_agent_llm, resolve_verdict_call_settings};
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::{AgentUsage, CallSettings, ProviderTag};
-use crate::agent::pricing::PricedCost;
+use cmdr_agent::chat::session::{AgentSlot, SlotRefusal, resolve_agent_llm, resolve_verdict_call_settings};
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{AgentUsage, CallSettings, ProviderTag};
+use cmdr_agent::pricing::PricedCost;
 
 /// The most the verdict writes, in tokens: two or three sentences, and a derailed
 /// answer stops early.
@@ -79,7 +79,7 @@ pub(crate) fn resolve_for_card(app: &AppHandle) -> Result<Ready, VerdictUnavaila
         provider: &provider,
         verdict_on: crate::settings::load_about_this_ai_verdict(app),
     };
-    let (resolved, provider, model) = decide(inputs, || resolve_agent_llm(app, AgentSlot::AboutThis))?;
+    let (resolved, provider, model) = decide(inputs, || resolve_agent_llm(AgentSlot::AboutThis))?;
     // The E2E fake answers as `Local` / `fake` and writes fixed text: it shows the plain
     // block, and the gallery shows each warning.
     let trust = if crate::test_mode::ask_cmdr_fake_active() {
@@ -92,7 +92,7 @@ pub(crate) fn resolve_for_card(app: &AppHandle) -> Result<Ready, VerdictUnavaila
         log::warn!(target: "about", "the verdict's cost ledger isn't there; no verdict");
         return Err(VerdictUnavailable::NotReady);
     };
-    let call = resolve_verdict_call_settings(app, provider, &model, VERDICT_REPLY_TOKENS);
+    let call = resolve_verdict_call_settings(provider, &model, VERDICT_REPLY_TOKENS);
     Ok(Ready {
         llm: resolved.into_unlogged_llm(),
         provider,
@@ -177,7 +177,7 @@ fn ledger_meter(app: &AppHandle, provider: ProviderTag, model: String) -> Option
     use tauri::Manager;
     let db_path: PathBuf = app.try_state::<cmdr_main_db::AgentDb>()?.db_path().to_path_buf();
     let conn = cmdr_main_db::open_write_connection(&db_path).ok()?;
-    let ledger = crate::agent::store::about_this_conversation(&conn).ok()?;
+    let ledger = cmdr_agent::store::about_this_conversation(&conn).ok()?;
     Some(Arc::new(move |usage| {
         meter_onto(&db_path, ledger, provider, &model, usage)
     }))
@@ -192,11 +192,11 @@ fn meter_onto(
     model: &str,
     usage: AgentUsage,
 ) -> PricedCost {
-    let priced = crate::agent::pricing::price_call(provider, model, usage);
-    let record = crate::agent::store::CostRecord {
-        day: crate::agent::chat::runtime::day_for(
+    let priced = cmdr_agent::pricing::price_call(provider, model, usage);
+    let record = cmdr_agent::store::CostRecord {
+        day: cmdr_agent::chat::runtime::day_for(
             jiff::Timestamp::now().as_second(),
-            crate::agent::chat::session::local_offset(),
+            cmdr_agent::chat::session::local_offset(),
         ),
         conversation_id: ledger,
         provider,
@@ -209,7 +209,7 @@ fn meter_onto(
         priced: priced.priced,
     };
     let written =
-        cmdr_main_db::open_write_connection(db_path).and_then(|conn| crate::agent::store::record_cost(&conn, &record));
+        cmdr_main_db::open_write_connection(db_path).and_then(|conn| cmdr_agent::store::record_cost(&conn, &record));
     if let Err(e) = written {
         log::warn!(target: "about", "the verdict's cost wasn't recorded: {e}");
     }
@@ -234,8 +234,8 @@ mod tests {
     fn the_cost_lands_on_the_ledger_row_with_no_text() {
         let dir = tempfile::tempdir().expect("temp dir");
         let db_path = cmdr_main_db::main_db_path(dir.path());
-        let store = crate::agent::store::open_main_db(&db_path).expect("open");
-        let ledger = crate::agent::store::about_this_conversation(store.conn()).expect("the row");
+        let store = cmdr_agent::testing::open_main_db(&db_path).expect("open");
+        let ledger = cmdr_agent::store::about_this_conversation(store.conn()).expect("the row");
         let usage = AgentUsage {
             prompt_tokens: 900,
             completion_tokens: 40,
@@ -252,7 +252,7 @@ mod tests {
         );
         assert!(!unpriced.priced);
 
-        let cost = crate::agent::store::conversation_cost(store.conn(), ledger).expect("cost");
+        let cost = cmdr_agent::store::conversation_cost(store.conn(), ledger).expect("cost");
         assert_eq!(cost.prompt_tokens, 1_800);
         assert!(!cost.fully_priced, "one unpriced call makes the total a lower bound");
         let messages: i64 = store

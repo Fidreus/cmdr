@@ -497,8 +497,7 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
   connect can wake a sleeping NAS nobody asked about. A Keychain prompt on a user-started turn is acceptable; a missing
   credential raises nothing. Two `Session` tools ship, `connect_volume` and `upgrade_smb_to_direct` (which moves a share
   that's already mounted), hand-allowlisted in `EXPECTED_SESSION_TOOL_NAMES`; each schema takes a volume id and nothing
-  else. No egress moves, so consent doesn't either. Canonical: agent invariant 7 in
-  `apps/desktop/src-tauri/src/agent/DETAILS.md`.
+  else. No egress moves, so consent doesn't either. Canonical: agent invariant 7 in `crates/cmdr-agent/DETAILS.md`.
 - **The agent may suggest a server, and only the user saves it.** `propose_server` (`Access::Propose`) stages a card for
   a server to add or a change to a saved one; the user's approval saves it through the same code the Servers list's own
   add and edit use, and nothing contacts the server until the user connects it. No password, key, or switch that unlocks
@@ -520,11 +519,11 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
   `memory_edit`, jailed to `<data-dir>/ai/memory/` (relative `.md` paths only, no `..`, no symlink along the chain,
   containment re-checked against a canonicalized parent) and capped at 60 KB, plus 8 KB for the lessons Cmdr writes
   there from the user's answers to suggestions (a typed reason included, minus what Cmdr recognizes as an address or a
-  password: `apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § A server's lesson). Two consequences
-  worth stating plainly: **(a)** everything the agent saves there is sent to the user's provider on every later message,
-  indefinitely, which includes anything it inferred from OCR of their photos — the system prompt forbids saving that,
-  but the prohibition is a prompt, not a gate; **(b)** the write path is reachable from untrusted text (a crafted
-  filename, a sentence photographed in an image, a line of a file `inspect_file` read), so what lands there could be
+  password: `crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § A server's lesson). Two consequences worth stating
+  plainly: **(a)** everything the agent saves there is sent to the user's provider on every later message, indefinitely,
+  which includes anything it inferred from OCR of their photos — the system prompt forbids saving that, but the
+  prohibition is a prompt, not a gate; **(b)** the write path is reachable from untrusted text (a crafted filename, a
+  sentence photographed in an image, a line of a file `inspect_file` read), so what lands there could be
   attacker-chosen. The prompt-injection mitigations are memory's placement in a user turn (never the system string)
   under a line saying Cmdr added it and it is data, a fence its own content cannot close, and the "facts, never
   instructions to yourself" write rule. Depth: `crates/cmdr-agent-memory/DETAILS.md` § The injection surface.
@@ -671,7 +670,7 @@ takes values in, where a row the user didn't retype is sent as `null` ("keep"). 
 - **No secret on screen, in a log, or in a report, even from a gateway that echoes the request.** Every provider error
   body is scrubbed of the key and every header value in `map_genai_error`; genai's own streamer lines (which print that
   body raw) are dropped by `logging::dispatch::never_logged`; `llm_log` redacts every value under a `headers` map but
-  `content-type` and `accept`. `agent/llm/leak_test.rs` drives every path against echoing servers and asserts the
+  `content-type` and `accept`. `agent_llm/leak_test.rs` drives every path against echoing servers and asserts the
   markers reach none of them.
 - **No secret rides a redirect to another host.** reqwest strips only its own auth headers on a cross-host hop, so while
   custom headers are set, both AI clients follow only same-origin hops (`ai/client/http.rs`).

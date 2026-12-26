@@ -9,7 +9,7 @@ work here: editing, planning, reorganizing, or advising.
 1. `install()` runs in `setup()` right after the volume host, before the write engine is built
    (`host_wiring::operations::install` takes the handle), and returns the handle, not yet open. Until `start` opens it, it
    journals nothing: an operation opened before then stays unjournaled for its whole life.
-2. `start(app, &log)` runs late (beside `agent::start`), once the data dir resolves: it seeds the recording switch from
+2. `start(app, &log)` runs late (beside `cmdr_agent::start`), once the data dir resolves: it seeds the recording switch from
    `settings.json`, calls `OperationLog::open` (store, writer, reconcile, then publish), and starts retention on the
    app's runtime. A data-dir or open failure logs a warning and leaves the app running without history.
 3. On a good open, `start` also asks the log's registry to say when the writer's build of the item tree's folder

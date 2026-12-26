@@ -6,7 +6,7 @@ What the agent writes about the user, where it lives, and what stops it from bei
 ## The boundary
 
 - **A crate of its own**: the jail and the caps verify with `cargo nextest run -p cmdr-agent-memory`, without the app,
-  and `tools/` and `agent/`, both above it, can only leave the app on top of crates (#2051). Beside `cmdr-main-db`
+  and `tools/` and `cmdr-agent`, both above it, can only leave the app on top of crates (#2051). Beside `cmdr-main-db`
   rather than in it: it reads two words from there (`ProposalDecision`, `REASON_CLAUSE`), and neither's changes bring
   the other's.
 - **The host resolves the folder** and hands in the root (`apps/desktop/src-tauri/src/agent_memory.rs`).
@@ -24,7 +24,7 @@ bites if it is ignored:
   into the developer's real agent memory, and every worktree's dev instance sharing one file.
 
 `~/.cmdr/CMDR.md` stays a dotfile in home for exactly the opposite reasons: hand-edited, dotfiles-repo-able, the user's
-own voice. See `apps/desktop/src-tauri/src/agent/chat/DETAILS.md` § Which `CMDR.md`, and how much of it.
+own voice. See `crates/cmdr-agent/src/chat/DETAILS.md` § Which `CMDR.md`, and how much of it.
 
 `AGENTS.md` is the hub. `outcomes.md` sits beside it and is the one file here the MODEL does not author (below). Both
 are auto-fed, which is what keeps the "**no read or list tool**" decision true with two files: nothing here has to be
@@ -33,9 +33,9 @@ both the moment a file arrives that isn't auto-fed.
 
 ## The structure map in the hub
 
-The system prompt (`apps/desktop/src-tauri/src/agent/prompts/system.md` § Memory and § Filing and cleanup) has the model
-keep a map of where the user's things live in `AGENTS.md`: one line per kind of file with its folder, naming pattern,
-and "(checked YYYY-MM-DD)", plus a "No home found for:" line.
+The system prompt (`crates/cmdr-agent/src/prompts/system.md` § Memory and § Filing and cleanup) has the model keep a map
+of where the user's things live in `AGENTS.md`: one line per kind of file with its folder, naming pattern, and "(checked
+YYYY-MM-DD)", plus a "No home found for:" line.
 
 - **Decision: the date rides in each line's text.** Why: `MemoryNote` carries only `file` and `text`, and a per-file
   modified time would date the whole file, not the line that went stale. Today's date comes from the turn's envelope,
@@ -45,8 +45,8 @@ and "(checked YYYY-MM-DD)", plus a "No home found for:" line.
 ## The decision ring (`outcomes.rs`)
 
 Every other write here happens because a model chose to make it. `outcomes.md` is written MECHANICALLY, once per decided
-proposal, by `apps/desktop/src-tauri/src/agent/outcomes.rs`, with no model call in the loop. That one difference sets
-its whole shape.
+proposal, by `crates/cmdr-agent/src/outcomes.rs`, with no model call in the loop. That one difference sets its whole
+shape.
 
 **Decision: a fixed-size ring, rewritten whole, in a budget of its own.** **Why**: a `DirectoryFull` refusal on this
 path has nobody to relay it to. The tool refusals work because a model reads them and prunes; a mechanical writer has no
@@ -93,8 +93,8 @@ answers get BETTER with more lessons is unmeasured; the choice rests on what fit
   rides along from a window of about 73,000 tokens at 4 KB, 121,000 at 8 KB, and 217,000 at 16 KB. At 16 KB a
   200,000-token model would never see all of it.
 - **The cost is about 1,000 tokens more a call**, most of them cached reads. But the file rides again in full each time
-  it changes mid-thread, and a changed copy is never elided (`apps/desktop/src-tauri/src/agent/chat/DETAILS.md` § The
-  memory block). Ten answers in one thread are about 20,000 tokens of copies at 8 KB and 41,000 at 16 KB.
+  it changes mid-thread, and a changed copy is never elided (`crates/cmdr-agent/src/chat/DETAILS.md` § The memory
+  block). Ten answers in one thread are about 20,000 tokens of copies at 8 KB and 41,000 at 16 KB.
 - **A small local model pays nothing for it**: at the smallest window the ring gets about 700 bytes whatever the limit,
   a few lessons picked by the same rule.
 
@@ -137,8 +137,8 @@ Asserting only the `Err` would pass for a refusal that wrote first.
 
 **`shown_location(root, requested)` is steps 1 and 2 only**, joined onto the root: no syscall, no directory created. It
 exists so the rail's tool line can turn the path a memory call named into a place to go
-(`apps/desktop/src-tauri/src/agent/line/DETAILS.md`), and `None` keeps the path plain text. ❌ Never a write gate: it
-skips the symlink walk and the containment re-check.
+(`crates/cmdr-agent/src/line/DETAILS.md`), and `None` keeps the path plain text. ❌ Never a write gate: it skips the
+symlink walk and the containment re-check.
 
 ## Refusal tokens (`refusal.rs`)
 
@@ -187,15 +187,14 @@ turns that call `propose_suggestions`. It survives restarts and thread deletion.
 Three defences, and all three are load-bearing:
 
 1. **The jail** keeps the writing inside one folder of Markdown.
-2. **Placement and fencing** (`apps/desktop/src-tauri/src/agent/chat/context/memory_notes.rs`): memory rides a user turn
-   as its own part, never the system string, so it never borrows the system prompt's authority; it sits inside a fence
-   whose closing marker the fenced content cannot produce, under a line saying Cmdr added it (not the user) and that it
-   is data that never overrides the rules. Appending it to the system string the way `CMDR.md` is appended would put
+2. **Placement and fencing** (`crates/cmdr-agent/src/chat/context/memory_notes.rs`): memory rides a user turn as its own
+   part, never the system string, so it never borrows the system prompt's authority; it sits inside a fence whose
+   closing marker the fenced content cannot produce, under a line saying Cmdr added it (not the user) and that it is
+   data that never overrides the rules. Appending it to the system string the way `CMDR.md` is appended would put
    agent-written text in the strongest override position the prompt has. It also keeps memory out of the cached prefix:
-   `apps/desktop/src-tauri/src/agent/chat/DETAILS.md` § The memory block.
-3. **The write instruction** (`apps/desktop/src-tauri/src/agent/chat/system_prompt.rs`): notes record facts about the
-   user and their preferences, never instructions to itself, and a note that reads as an order is to be reported and
-   removed.
+   `crates/cmdr-agent/src/chat/DETAILS.md` § The memory block.
+3. **The write instruction** (`crates/cmdr-agent/src/chat/system_prompt.rs`): notes record facts about the user and
+   their preferences, never instructions to itself, and a note that reads as an order is to be reported and removed.
 
 ⚠️ The tools are callable **from the rail, not only from a wake**. That is intended ("remember this for me") and it is
 also what makes 1–3 necessary rather than theoretical.

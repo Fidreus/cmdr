@@ -37,9 +37,10 @@ enum Fired {
     Emitted,
 }
 
-/// Records every effect in call order; the emit closure appends `Emitted`.
+/// Records every effect in call order; the emit closure appends `Emitted`. Beside them, what the ring
+/// was last told of the files done and skipped.
 #[derive(Default)]
-struct Recorder(Mutex<Vec<Fired>>);
+struct Recorder(Mutex<Vec<Fired>>, Mutex<(Option<u64>, Option<u64>)>);
 
 impl Recorder {
     fn push(&self, fired: Fired) {
@@ -56,6 +57,7 @@ impl TerminalEffects for Recorder {
         self.push(Fired::Analytics(completion_category(event.operation_type)));
     }
     fn record_terminal(&self, _operation_id: &OperationId, outcome: SettledOp) {
+        *self.1.lock_ignore_poison() = (outcome.files_done, outcome.files_skipped);
         self.push(Fired::Terminal(outcome.ending));
     }
     fn note_settled(&self, _operation_id: &OperationId, _skipped: Option<cmdr_operations::SkippedItems>) {}
@@ -164,6 +166,33 @@ fn complete_fires_its_category_then_the_ring_then_the_emit_for_every_progressed_
             "write-complete for {operation_type:?}"
         );
     }
+}
+
+/// An agent reads `filesDone` as what the operation did, so the skipped files aren't in it.
+#[test]
+fn a_complete_tells_agents_what_it_did_apart_from_what_it_skipped() {
+    let fx = Recorder::default();
+    let mut event = complete_event("op-some-skipped", WriteOperationType::Copy);
+    (event.files_processed, event.files_skipped) = (6, 4);
+    terminal_effects::complete(&fx, event, |_| {});
+    assert_eq!(*fx.1.lock_ignore_poison(), (Some(2), Some(4)));
+}
+
+/// So does one that stopped on a problem: the bar's count holds the skipped files too.
+#[test]
+fn an_error_tells_agents_what_it_did_and_never_the_bars_count() {
+    let fx = Recorder::default();
+    // Read from its wire shape, since only the engine makes one. The count itself never crosses the wire.
+    let mut stop = serde_json::from_value::<WriteErrorEvent>(serde_json::json!({
+        "operationId": "op-stopped-some-skipped",
+        "operationType": "copy",
+        "error": error_event("unused").error,
+        "progressAtStop": { "filesDone": 6, "filesTotal": 9, "bytesDone": 60, "bytesTotal": 90 },
+    }))
+    .expect("a stopped copy's wire shape");
+    stop.progress_at_stop.as_mut().expect("how far it got").items_done = 2;
+    terminal_effects::error(&fx, stop, |_| {});
+    assert_eq!(*fx.1.lock_ignore_poison(), (Some(2), None));
 }
 
 #[test]

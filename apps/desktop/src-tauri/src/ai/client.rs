@@ -246,7 +246,7 @@ impl AiBackend {
     }
 
     /// Resolves the adapter and the bare model name this backend sends, without a network call.
-    /// The agent LLM (`crate::agent::llm`) picks its per-provider reasoning posture from it, and
+    /// The agent LLM (`cmdr_agent::llm`) picks its per-provider reasoning posture from it, and
     /// stamps reasoning it captures with it, so a thread that switches model never replays one
     /// model's reasoning to another.
     pub(crate) async fn resolve_model(&self) -> Result<ModelIden, AiError> {

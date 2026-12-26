@@ -33,7 +33,8 @@ mod logging;
 /// "Tell me about this": gathers a file or folder's fact card. See its `CLAUDE.md`.
 mod about;
 mod adb;
-pub mod agent;
+mod agent_follows;
+mod agent_llm;
 mod agent_memory;
 mod ai;
 mod ai_effects;
@@ -165,7 +166,7 @@ mod server_request;
 // A saved SFTP, WebDAV, or S3 server moving to a new address, and everything
 // that follows it.
 mod server_move;
-// Saved servers: listed, saved, edited, dialed. Below `commands` and `agent`.
+// Saved servers: listed, saved, edited, dialed. Below `commands` and `cmdr-agent`.
 mod saved_servers;
 #[cfg(target_os = "macos")]
 pub mod services_menu;
@@ -193,6 +194,8 @@ mod suggested_ops;
 mod sync;
 mod system_events;
 // What the OS says about how things should look: accent, Display options, Liquid Glass, Text Size.
+#[cfg(test)]
+mod agent_cells;
 mod system_look;
 mod system_memory;
 mod system_strings;
@@ -344,6 +347,8 @@ pub fn run() {
 
             // What the tools need of the app, before anything can call one.
             host_wiring::tools::connect(app.handle());
+            // And what the assistant needs, before anything can ask it.
+            host_wiring::agent::connect(app.handle());
             // The card lookup the agents' `about_item` reads. Before the engine, so before any
             // tool's host is built (`crates/cmdr-tools/src/hosted/mod.rs`).
             cmdr_tools::hosted::set_about(std::sync::Arc::new(about::agent_tool::AppAbout));
@@ -427,7 +432,7 @@ pub fn run() {
 
             // What withdrawing cloud AI consent, or a policy that narrows AI, stops above `ai`: the
             // running Ask Cmdr turns and the card's verdict.
-            ai::effects::connect(ai_effects::for_app(app.handle()));
+            ai::effects::connect(ai_effects::all());
             // The organization's managed policy, before anything that might send: the crash
             // reporter's next-launch path below is the first. The read is lazy anyway (no caller
             // can see an unloaded policy); this puts its one main-thread `cfprefsd` trip here.
@@ -449,8 +454,9 @@ pub fn run() {
             // Every `log_error!` from here on reaches Flow B. One before this is in the log all the
             // same, and had nothing to open: the state provider and the opt-in both come later.
             logging::listen_for_errors(error_reporter::auto_dispatcher::on_error_logged);
-            // Apart from the tools' connect, so a launch that forgot that one still reports it.
+            // Apart from the tools' and the assistant's connects, so a launch that forgot one still reports it.
             cmdr_tools::from_app::report_a_missing_connect_with(host_wiring::tools::report_error);
+            cmdr_agent::from_app::report_a_missing_connect_with(host_wiring::agent::report_error);
             // What a report says about the panes, volumes, and running work. An error before this
             // still gets its report, without that part.
             error_reporter::set_state_provider(report_state::for_app(app.handle()));
@@ -559,14 +565,14 @@ pub fn run() {
             volume_lifecycle::eject::init_ejecting_volume_emitter(app.handle());
 
             // The status-corner indicator subscribes to this rather than polling `main.db`.
-            suggested_ops::connect(app.handle(), agent::activity::on_suggestions_moved);
+            suggested_ops::connect(app.handle(), cmdr_agent::activity::on_suggestions_moved);
             // Every Ask Cmdr turn — a rail send or a wake — streams over this one event, keyed
             // by conversation. Before the agent starts, since a wake can fire from launch replay.
-            agent::chat::stream::init_turn_event_emitter(app.handle());
+            cmdr_agent::chat::stream::init_turn_event_emitter(app.handle());
             // Same, for the status corner's wake indicator and the one thing a wake says out
-            // loud: it staged something to review (agent/wake/{indicator,staged}.rs).
-            agent::wake::init_wake_status_emitter(app.handle());
-            agent::wake::init_wake_staged_emitter(app.handle());
+            // loud: it staged something to review (crates/cmdr-agent/src/wake/{indicator,staged}.rs).
+            cmdr_agent::wake::init_wake_status_emitter(app.handle());
+            cmdr_agent::wake::init_wake_staged_emitter(app.handle());
 
             // Restricted-paths tracker (TCC-gated paths the user has been
             // denied access to). Installs an NSApplicationDidBecomeActive
@@ -963,11 +969,11 @@ pub fn run() {
             // register its handle. The chat runtime and the Ask Cmdr IPC commands are its
             // consumers; opening here runs the migration ladder at startup and keeps the
             // DB current.
-            agent::start(app.handle());
+            cmdr_agent::start(app.handle());
 
             // The backend's gates read `settings.json` fresh, and each window's disk save is
             // debounced, so a fresh-read key saves the moment it reaches the shared store, then
-            // its owner re-reads. After `agent::start`: the wake loop and its readiness exist.
+            // its owner re-reads. After `cmdr_agent::start`: the wake loop and its readiness exist.
             match config::resolved_app_data_dir(app.handle()) {
                 Ok(data_dir) => settings::store_watch::watch(
                     app.handle(),
@@ -975,7 +981,7 @@ pub fn run() {
                     |app, moved| match moved {
                         settings::store_watch::FreshKeyMove::ActiveTheme => themes::follow_selection(app),
                         settings::store_watch::FreshKeyMove::Background => background::follow_settings(app),
-                        _ => agent::follow_settings_move(app, moved),
+                        _ => agent_follows::settings_move(moved),
                     },
                 ),
                 Err(e) => log::warn!("the settings store watcher isn't wired: {e}"),

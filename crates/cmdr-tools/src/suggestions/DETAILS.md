@@ -119,8 +119,8 @@ A move or copy names its sources one of two ways: `paths` (every file keeps its 
 file given its own name keeps it. That's the shape the model already knows for "this file becomes that name", it costs
 almost no prefix, and `proposal_ops.destination` already means exactly this per op. The group stays ONE operation: the
 bridge hands the engine one per-source name map (§ The approval bridge in
-`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md`), so 12 renamed invoices are one approval, one queue
-row, and one undo, which puts every original name back.
+`crates/cmdr-agent/src/suggestion_answers/DETAILS.md`), so 12 renamed invoices are one approval, one queue row, and one
+undo, which puts every original name back.
 
 - **Shapes**: `renames` under move or copy plans as `PlannedOps::Named` (a `NamedShape` plus `TransferOp`s), the only
   way a name reaches `GroupIntent::Move` / `Copy`. A selector's ops enter through `SourceShape::into_intent`, nameless,
@@ -165,10 +165,10 @@ sweep, amend (`sweepId` plus `groupId`, `pending` only), and report shape, one g
 saved-server checks, then the write; any refusal writes nothing.
 
 - **Only on a turn the user started.** The handler reads the turn's origin (`CallContext`, routed by
-  `apps/desktop/src-tauri/src/agent/tool_gate.rs`) and answers `refusedInBackground` on a wake or a follow-up, before it
-  reads a store. ❌ Not a tool-name check in `admit`: the gate stays tier-only and this rule lives with the one tool it
-  belongs to. A badge saying "AI suggestion: add server testshare-backup" arriving unprompted is the social-engineering
-  shape an injection wants. An outside client counts as a turn a person started, since nothing else makes one call.
+  `crates/cmdr-agent/src/tool_gate.rs`) and answers `refusedInBackground` on a wake or a follow-up, before it reads a
+  store. ❌ Not a tool-name check in `admit`: the gate stays tier-only and this rule lives with the one tool it belongs
+  to. A badge saying "AI suggestion: add server testshare-backup" arriving unprompted is the social-engineering shape an
+  injection wants. An outside client counts as a turn a person started, since nothing else makes one call.
 - **No secret, ever.** The schema has no field for one and is closed like every agent schema, so the dispatch gate
   refuses a `password` key by name first; the handler refuses `password`, `secret`, `secretAccessKey`, `keyFile`, and
   their kin again as `secretRefused` (any path that skips the gate), and a URL carrying a password too. `useAgent`,
@@ -220,11 +220,11 @@ saved-server checks, then the write; any refusal writes nothing.
   - `unknownServer`: an `editing` id (or an S3 `account`) nothing saved has.
   - An edit stores `previous`, the saved entry's editable fields AND its address, read here; the approval re-reads the
     entry and re-runs `alreadySaved` and `nameTaken`, because a server saved since can make either true
-    (`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § Approving a server).
+    (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § Approving a server).
   - An NFS add that names no `uid` / `gid` takes this Mac's (`saved_servers::nfs_places::this_mac_identity`), the add
     form's own no-contact fallback, so the card shows the identity the click saves.
 - **The report** is `propose_suggestions`' `ProposeReport` with one `opCount: 0` group; the rail line counts the card,
-  not its ops (`apps/desktop/src-tauri/src/agent/line/DETAILS.md`).
+  not its ops (`crates/cmdr-agent/src/line/DETAILS.md`).
 
 ### By a name in the SSH config
 
@@ -295,7 +295,7 @@ already dealt with, which is an answer, not a fault.
 
 ## The conversation link
 
-`apps/desktop/src-tauri/src/agent/tool_gate.rs` routes `propose_suggestions` through `propose_in_thread` with
+`crates/cmdr-agent/src/tool_gate.rs` routes `propose_suggestions` through `propose_in_thread` with
 `EvidenceScope::conversation_id()`, so a sweep records the thread it came out of. The registry path (an external MCP
 client) has no thread and stores `NULL`, which is what a background wake stores too. The column is `ON DELETE SET NULL`,
 so tidying a chat thread away later leaves the decision record whole.

@@ -119,6 +119,7 @@ type rustMemberTree struct {
 var rustMemberTrees = []rustMemberTree{
 	{Pkg: "cmdr", Kind: KindApp, Glob: "apps/desktop/src-tauri/**"},
 	{Pkg: "cmdr-about", Kind: KindApp, Glob: "crates/cmdr-about/**"},
+	{Pkg: "cmdr-agent", Kind: KindApp, Glob: "crates/cmdr-agent/**"},
 	{Pkg: "cmdr-agent-memory", Kind: KindApp, Glob: "crates/cmdr-agent-memory/**"},
 	{Pkg: "cmdr-agent-tools", Kind: KindApp, Glob: "crates/cmdr-agent-tools/**"},
 	{Pkg: "cmdr-adb", Kind: KindApp, Glob: "crates/cmdr-adb/**"},
@@ -221,7 +222,7 @@ var rustWorkspaceConfigInputs = []string{
 // (`space_poller/readout.rs`). The error report's triage-settings test reads the settings'
 // typed index (`error_reporter/triage_settings.rs`). Three are read at test time rather than embedded, which makes
 // them inputs all the same: the native-string resolver's tests read the message catalogs
-// (`intl/resolve.rs`), the agent view tests the tool-label key list
+// (`intl/resolve.rs`), as does the assistant's private-text test (`cmdr-agent/src/private_text/tests.rs`), the agent view tests the tool-label key list
 // (`cmdr-tools/src/tests/agent_view_tests.rs`), and the encoding-inspect tests their fixtures
 // (`cmdr-tools/src/read/inspect/tests.rs`).
 //
@@ -291,10 +292,17 @@ var rustAppTreeInputs = inputs(
 	agentDocExclusions,
 )
 
-// rustAppAndToolsInputs is for the app-tree scanners that walk the tools' crate too
-// (`ScannerJurisdiction.AndCrates`).
+// rustAppAndToolsInputs is for the app-tree scanner that walks the tools' crate too.
 var rustAppAndToolsInputs = inputs(
 	[]string{"apps/desktop/src-tauri/**", "crates/cmdr-tools/**"},
+	rustEmbeddedInputs,
+	agentDocExclusions,
+)
+
+// rustAppToolsAndAgentInputs is for the app-tree scanners that walk the tools' and the assistant's crates too
+// (`ScannerJurisdiction.AndCrates`).
+var rustAppToolsAndAgentInputs = inputs(
+	[]string{"apps/desktop/src-tauri/**", "crates/cmdr-agent/**", "crates/cmdr-tools/**"},
 	rustEmbeddedInputs,
 	agentDocExclusions,
 )

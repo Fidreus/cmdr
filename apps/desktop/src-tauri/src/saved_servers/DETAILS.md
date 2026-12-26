@@ -3,8 +3,8 @@
 ## Why this module sits below `commands`
 
 - **Decision**: the cores behind the servers commands (the listing, an add, an edit, a dial) live here, and
-  `commands/servers.rs` is a pass-through. **Why**: Ask Cmdr (`agent/`) reads saved servers, dials them
-  (`connect_volume`), and saves one a user approved, and `agent/` must not reach into `commands/`. One copy of each
+  `commands/servers.rs` is a pass-through. **Why**: Ask Cmdr (`cmdr-agent`) reads saved servers, dials them
+  (`connect_volume`), and saves one a user approved, and `cmdr-agent` must not reach into `commands/`. One copy of each
   core keeps the Add server sheet and the agent from drifting apart: a save the agent's approval makes is exactly the one "Add
   anyway" makes.
 - **Decision**: what `network` needs too lives in `network/` and is re-exported here: the listing
@@ -39,7 +39,7 @@
 ## Saving without contact
 
 An approved Ask Cmdr suggestion to add a server saves it the way "Add anyway" does, and both contact nothing until the
-user first connects it (the approval: `agent/suggestion_answers/DETAILS.md` § Approving a server). One rule: saving a server
+user first connects it (the approval: `crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § Approving a server). One rule: saving a server
 is a store write, and contact starts when the user connects (#777).
 
 - **SFTP, WebDAV, S3, NFS**: `save_target` already contacts nothing for a place that isn't connected: each wiring's

@@ -41,9 +41,9 @@ system prompt says which to use.
 
 **There are no per-caller lists.** Every tool is reachable by both callers, or its entry carries a reason (`DevOnly`,
 `AskCmdrOnly`, `Load::Meta`), pinned by `every_tool_is_reachable_by_both_callers_or_carries_a_reason`. `execute_tool`
-asks `admit` before the schema check, a question, or a handler; `apps/desktop/src-tauri/src/agent/tool_gate.rs` asks it
-too, to shape a refusal as a tool result and because `propose_rename_plan` goes around `execute_tool`. It's pure, so the
-two can't disagree.
+asks `admit` before the schema check, a question, or a handler; `crates/cmdr-agent/src/tool_gate.rs` asks it too, to
+shape a refusal as a tool result and because `propose_rename_plan` goes around `execute_tool`. It's pure, so the two
+can't disagree.
 
 What the agent is told about (the declarations plus the prompt's one-liners, § Lazy loading) is every tool `admit`
 doesn't refuse on a user-started turn, whatever turn the call serves: a user turn and a follow-up can share a thread,
@@ -90,13 +90,13 @@ plain type here. Functions need no trait per question. Each asks its subsystem p
 connect. A read before the connect logs an error and answers as an app that holds nothing, with the whole disk as Cmdr's
 data folder, so the content gate refuses rather than guesses; automation isn't honored, and a quit is held.
 
-**What the tools may name.** The app's `agent` and `mcp` sit on top: both use this crate, and it names neither. Cargo
-keeps the app out; the `tools-module-boundary` check also refuses a module of either name here, and any `agent` in
-`mcp`, tests included. What a tool and the assistant both need is below both: `crates/cmdr-main-db/` (the database and
-the proposal spine), `crates/cmdr-suggested-ops/` (proposing), and `crates/cmdr-agent-memory/`. How large an answer may
-be is `budget.rs`'s; `ToolDeclaration` and `AgentToolResult` are `model_types.rs`'s, while the call itself
-(`AgentToolCall`) carries a provider's reasoning state, so it's `agent::llm::types`'. **Why**: outside clients use the
-same tools without an assistant, so a tool never depends on one.
+**What the tools may name.** `cmdr-agent` and the app's `mcp` sit on top: both use this crate, and it names neither.
+Cargo keeps the app out; the `tools-module-boundary` check also refuses a module of either name here, and any
+`cmdr_agent` in `mcp`, tests included. What a tool and the assistant both need is below both: `crates/cmdr-main-db/`
+(the database and the proposal spine), `crates/cmdr-suggested-ops/` (proposing), and `crates/cmdr-agent-memory/`. How
+large an answer may be is `budget.rs`'s; `ToolDeclaration` and `AgentToolResult` are `model_types.rs`'s, while the call
+itself (`AgentToolCall`) carries a provider's reasoning state, so it's `cmdr_agent::llm::types`'. **Why**: outside
+clients use the same tools without an assistant, so a tool never depends on one.
 
 `module-cycles` holds the finer grain. A stored message and the rail's line both hold a `ToolId` without wanting the
 handlers, so the macro generates `ToolId` into `table::tool_id`, a module that reaches nothing but `subject.rs`. Don't
@@ -142,8 +142,8 @@ tools with a need.
   about tools, for the in-process agent only. § Lazy loading.
 - `brief`: one line, at most 100 characters (test-capped), for a tool a model hasn't loaded in full. It describes what
   the tool does for anyone holding it, so it never names a parameter.
-- `subject`: what the tool line names (`apps/desktop/src-tauri/src/agent/line/DETAILS.md` § The table's subject column).
-  `Custom` is the only value that needs code outside the table.
+- `subject`: what the tool line names (`crates/cmdr-agent/src/line/DETAILS.md` § The table's subject column). `Custom`
+  is the only value that needs code outside the table.
 
 **Directory split (`tools/`).** The table's `json!` schema blocks dominate the line count and serialize identically
 wherever they live, so they're hoisted into `schemas/*.rs` (one `fn <tool>_schema() -> Value` per tool, grouped by
@@ -193,8 +193,8 @@ exists; the agent's one line in the prompt, and `tool_details` and `use_tool` re
 - A new `mcp-*` event (`propose_sync`'s `mcp-sync`): a parser in `mcp-listeners.ts`, its name in `capability_tests.rs`'s
   `FRONTEND_EVENTS`, and the dialog it opens in that file's `play`. A new soft dialog needs no `dialog` tool arm:
   `close` is generic over the registered ids (`actions/DETAILS.md`).
-- A richer rail line: `subject: SubjectSpec::Custom` and hand arms in `apps/desktop/src-tauri/src/agent/line`, held to
-  the table both ways.
+- A richer rail line: `subject: SubjectSpec::Custom` and hand arms in `crates/cmdr-agent/src/line`, held to the table
+  both ways.
 - `Sensitive`: an `ask:` plan, and an `AskFacts` variant if no existing one says it (§ The human gate).
 - `Load::Core`, because a flow or the prompt names it: the whole schema joins the prefix, so raise the core's test cap
   and re-pin `FIXED_PROMPT_OVERHEAD_TOKENS`. A deferred line costs about 15 tokens, inside that test's slack until many
@@ -274,9 +274,9 @@ generated line per other tool it can reach (`deferred_tool_lines`). An outside c
     `missingProperties`, and `accepted`), by whichever road the call came (`use_tool`, flattened beside `name`, `params`
     that isn't an object, the wrapper skipped);
   - a handler's `INVALID_PARAMS` with no typed `data`, like `Unknown tab action: open`, since the gate reads keys and
-    never a value, and a typed tool's `refusal: "invalidParams"` (its request wouldn't decode: `agent/tool_gate.rs`'s
-    `is_about_the_params`). Any other typed `data` means something else stopped it (a person's no, a dialog in the way,
-    an operation that isn't running), so nothing's added.
+    never a value, and a typed tool's `refusal: "invalidParams"` (its request wouldn't decode:
+    `crates/cmdr-agent/src/tool_gate.rs`'s `is_about_the_params`). Any other typed `data` means something else stopped
+    it (a person's no, a dialog in the way, an operation that isn't running), so nothing's added.
 - **A guessed name is pointed at the tool it wanted.** `meta::closest_tools` compares a guess's words to each tool's
   name and brief: `new_tab` lands on `tab`, `read_logs` on `read_resource`. `unknown_tool` answers `closest` plus the
   best one's schema, and `dialog`'s `type: tab` refusal names `tab`, since "open" reads as a dialog to Ministral 3B.
@@ -324,10 +324,10 @@ token's one meaning and names the key it rides) plus a sorted `ALL`. A token mea
 ## The schema gate (`params.rs`)
 
 `validate_params(name, params)` checks a call against the tool's OWN declared schema before a handler reads a field off
-it, at both dispatch entries: `execute_tool` for everything routed through the registry, and `agent/tool_gate.rs` ahead
-of its branch, because `propose_rename_plan` needs the thread's evidence scope and never reaches `execute_tool`. Both
-run for an agent call; one small object checked twice costs nothing against a provider round trip, and neither path has
-to know what the other does.
+it, at both dispatch entries: `execute_tool` for everything routed through the registry, and
+`crates/cmdr-agent/src/tool_gate.rs` ahead of its branch, because `propose_rename_plan` needs the thread's evidence
+scope and never reaches `execute_tool`. Both run for an agent call; one small object checked twice costs nothing against
+a provider round trip, and neither path has to know what the other does.
 
 It reads ONE level of ONE object schema and answers two questions: is every `required` property present, and (only when
 the schema closed itself with `additionalProperties: false`) does every property present appear in `properties`. The
@@ -354,7 +354,7 @@ otherwise search literally and report a zero.
 
 ## An agent's path (`agent_path.rs`)
 
-Right after the schema gate, at both dispatch entries (`execute_tool`, and `agent/tool_gate.rs` for
+Right after the schema gate, at both dispatch entries (`execute_tool`, and `crates/cmdr-agent/src/tool_gate.rs` for
 `propose_rename_plan`), `typed_params` rewrites every declared path field of the call before a person is asked about it
 or a handler reads it. Handlers keep reading strings; the strings are the resolved app paths.
 
@@ -405,11 +405,11 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
 - **A review re-checks a stored destination** (#1354): a link can appear under it while the group waits, so the review
   read (`commands/agent/suggested_ops_checks.rs::destination_lands_on`, every render) re-runs the `WriteTarget` walk
   through `write_lands_off_volume` and the card names `destinationLandsOn`, where the files really go. Disclosed, ❌
-  never refused at approval: an approved group runs as if the person started it (`agent/suggestion_answers/CLAUDE.md`).
-  A walk past the host's 2 s deadline (a hung mount) is `Landing::Unchecked`, which the card shows as
-  `destinationState: unknown` ("couldn't check"), ❌ never as landing where its text says. The walk takes a slot of the
-  list's destination-check gate (`held`), freed when the walk's thread ends
-  (`apps/desktop/src-tauri/src/suggested_ops/DETAILS.md`).
+  never refused at approval: an approved group runs as if the person started it
+  (`crates/cmdr-agent/src/suggestion_answers/CLAUDE.md`). A walk past the host's 2 s deadline (a hung mount) is
+  `Landing::Unchecked`, which the card shows as `destinationState: unknown` ("couldn't check"), ❌ never as landing
+  where its text says. The walk takes a slot of the list's destination-check gate (`held`), freed when the walk's thread
+  ends (`apps/desktop/src-tauri/src/suggested_ops/DETAILS.md`).
 - **Which fields** is `fields(tool)`: for the crate's own tools (`create_folder`, `create_file`, `tag_items`) the
   crate's request types declare them (`cmdr_agent_tools::path_fields`, a `parent` a write target and the tag `paths`
   write sources), so a path field the door misses can't exist for those; for the app's tools, JSON pointers with `*`
@@ -627,7 +627,7 @@ write over HTTP. Depth: `crates/cmdr-agent-memory/DETAILS.md`.
 
 `policy.rs`'s `Caller` is `Agent { origin }`, `External { direct }` (the debug HTTP door), or `Socket { standing }` (an
 outside agent on the agent socket, never direct mode). Dispatch builds one `ToolCtx` per call, through the constructor
-for its caller, the only way to make one: `ToolCtx::for_agent` (`agent/tool_gate.rs`, from the turn),
+for its caller, the only way to make one: `ToolCtx::for_agent` (`crates/cmdr-agent/src/tool_gate.rs`, from the turn),
 `ToolCtx::external` (`mcp/handler.rs`, the door), or `ToolCtx::for_socket(lookup, cancel)` (the socket, with the
 client's disconnect as its cancel). Who it is and what it may see (`caller()`, `agent()`, `scope()`, `walked()`) can't
 be set from outside `policy.rs`. A handler that needs it takes the table's `ctx_params` shape. `ToolCtx::agent` is the
@@ -1210,7 +1210,7 @@ card and the tool can't disagree, and nothing here serializes a fact.
 - **Why `Load::Deferred`**: its `brief` (one line in the cached prefix) says when to call it; the schema is two
   properties. A model finds it from the brief alone: asked "What is this folder: …/node_modules? What would removing it
   cost?", `claude-haiku-5-5` called `tool_details` for it, then `use_tool`, and answered from the result (verified with
-  `agent/llm/live_smoke_test.rs::smoke_anthropic_what_is_this_folder`, real handler, 2026-11-13). It didn't speak to the
+  `agent_llm/live_smoke_test.rs::smoke_anthropic_what_is_this_folder`, real handler, 2026-11-13). It didn't speak to the
   removal cost there, though the result carried it as `removal`, last, behind the folder's child lists. So, cheaply:
   `removal` now leads the projection's rows (`crates/cmdr-about/DETAILS.md` § The model's projection), and the `desc`
   (loaded on demand, outside the cached prefix) asks the agent to pass it on whenever it says what an item is; the
@@ -1223,7 +1223,7 @@ card and the tool can't disagree, and nothing here serializes a fact.
 Turns "the NAS isn't connected" from a dead end into one call, without any power an injected filename would want: the
 schema is `{ volumeId }` and nothing else, so it can't add a host, take a password, or approve a key. The gate admits it
 for the agent only on a turn the user started (§ The dispatch gate), and an outside client counts as one; the promise is
-agent invariant 7 in `apps/desktop/src-tauri/src/agent/DETAILS.md`.
+agent invariant 7 in `crates/cmdr-agent/DETAILS.md`.
 
 **One move per standing, the frontend's own** (`apps/desktop/src/lib/servers/DETAILS.md` § The three arms), because the
 wrong move is silent: re-dialing a registered volume registers a SECOND one, and dialing one the backoff loop owns races
@@ -1275,8 +1275,8 @@ on.
 
 **Why the handler is inert.** A wake and the rail declare the same tools, so the rail sees this tool too. A handler that
 deleted the conversation wouldn't be `Read`, and it would delete a USER's thread the moment a rail turn called it. So
-the handler acknowledges and returns; the delete lives on the wake path, after the turn (`agent/wake/`), and a rail turn
-calling this changes nothing — `wake/tests/job.rs` pins that.
+the handler acknowledges and returns; the delete lives on the wake path, after the turn (`crates/cmdr-agent/src/wake/`),
+and a rail turn calling this changes nothing — `wake/tests/job.rs` pins that.
 
 **Why the `reason` never reaches a log.** It exists for the agent's own memory and is trimmed to `MAX_REASON_CHARS`. ❌
 It must never be logged verbatim: `cmdr.log` ships inside error reports, including the auto-dispatched ones the user
@@ -1284,8 +1284,8 @@ never previews, and `redact::RedactionContext::redact_line` is path-shaped, so i
 of the user's folders were boring. Log that a wake was quiet, never what it said.
 
 **What it costs everyone else.** The schema is prefix, so all 22 declarations are paid on every rail turn: this one is
-97 tokens of the fixed overhead (`agent/chat/DETAILS.md` § What the budgets buy). That's the price of the wake being
-able to stay silent, and it's why the description is two sentences.
+97 tokens of the fixed overhead (`crates/cmdr-agent/src/chat/DETAILS.md` § What the budgets buy). That's the price of
+the wake being able to stay silent, and it's why the description is two sentences.
 
 ## The two tools that write (`memory_write`, `memory_edit`)
 
@@ -1449,7 +1449,7 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
     skipped blank row shows in the numbers. A cell's own line breaks and tabs become a space, so no cell can pass for
     another row. Cut at 1,000 characters a cell, 100 columns, and the row's 16,000 characters, whole rows only past the
     first; each cut is named (`cellsCut`, `columnsCut`, `nextRow`). ❗ It's one string, so
-    `apps/desktop/src-tauri/src/agent/compact` carries it untouched.
+    `crates/cmdr-agent/src/compact` carries it untouched.
   - **`find`** searches the whole text of every cell on every sheet (or the one named), hidden sheets included, and each
     hit has its `sheet` and row number.
   - A cell whose shared string can't be looked up reads `[unreadable]` and counts in `unreadableCells`, ❌ never blank.
@@ -2001,10 +2001,10 @@ own `size` are ABSENT, never the inode's 4 KB or a `0 B`.
   token flips (SMB and MTP stop between round trips), at 10 s it's ABANDONED as `unreachable`. One in flight per volume:
   the slot frees only when the task really returns, so a second call behind a hung mount answers `unreachable` at once
   instead of parking another thread.
-- **Stop reaches it.** The turn races every call against Stop (`agent/chat/DETAILS.md` § Stop reaches every tool call);
-  `list_dir` also takes the turn's token off `ToolCtx::cancel`, so the read stops itself and answers `cancelled` with
-  its `location` before the turn's generic answer would. The abandoned task frees its slot when it returns. An outside
-  client's token is its connection, so hanging up flips the read's token too.
+- **Stop reaches it.** The turn races every call against Stop (`crates/cmdr-agent/src/chat/DETAILS.md` § Stop reaches
+  every tool call); `list_dir` also takes the turn's token off `ToolCtx::cancel`, so the read stops itself and answers
+  `cancelled` with its `location` before the turn's generic answer would. The abandoned task frees its slot when it
+  returns. An outside client's token is its connection, so hanging up flips the read's token too.
 - **The cap**: `LIVE_ENTRY_CAP` = 10,000 entries kept, the first ones in the provider's order (folders first, then
   names), so a capped folder pages over a stable set; the requested sort applies within it, with `truncated: true`,
   `totalIsLowerBound: true`, and `authoritative: false`. An `offset` at or past the cap is refused before reading,
@@ -2135,7 +2135,7 @@ bare `KB` = 1,000), and every typed or model-written size goes through it: `sear
 search AI's `>50mb` / `>2gib` bounds. The selection AI writes raw bytes, so its prompt teaches the same split.
 
 **`exact` on `list_dir`, `search`, and `operations_list` changes nothing in the JSON**, which always holds both forms.
-The in-app model reads compact rows with the spoken form alone (`apps/desktop/src-tauri/src/agent/compact/mod.rs`), and
+The in-app model reads compact rows with the spoken form alone (`crates/cmdr-agent/src/compact/mod.rs`), and
 `exact: true` keeps the raw numbers in them. ❌ Never let a tool's raw numbers leave the compact rows without the
 parameter: `raw_numbers_leave_only_where_exact_brings_them_back` holds the two together.
 
@@ -2181,17 +2181,17 @@ changes) so the caveat can't be shed when the number is restated.
 **Why a size cut on top of the row caps:** a row cap can't bound a payload. `image_facts` at 200 paths × 2,000
 characters is ~100k estimated tokens, and a `list_dir` on a 20k-entry folder had no cap at all. A result that doesn't
 fit doesn't just get itself dropped — it pushes the rest of the turn out of the prompt, which is how a bulk-rename turn
-lost the very evidence it was reasoning from (`agent/chat/DETAILS.md` § Budget enforcement). The ceiling is derived from
-the CONSERVATIVE default prompt budget, not the resolved model, because a handler doesn't know the model and may be
-answering an external MCP client.
+lost the very evidence it was reasoning from (`crates/cmdr-agent/src/chat/DETAILS.md` § Budget enforcement). The ceiling
+is derived from the CONSERVATIVE default prompt budget, not the resolved model, because a handler doesn't know the model
+and may be answering an external MCP client.
 
 The cut is never silent (`image_facts`'s founding principle, now the rule for every tool): the counts cross the wire,
 and the system prompt requires the model to disclose "returned of total" whenever `truncated: true`.
 
 ## The dispatch gate
 
-`apps/desktop/src-tauri/src/agent/tool_gate.rs::refuse_unavailable(call_id, tool, origin)` turns `admit`'s answer into a
-tool result the model can read, BEFORE `execute_tool`:
+`crates/cmdr-agent/src/tool_gate.rs::refuse_unavailable(call_id, tool, origin)` turns `admit`'s answer into a tool
+result the model can read, BEFORE `execute_tool`:
 
 - A name outside the table ⇒ `{ available: false, requested, reason }`.
 - A call `admit` refuses ⇒ the same, plus the `refusal` token: `refusedInBackground` for a class that waits for a turn
@@ -2209,25 +2209,24 @@ human half. Two read differently on purpose: `outcome_unknown` is `{ outcomeUnkn
 key, since the action may still be running and a problem would trip the repeat breaker; and a question Stop took down is
 `{ miss: "cancelled", detail }`, the words of any call Stop ended.
 
-**The origin is the turn's, stated by its caller.** `TurnParams::origin` (`agent::types::TurnOrigin`) is set by
+**The origin is the turn's, stated by its caller.** `TurnParams::origin` (`cmdr_agent::types::TurnOrigin`) is set by
 `send_message` (`text`) and by the wake runner (`wake` / `outcomes`), and reaches every call in `CallContext` beside the
 turn's Stop. ❌ Never derive it from the opener: a follow-up rides as `UserTurn::Outcomes` today, and the gate must hold
 if that wrapping ever changes.
 
-Every tool × every origin is tested against `admit` (`apps/desktop/src-tauri/src/agent/tool_gate.rs`), and one scripted
-turn per class runs through the real gate (`apps/desktop/src-tauri/src/agent/chat/runtime/class_smoke_tests.rs`). What
-the agent can do and what it can't finish alone are proven through whole turns with a fake frontend
-(`apps/desktop/src-tauri/src/agent/chat/runtime/capability_tests.rs`), called directly and through `use_tool`, and
-against the real webview (`apps/desktop/test/e2e-playwright/ask-cmdr-capability.spec.ts`).
+Every tool × every origin is tested against `admit` (`crates/cmdr-agent/src/tool_gate.rs`), and one scripted turn per
+class runs through the real gate (`apps/desktop/src-tauri/src/agent_cells/chat/class_smoke_tests.rs`). What the agent
+can do and what it can't finish alone are proven through whole turns with a fake frontend
+(`apps/desktop/src-tauri/src/agent_cells/chat/capability_tests.rs`), called directly and through `use_tool`, and against
+the real webview (`apps/desktop/test/e2e-playwright/ask-cmdr-capability.spec.ts`).
 
 A refusal's `reason` says what's possible instead. ⚠️ Keep it accurate as the tiers grow: a model told a false limit
 either refuses the question or invents the answer.
 
 ### A propose result always answers `readyForReview`
 
-`true` when it staged, `false` when it didn't. `apps/desktop/src-tauri/src/agent/tool_gate.rs::ensure_review_verdict`
-holds it at `dispatch`'s single exit: `dispatch` is a two-line wrapper over `route_call`, so every branch funnels
-through one stamp.
+`true` when it staged, `false` when it didn't. `crates/cmdr-agent/src/tool_gate.rs::ensure_review_verdict` holds it at
+`dispatch`'s single exit: `dispatch` is a two-line wrapper over `route_call`, so every branch funnels through one stamp.
 
 **It is a choke point rather than a stamp at each refusal site** because four sites already have to agree — the schema
 gate, `execute_tool`'s flattened `ToolError`, `propose_in_thread`'s, and the rename boundary's own typed refusals — and
@@ -2274,4 +2273,4 @@ makes a rename plan's content claim checkable; the guardrail, its refusal shape,
 This layer covers the success path with per-tool pure-shaper tests (fixtures for the coverage flags) and the refusal
 path in full. A whole call through the real handlers needs an app with managed state, which the chat runtime's
 `capability_tests.rs` and `class_smoke_tests.rs` build on `mock_app`. The dispatch entry point the runtime calls is
-`agent::tool_gate::dispatch`; the declaration API is `cmdr_tools::agent_tool_declarations`.
+`cmdr_agent::tool_gate::dispatch`; the declaration API is `cmdr_tools::agent_tool_declarations`.

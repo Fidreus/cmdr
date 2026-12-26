@@ -2,7 +2,7 @@
   "$comment": "Per-file count of the app path's native doors in production Rust (`.to_native(`, `.to_native_plain(`, `.to_native_row(`, `.native_if_any(`, `from_native(`, `from_native_row(`), outside `crates/cmdr-fs/src/app_path/` and test code. The app path crosses to the OS only at named doors, so a new crossing is a reviewed decision. A strict ratchet: local runs lower an entry to the current count and drop a file that reaches zero; raising one or adding a file needs David's OK (scripts/check/checks/DETAILS.md § Allowlist consent; crates/cmdr-fs/DETAILS.md § \"App paths\"). No opt-out.",
   "files": {
     "apps/desktop/src-tauri/src/about/route.rs": 2,
-    "apps/desktop/src-tauri/src/agent/line/subject.rs": 1,
+    "crates/cmdr-agent/src/line/subject.rs": 1,
     "apps/desktop/src-tauri/src/clipboard/platform/mod.rs": 1,
     "apps/desktop/src-tauri/src/clipboard/platform/windows.rs": 1,
     "apps/desktop/src-tauri/src/commands/clipboard.rs": 8,

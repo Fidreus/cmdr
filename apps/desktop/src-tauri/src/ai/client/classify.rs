@@ -157,7 +157,7 @@ pub(in crate::ai) fn provider_error_message(body: &str) -> String {
 
 /// Maps `genai`'s rich error tree to our flat [`AiError`]. Pattern-matches on the
 /// known transport variants instead of grepping the `Display` output. Shared with
-/// the agent LLM (`crate::agent::llm`), which maps `AiError` on to its own typed
+/// the agent LLM (`cmdr_agent::llm`), which maps `AiError` on to its own typed
 /// error, so the status-based classification lives in one place.
 ///
 /// `secrets` is the backend's key and custom headers: they're scrubbed out of a provider's body

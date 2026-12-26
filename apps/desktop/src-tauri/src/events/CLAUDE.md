@@ -11,7 +11,7 @@ all live on this side of the boundary.
   `indexing/events/sink.rs`, an arm in `route`, and a line in `ipc.rs`'s `collect_events!`. Only the second is
   compiler-checked; a missing third just means the frontend never sees it.
 - **`route(event, None)` suppresses only the Tauri emit**, and every host-side arm still runs. ❌ So no arm may reach
-  for `app.state()`: it would drop everything in `tests.rs` and before `agent::start` runs. `FolderActivity` (the
+  for `app.state()`: it would drop everything in `tests.rs` and before `cmdr_agent::start` runs. `FolderActivity` (the
   agent's tap) and `PathAccessDenied` use a process-global instead.
 - **`route` returns the wire name it emitted**, read off the payload's own `Event::NAME`. ❌ No separate lookup table:
   it would drift, and the completeness test would then check the table instead of the behavior.

@@ -1,7 +1,7 @@
 # Ask Cmdr rail details
 
-Pull-tier docs for `lib/ask-cmdr/`. Must-knows live in `CLAUDE.md`. Backend:
-`apps/desktop/src-tauri/src/agent/CLAUDE.md` and `apps/desktop/src-tauri/src/commands/agent/`.
+Pull-tier docs for `lib/ask-cmdr/`. Must-knows live in `CLAUDE.md`. Backend: `crates/cmdr-agent/CLAUDE.md` and
+`apps/desktop/src-tauri/src/commands/agent/`.
 
 ## The IPC surface
 
@@ -120,8 +120,8 @@ stays simple:
   bubble's `busy` (`{ attempt, attempts, provider }`) shows "{provider} is busy right now. Trying again (2 of 4)…" in
   place of "thinking…" and the stall line, and the event resets the watchdog (the wait is reported progress). The next
   `textDelta`, `reasoningTick`, or `toolCallStarted`, a spend pause, Stop, or the turn's end clears it. Live only: a
-  reload mid-wait shows the plain working state until the next event. Backend: `src-tauri/src/agent/chat/DETAILS.md` § A
-  busy provider.
+  reload mid-wait shows the plain working state until the next event. Backend: `crates/cmdr-agent/src/chat/DETAILS.md` §
+  A busy provider.
 - `stopped` → the backend's terminal for a cancelled turn. After the rail's own Stop it settles the stopped bubble (§
   Stop is local first). With no stop pending here (the status corner stopped a wake) it ends the turn like `done`
   (`endTurn`: stats, finalize, `streaming = false`, the review), so the watchdog never calls an ended turn a timeout.
@@ -133,7 +133,7 @@ stays simple:
   pushed older tool results out of this turn, so the reply that follows saw less than the whole chat. At most one per
   turn (the backend dedupes). Live-stream only, deliberately NOT persisted: it describes one assembly, not thread
   content, so reloading the thread doesn't replay it. Rationale (why the drop must be loud at all):
-  `src-tauri/src/agent/chat/DETAILS.md` § Budget enforcement.
+  `crates/cmdr-agent/src/chat/DETAILS.md` § Budget enforcement.
 - `proposalDecided` → not a turn event at all, and handled before the reducer: § How an open thread stays current.
 
 **Every terminal path uses the same finalizer, and it settles the bubble the way a reload reads the stored rows**
@@ -154,7 +154,8 @@ backend queues on the thread's single-flight lock — with a turn in flight the 
 and answers one persisted event view per facet that moved, an empty list when nothing effectively changed (no turn yet,
 same model and size, or the interactive override masks the changed shared model). A resolution that arrives after the
 user switched threads is dropped locally (the rows still show on revisit). History renders the same lines via the
-`event`-role fold in `buildRailMessages`. Backend mechanics: `src-tauri/src/agent/chat/DETAILS.md` § Slot-change events.
+`event`-role fold in `buildRailMessages`. Backend mechanics: `crates/cmdr-agent/src/chat/DETAILS.md` § Slot-change
+events.
 
 **Stop is local first, settled by the backend** (`stopStreaming`, `PendingStop`). The click cancels the backend and ends
 the turn ON SCREEN at once: `streaming = false`, the bubble's cursor and "thinking…" off, the watchdog cleared, the
@@ -389,9 +390,9 @@ A thread the agent started for itself begins with a `wakeDigest` block in the us
 `buildRailMessages` folds it into its own `RailMessage` and `AskCmdrWakeDigest.svelte` renders it collapsed.
 
 **Everything in that block is ours to word.** The backend sends folders, four counts each, and the rollups — numbers and
-paths, no sentence (`agent/wake/DETAILS.md` § The rendered digest is prompt-only). The English digest the model reads
-never crosses IPC, so nothing here can leak untranslated backend copy into ten locales. ❌ Don't "simplify" this by
-having the backend send a ready line.
+paths, no sentence (`crates/cmdr-agent/src/wake/DETAILS.md` § The rendered digest is prompt-only). The English digest
+the model reads never crosses IPC, so nothing here can leak untranslated backend copy into ten locales. ❌ Don't
+"simplify" this by having the backend send a ready line.
 
 Two things the block owes the reader: the collapsed summary counts the rolled-up folders too (otherwise it disagrees
 with what expanding shows), and the rollup line stays, because admitting how many folders the digest had no room for is
@@ -408,8 +409,8 @@ fix.
 
 **Decision: two different transcript rows render through one block.** An `event`-role row carries a single decision,
 written the moment somebody answered; a `user`-role row carries a whole sweep's worth, because it is the opener of the
-follow-up turn a rejected sweep earns (`agent/wake/DETAILS.md` § The turn a rejection earns). Both fold to
-`kind: 'proposalDecisions'`. **Why**: they say the same thing, in the same words, about the same kind of object. Two
+follow-up turn a rejected sweep earns (`crates/cmdr-agent/src/wake/DETAILS.md` § The turn a rejection earns). Both fold
+to `kind: 'proposalDecisions'`. **Why**: they say the same thing, in the same words, about the same kind of object. Two
 shapes would be two renderers and two sets of strings drifting apart, and the only thing that actually differs is how
 many decisions are in the list.
 
@@ -423,10 +424,10 @@ dynamic-prefix allowlist, and seven literals are cheaper than an allowlist entry
 
 ### How an open thread stays current
 
-The single-decision row is announced as it is written: `agent/outcomes.rs` emits `proposalDecided` on the turn
-transport, under the conversation the row went into, carrying the row's id and the decision. `handleTurnEvent` takes it
-before any turn rule applies and hands it to `ask-cmdr-decisions.ts`, whose `showDecision` adds ONE line to the thread
-on screen. Each case has a test in `ask-cmdr-turn-stream.test.ts`.
+The single-decision row is announced as it is written: `crates/cmdr-agent/src/outcomes.rs` emits `proposalDecided` on
+the turn transport, under the conversation the row went into, carrying the row's id and the decision. `handleTurnEvent`
+takes it before any turn rule applies and hands it to `ask-cmdr-decisions.ts`, whose `showDecision` adds ONE line to the
+thread on screen. Each case has a test in `ask-cmdr-turn-stream.test.ts`.
 
 **Decision: the rail patches from the event's payload, it doesn't re-read the thread.** **Why**: a re-read replaces the
 whole message list. That throws away an answer that is mid-stream (its text isn't persisted until `done`) and the older
@@ -435,12 +436,12 @@ the conversation filter is the whole guard and there is nothing to arrive late.
 
 **Decision: the signal is its own event, ❌ not `suggestions-changed`.** **Why**: that event says the PENDING SET moved,
 which is a different fact at the one moment it matters. It says `approved` at the claim, while an approval's line is
-written when the operation starts and rewritten when it settles (`agent/suggestion_answers/DETAILS.md` § What the user's
-answer teaches the agent), so a rail listening to it would look before there is anything to see. It also fires for a
-dismissed review, which writes no line, and it goes to every window under a rule that it carries no display text.
-Emitting where the row is written makes the other cases fall out: a sweep with no thread (or a deleted one) writes no
-row and so announces nothing, and "reject all" over a sweep is one row and one line per group, in whichever thread each
-group's sweep belongs to.
+written when the operation starts and rewritten when it settles (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md` §
+What the user's answer teaches the agent), so a rail listening to it would look before there is anything to see. It also
+fires for a dismissed review, which writes no line, and it goes to every window under a rule that it carries no display
+text. Emitting where the row is written makes the other cases fall out: a sweep with no thread (or a deleted one) writes
+no row and so announces nothing, and "reject all" over a sweep is one row and one line per group, in whichever thread
+each group's sweep belongs to.
 
 What the reducer has to get right:
 
@@ -461,7 +462,7 @@ doesn't insert `userPersisted`'s `opener` yet.
 
 ## The staged-proposal toast
 
-The one time the proactive agent interrupts. `agent-wake-staged` (`src-tauri/src/agent/wake/staged.rs`) fires when a
+The one time the proactive agent interrupts. `agent-wake-staged` (`crates/cmdr-agent/src/wake/staged.rs`) fires when a
 wake's turn ends having staged at least one proposal; `wake-toast.svelte.ts` turns it into a toast and
 `WakeStagedToastContent.svelte` renders it, started from `routes/(main)/window-services.ts` in the main window only (the
 event reaches every window, and the settings window would otherwise raise its own copy).
@@ -494,10 +495,10 @@ put a just-started wake back to idle.
 ### What renders, and what does not
 
 `wakeIndicatorMode` is the whole decision, and it exists because two docs used to state the rule differently.
-`agent/wake/readiness.rs` held that every readiness gap is worth reporting: somebody who declined Full Disk Access and
-somebody with a tidy Downloads folder otherwise see the identical nothing, and only one of those is the feature working.
-`SuggestedOpsIndicator` held that an always-present control for a feature with nothing to say is noise. Read together
-literally, they put a permanent AI nag in front of every user who never wanted AI.
+`crates/cmdr-agent/src/wake/readiness.rs` held that every readiness gap is worth reporting: somebody who declined Full
+Disk Access and somebody with a tidy Downloads folder otherwise see the identical nothing, and only one of those is the
+feature working. `SuggestedOpsIndicator` held that an always-present control for a feature with nothing to say is noise.
+Read together literally, they put a permanent AI nag in front of every user who never wanted AI.
 
 The resolution: a gap is reported to somebody who opted IN and hit a wall, and to nobody else.
 
@@ -511,7 +512,7 @@ The resolution: a gap is reported to somebody who opted IN and hit a wall, and t
   separates them, so each gap's sentence has to name its own screen. Warning tint, never error: the gap is a step left
   to finish.
 - `providerRefusing` — every gate is open, but the provider settled-refused the last few wakes in a row (a key, quota,
-  or model problem; the threshold and what clears it: `src-tauri/src/agent/wake/DETAILS.md` § Three), so the loop is
+  or model problem; the threshold and what clears it: `crates/cmdr-agent/src/wake/DETAILS.md` § Three), so the loop is
   checking in less often. Same glyph and tint, and the same AI > Provider click as `needsApiKey`, with its own sentence
   naming the provider (`askCmdrProviderName`, shared with the Ask Cmdr settings section: a preset's brand, a custom
   endpoint's base URL host, else the provider option's label). It ranks below every gap: a missing key names the truer
@@ -528,8 +529,8 @@ transition otherwise bootstraps the most recent thread and wastes a fetch on one
 events keep arriving on the conversation-keyed stream, so the rail fills in as the wake writes.
 
 The stop button is `cancelAskCmdr(id)`, the same command the composer's Stop calls. A wake registers its cancel token in
-the one registry (`agent/chat/cancel.rs`), so there is no wake-specific stop to keep in step — which is also why the
-registry lives below `commands/` rather than inside the chat command.
+the one registry (`crates/cmdr-agent/src/chat/cancel.rs`), so there is no wake-specific stop to keep in step — which is
+also why the registry lives below `commands/` rather than inside the chat command.
 
 The history glyph opens the AI activity window (`apps/desktop/src/lib/activity/CLAUDE.md`), where the wake's reads and
 its decision land. Why it rides the thinking state only: `apps/desktop/src/lib/activity/DETAILS.md`. The rail header's
@@ -553,8 +554,7 @@ history button opens the same window, with or without a chat.
   restores the list and bumps `searchSeq`, so an answer still in flight lands nowhere. Closing the panel clears the
   search (`closeSessions` → `clearSearch`): a kept query would reopen the panel on old hits, and `noteThreadStarted`
   skips while one is active, so a new thread wouldn't show either. The backend ranks and excerpts
-  (`apps/desktop/src-tauri/src/agent/store/search.rs`: title match, then `bm25`, then recency); the frontend only
-  renders.
+  (`crates/cmdr-agent/src/store/search.rs`: title match, then `bm25`, then recency); the frontend only renders.
 - **A search result is three lines** (`AskCmdrSearchHit.svelte`): the title plus its age (`formatTimeAgo`, from
   `#lib/intl/relative-time-format.ts`, the calendar date in a tooltip), then two lines of the best-matching message with
   the matched words in `<mark>`, then the archived badge when it applies. The excerpt arrives pre-split as
@@ -567,10 +567,10 @@ history button opens the same window, with or without a chat.
   the match count once a search settles.
 - **A wake thread's display title** (`threadDisplayTitle`, `ask-cmdr-thread-title.ts`): a wake stores its thread under
   the busiest folder's basename (`test_user_3`, `tmp`), which said nothing. While that stored title is still the wake's
-  own, the row (list and search) gets `wakePlace` from the backend
-  (`apps/desktop/src-tauri/src/agent/store/wake_place.rs`) and reads "Activity in ~/tmp and 2 other folders". Renaming
-  starts from the display title and an unchanged commit renames nothing, so Enter can't freeze the English sentence into
-  `main.db`; a real rename drops `wakePlace` locally, as the backend does on the next read.
+  own, the row (list and search) gets `wakePlace` from the backend (`crates/cmdr-agent/src/store/wake_place.rs`) and
+  reads "Activity in ~/tmp and 2 other folders". Renaming starts from the display title and an unchanged commit renames
+  nothing, so Enter can't freeze the English sentence into `main.db`; a real rename drops `wakePlace` locally, as the
+  backend does on the next read.
 - **Leaving the panel**: Escape anywhere in it steps back one layer (`escapeSessions`), the house pattern the shortcuts
   filter and the viewer's search bar follow: a typed search clears first, and Escape in an empty box closes the panel.
   The rename field's own Escape claims the key, so that press only cancels the rename. Closing the whole rail closes the
@@ -588,7 +588,7 @@ history button opens the same window, with or without a chat.
   total) are never disturbed. The rail preserves the scroll position across a prepend (capture `scrollHeight` before,
   restore after) and its auto-scroll-to-bottom only fires when the user was already near the bottom (`wasNearBottom`,
   tracked on scroll), so streaming follows but loading older doesn't jump. The backend pairs each call with its result
-  across a page seam (`src-tauri/src/agent/chat/DETAILS.md` § What a reloaded page says), so a history line reads its
+  across a page seam (`crates/cmdr-agent/src/chat/DETAILS.md` § What a reloaded page says), so a history line reads its
   `outcome` and `subject` off its own `toolCall` block; tool rows carry no blocks. A 12-call turn is about 20 rows
   against a 50-row page, so seams cut turns routinely: `loadOlderMessages` joins the halves with `mergeAtSeam`
   (`ask-cmdr-rounds.ts`), which merges the older page's last bubble with the newer list's first bubble exactly when
@@ -1025,7 +1025,7 @@ guard and a stall need no apology. On the thread's latest turn, with nothing run
 sends `askCmdr.limit.continueMessage` as an ordinary message: the next turn starts fresh with the whole history. Reading
 it from the stats is what makes live equal reload, since the `TurnFinished` row stores them. A live `failed` with a
 limit adds no separate error line (`applyFailed`), whatever its kind (`budgetExhausted`, `repeatedToolCall`, a stall's
-`timeout`): the notice already says it, better. Backend side: `src-tauri/src/agent/chat/DETAILS.md` § Budgets and
+`timeout`): the notice already says it, better. Backend side: `crates/cmdr-agent/src/chat/DETAILS.md` § Budgets and
 cancellation.
 
 ## Spend pause
@@ -1042,7 +1042,7 @@ ceiling it never sends) gets its own wording and note. The turn is quiet on purp
 the progress watchdog and the thinking/stalled labels; Keep going or `spendResumed` re-arms it. A paused turn emits
 nothing to re-adopt but `costMetered`, so a thread load reads the question back from
 `ConversationDetailView.spendQuestion` (`resumeThread`). The turn ending, Stop, and a discard clear it. Backend side:
-`src-tauri/src/agent/chat/DETAILS.md` § Budgets and cancellation.
+`crates/cmdr-agent/src/chat/DETAILS.md` § Budgets and cancellation.
 
 ## The context gauge (how full the chat is)
 
@@ -1052,10 +1052,10 @@ prompt's room the last call used** (it drops when history is set aside). The gau
 used (estimated)" so the two numbers can't read as a contradiction.
 
 **The footer shows whenever the chat does, and both halves move after every model call**, not only at the turn's end:
-the backend emits `contextUsage` and `costMetered` after each completed call (`agent/chat/DETAILS.md` § Reporting what a
-turn cost). `contextUsage` replaces the figure; `costMetered` bumps `askCmdrState.costRevision`, and the footer re-reads
-`ask_cmdr_conversation_cost` on each bump (the meter stays the one source of the total, so the rail never adds figures
-up itself).
+the backend emits `contextUsage` and `costMetered` after each completed call (`crates/cmdr-agent/src/chat/DETAILS.md` §
+Reporting what a turn cost). `contextUsage` replaces the figure; `costMetered` bumps `askCmdrState.costRevision`, and
+the footer re-reads `ask_cmdr_conversation_cost` on each bump (the meter stays the one source of the total, so the rail
+never adds figures up itself).
 
 **Before anything is measured, the footer reads the slot status** (`ask-cmdr-slot-status.svelte.ts`):
 
@@ -1089,21 +1089,20 @@ The app has no real AI provider under E2E, so `commands/agent/chat.rs::resolve_a
 scripted `FakeAgentLlm` when `CMDR_E2E_ASK_CMDR_FAKE=1` (set for the whole E2E run by the
 `desktop-svelte-e2e-playwright` check). It streams a fixed "Hi! I'm the test assistant." so `ask-cmdr.spec.ts` can
 assert send-and-render deterministically, zero network. A message starting with `[tools]` plays a three-round
-tool-running turn instead (`apps/desktop/src-tauri/src/agent/chat/e2e_fake.rs`, `rail_fake_turn`: narration plus
-`app_state`, `list_volumes`, and a refused `format_drive`; narration plus `list_volumes` twice, reusing the first
-round's call ids; then the answer), which the spec reads live and again after reopening the thread, and asserts equal:
-the end-to-end half of live-equals-reload. The fake picks each round from the prompt it's handed
-(`FakeAgentLlm::by_prompt`), so a retry or a second thread can't desync it. `app_state` and `list_volumes` read the E2E
-machine's real state, so the spec asserts their shape, never their values, and never token counts (the fake reports
-none). `i18n-capture-ask-cmdr.ts` photographs the same turn (`ask-cmdr-tools`) with its groups open and one line
-expanded. `ask-cmdr-trigger.test.ts` covers the full event model (tool lines, the getting-long nudge, message paging,
-attachments) with mocked events, `ask-cmdr-stop-and-reload.test.ts` a Stop and a reload mid-turn, and
-`ask-cmdr-turn-parity.test.ts` the round reducer and live-equals-reload; `ask-cmdr-sessions.test.ts` covers list
-paging/search/rename/archive. The E2E spec also drives the sessions path end-to-end (create two threads, search finds
-the right one via real FTS over the persisted messages, switch works) — it seeds a per-run nonce into the message text
-so search never matches a thread left by an earlier run. `ask-cmdr-sessions.spec.ts` covers what a result shows and the
-keyboard: the older thread ABOUT the term ranks above a newer passing mention, each row has an age and marked words, and
-↓ then Enter opens the second.
+tool-running turn instead (`crates/cmdr-agent/src/chat/e2e_fake.rs`, `rail_fake_turn`: narration plus `app_state`,
+`list_volumes`, and a refused `format_drive`; narration plus `list_volumes` twice, reusing the first round's call ids;
+then the answer), which the spec reads live and again after reopening the thread, and asserts equal: the end-to-end half
+of live-equals-reload. The fake picks each round from the prompt it's handed (`FakeAgentLlm::by_prompt`), so a retry or
+a second thread can't desync it. `app_state` and `list_volumes` read the E2E machine's real state, so the spec asserts
+their shape, never their values, and never token counts (the fake reports none). `i18n-capture-ask-cmdr.ts` photographs
+the same turn (`ask-cmdr-tools`) with its groups open and one line expanded. `ask-cmdr-trigger.test.ts` covers the full
+event model (tool lines, the getting-long nudge, message paging, attachments) with mocked events,
+`ask-cmdr-stop-and-reload.test.ts` a Stop and a reload mid-turn, and `ask-cmdr-turn-parity.test.ts` the round reducer
+and live-equals-reload; `ask-cmdr-sessions.test.ts` covers list paging/search/rename/archive. The E2E spec also drives
+the sessions path end-to-end (create two threads, search finds the right one via real FTS over the persisted messages,
+switch works) — it seeds a per-run nonce into the message text so search never matches a thread left by an earlier run.
+`ask-cmdr-sessions.spec.ts` covers what a result shows and the keyboard: the older thread ABOUT the term ranks above a
+newer passing mention, each row has an age and marked words, and ↓ then Enter opens the second.
 
 A message `[tool:copy] {"pane":"left"}` calls that one tool through the real gate, then signs off
 (`rail_fake_tool_trigger`), which is how `ask-cmdr-capability.spec.ts` acts as the agent against the real webview. The
@@ -1139,7 +1138,7 @@ backend's slot status does that (`ask_cmdr_slot_status` reads `test_mode::ask_cm
     keeps a line for each, for the rare race.
   - **`askCmdr.enabled` saves `settings.json` at once**, from whichever window flipped it: the backend saves the store
     the moment the key reaches it, then refreshes the wake loop's cached readiness and, when off, stops running turns
-    (`settings::store_watch`, `agent::follow_settings_move`). The send path reads the file fresh, so "turn on, then
+    (`settings::store_watch`, `agent_follows::settings_move`). The send path reads the file fresh, so "turn on, then
     send" can't beat the debounced flush. MCP can't set it (`mcpSettable: false`): on Local it starts a proactive loop.
   - **Existing installs get the switch once, at startup** (`ask-cmdr-enabled-mapping.ts`, the `askCmdrEnabledMapping`
     step): a recorded legacy opt-in (any copy version, no held "no") maps to on, anything else to off, an unreadable
@@ -1167,8 +1166,8 @@ backend's slot status does that (`ask_cmdr_slot_status` reads `test_mode::ask_cm
   ("about $0.83", `costEstimateText`), and a real cost below half a cent reads "under $0.01" so it never looks free. The
   money is written wholly in the UI language (`getNumberFormatter`, so an English app on a Swedish-formatted Mac reads
   "$0.83"; `#lib/intl/number-format.ts`). Its tooltip says it's USD at list prices, cached tokens at their lower rate
-  (the meter prices cache reads and writes at their own rates, `src-tauri/src/agent/pricing.rs`). Token counts (here and
-  in the per-turn stats line) go compact from 2,000 up through `formatTokenCount` (`Intl` compact notation in the UI
+  (the meter prices cache reads and writes at their own rates, `crates/cmdr-agent/src/pricing.rs`). Token counts (here
+  and in the per-turn stats line) go compact from 2,000 up through `formatTokenCount` (`Intl` compact notation in the UI
   language: "2.2K", "1.3M", zh "2.2万", one decimal at most), with the exact count in a tooltip (`tokensTooltip`), which
   also names the share the provider's cache served ("48,213 tokens, 41,002 of them cached") whenever it's above zero.
   The settings spend list shows that same exact wording per day (`exactTokensText`). A turn's cached share rides

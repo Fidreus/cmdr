@@ -489,7 +489,7 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   loop's real channel and makes it act now, on that folder alone; it skips the timer and the proactive toggle, never a
   gate, and its `quiet` flag picks which script the wake's fake assistant plays), `stage_agent_rollup` (the same
   staging without the wake, so a spec can prove the force reports on its own folder). Both are in
-  `agent/wake/DETAILS.md` § Forcing a wake. `hold_about_verdict` (dispatch-only) holds or releases the card's AI take
+  `crates/cmdr-agent/src/wake/DETAILS.md` § Forcing a wake. `hold_about_verdict` (dispatch-only) holds or releases the card's AI take
 fake before its last delta (`about/DETAILS.md` § The E2E fake). `e2e_propose_suggestions` (dispatch-only) runs the real
   `propose_suggestions` handler over a spec's own call, so a spec reviews exactly the group a model would have staged
   (`suggested-ops-named-move.spec.ts`). `e2e_propose_server` (dispatch-only) does the same for `propose_server`, as on
@@ -499,7 +499,7 @@ fake before its last delta (`about/DETAILS.md` § The E2E fake). `e2e_propose_su
 
 `agent/` is the one command domain split into a directory, because it carries five unrelated command families plus the
 wire DTOs they share: `views.rs` (the specta DTOs and their pure mappings; one row's `MessageView` projection lives in
-`../agent/chat/message_view.rs`, because the live stream carries it too, and is re-exported here),
+`crates/cmdr-agent/src/chat/message_view.rs`, because the live stream carries it too, and is re-exported here),
 `chat.rs` (send + cancel), `attachments.rs`, `bulk_rename.rs`, `conversations.rs`, `legacy_opt_in.rs` (the one-time
 read of Ask Cmdr's old opt-in for the `askCmdr.enabled` mapping), `cost.rs`, `wake.rs` (the live-apply pushes for the
 proactive loop's settings and the Ask Cmdr switch). Cloud AI consent's commands live in `ai/cloud_consent.rs`. `mod.rs`
@@ -514,7 +514,7 @@ commands accept only opaque proposal and row ids.
 Its four pre-turn gates (no agent store, consent not accepted, no resolvable provider, a local context window under the
 one-turn floor) are also the ONLY account of the Ask Cmdr funnel's top, because none of them reach `run_turn`. That's
 why `AskCmdrSendRefusal` has two constructors and no struct literal: `of` and `detailed` both report the anonymous
-`ask_cmdr_turn` refusal, and a literal would silently lose the gate. `agent/chat/DETAILS.md` § The turn event. `apply_bulk_rename` consumes an exact accepted preflight then delegates
+`ask_cmdr_turn` refusal, and a literal would silently lose the gate. `crates/cmdr-agent/src/chat/DETAILS.md` § The turn event. `apply_bulk_rename` consumes an exact accepted preflight then delegates
 the batch to `Operations::start_renames`; it never accepts frontend paths or model approval. `preflight_bulk_rename` and apply's recheck are the exception to the timeout tiers, on purpose: they report progress and stop on `cancel_bulk_rename_check`, because a slow-but-working job must not fail (`crates/cmdr-tools/src/propose/DETAILS.md` § A check with no time limit).
 
 **One commands file per domain, no business logic in commands.** Tauri command functions are the IPC boundary

@@ -1,13 +1,13 @@
 //! IPC commands for Ask Cmdr, the read-only chat rail.
 //! Thin pass-throughs: the runtime, store, and context assembly all live in
-//! [`crate::agent`]; these commands only bridge the frontend to them.
+//! [`cmdr_agent`]; these commands only bridge the frontend to them.
 //!
 //! One file per command family, plus the wire shapes they share:
 //! - [`views`]: the specta-typed DTOs the commands share, with the pure mappings that build
-//!   them (one row's `MessageView` is `agent::chat::message_view`'s, re-exported).
+//!   them (one row's `MessageView` is `cmdr_agent::chat::message_view`'s, re-exported).
 //! - [`chat`]: send + cancel — the send gate (Ask Cmdr's switch, then the slot), the envelope
 //!   snapshot, the cancel registry, and the `Channel` bridge.
-//! - [`activity`]: the activity window's merged page (`crate::agent::activity`).
+//! - [`activity`]: the activity window's merged page (`cmdr_agent::activity`).
 //! - [`attachments`]: resolving what the user attached, by reference only.
 //! - [`bulk_rename`]: review and apply a server-owned rename proposal.
 //! - [`conversations`]: thread history (read, list, search, rename, archive).
@@ -19,7 +19,7 @@
 //! - [`suggested_ops`]: what the Suggested ops dialog reads, and the rejection it records.
 //! - [`suggested_ops_checks`]: the list's two destination checks, behind a single-flight gate and a ceiling.
 //! - [`suggested_ops_live`]: the dialog's live per-file facts, a window at a time.
-//! - [`suggested_ops_server`]: a server card's approve.
+//! - [`suggested_ops_server`]: a server card's approve, saving through `server_saver`.
 //! - [`wake`]: the status corner's seed read of the wake indicator (settings moves reach the loop
 //!   through `settings::store_watch`, not a push).
 //!
@@ -36,6 +36,7 @@ mod cost;
 mod legacy_opt_in;
 mod memory;
 mod model_limits;
+mod server_saver;
 mod suggested_ops;
 mod suggested_ops_checks;
 mod suggested_ops_live;

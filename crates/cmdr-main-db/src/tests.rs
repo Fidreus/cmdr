@@ -1,6 +1,6 @@
 //! Store lifecycle tests: the migration ladder (the risky, template-mirrored logic), the
 //! open→recreate/refuse behavior, consent, and the token round-trips. The conversation / message /
-//! FTS / cost query round-trips live in `agent/store/`.
+//! FTS / cost query round-trips live in `crates/cmdr-agent/src/store/`.
 
 use rusqlite::Transaction;
 

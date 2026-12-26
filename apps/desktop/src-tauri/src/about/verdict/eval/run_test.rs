@@ -13,10 +13,10 @@ use tokio_util::sync::CancellationToken;
 
 use super::corpus_test::{EvalCard, Group};
 use crate::about::verdict::prompt::{PromptVariant, user_message};
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::genai_impl::GenaiAgentLlm;
-use crate::agent::llm::types::{AgentDelta, AgentLlmError, AgentPart, AgentStopReason, CallSettings, ProviderTag};
+use crate::agent_llm::genai_impl::GenaiAgentLlm;
 use crate::ai::client::AiBackend;
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{AgentDelta, AgentLlmError, AgentPart, AgentStopReason, CallSettings, ProviderTag};
 
 /// The languages a card marked `languages` also runs in: Hungarian and German (two locales
 /// Cmdr ships), Swedish, and one non-Latin script.
@@ -281,7 +281,7 @@ fn transient(error: &AgentLlmError) -> bool {
 pub(super) struct Streamed {
     pub(super) text: String,
     pub(super) stop: AgentStopReason,
-    pub(super) usage: crate::agent::llm::types::AgentUsage,
+    pub(super) usage: cmdr_agent::llm::types::AgentUsage,
     pub(super) first_token: Option<Duration>,
     pub(super) done: Duration,
 }
@@ -292,8 +292,8 @@ pub(super) async fn stream_once(
     user: &str,
     call: CallSettings,
 ) -> Result<Streamed, AgentLlmError> {
-    let messages = [crate::agent::llm::types::AgentMessage {
-        role: crate::agent::llm::types::AgentRole::User,
+    let messages = [cmdr_agent::llm::types::AgentMessage {
+        role: cmdr_agent::llm::types::AgentRole::User,
         parts: vec![AgentPart::Text(user.to_string())],
         at: 0,
     }];
@@ -356,7 +356,7 @@ pub(super) async fn generate(caller: &Caller, card: &EvalCard, job: Job) -> Gene
     let model = caller.class.model().to_string();
     match result {
         Ok(streamed) => {
-            let priced = crate::agent::pricing::price_call(caller.class.provider(), &model, streamed.usage);
+            let priced = cmdr_agent::pricing::price_call(caller.class.provider(), &model, streamed.usage);
             Generation {
                 group: card.group,
                 round: card.round,

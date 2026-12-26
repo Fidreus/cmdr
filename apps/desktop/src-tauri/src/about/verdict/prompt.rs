@@ -1,5 +1,5 @@
 //! The verdict's two messages: the static system prompt (one of two files in
-//! `agent/prompts/`, picked per model class), and the user message that carries the
+//! `crates/cmdr-agent/src/prompts/`, picked per model class), and the user message that carries the
 //! card's projection and the look inside, fenced as data.
 //!
 //! ⚠️ **The fence is the security-critical string here.** Everything inside it was
@@ -7,7 +7,7 @@
 //! strings, its branch, its first lines. The header says so before the model reads a
 //! word of it, and the content can't close the fence: every marker inside is
 //! defanged, so exactly one end marker exists in the finished message. The
-//! precedent is `agent/chat/context/memory_notes.rs`.
+//! precedent is `crates/cmdr-agent/src/chat/context/memory_notes.rs`.
 
 use std::borrow::Cow;
 
@@ -16,8 +16,8 @@ use cmdr_about::model::ModelCard;
 use serde::Serialize;
 
 use super::peek::Peek;
-use crate::agent::fence::Fence;
-use crate::agent::llm::types::{AgentMessage, AgentPart, AgentRole, ProviderTag};
+use cmdr_agent::fence::Fence;
+use cmdr_agent::llm::types::{AgentMessage, AgentPart, AgentRole, ProviderTag};
 
 /// Which system prompt a model class gets: whether the model also words what removing
 /// the item would cost, or leaves that to Cmdr's own row. The verdict eval measures each
@@ -57,8 +57,8 @@ impl PromptVariant {
     /// The system prompt, from its Markdown file.
     pub(crate) fn system(self) -> Cow<'static, str> {
         match self {
-            PromptVariant::WithRemoval => crate::agent::prompts::about_verdict(),
-            PromptVariant::WithoutRemoval => crate::agent::prompts::about_verdict_no_removal(),
+            PromptVariant::WithRemoval => cmdr_agent::prompts::about_verdict(),
+            PromptVariant::WithoutRemoval => cmdr_agent::prompts::about_verdict_no_removal(),
         }
     }
 }

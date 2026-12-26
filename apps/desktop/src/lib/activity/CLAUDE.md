@@ -1,7 +1,7 @@
 # AI activity window (`lib/activity/`)
 
 The read-only window listing what Ask Cmdr and outside AI clients decided, read, and wrote, newest first (#198).
-Backend: `src-tauri/src/agent/activity/CLAUDE.md` (the merged page and `activity-changed`). Route:
+Backend: `crates/cmdr-agent/src/activity/CLAUDE.md` (the merged page and `activity-changed`). Route:
 `routes/activity/+page.svelte`. Depth: `DETAILS.md`.
 
 ## Module map

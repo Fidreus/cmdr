@@ -31,8 +31,8 @@ to the AI service with every message, so passwords stay out (`aria-describedby`)
 recognize, and a plain word isn't that. When it took something out, `rejectGroup` puts a `ReasonNotice` above the list
 (`reasonNoticeFor`), calm where a lost decision's is an alert. The field's `maxlength` is `REJECT_REASON_MAX_CHARS`
 (`suggested-ops-copy.ts`), mirroring the backend cap that actually gates it. Where the reason goes and how it's kept
-from reading as instructions: `apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § What the user's answer
-teaches the agent.
+from reading as instructions: `crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § What the user's answer teaches the
+agent.
 
 **The title leads with the action** (`actionKey`, through the `suggestedOps.groupTitle` frame so a verb-final language
 can reorder it, in the accent text color: "Move", "Move to Trash", "Delete", "Add a server"), so what happens reads from
@@ -134,8 +134,8 @@ rows on screen still read pending until the reload, and the re-check calls them 
 took them out twice (test "counts files another approval took over once while the change waits for its reload").
 
 **A refused approval whose files are all gone** answers `sourcesGone`, worded apart from `nothingToRun` ("couldn't
-read"): the backend tells the two apart from the stats themselves
-(`../../../src-tauri/src/agent/suggestion_answers/DETAILS.md` § The approval bridge).
+read"): the backend tells the two apart from the stats themselves (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md`
+§ The approval bridge).
 
 **Decision: the snapshot is the fallback, not the column.** The columns used to show only the creation snapshot, headed
 "Size when suggested", which was honest but answered the wrong question: the user is deciding about the file as it is
@@ -281,11 +281,11 @@ generic path kept only the variant name; the failure's message carries both.
 - **The notice keys on the typed variant.** `approvalDidntFinish` means the approval worker died, so whether the claim
   committed is unknown: "check the operation queue before you approve it again". Every other variant is a refusal that
   lands before the claim transaction commits, so "try again" is safe
-  (`agent/suggestion_answers/bridge/mod.rs::approve_and_execute`).
+  (`crates/cmdr-agent/src/suggestion_answers/bridge/mod.rs::approve_and_execute`).
 - **An Approve the engine refused to START gives the group back.** `refused`, `nothingToRun`, and `couldNotStart` all
-  mean nothing ran and the group is `pending` again (`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` §
-  "The approval bridge"). The reason shows under the group's buttons and sits in `refusals` by group id until that group
-  is answered again or the dialog next opens. `refused` carries the `WriteOperationError` itself, so
+  mean nothing ran and the group is `pending` again (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § "The
+  approval bridge"). The reason shows under the group's buttons and sits in `refusals` by group id until that group is
+  answered again or the dialog next opens. `refused` carries the `WriteOperationError` itself, so
   `suggested-ops-refusal.ts` words it through `getUserFriendlyMessage` with the verb mapped to the transfer wording.
   Only the two suggestion-only refusals carry `suggestedOps.refusal.*` copy.
 - **Closing leaves the review state in place; the next open drops it** (`forgetLastReview`). Clearing `reviews` in the
@@ -322,7 +322,7 @@ the real store, which has no such group, so the dialog re-reads and shows what's
 ## A server card
 
 A group carrying `server` (`addServer` / `editServer`, zero ops) is the same header → facts → reason → actions, with no
-file list. The backend: `apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § Approving a server.
+file list. The backend: `crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § Approving a server.
 
 - **The header** keeps the server's name as the title, and where a file group shows its count it says "Add a server" or
   "Change server settings". The reversibility pill reads from `serverSettings` (`reversibilityKey`).
@@ -340,8 +340,8 @@ file list. The backend: `apps/desktop/src-tauri/src/agent/suggestion_answers/DET
   (`crates/cmdr-main-db/src/proposals/DETAILS.md`). `RejectWithReason` takes the group's id and which kind of card it's
   on, never a text from the card: the AI or a stranger's server wrote those, and a prefilled or suggested reason would
   reach the agent's memory as the person's own words. The sample in the field is Cmdr's own, one for each kind of card.
-  The backend takes addresses and passwords out of what was typed:
-  `apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md` § A server's lesson.
+  The backend takes addresses and passwords out of what was typed: `crates/cmdr-agent/src/suggestion_answers/DETAILS.md`
+  § A server's lesson.
 - **Nothing pages.** The review exists for `seenRevision` and the change notice only; `ensureOpWindow` returns at once
   for a server card, so no window, no live facts, no selection. `canApprove` is true while it hasn't changed under the
   review, so Approve stays enabled (there's nothing to load).

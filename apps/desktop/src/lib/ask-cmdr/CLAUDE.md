@@ -1,6 +1,7 @@
 # Ask Cmdr rail (`lib/ask-cmdr/`)
 
-Ask Cmdr's frontend: a right-side chat panel over a BYO-key LLM. Backend: `src-tauri/src/agent/`, `commands/agent/`.
+Ask Cmdr's frontend: a right-side chat panel over a BYO-key LLM. Backend: `crates/cmdr-agent/CLAUDE.md`,
+`src-tauri/src/commands/agent/`.
 
 ## Module map
 

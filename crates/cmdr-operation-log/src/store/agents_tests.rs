@@ -1,7 +1,7 @@
 //! The `operation_agents` step on people's real history: from the version before with rows in
 //! it, cut off halfway, on a second start, and opened by an older build.
 
-use super::migrations::read_schema_version;
+use super::migrations::{migrate_to_current, read_schema_version};
 use super::*;
 use crate::types::test_op_id;
 
@@ -47,7 +47,8 @@ fn seed_history_at(path: &Path, steps: usize) -> Connection {
     conn
 }
 
-/// Every row of every table of `conn` as text, `meta` aside (it holds the version).
+/// Every row of every table of `conn` as text, `meta` aside (it holds the version). An empty cell is
+/// left out, so a column a later step adds shows only once a row claims something in it.
 fn everything(conn: &Connection) -> Vec<String> {
     let tables: Vec<String> = conn
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'meta' ORDER BY name")
@@ -61,11 +62,15 @@ fn everything(conn: &Connection) -> Vec<String> {
         let mut stmt = conn
             .prepare(&format!("SELECT * FROM {table} ORDER BY 1, 2"))
             .expect("rows");
-        let columns = stmt.column_count();
+        let columns: Vec<String> = stmt.column_names().map(str::to_string).collect();
         let mut rows = stmt.query([]).expect("rows");
         while let Some(row) = rows.next().expect("row") {
-            let cells: Vec<String> = (0..columns)
-                .map(|n| format!("{:?}", row.get_ref(n).expect("cell")))
+            let cells: Vec<String> = columns
+                .iter()
+                .enumerate()
+                .map(|(n, column)| (column, row.get_ref(n).expect("cell")))
+                .filter(|(_, cell)| *cell != rusqlite::types::ValueRef::Null)
+                .map(|(column, cell)| format!("{column}={cell:?}"))
                 .collect();
             out.push(format!("{table}: {}", cells.join("|")));
         }
@@ -280,7 +285,7 @@ fn an_older_build_refuses_the_new_file_and_leaves_every_byte() {
     let dir = tempfile::tempdir().expect("temp dir");
     let path = operation_log_db_path(dir.path());
     let conn = seed_history(&path);
-    run_migrations(&conn, MIGRATIONS).expect("migrate");
+    migrate_to_current(&conn).expect("migrate");
     agents::insert(&conn, &test_op_id("made"), &agent()).expect("a credit");
     let flush = || {
         conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
@@ -296,7 +301,7 @@ fn an_older_build_refuses_the_new_file_and_leaves_every_byte() {
         "{refused:?}"
     );
     assert!(flush() == bytes, "the older build changes nothing in the file");
-    run_migrations(&conn, MIGRATIONS).expect("the newer build opens it again");
+    migrate_to_current(&conn).expect("the newer build opens it again");
     let made = read_operation(&conn, &test_op_id("made"))
         .expect("read")
         .expect("the create");

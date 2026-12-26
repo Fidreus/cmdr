@@ -19,7 +19,7 @@ them.
 
 ## Must-knows
 
-- **❌ Nothing here names `commands` or `agent`**: both sit above it (`agent/` must not reach into `commands/`).
+- **❌ Nothing here names `commands` or `cmdr-agent`**: both sit above it (`cmdr-agent` must not reach into `commands/`).
 - **❌ `network` never names this module**: what both need goes down into `network/` (`module-pairs`).
 - **The listing reads cached state only, ❌ never the wire**: the Servers list re-lists from it on every `volumes-changed`.
 - **Find a saved entry by the listing's own id funnel** (`saved_by_id`, `cmdr_saved_servers::place_id`), ❌ never by comparing

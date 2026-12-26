@@ -136,17 +136,17 @@ func TestSomeWithExcludesLikeDorny(t *testing.T) {
 		"apps/desktop/src-tauri/**", "apps/desktop/src/lib/ipc/bindings.ts", "crates/**", "Cargo.lock",
 		".github/workflows/ci.yml", "!**/CLAUDE.md", "!**/DETAILS.md")
 	cases := map[string]bool{
-		"apps/desktop/src-tauri/src/main.rs":            true,
-		"apps/desktop/src-tauri/src/agent/prompts/x.md": true, // other .md files stay in
-		"apps/desktop/src-tauri/CLAUDE.md":              false,
-		"crates/cmdr-fs/src/DETAILS.md":                 false,
-		"crates/cmdr-fs/src/lib.rs":                     true,
-		"apps/desktop/src/lib/ipc/bindings.ts":          true,
-		"apps/desktop/src/lib/ipc/other.ts":             false,
-		"Cargo.lock":                                    true,
-		"CLAUDE.md":                                     false,
-		"docs/tooling/ci.md":                            false,
-		".github/workflows/ci.yml":                      true,
+		"apps/desktop/src-tauri/src/main.rs":   true,
+		"crates/cmdr-agent/src/prompts/x.md":   true, // other .md files stay in
+		"apps/desktop/src-tauri/CLAUDE.md":     false,
+		"crates/cmdr-fs/src/DETAILS.md":        false,
+		"crates/cmdr-fs/src/lib.rs":            true,
+		"apps/desktop/src/lib/ipc/bindings.ts": true,
+		"apps/desktop/src/lib/ipc/other.ts":    false,
+		"Cargo.lock":                           true,
+		"CLAUDE.md":                            false,
+		"docs/tooling/ci.md":                   false,
+		".github/workflows/ci.yml":             true,
 	}
 	for p, want := range cases {
 		if got := rust.matches(p, quantSomeWithExcludes); got != want {

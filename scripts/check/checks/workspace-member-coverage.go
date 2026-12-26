@@ -65,8 +65,8 @@ var rustScannerJurisdictions = map[string]ScannerJurisdiction{
 	},
 	"desktop-rust-discarded-outcome": {
 		AppTreeOnly: true,
-		AndCrates:   []string{"cmdr-tools"},
-		Why:         "it guards the IPC and MCP surfaces, which only exist in the app tree and the tools' crate; a standalone CLI has no surface that could report a success it didn't get. The write engine's crate stays out too: the scanner resolves a callee's return type by NAME across everything it scans, so scanning the library crates beside the app reads `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s and flags 28 sites that drop nothing (measured at the move, 2026-10-17)",
+		AndCrates:   []string{"cmdr-agent", "cmdr-tools"},
+		Why:         "it guards the IPC and MCP surfaces, which only exist in the app tree, the tools' crate, and the assistant's; a standalone CLI has no surface that could report a success it didn't get. The write engine's crate stays out too: the scanner resolves a callee's return type by NAME across everything it scans, so scanning the library crates beside the app reads `tauri::async_runtime::spawn_blocking` as `cmdr-index`'s and flags 28 sites that drop nothing (measured at the move, 2026-10-17)",
 	},
 	"desktop-rust-ipc-enum-camelcase": {Kinds: []MemberKind{KindApp, KindTool}},
 	"desktop-rust-jscpd":              {Kinds: []MemberKind{KindApp, KindTool}},
@@ -85,7 +85,7 @@ var rustScannerJurisdictions = map[string]ScannerJurisdiction{
 	"tools-module-boundary": {
 		AppTreeOnly: true,
 		AndCrates:   []string{"cmdr-tools"},
-		Why:         "it pins how `mcp`, `agent`, and the tools' crate name each other, which no other member does",
+		Why:         "it pins how `mcp`, the assistant's crate, and the tools' crate name each other, which no other member does",
 	},
 	"desktop-rust-module-pairs": {
 		AppTreeOnly: true,
@@ -93,8 +93,8 @@ var rustScannerJurisdictions = map[string]ScannerJurisdiction{
 	},
 	"desktop-rust-log-error-macro": {
 		AppTreeOnly: true,
-		AndCrates:   []string{"cmdr-tools"},
-		Why:         "`log_error!` is a crate-root `macro_rules!` no separate crate can invoke, so a crate has no legal alternative to `log::error!`. `cmdr-tools` has one: its own `log_error!`, which the app answers (`from_app/`)",
+		AndCrates:   []string{"cmdr-agent", "cmdr-tools"},
+		Why:         "`log_error!` is a crate-root `macro_rules!` no separate crate can invoke, so a crate has no legal alternative to `log::error!`. `cmdr-tools` and `cmdr-agent` have one: a macro of their own, which the app answers (`from_app`)",
 	},
 	"desktop-rust-cfg-gate": {
 		Kinds: []MemberKind{KindApp, KindTool, KindVendored},

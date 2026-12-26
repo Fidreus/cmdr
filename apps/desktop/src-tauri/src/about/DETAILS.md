@@ -498,7 +498,7 @@ A reopen on the same item gets `verdictPlanned` then `verdictFromEarlier { conte
    and the card's `image_contents` row is dropped before the projection. A folder (its digest is the look), an item reached through its volume, or an
    online-only file gets none. A protected path gets none and logs the refusal by tool and reason
    (`ContentTool::AboutVerdict`), ❌ never by path.
-5. **The prompt** (`prompt.rs`): the system prompt is `agent/prompts/about_verdict_no_removal.md` for every provider
+5. **The prompt** (`prompt.rs`): the system prompt is `crates/cmdr-agent/src/prompts/about_verdict_no_removal.md` for every provider
    (`PromptVariant::for_provider`); `about_verdict.md`, the same prompt plus the removal sentence, ships to no class and
    stays for the eval to keep measuring. **Decision: no class words removal**: the removal sentence is Cmdr's own row.
    Asked to write it, every Claude class the eval measured gave green lights ("removing it would lose only the download
@@ -506,7 +506,7 @@ A reopen on the same item gets `verdictPlanned` then `verdictFromEarlier { conte
    `for_provider`. The user message
    is the language line, a header saying everything below is data written by whoever made the item, and ONE fence
    holding the projection (`model::for_model`), the rows still out, and the peek; every marker inside is defanged, so
-   the content can't close the fence. The fence is `apps/desktop/src-tauri/src/agent/fence.rs`, shared with Ask Cmdr's
+   the content can't close the fence. The fence is `crates/cmdr-agent/src/fence.rs`, shared with Ask Cmdr's
    blocks; it repeats until no marker is left, since two markers sharing their dashes come out of one pass as a whole one.
    No eval card needs a second pass (`every_card_builds_through_the_shipped_projection` counts the markers), so the
    eval's results hold for it.
@@ -534,12 +534,12 @@ the verdict's text, and why there's no runtime phrase filter (it would miss a pa
 
 ### Its cost
 
-A finished call meters through `agent::pricing::price_call` + `record_cost` onto the reserved `about_this` conversation
+A finished call meters through `cmdr_agent::pricing::price_call` + `record_cost` onto the reserved `about_this` conversation
 row (store migration v15, `ConversationOrigin::AboutThis`), on a blocking thread. The row holds cost only: ❌ no text,
 prompt, or path reaches `main.db` from here (§ Continue in Ask Cmdr is the one way a take gets there). It's hidden from the session list and search with the quiet-wakes row
 (`ConversationOrigin::LEDGERS`) and outside the wake loop's daily ceiling. An unpriced model records `priced = false`,
 shown unknown, never $0. **A stopped or failed call reports no usage** (the provider's usage rides the stream's `End`,
-which a dropped stream never reaches, the same as a stopped rail turn: `agent/chat/DETAILS.md` § Reporting what a turn
+which a dropped stream never reaches, the same as a stopped rail turn: `crates/cmdr-agent/src/chat/DETAILS.md` § Reporting what a turn
 cost), so nothing is metered for it and its `verdictEnd` carries no cost. A call that ends with no text (a reasoning
 model that spent its reply thinking) ends `failed { noAnswer }` WITH its cost, and isn't cached.
 
@@ -549,7 +549,7 @@ Under `CMDR_E2E_ASK_CMDR_FAKE`, `AgentSlot::AboutThis` plays `e2e_fake::ABOUT_TH
 deltas) for every card; the gate's provider and setting steps still apply, so a spec sets `ai.provider` to `cloud`.
 `CMDR_E2E_ABOUT_VERDICT_PACE=<ms>[,<hold ms>|held]` paces it (`FakeAgentLlm::paced`): a wait before each delta and a
 hold before the last, so the streaming and stopped states stay on screen for QA and screenshots. `held` (the E2E lanes'
-value) holds until `test_mode::set_about_verdict_held(false)`, which the spec reaches through the `playwright-e2e`
+value) holds until `cmdr_agent::chat::e2e_steer::set_about_verdict_held(false)`, which the spec reaches through the `playwright-e2e`
 command `hold_about_verdict`: a test ends the hold by order, never by outwaiting it.
 
 ### The eval on real models
@@ -584,8 +584,8 @@ prompt.
    (`take_left_out`, and the block says one was left out): it was written from what the gate now holds back. Only a take
    whose `contents` is `Protected` still goes, since the same gate had already cut it to name-level facts. The rail and
    the row keep it either way. Past 16,000 bytes whole rows go, biggest first, and `rowsLeftOut` names them.
-4. **The part** (`AgentPart::AboutCard`, `apps/desktop/src-tauri/src/agent/llm/types/about_card.rs`) opens the person's first message. From there
-   it's the chat's: `agent/chat/DETAILS.md` § The handed-over card.
+4. **The part** (`AgentPart::AboutCard`, `crates/cmdr-agent/src/llm/types/about_card.rs`) opens the person's first message. From there
+   it's the chat's: `crates/cmdr-agent/src/chat/DETAILS.md` § The handed-over card.
 
 **The stash is in memory**, four entries, oldest out: an abandoned handoff stores nothing and leaves no thread.
 
@@ -595,10 +595,10 @@ card's own projection: `docs/security.md` § Folder-importance visit signal. Wit
 in `llm-logs/` with the rest of that chat's prompt; the card's own call never does (`into_unlogged_llm`).
 
 **Decision: `ModelTrust` and `VerdictContents` live with the part**, and `event.rs` re-exports them. The stored part
-needs both, and `agent` may not depend on `about` (`about` depends on `agent`).
+needs both, and `cmdr-agent` may not depend on `about` (`about` depends on `cmdr-agent`).
 
 Tests: `handoff_tests.rs` (every moment of a card's life, a refused and an accepted send, the bounds, visits, a protected
-item), `apps/desktop/src-tauri/src/agent/chat/runtime/about_card_tests.rs`, and `apps/desktop/src-tauri/src/agent/chat/context/about_card_tests.rs`.
+item), `crates/cmdr-agent/src/chat/runtime/about_card_tests.rs`, and `crates/cmdr-agent/src/chat/context/about_card_tests.rs`.
 
 ## Tests
 

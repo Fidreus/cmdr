@@ -1,6 +1,6 @@
 //! A tool as a model meets it: what's declared to it, and what a call answers. Plain data; the call
 //! itself (`AgentToolCall`) carries a provider's reasoning state, so it lives with the assistant's
-//! message model (`agent::llm::types`).
+//! message model (`cmdr_agent::llm::types`).
 
 use serde::{Deserialize, Serialize};
 

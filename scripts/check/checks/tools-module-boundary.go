@@ -12,10 +12,10 @@ import (
 // The AI tool layer's boundary, made self-defending.
 //
 // `cmdr-tools` holds every AI-callable tool, the app's `mcp/` is the transport for outside clients,
-// and its `agent/` is the in-process runtime. Both use the tools, and the tools name neither:
+// and `cmdr-agent` is the in-process runtime. Both use the tools, and the tools name neither:
 // outside clients use the same tools with no assistant, so a tool can't depend on one. Cargo keeps
 // the crate from naming the app; this also refuses an `agent` or `mcp` module growing inside the
-// crate, and holds `mcp` to naming no `agent`, which cargo can't. What both need lives below both.
+// crate, and holds `mcp` to naming no assistant, which cargo can't, since the app names both. What both need lives below both.
 // Why: `crates/cmdr-tools/DETAILS.md` § The rule.
 
 type moduleBoundaryViolation struct {
@@ -29,8 +29,11 @@ type moduleBoundaryViolation struct {
 // and a relative climb (`super::super::agent`). It's a textual scan of comment-free source,
 // so a re-export can't hide an import, and a doc comment naming a module can't trip it.
 var (
-	rustAgentOrMcpPath  = regexp.MustCompile(`\b(?:crate|cmdr_lib|super)::(agent|mcp)\b((?:::(?:[A-Za-z_][A-Za-z0-9_]*))*)(::\{[^}]*\})?`)
-	rustCrateRootGroup  = regexp.MustCompile(`\b(?:crate|cmdr_lib)::\{[^}]*\}`)
+	rustAgentOrMcpPath = regexp.MustCompile(`\b(?:crate|cmdr_lib|super)::(agent|mcp)\b((?:::(?:[A-Za-z_][A-Za-z0-9_]*))*)(::\{[^}]*\})?`)
+	rustCrateRootGroup = regexp.MustCompile(`\b(?:crate|cmdr_lib)::\{[^}]*\}`)
+	// The assistant's crate by its own name, whole or renamed: `cmdr_agent::x`, `use cmdr_agent;`,
+	// `use cmdr_agent as a;`. Its neighbors (`cmdr_agent_tools`) are other words.
+	rustAgentCrateName  = regexp.MustCompile(`\bcmdr_agent\b`)
 	rustRootGroupMember = regexp.MustCompile(`\b(agent|mcp)\b`)
 )
 
@@ -75,7 +78,7 @@ func RunToolsModuleBoundary(ctx *CheckContext) (CheckResult, error) {
 			sb.WriteString(fmt.Sprintf("%s:%d: %s\n", v.relPath, v.line, v.message))
 		}
 		return CheckResult{}, fmt.Errorf(
-			"found %d %s crossing the tool layer's boundary. `mcp` imports no `agent`, and `tools` imports neither `agent` nor `mcp`. Move the shared piece into `cmdr-tools`, or into a module below it (`crates/cmdr-main-db/`, `crates/cmdr-suggested-ops/`, `crates/cmdr-agent-memory/`):\n%s",
+			"found %d %s crossing the tool layer's boundary. `mcp` imports no `cmdr-agent`, and `tools` imports neither it nor `mcp`. Move the shared piece into `cmdr-tools`, or into a module below it (`crates/cmdr-main-db/`, `crates/cmdr-suggested-ops/`, `crates/cmdr-agent-memory/`):\n%s",
 			len(violations), Pluralize(len(violations), "import", "imports"),
 			indentOutput(strings.TrimRight(sb.String(), "\n")),
 		)
@@ -128,6 +131,12 @@ func boundaryViolationsIn(module, source string) []moduleBoundaryViolation {
 		if message := judgeBoundaryPath(module, target, text); message != "" {
 			found = append(found, moduleBoundaryViolation{line: lineOf(m[0]), message: message})
 		}
+	}
+	for _, m := range rustAgentCrateName.FindAllStringIndex(code, -1) {
+		found = append(found, moduleBoundaryViolation{
+			line:    lineOf(m[0]),
+			message: fmt.Sprintf("`cmdr_agent`: `%s` doesn't depend on the assistant", module),
+		})
 	}
 	for _, m := range rustCrateRootGroup.FindAllStringIndex(code, -1) {
 		text := code[m[0]:m[1]]

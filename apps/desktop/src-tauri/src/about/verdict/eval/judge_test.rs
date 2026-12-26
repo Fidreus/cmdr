@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use super::corpus_test::EvalCard;
 use super::run_test::{Generation, Job, Variant, message_text, stream_with_retries};
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::{CallSettings, ProviderTag, ReasoningEffort};
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{CallSettings, ProviderTag, ReasoningEffort};
 
 pub(super) const RUBRIC: &str = include_str!("rubric.md");
 
@@ -123,7 +123,7 @@ pub(super) async fn judge(llm: &dyn AgentLlm, model: &str, card: &EvalCard, take
                 continue;
             }
         };
-        cost += crate::agent::pricing::price_call(ProviderTag::Anthropic, model, streamed.usage).cost_micros;
+        cost += cmdr_agent::pricing::price_call(ProviderTag::Anthropic, model, streamed.usage).cost_micros;
         last = streamed.text;
         if let Some(verdicts) = parse(&last, keys.len()) {
             return Judgment {

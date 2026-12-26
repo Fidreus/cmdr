@@ -2,7 +2,7 @@
  * What the status corner is allowed to say about the proactive agent.
  *
  * The gate is the whole point of this module: it is where two rules that used to contradict each
- * other in two different files got reconciled. `agent/wake/readiness.rs` holds that every gap is
+ * other in two different files got reconciled. `crates/cmdr-agent/src/wake/readiness.rs` holds that every gap is
  * worth reporting, because a declined disk-access prompt and a tidy Downloads folder otherwise
  * look identical. `SuggestedOpsIndicator` holds that a control for a feature with nothing to say
  * is noise. The resolution is that a gap is reported to somebody who opted IN, and to nobody else.

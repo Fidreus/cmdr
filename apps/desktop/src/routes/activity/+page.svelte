@@ -1,7 +1,7 @@
 <script lang="ts">
     // The AI activity window (#198): what Ask Cmdr and outside AI clients decided, read, and
     // wrote, newest first, over the stores that already keep a record plus the agent's own table
-    // (`src-tauri/src/agent/activity/`). Read-only: filter chips, wide rows, "Show older".
+    // (`crates/cmdr-agent/src/activity/`). Read-only: filter chips, wide rows, "Show older".
     //
     // Honest about gaps: a store that wouldn't open is NAMED above the list, never a silently
     // shorter history; a read refused outright says so with a retry.

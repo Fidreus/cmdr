@@ -1,6 +1,6 @@
 //! What each cloud model can take, as its provider reports it: the context window, the longest
 //! reply, and the reasoning knobs. Ask Cmdr sizes its prompt from the window
-//! (`agent::chat::budget`), and Settings › AI shows it (`commands/agent/model_limits.rs`).
+//! (`cmdr_agent::chat::budget`), and Settings › AI shows it (`commands/agent/model_limits.rs`).
 //!
 //! **Fetched from the same model list the connection check reads** (`connection_check::
 //! list_models`): Anthropic `max_input_tokens` / `max_tokens` / `capabilities`, Gemini
