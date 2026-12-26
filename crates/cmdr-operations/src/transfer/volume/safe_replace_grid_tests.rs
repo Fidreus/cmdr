@@ -445,7 +445,9 @@ impl Ran {
     /// Why the history offers no undo of the op, if it says so.
     fn reason(&self) -> Option<NotRollbackableReason> {
         let conn = open_read_connection(self.log.db()).expect("read conn");
-        let row = read_operation(&conn, &self.op_id).expect("read").expect("op row");
+        let row = read_operation(&conn, &OperationId::from_wire(&self.op_id))
+            .expect("read")
+            .expect("op row");
         row.not_rollbackable_reason
     }
 

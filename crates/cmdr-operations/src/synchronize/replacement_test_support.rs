@@ -13,7 +13,7 @@ use crate::testing::TestOperationLog;
 use crate::transfer::outage_volume_test_support::{ForwardingOutageVolume, OutageVolume};
 use crate::types::{KeptAsideReason, RecoveredOriginal};
 use cmdr_operation_log::store::{open_read_connection, read_operation};
-use cmdr_operation_log::types::NotRollbackableReason;
+use cmdr_operation_log::types::{NotRollbackableReason, OperationId};
 
 use SyncSide::{Left, Right};
 
@@ -231,7 +231,7 @@ impl Swap {
     }
 
     /// Whether the history says of every one of `parts` that ran that it changed nothing.
-    pub(super) fn says_nothing_changed(&self, parts: &[String]) -> bool {
+    pub(super) fn says_nothing_changed(&self, parts: &[OperationId]) -> bool {
         self.rig.log.writer().flush_blocking().expect("the log flushes");
         let conn = open_read_connection(self.rig.log.db()).expect("a read connection");
         parts

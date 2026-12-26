@@ -301,7 +301,9 @@ impl TwoBatches {
 
     fn state_of(&self, op: &str) -> RollbackState {
         let conn = open_read_connection(&self.db).expect("read conn");
-        let row = read_operation(&conn, op).expect("read").expect("the operation");
+        let row = read_operation(&conn, &OperationId::from_wire(op))
+            .expect("read")
+            .expect("the operation");
         row.rollback_state
     }
 

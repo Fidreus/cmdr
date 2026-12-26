@@ -436,7 +436,9 @@ fn nothing_to_undo_is_stored_so_an_older_version_still_reads_its_history() {
         .expect("the stored row")
     };
     let reason_of = |op_id: &str| {
-        let row = read_operation(&conn, op_id).expect("read").expect("row");
+        let row = read_operation(&conn, &OperationId::from_wire(op_id))
+            .expect("read")
+            .expect("row");
         row.not_rollbackable_reason
     };
     assert_eq!(stored("nothing"), ("not_rollbackable".to_string(), None));
