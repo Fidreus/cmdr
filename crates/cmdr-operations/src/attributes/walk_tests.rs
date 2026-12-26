@@ -318,8 +318,13 @@ async fn a_change_nothing_needs_journals_nothing() {
 
     assert!(rig.rows(&ran.id).is_empty());
     assert_eq!(ran.complete().files_processed, 4);
-    let reason = rig.op_row(&ran.id).not_rollbackable_reason;
-    assert_eq!(reason, Some(NotRollbackableReason::NothingToUndo));
+    let row = rig.op_row(&ran.id);
+    assert_eq!(row.not_rollbackable_reason, Some(NotRollbackableReason::NothingToUndo));
+    assert_eq!(
+        (row.item_count, row.items_done),
+        (0, 0),
+        "❌ not \"changed 4 items\" beside it"
+    );
 }
 
 /// An item replaced between the scan and its write (another node under the same name) is

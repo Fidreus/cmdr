@@ -239,10 +239,10 @@ impl Totals {
         self.landed + self.in_place + self.removed + self.skipped()
     }
 
-    /// The header of an operation that settled something, all of it left out: its plan names items
-    /// that are all still where they were. `None` for any other.
+    /// The header of an operation that settled something and changed nothing: every item was left out,
+    /// or was as asked already. The history says so beside the count. `None` for any other.
     fn nothing_done(&self) -> Option<HeaderCounts> {
-        let all_stayed = self.settled() == self.skipped() && self.folders_removed == 0;
+        let all_stayed = self.landed + self.removed + self.folders_removed == 0;
         (self.settled() > 0 && all_stayed).then_some(HeaderCounts {
             item_count: Some(0),
             items_done: 0,
@@ -688,7 +688,7 @@ mod tests {
 
     /// The history says that such an operation changed nothing, ❌ not beside "Copied 2 items".
     #[test]
-    fn a_finished_operation_that_left_everything_out_counts_nothing_in_its_header() {
+    fn a_finished_operation_that_changed_nothing_counts_nothing_in_its_header() {
         let endings = Endings::default();
         endings.plan(2, 20);
         endings.record(NotLanded::ALREADY_THERE.ending(20), 2);
@@ -701,10 +701,12 @@ mod tests {
 
         endings.record(ItemEnding::InPlace, 1);
         assert_eq!(
-            endings.header(ExecutionStatus::Done).items_done,
-            2,
-            "one was where it was asked to be"
+            endings.header(ExecutionStatus::Done),
+            header,
+            "one was where it was asked to be, and nothing changed there either"
         );
+        endings.record(landed(10), 1);
+        assert_eq!(endings.header(ExecutionStatus::Done).items_done, 2, "one did change");
     }
 
     #[test]
