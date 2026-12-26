@@ -34,19 +34,20 @@
 //! `host_wiring/operations/sinks.rs`). It carries no payload: a waiter re-reads the
 //! state it cares about, so one signal serves every id.
 
-use cmdr_operation_log::types::OperationId;
 use std::collections::VecDeque;
 use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cmdr_agent_tools::{SettledOp, SkipList};
 use cmdr_grants::AgentId;
+use cmdr_operation_log::types::OperationId;
 use cmdr_operations::SkippedItems;
 use tokio::sync::watch;
 
 /// One settled operation: how it ended, as its terminal event said.
 #[derive(Debug, Clone)]
 pub struct TerminalOp {
+    /// The operation.
     pub operation_id: OperationId,
     /// The kind, the ending (a typed enum mapped one-to-one from the terminal
     /// event, never a message substring), and the counts that event carried.
@@ -68,7 +69,7 @@ static CHANGES: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0
 
 /// Record a settled operation and wake waiters, as the entry stands (tests only: the app records
 /// through [`record_quietly`] and [`settle`]).
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 pub fn record(operation_id: &OperationId, outcome: SettledOp) {
     record_quietly(operation_id, outcome, None);
     bump();
@@ -149,18 +150,18 @@ pub fn lookup(operation_id: &OperationId) -> Option<TerminalOp> {
     buf.iter().rev().find(|op| op.operation_id == *operation_id).cloned()
 }
 
-#[cfg(test)]
+/// Empties the ring.
+#[cfg(any(test, feature = "testing"))]
 pub fn clear_for_test() {
-    if let Ok(mut buf) = BUFFER.lock() {
-        buf.clear();
-    }
+    use cmdr_fs::ignore_poison::IgnorePoison;
+    BUFFER.lock_ignore_poison().clear();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ignore_poison::IgnorePoison;
     use cmdr_agent_tools::SettledEnding;
+    use cmdr_fs::ignore_poison::IgnorePoison;
     use cmdr_operations::WriteOperationType;
 
     fn record_as(operation_id: &str, operation_type: WriteOperationType, ending: SettledEnding) {

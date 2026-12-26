@@ -2,11 +2,11 @@
 use super::*;
 use crate::redact::RedactionContext;
 use crate::report_state::capture_listing_failure;
-use crate::ui_state::listing_errors::RecentListingError;
 use cmdr_fs::volume::friendly_error::ErrorCategory;
 use cmdr_listing::testing::test_listing_id;
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{LifecycleStatus, WriteOperationPhase, WriteOperationType};
+use cmdr_ui_state::listing_errors::RecentListingError;
 use jiff::Timestamp;
 use std::time::{Duration, Instant};
 

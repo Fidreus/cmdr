@@ -62,8 +62,8 @@ use cmdr_operation_log::types::OperationId;
 #[cfg(test)]
 use super::error_codes::{INTERNAL_ERROR, INVALID_PARAMS};
 use super::refusal_tokens::{self, RefusalToken};
-use crate::ui_state::pane_state::{PaneFileEntry, PaneState, PaneStateStore};
 use cmdr_fs::pluralize::pluralize;
+use cmdr_ui_state::pane_state::{PaneFileEntry, PaneState, PaneStateStore};
 
 /// Every conflict policy a transfer can be started or confirmed with, matching
 /// the radio buttons a person picks between.
@@ -115,7 +115,7 @@ pub(super) fn validate_conflict_policy(policy: &str) -> Result<(), ToolError> {
 /// opens a dialog, so it refuses too, from the frontend: it alone knows whether a
 /// progress dialog is that operation's own, which raises the question itself.
 pub(super) fn refuse_while_dialog_blocks<R: Runtime>(app: &AppHandle<R>, verb: &str) -> Result<(), ToolError> {
-    let Some(tracker) = app.try_state::<crate::ui_state::dialog_state::SoftDialogTracker>() else {
+    let Some(tracker) = app.try_state::<cmdr_ui_state::dialog_state::SoftDialogTracker>() else {
         return Ok(()); // No tracker yet; the FE is the authority and refuses on its own.
     };
     let Some(blocking) = tracker.blocking_dialog() else {
