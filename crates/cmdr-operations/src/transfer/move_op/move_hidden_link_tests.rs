@@ -2,6 +2,7 @@
 //! (#2298): the copy-then-remove goes file by file through the local engine, so it would copy the
 //! files behind the link and then remove them there.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use cmdr_fs::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink};
@@ -49,7 +50,7 @@ async fn a_move_to_another_disk_never_removes_through_a_hidden_link() {
         let result = tokio::task::spawn_blocking(move || {
             move_with_staging(
                 &CollectorEventSink::new(),
-                "move-hidden-link",
+                &OperationId::from_wire("move-hidden-link"),
                 &state,
                 &[picked],
                 &landing,
@@ -101,7 +102,7 @@ async fn a_staged_move_onto_a_switched_off_share_merges_without_a_question() {
     let result = tokio::task::spawn_blocking(move || {
         move_with_staging(
             &CollectorEventSink::new(),
-            "move-onto-share",
+            &OperationId::from_wire("move-onto-share"),
             &state,
             &[picked],
             &landing,

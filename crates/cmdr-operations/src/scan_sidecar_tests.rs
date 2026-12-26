@@ -9,6 +9,7 @@
 
 use crate::host::testing::PANE_ORDER_LISTINGS;
 use crate::testing::TestOperations;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -173,7 +174,7 @@ fn a_copy_on_apfs_keeps_dot_underbar_files_with_and_without_a_sibling() {
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     copy_files_with_progress_inner(
         &*events,
-        "op-apfs-dot-underbar",
+        &OperationId::from_wire("op-apfs-dot-underbar"),
         &state,
         std::slice::from_ref(&folder),
         &dst,

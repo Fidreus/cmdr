@@ -5,6 +5,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
+use cmdr_operation_log::types::OperationId;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -65,7 +66,7 @@ async fn copy_skips_and_carries_on(sources: usize) {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-no-content",
+        &OperationId::from_wire("op-no-content"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         Arc::clone(&source) as Arc<dyn Volume>,
         &paths,
@@ -112,7 +113,7 @@ async fn a_move_leaves_a_child_with_no_bytes_at_the_source() {
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-no-content-move",
+        &OperationId::from_wire("op-no-content-move"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         Arc::clone(&source) as Arc<dyn Volume>,
         &paths,
@@ -137,7 +138,7 @@ async fn a_move_says_why_it_left_a_selected_item_with_no_bytes() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-no-content-selected",
+        &OperationId::from_wire("op-no-content-selected"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source as Arc<dyn Volume>,
         &[app_path!("/t0/link").to_owned()],

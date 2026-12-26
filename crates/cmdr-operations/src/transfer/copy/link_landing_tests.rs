@@ -64,7 +64,7 @@ fn an_overwrite_with_a_link_the_destination_refuses_keeps_the_file_that_was_ther
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-link-refused-over-a-file",
+        &OperationId::from_wire("op-link-refused-over-a-file"),
         &refusing_state(&engine),
         std::slice::from_ref(&link),
         &dst,
@@ -103,7 +103,7 @@ fn an_ambiguous_eperm_keeps_the_file_and_reads_as_a_permission_refusal() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-link-refused-eperm",
+        &OperationId::from_wire("op-link-refused-eperm"),
         &refusing_state_with(&engine, || std::io::Error::from_raw_os_error(libc::EPERM)),
         std::slice::from_ref(&link),
         &dst,
@@ -138,7 +138,7 @@ fn a_new_link_the_destination_refuses_leaves_nothing_behind() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-link-refused-fresh",
+        &OperationId::from_wire("op-link-refused-fresh"),
         &refusing_state(&engine),
         std::slice::from_ref(&link),
         &dst,
@@ -166,7 +166,7 @@ fn a_refused_link_kept_beside_a_file_leaves_no_held_name() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-link-refused-kept-beside",
+        &OperationId::from_wire("op-link-refused-kept-beside"),
         &refusing_state_with(&engine, || std::io::Error::from_raw_os_error(libc::EPERM)),
         std::slice::from_ref(&link),
         &dst,
@@ -200,7 +200,7 @@ fn an_overwrite_of_a_folder_with_a_refused_link_puts_the_folder_back() {
 
     let result = copy_files_with_progress_inner(
         &events,
-        "op-link-refused-over-a-folder",
+        &OperationId::from_wire("op-link-refused-over-a-folder"),
         &state,
         std::slice::from_ref(&link),
         &dst,
@@ -238,7 +238,7 @@ fn an_overwrite_with_a_link_lands_the_link_and_leaves_no_temp() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-link-lands-over-a-file",
+        &OperationId::from_wire("op-link-lands-over-a-file"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(0))),
         std::slice::from_ref(&link),
         &dst,

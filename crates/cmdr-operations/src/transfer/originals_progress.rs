@@ -7,6 +7,7 @@
 //! ahead. Why the bar counts picked items, and no bytes: `DETAILS.md` § "The source sweep reports
 //! itself".
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use crate::event_sinks::OperationEventSink;
@@ -17,7 +18,7 @@ use crate::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 pub(crate) struct OriginalsProgress<'a> {
     events: &'a dyn OperationEventSink,
     state: &'a Arc<WriteOperationState>,
-    operation_id: &'a str,
+    operation_id: &'a OperationId,
     /// What the operation reports itself as: a move into a zip is an archive edit.
     operation_type: WriteOperationType,
     total: usize,
@@ -30,7 +31,7 @@ impl<'a> OriginalsProgress<'a> {
     pub(crate) fn open(
         events: &'a dyn OperationEventSink,
         state: &'a Arc<WriteOperationState>,
-        (operation_id, operation_type): (&'a str, WriteOperationType),
+        (operation_id, operation_type): (&'a OperationId, WriteOperationType),
         done: usize,
         total: usize,
     ) -> Self {
@@ -64,7 +65,7 @@ impl<'a> OriginalsProgress<'a> {
         self.state.emit_progress_via_sink(
             self.events,
             WriteProgressEvent::new(
-                self.operation_id.to_string(),
+                self.operation_id,
                 self.operation_type,
                 WriteOperationPhase::Deleting,
                 current_file.clone(),

@@ -64,7 +64,7 @@ async fn cross_volume_move_folder_merge_keeps_the_source_of_a_skipped_deep_child
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-merge-deep-skip",
+        &OperationId::from_wire("op-move-merge-deep-skip"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -264,7 +264,7 @@ async fn move_folder_merge_never_loses_a_byte_under_every_policy() {
 
         let result = move_volumes_with_progress(
             events.clone(),
-            &format!("op-move-merge-{policy:?}-{scripted:?}"),
+            &OperationId::from_wire(format!("op-move-merge-{policy:?}-{scripted:?}")),
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -319,7 +319,7 @@ async fn same_volume_move_folder_merge_never_loses_a_byte_under_every_policy() {
 
         let result = move_within_same_volume_with_progress(
             events.clone(),
-            &format!("op-same-merge-{policy:?}-{scripted:?}"),
+            &OperationId::from_wire(format!("op-same-merge-{policy:?}-{scripted:?}")),
             &state,
             Arc::clone(&volume),
             &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

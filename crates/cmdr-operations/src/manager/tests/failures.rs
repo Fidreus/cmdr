@@ -425,7 +425,7 @@ fn only_a_failure_with_a_way_to_start_again_offers_retry() {
     mgr.retain_failure(&without, WriteOperationType::Copy, &io_error("/b"));
     // The routing attaches the recipe right after the start returns, which can
     // be after an op that failed at once already settled.
-    mgr.attach_retry(with.as_str(), FakeStart::starting("new"));
+    mgr.attach_retry(&with, FakeStart::starting("new"));
 
     assert!(rows_for(mgr, with.as_str())[0].can_retry);
     assert!(!rows_for(mgr, without.as_str())[0].can_retry);
@@ -439,7 +439,7 @@ async fn a_retry_starts_again_and_drops_the_failed_row() {
     let op = OperationId::from_wire("retry-start");
     let start = FakeStart::starting("op-again");
     mgr.retain_failure(&op, WriteOperationType::Copy, &io_error("/a"));
-    mgr.attach_retry(op.as_str(), Arc::clone(&start) as Arc<dyn StartAgain>);
+    mgr.attach_retry(&op, Arc::clone(&start) as Arc<dyn StartAgain>);
 
     let outcome = mgr.retry_failure(&engine, &op).await.expect("the start went through");
 
@@ -464,7 +464,7 @@ async fn a_refused_retry_keeps_the_row_and_its_retry() {
     let mgr = engine.manager();
     let op = OperationId::from_wire("retry-refused");
     mgr.retain_failure(&op, WriteOperationType::Copy, &io_error("/a"));
-    mgr.attach_retry(op.as_str(), FakeStart::refusing(io_error("/gone")));
+    mgr.attach_retry(&op, FakeStart::refusing(io_error("/gone")));
 
     let refused = mgr.retry_failure(&engine, &op).await;
 
@@ -509,7 +509,7 @@ async fn a_live_operations_recipe_carries_onto_its_failure() {
         gated_deferred(op.clone(), started_tx, rel_rx),
     );
     started_rx.await.expect("started");
-    mgr.attach_retry(op.as_str(), FakeStart::starting("again"));
+    mgr.attach_retry(&op, FakeStart::starting("again"));
     mgr.retain_failure(&op, WriteOperationType::Copy, &io_error("/a"));
     rel_tx.send(()).expect("release");
     wait_until_async(WAIT, "the failed op to settle", || {

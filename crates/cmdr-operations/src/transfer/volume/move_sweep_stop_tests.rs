@@ -103,7 +103,7 @@ impl MoveRun {
         );
         let ended = move_volumes_with_progress(
             Arc::clone(&self.events) as Arc<dyn OperationEventSink>,
-            OP,
+            &OperationId::from_wire(OP),
             &state,
             Arc::clone(&self.source) as Arc<dyn Volume>,
             &app_path_bufs(["/loose.txt", "/d"]),

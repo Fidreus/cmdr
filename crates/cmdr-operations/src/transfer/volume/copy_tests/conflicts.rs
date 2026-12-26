@@ -32,7 +32,7 @@ async fn test_multi_file_copy_skip_conflict() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-skip",
+        &OperationId::from_wire("test-op-skip"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/new.txt"), PathBuf::from("/conflict.txt")]),
@@ -73,7 +73,7 @@ async fn test_multi_file_copy_overwrite_conflict() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-overwrite",
+        &OperationId::from_wire("test-op-overwrite"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/file.txt")]),
@@ -126,7 +126,7 @@ async fn test_overwrite_on_a_whole_publishing_destination_replaces_in_place() {
     };
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-overwrite-in-place",
+        &OperationId::from_wire("test-op-overwrite-in-place"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/file.txt"), PathBuf::from("/album")]),
@@ -193,7 +193,7 @@ async fn test_a_failed_in_place_overwrite_leaves_the_original() {
     };
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-failed-in-place",
+        &OperationId::from_wire("test-op-failed-in-place"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/file.txt")]),
@@ -247,7 +247,7 @@ async fn test_volume_overwrite_file_over_existing_folder() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-file-over-folder",
+        &OperationId::from_wire("test-op-file-over-folder"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),
@@ -296,7 +296,7 @@ async fn test_volume_overwrite_folder_over_existing_file() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-folder-over-file",
+        &OperationId::from_wire("test-op-folder-over-file"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),
@@ -348,7 +348,7 @@ async fn test_volume_blanket_overwrite_refuses_both_cross_type_shapes() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-blanket-cross-type",
+        &OperationId::from_wire("test-op-blanket-cross-type"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/notes"), PathBuf::from("/thing")]),
@@ -407,7 +407,7 @@ async fn test_skipped_files_count_toward_progress() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-skip-progress",
+        &OperationId::from_wire("test-op-skip-progress"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[

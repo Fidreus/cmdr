@@ -8,6 +8,7 @@
 //! group, and machine-wide by the harness's session lock. The fixture:
 //! `mount_boundary::test_support::NestedMount`.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -74,7 +75,7 @@ fn a_permanent_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes_no
     for source in [nested.folder(), nested.folder().join("mnt")] {
         let result = delete_files_with_progress_inner(
             &CollectorEventSink::new(),
-            "op-delete-nested-mount",
+            &OperationId::from_wire("op-delete-nested-mount"),
             &state(&engine),
             std::slice::from_ref(&source),
             &WriteOperationConfig::default(),
@@ -105,7 +106,7 @@ async fn a_delete_preview_of_a_folder_holding_a_mounted_drive_caches_nothing_to_
     );
     let result = delete_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-delete-nested-mount-preview",
+        &OperationId::from_wire("op-delete-nested-mount-preview"),
         &state(&engine),
         &sources,
         &WriteOperationConfig {
@@ -133,7 +134,7 @@ async fn a_delete_of_a_folder_a_drive_was_mounted_in_after_its_preview_refuses_a
 
     let result = delete_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-delete-mounted-after-preview",
+        &OperationId::from_wire("op-delete-mounted-after-preview"),
         &state(&engine),
         &sources,
         &WriteOperationConfig {
@@ -207,7 +208,7 @@ async fn a_volume_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes
         volume,
         "vol-nested-mount",
         &CollectorEventSink::new(),
-        "op-volume-delete-nested-mount",
+        &OperationId::from_wire("op-volume-delete-nested-mount"),
         &state(&engine),
         &[folder],
         &WriteOperationConfig::default(),

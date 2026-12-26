@@ -288,7 +288,7 @@ impl<'a> ConcurrentDriver<'a> {
                 result = crate::rt::time::timeout_at(deadline, self.in_flight.join_next_with_id()) => match result {
                     Ok(next) => next,
                     Err(_) => {
-                        let operation_id = cmdr_operation_log::types::OperationId::from_wire(operation_id);
+                        let operation_id = operation_id.clone();
                         let tasks = self.in_flight.len();
                         let deadline = drain_deadline_for(self.drain_shortened);
                         let probe_dump = self

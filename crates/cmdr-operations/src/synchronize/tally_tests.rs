@@ -1,6 +1,7 @@
 //! What a run's steps and its copy engine say together, counted once.
 
 use cmdr_operation_log::types::ExecutionStatus;
+use cmdr_operation_log::types::OperationId;
 
 use super::*;
 use crate::types::WriteOperationType;
@@ -19,7 +20,7 @@ fn counts(reasons: &[(LeftOut, usize)]) -> LeftOutCounts {
 fn completed(tally: &Tally) -> (usize, usize, Vec<(SkipReason, usize)>) {
     let endings = Endings::default();
     tally.settle_into(&endings);
-    let event = endings.completion("sync", WriteOperationType::Sync);
+    let event = endings.completion(&OperationId::from_wire("sync"), WriteOperationType::Sync);
     let reasons = event.skip_reasons.iter().map(|r| (r.reason, r.count)).collect();
     (event.files_processed, event.files_skipped, reasons)
 }

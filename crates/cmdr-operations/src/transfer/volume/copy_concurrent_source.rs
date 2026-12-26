@@ -175,7 +175,7 @@ impl ConcurrentCopy<'_> {
         });
         Ok(Some(CopyTask {
             events: Arc::clone(&self.events),
-            operation_id: self.operation_id.to_string(),
+            operation_id: self.operation_id.clone(),
             state: Arc::clone(self.state),
             source_volume: Arc::clone(&self.source_volume),
             dest_volume: Arc::clone(&self.dest_volume),

@@ -3,6 +3,7 @@
 //! changed. Copies are in `hidden_loop_tests.rs`, deletes in `delete/link_delete_tests.rs`.
 #![cfg(unix)] // `LocalPosixVolume`, and modes.
 
+use cmdr_operation_log::types::OperationId;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -66,7 +67,7 @@ fn a_local_move_never_merges_through_a_hidden_link_back_up() {
 
         move_files_with_progress_inner(
             &CollectorEventSink::new(),
-            "op-hidden-loop-merge",
+            &OperationId::from_wire("op-hidden-loop-merge"),
             &state,
             &[dir.join("share/album")],
             &dir.join("inbox"),
@@ -91,7 +92,7 @@ async fn a_volume_move_never_merges_through_a_hidden_link_back_up() {
 
         move_within_same_volume_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "op-hidden-loop-merge-volume",
+            &OperationId::from_wire("op-hidden-loop-merge-volume"),
             &state,
             mounted_share(&dir),
             &app_paths_of(&[dir.join("share/album")]),
@@ -123,7 +124,7 @@ async fn a_volume_move_of_a_selected_link_back_up_never_merges_through_it() {
 
             move_within_same_volume_with_progress(
                 Arc::new(CollectorEventSink::new()),
-                "op-hidden-loop-merge-selected",
+                &OperationId::from_wire("op-hidden-loop-merge-selected"),
                 &state,
                 mounted_share(&dir),
                 &app_paths_of(&[dir.join("share/album/up")]),
@@ -184,7 +185,7 @@ fn a_local_copy_never_lands_through_a_hidden_link_back_up() {
         // What a file under a leaf in the way comes to is the policy's; it never lands through.
         let _ = copy_files_with_progress_inner(
             &CollectorEventSink::new(),
-            "op-hidden-loop-landing",
+            &OperationId::from_wire("op-hidden-loop-landing"),
             &state,
             &[dir.join("source/album")],
             &dir.join("share"),
@@ -208,7 +209,7 @@ async fn a_copy_between_volumes_never_lands_through_a_hidden_link_back_up() {
 
         let _ = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "op-hidden-loop-landing-volume",
+            &OperationId::from_wire("op-hidden-loop-landing-volume"),
             &state,
             mounted_share(&dir.join("source")),
             &app_paths_of(&[dir.join("source/album")]),

@@ -166,7 +166,7 @@ pub(super) async fn start(
             let events = events_for_task;
             let task_guard = ManagedTaskGuard::new(ops.manager(), op_id.clone());
             let settle_volume = (parent_volume_id != "root").then(|| parent_volume_id.clone());
-            let _settled = WriteSettledGuard::new(Arc::clone(&events), op_id.to_string(), COMPRESS, settle_volume)
+            let _settled = WriteSettledGuard::new(Arc::clone(&events), op_id.clone(), COMPRESS, settle_volume)
                 .reporting_skips(&state.skips);
             // What the source keeps warm for this transfer, held until it settles
             // (`Volume::hold_for_transfer`).
@@ -192,7 +192,7 @@ pub(super) async fn start(
                 source_paths.len() as u64,
             );
             // What left while this waited its turn is told, and the rest goes on (`queued_sources.rs`).
-            let edit = Edit(op_id.as_str(), COMPRESS, ArchiveSubkind::Compress, net_new);
+            let edit = Edit(&op_id, COMPRESS, ArchiveSubkind::Compress, net_new);
             let Some(source_paths) = sources_left(edit, &*source_volume, &*events, &state, source_paths).await else {
                 task_guard.disarm();
                 ops.manager().on_settled(&op_id);
@@ -201,7 +201,7 @@ pub(super) async fn start(
             let hooks = Arc::new(MutatorHooks::new(
                 Arc::clone(&state),
                 Arc::clone(&events),
-                op_id.to_string(),
+                op_id.clone(),
                 COMPRESS,
                 Duration::from_millis(progress_interval_ms),
             ));
@@ -212,7 +212,7 @@ pub(super) async fn start(
                 manager: Arc::clone(ops.manager()),
                 events: Arc::clone(&events),
                 state: Arc::clone(&state),
-                operation_id: op_id.to_string(),
+                operation_id: op_id.clone(),
                 may_ask: may_ask(&state, initiator),
                 moves_originals: settings.remember_originals_on.is_some(),
             };
@@ -260,7 +260,7 @@ pub(super) async fn start(
                 // Before the terminal event, which starts the delete that asks for it.
                 if let Some(mut packed) = packed {
                     packed.went_into(MadeArchive::new(&parent_volume_id, archive_app, meta.as_ref()));
-                    state.scope().stores().packed_originals().keep(op_id.as_str(), packed);
+                    state.scope().stores().packed_originals().keep(&op_id, packed);
                 }
                 super::super::journal::record_compress_archive(
                     state.scope(),
@@ -285,7 +285,7 @@ pub(super) async fn start(
             emit_archive_terminal(
                 events.as_ref(),
                 &state,
-                op_id.as_str(),
+                &op_id,
                 COMPRESS,
                 outcome,
                 EditLeftovers::of(&state, &parent_volume_id, None)

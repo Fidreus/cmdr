@@ -27,6 +27,7 @@ use cmdr_fs::volume::{
     BackendKind, BatchScanResult, EntryKind, InMemoryVolume, ListingProgress, ScanBoundary, Volume, VolumeError,
 };
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -159,7 +160,7 @@ fn config(resolution: ConflictResolution) -> VolumeCopyConfig {
 async fn move_album_within(engine: &TestOperations, volume: &Arc<dyn Volume>, op_id: &str) {
     let result = move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op_id,
+        &OperationId::from_wire(op_id),
         &make_state(engine),
         Arc::clone(volume),
         &[crate::testing::under_root(&**volume, "src/album")],
@@ -271,7 +272,7 @@ async fn a_copy_never_merges_into_a_hidden_destination_link() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-hidden-copy-dest-link",
+        &OperationId::from_wire("op-hidden-copy-dest-link"),
         &make_state(&engine),
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -306,7 +307,7 @@ async fn a_cross_volume_move_of_a_folder_holding_a_hidden_link_spares_the_target
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-hidden-cross-move",
+        &OperationId::from_wire("op-hidden-cross-move"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -344,9 +345,10 @@ async fn a_copy_off_the_share_skips_a_hidden_link_back_up_its_own_path() {
     let dest_root = crate::testing::app_path_of(Path::new("/"));
     let config = config(ConflictResolution::Skip);
 
+    let operation_id = OperationId::from_wire("op-hidden-loop-copy");
     let run = copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "op-hidden-loop-copy",
+        &operation_id,
         &state,
         source,
         &sources,
@@ -387,7 +389,7 @@ async fn a_real_folder_that_repeats_an_ancestors_node_is_still_copied() {
 
     let result = copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "op-repeated-node-copy",
+        &OperationId::from_wire("op-repeated-node-copy"),
         &state,
         source,
         &sources,

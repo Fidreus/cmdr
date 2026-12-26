@@ -1,6 +1,7 @@
 //! A copy or move INTO a new folder the destination would hold under another name is refused
 //! before anything is made, on every engine; one that's really there takes its files.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -50,9 +51,29 @@ async fn transfer_into(dest: &str, moving: bool) -> (Result<(), WriteOperationEr
     let (sources, dest, config) = (vec![app("/a.txt")], app(dest), VolumeCopyConfig::default());
     let from = Arc::clone(&source) as Arc<dyn Volume>;
     let result = if moving {
-        move_volumes_with_progress(events, "op", &state, from, &sources, Arc::clone(&stick), &dest, &config).await
+        move_volumes_with_progress(
+            events,
+            &OperationId::from_wire("op"),
+            &state,
+            from,
+            &sources,
+            Arc::clone(&stick),
+            &dest,
+            &config,
+        )
+        .await
     } else {
-        copy_volumes_with_progress(events, "op", &state, from, &sources, Arc::clone(&stick), &dest, &config).await
+        copy_volumes_with_progress(
+            events,
+            &OperationId::from_wire("op"),
+            &state,
+            from,
+            &sources,
+            Arc::clone(&stick),
+            &dest,
+            &config,
+        )
+        .await
     };
     let mut held = Vec::new();
     for folder in ["/", "/dir"] {
@@ -172,7 +193,7 @@ async fn a_move_within_the_stick_into_such_a_folder_is_refused_too() {
 
     let result = move_within_same_volume_with_progress(
         events,
-        "op",
+        &OperationId::from_wire("op"),
         &state,
         Arc::clone(&stick),
         &[app("/a.txt")],

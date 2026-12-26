@@ -140,7 +140,14 @@ fn copy_batch_whose_second_item_fails(engine: &TestOperations, preview_id: &str)
         ..Default::default()
     };
 
-    let result = copy_files_with_progress_inner(&*events, preview_id, &state, &sources, &dst_dir, &config);
+    let result = copy_files_with_progress_inner(
+        &*events,
+        &OperationId::from_wire(preview_id),
+        &state,
+        &sources,
+        &dst_dir,
+        &config,
+    );
     assert!(result.is_err(), "the vanished source must fail the copy: {result:?}");
     (tmp, dst_dir)
 }
@@ -280,7 +287,14 @@ fn folder_over_file_copy_whose_second_leaf_fails(
         ..Default::default()
     };
 
-    let result = copy_files_with_progress_inner(&events, preview_id, &state, &[source], &dst_dir, &config);
+    let result = copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(preview_id),
+        &state,
+        &[source],
+        &dst_dir,
+        &config,
+    );
     let error = result.expect_err("the vanished leaf must fail the copy");
     (tmp, dst_dir, error)
 }

@@ -84,7 +84,7 @@ async fn a_volume_copy_that_skips_os_junk_files_writes_and_counts_none_of_them()
     let events = Arc::new(CollectorEventSink::new());
     super::super::copy_volumes_with_progress(
         events.clone(),
-        "op-volume-copy-skip-mac",
+        &OperationId::from_wire("op-volume-copy-skip-mac"),
         &skipping_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/work")]),
@@ -113,7 +113,7 @@ async fn a_volume_move_that_skips_os_junk_files_leaves_no_husk_in_the_source() {
     let events = Arc::new(CollectorEventSink::new());
     move_volumes_with_progress(
         events.clone(),
-        "op-volume-move-skip-mac",
+        &OperationId::from_wire("op-volume-move-skip-mac"),
         &skipping_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/work")]),
@@ -152,7 +152,7 @@ async fn a_volume_move_keeps_the_metadata_of_a_folder_that_stays() {
     };
     move_volumes_with_progress(
         events.clone(),
-        "op-volume-move-kept",
+        &OperationId::from_wire("op-volume-move-kept"),
         &skipping_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/work")]),
@@ -204,7 +204,7 @@ async fn a_junk_file_the_source_holds_keeps_its_folder_and_the_move_succeeds() {
         let events = Arc::new(CollectorEventSink::new());
         move_volumes_with_progress(
             events.clone(),
-            "op-volume-move-held-junk",
+            &OperationId::from_wire("op-volume-move-held-junk"),
             &skipping_state(&engine),
             Arc::clone(&refusing) as Arc<dyn Volume>,
             &crate::testing::app_paths_of(&[PathBuf::from("/work")]),

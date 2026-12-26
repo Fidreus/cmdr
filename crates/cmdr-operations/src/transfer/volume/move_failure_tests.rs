@@ -51,7 +51,7 @@ async fn cross_volume_move_preserves_new_data_on_finalize_failure() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-finalize-fail",
+        &OperationId::from_wire("op-move-finalize-fail"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/f.txt")]),
@@ -118,7 +118,7 @@ async fn cross_volume_move_error_names_the_child_that_failed_not_the_selected_fo
     let events = Arc::new(CollectorEventSink::new());
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-deep-child-error",
+        &OperationId::from_wire("op-move-deep-child-error"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/tree")]),
@@ -174,7 +174,7 @@ async fn cross_volume_move_delete_error_names_the_child_that_failed_not_the_sele
     let events = Arc::new(CollectorEventSink::new());
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-deep-child-delete-error",
+        &OperationId::from_wire("op-move-deep-child-delete-error"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/tree")]),
@@ -240,7 +240,7 @@ async fn a_cross_type_move_that_fails_halfway_keeps_the_file_it_was_replacing() 
     );
     let result = move_volumes_with_progress(
         events,
-        "op-move-cross-type-fails",
+        &OperationId::from_wire("op-move-cross-type-fails"),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),
@@ -290,7 +290,7 @@ async fn cross_volume_move_that_cannot_remove_the_original_says_the_copy_landed(
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-move-source-not-removed",
+        &OperationId::from_wire("op-move-source-not-removed"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/locked.jpg")]),
@@ -350,7 +350,7 @@ async fn a_move_whose_destination_wont_confirm_its_flush_keeps_the_source() {
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-move-unconfirmed-flush",
+        &OperationId::from_wire("op-move-unconfirmed-flush"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/f.txt")]),
@@ -389,7 +389,7 @@ async fn a_copy_whose_destination_wont_confirm_its_flush_completes_unconfirmed()
 
     super::super::copy_volumes_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "op-copy-unconfirmed-flush",
+        &OperationId::from_wire("op-copy-unconfirmed-flush"),
         &make_state(&engine),
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/f.txt")]),

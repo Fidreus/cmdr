@@ -386,7 +386,7 @@ async fn a_cancel_while_a_scratch_link_stands_leaves_only_the_old_entry() {
             let (events, started) = rig.start(steps).await;
             drive.reached().await;
 
-            let id = OperationId::from_wire(started.operation_id);
+            let id = started.operation_id;
             rig.engine.cancel_write_operation(&id, false);
             drive.release();
             settled(&events).await;
@@ -501,9 +501,7 @@ async fn undoing_a_replacement_by_a_link_brings_the_old_entry_back() {
     assert_eq!(rig.read(Right, "x").await.as_deref(), Some(&b"new"[..]));
 
     rig.log.writer().flush_blocking().expect("the journal flushes");
-    let ids: Vec<OperationId> = (started.part_operation_ids.iter())
-        .map(|id| OperationId::from_wire(id.as_str()))
-        .collect();
+    let ids: Vec<OperationId> = started.part_operation_ids.clone();
     let undoing = Arc::new(CollectorEventSink::new());
     let undo = rig.engine.undo_operations(&ids, Initiator::User, undoing as _).await;
 
@@ -537,9 +535,7 @@ async fn undoing_a_mirror_keeps_a_link_whose_original_is_something_else_by_now()
         date(&rig, "x", "203001010000");
 
         rig.log.writer().flush_blocking().expect("the journal flushes");
-        let ids: Vec<OperationId> = (started.part_operation_ids.iter())
-            .map(|id| OperationId::from_wire(id.as_str()))
-            .collect();
+        let ids: Vec<OperationId> = started.part_operation_ids.clone();
         let undoing = Arc::new(CollectorEventSink::new());
         let undo = rig.engine.undo_operations(&ids, Initiator::User, undoing as _).await;
 

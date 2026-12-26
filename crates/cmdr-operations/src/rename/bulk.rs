@@ -7,6 +7,7 @@
 
 use super::super::state::IntentCell;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io;
 use std::path::PathBuf;
@@ -253,7 +254,7 @@ impl crate::Operations {
                 let task_guard = manager::ManagedTaskGuard::new(ops.manager(), operation_id_for_task.clone());
                 let _settled_guard = WriteSettledGuard::new(
                     Arc::clone(&events_for_task),
-                    operation_id_for_task.to_string(),
+                    operation_id_for_task.clone(),
                     WriteOperationType::Rename,
                     settled_volume,
                 );
@@ -328,7 +329,7 @@ impl crate::Operations {
                 emit_bulk_rename_progress(
                     events_for_task.as_ref(),
                     &state_for_task,
-                    operation_id_for_task.as_str(),
+                    &operation_id_for_task,
                     &rows_for_task,
                     &run.outcomes,
                 );
@@ -339,7 +340,7 @@ impl crate::Operations {
                     // The rows it never got to aren't refusals to count: a person switched
                     // the connection off under it, and the operation says so.
                     events_for_task.emit_error(WriteErrorEvent::new(
-                        operation_id_for_task.to_string(),
+                        &operation_id_for_task,
                         WriteOperationType::Rename,
                         WriteOperationError::DirectConnectionOff {
                             path: volume.root().wire().into_owned(),
@@ -359,7 +360,7 @@ impl crate::Operations {
                     events_for_task.emit_complete(WriteCompleteEvent {
                         // The rows are the picked items, and `files_skipped` counts them already.
                         top_level_skipped: None,
-                        ..endings.completion(operation_id_for_task.as_str(), WriteOperationType::Rename)
+                        ..endings.completion(&operation_id_for_task, WriteOperationType::Rename)
                     });
                     ExecutionStatus::Done
                 };
@@ -733,7 +734,7 @@ fn unique_temporary_path(source: &AppPath, row_id: &str) -> Option<Temporary> {
 fn emit_bulk_rename_progress(
     events: &dyn OperationEventSink,
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
     rows: &[BulkRenameRow],
     outcomes: &[BulkRenameOutcome],
 ) {
@@ -752,7 +753,7 @@ fn emit_bulk_rename_progress(
         state.emit_progress_via_sink(
             events,
             WriteProgressEvent::new(
-                operation_id.to_string(),
+                operation_id,
                 WriteOperationType::Rename,
                 super::super::types::WriteOperationPhase::Copying,
                 Some(label),

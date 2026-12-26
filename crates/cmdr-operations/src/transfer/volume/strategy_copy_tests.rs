@@ -9,6 +9,7 @@ use crate::state::OperationIntent;
 use crate::transfer::transfer_driver::{LeafProgressLedger, ObservedProgress};
 use cmdr_fs::app_path;
 use cmdr_fs::testing::wait_until_async;
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -155,7 +156,7 @@ async fn test_streaming_copy_large_file_with_progress() {
 
     let state = make_state(&engine);
     // What the copy REPORTS, read off the progress events the dialog reads.
-    let progress = ObservedProgress::new(&state, "large-file-progress");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("large-file-progress"));
 
     let bytes = copy_single_path(
         &source,
@@ -214,7 +215,7 @@ async fn test_streaming_copy_cancel_mid_file() {
     // is what carries the stop down to the backend so it drops its own partial.
     let op = engine.register_state("copy-cancel-mid-file", make_state(&engine));
     let state = Arc::clone(op.state());
-    let progress = ObservedProgress::new(&state, op.id().as_str());
+    let progress = ObservedProgress::new(&state, op.id());
 
     let created = CreatedPaths::default();
     let typed_source = crate::testing::app_path_of(Path::new("/big.bin"));
@@ -325,7 +326,7 @@ async fn test_streaming_copy_uses_streaming_for_non_local_volumes() {
         .unwrap();
 
     let state = make_state(&engine);
-    let progress = ObservedProgress::new(&state, "routing-leaf-count");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("routing-leaf-count"));
     let bytes = copy_single_path(
         &source,
         &crate::testing::app_path_of(Path::new("/test.txt")),
@@ -371,7 +372,7 @@ async fn test_streaming_copy_directory_recursive() {
         .unwrap();
 
     let state = make_state(&engine);
-    let progress = ObservedProgress::new(&state, "routing-leaf-count");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("routing-leaf-count"));
     let bytes = copy_single_path(
         &source,
         &crate::testing::app_path_of(Path::new("/docs")),

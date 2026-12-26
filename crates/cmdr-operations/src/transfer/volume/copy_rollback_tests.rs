@@ -106,7 +106,7 @@ async fn rollback_of_merged_directory_preserves_preexisting_dest_files() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-rollback-merge",
+        &OperationId::from_wire("test-op-rollback-merge"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -187,7 +187,7 @@ async fn rollback_across_alphabets_removes_what_the_copy_landed_and_only_that() 
         };
         let result = copy_volumes_with_progress(
             events.clone(),
-            "test-op-rollback-alphabets",
+            &OperationId::from_wire("test-op-rollback-alphabets"),
             &state,
             source,
             &[at(from, &[album])],
@@ -231,7 +231,7 @@ async fn same_volume_copy_into_own_descendant_is_rejected() {
     // copied item lands at `/A/sub/A` — inside the source subtree.
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-dest-inside-source",
+        &OperationId::from_wire("test-op-dest-inside-source"),
         &state,
         Arc::clone(&vol),
         &crate::testing::app_paths_of(&[PathBuf::from("/A")]),
@@ -285,7 +285,7 @@ async fn same_volume_copy_into_own_descendant_refuses_when_the_folder_probe_fail
         Duration::from_secs(5),
         copy_volumes_with_progress(
             events.clone(),
-            "test-op-dest-inside-source-probe-fails",
+            &OperationId::from_wire("test-op-dest-inside-source-probe-fails"),
             &state,
             Arc::clone(&vol),
             &crate::testing::app_paths_of(&[PathBuf::from("/A")]),
@@ -334,7 +334,7 @@ async fn same_volume_copy_into_sibling_dir_is_allowed() {
     // Copy `/A` into `/dest` (a sibling, not inside `/A`). Lands at `/dest/A`.
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-sibling-dest",
+        &OperationId::from_wire("test-op-sibling-dest"),
         &state,
         Arc::clone(&vol),
         &crate::testing::app_paths_of(&[PathBuf::from("/A")]),
@@ -448,7 +448,7 @@ async fn cancel_mid_merge_stream_preserves_preexisting_dest_file() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-cancel-mid-merge",
+        &OperationId::from_wire("test-op-cancel-mid-merge"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -489,7 +489,7 @@ async fn rollback_mid_merge_stream_preserves_preexisting_dest_file() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-rollback-mid-merge",
+        &OperationId::from_wire("test-op-rollback-mid-merge"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -559,7 +559,7 @@ async fn cancel_mid_merge_stream_concurrent_preserves_preexisting_dest_file() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-cancel-mid-merge-concurrent",
+        &OperationId::from_wire("test-op-cancel-mid-merge-concurrent"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -665,7 +665,7 @@ async fn rollback_after_rename_keeps_preexisting_dest_file() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-rollback-rename",
+        &OperationId::from_wire("test-op-rollback-rename"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/fresh.bin"), PathBuf::from("/doc.txt")]),
@@ -759,7 +759,7 @@ async fn rollback_of_a_concurrently_merged_directory_preserves_preexisting_dest_
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-rollback-merge-concurrent",
+        &OperationId::from_wire("test-op-rollback-merge-concurrent"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[

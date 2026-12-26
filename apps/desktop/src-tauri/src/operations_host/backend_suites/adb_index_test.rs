@@ -9,6 +9,7 @@
 //! index (`listing_host::directory_changed` → `Index::apply_directory_change`).
 //! A recording host would pass every cell here without proving that hop.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -207,7 +208,7 @@ async fn a_cmdr_copy_onto_a_phone_and_a_delete_on_it_patch_its_index() {
         Arc::clone(&phone.volume),
         &phone.volume_id,
         &events,
-        "adb-index-delete",
+        &OperationId::from_wire("adb-index-delete"),
         &state,
         &[cmdr_operations::testing::app_path_of(&phone.dir.join("uploaded.bin"))],
         &WriteOperationConfig::default(),

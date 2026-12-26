@@ -95,9 +95,10 @@ async fn a_failure_lets_every_sibling_close_its_own_write() {
 
     let typed_dest = crate::testing::app_path_of(Path::new("/"));
     let typed_sources = sources.clone();
+    let operation_id = OperationId::from_wire("failure-drain-siblings");
     let copy = copy_volumes_with_progress(
         events.clone(),
-        "failure-drain-siblings",
+        &operation_id,
         &state,
         Arc::clone(&fx.source),
         &typed_sources,
@@ -167,9 +168,10 @@ async fn a_sibling_that_never_stops_is_abandoned_at_the_drain_deadline() {
 
     let typed_dest = crate::testing::app_path_of(Path::new("/"));
     let typed_sources = sources.clone();
+    let operation_id = OperationId::from_wire("failure-drain-wedged-sibling");
     let copy = copy_volumes_with_progress(
         events.clone(),
-        "failure-drain-wedged-sibling",
+        &operation_id,
         &state,
         Arc::clone(&fx.source),
         &typed_sources,
@@ -215,9 +217,10 @@ async fn a_failure_while_paused_wakes_the_parked_siblings_to_stop() {
 
     let typed_dest = crate::testing::app_path_of(Path::new("/"));
     let typed_sources = sources.clone();
+    let operation_id = OperationId::from_wire("failure-drain-paused");
     let copy = copy_volumes_with_progress(
         events.clone(),
-        "failure-drain-paused",
+        &operation_id,
         &state,
         Arc::clone(&fx.source),
         &typed_sources,
@@ -276,7 +279,7 @@ async fn a_rollback_during_the_drain_ends_as_one_rollback() {
     let typed_sources = sources.clone();
     let copy = copy_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&fx.source),
         &typed_sources,

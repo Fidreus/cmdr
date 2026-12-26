@@ -25,6 +25,7 @@
 //! preview that found a source missing (`scan_bridge::MissingSource`), so this
 //! probe gets the last word (ERR-7YG5T).
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -93,7 +94,7 @@ impl GoneSplit {
 pub(crate) fn split_local(
     state: &WriteOperationState,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     sources: &[PathBuf],
     entries: &[SourceEntry],
 ) -> GoneSplit {
@@ -127,7 +128,7 @@ pub(super) async fn split_on(
     state: &WriteOperationState,
     volume: &dyn Volume,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     sources: &[AppPathBuf],
 ) -> VolumeGoneSplit {
     let mut answers = Vec::with_capacity(sources.len());
@@ -164,7 +165,7 @@ struct GoneName {
 fn finish_split<P: LogText>(
     state: &WriteOperationState,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     sources: &[P],
     probed: &[Probed],
     named: impl Fn(&P) -> GoneName,
@@ -234,7 +235,7 @@ fn display_name(path: &Path) -> String {
 pub(crate) fn complete_all_gone(
     state: &WriteOperationState,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     already_gone: Option<AlreadyGone>,
 ) {

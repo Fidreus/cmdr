@@ -4,6 +4,7 @@
 //! (batch operation with progress, cancellation, and partial failure support).
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -232,7 +233,7 @@ pub(crate) struct TrashItemError {
 ///   through Finder ([`FinderFallback`]).
 pub(crate) fn trash_files_with_progress(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[PathBuf],
     item_sizes: Option<&[u64]>,
@@ -266,7 +267,7 @@ impl TrashQueue for std::slice::Iter<'_, PathBuf> {
 /// [`trash_files_with_progress`] over a [`TrashQueue`].
 pub(super) fn trash_queue_with_progress(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     queue: &mut dyn TrashQueue,
     item_sizes: Option<&[u64]>,
@@ -284,7 +285,7 @@ pub(super) type ToTrash<'a> = dyn Fn(&Path) -> Result<TrashLanding, MutationErro
 pub(super) fn trash_files_through(
     to_trash: &ToTrash<'_>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     queue: &mut dyn TrashQueue,
     item_sizes: Option<&[u64]>,
@@ -459,7 +460,7 @@ pub(super) fn trash_files_through(
             state.emit_progress_via_sink(
                 events,
                 WriteProgressEvent::new(
-                    operation_id.to_string(),
+                    operation_id,
                     WriteOperationType::Trash,
                     WriteOperationPhase::Trashing,
                     current_file.clone(),
@@ -510,7 +511,7 @@ pub(super) fn trash_files_through(
             finder_may_trash,
         };
         events.emit_error(WriteErrorEvent::new(
-            operation_id.to_string(),
+            operation_id,
             WriteOperationType::Trash,
             failure.clone(),
         ));
@@ -622,7 +623,7 @@ fn strongest_refusal(errors: &[TrashItemError]) -> TrashRefusalKind {
 /// operation's own terminal event says nothing about THIS item. Without a verdict
 /// here, a caller tracking per-source outcomes waits forever for one that never
 /// comes.
-fn emit_item_failed(events: &dyn OperationEventSink, operation_id: &str, source: &Path, source_removed: bool) {
+fn emit_item_failed(events: &dyn OperationEventSink, operation_id: &OperationId, source: &Path, source_removed: bool) {
     events.emit_source_item_done(WriteSourceItemDoneEvent {
         operation_id: operation_id.to_string(),
         source_path: crate::wire_paths::engine_text(source),

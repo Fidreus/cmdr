@@ -15,6 +15,7 @@ use super::test_support::make_state;
 use super::*;
 use crate::transfer::transfer_driver::LeafProgressLedger;
 use cmdr_fs::app_path;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io::Write;
 use std::ops::ControlFlow;
@@ -609,7 +610,7 @@ async fn a_failed_sequential_extract_takes_back_every_unfilled_reservation() {
 
     let result = super::super::copy::copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-seq-extract-reservations",
+        &OperationId::from_wire("op-seq-extract-reservations"),
         &make_state(&engine),
         source,
         &crate::testing::app_paths_of(&[fixture.inner("album")]),

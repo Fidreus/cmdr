@@ -14,6 +14,7 @@
 //! registry the drive coming back registers on, which is what wakes the ledger
 //! waiting for it.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -108,7 +109,7 @@ fn copy_until_the_drive_is_pulled(
     ledger: &Ledger,
     image: &DiskImage,
     volume: &MountedVolume,
-    op_id: &'static str,
+    op_id: &OperationId,
     source: &std::path::Path,
     events: &Arc<CollectorEventSink>,
 ) -> Result<(), WriteOperationError> {
@@ -121,11 +122,11 @@ fn copy_until_the_drive_is_pulled(
     );
     engine.status().register(op_id, WriteOperationType::Copy, Vec::new());
     let sources = vec![source.to_path_buf()];
-    let destination = volume.mount_point.clone();
+    let (op_id, destination) = (op_id.clone(), volume.mount_point.clone());
     detach_mid_transfer(image, source, Arc::clone(events), state, move |events, state| {
         copy_files_with_progress_inner(
             &*events,
-            op_id,
+            &op_id,
             &state,
             &sources,
             &destination,
@@ -146,8 +147,8 @@ async fn a_copy_onto_a_drive_that_is_pulled_mid_file_names_the_drive_and_keeps_t
     let (mac_dir, source) = mac_source("real-image-copy");
 
     let events = Arc::new(CollectorEventSink::new());
-    let op_id = "op-real-image-copy";
-    let result = copy_until_the_drive_is_pulled(&engine, &Ledger::for_test(), &image, &volume, op_id, &source, &events);
+    let op = OperationId::from_wire("op-real-image-copy");
+    let result = copy_until_the_drive_is_pulled(&engine, &Ledger::for_test(), &image, &volume, &op, &source, &events);
 
     match &result {
         Err(WriteOperationError::DeviceDisconnected { side, .. }) => {
@@ -172,7 +173,7 @@ async fn a_copy_onto_a_drive_that_is_pulled_mid_file_names_the_drive_and_keeps_t
         "nothing on the Mac side may be touched by a copy"
     );
     drop(mac_dir);
-    engine.status().unregister(op_id);
+    engine.status().unregister(&op);
 }
 
 /// Every `.cmdr-` scratch name sitting in `dir`, so a cell can say what the
@@ -240,8 +241,8 @@ async fn a_partial_left_on_a_pulled_drive_is_settled_when_that_drive_comes_back(
     let ledger = Ledger::recording_in(&ledger_dir);
 
     let events = Arc::new(CollectorEventSink::new());
-    let op_id = "op-real-image-arrival";
-    let result = copy_until_the_drive_is_pulled(&engine, &ledger, &image, &volume, op_id, &source, &events);
+    let op_id = OperationId::from_wire("op-real-image-arrival");
+    let result = copy_until_the_drive_is_pulled(&engine, &ledger, &image, &volume, &op_id, &source, &events);
     assert!(result.is_err(), "a copy onto a pulled drive can't succeed");
 
     // The engine has unwound. Its partial could not be removed — the drive was
@@ -273,7 +274,7 @@ async fn a_partial_left_on_a_pulled_drive_is_settled_when_that_drive_comes_back(
     );
     drop(ledger);
     drop(mac_dir);
-    engine.status().unregister(op_id);
+    engine.status().unregister(&op_id);
 }
 
 /// The window the whole milestone exists for, against a real detach: the user's
@@ -303,19 +304,18 @@ async fn an_original_set_aside_when_the_drive_was_pulled_is_still_there_when_it_
         &volume.name,
         std::path::Path::new("/"),
     );
-    let op_id = "op-real-image-aside";
-    engine.status().register(op_id, WriteOperationType::Copy, Vec::new());
+    let op_id = OperationId::from_wire("op-real-image-aside");
+    engine.status().register(&op_id, WriteOperationType::Copy, Vec::new());
 
     let park = state.scope().aside_park().park_next_overwrite();
     let sources = vec![source.clone()];
     let destination = volume.mount_point.clone();
     let worker = {
-        let events = Arc::clone(&events);
-        let state = Arc::clone(&state);
+        let (events, state, op_id) = (Arc::clone(&events), Arc::clone(&state), op_id.clone());
         std::thread::spawn(move || {
             copy_files_with_progress_inner(
                 &*events,
-                op_id,
+                &op_id,
                 &state,
                 &sources,
                 &destination,
@@ -382,7 +382,7 @@ async fn an_original_set_aside_when_the_drive_was_pulled_is_still_there_when_it_
     );
     drop(ledger);
     drop(mac_dir);
-    engine.status().unregister(op_id);
+    engine.status().unregister(&op_id);
 }
 
 /// The same pull during a move. The originals are the only other copy of the
@@ -404,11 +404,11 @@ async fn a_move_onto_a_drive_that_is_pulled_mid_file_keeps_every_mac_source() {
         &volume.name,
         std::path::Path::new("/"),
     );
-    let op_id = "op-real-image-move";
-    engine.status().register(op_id, WriteOperationType::Move, Vec::new());
+    let op_id = OperationId::from_wire("op-real-image-move");
+    engine.status().register(&op_id, WriteOperationType::Move, Vec::new());
 
     let sources = vec![source.clone()];
-    let destination = volume.mount_point.clone();
+    let (moving, destination) = (op_id.clone(), volume.mount_point.clone());
     let result = detach_mid_transfer(
         &image,
         &source,
@@ -417,7 +417,7 @@ async fn a_move_onto_a_drive_that_is_pulled_mid_file_keeps_every_mac_source() {
         move |events, state| {
             move_files_with_progress_inner(
                 &*events,
-                op_id,
+                &moving,
                 &state,
                 &sources,
                 &destination,
@@ -437,7 +437,7 @@ async fn a_move_onto_a_drive_that_is_pulled_mid_file_keeps_every_mac_source() {
         "and keeps all of its bytes"
     );
     drop(mac_dir);
-    engine.status().unregister(op_id);
+    engine.status().unregister(&op_id);
 }
 
 /// A copy onto another volume takes the chunked arm, which sets birth and mtime in
@@ -464,7 +464,7 @@ async fn a_copy_onto_another_volume_keeps_birth_time_and_locked() {
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-real-image-birth",
+        &OperationId::from_wire("op-real-image-birth"),
         &state,
         &[source, locked],
         &volume.mount_point,
@@ -579,7 +579,7 @@ async fn a_move_onto_another_drive_of_a_folder_that_holds_a_mounted_drive_refuse
     for source in [nested.folder(), nested.folder().join("mnt")] {
         let result = move_files_with_progress_inner(
             &CollectorEventSink::new(),
-            "op-move-nested-mount",
+            &OperationId::from_wire("op-move-nested-mount"),
             &state,
             std::slice::from_ref(&source),
             &destination,
@@ -615,7 +615,7 @@ async fn a_volume_move_of_a_folder_that_holds_a_mounted_drive_refuses_and_moves_
     for source_path in ["folder", "folder/mnt"] {
         let result = move_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "op-volume-move-nested-mount",
+            &OperationId::from_wire("op-volume-move-nested-mount"),
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(&[cmdr_fs::native_text::os_path_buf(source_path)]),
@@ -768,7 +768,7 @@ async fn undoing_a_move_onto_another_drive_puts_every_item_back() {
     );
 
     let vm = engine.volumes();
-    let op_id = cmdr_operation_log::types::OperationId::from_wire(started.operation_id.as_str());
+    let op_id = OperationId::from_wire(started.operation_id.as_str());
     let plan = rollback_operation(vm.as_ref(), log.writer(), &op_id, |_plan| Ok(())).expect("the gate passes");
     let reversal = Reversal::on(&engine, "cross-device-undo");
     let undone = execute_rollback(

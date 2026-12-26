@@ -6,6 +6,7 @@
 //! landing, and tracked rollback live in the submodules.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -96,7 +97,7 @@ pub(super) fn apply_dir_remap(dest: &Path, dir_remap: &HashMap<PathBuf, PathBuf>
 
 pub(crate) fn copy_files_with_progress_inner(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[PathBuf],
     destination: &Path,
@@ -292,7 +293,7 @@ pub(crate) fn copy_files_with_progress_inner(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             WriteOperationType::Copy,
             WriteOperationPhase::Copying,
             None,
@@ -742,7 +743,7 @@ pub(crate) fn copy_files_with_progress_inner(
                     .host()
                     .events()
                     .error_report(OperationErrorReport::LocalCopyFailed {
-                        operation_id: cmdr_operation_log::types::OperationId::from_wire(operation_id),
+                        operation_id: operation_id.clone(),
                         error: e.clone(),
                         kept_files: transaction.created_files().len(),
                     });

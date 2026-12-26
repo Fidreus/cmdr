@@ -56,6 +56,7 @@
 
 use super::super::super::endings::NotLanded;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_operation_log::types::OperationId;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -87,7 +88,7 @@ use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 pub(super) struct RenameMergeCtx<'a> {
     pub volume: &'a Arc<dyn Volume>,
     pub events: &'a dyn OperationEventSink,
-    pub operation_id: &'a str,
+    pub operation_id: &'a OperationId,
     pub config: &'a VolumeCopyConfig,
     /// Carries the cancel `intent`, the `conflict_slot` a Stop-mode prompt is
     /// answered through, and the `conflict_dispatch_lock` the resolver uses to

@@ -6,6 +6,7 @@
 
 #![cfg(unix)] // A unit escape has a native spelling on Windows
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -39,7 +40,7 @@ async fn a_move_onto_the_local_disk_of_a_name_it_cant_spell_is_refused_typed_and
     let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Stop, false));
     let outcome = move_volumes_with_progress(
         events.clone(),
-        "op-foreign-escape-move",
+        &OperationId::from_wire("op-foreign-escape-move"),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         std::slice::from_ref(&source_path),

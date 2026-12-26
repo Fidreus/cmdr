@@ -227,7 +227,7 @@ mod tests {
 
         super::super::copy::copy_files_with_progress_inner(
             &CollectorEventSink::new(),
-            "op-cross-filesystem",
+            &cmdr_operation_log::types::OperationId::from_wire("op-cross-filesystem"),
             &state,
             &[src],
             other.path(),

@@ -17,7 +17,7 @@ use cmdr_fs::volume::Volume;
 
 fn probe_over(id: &str, state: &Arc<WriteOperationState>, ends: TransferEnds) -> Arc<OperationProbe> {
     Arc::new(OperationProbe {
-        operation_id: id.to_owned(),
+        operation_id: OperationId::from_wire(id),
         concurrency: 10,
         total_files: 1,
         driver_phase: AtomicU8::new(DriverPhase::AwaitingTasks as u8),
@@ -37,7 +37,7 @@ fn probe_over(id: &str, state: &Arc<WriteOperationState>, ends: TransferEnds) ->
 /// `copy_volumes_with_progress` does before and during the copy.
 fn publish(state: &WriteOperationState, id: &str, files_done: usize, bytes_done: u64) -> WriteProgressEvent {
     let mut event = WriteProgressEvent::new(
-        id.to_owned(),
+        &OperationId::from_wire(id),
         WriteOperationType::Copy,
         WriteOperationPhase::Copying,
         Some("Test - poster.png".to_owned()),
@@ -286,11 +286,7 @@ fn an_event_that_moved_the_counters_goes_out_as_moving() {
     let guard = engine.register("event-moved");
     let state = guard.state();
     let probe = probe_over(guard.id().as_str(), state, TransferEnds::none());
-    state
-        .scope()
-        .stores()
-        .probes()
-        .insert(guard.id().as_str(), Arc::clone(&probe));
+    state.scope().stores().probes().insert(guard.id(), Arc::clone(&probe));
     publish(state, guard.id().as_str(), 0, 0);
     let task = probe.begin_task(
         TaskRow::source(0),
@@ -303,7 +299,7 @@ fn an_event_that_moved_the_counters_goes_out_as_moving() {
     probe.publish_inbound_rate(Some(19_000));
 
     let landed = publish(state, guard.id().as_str(), 1, 377_436);
-    state.scope().stores().probes().remove(guard.id().as_str());
+    state.scope().stores().probes().remove(guard.id());
 
     let activity = landed.activity.expect("a probed operation always classifies");
     assert_eq!(activity.still_for_seconds, 0);

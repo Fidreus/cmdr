@@ -47,7 +47,14 @@ fn run_under(
     let events = ConflictResponderSink::new(state, answer, for_all);
     let config = WriteOperationConfig::default();
     match engine {
-        Engine::Copy => copy_files_with_progress_inner(&events, "op-link", state, sources, into, &config),
+        Engine::Copy => copy_files_with_progress_inner(
+            &events,
+            &OperationId::from_wire("op-link"),
+            state,
+            sources,
+            into,
+            &config,
+        ),
         _ => {
             let staged = engine == Engine::StagedMove;
             run_local_move_engine(staged, &events, "op-link", state, sources, into, &config)
@@ -499,7 +506,15 @@ fn move_picked(source: &Path, into: &Path) -> (WriteCompleteEvent, Arc<WriteOper
     let state = Arc::new(operations.new_operation_state(Duration::ZERO));
     let events = ConflictResponderSink::new(&state, ConflictResolution::Overwrite, false);
     let config = WriteOperationConfig::default();
-    move_files_with_progress_inner(&events, "op-link", &state, &[source.to_path_buf()], into, &config).unwrap();
+    move_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op-link"),
+        &state,
+        &[source.to_path_buf()],
+        into,
+        &config,
+    )
+    .unwrap();
     let complete = events.inner.complete.lock_ignore_poison();
     (complete.first().expect("it completed").clone(), state)
 }
@@ -525,7 +540,15 @@ fn a_link_picked_for_a_move_onto_its_file_is_never_called_moved() {
         dry_run: true,
         ..WriteOperationConfig::default()
     };
-    move_files_with_progress_inner(&events, "op-link", &state, std::slice::from_ref(&link), into, &config).unwrap();
+    move_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op-link"),
+        &state,
+        std::slice::from_ref(&link),
+        into,
+        &config,
+    )
+    .unwrap();
     let found = events.dry_run.lock_ignore_poison();
     assert_eq!(found.first().expect("a dry run answers").conflicts_total, 1);
 

@@ -97,9 +97,9 @@ async fn transfer_through(struggle: Struggle, moves: bool, after_bytes: u64) {
                 ..VolumeCopyConfig::default()
             };
             let done = if moves {
-                move_volumes_with_progress(sink, id.as_str(), &state, source, &sources, share, &dest, &config).await
+                move_volumes_with_progress(sink, &id, &state, source, &sources, share, &dest, &config).await
             } else {
-                copy_volumes_with_progress(sink, id.as_str(), &state, source, &sources, share, &dest, &config).await
+                copy_volumes_with_progress(sink, &id, &state, source, &sources, share, &dest, &config).await
             };
             done.map_err(|failure| format!("{:?}", failure.error))
         })

@@ -62,10 +62,7 @@ impl UndoReport {
     /// a host with no engine to undo on answers.
     pub fn all_refused(operation_ids: &[OperationId], refusal: RollbackRefusal) -> Self {
         Self {
-            operations: operation_ids
-                .iter()
-                .map(|id| refused(id.as_str(), refusal.clone()))
-                .collect(),
+            operations: operation_ids.iter().map(|id| refused(id, refusal.clone())).collect(),
             restored: 0,
             skipped: 0,
         }
@@ -114,11 +111,8 @@ impl crate::Operations {
         let (rows, mut unknown) = self.read_undoable_rows(operation_ids);
 
         for op in undo_order(rows) {
-            let outcome = match self.dispatch_inverse_reported(
-                &OperationId::from_wire(op.op_id.as_str()),
-                initiator,
-                Arc::clone(&events),
-            ) {
+            let op_id = OperationId::from_wire(op.op_id.as_str());
+            let outcome = match self.dispatch_inverse_reported(&op_id, initiator, Arc::clone(&events)) {
                 // A dropped sender means the inverse task died without reporting (a
                 // panic). The reversal's own journaling is authoritative either way, so
                 // report nothing reversed rather than inventing a tally.
@@ -126,7 +120,7 @@ impl crate::Operations {
                     on_start(&inverse_op_id);
                     match report_rx.await {
                         Ok(run) => OperationUndoOutcome {
-                            operation_id: op.op_id.clone(),
+                            operation_id: op.op_id,
                             restored: run.reversed,
                             skipped: run.skipped,
                             skips: run.skips,
@@ -134,10 +128,10 @@ impl crate::Operations {
                             final_state: Some(run.final_state),
                             refusal: None,
                         },
-                        Err(_) => refused(&op.op_id, RollbackRefusal::UnknownOperation),
+                        Err(_) => refused(&op_id, RollbackRefusal::UnknownOperation),
                     }
                 }
-                Err(refusal) => refused(&op.op_id, refusal),
+                Err(refusal) => refused(&op_id, refusal),
             };
             report.restored += outcome.restored;
             report.skipped += outcome.skipped;
@@ -150,7 +144,7 @@ impl crate::Operations {
     }
 }
 
-fn refused(op_id: &str, refusal: RollbackRefusal) -> OperationUndoOutcome {
+fn refused(op_id: &OperationId, refusal: RollbackRefusal) -> OperationUndoOutcome {
     OperationUndoOutcome {
         operation_id: op_id.to_string(),
         restored: 0,
@@ -171,14 +165,14 @@ impl crate::Operations {
         let Some(writer) = self.operation_log().writer() else {
             let missing = operation_ids
                 .iter()
-                .map(|id| refused(id.as_str(), RollbackRefusal::UnknownOperation))
+                .map(|id| refused(id, RollbackRefusal::UnknownOperation))
                 .collect();
             return (Vec::new(), missing);
         };
         let Ok(conn) = open_read_connection(writer.db_path()) else {
             let missing = operation_ids
                 .iter()
-                .map(|id| refused(id.as_str(), RollbackRefusal::UnknownOperation))
+                .map(|id| refused(id, RollbackRefusal::UnknownOperation))
                 .collect();
             return (Vec::new(), missing);
         };
@@ -187,7 +181,7 @@ impl crate::Operations {
         for op_id in operation_ids {
             match read_operation(&conn, op_id) {
                 Ok(Some(row)) => rows.push(row),
-                _ => unknown.push(refused(op_id.as_str(), RollbackRefusal::UnknownOperation)),
+                _ => unknown.push(refused(op_id, RollbackRefusal::UnknownOperation)),
             }
         }
         (rows, unknown)

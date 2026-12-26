@@ -21,6 +21,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -109,7 +110,7 @@ async fn a_serial_copy_fails_the_item_whose_destination_stat_times_out() {
     };
     let result = copy_volumes_with_progress(
         events,
-        "op-precheck-serial-copy",
+        &OperationId::from_wire("op-precheck-serial-copy"),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&paths),
@@ -161,7 +162,7 @@ async fn a_concurrent_copy_fails_the_item_whose_destination_stat_times_out() {
     };
     let result = copy_volumes_with_progress(
         events,
-        "op-precheck-concurrent-copy",
+        &OperationId::from_wire("op-precheck-concurrent-copy"),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&paths),
@@ -205,7 +206,7 @@ async fn a_cross_volume_move_fails_the_item_whose_destination_stat_times_out() {
     };
     let result = move_volumes_with_progress(
         events,
-        "op-precheck-cross-move",
+        &OperationId::from_wire("op-precheck-cross-move"),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&paths),
@@ -261,7 +262,7 @@ async fn a_same_volume_move_fails_the_item_whose_destination_stat_times_out() {
     };
     let result = move_within_same_volume_with_progress(
         events,
-        "op-precheck-same-move",
+        &OperationId::from_wire("op-precheck-same-move"),
         &state,
         Arc::clone(&volume) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/doc.txt")]),

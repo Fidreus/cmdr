@@ -20,6 +20,7 @@
 //! kernel mount that blocks for minutes keeps the frontend saying "still
 //! working" for those minutes, which is what's happening.
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::time::Duration;
 
@@ -95,7 +96,7 @@ pub enum MutationSettledOutcome {
 /// § "The work is boxed").
 pub fn reply_within<T, W, S>(
     deadline: Duration,
-    operation_id: Option<String>,
+    operation_id: Option<OperationId>,
     work: W,
     on_settled: S,
 ) -> impl Future<Output = Result<MutationReply, MutationError>>
@@ -116,7 +117,7 @@ where
             Replied::Done(_) => MutationReply::Done,
             Replied::StillRunning { pending_id } => MutationReply::StillRunning {
                 pending_id,
-                operation_id,
+                operation_id: operation_id.map(|id| id.to_string()),
             },
         })
     }

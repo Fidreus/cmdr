@@ -472,7 +472,7 @@ impl OperationId {
 }
 
 /// Lets a map keyed by `OperationId` answer a lookup by the `&str` a wire row
-/// or a progress path carries, without minting an id to ask. Sound because the
+/// or an event carries, without minting an id to ask. Sound because the
 /// id hashes and compares exactly as its text does.
 impl std::borrow::Borrow<str> for OperationId {
     fn borrow(&self) -> &str {

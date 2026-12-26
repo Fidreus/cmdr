@@ -8,6 +8,7 @@
 //! the whole copy closes out its ledger, one function per way it can end.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -39,7 +40,7 @@ const NAME_REFUSED: NotLanded = NotLanded::because(SkipReason::NameRefused);
 pub(super) struct PerFileCtx<'a> {
     pub(super) events: &'a dyn OperationEventSink,
     pub(super) state: &'a Arc<WriteOperationState>,
-    pub(super) operation_id: &'a str,
+    pub(super) operation_id: &'a OperationId,
     pub(super) operation_type: WriteOperationType,
     pub(super) files_total: usize,
     pub(super) bytes_total: u64,
@@ -304,7 +305,7 @@ pub(super) fn settle_landed_leaf(
 /// for one the person picked, since nothing walks it.
 pub(super) fn leave_loops_out(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &WriteOperationState,
     sources: &[PathBuf],
     scan: &ScanResult,
@@ -360,7 +361,7 @@ pub(super) fn commit_journaling_created_dirs(transaction: CopyTransaction, scope
 pub(super) fn stop_keeping_displaced_aside(
     transaction: CopyTransaction,
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
 ) -> Vec<RecoveredOriginal> {
     crate::journal::record_created_dirs(state.scope(), &transaction.created_dirs);
     let mut recovered = transaction.commit_keeping_displaced_aside();
@@ -387,7 +388,7 @@ pub(super) fn stop_keeping_displaced_aside(
 pub(super) fn fail_keeping_displaced_aside(
     transaction: CopyTransaction,
     scope: &OpScope,
-    operation_id: &str,
+    operation_id: &OperationId,
     error: WriteOperationError,
 ) -> WriteOperationError {
     crate::journal::record_created_dirs(scope, &transaction.created_dirs);

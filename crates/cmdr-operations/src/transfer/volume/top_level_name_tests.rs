@@ -6,6 +6,7 @@
 //! `refused_class_tests.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -83,7 +84,7 @@ async fn transfer_answering(
         Driver::SerialCopy | Driver::ConcurrentCopy => {
             copy_volumes_with_progress(
                 Arc::clone(&events) as _,
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 src,
                 &sources,
@@ -96,7 +97,7 @@ async fn transfer_answering(
         Driver::CrossVolumeMove => {
             move_volumes_with_progress(
                 Arc::clone(&events) as _,
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 src,
                 &sources,

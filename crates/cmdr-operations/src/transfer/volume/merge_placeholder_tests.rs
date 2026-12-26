@@ -121,7 +121,7 @@ async fn a_merge_child_that_never_lands_takes_its_rename_placeholder_back() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-merge-rename-placeholder",
+        &OperationId::from_wire("op-merge-rename-placeholder"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -176,7 +176,7 @@ async fn a_merge_child_that_lands_keeps_its_rename_name() {
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-merge-rename-placeholder-ok",
+        &OperationId::from_wire("op-merge-rename-placeholder-ok"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -235,7 +235,7 @@ async fn an_empty_file_that_lands_on_its_reservation_is_kept() {
         let result = if moving {
             super::super::move_cross::move_volumes_with_progress(
                 Arc::new(CollectorEventSink::new()),
-                "op-empty-rename-lands-move",
+                &OperationId::from_wire("op-empty-rename-lands-move"),
                 &make_state(&engine),
                 Arc::clone(&source),
                 &crate::testing::app_paths_of(&sources),
@@ -247,7 +247,7 @@ async fn an_empty_file_that_lands_on_its_reservation_is_kept() {
         } else {
             copy_volumes_with_progress(
                 Arc::new(CollectorEventSink::new()),
-                "op-empty-rename-lands-copy",
+                &OperationId::from_wire("op-empty-rename-lands-copy"),
                 &make_state(&engine),
                 Arc::clone(&source),
                 &crate::testing::app_paths_of(&sources),
@@ -327,7 +327,7 @@ async fn a_merge_child_abandoned_at_the_drain_deadline_takes_its_rename_placehol
     let typed_sources = crate::testing::app_paths_of(&sources);
     let copy = copy_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&gated.source),
         &typed_sources,

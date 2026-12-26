@@ -10,6 +10,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::testing::{TestDir, symlink};
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -55,9 +56,10 @@ async fn copy_tree_of(
         progress_interval_ms: 0,
         ..VolumeCopyConfig::default()
     };
+    let operation_id = OperationId::from_wire("op-link-cycle");
     let run = copy_volumes_with_progress(
         events.clone(),
-        "op-link-cycle",
+        &operation_id,
         &state,
         source,
         &sources,
@@ -160,9 +162,10 @@ async fn a_move_skips_the_loop_and_leaves_the_link_in_the_source() {
     let sources = crate::testing::app_paths_of(&[PathBuf::from("/tree")]);
     let dest_root = crate::testing::app_path_of(Path::new("/"));
     let config = VolumeCopyConfig::default();
+    let operation_id = OperationId::from_wire("op-link-cycle-move");
     let run = super::move_cross::move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-link-cycle-move",
+        &operation_id,
         &state,
         local_folder(&dir),
         &sources,
@@ -199,9 +202,10 @@ async fn a_source_with_no_node_ids_stops_a_link_loop_with_the_loop_error() {
     let sources = crate::testing::app_paths_of(&[PathBuf::from("/tree")]);
     let dest_root = crate::testing::app_path_of(Path::new("/"));
     let config = VolumeCopyConfig::default();
+    let operation_id = OperationId::from_wire("op-link-cycle-blind");
     let run = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-link-cycle-blind",
+        &operation_id,
         &state,
         source,
         &sources,

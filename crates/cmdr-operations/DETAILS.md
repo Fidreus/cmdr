@@ -2003,9 +2003,10 @@ An entry point production reaches only from inside the engine (a routed start li
 Every public verb that names an operation takes `&OperationId` (or `&[OperationId]`), so a volume id, a preview id, or a
 path can't pass for one. The IPC commands and MCP tools wrap the incoming `String` once, so the wire (`bindings.ts`)
 still carries plain text. Inside, the control plane holds the type too: the manager's records, line, and guards, the
-state registry, a preview's claim, and the scan bridge. The progress path below it (the drivers, the status cache's
-`update`, the probe registry) speaks the same `&str` its events carry, and a start site mints the id typed and lowers it
-there.
+state registry, a preview's claim, and the scan bridge. So does the progress path below it: the drivers, the status
+cache, the probe registry, and the packed-originals store. It becomes text in the event structs, which cross IPC, and an
+id read back off an event or a row re-enters through `OperationId::from_wire`. The `bare-operation-id` check fails on a
+bare one.
 
 `host` (27 items): the seam traits the app answers (`OperationVolumes`, `EngineEvents`, `OwnWrites`, `OperationIndex`,
 `Pacing`, `NameOrder`, `ProtectedEntries`, and the two event sinks, re-exported there too), their value types

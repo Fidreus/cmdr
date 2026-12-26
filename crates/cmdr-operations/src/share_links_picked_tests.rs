@@ -285,7 +285,7 @@ async fn a_synchronize_that_replaces_a_link_leaves_what_it_leads_to() {
     let events = Arc::new(CollectorEventSink::new());
     let started = rig.engine.start_sync(Arc::clone(&events) as _, run, Initiator::User);
     let started = started.await.map(|started| WriteOperationStartResult {
-        operation_id: started.operation_id,
+        operation_id: started.operation_id.to_string(),
         operation_type: crate::types::WriteOperationType::Sync,
     });
     Rig::outcome(&events, started).await.expect("the run finishes");

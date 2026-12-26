@@ -287,7 +287,14 @@ fn copy_stopped_after_one(engine: &TestOperations, work: &Path) -> (bool, Vec<St
         state: Arc::clone(&st),
         fired: AtomicBool::new(false),
     };
-    let result = copy_files_with_progress_inner(&sink, "op", &st, &sources, &dst, &WriteOperationConfig::default());
+    let result = copy_files_with_progress_inner(
+        &sink,
+        &OperationId::from_wire("op"),
+        &st,
+        &sources,
+        &dst,
+        &WriteOperationConfig::default(),
+    );
     let cancelled = matches!(result, Err(WriteOperationError::Cancelled { .. }));
     journal::finalize_op_recorded(st.scope(), OpKind::Copy, ExecutionStatus::Canceled, &st.endings);
     let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(&dst)

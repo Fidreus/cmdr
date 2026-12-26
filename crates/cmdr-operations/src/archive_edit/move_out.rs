@@ -210,7 +210,7 @@ impl crate::Operations {
                 let settle_volume = (source_volume_id != "root").then(|| source_volume_id.clone());
                 let _settled = WriteSettledGuard::new(
                     Arc::clone(&events),
-                    op_id.to_string(),
+                    op_id.clone(),
                     WriteOperationType::Move,
                     settle_volume,
                 );
@@ -240,7 +240,7 @@ impl crate::Operations {
                 );
 
                 // What left while this waited its turn is told, and the rest goes on (`queued_sources.rs`).
-                let edit = Edit(op_id.as_str(), WriteOperationType::Move, ArchiveSubkind::Edit, false);
+                let edit = Edit(&op_id, WriteOperationType::Move, ArchiveSubkind::Edit, false);
                 let Some(source_paths) = sources_left(edit, &*source_volume, &*events, &state, source_paths).await
                 else {
                     task_guard.disarm();
@@ -268,7 +268,7 @@ impl crate::Operations {
                     let suppress = Arc::new(SuppressTerminalsSink::over(Arc::clone(&events)));
                     let extract = Box::pin(crate::copy_volumes_with_progress(
                         Arc::clone(&suppress) as Arc<dyn OperationEventSink>,
-                        op_id.as_str(),
+                        &op_id,
                         &state,
                         Arc::clone(&source_volume),
                         &source_paths,
@@ -289,11 +289,11 @@ impl crate::Operations {
                     };
                     // The move's own completion: the extract's endings, and what it says beside them.
                     let completed = |durability_unconfirmed| WriteCompleteEvent {
-                        metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
+                        metadata_left_behind: state.metadata_losses.left_behind(&op_id),
                         durability_unconfirmed,
                         out_of_reach: state.out_of_reach(inner_by_source.iter().map(|(src, _)| failed_path_text(src))),
                         unlisted_in_archive,
-                        ..moved.completion(op_id.as_str(), WriteOperationType::Move)
+                        ..moved.completion(&op_id, WriteOperationType::Move)
                     };
 
                     // Cancel / rollback: leave the archive byte-for-byte intact. This
@@ -364,11 +364,7 @@ impl crate::Operations {
                                 ExecutionStatus::Done
                             }
                             Some(err) => {
-                                events.emit_error(WriteErrorEvent::new(
-                                    op_id.to_string(),
-                                    WriteOperationType::Move,
-                                    err,
-                                ));
+                                events.emit_error(WriteErrorEvent::new(&op_id, WriteOperationType::Move, err));
                                 ExecutionStatus::Failed
                             }
                         };
@@ -389,7 +385,7 @@ impl crate::Operations {
                     let hooks = Arc::new(MutatorHooks::new(
                         Arc::clone(&state),
                         Arc::clone(&events),
-                        op_id.to_string(),
+                        op_id.clone(),
                         WriteOperationType::Move,
                         progress_interval,
                     ));
@@ -439,7 +435,7 @@ impl crate::Operations {
                             // CONVERGES: the prefix is already gone from the archive).
                             Some(err) => {
                                 events.emit_error(WriteErrorEvent::new(
-                                    op_id.to_string(),
+                                    &op_id,
                                     WriteOperationType::Move,
                                     left.beside(err),
                                 ));
@@ -474,7 +470,7 @@ impl crate::Operations {
                                 },
                                 (None, None) => left.beside(err),
                             };
-                            events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err));
+                            events.emit_error(WriteErrorEvent::new(&op_id, WriteOperationType::Move, err));
                             ExecutionStatus::Failed
                         }
                     }

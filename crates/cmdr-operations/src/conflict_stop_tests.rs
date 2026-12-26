@@ -112,7 +112,7 @@ fn stop_clash_answered_from_within_emit_resolves_without_hanging() {
         IncomingItem::Leaf,
         &config,
         &events,
-        "op-local-stop-pin",
+        &OperationId::from_wire("op-local-stop-pin"),
         &state,
         &mut latch,
     );
@@ -163,7 +163,7 @@ fn an_answered_clash_is_announced_as_over_by_id() {
         IncomingItem::Leaf,
         &config,
         &events,
-        "op-local-resolved",
+        &OperationId::from_wire("op-local-resolved"),
         &state,
         &mut latch,
     );
@@ -202,7 +202,7 @@ fn a_local_clash_announces_the_wait_and_its_end() {
     state.emit_progress_via_sink(
         &events,
         WriteProgressEvent::new(
-            "op-local-park".to_owned(),
+            &OperationId::from_wire("op-local-park"),
             WriteOperationType::Copy,
             WriteOperationPhase::Copying,
             Some("f000".to_owned()),
@@ -221,7 +221,7 @@ fn a_local_clash_announces_the_wait_and_its_end() {
         IncomingItem::Leaf,
         &config,
         &events,
-        "op-local-park",
+        &OperationId::from_wire("op-local-park"),
         &state,
         &mut latch,
     );

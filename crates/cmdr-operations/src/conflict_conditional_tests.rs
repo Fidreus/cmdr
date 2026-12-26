@@ -369,7 +369,7 @@ fn a_conditional_whose_source_stat_fails_fails_the_item_instead_of_skipping() {
                 IncomingItem::Leaf,
                 &config,
                 &CollectorEventSink::new(),
-                "op-local-conditional-stat-fails",
+                &OperationId::from_wire("op-local-conditional-stat-fails"),
                 &state,
                 &mut ApplyToAll::default(),
             );

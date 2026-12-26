@@ -79,7 +79,7 @@ fn a_rollback_clicked_as_the_last_item_lands_puts_the_move_back() {
 
     let result = move_files_with_progress_inner(
         &*events,
-        "op-same-fs-late-rollback",
+        &OperationId::from_wire("op-same-fs-late-rollback"),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -176,7 +176,7 @@ fn a_paused_move_stops_renaming_until_it_resumes() {
     let mover = std::thread::spawn(move || {
         move_files_with_progress_inner(
             &*events_for_move,
-            "op-same-fs-pause",
+            &OperationId::from_wire("op-same-fs-pause"),
             &state_for_move,
             &sources,
             &dst_for_move,
@@ -245,7 +245,7 @@ fn a_paused_folder_merge_stops_renaming_its_children() {
             &dest_for_merge,
             &WriteOperationConfig::default(),
             &*events_for_merge,
-            "op-merge-pause",
+            &OperationId::from_wire("op-merge-pause"),
             &state_for_merge,
             &mut ApplyToAll::default(),
             &mut MoveTransaction::new(),
@@ -335,7 +335,7 @@ fn a_cancelled_cross_fs_move_takes_its_staging_folder_with_it() {
 
     let result = move_with_staging(
         &*events,
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -435,7 +435,7 @@ fn a_rollback_during_the_source_sweep_reports_the_originals_it_did_not_reach() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-rollback-mid-sweep",
+        &OperationId::from_wire("op-cross-fs-rollback-mid-sweep"),
         &state,
         &sources,
         &dst_dir,
@@ -544,7 +544,7 @@ fn a_rollback_before_the_sweep_starts_reports_every_original_still_in_place() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-rollback-before-sweep",
+        &OperationId::from_wire("op-cross-fs-rollback-before-sweep"),
         &state,
         &sources,
         &dst_dir,
@@ -637,7 +637,7 @@ fn the_sweeps_account_counts_a_skipped_source_as_still_in_place() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-rollback-after-skip",
+        &OperationId::from_wire("op-cross-fs-rollback-after-skip"),
         &state,
         &sources,
         &dst_dir,
@@ -681,7 +681,7 @@ struct SwapsTheStagingFolder<'a> {
 #[cfg(unix)]
 impl SwapsTheStagingFolder<'_> {
     fn cancel(&self, operation_id: &str) {
-        let id = cmdr_operation_log::types::OperationId::from_wire(operation_id);
+        let id = OperationId::from_wire(operation_id);
         self.engine.cancel_write_operation(&id, false);
     }
 }
@@ -743,7 +743,7 @@ fn a_stopped_cross_fs_move_leaves_its_staged_files_to_the_one_removal_of_the_fol
 
         let result = move_with_staging(
             &events,
-            "op-one-cleanup",
+            &OperationId::from_wire("op-one-cleanup"),
             &state,
             &[path("src/a.txt"), path("src/b.txt")],
             &path("dst"),
@@ -780,7 +780,7 @@ fn a_stopped_cross_fs_move_leaves_another_moves_staging_folder_alone() {
 
     let result = move_with_staging(
         &CollectorEventSink::new(),
-        "op-mine",
+        &OperationId::from_wire("op-mine"),
         &state,
         &[path("src/a.txt")],
         &path("dst"),

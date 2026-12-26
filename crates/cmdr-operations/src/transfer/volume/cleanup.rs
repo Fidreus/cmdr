@@ -11,6 +11,7 @@
 //! scope. `DETAILS.md` § "Three ways to delete, and who may use each".
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -83,7 +84,7 @@ pub(super) async fn volume_rollback_with_progress(
     copied_paths: &mut Vec<WrittenFile<AppPathBuf>>,
     created_dirs: &[AppPathBuf],
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     wind_down: &WindDown,
     files_at_cancel: usize,
     bytes_at_cancel: u64,
@@ -99,7 +100,7 @@ pub(super) async fn volume_rollback_with_progress(
         wind_down.report(
             events,
             WriteProgressEvent::new(
-                operation_id.to_string(),
+                operation_id,
                 WriteOperationType::Copy,
                 WriteOperationPhase::RollingBack,
                 current_file,

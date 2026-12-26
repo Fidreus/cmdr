@@ -5,6 +5,7 @@
 //! frame above it. An overflow aborts the app. `transfer/volume/DETAILS.md` § "A copy fits a
 //! worker's stack".
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -50,7 +51,7 @@ fn every_transfers_future_stays_small() {
             "copy_volumes_with_progress",
             size_of_val(&copy_volumes_with_progress(
                 events.clone(),
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 share(),
                 &[],
@@ -63,7 +64,7 @@ fn every_transfers_future_stays_small() {
             "move_volumes_with_progress",
             size_of_val(&move_volumes_with_progress(
                 events.clone(),
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 share(),
                 &[],
@@ -76,7 +77,7 @@ fn every_transfers_future_stays_small() {
             "move_within_same_volume_with_progress",
             size_of_val(&move_within_same_volume_with_progress(
                 events.clone(),
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 share(),
                 &[],
@@ -90,7 +91,7 @@ fn every_transfers_future_stays_small() {
                 share(),
                 "test",
                 &*events,
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 &[],
                 &delete_config,

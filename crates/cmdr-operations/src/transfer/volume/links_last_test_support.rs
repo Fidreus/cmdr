@@ -2,6 +2,7 @@
 //! it must never reach, a copy out of it onto a real disk (or one that takes `X` and `x`
 //! for one name), and what everything around the destination looked like before and after.
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -134,7 +135,7 @@ impl Scene {
         };
         copy_volumes_with_progress(
             events,
-            id,
+            &OperationId::from_wire(id),
             state,
             self.source(),
             &crate::testing::app_paths_of(&sources),

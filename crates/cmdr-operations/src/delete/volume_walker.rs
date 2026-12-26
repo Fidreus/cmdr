@@ -3,6 +3,7 @@
 //! per file or `delete_files` per batch. The local-FS twin is `walker.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -83,7 +84,13 @@ impl SourceCountdown {
 
     /// One entry of a source is done (`removed` false: a folder that stayed).
     /// Emits the source's event when that was its last entry.
-    fn entry_done(&mut self, events: &dyn OperationEventSink, operation_id: &str, path: &AppPath, removed: bool) {
+    fn entry_done(
+        &mut self,
+        events: &dyn OperationEventSink,
+        operation_id: &OperationId,
+        path: &AppPath,
+        removed: bool,
+    ) {
         let Some(source) = self.source_of(path) else {
             return;
         };
@@ -196,7 +203,7 @@ fn emit_cancelled_if_aborted(
     result: Result<(), WriteOperationError>,
     events: &dyn OperationEventSink,
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
 ) -> Result<(), WriteOperationError> {
     match result {
         Err(WriteOperationError::Cancelled { .. }) => Err(emit_stopped(
@@ -223,7 +230,7 @@ pub(crate) async fn delete_volume_files_with_progress_inner(
     volume: Arc<dyn Volume>,
     volume_id: &str,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[AppPathBuf],
     config: &WriteOperationConfig,
@@ -260,7 +267,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     volume: Arc<dyn Volume>,
     volume_id: &str,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[AppPathBuf],
     config: &WriteOperationConfig,
@@ -414,7 +421,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
                 state.emit_progress_via_sink(
                     events,
                     WriteProgressEvent::new(
-                        operation_id.to_string(),
+                        operation_id,
                         WriteOperationType::Delete,
                         WriteOperationPhase::Scanning,
                         None,
@@ -486,7 +493,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             WriteOperationType::Delete,
             WriteOperationPhase::Scanning,
             None,
@@ -641,7 +648,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
             state.emit_progress_via_sink(
                 events,
                 WriteProgressEvent::new(
-                    operation_id.to_string(),
+                    operation_id,
                     WriteOperationType::Delete,
                     WriteOperationPhase::Deleting,
                     current_file.clone(),

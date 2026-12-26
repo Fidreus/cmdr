@@ -44,7 +44,7 @@ async fn cross_volume_move_emits_bytes_total_on_progress() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-bytes-total",
+        &OperationId::from_wire("op-move-bytes-total"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -95,7 +95,7 @@ async fn same_volume_move_reports_zero_bytes_total() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-same-move-bytes-total",
+        &OperationId::from_wire("op-same-move-bytes-total"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -159,7 +159,7 @@ async fn cross_volume_move_emits_scan_phase_tallies_during_walk() {
     let sources: Vec<PathBuf> = (0..4).map(|i| PathBuf::from(format!("/a_{}.bin", i))).collect();
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-scan-tally",
+        &OperationId::from_wire("op-move-scan-tally"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&sources),
@@ -234,7 +234,7 @@ async fn cross_volume_move_emits_intra_file_progress() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-intra-file",
+        &OperationId::from_wire("op-move-intra-file"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),
@@ -306,7 +306,7 @@ async fn cross_volume_move_directory_source_progress_is_leaf_granular() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-dir-leaf",
+        &OperationId::from_wire("op-move-dir-leaf"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/folder")]),
@@ -376,7 +376,7 @@ async fn cross_volume_move_tells_the_dialog_what_it_is_doing() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-activity",
+        &OperationId::from_wire("op-move-activity"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
@@ -441,7 +441,7 @@ async fn a_cross_volume_move_in_flight_shows_its_source_and_phase() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-table",
+        &OperationId::from_wire("op-move-table"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/holiday.mov")]),

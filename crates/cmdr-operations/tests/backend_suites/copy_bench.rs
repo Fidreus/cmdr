@@ -4,6 +4,7 @@
 //! runs in CI or a normal `cargo nextest run` — only on demand with
 //! `--ignored`. See the test's own doc comment for the run command.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -98,7 +99,7 @@ async fn phase4_bench_baseline_smb_to_local_100_tiny_files() {
     let copy_start = Instant::now();
     let result = copy_volumes_with_progress(
         events.clone(),
-        "phase4-bench",
+        &OperationId::from_wire("phase4-bench"),
         &state,
         Arc::clone(&source_volume),
         &cmdr_operations::testing::app_paths_of(&source_paths),

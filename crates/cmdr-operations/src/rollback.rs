@@ -155,7 +155,7 @@ impl Position {
 /// the staged per-file move. A cancelled transfer's own wind-down reads
 /// differently, and goes through `WindDown`.
 pub struct ReversalRunner {
-    operation_id: String,
+    operation_id: OperationId,
     operation_type: WriteOperationType,
     state: Arc<WriteOperationState>,
     events: Arc<dyn OperationEventSink>,
@@ -166,7 +166,7 @@ pub struct ReversalRunner {
 
 impl ReversalRunner {
     pub(crate) fn new(
-        operation_id: String,
+        operation_id: OperationId,
         operation_type: WriteOperationType,
         state: Arc<WriteOperationState>,
         events: Arc<dyn OperationEventSink>,
@@ -218,7 +218,7 @@ impl ReversalRunner {
                 None => (WriteOperationPhase::RollingBack, &stand.reversing),
             };
             WriteProgressEvent::new(
-                self.operation_id.clone(),
+                &self.operation_id,
                 self.operation_type,
                 phase,
                 at.current_name.clone(),
@@ -719,7 +719,7 @@ impl crate::Operations {
                 // The engine's hands and its three live answers. The reversal is its OWN
                 // managed operation, opened `Running`, so any move off `Running` is
                 // somebody stopping the reversal itself.
-                let runner = ReversalRunner::new(inverse_op_id.to_string(), op_type, state_for_op, events);
+                let runner = ReversalRunner::new(inverse_op_id.clone(), op_type, state_for_op, events);
                 // What goes back may be a link, whose target a mounted share would move or delete
                 // instead (`share_links.rs`). Before the reversal takes either volume.
                 for id in &shares {

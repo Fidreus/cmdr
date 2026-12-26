@@ -45,6 +45,7 @@
 //! after a drop proves nothing.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use super::created_kind::CreatedKind;
@@ -67,7 +68,7 @@ pub(crate) struct InstantWait<'a> {
 /// engine has a sink.
 pub(crate) fn instant_announce<'a>(
     events: Option<&'a dyn OperationEventSink>,
-    operation_id: &'a str,
+    operation_id: &'a OperationId,
     operation_type: WriteOperationType,
 ) -> Option<OutageAnnounce<'a>> {
     events.map(|sink| OutageAnnounce {

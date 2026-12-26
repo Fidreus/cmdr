@@ -11,6 +11,7 @@
 //! [`WriteOperationState::stop_or_park_sync`] every [`CHECK_EVERY`] sources and
 //! reports `Preparing`, n of total, on the progress interval ([`Preflight`]).
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 
 pub(crate) use super::source_entry::{SourceEntry, refuse_missing};
@@ -29,7 +30,7 @@ const CHECK_EVERY: usize = 64;
 /// What the pass checks and reports between sources, for one operation.
 pub(crate) struct Preflight<'a> {
     events: &'a dyn OperationEventSink,
-    operation_id: &'a str,
+    operation_id: &'a OperationId,
     operation_type: WriteOperationType,
     state: &'a WriteOperationState,
     total: usize,
@@ -39,7 +40,7 @@ pub(crate) struct Preflight<'a> {
 impl<'a> Preflight<'a> {
     pub(crate) fn new(
         events: &'a dyn OperationEventSink,
-        operation_id: &'a str,
+        operation_id: &'a OperationId,
         operation_type: WriteOperationType,
         state: &'a WriteOperationState,
         total: usize,
@@ -87,7 +88,7 @@ impl<'a> Preflight<'a> {
         self.state.emit_progress_via_sink(
             self.events,
             WriteProgressEvent::new(
-                self.operation_id.to_string(),
+                self.operation_id,
                 self.operation_type,
                 WriteOperationPhase::Preparing,
                 None,

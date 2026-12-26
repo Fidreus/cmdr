@@ -20,6 +20,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_local::LocalPosixVolume;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -121,7 +122,7 @@ fn copies_whole(source: Arc<dyn Volume>) {
             let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)));
             copy_volumes_with_progress(
                 events,
-                "op-deep-copy",
+                &OperationId::from_wire("op-deep-copy"),
                 &state,
                 source,
                 &crate::testing::app_paths_of(&[PathBuf::from("/deep")]),
@@ -150,7 +151,7 @@ fn moves_whole(source: Arc<dyn Volume>, dir: &TestDir) {
             let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)));
             move_volumes_with_progress(
                 Arc::new(CollectorEventSink::new()),
-                "op-deep-move",
+                &OperationId::from_wire("op-deep-move"),
                 &state,
                 source,
                 &crate::testing::app_paths_of(&[PathBuf::from("/deep")]),
@@ -219,7 +220,7 @@ fn a_four_hundred_level_same_volume_merge_runs_on_a_copy_workers_stack() {
         let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(0)));
         super::move_same::move_within_same_volume_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "op-deep-rename-merge",
+            &OperationId::from_wire("op-deep-rename-merge"),
             &state,
             volume,
             &sources,

@@ -102,7 +102,7 @@ impl BenchEngine {
         let op_id = cmdr_operation_log::new_operation_id();
         copy_files_with_progress_inner(
             &DiscardEvents,
-            op_id.as_str(),
+            &op_id,
             &fresh_state(&self.engine),
             sources,
             destination,
@@ -115,7 +115,7 @@ impl BenchEngine {
         let op_id = cmdr_operation_log::new_operation_id();
         delete_files_with_progress_inner(
             &DiscardEvents,
-            op_id.as_str(),
+            &op_id,
             &fresh_state(&self.engine),
             sources,
             &WriteOperationConfig::default(),
@@ -141,7 +141,7 @@ impl BenchEngine {
         let op_id = cmdr_operation_log::new_operation_id();
         copy_volumes_with_progress(
             Arc::new(DiscardEvents),
-            op_id.as_str(),
+            &op_id,
             &fresh_state(&self.engine),
             source_volume,
             &super::app_paths_of(sources),
@@ -167,7 +167,7 @@ impl BenchEngine {
             volume,
             volume_id,
             &DiscardEvents,
-            op_id.as_str(),
+            &op_id,
             &fresh_state(&self.engine),
             sources,
             &WriteOperationConfig::default(),
@@ -256,7 +256,7 @@ impl BenchJournal {
         );
         let result = copy_files_with_progress_inner(
             &DiscardEvents,
-            op_id.as_str(),
+            &op_id,
             &state,
             sources,
             destination,

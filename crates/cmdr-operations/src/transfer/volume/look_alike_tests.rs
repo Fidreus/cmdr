@@ -92,7 +92,7 @@ async fn copy(
     };
     let outcome = copy_volumes_with_progress(
         events.clone(),
-        "op-look-alike",
+        &OperationId::from_wire("op-look-alike"),
         &state,
         Arc::clone(source) as Arc<dyn Volume>,
         &crate::testing::app_path_bufs(sources),

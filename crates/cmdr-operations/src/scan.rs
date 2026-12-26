@@ -8,6 +8,7 @@
 //! `scan_subtree_with_oracle` (one subtree, cache-fed where a watcher can
 //! vouch for it).
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -42,7 +43,7 @@ pub(super) fn scan_sources(
     landing: Option<&Path>,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
 ) -> Result<ScanResult, WriteOperationError> {
     let progress_interval = state.progress_interval;
@@ -80,7 +81,7 @@ fn scan_sources_internal(
     landing: Option<&Path>,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     progress_interval: Duration,
 ) -> Result<ScanResult, WriteOperationError> {
@@ -191,7 +192,7 @@ fn scan_sources_internal(
             state.emit_progress_via_sink(
                 events,
                 WriteProgressEvent::new(
-                    operation_id.to_string(),
+                    operation_id,
                     operation_type,
                     WriteOperationPhase::Scanning,
                     current_file.clone(),
@@ -257,7 +258,7 @@ fn scan_sources_internal(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             operation_type,
             WriteOperationPhase::Scanning,
             None,

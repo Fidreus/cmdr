@@ -4,6 +4,7 @@
 //! `ApplyToAll` latch). Also the conflict-policy comparison helpers the planner
 //! enacts a resolution with (strict conditional overwrite, unique-name generation).
 
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -33,7 +34,7 @@ pub(super) enum ConflictMode<'a> {
     /// silently); a dir meeting an archive FILE does.
     Interactive {
         events: &'a dyn OperationEventSink,
-        operation_id: &'a str,
+        operation_id: &'a OperationId,
         state: &'a Arc<WriteOperationState>,
         apply_to_all: &'a mut ApplyToAll,
     },
@@ -108,7 +109,7 @@ pub(super) fn resolve_effective(
 /// recv). A dropped sender (cancel) surfaces as `EditError::Cancelled`.
 fn prompt_archive_conflict(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     index: &ArchiveIndex,
     clash: ArchiveClash<'_>,

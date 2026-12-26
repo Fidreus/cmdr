@@ -14,6 +14,7 @@ use super::suite_host::suite_engine;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::smb_volume_id;
 use cmdr_fs::volume::{StreamLength, WriteMode};
+use cmdr_operation_log::types::OperationId;
 use cmdr_operations::testing::new_operation_state;
 use cmdr_smb::volume::*;
 use std::sync::OnceLock;
@@ -110,7 +111,7 @@ async fn smb_integration_copy_100_unique_files_no_cross_contamination() {
     let copy_start = Instant::now();
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-100-unique",
+        &OperationId::from_wire("test-op-100-unique"),
         &state,
         Arc::clone(&vol),
         &source_paths,
@@ -412,7 +413,7 @@ async fn run_concurrent_write_pass(
         Duration::from_secs(timeout_secs),
         copy_volumes_with_progress(
             events.clone(),
-            "regression-op",
+            &OperationId::from_wire("regression-op"),
             &state,
             Arc::clone(&src_vol),
             &cmdr_operations::testing::app_paths_of(&source_rel_paths),

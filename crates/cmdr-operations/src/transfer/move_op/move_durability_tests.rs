@@ -90,7 +90,15 @@ fn run(
         conflict_resolution: resolution,
         ..WriteOperationConfig::default()
     };
-    let result = move_with_staging(&*events, op_id, &state, sources, dst, &config, 0);
+    let result = move_with_staging(
+        &*events,
+        &OperationId::from_wire(op_id),
+        &state,
+        sources,
+        dst,
+        &config,
+        0,
+    );
     (events, result)
 }
 

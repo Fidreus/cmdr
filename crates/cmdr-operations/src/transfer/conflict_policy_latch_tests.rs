@@ -2,6 +2,7 @@
 //! (`conflict_policy_cell.rs`), on the local engine. The volume engine's twin is
 //! `volume/conflict_policy_latch_tests.rs`.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
@@ -31,7 +32,7 @@ fn run_ask_each_copy(answer: ConflictResolution, apply_to_all: bool) -> Arc<Writ
     let events = ConflictResponderSink::new(&state, answer, apply_to_all);
     copy_files_with_progress_inner(
         &events,
-        "op-policy-latch",
+        &OperationId::from_wire("op-policy-latch"),
         &state,
         &[src_root.join("notes.txt")],
         &dst_root,

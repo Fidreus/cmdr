@@ -4,6 +4,7 @@
 
 use crate::rt::Instant;
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -807,7 +808,7 @@ impl WriteOperationState {
         // is wedged. Clobbering that with a second lookup is how a re-emitted
         // event loses the very activity it exists to carry.
         if event.activity.is_none() {
-            event.activity = self.activity(&event.operation_id, Some(event));
+            event.activity = self.activity(&OperationId::from_wire(event.operation_id.as_str()), Some(event));
         }
         // Before anything reads the totals: done never shows past them.
         self.raised_totals.apply(event);

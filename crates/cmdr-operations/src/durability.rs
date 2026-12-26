@@ -12,6 +12,7 @@
 use cmdr_fs::disk as fs;
 use cmdr_fs::durable::DeviceBarriers;
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, LogError, write_plain};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -82,7 +83,7 @@ impl ErrorLogText for FlushFailure {
 )]
 pub(super) fn flush_created_destinations(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: super::types::WriteOperationType,
     state: &Arc<WriteOperationState>,
     files_done: usize,
@@ -181,7 +182,7 @@ pub(super) fn flush_created_destinations(
 /// delete its sources, stops with `MoveNotConfirmed` instead).
 pub(super) fn unconfirmed_copy(
     flushed: Result<(), FlushFailure>,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &WriteOperationState,
 ) -> Option<super::types::DurabilityUnconfirmed> {
     let failure = flushed.err()?;
@@ -259,7 +260,7 @@ fn directories_gaining_entries(created_files: &[PathBuf], created_dirs: &[PathBu
 )]
 pub(super) fn flush_touched_directories(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: super::types::WriteOperationType,
     state: &Arc<WriteOperationState>,
     files_done: usize,
@@ -307,7 +308,7 @@ pub(super) fn flush_touched_directories(
 )]
 fn emit_flushing_phase(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: super::types::WriteOperationType,
     state: &Arc<WriteOperationState>,
     files_done: usize,
@@ -320,7 +321,7 @@ fn emit_flushing_phase(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             operation_type,
             WriteOperationPhase::Flushing,
             None,

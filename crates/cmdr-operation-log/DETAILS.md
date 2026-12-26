@@ -2398,8 +2398,8 @@ crate-private for it. A helper only this crate's tests call stays `#[cfg(test)]`
   view's keyset feed of the agents' operations.
 - **`writer`** and **`capture`**: the writer thread and the journal the write engine records through.
 - **`types`**: the typed classification tokens, which cross IPC, and `OperationId` (with its `as_str`, and a
-  `Borrow<str>` so an id-keyed map answers a wire row's text), which the journal API and the write engine's public verbs
-  take: `OpenOperation`, the `OperationJournal` seam, `OpJournal::op_id`, the writer's verbs (`record_items`,
+  `Borrow<str>` so an id-keyed map answers a wire row's text), which the journal API and the whole write engine take:
+  `OpenOperation`, the `OperationJournal` seam, `OpJournal::op_id`, the writer's verbs (`record_items`,
   `FinalizeOperation`, `set_rollback_state`, and the rest), and the rollback entry points with `InversePlan`. Two named
   doors in: `new_operation_id()` mints one, `OperationId::from_wire` adopts text that already is one (an IPC argument, a
   row, an event's field). No blanket `From<String>`, so a volume id can't become an op id by `.into()`. Store rows and

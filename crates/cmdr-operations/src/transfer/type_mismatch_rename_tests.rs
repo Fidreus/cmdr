@@ -25,6 +25,7 @@
 //! `resolve_conflict` → `apply_resolution` → copy path without needing the
 //! Stop-mode oneshot channel.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
@@ -100,8 +101,15 @@ fn folder_over_file_rename_keeps_existing_file_lands_folder_renamed() {
     let sources = vec![src_root.join("thing")];
     let config = rename_config();
 
-    copy_files_with_progress_inner(&events, "op-folder-over-file", &state, &sources, &dst_root, &config)
-        .expect("copy should succeed");
+    copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op-folder-over-file"),
+        &state,
+        &sources,
+        &dst_root,
+        &config,
+    )
+    .expect("copy should succeed");
 
     // Existing dest file untouched at its name.
     let dest_file = dst_root.join("thing");
@@ -165,8 +173,15 @@ fn file_over_folder_rename_keeps_existing_folder_lands_file_with_bytes() {
     let sources = vec![src_root.join("item")];
     let config = rename_config();
 
-    copy_files_with_progress_inner(&events, "op-file-over-folder", &state, &sources, &dst_root, &config)
-        .expect("copy should succeed");
+    copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op-file-over-folder"),
+        &state,
+        &sources,
+        &dst_root,
+        &config,
+    )
+    .expect("copy should succeed");
 
     // Existing dest folder untouched.
     let dest_folder = dst_root.join("item");
@@ -228,8 +243,15 @@ fn file_over_folder_rename_escalates_past_existing_numbered_name() {
     let sources = vec![src_root.join("item")];
     let config = rename_config();
 
-    copy_files_with_progress_inner(&events, "op-escalate", &state, &sources, &dst_root, &config)
-        .expect("copy should succeed");
+    copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op-escalate"),
+        &state,
+        &sources,
+        &dst_root,
+        &config,
+    )
+    .expect("copy should succeed");
 
     // The occupied `item (1)` is untouched.
     assert_eq!(
@@ -266,8 +288,15 @@ fn folder_over_file_rename_escalates_past_existing_numbered_name() {
     let sources = vec![src_root.join("thing")];
     let config = rename_config();
 
-    copy_files_with_progress_inner(&events, "op-folder-escalate", &state, &sources, &dst_root, &config)
-        .expect("copy should succeed");
+    copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op-folder-escalate"),
+        &state,
+        &sources,
+        &dst_root,
+        &config,
+    )
+    .expect("copy should succeed");
 
     assert_eq!(fs::read_to_string(dst_root.join("thing")).unwrap(), "dest-thing");
     assert_eq!(
@@ -309,8 +338,15 @@ fn move_folder_over_file_rename_keeps_existing_file_lands_folder_renamed() {
     let sources = vec![src_root.join("thing")];
     let config = rename_config();
 
-    move_files_with_progress_inner(&events, "mv-folder-over-file", &state, &sources, &dst_root, &config)
-        .expect("move should succeed");
+    move_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("mv-folder-over-file"),
+        &state,
+        &sources,
+        &dst_root,
+        &config,
+    )
+    .expect("move should succeed");
 
     let dest_file = dst_root.join("thing");
     assert!(fs::symlink_metadata(&dest_file).unwrap().is_file(), "dest file kept");
@@ -351,8 +387,15 @@ fn move_file_over_folder_rename_keeps_existing_folder_lands_file() {
     let sources = vec![src_root.join("item")];
     let config = rename_config();
 
-    move_files_with_progress_inner(&events, "mv-file-over-folder", &state, &sources, &dst_root, &config)
-        .expect("move should succeed");
+    move_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("mv-file-over-folder"),
+        &state,
+        &sources,
+        &dst_root,
+        &config,
+    )
+    .expect("move should succeed");
 
     let dest_folder = dst_root.join("item");
     assert!(fs::symlink_metadata(&dest_folder).unwrap().is_dir(), "dest folder kept");
@@ -414,7 +457,14 @@ fn a_held_name_somebody_saved_into_is_never_cleared_for_a_folder() {
             copy_files_with_progress_inner
         };
 
-        let ended = run(&events, "op-saved-into", &state, &sources, &dst_root, &rename_config());
+        let ended = run(
+            &events,
+            &OperationId::from_wire("op-saved-into"),
+            &state,
+            &sources,
+            &dst_root,
+            &rename_config(),
+        );
 
         let what = format!("moves: {moves}, ended: {ended:?}");
         assert!(ended.is_err(), "{what}");
@@ -448,7 +498,14 @@ fn a_held_name_somebody_saved_into_is_never_moved_over() {
     let events = CollectorEventSink::new();
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let sources = vec![src_root.join("notes.txt")];
-    let ended = move_files_with_progress_inner(&events, "mv-saved-into", &state, &sources, &dst_root, &rename_config());
+    let ended = move_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("mv-saved-into"),
+        &state,
+        &sources,
+        &dst_root,
+        &rename_config(),
+    );
 
     assert!(ended.is_err(), "{ended:?}");
     assert_eq!(fs::read_to_string(&held).unwrap(), "theirs", "{ended:?}");
@@ -480,8 +537,14 @@ fn a_held_name_somebody_saved_into_is_never_copied_over() {
         let events = CollectorEventSink::new();
         let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
         let sources = vec![src_root.join("notes.txt")];
-        let ended =
-            copy_files_with_progress_inner(&events, "cp-saved-into", &state, &sources, &dst_root, &rename_config());
+        let ended = copy_files_with_progress_inner(
+            &events,
+            &OperationId::from_wire("cp-saved-into"),
+            &state,
+            &sources,
+            &dst_root,
+            &rename_config(),
+        );
 
         let what = format!("link: {link}, ended: {ended:?}");
         assert_eq!(fs::read_to_string(&held).ok().as_deref(), Some("theirs"), "{what}");
@@ -522,7 +585,14 @@ fn a_copy_that_fails_leaves_no_held_name_behind() {
     let events = CollectorEventSink::new();
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let sources = vec![src_root.join("notes.txt")];
-    let ended = copy_files_with_progress_inner(&events, "cp-fails", &state, &sources, &dst_root, &rename_config());
+    let ended = copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("cp-fails"),
+        &state,
+        &sources,
+        &dst_root,
+        &rename_config(),
+    );
 
     assert!(ended.is_err(), "{ended:?}");
     assert_eq!(dir_children(&dst_root), ["notes.txt"], "{ended:?}");
@@ -562,7 +632,14 @@ fn a_copy_canceled_right_after_the_pick_leaves_no_held_name_behind() {
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     assert!(cancels.state.set(Arc::clone(&state)).is_ok());
     let sources = vec![src_root.join("notes.txt")];
-    let ended = copy_files_with_progress_inner(&events, "cp-canceled", &state, &sources, &dst_root, &rename_config());
+    let ended = copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("cp-canceled"),
+        &state,
+        &sources,
+        &dst_root,
+        &rename_config(),
+    );
 
     assert!(
         matches!(ended, Err(crate::types::WriteOperationError::Cancelled { .. })),
@@ -621,7 +698,7 @@ fn an_empty_file_at_a_name_nothing_held_stays() {
         };
         let ended = run(
             &events,
-            "op-nothing-held",
+            &OperationId::from_wire("op-nothing-held"),
             &state,
             &sources,
             &dst_root,

@@ -10,6 +10,7 @@
 //!
 //! `DETAILS.md` § "One ending per item" says how an engine uses it.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Mutex;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -451,7 +452,11 @@ impl Endings {
 
     /// The completion event these endings make: its counts and its reasons. The engine adds only
     /// what isn't about how an item ended, by struct update.
-    pub(crate) fn completion(&self, operation_id: &str, operation_type: WriteOperationType) -> WriteCompleteEvent {
+    pub(crate) fn completion(
+        &self,
+        operation_id: &OperationId,
+        operation_type: WriteOperationType,
+    ) -> WriteCompleteEvent {
         let totals = self.0.lock_ignore_poison();
         log::info!(
             "{operation_type:?} op={operation_id} completed: landed={} (originals kept={}), in place={}, left out={:?}, out of \
@@ -552,7 +557,7 @@ mod tests {
         endings.record(NotLanded::because(SkipReason::Locked).ending(0), 0);
         endings.source_left_out(true);
 
-        let event = endings.completion("op", COPY);
+        let event = endings.completion(&OperationId::from_wire("op"), COPY);
 
         assert_eq!((event.files_processed, event.files_skipped), (8, 6));
         assert_eq!(event.bytes_processed, 20);
@@ -574,13 +579,16 @@ mod tests {
         left_out.add(LeftOut::Because(SkipReason::NameRefused), 1);
         endings.record_left_out(&left_out);
 
-        let event = endings.completion("op", COPY);
+        let event = endings.completion(&OperationId::from_wire("op"), COPY);
         assert_eq!((event.files_processed, event.files_skipped), (4, 4));
         assert_eq!(event.skip_reasons.len(), 1);
         assert_eq!(left_out.of(LeftOut::Because(SkipReason::NameRefused)), 2);
 
         endings.start_over();
-        assert_eq!(endings.completion("op", COPY).files_processed, 0);
+        assert_eq!(
+            endings.completion(&OperationId::from_wire("op"), COPY).files_processed,
+            0
+        );
     }
 
     #[test]
@@ -590,10 +598,10 @@ mod tests {
         endings.record(NotLanded::ALREADY_THERE.ending(0), 3);
         endings.record(NotLanded::because(SkipReason::LinkLoop).ending(0), 1);
         endings.source_left_out(false);
-        let said = endings.completion("op", COPY);
+        let said = endings.completion(&OperationId::from_wire("op"), COPY);
 
         let passed_on = Endings::said_by(&said);
-        let again = passed_on.completion("op", WriteOperationType::Move);
+        let again = passed_on.completion(&OperationId::from_wire("op"), WriteOperationType::Move);
 
         assert_eq!((again.files_processed, again.files_skipped), (6, 4));
         assert_eq!((again.skip_reasons, again.bytes_processed), (said.skip_reasons, 10));
@@ -630,7 +638,7 @@ mod tests {
         endings.source_left_out_whole(NotLanded::ALREADY_THERE, false, 1, 10);
         endings.record(landed(10), 1);
 
-        let event = endings.completion("op", COPY);
+        let event = endings.completion(&OperationId::from_wire("op"), COPY);
         assert_eq!((event.files_processed, event.files_skipped), (3, 2));
         assert_eq!(event.bytes_processed, 20, "none of the folder's");
         let top = event.top_level_skipped.expect("a tally");

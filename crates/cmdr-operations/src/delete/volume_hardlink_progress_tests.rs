@@ -70,7 +70,7 @@ async fn volume_delete_hardlinked_files_reports_dedup_d_bytes() {
         Arc::clone(&volume) as Arc<dyn Volume>,
         volume_id,
         &sink,
-        op.id().as_str(),
+        op.id(),
         op.state(),
         &crate::testing::app_paths_of(&sources),
         &config,

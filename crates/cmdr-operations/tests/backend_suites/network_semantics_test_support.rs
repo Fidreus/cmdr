@@ -16,6 +16,7 @@
 //! oracle (`transfer::volume::assert_operation_was_safe`), so "no byte the user
 //! didn't approve is gone" is stated in one place for every backend.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -160,7 +161,7 @@ pub(super) async fn transfer(
     let result = match kind {
         Transfer::Copy => copy_volumes_with_progress(
             events.clone(),
-            label,
+            &OperationId::from_wire(label),
             &state,
             Arc::clone(source),
             &sources,
@@ -172,7 +173,7 @@ pub(super) async fn transfer(
         .map_err(|e| format!("{e:?}")),
         Transfer::Move => move_volumes_with_progress(
             events.clone(),
-            label,
+            &OperationId::from_wire(label),
             &state,
             Arc::clone(source),
             &sources,
@@ -189,7 +190,7 @@ pub(super) async fn transfer(
             );
             move_within_same_volume_with_progress(
                 events.clone(),
-                label,
+                &OperationId::from_wire(label),
                 &state,
                 Arc::clone(source),
                 &sources,

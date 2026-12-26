@@ -11,6 +11,7 @@
 //! The tree, cancel, conflict, and awkward-name scenarios are the shared ones in
 //! `network_transfer_test_support.rs`, with the phone as the remote end.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -271,7 +272,7 @@ async fn a_selected_link_moved_off_a_phone_lands_its_target_and_spares_it() {
 
     let outcome = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "move-off-phone-selected-link",
+        &OperationId::from_wire("move-off-phone-selected-link"),
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(200))),
         Arc::clone(&phone.volume),
         &cmdr_operations::testing::app_paths_of(std::slice::from_ref(&link)),
@@ -624,7 +625,7 @@ async fn a_delete_on_a_phone_removes_the_file_and_patches_its_pane() {
         Arc::clone(&phone.volume),
         &phone.volume_id,
         &events,
-        "adb-delete-on-phone",
+        &OperationId::from_wire("adb-delete-on-phone"),
         &state,
         &[cmdr_operations::testing::app_path_of(&phone.sdcard.join("old.txt"))],
         &WriteOperationConfig::default(),

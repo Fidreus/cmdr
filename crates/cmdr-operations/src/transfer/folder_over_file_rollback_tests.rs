@@ -126,7 +126,7 @@ fn a_rollback_mid_folder_over_file_overwrite_puts_the_file_back() {
 
     let result = copy_files_with_progress_inner(
         &events,
-        "op-folder-over-file-rollback",
+        &OperationId::from_wire("op-folder-over-file-rollback"),
         &state,
         &[src_root.join("thing")],
         &dst_root,
@@ -191,7 +191,7 @@ fn a_completed_folder_over_file_overwrite_replaces_the_file_and_drops_the_aside(
 
     copy_files_with_progress_inner(
         &events,
-        "op-folder-over-file-commit",
+        &OperationId::from_wire("op-folder-over-file-commit"),
         &state,
         &[src_root.join("thing")],
         &dst_root,
@@ -252,7 +252,7 @@ fn a_stopped_folder_over_file_overwrite_keeps_the_users_file_beside_the_folder()
 
     let result = copy_files_with_progress_inner(
         &events,
-        "op-folder-over-file-stop",
+        &OperationId::from_wire("op-folder-over-file-stop"),
         &state,
         &[src_root.join("thing")],
         &dst_root,
@@ -317,7 +317,7 @@ fn a_stopped_rollback_keeps_the_users_file_beside_the_folder() {
 
     let result = copy_files_with_progress_inner(
         &events,
-        "op-folder-over-file-stopped-rollback",
+        &OperationId::from_wire("op-folder-over-file-stopped-rollback"),
         &state,
         &[src_root.join("thing")],
         &dst_root,
@@ -385,7 +385,7 @@ impl RolledBack {
         };
         copy_files_with_progress_inner(
             &events,
-            "op",
+            &OperationId::from_wire("op"),
             &state,
             &[src_root.join("thing")],
             &dst_root,

@@ -48,7 +48,7 @@ fn cross_fs_local_move_single_file_reaches_files_done_n() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-files-n",
+        &OperationId::from_wire("op-cross-fs-move-files-n"),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -109,7 +109,7 @@ fn cross_fs_local_move_emits_flushing_phase_before_complete() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-flushing",
+        &OperationId::from_wire("op-cross-fs-move-flushing"),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -168,7 +168,7 @@ fn cross_fs_local_move_reports_the_source_deletion_instead_of_sitting_at_full() 
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-cleanup",
+        &OperationId::from_wire("op-cross-fs-move-cleanup"),
         &state,
         &sources,
         &dst_dir,

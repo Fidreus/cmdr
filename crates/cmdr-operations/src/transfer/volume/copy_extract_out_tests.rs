@@ -83,7 +83,7 @@ async fn extract_out_copies_a_file_and_a_directory_subtree_out_of_a_zip() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "extract-out-op",
+        &OperationId::from_wire("extract-out-op"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&sources),
@@ -144,7 +144,7 @@ async fn extract_out_walks_a_folder_whose_rows_are_relative_to_the_archive() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "extract-out-relative-op",
+        &OperationId::from_wire("extract-out-relative-op"),
         &state,
         Arc::clone(&source),
         &[cmdr_fs::app_path!("/bundle.zip/docs").to_owned()],
@@ -208,7 +208,7 @@ async fn the_executable_bit_survives_an_extract_out_of_a_zip() {
     let sources = vec![zip_path.join("run.sh"), zip_path.join("scripts")];
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "extract-out-exec-bit-op",
+        &OperationId::from_wire("extract-out-exec-bit-op"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&sources),
@@ -299,7 +299,7 @@ async fn tar_names_that_arent_utf8_land_apart_on_a_real_disk() {
 
         let result = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "extract-out-latin1-op",
+            &OperationId::from_wire("extract-out-latin1-op"),
             &make_state(&engine),
             source,
             &crate::testing::app_paths_of(["a\u{e9}", "a\u{e8}", "d\u{e9}"].map(|name| archive.join(name))),
@@ -418,7 +418,7 @@ mod quarantine {
     ) {
         let result = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "extract-out-quarantine-op",
+            &OperationId::from_wire("extract-out-quarantine-op"),
             state,
             Arc::clone(source),
             &crate::testing::app_paths_of(sources),
@@ -656,7 +656,7 @@ mod quarantine {
         let source = local_archive_volume(&archive, cmdr_archive::ArchiveFormat::Tar(cmdr_archive::TarCodec::Gzip));
         let _cancelled = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "extract-out-quarantine-cancel-op",
+            &OperationId::from_wire("extract-out-quarantine-cancel-op"),
             &state,
             source,
             &crate::testing::app_paths_of(&[archive.join("App")]),

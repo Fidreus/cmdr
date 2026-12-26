@@ -16,6 +16,7 @@
 //! FAT or exFAT drive can't (`stream_losses.rs`). The contract:
 //! `transfer/volume/DETAILS.md` § "Copies keep the source's metadata".
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use cmdr_fs::metadata::MetadataClasses;
@@ -120,7 +121,7 @@ impl MetadataLosses {
 
     /// What the completion event carries: `None` when nothing was left behind,
     /// and one `info!` line naming the classes and counts when something was.
-    pub(crate) fn left_behind(&self, operation_id: &str) -> Option<MetadataLeftBehind> {
+    pub(crate) fn left_behind(&self, operation_id: &OperationId) -> Option<MetadataLeftBehind> {
         let classes: Vec<LostMetadata> = CLASSES
             .iter()
             .zip(&self.counts)

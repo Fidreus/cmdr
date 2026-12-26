@@ -11,6 +11,7 @@
 //! depth on the heap".
 #![cfg(unix)] // A path this deep outgrows a Windows path without the long-path prefix.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -95,7 +96,7 @@ fn the_local_scan_walks_the_deepest_tree_macos_can_name_on_its_threads_stack() {
             None,
             &state,
             &CollectorEventSink::new(),
-            "op-deep-scan",
+            &OperationId::from_wire("op-deep-scan"),
             WriteOperationType::Copy,
         )
     });
@@ -122,7 +123,7 @@ fn the_local_dry_run_walks_the_deepest_tree_macos_can_name_on_its_threads_stack(
             &dest_dir,
             &state,
             &CollectorEventSink::new(),
-            "op-deep-dry-run",
+            &OperationId::from_wire("op-deep-dry-run"),
             WriteOperationType::Copy,
             Duration::from_secs(3600),
         )
@@ -175,7 +176,7 @@ fn a_cancel_halfway_down_the_deepest_tree_ends_the_dry_run_there() {
             &dest_dir,
             &state,
             &sink,
-            "op-deep-dry-run-cancel",
+            &OperationId::from_wire("op-deep-dry-run-cancel"),
             WriteOperationType::Copy,
             Duration::from_secs(3600),
         );

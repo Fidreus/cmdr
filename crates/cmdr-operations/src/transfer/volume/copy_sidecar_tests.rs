@@ -5,6 +5,7 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -55,7 +56,7 @@ async fn a_copy_out_of_a_fat_folder_leaves_paired_sidecars_behind() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-volume-sidecar-copy",
+        &OperationId::from_wire("op-volume-sidecar-copy"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         Arc::clone(&source) as Arc<dyn Volume>,
         &[crate::testing::under_root(&*source, "folder")],

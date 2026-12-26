@@ -16,6 +16,7 @@
 #![cfg(target_os = "linux")] // Only Linux makes a non-UTF-8 name (APFS refuses it, NTFS names are UTF-16)
 
 use cmdr_fs::app_path;
+use cmdr_operation_log::types::OperationId;
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -105,19 +106,19 @@ fn a_local_copy_of_a_folder_takes_its_non_utf8_child_along() {
 fn a_local_move_of_a_folder_takes_its_non_utf8_child_along() {
     let f = fixture(false);
     let engine = TestOperations::new();
-    let op_id = "op-move-non-utf8";
-    engine.status().register(op_id, WriteOperationType::Move, vec![]);
+    let op_id = OperationId::from_wire("op-move-non-utf8");
+    engine.status().register(&op_id, WriteOperationType::Move, vec![]);
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
-        op_id,
+        &op_id,
         &state,
         std::slice::from_ref(&f.d),
         &f.dst,
         &WriteOperationConfig::default(),
     )
     .expect("the move");
-    engine.status().unregister(op_id);
+    engine.status().unregister(&op_id);
     assert_eq!(contents_of(&f.dst.join("d")), vec![raw_file(b"raw")]);
     assert!(!f.d.exists(), "the source folder is gone");
 }
@@ -169,7 +170,7 @@ fn copy_with(engine: &TestOperations, d: &Path, dst: &Path) -> Result<(), WriteO
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-copy-pane-open",
+        &OperationId::from_wire("op-copy-pane-open"),
         &state,
         &[d.to_path_buf()],
         dst,
@@ -215,7 +216,7 @@ fn with_the_folder_open_in_a_pane_a_local_delete_removes_the_folder_and_its_non_
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     delete_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-delete-pane-open",
+        &OperationId::from_wire("op-delete-pane-open"),
         &state,
         std::slice::from_ref(&f.d),
         &WriteOperationConfig::default(),
@@ -237,7 +238,7 @@ fn a_rename_on_conflict_copy_of_a_non_utf8_file_numbers_its_own_bytes() {
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-copy-rename-non-utf8",
+        &OperationId::from_wire("op-copy-rename-non-utf8"),
         &state,
         &[f.d.join(raw())],
         &f.dst,
@@ -265,7 +266,7 @@ fn a_local_copy_named_by_the_escaped_spelling_lands_the_raw_bytes() {
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-copy-named-non-utf8",
+        &OperationId::from_wire("op-copy-named-non-utf8"),
         &state,
         &[f.d.join(raw())],
         &f.dst,
@@ -299,7 +300,7 @@ async fn copy_to_memory(f: &Fixture) -> (Result<(), WriteOperationError>, Vec<(S
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     let outcome = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-volume-copy",
+        &OperationId::from_wire("op-volume-copy"),
         &state,
         BenchEngine::new().local_volume("/"),
         &crate::testing::app_paths_of(std::slice::from_ref(&f.d)),

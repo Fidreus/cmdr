@@ -108,7 +108,7 @@ async fn a_copy_out_lands_a_file_and_a_folder_with_their_dates_and_modes() {
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_volumes_with_progress(
         events.clone(),
-        "restic-copy-out-op",
+        &OperationId::from_wire("restic-copy-out-op"),
         &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
         source,
         &cmdr_operations::testing::app_paths_of(&sources),
@@ -246,7 +246,7 @@ async fn a_copy_out_with_no_password_asks_for_one_and_goes_through_after_the_unl
             .expect("the source volume");
         copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "restic-copy-password-op",
+            &OperationId::from_wire("restic-copy-password-op"),
             &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
             source,
             &cmdr_operations::testing::app_paths_of(&sources),
@@ -306,7 +306,7 @@ async fn a_special_file_in_a_snapshot_is_skipped_and_its_siblings_land() {
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_volumes_with_progress(
         events.clone(),
-        "restic-copy-fifo-op",
+        &OperationId::from_wire("restic-copy-fifo-op"),
         &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
         source,
         &cmdr_operations::testing::app_paths_of(&sources),
@@ -356,7 +356,7 @@ async fn a_restore_lands_links_as_links_verbatim_nested_and_selected() {
 
     let result = copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "restic-restore-links-op",
+        &OperationId::from_wire("restic-restore-links-op"),
         &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
         source,
         &cmdr_operations::testing::app_paths_of(&sources),
@@ -414,7 +414,7 @@ async fn a_restore_onto_a_destination_with_no_links_counts_each_as_a_skip() {
         let events = Arc::new(CollectorEventSink::new());
         let result = copy_volumes_with_progress(
             Arc::clone(&events) as _,
-            &format!("restic-restore-no-links-{tag}"),
+            &OperationId::from_wire(format!("restic-restore-no-links-{tag}")),
             &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
             source,
             &cmdr_operations::testing::app_paths_of(&sources),
@@ -453,7 +453,7 @@ async fn a_symlink_in_a_snapshot_doesnt_stop_its_folder_from_copying_out() {
         .expect("the source volume");
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "restic-copy-link-op",
+        &OperationId::from_wire("restic-copy-link-op"),
         &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
         source,
         &cmdr_operations::testing::app_paths_of(&sources),

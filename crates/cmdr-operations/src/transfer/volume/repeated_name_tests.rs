@@ -18,6 +18,7 @@ use crate::types::{ConflictResolution, VolumeCopyConfig};
 use cmdr_fs::app_path;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -53,7 +54,7 @@ async fn copy_twins_under(policy: ConflictResolution) -> BTreeSet<String> {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "repeated-name-copy",
+        &OperationId::from_wire("repeated-name-copy"),
         &make_state(&engine),
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

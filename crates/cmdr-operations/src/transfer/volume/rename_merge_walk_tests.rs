@@ -17,6 +17,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -144,7 +145,7 @@ async fn non_conflicting_move_does_no_subtree_walk() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-perf-pin",
+        &OperationId::from_wire("op-perf-pin"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),

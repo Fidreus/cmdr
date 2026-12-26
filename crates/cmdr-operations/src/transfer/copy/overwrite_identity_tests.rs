@@ -42,7 +42,7 @@ fn an_overwrite_onto_an_existing_file_lands_the_new_bytes() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-overwrite-lands",
+        &OperationId::from_wire("op-overwrite-lands"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(0))),
         std::slice::from_ref(&source),
         &dir.join("dst"),
@@ -68,7 +68,7 @@ fn an_overwrite_that_cant_tell_whether_the_two_are_one_file_refuses() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-overwrite-unknown",
+        &OperationId::from_wire("op-overwrite-unknown"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(0))),
         std::slice::from_ref(&source),
         &dir.join("dst"),

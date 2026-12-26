@@ -7,6 +7,7 @@
 //! these by hand: the history then says "366 of 2,401 items moved" over a move that threw all 366
 //! away, and offers to undo it.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -89,7 +90,11 @@ pub(super) struct StagingFolder<'a> {
 /// ❌ Never more than `remove_dir`, which refuses a folder with something in it: a surprise keeps
 /// its contents, and then the record too, so the sweep meets it at the next launch or the drive's
 /// return rather than nothing ever looking at it again.
-pub(super) fn retire_staging_folder(state: &WriteOperationState, operation_id: &str, staging: StagingFolder<'_>) {
+pub(super) fn retire_staging_folder(
+    state: &WriteOperationState,
+    operation_id: &OperationId,
+    staging: StagingFolder<'_>,
+) {
     // The apart folders go first, or the staging folder isn't empty.
     for folder in staging.apart_folders {
         drop(fs::remove_dir(folder));
@@ -156,7 +161,7 @@ pub(super) struct Unlanded {
 /// A staged move, as its Phases 2 and 3 hold it when they stop.
 pub(super) struct StagedMove<'a> {
     pub(super) events: &'a dyn OperationEventSink,
-    pub(super) operation_id: &'a str,
+    pub(super) operation_id: &'a OperationId,
     pub(super) state: &'a Arc<WriteOperationState>,
     pub(super) sources: &'a [PathBuf],
     pub(super) scan: &'a ScanResult,

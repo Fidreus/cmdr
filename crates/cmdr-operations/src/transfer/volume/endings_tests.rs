@@ -67,8 +67,32 @@ async fn run(
     let (source, dest, sink) = (Arc::clone(source), Arc::clone(dest), Arc::clone(&events) as _);
     let (sources, root, config) = (app_path_bufs(sources), app_path_buf("/"), skipping());
     match verb {
-        Verb::Copy => copy_volumes_with_progress(sink, "op", state, source, &sources, dest, &root, &config).await,
-        Verb::Move => move_volumes_with_progress(sink, "op", state, source, &sources, dest, &root, &config).await,
+        Verb::Copy => {
+            copy_volumes_with_progress(
+                sink,
+                &OperationId::from_wire("op"),
+                state,
+                source,
+                &sources,
+                dest,
+                &root,
+                &config,
+            )
+            .await
+        }
+        Verb::Move => {
+            move_volumes_with_progress(
+                sink,
+                &OperationId::from_wire("op"),
+                state,
+                source,
+                &sources,
+                dest,
+                &root,
+                &config,
+            )
+            .await
+        }
     }
     .expect("it finishes");
     events
@@ -229,7 +253,7 @@ async fn the_history_of_a_stopped_copy_counts_what_landed_and_is_still_there() {
         let sources = app_path_bufs(["/a", "/b-never.txt"]);
         let ended = copy_volumes_with_progress(
             events,
-            "op",
+            &OperationId::from_wire("op"),
             &state,
             source,
             &sources,
@@ -274,7 +298,7 @@ async fn move_inside(
     let events = Arc::new(CollectorEventSink::new());
     move_within_same_volume_with_progress(
         Arc::clone(&events) as _,
-        "op",
+        &OperationId::from_wire("op"),
         state,
         Arc::clone(volume),
         &app_path_bufs([source]),
@@ -416,7 +440,7 @@ async fn an_item_already_in_place_counts_on_a_volume_that_renames_by_copy() {
     let state = state(&engine);
     move_within_same_volume_with_progress(
         Arc::clone(&events) as _,
-        "op",
+        &OperationId::from_wire("op"),
         &state,
         bucket,
         &app_path_bufs(["/dst/here.txt", "/src/album"]),

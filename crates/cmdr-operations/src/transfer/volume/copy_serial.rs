@@ -18,6 +18,7 @@
 
 use super::super::super::endings::NotLanded;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -49,7 +50,7 @@ use cmdr_fs::volume::Volume;
 /// reading them after the driver returns.
 pub(super) struct SerialCopy<'a> {
     pub(super) events: Arc<dyn OperationEventSink>,
-    pub(super) operation_id: &'a str,
+    pub(super) operation_id: &'a OperationId,
     pub(super) state: &'a Arc<WriteOperationState>,
     pub(super) source_volume: Arc<dyn Volume>,
     pub(super) source_paths: &'a [AppPathBuf],
@@ -134,7 +135,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
     let leaf_ledger = LeafProgressLedger::new(
         Arc::clone(&events),
         Arc::clone(state),
-        operation_id.to_string(),
+        operation_id.clone(),
         WriteOperationType::Copy,
         Arc::clone(&leaf_files_done),
         total_files,
@@ -164,7 +165,7 @@ pub(super) async fn drive_transfer_serial(ctx: SerialCopy<'_>) -> SerialOutcome 
     // already an `Arc<dyn OperationEventSink>` on entry, so each
     // closure `Arc::clone(&events)`s into its environment.
     let config_owned: VolumeCopyConfig = config.clone();
-    let operation_id_owned: String = operation_id.to_string();
+    let operation_id_owned = operation_id.clone();
     // Per-source mutable state shared with the driver's closures via
     // interior mutability. Avoids `&mut` captures (which would force
     // `AsyncFnMut` semantics; the driver bounds the closures as plain

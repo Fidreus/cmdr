@@ -297,7 +297,7 @@ async fn merge_album(
     };
     let result = copy_volumes_with_progress(
         events.clone(),
-        label,
+        &OperationId::from_wire(label),
         &state,
         Arc::clone(source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -406,7 +406,7 @@ async fn an_unanswerable_probe_fails_the_item_instead_of_writing() {
     };
     let outcome = copy_volumes_with_progress(
         events.clone(),
-        "op-fold-unanswerable",
+        &OperationId::from_wire("op-fold-unanswerable"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -604,7 +604,7 @@ async fn a_name_that_fills_up_after_the_listing_is_not_cleared_by_the_landing() 
     };
     let outcome = copy_volumes_with_progress(
         events.clone(),
-        "op-late-arrival",
+        &OperationId::from_wire("op-late-arrival"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -711,7 +711,7 @@ async fn a_picked_file_is_kept_from_a_name_in_other_capitals_that_reaches_it() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-fold-picked",
+        &OperationId::from_wire("op-fold-picked"),
         &state,
         Arc::clone(&share),
         &crate::testing::app_paths_of(&[PathBuf::from("/up/sel/SEL"), PathBuf::from("/up/sel/x.txt")]),
@@ -776,7 +776,7 @@ async fn a_move_of_two_names_alike_but_for_capitals_loses_neither() {
 
         let result = super::super::move_volumes_with_progress(
             events.clone(),
-            "op-fold-two-landings",
+            &OperationId::from_wire("op-fold-two-landings"),
             &state,
             Arc::clone(&source) as Arc<dyn Volume>,
             &[at(first), at(second)],

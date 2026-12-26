@@ -33,7 +33,7 @@ fn register_then_get_status_roundtrip() {
     let engine = TestOperations::new();
     let op = install_state(&engine, "reg-get", OperationIntent::Running);
     let id = op.id().clone();
-    engine.status().register(id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&id, WriteOperationType::Copy, vec![]);
 
     let status = engine.get_operation_status(&id).expect("operation should be in cache");
     assert_eq!(status.operation_id, id.as_str());
@@ -49,7 +49,7 @@ fn register_then_get_status_roundtrip() {
     assert_eq!(status.bytes_total, 0);
 
     engine.registry().forget(&id);
-    engine.status().unregister(id.as_str());
+    engine.status().unregister(&id);
     assert!(engine.get_operation_status(&id).is_none());
 }
 
@@ -95,7 +95,7 @@ impl ManagedOperationFixture {
                 })
             }),
         );
-        engine.status().register(id.as_str(), WriteOperationType::Copy, vec![]);
+        engine.status().register(&id, WriteOperationType::Copy, vec![]);
         Self {
             id,
             lane,
@@ -159,9 +159,9 @@ fn a_queued_operation_reports_queued() {
 fn update_operation_status_overwrites_fields() {
     let engine = TestOperations::new();
     let id = OperationId::from_wire("update");
-    engine.status().register(id.as_str(), WriteOperationType::Move, vec![]);
+    engine.status().register(&id, WriteOperationType::Move, vec![]);
     engine.status().update(
-        id.as_str(),
+        &id,
         WriteOperationPhase::Copying,
         Some("a.txt".into()),
         3,
@@ -176,7 +176,7 @@ fn update_operation_status_overwrites_fields() {
     assert_eq!(status.files_total, 10);
     assert_eq!(status.bytes_done, 500);
     assert_eq!(status.bytes_total, 1000);
-    engine.status().unregister(id.as_str());
+    engine.status().unregister(&id);
 }
 
 // ---- activity on the snapshot (why isn't this moving?) ----
@@ -190,7 +190,7 @@ fn a_parked_operation_names_its_wait_on_a_status_read() {
     let engine = TestOperations::new();
     let op = install_state(&engine, "parked-conflict", OperationIntent::Running);
     let id = op.id().clone();
-    engine.status().register(id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&id, WriteOperationType::Copy, vec![]);
 
     // Nobody is being asked anything, and this operation keeps no in-flight
     // table, so it has nothing to claim. Absent, ❌ never a made-up `moving`.
@@ -214,7 +214,7 @@ fn a_parked_operation_names_its_wait_on_a_status_read() {
         "a parked operation has been still for nobody's time but the answerer's"
     );
 
-    engine.status().unregister(id.as_str());
+    engine.status().unregister(&id);
 }
 
 /// The questions that aren't a clash hold an operation just as still, with a slot of their own.
@@ -223,7 +223,7 @@ fn every_question_a_running_operation_asks_names_its_wait() {
     let engine = TestOperations::new();
     let op = install_state(&engine, "parked-question", OperationIntent::Running);
     let id = op.id().clone();
-    engine.status().register(id.as_str(), WriteOperationType::Move, vec![]);
+    engine.status().register(&id, WriteOperationType::Move, vec![]);
     let waiting_on = || {
         let activity = engine.get_operation_status(&id).unwrap().activity;
         activity.map(|activity| activity.waiting_on)
@@ -252,7 +252,7 @@ fn every_question_a_running_operation_asks_names_its_wait() {
     op.state().unopenable_archive.abandon();
     assert_eq!(waiting_on(), None);
 
-    engine.status().unregister(id.as_str());
+    engine.status().unregister(&id);
 }
 
 #[test]
@@ -260,7 +260,7 @@ fn a_paused_operation_reads_as_paused_rather_than_stalled() {
     let engine = TestOperations::new();
     let op = install_state(&engine, "parked-pause", OperationIntent::Running);
     let id = op.id().clone();
-    engine.status().register(id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&id, WriteOperationType::Copy, vec![]);
 
     op.state().pause_gate.pause();
 
@@ -271,7 +271,7 @@ fn a_paused_operation_reads_as_paused_rather_than_stalled() {
         .expect("paused is a wait");
     assert_eq!(activity.waiting_on, TransferWaitReason::Paused);
 
-    engine.status().unregister(id.as_str());
+    engine.status().unregister(&id);
 }
 
 #[test]
@@ -281,7 +281,7 @@ fn a_settled_operation_reports_no_activity() {
     let engine = TestOperations::new();
     let op = install_state(&engine, "settled", OperationIntent::Running);
     let id = op.id().clone();
-    engine.status().register(id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&id, WriteOperationType::Copy, vec![]);
     let (tx, _rx) = oneshot::channel();
     op.state().conflict_slot.arm(tx, placeholder_conflict);
     engine.registry().forget(&id);
@@ -291,7 +291,7 @@ fn a_settled_operation_reports_no_activity() {
         .expect("the cache row outlives the state");
     assert!(status.activity.is_none(), "a settled operation waits on nothing");
 
-    engine.status().unregister(id.as_str());
+    engine.status().unregister(&id);
 }
 
 #[test]
@@ -299,28 +299,32 @@ fn update_unknown_id_is_a_silent_noop() {
     // Pins the `&& get_mut` short-circuit. If `&&` becomes `||`, this would
     // dereference a None and panic.
     let engine = TestOperations::new();
-    engine
-        .status()
-        .update("no-such-op-xyzzy", WriteOperationPhase::Copying, None, 0, 0, 0, 0);
+    engine.status().update(
+        &OperationId::from_wire("no-such-op-xyzzy"),
+        WriteOperationPhase::Copying,
+        None,
+        0,
+        0,
+        0,
+        0,
+    );
 }
 
 #[test]
 fn indeterminate_compress_phases_clear_both_percent_fallback_axes() {
     let engine = TestOperations::new();
     let id = OperationId::from_wire("compress-finishing");
-    engine
-        .status()
-        .register(id.as_str(), WriteOperationType::Compress, vec![]);
+    engine.status().register(&id, WriteOperationType::Compress, vec![]);
     for phase in [
         WriteOperationPhase::FinishingCompression,
         WriteOperationPhase::FinishingTransfer,
     ] {
-        engine.status().update(id.as_str(), phase, None, 0, 0, 0, 0);
+        engine.status().update(&id, phase, None, 0, 0, 0, 0);
         let status = engine.get_operation_status(&id).expect("operation status");
         assert_eq!((status.files_done, status.files_total), (0, 0));
         assert_eq!((status.bytes_done, status.bytes_total), (0, 0));
     }
-    engine.status().unregister(id.as_str());
+    engine.status().unregister(&id);
 }
 
 // ---- `volumes-busy-changed` and the transfer gauge ----
@@ -338,28 +342,40 @@ fn volumes_busy_changed_fires_once_per_distinct_change() {
     let (first, second, local) = ("busy-1".to_string(), "busy-2".to_string(), "busy-root".to_string());
     let emits = engine.status().busy_emit_count();
 
-    engine
-        .status()
-        .register(&first, WriteOperationType::Copy, vec![volume.clone()]);
+    engine.status().register(
+        &OperationId::from_wire(&first),
+        WriteOperationType::Copy,
+        vec![volume.clone()],
+    );
     assert_eq!(engine.status().busy_emit_count(), emits + 1, "the volume became busy");
-    engine
-        .status()
-        .update(&first, WriteOperationPhase::Copying, None, 1, 2, 10, 20);
-    engine
-        .status()
-        .register(&second, WriteOperationType::Copy, vec![volume.clone()]);
-    engine
-        .status()
-        .register(&local, WriteOperationType::Copy, vec!["root".to_string()]);
-    engine.status().unregister(&first);
+    engine.status().update(
+        &OperationId::from_wire(&first),
+        WriteOperationPhase::Copying,
+        None,
+        1,
+        2,
+        10,
+        20,
+    );
+    engine.status().register(
+        &OperationId::from_wire(&second),
+        WriteOperationType::Copy,
+        vec![volume.clone()],
+    );
+    engine.status().register(
+        &OperationId::from_wire(&local),
+        WriteOperationType::Copy,
+        vec!["root".to_string()],
+    );
+    engine.status().unregister(&OperationId::from_wire(&first));
     assert_eq!(
         engine.status().busy_emit_count(),
         emits + 1,
         "nothing changed the set's membership"
     );
-    engine.status().unregister(&second);
+    engine.status().unregister(&OperationId::from_wire(&second));
     assert_eq!(engine.status().busy_emit_count(), emits + 2, "the last holder left");
-    engine.status().unregister(&local);
+    engine.status().unregister(&OperationId::from_wire(&local));
     assert_eq!(
         engine.status().busy_emit_count(),
         emits + 2,
@@ -429,7 +445,13 @@ fn racing_updates_report_the_current_busy_set_last() {
 
     let first = {
         let cache = Arc::clone(&cache);
-        std::thread::spawn(move || cache.register("first-op", WriteOperationType::Copy, vec!["usb-a".to_string()]))
+        std::thread::spawn(move || {
+            cache.register(
+                &OperationId::from_wire("first-op"),
+                WriteOperationType::Copy,
+                vec!["usb-a".to_string()],
+            )
+        })
     };
     entered_rx.recv().expect("the first register reaches its report");
 
@@ -437,7 +459,11 @@ fn racing_updates_report_the_current_busy_set_last() {
     let second = {
         let cache = Arc::clone(&cache);
         std::thread::spawn(move || {
-            cache.register("second-op", WriteOperationType::Copy, vec!["usb-b".to_string()]);
+            cache.register(
+                &OperationId::from_wire("second-op"),
+                WriteOperationType::Copy,
+                vec!["usb-b".to_string()],
+            );
             let _ = second_done_tx.send(());
         })
     };
@@ -602,19 +628,33 @@ fn a_poisoned_cache_still_marks_a_running_transfers_volume_busy() {
     }));
     assert!(poisoned.is_err() && cache.entries.is_poisoned());
 
-    cache.register("poisoned-op", WriteOperationType::Copy, vec!["usb-stick".to_string()]);
+    cache.register(
+        &OperationId::from_wire("poisoned-op"),
+        WriteOperationType::Copy,
+        vec!["usb-stick".to_string()],
+    );
     assert_eq!(
         cache.busy_volume_ids(),
         vec!["usb-stick".to_string()],
         "the volume a transfer touches is busy, poison or not"
     );
-    cache.update("poisoned-op", WriteOperationPhase::Copying, None, 1, 2, 10, 20);
+    cache.update(
+        &OperationId::from_wire("poisoned-op"),
+        WriteOperationPhase::Copying,
+        None,
+        1,
+        2,
+        10,
+        20,
+    );
     assert_eq!(
-        cache.snapshot("poisoned-op", None).map(|status| status.files_done),
+        cache
+            .snapshot(&OperationId::from_wire("poisoned-op"), None)
+            .map(|status| status.files_done),
         Some(1),
         "and its status still reads"
     );
 
-    cache.unregister("poisoned-op");
+    cache.unregister(&OperationId::from_wire("poisoned-op"));
     assert!(cache.busy_volume_ids().is_empty(), "until it's done");
 }

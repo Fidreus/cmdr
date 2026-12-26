@@ -187,14 +187,14 @@ fn record_of(files: usize) -> PackedOriginals {
 #[test]
 fn the_store_drops_its_oldest_records_when_they_get_big_and_always_keeps_the_newest() {
     let store = PackedOriginalsStore::default();
-    store.keep_within("first", record_of(1), 10);
-    store.keep_within("second", record_of(10), 10);
-    assert!(store.of("first").is_none());
-    store.keep_within("third", record_of(11), 10);
-    assert!(store.of("second").is_none());
-    assert!(store.of("third").is_some());
-    store.release("third");
-    assert!(store.of("third").is_none());
+    store.keep_within(&OperationId::from_wire("first"), record_of(1), 10);
+    store.keep_within(&OperationId::from_wire("second"), record_of(10), 10);
+    assert!(store.of(&OperationId::from_wire("first")).is_none());
+    store.keep_within(&OperationId::from_wire("third"), record_of(11), 10);
+    assert!(store.of(&OperationId::from_wire("second")).is_none());
+    assert!(store.of(&OperationId::from_wire("third")).is_some());
+    store.release(&OperationId::from_wire("third"));
+    assert!(store.of(&OperationId::from_wire("third")).is_none());
 }
 
 /// The delete is permanent, so an item whose data streams couldn't be listed is never taken to have

@@ -44,7 +44,7 @@ async fn cross_volume_move_cancel_between_sources_emits_cancelled_event() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-cancel",
+        &OperationId::from_wire("op-move-cancel"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -118,7 +118,7 @@ async fn cross_volume_move_cancel_mid_batch_keeps_the_held_originals() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-cancel-mid",
+        &OperationId::from_wire("op-move-cancel-mid"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -231,7 +231,7 @@ async fn a_cancel_while_copying_never_says_it_was_removing_the_originals() {
 
     let ended = move_volumes_with_progress(
         events.clone(),
-        "op-move-cancel-copying",
+        &OperationId::from_wire("op-move-cancel-copying"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/kept"), PathBuf::from("/next.txt")]),
@@ -279,7 +279,7 @@ async fn same_volume_move_cancel_emits_cancelled_event() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-same-move-cancel",
+        &OperationId::from_wire("op-same-move-cancel"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -325,7 +325,7 @@ async fn cross_volume_move_cancelled_at_a_conflict_prompt_emits_cancelled_event(
 
     let result = move_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
@@ -397,7 +397,7 @@ async fn same_volume_move_cancelled_at_a_conflict_prompt_emits_cancelled_event()
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),

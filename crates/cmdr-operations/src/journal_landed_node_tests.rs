@@ -120,7 +120,7 @@ fn local_copy(engine: &TestOperations, op_id: &str, source: &Path, dest: &Path, 
     );
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        op_id,
+        &OperationId::from_wire(op_id),
         &st,
         &[source.to_path_buf()],
         dest,
@@ -142,7 +142,7 @@ fn local_move(engine: &TestOperations, op_id: &str, source: &Path, dest: &Path) 
     );
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
-        op_id,
+        &OperationId::from_wire(op_id),
         &st,
         &[source.to_path_buf()],
         dest,
@@ -254,7 +254,7 @@ fn a_copy_onto_a_filesystem_with_no_lasting_identity_records_none() {
     assert!(!st.scope().records_landed_nodes(|| false));
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op",
+        &OperationId::from_wire("op"),
         &st,
         std::slice::from_ref(&src),
         &dst,
@@ -407,7 +407,7 @@ async fn volume_transfer_with(
     if kind == OpKind::Move {
         move_volumes_with_progress(
             events,
-            op_id,
+            &OperationId::from_wire(op_id),
             &state,
             source,
             &crate::testing::app_paths_of(sources),
@@ -420,7 +420,7 @@ async fn volume_transfer_with(
     } else {
         copy_volumes_with_progress(
             events,
-            op_id,
+            &OperationId::from_wire(op_id),
             &state,
             source,
             &crate::testing::app_paths_of(sources),

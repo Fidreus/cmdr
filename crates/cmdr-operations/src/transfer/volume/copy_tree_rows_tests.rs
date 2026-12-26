@@ -67,7 +67,7 @@ async fn copy(
 ) -> Result<(), WriteFailure> {
     copy_volumes_with_progress(
         Arc::clone(events) as Arc<dyn OperationEventSink>,
-        "op-tree-rows",
+        &OperationId::from_wire("op-tree-rows"),
         state,
         Arc::clone(source),
         &crate::testing::app_path_bufs(sources),
@@ -287,7 +287,12 @@ async fn a_failure_marks_the_row_of_the_file_it_names() {
         faulty.fault_fired(FaultyOp::OpenReadStream),
         "the fault reached the copy"
     );
-    let event = write_error_event_from(&state, "op-tree-rows".to_owned(), WriteOperationType::Copy, failure);
+    let event = write_error_event_from(
+        &state,
+        &OperationId::from_wire("op-tree-rows"),
+        WriteOperationType::Copy,
+        failure,
+    );
 
     assert_eq!(event.error.item_path(), Some("/src/f/b.txt"));
     assert_eq!(rows(&state), vec!["f/ failed", "  a.txt done", "  b.txt failed"]);
@@ -383,7 +388,7 @@ async fn a_same_volume_move_shows_one_row_per_item_and_reports_each_rename() {
 
     super::super::move_same::move_within_same_volume_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "op-tree-rows-rename",
+        &OperationId::from_wire("op-tree-rows-rename"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/file.txt"), PathBuf::from("/src/folder")]),
@@ -458,7 +463,7 @@ async fn a_same_volume_merge_that_kept_its_source_never_reports_it_removed_on_a_
 
     super::super::move_same::move_within_same_volume_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "op-tree-rows-merge-stat",
+        &OperationId::from_wire("op-tree-rows-merge-stat"),
         &state,
         volume,
         &crate::testing::app_paths_of(&[PathBuf::from("/src/keep")]),
@@ -496,7 +501,7 @@ async fn a_cross_volume_move_reports_each_source_twice_and_the_sweep_has_the_las
 
     super::super::move_cross::move_volumes_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "op-tree-rows-move",
+        &OperationId::from_wire("op-tree-rows-move"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/keep"), PathBuf::from("/src/solo.txt")]),
@@ -546,7 +551,7 @@ async fn a_one_folder_transfer_completes_counting_its_files_not_its_sources() {
         let result = if kind == "copy" {
             copy_volumes_with_progress(
                 sink,
-                "op-leaf-count",
+                &OperationId::from_wire("op-leaf-count"),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_path_bufs(sources),
@@ -558,7 +563,7 @@ async fn a_one_folder_transfer_completes_counting_its_files_not_its_sources() {
         } else {
             super::super::move_cross::move_volumes_with_progress(
                 sink,
-                "op-leaf-count",
+                &OperationId::from_wire("op-leaf-count"),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_path_bufs(sources),
@@ -605,7 +610,7 @@ async fn a_skipped_top_level_file_never_steps_the_file_bar_back() {
         let result = if kind == "copy" {
             copy_volumes_with_progress(
                 sink,
-                "op-skip-tick",
+                &OperationId::from_wire("op-skip-tick"),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_path_bufs(sources),
@@ -617,7 +622,7 @@ async fn a_skipped_top_level_file_never_steps_the_file_bar_back() {
         } else {
             super::super::move_cross::move_volumes_with_progress(
                 sink,
-                "op-skip-tick",
+                &OperationId::from_wire("op-skip-tick"),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_path_bufs(sources),

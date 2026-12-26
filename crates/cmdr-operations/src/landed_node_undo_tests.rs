@@ -74,9 +74,9 @@ impl UndoRig {
         let config = WriteOperationConfig::default();
         let sink = CollectorEventSink::new();
         let result = if kind == OpKind::Move {
-            move_files_with_progress_inner(&sink, "op", &state, &sources, dest, &config)
+            move_files_with_progress_inner(&sink, &OperationId::from_wire("op"), &state, &sources, dest, &config)
         } else {
-            copy_files_with_progress_inner(&sink, "op", &state, &sources, dest, &config)
+            copy_files_with_progress_inner(&sink, &OperationId::from_wire("op"), &state, &sources, dest, &config)
         };
         journal::finalize_op_recorded(state.scope(), kind, ExecutionStatus::Done, &state.endings);
         result.expect("the operation ran");

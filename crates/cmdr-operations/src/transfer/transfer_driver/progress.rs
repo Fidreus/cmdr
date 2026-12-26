@@ -33,6 +33,7 @@
 //! byte count to `finished` in the same breath, under one lock — which is what
 //! keeps the total from dipping between the two halves of that swap.
 
+use cmdr_operation_log::types::OperationId;
 use std::ops::ControlFlow;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -101,12 +102,11 @@ pub(in crate::transfer) struct Snapshot {
 
 /// Operation-wide leaf accounting. See the module header for the split.
 pub(in crate::transfer) struct LeafProgressLedger {
-    /// `None` for a SILENT ledger, which still tracks bytes and still stops a
-    /// cancelled transfer through [`LeafProgress::on_chunk`], but tells nobody.
-    /// See [`LeafProgressLedger::silent`].
-    events: Option<Arc<dyn OperationEventSink>>,
+    /// Whom it tells, and as which operation. `None` for a SILENT ledger, which
+    /// still tracks bytes and still stops a cancelled transfer through
+    /// [`LeafProgress::on_chunk`], but tells nobody. See [`LeafProgressLedger::silent`].
+    reports_to: Option<(Arc<dyn OperationEventSink>, OperationId)>,
     state: Arc<WriteOperationState>,
-    operation_id: String,
     operation_type: WriteOperationType,
     totals: Mutex<Totals>,
     /// The [`Snapshot::seq`] of the newest event sent. Held ACROSS the send,
@@ -132,7 +132,7 @@ impl LeafProgressLedger {
     pub(in crate::transfer) fn new(
         events: Arc<dyn OperationEventSink>,
         state: Arc<WriteOperationState>,
-        operation_id: String,
+        operation_id: OperationId,
         operation_type: WriteOperationType,
         files_done: Arc<AtomicUsize>,
         total_files: usize,
@@ -142,9 +142,8 @@ impl LeafProgressLedger {
         // Built after the scan, so the tree it installed is there to report into.
         let tree = state.transfer_tree.reporter();
         Arc::new(Self {
-            events: Some(events),
+            reports_to: Some((events, operation_id)),
             state,
-            operation_id,
             operation_type,
             totals: Mutex::new(Totals::default()),
             files_done,
@@ -163,9 +162,8 @@ impl LeafProgressLedger {
     /// check, which rides `state` exactly as a reporting ledger's does.
     pub(in crate::transfer) fn silent(state: Arc<WriteOperationState>) -> Arc<Self> {
         Arc::new(Self {
-            events: None,
+            reports_to: None,
             state,
-            operation_id: String::new(),
             operation_type: WriteOperationType::Copy,
             totals: Mutex::new(Totals::default()),
             files_done: Arc::new(AtomicUsize::new(0)),
@@ -246,11 +244,11 @@ impl LeafProgressLedger {
     /// cache, for a driver's own event sent outside the ledger (the copy's
     /// first), as [`emit`](Self::emit) does for the ledger's.
     pub(in crate::transfer) fn publish_size_estimate(&self) {
+        let Some((_, operation_id)) = self.reports_to.as_ref() else {
+            return;
+        };
         let estimate = self.size_estimate_now();
-        self.state
-            .scope()
-            .status()
-            .set_size_estimate(&self.operation_id, estimate);
+        self.state.scope().status().set_size_estimate(operation_id, estimate);
     }
 
     /// Credits bytes that landed (or were declined) OUTSIDE any leaf: the
@@ -316,7 +314,7 @@ impl LeafProgressLedger {
     /// Records how `items` leaves ended, for the completion and the history (`Endings`). A silent
     /// ledger's files only pass through a scratch folder, so they're no items of the operation.
     fn record(&self, ending: ItemEnding, items: usize) {
-        if self.events.is_some() {
+        if self.reports_to.is_some() {
             self.state.endings.record(ending, items);
         }
     }
@@ -338,7 +336,7 @@ impl LeafProgressLedger {
     /// stale event must never land last. `sent` guards nothing else and is
     /// taken nowhere else, so nothing can wait on it in a cycle.
     pub(in crate::transfer) fn emit(&self, file_name: Option<String>, snapshot: Snapshot) {
-        let Some(events) = self.events.as_ref() else {
+        let Some((events, operation_id)) = self.reports_to.as_ref() else {
             return;
         };
         let mut sent = self.sent.lock_ignore_poison();
@@ -349,7 +347,7 @@ impl LeafProgressLedger {
         self.state.emit_progress_via_sink(
             &**events,
             WriteProgressEvent::new(
-                self.operation_id.clone(),
+                operation_id,
                 self.operation_type,
                 WriteOperationPhase::Copying,
                 file_name.clone(),
@@ -362,7 +360,7 @@ impl LeafProgressLedger {
         );
         let status = self.state.scope().status();
         status.update(
-            &self.operation_id,
+            operation_id,
             WriteOperationPhase::Copying,
             file_name,
             snapshot.files_done,
@@ -372,7 +370,7 @@ impl LeafProgressLedger {
         );
         // So the status read (the MCP state, a queue row's poll) shows the
         // bytes written beside the work, as the readout does.
-        status.set_size_estimate(&self.operation_id, snapshot.size_estimate);
+        status.set_size_estimate(operation_id, snapshot.size_estimate);
     }
 }
 
@@ -381,7 +379,10 @@ impl LeafProgressLedger {
 impl std::fmt::Debug for LeafProgressLedger {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("LeafProgressLedger")
-            .field("operation_id", &self.operation_id)
+            .field(
+                "operation_id",
+                &self.reports_to.as_ref().map_or("", |(_, id)| id.as_str()),
+            )
             .finish_non_exhaustive()
     }
 }
@@ -694,7 +695,7 @@ impl OperationEventSink for ByteWatchSink {
 
 #[cfg(test)]
 impl ObservedProgress {
-    pub(in crate::transfer) fn new(state: &Arc<WriteOperationState>, operation_id: &str) -> Arc<Self> {
+    pub(in crate::transfer) fn new(state: &Arc<WriteOperationState>, operation_id: &OperationId) -> Arc<Self> {
         let bytes = Arc::new(AtomicU64::new(0));
         let files = Arc::new(AtomicUsize::new(0));
         let emits = Arc::new(AtomicUsize::new(0));

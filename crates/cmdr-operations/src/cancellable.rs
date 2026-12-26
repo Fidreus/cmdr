@@ -7,6 +7,7 @@
 //! path.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc;
@@ -81,7 +82,7 @@ pub(super) fn run_cancellable<T>(
     work: impl FnOnce() -> Result<T, WriteOperationError> + Send + 'static,
     state: &Arc<WriteOperationState>,
     context: &str,
-    operation_id: &str,
+    operation_id: &OperationId,
 ) -> Result<T, WriteOperationError>
 where
     T: Send + 'static,
@@ -106,7 +107,7 @@ pub(super) fn run_cancellable_scoped<'env, T, F>(
     work: F,
     state: &Arc<WriteOperationState>,
     context: &str,
-    operation_id: &str,
+    operation_id: &OperationId,
 ) -> Result<T, WriteOperationError>
 where
     F: FnOnce() -> Result<T, WriteOperationError> + Send + 'env,
@@ -135,7 +136,7 @@ fn await_worker_result<T>(
     rx: &mpsc::Receiver<Result<T, WriteOperationError>>,
     state: &WriteOperationState,
     context: &str,
-    operation_id: &str,
+    operation_id: &OperationId,
 ) -> Result<T, WriteOperationError> {
     loop {
         if state.intent().is_cancelled() {

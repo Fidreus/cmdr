@@ -2,6 +2,7 @@
 //! that reads its links out, one that only says where a path really is, one that only names nodes,
 //! and the local disk behind a volume.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 
 use super::super::super::conflict_responder_test_support::ConflictResponderSink;
@@ -46,9 +47,17 @@ async fn overwrite_by_move(volume: Arc<dyn Volume>, source: AppPathBuf, into: Ap
     let state = make_state(&engine);
     let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Overwrite, false));
     let sink = Arc::clone(&events);
-    move_within_same_volume_with_progress(sink, "op-link", &state, volume, &[source], &into, &config())
-        .await
-        .expect("the move ran");
+    move_within_same_volume_with_progress(
+        sink,
+        &OperationId::from_wire("op-link"),
+        &state,
+        volume,
+        &[source],
+        &into,
+        &config(),
+    )
+    .await
+    .expect("the move ran");
     let complete = events.inner.complete.lock_ignore_poison();
     complete.first().expect("it completed").clone()
 }
@@ -286,7 +295,7 @@ async fn a_copy_between_two_volumes_of_one_disk_keeps_what_the_link_leads_to() {
     let into = crate::testing::under_root(&*backup, "");
     copy_volumes_with_progress(
         events.clone(),
-        "op-link",
+        &OperationId::from_wire("op-link"),
         &state,
         laptop,
         &sources,
@@ -335,9 +344,29 @@ async fn overwrite_across(
     let sink = events.clone();
     let into = crate::testing::under_root(&*to, "");
     if is_move {
-        move_volumes_with_progress(sink, "op-link", &state, from, sources, to, &into, &config()).await
+        move_volumes_with_progress(
+            sink,
+            &OperationId::from_wire("op-link"),
+            &state,
+            from,
+            sources,
+            to,
+            &into,
+            &config(),
+        )
+        .await
     } else {
-        copy_volumes_with_progress(sink, "op-link", &state, from, sources, to, &into, &config()).await
+        copy_volumes_with_progress(
+            sink,
+            &OperationId::from_wire("op-link"),
+            &state,
+            from,
+            sources,
+            to,
+            &into,
+            &config(),
+        )
+        .await
     }
     .unwrap_or_else(|e| panic!("{:?}", e.error));
     let complete = events.inner.complete.lock_ignore_poison();

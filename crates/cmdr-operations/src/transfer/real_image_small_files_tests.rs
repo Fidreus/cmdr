@@ -9,6 +9,7 @@
 //! from: `cargo nextest run -p cmdr-operations --run-ignored only --no-capture
 //! -E 'test(real_image::small_files::)'`.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -92,7 +93,7 @@ fn local_copy_onto(spec: ImageSpec, shape: Shape) {
     let started = Instant::now();
     copy_files_with_progress_inner(
         &events,
-        "op-small-files-local",
+        &OperationId::from_wire("op-small-files-local"),
         &state,
         std::slice::from_ref(&source),
         &volume.mount_point,
@@ -163,7 +164,7 @@ async fn volume_copy_onto(shape: Shape) {
     let started = Instant::now();
     copy_volumes_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "op-small-files-volume",
+        &OperationId::from_wire("op-small-files-volume"),
         &state,
         source_volume,
         &crate::testing::app_paths_of(&[PathBuf::from("/tree")]),
@@ -226,7 +227,7 @@ fn local_transfer_with_one_unconfirmed_sync(
     let result = if move_it {
         super::super::move_op::move_files_with_progress_inner(
             &events,
-            "op-unconfirmed-move",
+            &OperationId::from_wire("op-unconfirmed-move"),
             &state,
             &sources,
             &volume.mount_point,
@@ -235,7 +236,7 @@ fn local_transfer_with_one_unconfirmed_sync(
     } else {
         copy_files_with_progress_inner(
             &events,
-            "op-unconfirmed-copy",
+            &OperationId::from_wire("op-unconfirmed-copy"),
             &state,
             &sources,
             &volume.mount_point,

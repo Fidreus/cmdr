@@ -56,9 +56,10 @@ async fn abandoned_fresh_copy_leaves_no_partial_at_the_final_name() {
         let sources = [PathBuf::from("/notes.txt")];
         let typed_dest = crate::testing::app_path_of(Path::new("/"));
         let typed_sources = crate::testing::app_paths_of(&sources);
+        let operation_id = OperationId::from_wire("test-op-abandon-fresh");
         let copy = copy_volumes_with_progress(
             events.clone(),
-            "test-op-abandon-fresh",
+            &operation_id,
             &state,
             Arc::clone(&source),
             &typed_sources,
@@ -126,9 +127,10 @@ async fn abandoned_overwrite_leaves_the_original_intact() {
         let sources = [PathBuf::from("/notes.txt")];
         let typed_dest = crate::testing::app_path_of(Path::new("/"));
         let typed_sources = crate::testing::app_paths_of(&sources);
+        let operation_id = OperationId::from_wire("test-op-abandon-overwrite");
         let copy = copy_volumes_with_progress(
             events.clone(),
-            "test-op-abandon-overwrite",
+            &operation_id,
             &state,
             Arc::clone(&source),
             &typed_sources,
@@ -183,9 +185,10 @@ async fn abandoned_directory_child_leaves_no_partial_at_the_final_name() {
         let sources = [PathBuf::from("/folder")];
         let typed_dest = crate::testing::app_path_of(Path::new("/"));
         let typed_sources = crate::testing::app_paths_of(&sources);
+        let operation_id = OperationId::from_wire("test-op-abandon-dir-child");
         let copy = copy_volumes_with_progress(
             events.clone(),
-            "test-op-abandon-dir-child",
+            &operation_id,
             &state,
             Arc::clone(&source),
             &typed_sources,
@@ -242,7 +245,7 @@ async fn a_completed_copy_lands_at_the_final_name_with_no_temp_left() {
 
     copy_volumes_with_progress(
         events.clone(),
-        "test-op-staged-happy",
+        &OperationId::from_wire("test-op-staged-happy"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/notes.txt")]),

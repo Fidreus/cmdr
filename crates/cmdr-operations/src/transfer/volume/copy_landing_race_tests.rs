@@ -154,7 +154,7 @@ async fn copy_into(
         .collect();
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-name-taken-at-landing",
+        &OperationId::from_wire("test-op-name-taken-at-landing"),
         &make_state(engine),
         source as Arc<dyn Volume>,
         &sources,
@@ -313,7 +313,7 @@ async fn copy_through_a_late_error_at_landing(
         .collect();
     let outcome = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        lane,
+        &OperationId::from_wire(lane),
         &make_state(engine),
         source as Arc<dyn Volume>,
         &sources,
@@ -471,7 +471,7 @@ async fn copy_onto_a_claimed_name_someone_saves_over(
         .collect();
     let outcome = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-claimed-name-saved-over",
+        &OperationId::from_wire("test-op-claimed-name-saved-over"),
         &make_state(engine),
         source as Arc<dyn Volume>,
         &sources,
@@ -563,7 +563,7 @@ async fn rename_pick_whose_name_is_taken_at_landing(
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-rename-pick-taken-at-landing",
+        &OperationId::from_wire("test-op-rename-pick-taken-at-landing"),
         &make_state(engine),
         source as Arc<dyn Volume>,
         &crate::testing::app_path_bufs(sources),
@@ -730,7 +730,7 @@ async fn a_rename_placeholder_someone_wrote_into_is_never_cleared() {
 
     let outcome = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-rename-placeholder-written-into",
+        &OperationId::from_wire("test-op-rename-placeholder-written-into"),
         &make_state(&engine),
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/photo.jpg")]),

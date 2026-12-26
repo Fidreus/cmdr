@@ -237,7 +237,7 @@ async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
     let copy = tokio::spawn(async move {
         copy_volumes_with_progress(
             sink,
-            op_id.as_str(),
+            &op_id,
             &copy_state,
             Arc::clone(&source),
             &[place_on(source.as_ref(), Path::new("batch"))],
@@ -400,7 +400,7 @@ async fn smb_integration_a_cancel_while_the_share_is_out_reports_at_once_and_rem
     let mut copy = tokio::spawn(async move {
         copy_volumes_with_progress(
             sink,
-            op_id.as_str(),
+            &op_id,
             &copy_state,
             Arc::clone(&source),
             &[place_on(source.as_ref(), Path::new("big.bin"))],
@@ -815,7 +815,7 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
     let copy = tokio::spawn(async move {
         copy_volumes_with_progress(
             sink,
-            op_id.as_str(),
+            &op_id,
             &copy_state,
             Arc::clone(&source),
             &[place_on(source.as_ref(), Path::new("batch"))],
@@ -1000,7 +1000,7 @@ async fn smb_integration_a_download_carries_on_after_a_long_outage_instead_of_st
     let copy = tokio::spawn(async move {
         copy_volumes_with_progress(
             sink,
-            op_id.as_str(),
+            &op_id,
             &copy_state,
             share,
             &cmdr_operations::testing::app_paths_of(&[source]),
@@ -1111,7 +1111,7 @@ async fn smb_integration_an_upload_carries_on_after_a_long_outage_instead_of_sta
     let copy = tokio::spawn(async move {
         copy_volumes_with_progress(
             sink,
-            op_id.as_str(),
+            &op_id,
             &copy_state,
             Arc::clone(&disk),
             &[place_on(disk.as_ref(), Path::new("big.bin"))],

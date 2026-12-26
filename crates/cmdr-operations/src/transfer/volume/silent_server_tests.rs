@@ -82,7 +82,7 @@ struct Transfer {
     engine: TestOperations,
     state: Arc<WriteOperationState>,
     sink: Arc<CollectorEventSink>,
-    id: std::sync::Mutex<Option<cmdr_operation_log::types::OperationId>>,
+    id: std::sync::Mutex<Option<OperationId>>,
 }
 
 impl Transfer {
@@ -125,7 +125,7 @@ impl Transfer {
         if moves {
             crate::transfer::volume::move_volumes_with_progress(
                 sink,
-                id.as_str(),
+                &id,
                 &self.state,
                 source,
                 &sources,
@@ -135,17 +135,7 @@ impl Transfer {
             )
             .await
         } else {
-            copy_volumes_with_progress(
-                sink,
-                id.as_str(),
-                &self.state,
-                source,
-                &sources,
-                dest,
-                app_path!("/"),
-                &config,
-            )
-            .await
+            copy_volumes_with_progress(sink, &id, &self.state, source, &sources, dest, app_path!("/"), &config).await
         }
     }
 

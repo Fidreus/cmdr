@@ -6,6 +6,7 @@
 //! a user's originals.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::fs;
 use std::io;
@@ -60,7 +61,7 @@ fn flush(files: &[PathBuf], dirs: &[PathBuf], data_covered: &HashSet<PathBuf>) -
     let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(200)));
     flush_created_destinations(
         &events,
-        "op-durability",
+        &OperationId::from_wire("op-durability"),
         WriteOperationType::Copy,
         &state,
         files.len(),
@@ -447,7 +448,7 @@ fn a_written_file_the_closing_pass_cant_confirm_fails_the_flush() {
 
     let result = flush_created_destinations(
         &CollectorEventSink::new(),
-        "op-durability-late",
+        &OperationId::from_wire("op-durability-late"),
         WriteOperationType::Copy,
         &state,
         landed.files.len(),

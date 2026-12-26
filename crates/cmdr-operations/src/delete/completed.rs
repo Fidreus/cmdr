@@ -6,12 +6,13 @@ use crate::state::WriteOperationState;
 use crate::types::{
     CancelRollback, MayBeDeletedItems, WriteCancelledEvent, WriteCompleteEvent, WriteOperationError, WriteOperationType,
 };
+use cmdr_operation_log::types::OperationId;
 
 /// The completion of a delete or trash, for a caller that adds what only it knows. What no path
 /// reaches counts as left out from here on.
 pub(super) fn completion(
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
 ) -> WriteCompleteEvent {
     state.settle_unreached();
@@ -22,7 +23,7 @@ pub(super) fn completion(
 }
 
 /// Tells the person a permanent delete is done, for both walkers.
-pub(super) fn emit_deleted(events: &dyn OperationEventSink, state: &WriteOperationState, operation_id: &str) {
+pub(super) fn emit_deleted(events: &dyn OperationEventSink, state: &WriteOperationState, operation_id: &OperationId) {
     events.emit_complete(completion(state, operation_id, WriteOperationType::Delete));
 }
 
@@ -31,7 +32,7 @@ pub(super) fn emit_deleted(events: &dyn OperationEventSink, state: &WriteOperati
 pub(super) fn emit_stopped(
     events: &dyn OperationEventSink,
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     may_be_deleted: Option<MayBeDeletedItems>,
 ) -> WriteOperationError {

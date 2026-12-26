@@ -10,6 +10,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -68,7 +69,7 @@ async fn copy(
 ) {
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-copy-flags",
+        &OperationId::from_wire("op-copy-flags"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source as Arc<dyn Volume>,
         &crate::testing::app_path_bufs(paths),

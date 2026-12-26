@@ -127,7 +127,7 @@ fn cancelled_event(operation_id: &str) -> WriteCancelledEvent {
 
 fn error_event(operation_id: &str) -> WriteErrorEvent {
     WriteErrorEvent::new(
-        operation_id.to_string(),
+        &OperationId::from_wire(operation_id),
         WriteOperationType::Copy,
         WriteOperationError::IoError {
             path: "/Users/me/a.txt".to_string(),
@@ -244,7 +244,11 @@ fn an_operation_that_lost_its_drive_is_what_tells_and_any_other_failure_isnt() {
         .expect("a write error's own wire shape")
     };
     let pulled = "terminal-effects-pulled-drive";
-    let event = WriteErrorEvent::new("op-lost".to_string(), WriteOperationType::Copy, lost(pulled));
+    let event = WriteErrorEvent::new(
+        &OperationId::from_wire("op-lost"),
+        WriteOperationType::Copy,
+        lost(pulled),
+    );
     terminal_effects::error(&fx, event, |_| {});
     assert_eq!(
         departures::cause_of_leaving("/Volumes/TEST-STICK", Some(pulled)),
@@ -324,7 +328,7 @@ async fn a_failure_through_the_production_sink_effects_is_retained_and_surfaces_
             operations: Some(&engine),
         },
         WriteErrorEvent::new(
-            op.clone(),
+            &OperationId::from_wire(&op),
             WriteOperationType::Copy,
             WriteOperationError::IoError {
                 path: "/Users/me/a.raw".to_string(),

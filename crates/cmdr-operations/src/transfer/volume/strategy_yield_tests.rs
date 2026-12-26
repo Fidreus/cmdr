@@ -26,6 +26,7 @@ use super::*;
 use crate::state::OperationIntent;
 use crate::transfer::transfer_driver::{LeafProgressLedger, ObservedProgress};
 use cmdr_fs::testing::wait_until_async;
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -63,7 +64,7 @@ async fn auto_yield_parks_before_next_window_then_resumes_byte_exact() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     // A `LocalSet` so the copy runs on THIS thread (sharing the thread-local
@@ -182,7 +183,7 @@ async fn auto_yield_debounces_a_burst_into_one_park() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
     let local = tokio::task::LocalSet::new();
     local
@@ -291,7 +292,7 @@ async fn auto_yield_min_progress_floor_prevents_starvation() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
     let local = tokio::task::LocalSet::new();
     local
@@ -385,7 +386,7 @@ async fn auto_yield_cancel_while_yielding_keeps_no_partial() {
     let state = Arc::clone(op.state());
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     let local = tokio::task::LocalSet::new();

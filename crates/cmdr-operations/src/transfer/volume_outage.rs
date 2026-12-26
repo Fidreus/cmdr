@@ -83,6 +83,7 @@
 //!   gave up on, or one whose session is gone, hands back what it saw ([`lost_connection`]), so the
 //!   person reads "Lost the connection to {server}" rather than a device error.
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
@@ -139,7 +140,7 @@ pub(crate) enum OutageEnd {
 /// probe's heartbeat carries the wait to the UI within a second.
 pub(crate) struct OutageAnnounce<'a> {
     pub sink: &'a dyn OperationEventSink,
-    pub operation_id: &'a str,
+    pub operation_id: &'a OperationId,
     pub operation_type: WriteOperationType,
 }
 
@@ -621,16 +622,7 @@ fn announce_wait(state: &Arc<WriteOperationState>, announce: &OutageAnnounce<'_>
         _ => WriteOperationPhase::Scanning,
     };
     let event = state.last_progress().unwrap_or_else(|| {
-        WriteProgressEvent::new(
-            announce.operation_id.to_owned(),
-            announce.operation_type,
-            phase,
-            None,
-            0,
-            0,
-            0,
-            0,
-        )
+        WriteProgressEvent::new(announce.operation_id, announce.operation_type, phase, None, 0, 0, 0, 0)
     });
     state.emit_progress_via_sink(announce.sink, event);
 }

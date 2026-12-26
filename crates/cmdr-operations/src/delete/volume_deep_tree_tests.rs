@@ -7,6 +7,7 @@
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::Volume;
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -45,7 +46,7 @@ fn a_four_hundred_level_tree_deletes_on_a_workers_stack() {
                 volume,
                 "deep-tree-volume",
                 &CollectorEventSink::new(),
-                "op-deep-delete",
+                &OperationId::from_wire("op-deep-delete"),
                 &state,
                 &[top],
                 &WriteOperationConfig::default(),

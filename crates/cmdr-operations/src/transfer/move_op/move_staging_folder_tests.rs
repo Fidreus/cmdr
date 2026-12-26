@@ -164,7 +164,7 @@ fn a_staged_move_stopped_while_it_removes_its_originals_leaves_no_staging_folder
 
     let result = move_with_staging(
         &events,
-        "op-staged-stop",
+        &OperationId::from_wire("op-staged-stop"),
         &state,
         &[from.join("album")],
         &to,

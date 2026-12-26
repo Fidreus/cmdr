@@ -32,6 +32,7 @@
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
+use cmdr_operation_log::types::OperationId;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -140,7 +141,7 @@ async fn copy(
 ) -> Result<(), WriteFailure> {
     copy_volumes_with_progress(
         events,
-        "op-walk",
+        &OperationId::from_wire("op-walk"),
         state,
         Arc::clone(&rig.source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/t")]),
@@ -594,7 +595,7 @@ async fn a_move_sweeps_what_the_walk_carried_and_keeps_its_skips() {
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-walk-move",
+        &OperationId::from_wire("op-walk-move"),
         &state,
         Arc::clone(&rig.source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/t")]),
@@ -811,7 +812,7 @@ async fn a_sweep_failure_two_levels_down_keeps_every_folder_above_it() {
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-walk-move-busy",
+        &OperationId::from_wire("op-walk-move-busy"),
         &state,
         Arc::clone(&rig.source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/t")]),

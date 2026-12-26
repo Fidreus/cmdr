@@ -41,6 +41,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::STAGING_TEMP_MARKER;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError, VolumeReadStream};
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -150,6 +151,7 @@ impl Volume for RefuseIsDirectoryForPathVolume {
 /// the volume), no journal, no probe — and a test overrides only the field it is
 /// about.
 struct Harness {
+    operation_id: OperationId,
     state: Arc<WriteOperationState>,
     events: Arc<dyn OperationEventSink>,
     config: VolumeCopyConfig,
@@ -171,6 +173,7 @@ impl Harness {
         let events: Arc<dyn OperationEventSink> = Arc::new(CollectorEventSink::new());
         let files_done = Arc::new(AtomicUsize::new(0));
         Self {
+            operation_id: OperationId::from_wire("driver-unit-test"),
             state: Arc::clone(&state),
             events: Arc::clone(&events),
             config: merge_config(),
@@ -184,7 +187,7 @@ impl Harness {
             leaf_ledger: LeafProgressLedger::new(
                 Arc::clone(&events),
                 Arc::clone(&state),
-                "concurrent-driver-harness".to_owned(),
+                OperationId::from_wire("concurrent-driver-harness"),
                 WriteOperationType::Copy,
                 files_done,
                 source_paths.len(),
@@ -199,7 +202,7 @@ impl Harness {
     fn ctx(&self, source: Arc<dyn Volume>, dest: Arc<dyn Volume>, concurrency: usize) -> ConcurrentCopy<'_> {
         ConcurrentCopy {
             events: Arc::clone(&self.events),
-            operation_id: "driver-unit-test",
+            operation_id: &self.operation_id,
             state: &self.state,
             source_volume: source,
             source_paths: &self.source_paths,
@@ -250,7 +253,7 @@ impl Harness {
             source,
             &self.source_paths,
             &self.config,
-            "driver-unit-test",
+            &self.operation_id,
             WriteOperationType::Copy,
             &self.state,
             &*self.events,
@@ -267,7 +270,7 @@ impl Harness {
         let said = self
             .state
             .endings
-            .completion("driver-unit-test", WriteOperationType::Copy);
+            .completion(&self.operation_id, WriteOperationType::Copy);
         (
             self.files_done.load(Ordering::Relaxed),
             self.leaf_ledger.finished_bytes(),

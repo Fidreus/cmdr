@@ -107,8 +107,8 @@ impl Parts {
     }
 
     /// Every part's id, in apply order.
-    pub(super) fn ids(&self) -> Vec<String> {
-        self.parts.iter().map(|p| p.id.to_string()).collect()
+    pub(super) fn ids(&self) -> Vec<OperationId> {
+        self.parts.iter().map(|p| p.id.clone()).collect()
     }
 
     /// The state `kind` runs on, made and journaled the first time it's asked

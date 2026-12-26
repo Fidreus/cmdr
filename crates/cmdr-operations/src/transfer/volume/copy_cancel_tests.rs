@@ -86,7 +86,7 @@ async fn cancel_reaches_a_driver_parked_on_its_in_flight_tasks() {
     let typed_sources = sources.clone();
     let copy = copy_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&fx.source),
         &typed_sources,
@@ -138,7 +138,7 @@ async fn rollback_reaches_a_parked_driver_and_undoes_what_landed() {
     let typed_sources = sources.clone();
     let copy = copy_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&fx.source),
         &typed_sources,
@@ -200,7 +200,7 @@ async fn a_task_that_never_winds_down_is_abandoned_at_the_deadline() {
     let typed_sources = sources.clone();
     let copy = copy_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&fx.source),
         &typed_sources,
@@ -281,7 +281,7 @@ async fn an_abort_shortens_the_drain_window_a_cancel_already_armed() {
     let typed_sources = sources.clone();
     let copy = copy_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&fx.source),
         &typed_sources,
@@ -396,7 +396,7 @@ async fn refusing_a_conflict_prompt_mid_copy_sweeps_the_partials_and_reports_can
         RETURN_WITHIN,
         copy_volumes_with_progress(
             events.clone(),
-            op.id().as_str(),
+            op.id(),
             op.state(),
             Arc::clone(&fx.source),
             &sources.clone(),
@@ -487,7 +487,7 @@ async fn rollback_undoes_what_an_abandoned_folder_task_already_landed() {
     let typed_sources = sources.clone();
     let copy = copy_volumes_with_progress(
         events.clone(),
-        op.id().as_str(),
+        op.id(),
         op.state(),
         Arc::clone(&fx.source),
         &typed_sources,

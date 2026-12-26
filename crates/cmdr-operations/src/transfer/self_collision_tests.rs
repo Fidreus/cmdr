@@ -14,6 +14,7 @@
 //! is empty) instead of a Stop-mode deadlock when the rule regresses.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -142,7 +143,7 @@ fn duplicating_a_file_in_place_lands_a_numbered_copy_beside_it() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-file",
+        &OperationId::from_wire("op-duplicate-file"),
         &state,
         std::slice::from_ref(&original),
         &folder,
@@ -192,7 +193,7 @@ fn duplicating_a_file_twice_continues_the_series() {
         let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
         copy_files_with_progress_inner(
             &events,
-            op_id,
+            &OperationId::from_wire(op_id),
             &state,
             std::slice::from_ref(&original),
             &folder,
@@ -235,7 +236,7 @@ fn two_sources_in_one_series_duplicated_together_get_a_name_each() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-series-pair",
+        &OperationId::from_wire("op-duplicate-series-pair"),
         &state,
         &[first.clone(), second.clone()],
         &folder,
@@ -280,7 +281,7 @@ fn a_whole_series_duplicated_in_reverse_order_still_gives_each_source_its_own_na
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-series-reverse",
+        &OperationId::from_wire("op-duplicate-series-reverse"),
         &state,
         &[
             folder.join("photo (2).jpg"),
@@ -331,7 +332,7 @@ fn duplicating_a_folder_in_place_lands_a_sibling_copy_and_never_touches_the_orig
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-folder",
+        &OperationId::from_wire("op-duplicate-folder"),
         &state,
         std::slice::from_ref(&docs),
         &parent,
@@ -377,7 +378,7 @@ fn duplicating_a_folder_whose_name_holds_a_dot_numbers_the_whole_name() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-dotted-folder",
+        &OperationId::from_wire("op-duplicate-dotted-folder"),
         &state,
         std::slice::from_ref(&dotted),
         &folder,
@@ -408,7 +409,7 @@ fn duplicating_an_empty_folder_in_place_lands_an_empty_sibling() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-empty-folder",
+        &OperationId::from_wire("op-duplicate-empty-folder"),
         &state,
         std::slice::from_ref(&docs),
         &parent,
@@ -445,7 +446,7 @@ fn a_mixed_batch_duplicates_the_local_source_and_copies_the_other() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-mixed",
+        &OperationId::from_wire("op-duplicate-mixed"),
         &state,
         &[already_there.clone(), from_elsewhere.clone()],
         &folder,
@@ -485,7 +486,7 @@ fn a_source_reached_through_a_symlinked_parent_is_a_self_collision() {
     let via_link = link.join("photo.jpg");
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-symlinked-parent",
+        &OperationId::from_wire("op-duplicate-symlinked-parent"),
         &state,
         std::slice::from_ref(&via_link),
         &real,
@@ -516,7 +517,7 @@ fn duplicating_under_overwrite_still_duplicates_and_never_replaces_the_original(
     let events = Arc::new(CollectorEventSink::new());
     copy_files_with_progress_inner(
         &*events,
-        "op-duplicate-overwrite",
+        &OperationId::from_wire("op-duplicate-overwrite"),
         &state,
         std::slice::from_ref(&original),
         &folder,
@@ -559,7 +560,7 @@ fn duplicating_under_an_apply_to_all_overwrite_latch_never_replaces_the_original
     let events = ConflictResponderSink::new(&state, ConflictResolution::Overwrite, true);
     copy_files_with_progress_inner(
         &events,
-        "op-duplicate-latch",
+        &OperationId::from_wire("op-duplicate-latch"),
         &state,
         &[clashing.clone(), original.clone()],
         &folder,
@@ -605,7 +606,7 @@ fn a_pre_known_conflict_naming_the_source_itself_does_not_skip_the_duplicate() {
     let events = Arc::new(CollectorEventSink::new());
     copy_files_with_progress_inner(
         &*events,
-        "op-duplicate-pre-known",
+        &OperationId::from_wire("op-duplicate-pre-known"),
         &state,
         std::slice::from_ref(&original),
         &folder,
@@ -643,7 +644,7 @@ fn rolling_back_a_duplicate_removes_the_copy_and_keeps_the_original() {
     };
     let ended = copy_files_with_progress_inner(
         &events,
-        "op-duplicate-rollback",
+        &OperationId::from_wire("op-duplicate-rollback"),
         &state,
         std::slice::from_ref(&original),
         &folder,
@@ -685,7 +686,7 @@ fn a_genuine_conflict_still_raises_the_normal_flow() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, false);
     copy_files_with_progress_inner(
         &events,
-        "op-genuine-conflict",
+        &OperationId::from_wire("op-genuine-conflict"),
         &state,
         std::slice::from_ref(&incoming),
         &folder,
@@ -723,7 +724,7 @@ fn moving_a_file_into_its_own_folder_leaves_it_alone() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Skip, true);
     move_files_with_progress_inner(
         &events,
-        "op-move-in-place",
+        &OperationId::from_wire("op-move-in-place"),
         &state,
         std::slice::from_ref(&original),
         &folder,
@@ -764,7 +765,7 @@ fn moving_a_folder_into_its_own_parent_leaves_the_subtree_alone() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Skip, true);
     move_files_with_progress_inner(
         &events,
-        "op-move-folder-in-place",
+        &OperationId::from_wire("op-move-folder-in-place"),
         &state,
         std::slice::from_ref(&docs),
         &parent,
@@ -801,7 +802,7 @@ fn a_mixed_move_batch_leaves_the_local_source_and_moves_the_other() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Skip, true);
     move_files_with_progress_inner(
         &events,
-        "op-move-mixed",
+        &OperationId::from_wire("op-move-mixed"),
         &state,
         &[already_there.clone(), from_elsewhere.clone()],
         &folder,

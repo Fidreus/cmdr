@@ -7,6 +7,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -76,7 +77,7 @@ async fn copy(
 ) -> Result<(), crate::types::WriteOperationError> {
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op,
+        &OperationId::from_wire(op),
         &make_state(engine),
         Arc::clone(source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(paths),
@@ -310,7 +311,7 @@ async fn copy_onto_a_share(
     });
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        registered.id().as_str(),
+        registered.id(),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[album]),

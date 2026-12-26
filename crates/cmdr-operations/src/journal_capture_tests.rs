@@ -66,7 +66,15 @@ fn grouped_copy_journals_leaf_files_and_created_dir_rows() {
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
-    copy_files_with_progress_inner(&events, op_id, &st, std::slice::from_ref(&src), &dst, &cfg).expect("copy");
+    copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(op_id),
+        &st,
+        std::slice::from_ref(&src),
+        &dst,
+        &cfg,
+    )
+    .expect("copy");
     journal::finalize_op_recorded(st.scope(), OpKind::Copy, ExecutionStatus::Done, &st.endings);
 
     let conn = open_read_connection(jdb).expect("read conn");
@@ -126,7 +134,9 @@ fn a_copy_waiting_on_a_clash_has_its_landed_files_in_the_history() {
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
     std::thread::scope(|threads| {
-        let copy = threads.spawn(|| copy_files_with_progress_inner(&events, op_id, &st, &sources, &dst, &cfg));
+        let copy = threads.spawn(|| {
+            copy_files_with_progress_inner(&events, &OperationId::from_wire(op_id), &st, &sources, &dst, &cfg)
+        });
         let conn = open_read_connection(log.db()).expect("read conn");
         wait_until(
             Duration::from_secs(6),
@@ -180,7 +190,9 @@ fn a_finished_same_fs_move_reports_the_items_it_moved() {
     std::fs::create_dir_all(&dst).expect("mk dst");
 
     let op_id = "op-move-header";
-    engine.status().register(op_id, WriteOperationType::Move, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(op_id), WriteOperationType::Move, vec![]);
     let st = state(&engine);
     journal::open_local_op(
         st.scope(),
@@ -192,9 +204,17 @@ fn a_finished_same_fs_move_reports_the_items_it_moved() {
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
-    move_files_with_progress_inner(&events, op_id, &st, std::slice::from_ref(&src), &dst, &cfg).expect("move");
+    move_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(op_id),
+        &st,
+        std::slice::from_ref(&src),
+        &dst,
+        &cfg,
+    )
+    .expect("move");
     journal::finalize_op_recorded(st.scope(), OpKind::Move, ExecutionStatus::Done, &st.endings);
-    engine.status().unregister(op_id);
+    engine.status().unregister(&OperationId::from_wire(op_id));
 
     let conn = open_read_connection(jdb).expect("read conn");
     let row = read_operation(&conn, &OperationId::from_wire(op_id))
@@ -233,7 +253,9 @@ fn local_copy_header_carries_planned_count_items_done_and_dest_volume() {
     // The status cache must exist for the copy's progress updates to land and for
     // finalize to read the terminal totals (the real pipeline registers this; the
     // direct-call tests above don't, so their headers stay at the open value).
-    engine.status().register(op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(op_id), WriteOperationType::Copy, vec![]);
     // Open with the provisional top-level count (1 source dir), dest on "root".
     let st = state(&engine);
     journal::open_local_op(
@@ -246,12 +268,20 @@ fn local_copy_header_carries_planned_count_items_done_and_dest_volume() {
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
-    copy_files_with_progress_inner(&events, op_id, &st, std::slice::from_ref(&src), &dst, &cfg).expect("copy");
+    copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(op_id),
+        &st,
+        std::slice::from_ref(&src),
+        &dst,
+        &cfg,
+    )
+    .expect("copy");
     let status = engine
         .get_operation_status(&OperationId::from_wire(op_id))
         .expect("status present after copy");
     journal::finalize_op_recorded(st.scope(), OpKind::Copy, ExecutionStatus::Done, &st.endings);
-    engine.status().unregister(op_id);
+    engine.status().unregister(&OperationId::from_wire(op_id));
 
     let conn = open_read_connection(jdb).expect("read conn");
     let row = read_operation(&conn, &OperationId::from_wire(op_id))
@@ -309,7 +339,15 @@ fn overwriting_copy_finalizes_not_rollbackable() {
         conflict_resolution: ConflictResolution::Overwrite,
         ..Default::default()
     };
-    copy_files_with_progress_inner(&events, op_id, &st, std::slice::from_ref(&src), &dst, &cfg).expect("copy");
+    copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(op_id),
+        &st,
+        std::slice::from_ref(&src),
+        &dst,
+        &cfg,
+    )
+    .expect("copy");
     journal::finalize_op_recorded(st.scope(), OpKind::Copy, ExecutionStatus::Done, &st.endings);
 
     let conn = open_read_connection(jdb).expect("read conn");
@@ -347,7 +385,15 @@ fn same_fs_move_journals_the_top_level_item_as_rollback_unit() {
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
-    move_files_with_progress_inner(&events, op_id, &st, std::slice::from_ref(&src), &dst, &cfg).expect("move");
+    move_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(op_id),
+        &st,
+        std::slice::from_ref(&src),
+        &dst,
+        &cfg,
+    )
+    .expect("move");
     journal::finalize_op_recorded(st.scope(), OpKind::Move, ExecutionStatus::Done, &st.endings);
 
     let conn = open_read_connection(jdb).expect("read conn");
@@ -391,8 +437,15 @@ fn initiator_threads_from_the_op_into_the_journal_row() {
             Some("root"),
         );
         let events = CollectorEventSink::new();
-        copy_files_with_progress_inner(&events, op_id, &st, &[src], &dst, &WriteOperationConfig::default())
-            .expect("copy");
+        copy_files_with_progress_inner(
+            &events,
+            &OperationId::from_wire(op_id),
+            &st,
+            &[src],
+            &dst,
+            &WriteOperationConfig::default(),
+        )
+        .expect("copy");
         journal::finalize_op_recorded(st.scope(), OpKind::Copy, ExecutionStatus::Done, &st.endings);
 
         let conn = open_read_connection(jdb).expect("read conn");
@@ -425,7 +478,14 @@ fn delete_journals_search_leaves_and_stays_not_rollbackable() {
     );
     let events = CollectorEventSink::new();
     let cfg = WriteOperationConfig::default();
-    delete_files_with_progress_inner(&events, op_id, &st, &[a.clone(), b.clone()], &cfg).expect("delete");
+    delete_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(op_id),
+        &st,
+        &[a.clone(), b.clone()],
+        &cfg,
+    )
+    .expect("delete");
     journal::finalize_op_recorded(st.scope(), OpKind::Delete, ExecutionStatus::Done, &st.endings);
 
     let conn = open_read_connection(jdb).expect("read conn");
@@ -491,7 +551,7 @@ fn trash(engine: &TestOperations, op_id: &str, sources: &[std::path::PathBuf]) -
     // A missing source in the batch is a per-item failure, not a whole-op failure.
     let _ = trash_files_with_progress(
         &events,
-        op_id,
+        &OperationId::from_wire(op_id),
         &st,
         sources,
         None,
@@ -636,7 +696,14 @@ fn time_delete(engine: &TestOperations, op_id: &str, paths: &[std::path::PathBuf
     );
     let events = CollectorEventSink::new();
     let t = std::time::Instant::now();
-    delete_files_with_progress_inner(&events, op_id, &st, paths, &WriteOperationConfig::default()).expect("delete");
+    delete_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire(op_id),
+        &st,
+        paths,
+        &WriteOperationConfig::default(),
+    )
+    .expect("delete");
     let elapsed = t.elapsed();
     journal::finalize_op_recorded(st.scope(), OpKind::Delete, ExecutionStatus::Done, &st.endings);
     elapsed
@@ -671,7 +738,7 @@ fn capture_stays_off_the_hot_path_under_writer_load() {
     let t = std::time::Instant::now();
     delete_files_with_progress_inner(
         &events,
-        "perf-a",
+        &OperationId::from_wire("perf-a"),
         &state(&unjournaled),
         &pa,
         &WriteOperationConfig::default(),
@@ -840,7 +907,7 @@ fn bench_same_fs_move_latency_delta() {
         for (i, s) in srcs.iter().enumerate() {
             move_files_with_progress_inner(
                 &events,
-                &format!("off-{i}"),
+                &OperationId::from_wire(format!("off-{i}")),
                 &state(&engine),
                 std::slice::from_ref(s),
                 &dst,
@@ -881,7 +948,7 @@ fn bench_same_fs_move_latency_delta() {
             );
             move_files_with_progress_inner(
                 &events,
-                &id,
+                &OperationId::from_wire(&id),
                 &st,
                 std::slice::from_ref(s),
                 &dst,
@@ -928,7 +995,7 @@ fn same_fs_move_dir_records_search_leaves() {
     let events = CollectorEventSink::new();
     move_files_with_progress_inner(
         &events,
-        op_id,
+        &OperationId::from_wire(op_id),
         &st,
         std::slice::from_ref(&src),
         &dst,

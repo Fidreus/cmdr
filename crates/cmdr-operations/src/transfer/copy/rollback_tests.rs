@@ -39,7 +39,7 @@ fn reverse(
     let tally = rollback_with_progress(
         &mut transaction,
         &*events,
-        _guard.id().as_str(),
+        _guard.id(),
         &WindDown::of(&state),
         WriteOperationType::Copy,
         files,
@@ -265,7 +265,7 @@ impl HeldAlbum {
             removals,
             &mut transaction,
             events,
-            guard.id().as_str(),
+            guard.id(),
             &WindDown::of(guard.state()),
             WriteOperationType::Copy,
             2,
@@ -381,7 +381,7 @@ fn a_stop_ends_the_tries() {
     let stop = |_: &Path, _: usize| {
         album
             .engine
-            .cancel_write_operation(&cmdr_operation_log::types::OperationId::from_wire("held"), false);
+            .cancel_write_operation(&OperationId::from_wire("held"), false);
     };
     let removals = HeldBriefly::new("held.txt", usize::MAX, &stop);
 
@@ -414,7 +414,7 @@ fn cancel_works_while_the_line_is_up() {
     let album = HeldAlbum::new();
     let removals = HeldBriefly::new("held.txt", usize::MAX, &|_, _| {});
     let events = WaitWatcher::new(|| {
-        let id = cmdr_operation_log::types::OperationId::from_wire("held");
+        let id = OperationId::from_wire("held");
         album.engine.cancel_write_operation(&id, false);
     });
 

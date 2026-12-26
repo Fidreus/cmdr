@@ -79,7 +79,7 @@ async fn a_cancel_landing_before_the_question_is_up_ends_the_operation() {
             app_path!("/a.txt"),
             &config,
             &events,
-            "op-late-cancel",
+            &OperationId::from_wire("op-late-cancel"),
             &state,
             &latch,
             Some(4),
@@ -127,7 +127,7 @@ fn a_local_clash_of_a_stopped_operation_asks_nothing() {
             IncomingItem::Leaf,
             &crate::types::WriteOperationConfig::default(),
             &*sink,
-            "op-stopped",
+            &OperationId::from_wire("op-stopped"),
             &state,
             &mut ApplyToAll::default(),
         );

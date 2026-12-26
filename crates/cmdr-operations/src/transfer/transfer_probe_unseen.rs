@@ -23,6 +23,7 @@
 //! only while a transfer's watchdog runs; one more on a late tick. Nothing at
 //! idle, and nothing per tick.
 
+use cmdr_operation_log::types::OperationId;
 use std::time::Duration;
 
 use cmdr_fs::process_cpu::{CpuCensus, CpuSnapshot};
@@ -58,7 +59,7 @@ pub(super) fn gap(previous: Duration, now: Duration) -> Option<Duration> {
 /// Read it beside `smb2`'s "this process was not scheduled" lines: theirs say
 /// a connection was starved, this one says what the process did meanwhile
 /// (the module docs say how to read the CPU split).
-pub(super) fn log(operation_id: &str, unseen: Duration, evidence: String) {
+pub(super) fn log(operation_id: &OperationId, unseen: Duration, evidence: String) {
     log::info!(
         "transfer watchdog: op={operation_id} was not scheduled for {:.1}s (a starved async runtime, App Nap, or a \
          system sleep). Nothing could be observed in that time, so it doesn't count toward ending a still task's \

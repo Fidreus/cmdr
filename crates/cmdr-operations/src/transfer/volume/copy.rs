@@ -18,6 +18,7 @@
 use super::super::super::endings::{LeftOut, NotLanded};
 use super::super::super::reversal::is_undone;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::future::Future;
 
@@ -343,7 +344,7 @@ impl crate::Operations {
                 // terminal write-* event and after `on_settled`'s cache cleanup.
                 let _settled_guard = crate::state::WriteSettledGuard::new(
                     Arc::clone(&events),
-                    op_id.to_string(),
+                    op_id.clone(),
                     WriteOperationType::Copy,
                     Some(source_volume_name),
                 )
@@ -384,7 +385,7 @@ impl crate::Operations {
                 let bound = retain_bound_sources_on(
                     source_volume.as_ref(),
                     &*events,
-                    op_id.as_str(),
+                    &op_id,
                     WriteOperationType::Copy,
                     &state,
                     expected_sources.as_ref(),
@@ -399,7 +400,7 @@ impl crate::Operations {
                     Ok(source_paths) => {
                         copy_volumes_with_progress(
                             Arc::clone(&events),
-                            op_id.as_str(),
+                            &op_id,
                             &state,
                             source_volume,
                             &source_paths,
@@ -425,7 +426,7 @@ impl crate::Operations {
                     Err(WriteFailure { ref error, .. }) if matches!(error, WriteOperationError::Cancelled { .. }) => {
                         // Only a write-cancelled: the FE would log a write-error as an error.
                         log::info!("copy_between_volumes: operation {} cancelled", op_id);
-                        ending.say_cancelled(op_id.as_str(), WriteOperationType::Copy);
+                        ending.say_cancelled(&op_id, WriteOperationType::Copy);
                     }
                     Err(failure) if failure.error.is_expected_recoverable() => {
                         // Expected, recoverable control flow (an encrypted-archive
@@ -440,7 +441,7 @@ impl crate::Operations {
                         );
                         events.emit_error(write_error_event_from(
                             &state,
-                            op_id.to_string(),
+                            &op_id,
                             WriteOperationType::Copy,
                             failure,
                         ));
@@ -459,7 +460,7 @@ impl crate::Operations {
                         );
                         events.emit_error(write_error_event_from(
                             &state,
-                            op_id.to_string(),
+                            &op_id,
                             WriteOperationType::Copy,
                             failure,
                         ));
@@ -476,7 +477,7 @@ impl crate::Operations {
                             });
                         events.emit_error(write_error_event_from(
                             &state,
-                            op_id.to_string(),
+                            &op_id,
                             WriteOperationType::Copy,
                             failure,
                         ));
@@ -654,7 +655,7 @@ pub(crate) fn transfer_concurrency(source: &dyn Volume, dest: &dyn Volume) -> us
 )]
 pub async fn copy_volumes_with_progress(
     events: Arc<dyn OperationEventSink>,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     source_volume: Arc<dyn Volume>,
     source_paths: &[AppPathBuf],
@@ -859,7 +860,7 @@ pub async fn copy_volumes_with_progress(
     let leaf_ledger = LeafProgressLedger::new(
         Arc::clone(&events),
         Arc::clone(state),
-        operation_id.to_string(),
+        operation_id.clone(),
         WriteOperationType::Copy,
         Arc::clone(&files_done_atomic),
         total_files,
@@ -901,7 +902,7 @@ pub async fn copy_volumes_with_progress(
     state.emit_progress_via_sink(
         &*events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             WriteOperationType::Copy,
             WriteOperationPhase::Copying,
             None,
@@ -991,7 +992,7 @@ pub async fn copy_volumes_with_progress(
         state.emit_progress_via_sink(
             &*events,
             WriteProgressEvent::new(
-                operation_id.to_string(),
+                operation_id,
                 WriteOperationType::Copy,
                 WriteOperationPhase::Copying,
                 None,

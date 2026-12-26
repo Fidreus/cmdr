@@ -537,7 +537,7 @@ var AllChecks = []CheckDefinition{
 		DependsOn:   nil,
 		IsFast:      true,
 		NotInCI:     "not a step of rust-lane.yml yet; every local `--fast` and plain `pnpm check` runs it",
-		Inputs:      inputs(rustScanInputs(KindApp, KindTool), runnerDataInputs("bare-operation-id-allowlist.json")),
+		Inputs:      rustScanInputs(KindApp, KindTool),
 		Run:         RunBareOperationID,
 	},
 	{

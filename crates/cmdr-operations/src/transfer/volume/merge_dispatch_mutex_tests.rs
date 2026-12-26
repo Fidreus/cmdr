@@ -227,7 +227,7 @@ async fn concurrent_merge_with_two_deep_clashes_serializes_prompts() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-concurrent-two-clashes",
+        &OperationId::from_wire("op-concurrent-two-clashes"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -292,7 +292,7 @@ async fn top_level_and_deep_clash_share_the_dispatch_mutex() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-top-vs-deep",
+        &OperationId::from_wire("op-top-vs-deep"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -387,7 +387,7 @@ async fn cancel_while_queued_unblocks_both_no_hang() {
         Duration::from_secs(20),
         copy_volumes_with_progress(
             events.clone(),
-            op_id.as_str(),
+            op_id,
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(&[
@@ -455,7 +455,7 @@ async fn answering_a_deep_prompt_frees_a_driver_queued_behind_it() {
         Duration::from_secs(5),
         copy_volumes_with_progress(
             events.clone(),
-            "op-deep-prompt-then-top-level",
+            &OperationId::from_wire("op-deep-prompt-then-top-level"),
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(deep_prompt_sources()),
@@ -508,7 +508,7 @@ async fn cancel_frees_a_driver_queued_behind_a_deep_prompt() {
         Duration::from_secs(5),
         copy_volumes_with_progress(
             events.clone(),
-            &op_id,
+            &OperationId::from_wire(&op_id),
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(deep_prompt_sources()),
@@ -595,7 +595,7 @@ async fn a_task_failing_while_the_driver_is_queued_behind_a_deep_prompt_still_fr
         Duration::from_secs(5),
         copy_volumes_with_progress(
             events.clone(),
-            "op-failure-behind-deep-prompt",
+            &OperationId::from_wire("op-failure-behind-deep-prompt"),
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(&sources),

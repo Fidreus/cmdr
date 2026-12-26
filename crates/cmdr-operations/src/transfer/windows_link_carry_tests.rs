@@ -96,7 +96,7 @@ fn copies_its_links(with_symlinks: bool) {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-windows-link-copy",
+        &cmdr_operation_log::types::OperationId::from_wire("op-windows-link-copy"),
         &std::sync::Arc::new(engine.new_operation_state(std::time::Duration::ZERO)),
         std::slice::from_ref(&fx.work),
         &fx.dst,
@@ -195,7 +195,7 @@ fn a_junction_is_left_out_on_a_drive_that_holds_no_links() {
         } else {
             copy_files_with_progress_inner(
                 &CollectorEventSink::new(),
-                "op",
+                &cmdr_operation_log::types::OperationId::from_wire("op"),
                 &state,
                 &sources,
                 &fixture.dst,

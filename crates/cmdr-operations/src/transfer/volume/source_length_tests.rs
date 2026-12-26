@@ -12,6 +12,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -133,7 +134,7 @@ async fn run(is_move: bool, source: Arc<MisdeclaringSource>, dest: Arc<InMemoryV
     let result = if is_move {
         move_volumes_with_progress(
             events,
-            "op-src-len",
+            &OperationId::from_wire("op-src-len"),
             &state,
             source,
             &crate::testing::app_paths_of(&paths),
@@ -145,7 +146,7 @@ async fn run(is_move: bool, source: Arc<MisdeclaringSource>, dest: Arc<InMemoryV
     } else {
         copy_volumes_with_progress(
             events,
-            "op-src-len",
+            &OperationId::from_wire("op-src-len"),
             &state,
             source,
             &crate::testing::app_paths_of(&paths),

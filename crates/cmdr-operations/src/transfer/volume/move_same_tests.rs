@@ -38,7 +38,7 @@ async fn same_volume_move_happy_path() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-same-move-happy",
+        &OperationId::from_wire("op-same-move-happy"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -80,7 +80,7 @@ async fn same_volume_move_conflict_skip_preserves_both() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-same-move-skip",
+        &OperationId::from_wire("op-same-move-skip"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/a.txt")]),
@@ -121,7 +121,7 @@ async fn same_volume_move_conflict_overwrite_replaces_dest() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-same-move-overwrite",
+        &OperationId::from_wire("op-same-move-overwrite"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/a.txt")]),
@@ -168,7 +168,7 @@ async fn same_volume_move_pre_known_conflicts_bulk_skip() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-same-move-bulk-skip",
+        &OperationId::from_wire("op-same-move-bulk-skip"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[
@@ -229,7 +229,7 @@ async fn same_volume_move_creates_missing_nested_dest() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-same-move-mkdir",
+        &OperationId::from_wire("op-same-move-mkdir"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
@@ -278,7 +278,7 @@ async fn a_same_volume_move_into_a_folder_that_takes_no_writes_is_refused_before
 
     let refusal = move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-same-move-unwritable",
+        &OperationId::from_wire("op-same-move-unwritable"),
         &make_state(&engine),
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),

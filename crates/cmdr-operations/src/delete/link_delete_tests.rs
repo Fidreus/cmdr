@@ -9,6 +9,7 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -76,7 +77,7 @@ async fn delete(
         volume,
         volume_id,
         &sink,
-        volume_id,
+        &OperationId::from_wire(volume_id),
         &state,
         &crate::testing::app_paths_of(sources),
         &config,

@@ -7,6 +7,7 @@
 
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -375,7 +376,7 @@ pub(super) fn settle_copied_in(
 pub(super) fn emit_archive_terminal(
     events: &dyn OperationEventSink,
     state: &WriteOperationState,
-    op_id: &str,
+    op_id: &OperationId,
     operation_type: WriteOperationType,
     outcome: Result<(), EditError>,
     left: EditLeftovers,
@@ -406,11 +407,7 @@ pub(super) fn emit_archive_terminal(
             rollback: left.on_cancel(),
         }),
         Err(EditError::Op(err)) => {
-            events.emit_error(WriteErrorEvent::new(
-                op_id.to_string(),
-                operation_type,
-                left.beside(err),
-            ));
+            events.emit_error(WriteErrorEvent::new(op_id, operation_type, left.beside(err)));
         }
     }
 }
@@ -453,7 +450,7 @@ const TOTAL_SHOWS_AFTER: Duration = if cfg!(test) {
 pub(super) struct MutatorHooks {
     state: Arc<WriteOperationState>,
     events: Arc<dyn OperationEventSink>,
-    operation_id: String,
+    operation_id: OperationId,
     /// The op type the mutator runs under: `ArchiveEdit` for a plain zip edit, or
     /// `Move` when the mutator is the delete phase of an out-of-zip move (so
     /// progress/cancel ride under the move op the FE is tracking).
@@ -490,7 +487,7 @@ impl MutatorHooks {
     pub(super) fn new(
         state: Arc<WriteOperationState>,
         events: Arc<dyn OperationEventSink>,
-        operation_id: String,
+        operation_id: OperationId,
         operation_type: WriteOperationType,
         progress_interval: Duration,
     ) -> Self {
@@ -554,7 +551,7 @@ impl MutatorHooks {
             *last = Some(now);
         }
         let mut event = WriteProgressEvent::new(
-            self.operation_id.clone(),
+            &self.operation_id,
             self.operation_type,
             WriteOperationPhase::Scanning,
             None,
@@ -675,7 +672,7 @@ impl MutatorHooks {
         };
         self.emit(
             WriteProgressEvent::new(
-                self.operation_id.clone(),
+                &self.operation_id,
                 self.operation_type,
                 phase,
                 None,
@@ -721,7 +718,7 @@ impl MutatorHooks {
             )
         };
         let event = WriteProgressEvent::new(
-            self.operation_id.clone(),
+            &self.operation_id,
             self.operation_type,
             phase,
             None,

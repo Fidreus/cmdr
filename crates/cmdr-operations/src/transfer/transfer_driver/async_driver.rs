@@ -1,6 +1,7 @@
 //! Async serial driver for volume copy/move operations.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 
 use super::super::staged_write::Replaces;
 use super::super::volume::{TopLevel, label_of, top_level};
@@ -68,7 +69,7 @@ use super::{
 pub(in crate::transfer) async fn drive_transfer_serial_async<DestMetaFetcher, ConflictResolver, TransferOne>(
     events: &dyn OperationEventSink,
     state: &Arc<WriteOperationState>,
-    operation_id: &str,
+    operation_id: &OperationId,
     sources: &[AppPathBuf],
     dest_root: &AppPath,
     total_files: usize,

@@ -6,6 +6,7 @@
 //! `move_op::move_with_staging` (which calls `copy_single_item` directly).
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -186,7 +187,7 @@ pub(in crate::transfer) fn copy_single_item(
     bytes_total: u64,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     progress_interval: &Duration,
     config: &WriteOperationConfig,
@@ -682,7 +683,7 @@ pub(in crate::transfer) fn copy_single_item(
                 state.emit_progress_via_sink(
                     events,
                     WriteProgressEvent::new(
-                        operation_id.to_string(),
+                        operation_id,
                         operation_type,
                         WriteOperationPhase::Copying,
                         Some(current_file_name.clone()),

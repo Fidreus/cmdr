@@ -369,7 +369,7 @@ fn a_retraction_the_log_cant_confirm_voids_the_op_as_before() {
 
         super::cross_fs::move_with_staging(
             &CollectorEventSink::new(),
-            op.as_str(),
+            &op,
             &state,
             &[src.join("notes.txt")],
             &dst,
@@ -385,7 +385,7 @@ fn a_retraction_the_log_cant_confirm_voids_the_op_as_before() {
         );
         let notes = captured.not_rollbackable_notes.lock_ignore_poison().clone();
         let expected = if voided {
-            vec![(op.to_string(), NotRollbackableReason::StagedConflictResolved)]
+            vec![(op, NotRollbackableReason::StagedConflictResolved)]
         } else {
             vec![]
         };

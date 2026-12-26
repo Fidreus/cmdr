@@ -19,6 +19,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -72,7 +73,7 @@ async fn scan(
         volume,
         &[cmdr_fs::app_path!("/batch").to_owned()],
         &VolumeCopyConfig::default(),
-        "op-preflight-outage",
+        &OperationId::from_wire("op-preflight-outage"),
         WriteOperationType::Copy,
         state,
         events,

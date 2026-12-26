@@ -277,13 +277,7 @@ fn a_queued_move_cancelled_before_it_asks_shows_no_question() {
         let fx = fixture("stopped", &["a.mp3", "b.mp3"]);
         std::fs::remove_file(&fx.sources[0]).expect("move a away");
 
-        let kept = kept_after_queue_local(
-            &collector,
-            op.id().as_str(),
-            WriteOperationType::Move,
-            op.state(),
-            &fx.sources,
-        );
+        let kept = kept_after_queue_local(&collector, op.id(), WriteOperationType::Move, op.state(), &fx.sources);
 
         assert_eq!(
             kept,
@@ -312,7 +306,7 @@ async fn on_a_volume_a_move_cancelled_before_it_asks_shows_no_question() {
         let kept = kept_after_queue_on(
             &volume as &dyn Volume,
             &collector,
-            op.id().as_str(),
+            op.id(),
             WriteOperationType::Move,
             op.state(),
             &crate::testing::app_path_bufs(["/a.mp3", "/b.mp3"]),
@@ -342,18 +336,12 @@ async fn an_operation_cancelled_with_every_source_gone_says_cancelled() {
         let kept = if route == "local" {
             let fx = fixture("all-gone-stopped", &["a.mp3"]);
             std::fs::remove_file(&fx.sources[0]).expect("move a away");
-            kept_after_queue_local(
-                &collector,
-                op.id().as_str(),
-                WriteOperationType::Move,
-                op.state(),
-                &fx.sources,
-            )
+            kept_after_queue_local(&collector, op.id(), WriteOperationType::Move, op.state(), &fx.sources)
         } else {
             kept_after_queue_on(
                 &InMemoryVolume::new("queued-sources-all-gone") as &dyn Volume,
                 &collector,
-                op.id().as_str(),
+                op.id(),
                 WriteOperationType::Move,
                 op.state(),
                 &crate::testing::app_path_bufs(["/a.mp3"]),
@@ -485,7 +473,7 @@ async fn on_a_volume_only_a_source_that_is_really_missing_counts_as_gone() {
     let check = kept_after_queue_on(
         &volume as &dyn Volume,
         &collector,
-        op_id.as_str(),
+        &op_id,
         WriteOperationType::Copy,
         op.state(),
         &app_sources,

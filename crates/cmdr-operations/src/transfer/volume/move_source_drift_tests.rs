@@ -159,7 +159,7 @@ async fn run_move(
     let events = Arc::new(CollectorEventSink::new());
     let result = move_volumes_with_progress(
         events.clone(),
-        op_id,
+        &OperationId::from_wire(op_id),
         &make_state(engine),
         Arc::clone(source) as Arc<dyn Volume>,
         &crate::testing::app_path_bufs(sources),
@@ -339,7 +339,7 @@ async fn an_original_saved_over_while_its_sweep_is_held_survives() {
 
     move_volumes_with_progress(
         events.clone(),
-        "op-vol-drift-held",
+        &OperationId::from_wire("op-vol-drift-held"),
         &Arc::new(state),
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),

@@ -1,6 +1,7 @@
 //! How a local copy stops before its first file: at the next step of its preparation, saying
 //! `write-cancelled` once, with nothing left at the destination (#2462).
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use super::rollback::roll_back_and_report;
@@ -16,14 +17,14 @@ use cmdr_operation_log::rollback::ItemResult;
 /// the event, which only this sends.
 pub(super) struct BeforeFirstFile<'a> {
     events: &'a dyn OperationEventSink,
-    operation_id: &'a str,
+    operation_id: &'a OperationId,
     state: &'a Arc<WriteOperationState>,
 }
 
 impl<'a> BeforeFirstFile<'a> {
     pub(super) fn new(
         events: &'a dyn OperationEventSink,
-        operation_id: &'a str,
+        operation_id: &'a OperationId,
         state: &'a Arc<WriteOperationState>,
     ) -> Self {
         Self {

@@ -20,6 +20,7 @@
 //! delete is permanent, may come hours after the read, and the archive holds the
 //! only other copy. `delete/DETAILS.md` § "Originals a compress packed".
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -550,7 +551,7 @@ pub(crate) async fn judge_source_archive(
 #[derive(Default)]
 pub(crate) struct PackedOriginalsStore {
     /// Oldest first.
-    records: Mutex<Vec<(String, Arc<PackedOriginals>)>>,
+    records: Mutex<Vec<(OperationId, Arc<PackedOriginals>)>>,
 }
 
 /// How many files the waiting records may hold together, a few dozen MB. The
@@ -560,13 +561,13 @@ const MAX_WAITING_FILES: usize = 200_000;
 impl PackedOriginalsStore {
     /// Keeps the record of compress `operation_id`, dropping the oldest ones
     /// past [`MAX_WAITING_FILES`].
-    pub(crate) fn keep(&self, operation_id: &str, record: PackedOriginals) {
+    pub(crate) fn keep(&self, operation_id: &OperationId, record: PackedOriginals) {
         self.keep_within(operation_id, record, MAX_WAITING_FILES);
     }
 
-    fn keep_within(&self, operation_id: &str, record: PackedOriginals, max_files: usize) {
+    fn keep_within(&self, operation_id: &OperationId, record: PackedOriginals, max_files: usize) {
         let mut records = self.records.lock_ignore_poison();
-        records.push((operation_id.to_string(), Arc::new(record)));
+        records.push((operation_id.clone(), Arc::new(record)));
         while records.len() > 1 && records.iter().map(|(_, r)| r.files.len()).sum::<usize>() > max_files {
             records.remove(0);
         }
@@ -574,7 +575,7 @@ impl PackedOriginalsStore {
 
     /// The record of compress `operation_id`. It stays, so a delete that failed
     /// half way can be tried again.
-    pub(crate) fn of(&self, operation_id: &str) -> Option<Arc<PackedOriginals>> {
+    pub(crate) fn of(&self, operation_id: &OperationId) -> Option<Arc<PackedOriginals>> {
         let records = self.records.lock_ignore_poison();
         records
             .iter()
@@ -583,7 +584,7 @@ impl PackedOriginalsStore {
     }
 
     /// Lets go of a record whose delete finished.
-    pub(crate) fn release(&self, operation_id: &str) {
+    pub(crate) fn release(&self, operation_id: &OperationId) {
         self.records.lock_ignore_poison().retain(|(id, _)| id != operation_id);
     }
 }

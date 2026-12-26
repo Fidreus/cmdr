@@ -6,6 +6,7 @@
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::testing::symlink;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -67,7 +68,7 @@ async fn copy(
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-link-carry",
+        &OperationId::from_wire("op-link-carry"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source,
         &crate::testing::app_paths_of(sources),
@@ -399,7 +400,7 @@ async fn a_move_still_follows_a_link_onto_a_destination_that_could_hold_it() {
     let dest = holds_links();
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-link-carry-move",
+        &OperationId::from_wire("op-link-carry-move"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         local_folder(&dir),
         &crate::testing::app_paths_of(&[PathBuf::from("/tree")]),
@@ -453,7 +454,7 @@ async fn a_link_meeting_a_file_honors_the_policy() {
 
         let result = copy_volumes_with_progress(
             events,
-            "op-link-carry-clash",
+            &OperationId::from_wire("op-link-carry-clash"),
             &state,
             source,
             &crate::testing::app_paths_of(&[PathBuf::from("/tree")]),
@@ -496,7 +497,7 @@ async fn a_link_meeting_a_real_folder_leaves_the_folder_alone() {
 
     let result = copy_volumes_with_progress(
         events,
-        "op-link-carry-folder",
+        &OperationId::from_wire("op-link-carry-folder"),
         &state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/tree")]),
@@ -535,7 +536,7 @@ async fn a_rollback_removes_the_links_it_landed_and_only_those() {
         &mut ledger,
         &[],
         &CollectorEventSink::new(),
-        "op-link-carry-rollback",
+        &OperationId::from_wire("op-link-carry-rollback"),
         &WindDown::of(&state),
         1,
         1,

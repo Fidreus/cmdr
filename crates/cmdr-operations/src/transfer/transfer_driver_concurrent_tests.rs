@@ -31,15 +31,13 @@ async fn concurrent_per_file_callback_is_cancel_only_not_pause_aware() {
     let op_id = OperationId::from_wire("concurrent-pause-noop");
     let state = make_state(&engine);
     engine.register_state(op_id.as_str(), Arc::clone(&state));
-    engine
-        .status()
-        .register(op_id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
     let sink: Arc<dyn super::super::super::event_sinks::OperationEventSink> = Arc::new(CollectorEventSink::new());
 
     let ledger = LeafProgressLedger::new(
         Arc::clone(&sink),
         Arc::clone(&state),
-        op_id.to_string(),
+        op_id.clone(),
         WriteOperationType::Copy,
         Arc::new(AtomicUsize::new(0)),
         1,

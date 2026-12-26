@@ -31,7 +31,7 @@ async fn cross_volume_copy_creates_missing_nested_dest() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-mkdir-copy",
+        &OperationId::from_wire("test-mkdir-copy"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -92,7 +92,7 @@ async fn cross_volume_copy_into_existing_dest_is_a_no_op_create() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-mkdir-copy-existing",
+        &OperationId::from_wire("test-mkdir-copy-existing"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
@@ -137,7 +137,7 @@ async fn a_destination_that_cannot_be_addressed_is_never_reported_as_a_missing_s
 
     let failure = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-dest-not-found",
+        &OperationId::from_wire("test-op-dest-not-found"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/report.pdf")]),
@@ -175,7 +175,7 @@ async fn an_explicit_volume_copy_name_uses_the_requested_leaf_and_conflict_polic
         };
         let result = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "named-volume-copy",
+            &OperationId::from_wire("named-volume-copy"),
             &make_state(&engine),
             Arc::clone(&source),
             &crate::testing::app_paths_of(&[PathBuf::from("/original.txt")]),
@@ -212,7 +212,7 @@ async fn an_explicit_volume_copy_folder_name_preserves_children_and_empty_folder
     };
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "named-volume-folder-copy",
+        &OperationId::from_wire("named-volume-folder-copy"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/original")]),
@@ -244,7 +244,7 @@ async fn a_file_where_the_destination_folder_should_be_is_named_and_nothing_is_w
 
         let failure = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "test-op-dest-file-in-the-way",
+            &OperationId::from_wire("test-op-dest-file-in-the-way"),
             &make_state(&engine),
             Arc::clone(&source),
             &crate::testing::app_paths_of(&[PathBuf::from("/report.pdf")]),

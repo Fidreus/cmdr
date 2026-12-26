@@ -8,6 +8,7 @@
 //! heavy trees the same way delete did. See `copy.rs::copy_single_item` and
 //! `move_op.rs::move_with_staging` for the active sites.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -89,7 +90,14 @@ fn copy_counts_write_footprint_for_hardlinks() {
     let sources = vec![src.clone()];
     let config = WriteOperationConfig::default();
 
-    let result = copy_files_with_progress_inner(&sink, &op_id, op.state(), &sources, &dest, &config);
+    let result = copy_files_with_progress_inner(
+        &sink,
+        &OperationId::from_wire(&op_id),
+        op.state(),
+        &sources,
+        &dest,
+        &config,
+    );
 
     assert!(result.is_ok(), "copy must succeed; got {result:?}");
 
@@ -133,7 +141,14 @@ fn move_hardlinked_files_does_not_overshoot_progress() {
     let sources = vec![src.clone()];
     let config = WriteOperationConfig::default();
 
-    let result = move_files_with_progress_inner(&sink, &op_id, op.state(), &sources, &dest, &config);
+    let result = move_files_with_progress_inner(
+        &sink,
+        &OperationId::from_wire(&op_id),
+        op.state(),
+        &sources,
+        &dest,
+        &config,
+    );
 
     assert!(result.is_ok(), "move must succeed; got {result:?}");
     assert_no_mid_flight_overshoot(&sink);

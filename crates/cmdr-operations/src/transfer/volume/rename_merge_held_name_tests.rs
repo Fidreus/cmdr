@@ -4,6 +4,7 @@
 //! On a server Cmdr holds no name with a file of its own, so whatever is there is theirs. On a
 //! local disk it does, and only that empty file may go.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -91,7 +92,7 @@ async fn move_keeping_both(
     };
     move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-held-name",
+        &OperationId::from_wire("op-held-name"),
         &make_state(&engine),
         volume,
         &[source],

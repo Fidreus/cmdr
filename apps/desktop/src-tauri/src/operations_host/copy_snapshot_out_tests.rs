@@ -14,6 +14,7 @@
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::testing::test_volume_id;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -113,7 +114,7 @@ async fn a_copy_out_of_a_snapshot_carries_a_file_and_a_folder_byte_for_byte() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "snapshot-copy-out-op",
+        &OperationId::from_wire("snapshot-copy-out-op"),
         &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
         Arc::clone(&source),
         &cmdr_operations::testing::app_paths_of(&sources),
@@ -172,7 +173,7 @@ async fn the_executable_bit_survives_a_copy_out_of_a_snapshot() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "snapshot-exec-bit-op",
+        &OperationId::from_wire("snapshot-exec-bit-op"),
         &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
         Arc::clone(&source),
         &cmdr_operations::testing::app_paths_of(&sources),

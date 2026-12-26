@@ -73,7 +73,7 @@ async fn dir_vs_dir_never_prompts_top_level_or_deep_under_every_policy() {
 
         let result = copy_volumes_with_progress(
             events.clone(),
-            &format!("op-dirdir-{policy:?}"),
+            &OperationId::from_wire(format!("op-dirdir-{policy:?}")),
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(&[PathBuf::from("/a")]),
@@ -147,7 +147,7 @@ async fn source_dir_over_dest_file_overwrite_replaces_file_with_dir() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-dir-over-file-overwrite",
+        &OperationId::from_wire("op-dir-over-file-overwrite"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -211,7 +211,7 @@ async fn source_dir_over_dest_file_skip_keeps_dest_file() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-dir-over-file-skip",
+        &OperationId::from_wire("op-dir-over-file-skip"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -260,7 +260,7 @@ async fn type_mismatch_inside_merge_routes_through_resolver_and_skip_keeps_dest(
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-type-mismatch-skip",
+        &OperationId::from_wire("op-type-mismatch-skip"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -309,7 +309,7 @@ async fn fresh_dest_level_streams_without_listing_or_prompting() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-fresh-level",
+        &OperationId::from_wire("op-fresh-level"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/brand-new")]),

@@ -11,6 +11,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io::Cursor;
 use std::ops::ControlFlow;
@@ -164,7 +165,7 @@ fn asker(
         manager: Arc::clone(engine.manager()),
         events: Arc::clone(events) as Arc<dyn crate::OperationEventSink>,
         state: Arc::clone(state),
-        operation_id: operation_id.to_owned(),
+        operation_id: OperationId::from_wire(operation_id),
         may_ask: false,
         moves_originals: false,
     }
@@ -253,7 +254,7 @@ async fn compress(direct: bool, atomic: bool, replace: bool, cut: Cut, meanwhile
     let hooks = Arc::new(MutatorHooks::new(
         Arc::clone(&state),
         Arc::clone(&events) as Arc<dyn crate::OperationEventSink>,
-        "op-compress-outage".to_owned(),
+        OperationId::from_wire("op-compress-outage"),
         WriteOperationType::Compress,
         Duration::ZERO,
     ));
@@ -438,7 +439,7 @@ async fn a_refused_upload_fails_at_once() {
     let hooks = Arc::new(MutatorHooks::new(
         Arc::clone(&state),
         Arc::clone(&events) as Arc<dyn crate::OperationEventSink>,
-        "op-refused".to_owned(),
+        OperationId::from_wire("op-refused"),
         WriteOperationType::Compress,
         Duration::ZERO,
     ));

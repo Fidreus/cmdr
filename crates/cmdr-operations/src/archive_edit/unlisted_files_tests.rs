@@ -8,6 +8,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::InMemoryVolume;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_operation_log::types::OperationId;
 
 /// What every archive here shows.
 const SHOWN: &[(&str, &[u8])] = &[("docs/a.txt", b"a"), ("b.txt", b"b")];
@@ -80,7 +81,7 @@ async fn a_copy_out_says_how_many_files_the_archive_leaves_out() {
                 let events = Arc::new(CollectorEventSink::new());
                 crate::copy_volumes_with_progress(
                     Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                    "copy-out",
+                    &OperationId::from_wire("copy-out"),
                     &engine.new_state(),
                     archive.volume(),
                     &archive.picked(picked),

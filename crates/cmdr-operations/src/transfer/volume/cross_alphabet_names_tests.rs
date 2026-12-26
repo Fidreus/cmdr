@@ -8,6 +8,7 @@
 //! (`InMemoryVolume::with_own_alphabet_only`), as the real ones do. The rule itself, over
 //! arbitrary names: `cmdr_fs`'s `app_path/respell_test.rs`.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
@@ -117,9 +118,29 @@ async fn transfer(
     let source = Arc::clone(source) as Arc<dyn Volume>;
     let config = config(policy);
     let outcome = if moving {
-        move_volumes_with_progress(sink, "op-alphabet", &state, source, sources, dest, dest_dir, &config).await
+        move_volumes_with_progress(
+            sink,
+            &OperationId::from_wire("op-alphabet"),
+            &state,
+            source,
+            sources,
+            dest,
+            dest_dir,
+            &config,
+        )
+        .await
     } else {
-        copy_volumes_with_progress(sink, "op-alphabet", &state, source, sources, dest, dest_dir, &config).await
+        copy_volumes_with_progress(
+            sink,
+            &OperationId::from_wire("op-alphabet"),
+            &state,
+            source,
+            sources,
+            dest,
+            dest_dir,
+            &config,
+        )
+        .await
     };
     outcome.map_err(|failure| failure.error)?;
     let prompts = events.inner.conflicts.lock_ignore_poison();

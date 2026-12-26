@@ -1,6 +1,7 @@
 //! `forward_volume_methods!` covers the whole `Volume` trait, and its full
 //! forward hands the engine the inner volume's answers, a server copy included.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -117,7 +118,7 @@ async fn a_copy_within_one_wrapped_volume_runs_on_the_server() {
 
     super::copy::copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-forward-copy-within",
+        &OperationId::from_wire("op-forward-copy-within"),
         &Arc::new(engine.new_operation_state(Duration::ZERO)),
         Arc::clone(&wrapper) as Arc<dyn Volume>,
         &[app_path!("/notes.txt").to_owned()],

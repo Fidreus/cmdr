@@ -34,6 +34,7 @@
 //! person just asked for, so a source gone by then fails it with its own typed
 //! error, exactly as a new copy of that file would.
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -154,7 +155,7 @@ impl RetryRecipe {
 }
 
 /// Hands `recipe` to `engine`'s manager as `operation_id`'s way to start again.
-pub(super) fn attach(engine: &Operations, operation_id: &str, recipe: RetryRecipe) {
+pub(super) fn attach(engine: &Operations, operation_id: &OperationId, recipe: RetryRecipe) {
     engine.manager().attach_retry(operation_id, Arc::new(recipe));
 }
 

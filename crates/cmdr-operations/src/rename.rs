@@ -393,8 +393,7 @@ async fn rename_managed_inner(
     // and where it says so.
     let state = engine.instant_state();
     let events = engine.host().operation_sink();
-    let announce =
-        super::instant_outage::instant_announce(events.as_deref(), op_id.as_str(), WriteOperationType::Rename);
+    let announce = super::instant_outage::instant_announce(events.as_deref(), &op_id, WriteOperationType::Rename);
     let rename_state = Arc::clone(&state);
     let rename = async move {
         // Register both halves of the rename with the downloads watcher's

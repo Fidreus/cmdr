@@ -132,7 +132,7 @@ async fn merge_cancelled_after_one_child(
     journal::open_volume_op(scope, op.id(), OpKind::Move, Initiator::User, "v", Some("v"), 1);
     let result = move_within_same_volume_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        op.id().as_str(),
+        op.id(),
         op.state(),
         volume,
         &crate::testing::app_paths_of(&[root.join("src/album")]),

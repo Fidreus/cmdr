@@ -74,7 +74,7 @@ fn renamed(
     };
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-agent-rename",
+        &OperationId::from_wire("op-agent-rename"),
         state,
         sources,
         destination,
@@ -247,7 +247,7 @@ fn staged(
     };
     move_with_staging(
         &CollectorEventSink::new(),
-        "op-agent-staged",
+        &OperationId::from_wire("op-agent-staged"),
         state,
         sources,
         destination,

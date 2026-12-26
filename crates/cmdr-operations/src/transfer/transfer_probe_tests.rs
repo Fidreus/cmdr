@@ -52,7 +52,7 @@ fn probe_for(id: &str, state: &Arc<WriteOperationState>) -> Arc<OperationProbe> 
 
 fn probe_with(id: &str, state: &Arc<WriteOperationState>, ends: TransferEnds) -> Arc<OperationProbe> {
     Arc::new(OperationProbe {
-        operation_id: id.to_owned(),
+        operation_id: OperationId::from_wire(id),
         concurrency: 8,
         total_files: 764,
         driver_phase: AtomicU8::new(DriverPhase::AwaitingTasks as u8),
@@ -372,7 +372,7 @@ fn a_wedged_transfer_keeps_telling_the_ui_it_is_wedged() {
 
     // The operation emitted one progress event while it was still moving.
     let mut event = WriteProgressEvent::new(
-        guard.id().to_string().to_owned(),
+        guard.id(),
         WriteOperationType::Copy,
         WriteOperationPhase::Copying,
         Some("sms-0726.xml".to_owned()),
@@ -434,7 +434,7 @@ fn a_transfer_publishing_progress_across_file_boundaries_is_never_called_still()
     let ledger = LeafProgressLedger::new(
         Arc::clone(&sink) as Arc<dyn OperationEventSink>,
         Arc::clone(state),
-        guard.id().to_string().to_owned(),
+        guard.id().clone(),
         WriteOperationType::Copy,
         Arc::new(AtomicUsize::new(0)),
         119_204,
@@ -487,7 +487,7 @@ fn a_moving_transfer_gets_no_heartbeat() {
     // them: one more progress event carrying a higher total.
     for tick in 1..=(HEARTBEAT_AFTER_SECS + 5) {
         let mut event = WriteProgressEvent::new(
-            guard.id().to_string().to_owned(),
+            guard.id(),
             WriteOperationType::Copy,
             WriteOperationPhase::Copying,
             None,

@@ -477,7 +477,7 @@ async fn timed_copy(corpus: &Corpus, dest: &Arc<dyn Volume>, dir: &str, window: 
         async move {
             copy_volumes_with_progress(
                 events,
-                operation_id.as_str(),
+                &operation_id,
                 &state,
                 source_vol,
                 &source_paths,

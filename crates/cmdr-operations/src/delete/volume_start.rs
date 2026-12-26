@@ -143,7 +143,7 @@ async fn drive_volume_delete(op: DeferredDelete) {
     // contract depends on it.
     let _settled_guard = WriteSettledGuard::new(
         Arc::clone(&events),
-        operation_id.to_string(),
+        operation_id.clone(),
         WriteOperationType::Delete,
         // The local disk's id is no volume to settle (a compress's originals can be on it).
         (volume_id != cmdr_fs::volume::DEFAULT_VOLUME_ID).then(|| volume_id.clone()),
@@ -175,7 +175,7 @@ async fn drive_volume_delete(op: DeferredDelete) {
     let (events, ending) = EndingSaid::over(events);
     let execution_status = run_volume_delete(
         &*events,
-        operation_id.as_str(),
+        &operation_id,
         &state,
         &volume_id,
         sources,
@@ -185,7 +185,7 @@ async fn drive_volume_delete(op: DeferredDelete) {
     .await;
     journal::finalize_op_recorded(state.scope(), OpKind::Delete, execution_status, &state.endings);
     if matches!(execution_status, ExecutionStatus::Canceled) {
-        ending.say_cancelled(operation_id.as_str(), WriteOperationType::Delete);
+        ending.say_cancelled(&operation_id, WriteOperationType::Delete);
     }
 
     task_guard.disarm();
@@ -198,7 +198,7 @@ async fn drive_volume_delete(op: DeferredDelete) {
 #[allow(clippy::too_many_arguments, reason = "the op's own inputs plus its emit context")]
 async fn run_volume_delete(
     events: &dyn OperationEventSink,
-    op_id: &str,
+    op_id: &OperationId,
     state: &Arc<WriteOperationState>,
     volume_id: &str,
     sources: Vec<AppPathBuf>,
@@ -218,11 +218,7 @@ async fn run_volume_delete(
             Ok(WayIn::Direct { volume, .. }) => Some(volume),
             Ok(WayIn::AsAsked) => state.volume(volume_id),
             Err(refusal) => {
-                events.emit_error(WriteErrorEvent::new(
-                    op_id.to_string(),
-                    WriteOperationType::Delete,
-                    refusal,
-                ));
+                events.emit_error(WriteErrorEvent::new(op_id, WriteOperationType::Delete, refusal));
                 return ExecutionStatus::Failed;
             }
         },
@@ -232,7 +228,7 @@ async fn run_volume_delete(
             .first()
             .map_or_else(|| volume_id.to_string(), |p| failed_path_text(p));
         events.emit_error(WriteErrorEvent::new(
-            op_id.to_string(),
+            op_id,
             WriteOperationType::Delete,
             unregistered_volume_error(state.scope().host(), volume_id, &first_source, PathRole::Source).await,
         ));
@@ -269,11 +265,7 @@ async fn run_volume_delete(
 
     // A picked link its mount gives away: a delete there takes what it leads to.
     if let Err(refusal) = crate::share_links::refuse_picked_links(state, volume_id, &*volume, &sources).await {
-        events.emit_error(WriteErrorEvent::new(
-            op_id.to_string(),
-            WriteOperationType::Delete,
-            refusal,
-        ));
+        events.emit_error(WriteErrorEvent::new(op_id, WriteOperationType::Delete, refusal));
         return ExecutionStatus::Failed;
     }
 
@@ -282,7 +274,8 @@ async fn run_volume_delete(
         // A compress's originals: only what it packed, while it's still that. A dry
         // run removes nothing, so it scans like any other.
         Some(packed_by) if !config.dry_run => {
-            delete_packed_originals(&volume, volume_id, events, op_id, state, &sources, packed_by).await
+            let packed_by = OperationId::from_wire(packed_by.as_str());
+            delete_packed_originals(&volume, volume_id, events, op_id, state, &sources, &packed_by).await
         }
         _ => {
             delete_volume_files_with_progress_probed(volume, volume_id, events, op_id, state, &sources, config, &probed)
@@ -294,11 +287,7 @@ async fn run_volume_delete(
         Err(ref error) if matches!(error, WriteOperationError::Cancelled { .. }) => ExecutionStatus::Canceled,
         Err(error) => {
             let error = crate::share_links::name_the_way_out(host, volume_id, &*asked, error).await;
-            events.emit_error(WriteErrorEvent::new(
-                op_id.to_string(),
-                WriteOperationType::Delete,
-                error,
-            ));
+            events.emit_error(WriteErrorEvent::new(op_id, WriteOperationType::Delete, error));
             ExecutionStatus::Failed
         }
     }

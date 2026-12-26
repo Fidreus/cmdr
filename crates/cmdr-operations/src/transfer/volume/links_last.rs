@@ -11,6 +11,7 @@
 //! folder it's extracted to, ❌ never a check of where a target points: it's made as it is.
 
 use super::super::super::endings::{LeftOut, NotLanded};
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -102,7 +103,7 @@ pub(super) async fn set_selected_links_aside(
 /// What the pass reads, and the operation's ledgers it adds to.
 pub(super) struct LinkPass<'a> {
     pub(super) events: &'a dyn OperationEventSink,
-    pub(super) operation_id: &'a str,
+    pub(super) operation_id: &'a OperationId,
     pub(super) state: &'a Arc<WriteOperationState>,
     pub(super) source_volume: &'a Arc<dyn Volume>,
     pub(super) dest_volume: &'a Arc<dyn Volume>,

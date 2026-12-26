@@ -45,15 +45,38 @@ fn a_file_past_max_path_copies_moves_and_deletes() {
     let (sink, config) = (CollectorEventSink::new(), WriteOperationConfig::default());
     let sources = [picked.clone()];
 
-    copy_files_with_progress_inner(&sink, "op-copy", &state(), &sources, &dst, &config).expect("the copy");
+    copy_files_with_progress_inner(
+        &sink,
+        &cmdr_operation_log::types::OperationId::from_wire("op-copy"),
+        &state(),
+        &sources,
+        &dst,
+        &config,
+    )
+    .expect("the copy");
     assert_eq!(fs::read_to_string(dst.join("long.txt")).expect("the copy"), "far down");
     fs::remove_file(dst.join("long.txt")).expect("clear the way");
 
-    move_files_with_progress_inner(&sink, "op-move", &state(), &sources, &dst, &config).expect("the move");
+    move_files_with_progress_inner(
+        &sink,
+        &cmdr_operation_log::types::OperationId::from_wire("op-move"),
+        &state(),
+        &sources,
+        &dst,
+        &config,
+    )
+    .expect("the move");
     assert!(is_there(&dst.join("long.txt")) && !is_there(&picked));
 
     fs::rename(dst.join("long.txt"), &picked).expect("put it back");
-    delete_files_with_progress_inner(&sink, "op-delete", &state(), &sources, &config).expect("the delete");
+    delete_files_with_progress_inner(
+        &sink,
+        &cmdr_operation_log::types::OperationId::from_wire("op-delete"),
+        &state(),
+        &sources,
+        &config,
+    )
+    .expect("the delete");
     assert!(!is_there(&picked));
 }
 

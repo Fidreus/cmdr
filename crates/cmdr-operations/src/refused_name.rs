@@ -32,6 +32,7 @@
 //! item is left at the destination (the failed landing's temp is cleaned up by
 //! the write that made it), so a Skip leaves nothing behind.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use tokio::sync::oneshot;
@@ -71,7 +72,7 @@ pub(crate) enum RefusedNameAnswer {
 /// shows (a native path's `display()`, a volume path's `failed_path_text`), so the local
 /// and the volume engines ask in one shape.
 pub(crate) struct RefusedItem<'a> {
-    pub operation_id: &'a str,
+    pub operation_id: &'a OperationId,
     pub source_path: String,
     /// Where the item was meant to land, under the name that was refused.
     pub dest_path: String,

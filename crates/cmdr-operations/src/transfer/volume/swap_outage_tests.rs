@@ -271,7 +271,7 @@ async fn run_on(site: Site, cut: Cut, meanwhile: Meanwhile, replace: Replace) ->
             Site::Move => {
                 super::move_cross::move_volumes_with_progress(
                     events,
-                    op.id().as_str(),
+                    op.id(),
                     &state,
                     Arc::clone(&source),
                     &crate::testing::app_paths_of(&sources),
@@ -284,7 +284,7 @@ async fn run_on(site: Site, cut: Cut, meanwhile: Meanwhile, replace: Replace) ->
             _ => {
                 super::copy::copy_volumes_with_progress(
                     events,
-                    op.id().as_str(),
+                    op.id(),
                     &state,
                     Arc::clone(&source),
                     &crate::testing::app_paths_of(&sources),

@@ -62,7 +62,7 @@ impl Rig {
         let events = Arc::new(CollectorEventSink::new());
         let started = self.engine.start_sync(Arc::clone(&events) as _, run, Initiator::User);
         let started = started.await.map(|started| WriteOperationStartResult {
-            operation_id: started.operation_id,
+            operation_id: started.operation_id.to_string(),
             operation_type: crate::types::WriteOperationType::Sync,
         });
         Self::outcome(&events, started).await.expect("the run finishes");

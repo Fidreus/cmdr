@@ -32,8 +32,14 @@ fn nothing_locked_asks_nobody_and_plans_nothing() {
     let engine = TestOperations::new();
     let events = CollectorEventSink::new();
 
-    let plan = plan_locked_local(&events, "op", WriteOperationType::Move, &state(&engine), scan(&[], &[]))
-        .expect("nothing to cancel");
+    let plan = plan_locked_local(
+        &events,
+        &OperationId::from_wire("op"),
+        WriteOperationType::Move,
+        &state(&engine),
+        scan(&[], &[]),
+    )
+    .expect("nothing to cancel");
 
     assert!(events.locked_sources.lock_ignore_poison().is_empty());
     assert!(!plan.skips_any() && !plan.unlocks(Path::new("/a")));
@@ -47,7 +53,7 @@ fn a_system_locked_item_is_skipped_without_asking() {
 
     let plan = plan_locked_local(
         &events,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Move,
         &state(&engine),
         scan(&[], &["/s"]),
@@ -77,7 +83,7 @@ fn move_anyway_unlocks_the_locked_items_and_still_skips_the_system_ones() {
 
     let plan = plan_locked_local(
         &events,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Move,
         &state,
         scan(&["/a", "/b"], &["/s"]),
@@ -103,8 +109,14 @@ fn skip_keeps_the_locked_items_and_counts_them() {
         answering.locked_sources.answer(LockedSourcesAnswer::Skip);
     });
 
-    let plan =
-        plan_locked_local(&events, "op", WriteOperationType::Move, &state, scan(&["/a"], &[])).expect("answered");
+    let plan = plan_locked_local(
+        &events,
+        &OperationId::from_wire("op"),
+        WriteOperationType::Move,
+        &state,
+        scan(&["/a"], &[]),
+    )
+    .expect("answered");
 
     assert!(plan.skips(Path::new("/a")) && !plan.unlocks(Path::new("/a")));
     assert_eq!(
@@ -124,7 +136,13 @@ fn a_cancel_while_asking_ends_the_move_with_its_cancel_event() {
     let cancelling = Arc::clone(&state);
     events.answer_locked_with(move |_| cancelling.locked_sources.abandon());
 
-    let plan = plan_locked_local(&events, "op", WriteOperationType::Move, &state, scan(&["/a"], &[]));
+    let plan = plan_locked_local(
+        &events,
+        &OperationId::from_wire("op"),
+        WriteOperationType::Move,
+        &state,
+        scan(&["/a"], &[]),
+    );
 
     assert!(plan.is_none());
     let cancelled = events.cancelled.lock_ignore_poison().clone();
@@ -144,7 +162,7 @@ fn a_move_cancelled_before_it_asks_shows_no_question() {
 
         let plan = plan_locked_local(
             &events,
-            "op-locked-stopped",
+            &OperationId::from_wire("op-locked-stopped"),
             WriteOperationType::Move,
             state,
             scan(&["/a"], &[]),
@@ -166,7 +184,7 @@ async fn an_async_move_cancelled_before_it_asks_shows_no_question() {
 
         let plan = plan_locked_async(
             &events,
-            "op-locked-stopped",
+            &OperationId::from_wire("op-locked-stopped"),
             WriteOperationType::Move,
             state,
             scan(&["/a"], &[]),
@@ -231,7 +249,7 @@ fn an_operation_with_answers_keeps_its_locked_items_without_asking() {
 
     let plan = plan_locked_local(
         &events,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Move,
         &state,
         scan(&["/a", "/b"], &["/s"]),
@@ -270,9 +288,15 @@ async fn an_async_move_with_answers_keeps_its_locked_items_without_asking() {
     );
     let events = CollectorEventSink::new();
 
-    let plan = plan_locked_async(&events, "op", WriteOperationType::Move, &state, scan(&["/a"], &[]))
-        .await
-        .expect("nobody to cancel it while asking");
+    let plan = plan_locked_async(
+        &events,
+        &OperationId::from_wire("op"),
+        WriteOperationType::Move,
+        &state,
+        scan(&["/a"], &[]),
+    )
+    .await
+    .expect("nobody to cancel it while asking");
 
     assert!(events.locked_sources.lock_ignore_poison().is_empty());
     assert!(plan.skips(Path::new("/a")));

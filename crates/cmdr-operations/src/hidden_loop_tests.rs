@@ -5,6 +5,7 @@
 //! `delete/local_link_delete_tests.rs`, and the zip's in `archive_edit/copy_into_tests.rs`. Merges,
 //! attributes, and tags are in `hidden_loop_write_tests.rs`.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -59,7 +60,7 @@ fn a_copy_takes_each_folder_once_and_counts_the_link_back_up_as_skipped() {
 
         copy_files_with_progress_inner(
             &events,
-            "op-hidden-loop",
+            &OperationId::from_wire("op-hidden-loop"),
             &state,
             &[dir.join("album")],
             &dest,
@@ -110,7 +111,7 @@ fn a_copy_takes_real_folders_of_one_name_and_one_id_whole() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-nested-ids",
+        &OperationId::from_wire("op-nested-ids"),
         &state,
         &[dir.join("data")],
         &dest,
@@ -140,7 +141,7 @@ fn a_copy_of_a_selected_link_back_up_takes_nothing_and_counts_it() {
 
         copy_files_with_progress_inner(
             &events,
-            "op-hidden-loop-itself",
+            &OperationId::from_wire("op-hidden-loop-itself"),
             &state,
             &[dir.join("album").join("up")],
             &dest,
@@ -168,7 +169,7 @@ fn a_dry_run_counts_what_the_copy_takes() {
         &dest,
         &state,
         &CollectorEventSink::new(),
-        "op-hidden-loop-dry",
+        &OperationId::from_wire("op-hidden-loop-dry"),
         WriteOperationType::Copy,
         Duration::from_secs(3600),
     )

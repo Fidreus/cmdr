@@ -4,6 +4,7 @@
 //! host's POSIX volume. An absolute row outside the listed folder still passes as it
 //! always did (#1444).
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -141,7 +142,7 @@ async fn the_merge_reads_an_out_of_folder_row_as_listed() {
     let dest = inbox().await;
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "listed-row-merge-outside",
+        &OperationId::from_wire("listed-row-merge-outside"),
         &make_state(&engine),
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -180,7 +181,7 @@ async fn a_backslash_name_copies_and_moves_as_one_name() {
         let result = if moving {
             move_volumes_with_progress(
                 events,
-                "bs-move",
+                &OperationId::from_wire("bs-move"),
                 &state,
                 src,
                 &crate::testing::app_paths_of(&sources),
@@ -192,7 +193,7 @@ async fn a_backslash_name_copies_and_moves_as_one_name() {
         } else {
             copy_volumes_with_progress(
                 events,
-                "bs-copy",
+                &OperationId::from_wire("bs-copy"),
                 &state,
                 src,
                 &crate::testing::app_paths_of(&sources),

@@ -41,7 +41,7 @@ impl DemoOperations {
                 let make_dir = command == "create_directory";
                 // Named up front, as the desktop's: a `StillRunning` reply says which operation it is.
                 let operation_id = cmdr_operation_log::new_operation_id();
-                let named = Some(operation_id.as_str().to_owned());
+                let named = Some(operation_id.clone());
                 answer(
                     reply_within(
                         MUTATION_REPLY_DEADLINE,
@@ -74,7 +74,7 @@ impl DemoOperations {
                 let to = cmdr_operations::RenameTarget::edited_name(a.edited_name);
                 let engine = e.clone();
                 let operation_id = cmdr_operation_log::new_operation_id();
-                let named = Some(operation_id.as_str().to_owned());
+                let named = Some(operation_id.clone());
                 answer(
                     reply_within(
                         MUTATION_REPLY_DEADLINE,

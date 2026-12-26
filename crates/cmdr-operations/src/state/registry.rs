@@ -98,7 +98,7 @@ impl WriteOperationRegistry {
             .into_iter()
             .filter_map(|(id, state)| {
                 let mut event = state.last_progress()?;
-                event.activity = state.activity(id.as_str(), Some(&event));
+                event.activity = state.activity(&id, Some(&event));
                 Some(event)
             })
             .collect()

@@ -8,6 +8,7 @@
 
 use crate::rt::Instant;
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -48,7 +49,7 @@ pub(super) fn dry_run_scan(
     destination: &Path,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     progress_interval: Duration,
 ) -> Result<DryRunScanResult, WriteOperationError> {
@@ -76,7 +77,7 @@ fn dry_run_scan_internal(
     destination: &Path,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     progress_interval: Duration,
 ) -> Result<DryRunScanResult, WriteOperationError> {
@@ -162,7 +163,7 @@ fn dry_run_scan_recursive(
     conflicts: &mut Vec<ConflictInfo>,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     progress_interval: &Duration,
     last_progress_time: &mut Instant,
@@ -223,7 +224,7 @@ struct DryRun<'d> {
     conflicts: &'d mut Vec<ConflictInfo>,
     state: &'d Arc<WriteOperationState>,
     events: &'d dyn OperationEventSink,
-    operation_id: &'d str,
+    operation_id: &'d OperationId,
     operation_type: WriteOperationType,
     progress_interval: &'d Duration,
     last_progress_time: &'d mut Instant,
@@ -359,7 +360,7 @@ pub(super) fn handle_dry_run(
     destination: &Path,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     progress_interval: Duration,
     max_conflicts_to_show: usize,

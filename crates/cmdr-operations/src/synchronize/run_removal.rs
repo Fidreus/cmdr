@@ -3,6 +3,7 @@
 //! (its removal waits on its copies having something to land, its copies on its
 //! place being empty), and one item to the OS trash. `crates/cmdr-operations/DETAILS.md` § "Synchronize".
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -248,12 +249,12 @@ pub(super) async fn no_longer_held(volume: &dyn Volume, source: &AppPath) -> (bo
 pub(super) async fn trash_one(
     part: &Arc<WriteOperationState>,
     sink: Arc<PartSink>,
-    operation_id: &str,
+    operation_id: &OperationId,
     path: std::path::PathBuf,
 ) -> Result<(), WriteOperationError> {
     let runtime = part.scope().host().runtime();
     let state = Arc::clone(part);
-    let operation_id = operation_id.to_string();
+    let operation_id = operation_id.clone();
     let shown = crate::wire_paths::engine_text(&path);
     runtime
         .spawn_blocking(move || {
@@ -280,7 +281,7 @@ pub(super) async fn trash_one(
 pub(super) async fn trash_one(
     _part: &Arc<WriteOperationState>,
     _sink: Arc<PartSink>,
-    _operation_id: &str,
+    _operation_id: &OperationId,
     path: std::path::PathBuf,
 ) -> Result<(), WriteOperationError> {
     Err(WriteOperationError::TrashNotSupported {

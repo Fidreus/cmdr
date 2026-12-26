@@ -15,6 +15,7 @@
 use super::super::super::endings::NotLanded;
 use crate::rt::Instant;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -134,7 +135,7 @@ pub(super) struct CopyTaskFailure {
 /// it stay free to hold `&mut` on the window.
 pub(super) struct CopyTask {
     pub(super) events: Arc<dyn OperationEventSink>,
-    pub(super) operation_id: String,
+    pub(super) operation_id: OperationId,
     pub(super) state: Arc<WriteOperationState>,
     pub(super) source_volume: Arc<dyn Volume>,
     pub(super) dest_volume: Arc<dyn Volume>,

@@ -253,7 +253,7 @@ pub(crate) async fn rename_file_replying(
     let operation_id = cmdr_operation_log::new_operation_id();
     reply_within(
         MUTATION_REPLY_DEADLINE,
-        Some(operation_id.as_str().to_owned()),
+        Some(operation_id.clone()),
         engine.rename_managed_as(
             operation_id,
             from_path,

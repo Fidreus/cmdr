@@ -12,6 +12,7 @@
 use crate::testing::TestOperations;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::testing::symlink;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
@@ -130,7 +131,7 @@ async fn a_selected_link_to_a_folder_copies_as_the_folder_through_a_preview() {
     let dest = dest_volume();
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-selected-link-folder",
+        &OperationId::from_wire("op-selected-link-folder"),
         &make_state(&engine),
         boot_volume(),
         &crate::testing::app_paths_of(std::slice::from_ref(&link)),
@@ -158,7 +159,7 @@ async fn a_selected_link_counts_what_it_points_at() {
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "op-selected-link-totals",
+        &OperationId::from_wire("op-selected-link-totals"),
         &make_state(&engine),
         boot_volume(),
         &crate::testing::app_paths_of(std::slice::from_ref(&link)),
@@ -203,7 +204,7 @@ async fn a_selected_link_to_a_file_copies_the_file_through_a_preview() {
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "op-selected-link-file",
+        &OperationId::from_wire("op-selected-link-file"),
         &make_state(&engine),
         boot_volume(),
         &crate::testing::app_paths_of(std::slice::from_ref(&link)),
@@ -236,7 +237,7 @@ async fn a_selected_link_moved_through_a_preview_removes_the_link_never_the_targ
     let dest = dest_volume();
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-selected-link-move",
+        &OperationId::from_wire("op-selected-link-move"),
         &make_state(&engine),
         boot_volume(),
         &crate::testing::app_paths_of(std::slice::from_ref(&link)),

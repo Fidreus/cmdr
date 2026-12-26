@@ -104,7 +104,7 @@ async fn run_move_with(
     let as_volume: Arc<dyn Volume> = volume.clone();
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-move-by-copy",
+        &OperationId::from_wire("op-move-by-copy"),
         state,
         as_volume,
         &crate::testing::app_path_bufs(sources),
@@ -368,7 +368,7 @@ async fn an_agents_move_between_two_volumes_still_merges_folders() {
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-move-across",
+        &OperationId::from_wire("op-move-across"),
         &state,
         source.clone(),
         &crate::testing::app_path_bufs(["/src/album"]),
@@ -499,7 +499,7 @@ async fn agents_move(
     let events = Arc::new(CollectorEventSink::new());
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-listed",
+        &OperationId::from_wire("op-listed"),
         &state,
         volume.clone(),
         &crate::testing::app_path_bufs(sources),

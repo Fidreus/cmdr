@@ -444,11 +444,7 @@ async fn a_7z_past_its_own_limit_can_be_a_zip_instead() {
                 b"was here"
             );
         }
-        let kept = compress
-            .engine
-            .stores()
-            .packed_originals()
-            .of(compress.operation_id.as_str());
+        let kept = compress.engine.stores().packed_originals().of(&compress.operation_id);
         assert!(kept.is_some(), "Cmdr read this one back, so its originals may go");
     }
 }
@@ -793,11 +789,7 @@ async fn a_person_is_asked_about_hidden_entries_too() {
                 ITEMS - 1 + hidden,
                 "everything is in it"
             );
-            let kept = compress
-                .engine
-                .stores()
-                .packed_originals()
-                .of(compress.operation_id.as_str());
+            let kept = compress.engine.stores().packed_originals().of(&compress.operation_id);
             assert!(kept.is_none(), "nothing read it back, so every original stays");
         }
     }

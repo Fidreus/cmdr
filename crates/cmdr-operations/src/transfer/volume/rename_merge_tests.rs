@@ -63,7 +63,7 @@ async fn rename_merge_no_folder_prompt_dest_only_survives() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-no-prompt",
+        &OperationId::from_wire("op-merge-no-prompt"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -116,7 +116,7 @@ async fn rename_merge_skip_child_leaves_source_dir_and_ancestors() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-skip",
+        &OperationId::from_wire("op-merge-skip"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -171,7 +171,7 @@ async fn rename_merge_overwrite_replaces_and_deletes_source_spine() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-overwrite",
+        &OperationId::from_wire("op-merge-overwrite"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -212,7 +212,7 @@ async fn rename_merge_stop_file_clash_prompts_and_resumes() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-stop",
+        &OperationId::from_wire("op-merge-stop"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -260,7 +260,7 @@ async fn rename_merge_all_rename_deletes_source_spine() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-rename",
+        &OperationId::from_wire("op-merge-rename"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -322,7 +322,7 @@ async fn rename_merge_errored_child_preserves_source_spine() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-error",
+        &OperationId::from_wire("op-merge-error"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -374,7 +374,7 @@ async fn move_into_own_descendant_is_rejected() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-dest-inside",
+        &OperationId::from_wire("op-dest-inside"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("A")]),
@@ -422,7 +422,7 @@ async fn move_into_own_descendant_refuses_when_the_folder_probe_fails() {
         Duration::from_secs(5),
         move_within_same_volume_with_progress(
             events.clone(),
-            "op-dest-inside-probe-fails",
+            &OperationId::from_wire("op-dest-inside-probe-fails"),
             &state,
             Arc::clone(&volume),
             &crate::testing::app_paths_of(&[PathBuf::from("/A")]),
@@ -475,7 +475,7 @@ async fn rename_merge_moves_symlink_as_opaque_entry() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-symlink",
+        &OperationId::from_wire("op-merge-symlink"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -548,7 +548,7 @@ async fn journaled_same_volume_move_answering(
     let events = Arc::new(CollectorEventSink::new());
     let result = move_within_same_volume_with_progress(
         events,
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         Arc::clone(volume),
         &crate::testing::app_paths_of(sources),

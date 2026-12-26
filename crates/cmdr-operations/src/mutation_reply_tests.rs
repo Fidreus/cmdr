@@ -66,7 +66,7 @@ async fn work_past_the_deadline_replies_still_running_then_settles_landed() {
     let (on_settled, rx) = settle_channel();
     let reply = reply_within(
         Duration::from_secs(2),
-        Some("op-1".to_owned()),
+        Some(OperationId::from_wire("op-1")),
         async {
             after(Duration::from_secs(7)).await;
             Ok::<_, MutationError>(())

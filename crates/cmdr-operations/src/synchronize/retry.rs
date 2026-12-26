@@ -8,6 +8,7 @@
 //! expectation (its copy now sits where the plan saw nothing; its delete left
 //! nothing), so it reads as done or skipped, and only the rest runs.
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -27,7 +28,12 @@ struct SyncRetry {
 }
 
 /// Hands `run` to `engine`'s manager as `operation_id`'s way to start again.
-pub(super) fn attach(engine: &Operations, operation_id: &str, events: Arc<dyn OperationEventSink>, run: SyncRun) {
+pub(super) fn attach(
+    engine: &Operations,
+    operation_id: &OperationId,
+    events: Arc<dyn OperationEventSink>,
+    run: SyncRun,
+) {
     engine
         .manager()
         .attach_retry(operation_id, Arc::new(SyncRetry { events, run }));
@@ -50,7 +56,7 @@ impl StartAgain for SyncRetry {
                 self.run.clone(),
             );
             Ok(WriteOperationStartResult {
-                operation_id: started.operation_id,
+                operation_id: started.operation_id.to_string(),
                 operation_type: WriteOperationType::Sync,
             })
         })

@@ -8,7 +8,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::Volume;
-use cmdr_operation_log::types::{OperationId, SkipReason};
+use cmdr_operation_log::types::SkipReason;
 
 use super::SyncSide::{Left, Right};
 use super::test_support::{Rig, WAIT, in_memory, settled, verdict_for};
@@ -97,12 +97,8 @@ async fn a_skipped_folder_leaves_out_its_rows_and_the_run_goes_on() {
 
         let (events, started) = rig.start(refused.steps).await;
         let asked = question(&events, 1).await;
-        rig.engine.resolve_write_conflict(
-            &OperationId::from_wire(started.operation_id),
-            asked,
-            ConflictResolution::Skip,
-            false,
-        );
+        rig.engine
+            .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Skip, false);
         settled(&events).await;
 
         let questions = events.conflicts.lock_ignore_poison().clone();
@@ -143,12 +139,8 @@ async fn skip_all_covers_later_folders_and_files() {
 
     let (events, started) = rig.start(steps).await;
     let asked = question(&events, 1).await;
-    rig.engine.resolve_write_conflict(
-        &OperationId::from_wire(started.operation_id),
-        asked,
-        ConflictResolution::Skip,
-        true,
-    );
+    rig.engine
+        .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Skip, true);
     settled(&events).await;
 
     assert_eq!(events.conflicts.lock_ignore_poison().len(), 1);
@@ -165,12 +157,8 @@ async fn stop_ends_the_run_naming_the_folder() {
 
     let (events, started) = rig.start(refused.steps).await;
     let asked = question(&events, 1).await;
-    rig.engine.resolve_write_conflict(
-        &OperationId::from_wire(started.operation_id),
-        asked,
-        ConflictResolution::Stop,
-        false,
-    );
+    rig.engine
+        .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Stop, false);
     settled(&events).await;
 
     let errors = events.errors.lock_ignore_poison();
@@ -198,8 +186,7 @@ async fn a_cancel_at_the_question_counts_what_was_done() {
 
     let (events, started) = rig.start(steps).await;
     question(&events, 1).await;
-    rig.engine
-        .cancel_write_operation(&OperationId::from_wire(started.operation_id), false);
+    rig.engine.cancel_write_operation(&started.operation_id, false);
     settled(&events).await;
 
     let cancelled = events.cancelled.lock_ignore_poison();
@@ -219,12 +206,8 @@ async fn a_file_left_out_inside_a_copied_folder_is_counted() {
 
     let (events, started) = rig.start(steps).await;
     let asked = question(&events, 1).await;
-    rig.engine.resolve_write_conflict(
-        &OperationId::from_wire(started.operation_id),
-        asked,
-        ConflictResolution::Skip,
-        false,
-    );
+    rig.engine
+        .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Skip, false);
     settled(&events).await;
 
     assert_eq!(verdict_for(&events, &rig.path(Left, "album")), DONE);

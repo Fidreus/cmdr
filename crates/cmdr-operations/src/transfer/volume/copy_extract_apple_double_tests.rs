@@ -40,7 +40,7 @@ async fn copy_out(source: &Arc<dyn Volume>, sources: &[PathBuf], dest_dir: &Path
     ));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "extract-apple-double-op",
+        &OperationId::from_wire("extract-apple-double-op"),
         state,
         Arc::clone(source),
         &crate::testing::app_paths_of(sources),

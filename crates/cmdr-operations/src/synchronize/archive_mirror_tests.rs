@@ -10,7 +10,7 @@ use cmdr_archive::test_fixtures::{
     encrypted_entry, links_archive,
 };
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_operation_log::types::{Initiator, OperationId, SkipReason};
+use cmdr_operation_log::types::{Initiator, SkipReason};
 
 use super::archive_source_tests::Scene;
 use super::test_support::reasons;
@@ -280,9 +280,7 @@ async fn undoing_a_run_from_an_archive_removes_what_it_copied() {
         assert_eq!(scene.read("sub/b.txt"), "b", "{format:?}");
         scene.log.writer().flush_blocking().expect("the journal flushes");
 
-        let parts: Vec<_> = (started.part_operation_ids.iter())
-            .map(|id| OperationId::from_wire(id.as_str()))
-            .collect();
+        let parts: Vec<_> = started.part_operation_ids.clone();
         let undo = scene
             .engine
             .undo_operations(&parts, Initiator::User, Arc::new(CollectorEventSink::new()))

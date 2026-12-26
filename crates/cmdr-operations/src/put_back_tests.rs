@@ -2,6 +2,7 @@
 //! anything, and named for the person when it stays held. All three places that put one back:
 //! a displaced entry, a landing that didn't work, and a volume's displaced destination.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -232,7 +233,7 @@ fn an_original_held_throughout_after_a_failed_landing_is_named_in_the_failure() 
     op.assert_waits_at_its_aside(&op.kept());
 
     let event = crate::transfer_sides::transfer_stop_event(
-        "op",
+        &OperationId::from_wire("op"),
         crate::types::WriteOperationType::Copy,
         &op.state,
         failure,

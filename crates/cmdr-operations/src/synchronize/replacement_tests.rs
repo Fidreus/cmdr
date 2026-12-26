@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_operation_log::types::{Initiator, OperationId};
+use cmdr_operation_log::types::Initiator;
 
 use super::SyncSide::Right;
 use super::replacement_test_support::{Shape, Swap, World, full, unreadable};
@@ -84,7 +84,7 @@ async fn a_cancel_brings_the_old_entry_back(world: World, shape: Shape) {
     let (events, started) = swap.rig.start(swap.steps.clone()).await;
     held.reached().await;
 
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     swap.rig.engine.cancel_write_operation(&id, false);
     held.release();
     settled(&events).await;
@@ -170,7 +170,7 @@ async fn a_server_that_drops_brings_the_old_entry_back_with_it(world: World, sha
     })
     .await;
 
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     swap.rig.engine.cancel_write_operation(&id, false);
     settled(&events).await;
     server.become_reachable();
@@ -339,7 +339,7 @@ async fn a_server_that_drops_at_the_set_aside_loses_nothing() {
                 .await;
 
                 if !comes_back {
-                    let id = OperationId::from_wire(started.operation_id);
+                    let id = started.operation_id;
                     swap.rig.engine.cancel_write_operation(&id, false);
                     settled(&events).await;
                 }

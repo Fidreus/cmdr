@@ -13,6 +13,7 @@
 
 use super::super::super::endings::{ItemEnding, LeftOut, NotLanded, Stayed};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
 
@@ -63,7 +64,7 @@ use cmdr_operation_log::types::{NotRollbackableReason, OpKind};
 fn landed_whole(
     state: &WriteOperationState,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     source: &AppPath,
     source_removed: bool,
 ) {
@@ -74,7 +75,7 @@ fn landed_whole(
 fn landed_with(
     state: &WriteOperationState,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     source: &AppPath,
     source_removed: bool,
     items: usize,
@@ -172,7 +173,7 @@ impl crate::Operations {
                 let task_guard = manager::ManagedTaskGuard::new(ops.manager(), op_id.clone());
                 let _settled_guard = crate::state::WriteSettledGuard::new(
                     Arc::clone(&events),
-                    op_id.to_string(),
+                    op_id.clone(),
                     WriteOperationType::Move,
                     Some(volume_name),
                 )
@@ -208,7 +209,7 @@ impl crate::Operations {
                 let bound = crate::source_binding::retain_bound_sources_on(
                     volume.as_ref(),
                     &*events,
-                    op_id.as_str(),
+                    &op_id,
                     WriteOperationType::Move,
                     &state,
                     expected_sources.as_ref(),
@@ -233,7 +234,7 @@ impl crate::Operations {
                             Ok(()) => {
                                 move_within_same_volume_with_progress(
                                     Arc::clone(&events),
-                                    op_id.as_str(),
+                                    &op_id,
                                     &state,
                                     volume,
                                     &source_paths,
@@ -257,11 +258,11 @@ impl crate::Operations {
                     Ok(()) => {}
                     Err(ref e) if matches!(e, WriteOperationError::Cancelled { .. }) => {
                         log::info!("move_within_same_volume: operation {} cancelled", op_id);
-                        ending.say_cancelled(op_id.as_str(), WriteOperationType::Move);
+                        ending.say_cancelled(&op_id, WriteOperationType::Move);
                     }
                     Err(e) => {
                         log::warn!(target: "move", "move operation {} failed: detail={:?}", op_id, e.log_detail());
-                        events.emit_error(rename_stop_event(op_id.as_str(), &state, e));
+                        events.emit_error(rename_stop_event(&op_id, &state, e));
                     }
                 }
 
@@ -361,7 +362,7 @@ fn journal_same_volume_moved_item(
 )]
 pub async fn move_within_same_volume_with_progress(
     events: Arc<dyn OperationEventSink>,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     volume: Arc<dyn Volume>,
     source_paths: &[AppPathBuf],
@@ -575,7 +576,7 @@ pub async fn move_within_same_volume_with_progress(
     let apply_to_all_cell: Arc<std::sync::Mutex<ApplyToAll>> = Arc::new(std::sync::Mutex::new(ApplyToAll::default()));
 
     let config_owned: VolumeCopyConfig = config.clone();
-    let operation_id_owned: String = operation_id.to_string();
+    let operation_id_owned = operation_id.clone();
 
     let outcome =
         drive_transfer_serial_async(

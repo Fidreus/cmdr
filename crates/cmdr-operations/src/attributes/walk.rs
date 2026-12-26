@@ -8,6 +8,7 @@
 //! `seq DESC`, is access-safe both ways. ❌ Never collect rows and journal them at the end.
 //! `DETAILS.md` § "Access order" and § "Recorded a chunk ahead".
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -81,7 +82,7 @@ pub(super) struct Walker<'a> {
     pub(super) volume: &'a Arc<dyn Volume>,
     pub(super) volume_id: &'a str,
     pub(super) events: &'a dyn OperationEventSink,
-    pub(super) operation_id: &'a str,
+    pub(super) operation_id: &'a OperationId,
     pub(super) state: &'a Arc<WriteOperationState>,
     pub(super) change: AttributeChange,
     pub(super) inside: Option<AttributesInside>,
@@ -105,7 +106,7 @@ impl<'a> Walker<'a> {
         volume: &'a Arc<dyn Volume>,
         volume_id: &'a str,
         events: &'a dyn OperationEventSink,
-        operation_id: &'a str,
+        operation_id: &'a OperationId,
         state: &'a Arc<WriteOperationState>,
         change: AttributeChange,
         inside: Option<AttributesInside>,
@@ -441,7 +442,7 @@ impl<'a> Walker<'a> {
 
     fn emit_scan(&mut self, current: Option<&AppPath>) {
         let event = WriteProgressEvent::new(
-            self.operation_id.to_string(),
+            self.operation_id,
             WriteOperationType::Attributes,
             WriteOperationPhase::Scanning,
             None,

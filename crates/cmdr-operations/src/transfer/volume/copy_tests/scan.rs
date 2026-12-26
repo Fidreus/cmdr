@@ -35,7 +35,7 @@ async fn a_volume_copy_hands_its_operation_the_tree_its_scan_recorded() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-volume-copy-tree",
+        &OperationId::from_wire("op-volume-copy-tree"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/photos"), PathBuf::from("/src/notes.txt")]),
@@ -105,7 +105,7 @@ async fn a_cached_preview_without_a_tree_gives_the_operation_its_sources_as_opaq
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-volume-copy-opaque-tree",
+        &OperationId::from_wire("op-volume-copy-opaque-tree"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&sources),

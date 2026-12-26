@@ -51,7 +51,7 @@ async fn extract(archive: &Path, tops: &[&str], out: &Path, policy: ConflictReso
         .collect();
     let _ = copy_volumes_with_progress(
         events as Arc<dyn OperationEventSink>,
-        "windows-links-op",
+        &cmdr_operation_log::types::OperationId::from_wire("windows-links-op"),
         &state,
         source,
         &picked,

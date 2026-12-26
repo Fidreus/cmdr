@@ -223,7 +223,7 @@ async fn move_volume_away(source: Arc<dyn Volume>, picked: &[&str]) -> Option<Ap
     let dest = Arc::new(InMemoryVolume::new("Dest").with_space_info(10_000_000, 10_000_000));
     move_volumes_with_progress(
         events.clone(),
-        "op-last-look",
+        &OperationId::from_wire("op-last-look"),
         &Arc::new(state),
         source,
         &app_path_bufs(picked.iter().copied()),
@@ -494,7 +494,7 @@ async fn move_local_folder(folder: &std::path::Path) -> Option<AppearedDuringMov
     let dest = Arc::new(InMemoryVolume::new("Dest").with_space_info(10_000_000, 10_000_000));
     move_volumes_with_progress(
         events.clone(),
-        "op-last-look-local",
+        &OperationId::from_wire("op-last-look-local"),
         &Arc::new(state),
         Arc::new(source) as Arc<dyn Volume>,
         &[crate::testing::app_path_of(folder)],

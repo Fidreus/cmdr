@@ -52,7 +52,7 @@ async fn test_concurrent_copy_50_files_all_succeed() {
     let paths: Vec<PathBuf> = (0..50).map(|i| PathBuf::from(format!("/file_{:02}.bin", i))).collect();
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-concurrent-50",
+        &OperationId::from_wire("test-op-concurrent-50"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&paths),
@@ -198,7 +198,7 @@ async fn test_concurrent_copy_aborts_on_first_error() {
     let paths: Vec<PathBuf> = (0..20).map(|i| PathBuf::from(format!("/file_{:02}.bin", i))).collect();
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-concurrent-err",
+        &OperationId::from_wire("test-op-concurrent-err"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&paths),
@@ -297,7 +297,7 @@ async fn test_concurrent_copy_cancellation_mid_batch() {
     let paths: Vec<PathBuf> = (0..20).map(|i| PathBuf::from(format!("/big_{:02}.bin", i))).collect();
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-concurrent-cancel",
+        &OperationId::from_wire("test-op-concurrent-cancel"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&paths),
@@ -391,7 +391,7 @@ async fn a_top_level_conflict_prompt_holds_back_its_source_and_every_later_one()
         async move {
             copy_volumes_with_progress(
                 events,
-                "op-prompt-holds-the-batch",
+                &OperationId::from_wire("op-prompt-holds-the-batch"),
                 &state,
                 source,
                 &crate::testing::app_paths_of(&sources),
@@ -475,7 +475,7 @@ async fn progress_from_parallel_tasks_never_steps_backwards() {
     };
     copy_volumes_with_progress(
         events.clone(),
-        "op-parallel-progress",
+        &OperationId::from_wire("op-parallel-progress"),
         &state,
         source,
         &crate::testing::app_paths_of(&paths),

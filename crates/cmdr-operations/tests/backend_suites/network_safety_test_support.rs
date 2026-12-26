@@ -18,6 +18,7 @@
 //! cells in the backend files the lane selects by name prefix.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -109,7 +110,7 @@ pub(super) async fn a_failed_folder_copy_onto_a_users_folder_keeps_their_files(r
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "failed-merge-copy",
+        &OperationId::from_wire("failed-merge-copy"),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(0))),
         source,
         &[place_on(local.as_ref(), Path::new("album"))],
@@ -144,7 +145,7 @@ pub(super) async fn a_failed_folder_move_onto_a_users_folder_loses_no_byte(remot
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "failed-merge-move",
+        &OperationId::from_wire("failed-merge-move"),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(0))),
         source,
         &[place_on(local.as_ref(), Path::new("album"))],
@@ -205,7 +206,7 @@ pub(super) async fn delete_on(
         Arc::clone(remote),
         volume_id,
         &CollectorEventSink::new(),
-        label,
+        &OperationId::from_wire(label),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(0))),
         &sources
             .iter()
@@ -350,7 +351,7 @@ pub(super) async fn an_unknown_source_type_never_clears_a_server_folder(remote: 
 
     let _ = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "unknown-source-type",
+        &OperationId::from_wire("unknown-source-type"),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(0))),
         Arc::clone(&faulty) as Arc<dyn Volume>,
         &cmdr_operations::testing::app_paths_of(&[PathBuf::from("swap")]),

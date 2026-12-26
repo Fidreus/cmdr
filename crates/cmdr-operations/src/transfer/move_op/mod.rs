@@ -13,6 +13,7 @@
 //! and needs no skip set), so its contract is written in terms of both.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -482,7 +483,7 @@ fn merge_move_directory(
     dest_dir: &Path,
     config: &WriteOperationConfig,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     apply_to_all_resolution: &mut ApplyToAll,
     move_tx: &mut MoveTransaction,
@@ -541,7 +542,7 @@ fn merge_move_directory(
 struct LocalMerge<'m, 's> {
     config: &'m WriteOperationConfig,
     events: &'m dyn OperationEventSink,
-    operation_id: &'m str,
+    operation_id: &'m OperationId,
     state: &'m Arc<WriteOperationState>,
     apply_to_all_resolution: &'m mut ApplyToAll,
     move_tx: &'m mut MoveTransaction,

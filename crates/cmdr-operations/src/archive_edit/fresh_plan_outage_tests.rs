@@ -77,7 +77,7 @@ async fn plan(
         ConflictResolution::Stop,
         state,
         events,
-        "op-plan-outage",
+        &OperationId::from_wire("op-plan-outage"),
         cmdr_fs::app_path!("/out/photos.zip"),
         &on_progress,
     )

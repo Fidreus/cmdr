@@ -1,6 +1,7 @@
 //! What a delete says of each item it was given (#2528): a stopped one names how many are gone, the
 //! number its history has, and one that left before it started isn't among them.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -98,7 +99,13 @@ fn a_stopped_local_delete_says_how_many_are_gone_as_its_history_does() {
     let sources = files(&dir, &["a", "b", "c", "d", "e"]);
     let events = Stopping::new(&state, StopAt::ItemsDone(2));
 
-    let ended = delete_files_with_progress_inner(&events, "op", &state, &sources, &WriteOperationConfig::default());
+    let ended = delete_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op"),
+        &state,
+        &sources,
+        &WriteOperationConfig::default(),
+    );
 
     assert!(matches!(ended, Err(WriteOperationError::Cancelled { .. })));
     assert_eq!(sources.iter().filter(|source| source.exists()).count(), 3);
@@ -123,7 +130,7 @@ async fn a_volume_delete_stopped_at_any_point_says_what_is_gone() {
             Arc::clone(&volume) as Arc<dyn Volume>,
             "nas",
             &events,
-            "op",
+            &OperationId::from_wire("op"),
             &state,
             &sources,
             &WriteOperationConfig::default(),
@@ -156,9 +163,23 @@ fn an_item_that_changed_before_the_delete_started_is_told_and_not_counted_as_del
     let events = CollectorEventSink::new();
     let delete = WriteOperationType::Delete;
 
-    let kept =
-        retain_bound_sources(&events, "op", delete, &state, Some(&expected), sources.clone()).expect("b is left");
-    delete_files_with_progress_inner(&events, "op", &state, &kept, &WriteOperationConfig::default()).expect("deletes");
+    let kept = retain_bound_sources(
+        &events,
+        &OperationId::from_wire("op"),
+        delete,
+        &state,
+        Some(&expected),
+        sources.clone(),
+    )
+    .expect("b is left");
+    delete_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op"),
+        &state,
+        &kept,
+        &WriteOperationConfig::default(),
+    )
+    .expect("deletes");
 
     assert_eq!([sources[0].exists(), sources[1].exists()], [true, false]);
     let complete = events.complete.lock_ignore_poison();
@@ -184,14 +205,28 @@ async fn a_delete_of_empty_folders_beside_an_item_that_left_counts_the_folders()
             volume.create_directory(app_path!("/empty/inner")).await.expect("seed");
             let sources = [app_path!("/empty").to_owned()];
             let config = WriteOperationConfig::default();
-            delete_volume_files_with_progress_inner(volume, "nas", &events, "op", &state, &sources, &config)
-                .await
-                .expect("deletes");
+            delete_volume_files_with_progress_inner(
+                volume,
+                "nas",
+                &events,
+                &OperationId::from_wire("op"),
+                &state,
+                &sources,
+                &config,
+            )
+            .await
+            .expect("deletes");
         } else {
             std::fs::create_dir_all(dir.join("empty/inner")).expect("mkdir");
             let sources = [dir.join("empty")];
-            delete_files_with_progress_inner(&events, "op", &state, &sources, &WriteOperationConfig::default())
-                .expect("deletes");
+            delete_files_with_progress_inner(
+                &events,
+                &OperationId::from_wire("op"),
+                &state,
+                &sources,
+                &WriteOperationConfig::default(),
+            )
+            .expect("deletes");
             assert!(!sources[0].exists());
         }
 

@@ -110,7 +110,7 @@ fn a_copy_leaves_a_deep_dest_link_alone(engine: &TestOperations, resolution: Con
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        &format!("op-local-deep-dest-link-{policy_name}"),
+        &OperationId::from_wire(format!("op-local-deep-dest-link-{policy_name}")),
         &state(engine),
         std::slice::from_ref(&album),
         &dst,
@@ -154,7 +154,7 @@ fn a_renaming_copy_lands_beside_a_deep_dest_link() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-local-deep-dest-link-rename",
+        &OperationId::from_wire("op-local-deep-dest-link-rename"),
         &state(&engine),
         std::slice::from_ref(&album),
         &dst,
@@ -186,7 +186,7 @@ fn an_answered_overwrite_replaces_a_deep_dest_link_never_its_target() {
 
     let result = copy_files_with_progress_inner(
         &events,
-        "op-local-deep-dest-link-answered",
+        &OperationId::from_wire("op-local-deep-dest-link-answered"),
         &state,
         std::slice::from_ref(&album),
         &dst,
@@ -242,7 +242,7 @@ fn an_empty_incoming_folder_creates_nothing_through_a_deep_dest_link() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-local-deep-dest-link-empty",
+        &OperationId::from_wire("op-local-deep-dest-link-empty"),
         &state(&engine),
         std::slice::from_ref(&album),
         &dst,
@@ -271,7 +271,7 @@ fn a_copy_leaves_a_top_level_dest_link_alone() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-local-top-dest-link",
+        &OperationId::from_wire("op-local-top-dest-link"),
         &state(&engine),
         std::slice::from_ref(&incoming),
         &dst,
@@ -299,7 +299,7 @@ fn a_destination_that_is_itself_a_link_still_takes_the_copy() {
     let events = CollectorEventSink::new();
     let result = copy_files_with_progress_inner(
         &events,
-        "op-local-dest-is-link",
+        &OperationId::from_wire("op-local-dest-is-link"),
         &state(&engine),
         std::slice::from_ref(&album),
         &dst,

@@ -221,7 +221,7 @@ impl Operations {
     pub fn retry_conflict_compare(&self, operation_id: &OperationId, conflict_id: ConflictId) -> bool {
         self.registry()
             .get(operation_id)
-            .is_some_and(|state| super::super::conflict_compare::start(&state, operation_id.as_str(), conflict_id))
+            .is_some_and(|state| super::super::conflict_compare::start(&state, operation_id, conflict_id))
     }
 
     /// The clash `operation_id` is parked on right now, or `None` when it isn't

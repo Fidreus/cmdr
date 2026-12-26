@@ -646,7 +646,7 @@ impl Rig {
             .start_sync(Arc::clone(&events) as _, run, Initiator::User)
             .await
             .map(|started| WriteOperationStartResult {
-                operation_id: started.operation_id,
+                operation_id: started.operation_id.to_string(),
                 operation_type: crate::types::WriteOperationType::Sync,
             });
         let outcome = Self::outcome(&events, started).await;

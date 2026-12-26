@@ -9,6 +9,7 @@
 //! write would replace that. ❌ Never write a file whose tags can't be read or fully decoded:
 //! that's a counted skip, never "untagged" (#541). `DETAILS.md` here.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -118,9 +119,8 @@ type Listed = (Vec<AppPathBuf>, Vec<(AppPathBuf, Option<Place>)>);
 pub(super) struct Walker<'a> {
     volume: &'a Arc<dyn Volume>,
     volume_id: &'a str,
-    /// Where progress goes; `None` for the dialog's count, which shows none.
-    events: Option<&'a dyn OperationEventSink>,
-    operation_id: &'a str,
+    /// Where progress goes, and as which operation; `None` for the dialog's count, which shows none.
+    reports_to: Option<(&'a dyn OperationEventSink, &'a OperationId)>,
     state: &'a Arc<WriteOperationState>,
     rename: &'a TagRename,
     /// The dialog's count stops on this (the dialog closed, or the scope changed).
@@ -143,8 +143,7 @@ impl<'a> Walker<'a> {
     pub(super) fn new(
         volume: &'a Arc<dyn Volume>,
         volume_id: &'a str,
-        events: Option<&'a dyn OperationEventSink>,
-        operation_id: &'a str,
+        reports_to: Option<(&'a dyn OperationEventSink, &'a OperationId)>,
         state: &'a Arc<WriteOperationState>,
         rename: &'a TagRename,
         cancel: Option<CancellationToken>,
@@ -152,8 +151,7 @@ impl<'a> Walker<'a> {
         Self {
             volume,
             volume_id,
-            events,
-            operation_id,
+            reports_to,
             state,
             rename,
             cancel,
@@ -484,9 +482,11 @@ impl<'a> Walker<'a> {
     }
 
     fn emit_scan(&mut self, current: Option<&AppPath>) {
-        let Some(events) = self.events else { return };
+        let Some((events, operation_id)) = self.reports_to else {
+            return;
+        };
         let event = WriteProgressEvent::new(
-            self.operation_id.to_string(),
+            operation_id,
             WriteOperationType::Tag,
             WriteOperationPhase::Scanning,
             None,
@@ -497,28 +497,25 @@ impl<'a> Walker<'a> {
         )
         .with_scan_meta(current.map(failed_path_text), self.folders_listed, None);
         self.state.emit_progress_via_sink(events, event);
-        self.state.scope().status().update(
-            self.operation_id,
-            WriteOperationPhase::Scanning,
-            None,
-            self.total,
-            0,
-            0,
-            0,
-        );
+        self.state
+            .scope()
+            .status()
+            .update(operation_id, WriteOperationPhase::Scanning, None, self.total, 0, 0, 0);
         self.last_emit = crate::rt::now();
     }
 
     /// A ChangingAttributes frame: items done of items found, no bytes. Throttled unless `force`.
     fn emit_progress(&mut self, current: Option<&AppPath>, force: bool) {
-        let Some(events) = self.events else { return };
+        let Some((events, operation_id)) = self.reports_to else {
+            return;
+        };
         if !force && !self.throttle_passed() {
             return;
         }
         emit_changing_attributes_progress(
             self.state,
             events,
-            self.operation_id,
+            operation_id,
             WriteOperationType::Tag,
             current,
             self.done,

@@ -23,6 +23,7 @@ use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, VolumeCopyConfig};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::Volume;
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -57,7 +58,7 @@ async fn run_merge(
     };
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         Arc::clone(volume),
         &[crate::testing::under_root(&**volume, "src/album")],
@@ -88,7 +89,7 @@ async fn run_merge_answering(
     };
     let result = move_within_same_volume_with_progress(
         events,
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         Arc::clone(volume),
         &[crate::testing::under_root(&**volume, "src/album")],
@@ -487,7 +488,7 @@ async fn a_top_level_dir_link_is_not_merged_when_a_preview_scanned_it_as_a_folde
     };
     let result = move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-top-symlink-dir-preview",
+        &OperationId::from_wire("op-top-symlink-dir-preview"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&sources),

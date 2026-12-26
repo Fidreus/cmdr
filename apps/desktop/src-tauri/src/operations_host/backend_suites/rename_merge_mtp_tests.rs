@@ -118,7 +118,7 @@ async fn same_volume_merge_move_keeps_a_skipped_child_on_mtp() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-mtp-merge-skip",
+        &cmdr_operation_log::types::OperationId::from_wire("op-mtp-merge-skip"),
         &state,
         Arc::clone(&volume),
         &cmdr_operations::testing::app_paths_of(&[PathBuf::from("/src/album")]),

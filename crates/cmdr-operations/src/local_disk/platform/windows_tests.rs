@@ -304,7 +304,7 @@ fn a_permanent_delete_refuses_a_read_only_file_as_locked_and_keeps_it() {
 
     let result = delete_files_with_progress_inner(
         &events,
-        "op-delete-read-only",
+        &cmdr_operation_log::types::OperationId::from_wire("op-delete-read-only"),
         &state,
         std::slice::from_ref(&file),
         &WriteOperationConfig::default(),
@@ -341,7 +341,7 @@ async fn a_volume_delete_refuses_a_read_only_file_as_locked_and_keeps_it() {
         volume,
         "vol-test",
         &CollectorEventSink::new(),
-        "op-volume-delete-read-only",
+        &cmdr_operation_log::types::OperationId::from_wire("op-volume-delete-read-only"),
         &state,
         &[cmdr_fs::app_path::AppPathBuf::from_native(&file).unwrap()],
         &WriteOperationConfig::default(),

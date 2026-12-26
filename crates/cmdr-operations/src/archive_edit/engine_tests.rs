@@ -30,7 +30,7 @@ fn paced_sleep_runs_its_full_length_without_a_cancel() {
 /// What a query API (the MCP `cmdr://state` resource) reads for this op.
 fn cached(engine: &TestOperations, id: &str) -> (WriteOperationPhase, usize, usize, u64, u64) {
     let status = engine
-        .get_operation_status(&cmdr_operation_log::types::OperationId::from_wire(id))
+        .get_operation_status(&OperationId::from_wire(id))
         .expect("the op is registered");
     (
         status.phase,
@@ -45,11 +45,13 @@ fn cached(engine: &TestOperations, id: &str) -> (WriteOperationPhase, usize, usi
 fn every_emitted_phase_of_a_compress_reaches_the_status_cache() {
     let engine = TestOperations::new();
     let id = "compress-status-mirror";
-    engine.status().register(id, WriteOperationType::Compress, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(id), WriteOperationType::Compress, vec![]);
     let hooks = MutatorHooks::new(
         Arc::new(engine.new_operation_state(Duration::ZERO)),
         Arc::new(CollectorEventSink::new()) as Arc<dyn OperationEventSink>,
-        id.to_string(),
+        OperationId::from_wire(id),
         WriteOperationType::Compress,
         Duration::ZERO,
     );
@@ -115,7 +117,7 @@ fn a_cancelled_edit_names_the_landing_its_stop_kept() {
     emit_archive_terminal(
         &events,
         &state,
-        "archive-terminal-cancel",
+        &OperationId::from_wire("archive-terminal-cancel"),
         WriteOperationType::ArchiveEdit,
         Err(EditError::Cancelled),
         EditLeftovers::of(&state, "archive-terminal-nas", None),
@@ -162,7 +164,7 @@ fn a_failed_edit_names_the_new_archive_its_stop_kept_beside_its_cause() {
     emit_archive_terminal(
         &events,
         &state,
-        "archive-terminal-error",
+        &OperationId::from_wire("archive-terminal-error"),
         WriteOperationType::ArchiveEdit,
         Err(EditError::Op(cause)),
         EditLeftovers::of(&state, "archive-terminal-nas", None),
@@ -243,7 +245,7 @@ async fn a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_
     emit_archive_terminal(
         &events,
         &state,
-        "archive-terminal-temp-left",
+        &OperationId::from_wire("archive-terminal-temp-left"),
         WriteOperationType::ArchiveEdit,
         Err(EditError::Cancelled),
         EditLeftovers::of(&state, NAS_ID, None),
@@ -284,7 +286,7 @@ fn remote_transfer_ticks_keep_the_configured_cadence_but_phase_boundaries_emit()
     let hooks = MutatorHooks::new(
         Arc::new(engine.new_operation_state(Duration::from_secs(60))),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "compress-cadence".to_string(),
+        OperationId::from_wire("compress-cadence"),
         WriteOperationType::Compress,
         Duration::from_secs(60),
     );

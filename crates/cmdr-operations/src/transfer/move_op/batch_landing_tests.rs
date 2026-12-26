@@ -12,6 +12,7 @@ use super::test_support::{run_cross_fs_move, run_same_fs_move};
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, WriteOperationConfig, WriteOperationError};
+use cmdr_operation_log::types::OperationId;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -183,7 +184,14 @@ fn run_local_copy(
         conflict_resolution: policy,
         ..WriteOperationConfig::default()
     };
-    crate::transfer::copy::copy_files_with_progress_inner(&*events, op_id, &state, sources, dst, &config)?;
+    crate::transfer::copy::copy_files_with_progress_inner(
+        &*events,
+        &OperationId::from_wire(op_id),
+        &state,
+        sources,
+        dst,
+        &config,
+    )?;
     Ok(events)
 }
 

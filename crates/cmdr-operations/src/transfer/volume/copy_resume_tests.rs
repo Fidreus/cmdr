@@ -101,7 +101,7 @@ async fn run(
     let op = engine.register_state("copy-resume", Arc::clone(state));
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op.id().as_str(),
+        op.id(),
         state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),

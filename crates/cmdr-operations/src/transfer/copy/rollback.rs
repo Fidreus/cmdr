@@ -9,6 +9,7 @@ use crate::reversal::{
 use crate::state::{WindDown, WriteOperationState};
 use crate::types::{WriteCancelledEvent, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use cmdr_operation_log::rollback::{ItemResult, WaitPhase};
+use cmdr_operation_log::types::OperationId;
 use cmdr_operation_log::types::SkipReason;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -39,7 +40,7 @@ use super::settle::stop_keeping_displaced_aside;
 pub(super) fn rollback_with_progress(
     transaction: &mut CopyTransaction,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     wind_down: &WindDown,
     operation_type: WriteOperationType,
     files_at_cancel: usize,
@@ -70,7 +71,7 @@ pub(super) fn rollback_with_progress(
 pub(super) fn roll_back_and_report(
     mut transaction: CopyTransaction,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     files_done: usize,
     bytes_done: u64,
@@ -116,7 +117,7 @@ fn rollback_through(
     removals: &dyn Removals,
     transaction: &mut CopyTransaction,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     wind_down: &WindDown,
     operation_type: WriteOperationType,
     files_at_cancel: usize,
@@ -133,7 +134,7 @@ fn rollback_through(
         wind_down.report(
             events,
             WriteProgressEvent::new(
-                operation_id.to_string(),
+                operation_id,
                 operation_type,
                 WriteOperationPhase::RollingBack,
                 current_file,

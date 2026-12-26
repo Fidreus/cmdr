@@ -59,7 +59,7 @@ async fn move_f0(
     let _op = engine.register_state(op, Arc::clone(state));
     move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op,
+        &OperationId::from_wire(op),
         state,
         Arc::clone(share) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/batch/f0.txt")]),
@@ -169,7 +169,7 @@ async fn move_photos(
     let _op = engine.register_state(op, Arc::clone(state));
     move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op,
+        &OperationId::from_wire(op),
         state,
         Arc::clone(share) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/batch/photos")]),

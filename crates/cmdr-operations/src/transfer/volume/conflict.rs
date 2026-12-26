@@ -23,6 +23,7 @@
 
 use super::super::super::endings::LeftOut;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -117,7 +118,7 @@ pub(super) async fn resolve_volume_conflict(
     dest_app: &AppPath,
     config: &VolumeCopyConfig,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     // The OPERATION's latch, ❌ never a copy of it: a prompt queued on the
     // dispatch mutex re-reads it once its turn comes, so another task's "…all"
@@ -192,7 +193,7 @@ async fn decide_volume_conflict(
     dest_app: &AppPath,
     config: &VolumeCopyConfig,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     apply_to_all: &std::sync::Mutex<ApplyToAll>,
     source_size_hint: Option<u64>,

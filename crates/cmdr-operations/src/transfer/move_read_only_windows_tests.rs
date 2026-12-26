@@ -91,7 +91,7 @@ fn same_drive_move(
     let events = answering_sink(&state, answer);
     let result = move_files_with_progress_inner(
         &*events,
-        "op-win-same-drive-read-only",
+        &cmdr_operation_log::types::OperationId::from_wire("op-win-same-drive-read-only"),
         &state,
         &[fixture.frozen.clone(), fixture.plain.clone()],
         &fixture.dst,
@@ -160,7 +160,7 @@ fn a_same_drive_move_of_a_read_only_folder_asks_nothing() {
 
     move_files_with_progress_inner(
         &*events,
-        "op-win-same-drive-read-only-folder",
+        &cmdr_operation_log::types::OperationId::from_wire("op-win-same-drive-read-only-folder"),
         &state,
         std::slice::from_ref(&folder),
         &fixture.dst,

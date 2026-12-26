@@ -74,7 +74,7 @@ async fn a_refused_rename_leaves_the_destination_the_overwrite_was_replacing() {
 
     let result = move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-same-move-overwrite-rename-refused",
+        &OperationId::from_wire("op-same-move-overwrite-rename-refused"),
         &make_state(&engine),
         Arc::clone(&volume) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/doc.txt")]),
@@ -123,7 +123,7 @@ async fn a_refused_child_rename_leaves_the_merged_destination_child() {
 
     let result = move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-same-merge-child-rename-refused",
+        &OperationId::from_wire("op-same-merge-child-rename-refused"),
         &make_state(&engine),
         Arc::clone(&volume) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -182,7 +182,7 @@ async fn a_refused_rename_puts_back_the_folder_a_file_was_replacing() {
 
     let result = move_within_same_volume_with_progress(
         events,
-        "op-same-move-cross-type-rename-refused",
+        &OperationId::from_wire("op-same-move-cross-type-rename-refused"),
         &state,
         Arc::clone(&volume) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),

@@ -27,6 +27,7 @@
 use super::super::super::endings::LeftOut;
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -240,7 +241,7 @@ pub(super) async fn scan_volume_sources(
     volume: &Arc<dyn Volume>,
     source_paths: &[AppPathBuf],
     config: &VolumeCopyConfig,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
@@ -253,7 +254,7 @@ pub(super) async fn scan_volume_sources(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             operation_type,
             WriteOperationPhase::Scanning,
             None,
@@ -362,7 +363,7 @@ pub(super) async fn scan_volume_sources(
         state.emit_progress_via_sink(
             events,
             WriteProgressEvent::new(
-                operation_id.to_string(),
+                operation_id,
                 operation_type,
                 WriteOperationPhase::Scanning,
                 None,
@@ -453,7 +454,7 @@ pub(super) async fn scan_volume_sources(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             operation_type,
             WriteOperationPhase::Scanning,
             None,
@@ -655,7 +656,7 @@ pub(super) async fn entry_kind_through_outages(
 /// it did before the gate existed.
 pub(super) async fn wait_for_gone_volumes(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &Arc<WriteOperationState>,
     volumes: &[&Arc<dyn Volume>],
@@ -679,7 +680,7 @@ pub(super) async fn wait_for_gone_volumes(
 /// silent failure followed by `write-settled`.
 fn cancelled_failure(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
 ) -> WriteFailure {
     events.emit_cancelled(WriteCancelledEvent {

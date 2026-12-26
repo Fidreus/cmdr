@@ -488,8 +488,15 @@ fn a_link_back_up_and_a_pair_each_count_as_one_skip() {
         let events = if copies {
             let events = Arc::new(CollectorEventSink::new());
             let (state, config) = (engine.new_state(), WriteOperationConfig::default());
-            crate::transfer::copy::copy_files_with_progress_inner(&*events, "both", &state, &picked, &out, &config)
-                .expect("the copy completes");
+            crate::transfer::copy::copy_files_with_progress_inner(
+                &*events,
+                &OperationId::from_wire("both"),
+                &state,
+                &picked,
+                &out,
+                &config,
+            )
+            .expect("the copy completes");
             events
         } else {
             run_cross_fs_move(&engine, &picked, &out, ConflictResolution::Stop, "both").expect("the move completes")

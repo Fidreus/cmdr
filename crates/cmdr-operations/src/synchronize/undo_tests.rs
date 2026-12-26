@@ -132,11 +132,7 @@ async fn undoing_a_trash_recreates_the_folder_the_run_removed() {
 }
 
 fn ids(started: &SyncStarted) -> Vec<OperationId> {
-    started
-        .part_operation_ids
-        .iter()
-        .map(|id| OperationId::from_wire(id.as_str()))
-        .collect()
+    started.part_operation_ids.clone()
 }
 
 /// The journal's writer is a thread of its own: an undo reads rows it has written out.

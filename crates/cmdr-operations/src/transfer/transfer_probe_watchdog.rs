@@ -9,6 +9,7 @@
 //! `vocabulary` and `ends` do. Time the watchdog couldn't see (the late-tick
 //! rule and its CPU evidence) is its own child, `transfer_probe_unseen.rs`.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -386,7 +387,7 @@ impl OperationProbe {
                 .host()
                 .events()
                 .error_report(OperationErrorReport::StalledTaskAbandoned {
-                    operation_id: cmdr_operation_log::types::OperationId::from_wire(self.operation_id.as_str()),
+                    operation_id: self.operation_id.clone(),
                     still_for_secs: still_for_ms / 1_000,
                     task: task.render(),
                 });
@@ -473,7 +474,7 @@ impl WatchdogState {
 pub(super) fn spawn_watchdog(
     runtime: &cmdr_fs::rt::Runtime,
     live: impl Fn() -> Option<Arc<OperationProbe>> + Send + 'static,
-    operation_id: String,
+    operation_id: OperationId,
 ) {
     runtime.spawn(async move {
         let mut watchdog = WatchdogState::new();

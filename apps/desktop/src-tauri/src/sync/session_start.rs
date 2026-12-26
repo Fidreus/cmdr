@@ -116,8 +116,8 @@ impl SyncSessions {
             .await
             .map_err(|error| SyncError::CouldntStart { error })?;
         Ok(SyncStartedAnswer {
-            operation_id: started.operation_id,
-            part_operation_ids: started.part_operation_ids,
+            operation_id: started.operation_id.to_string(),
+            part_operation_ids: started.part_operation_ids.iter().map(ToString::to_string).collect(),
             changed_since_comparison,
             held_back,
         })

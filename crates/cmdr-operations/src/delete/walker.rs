@@ -2,6 +2,7 @@
 //! The volume-aware twin is `volume_walker.rs`.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -53,7 +54,7 @@ fn refuse_below_a_given_link(
 /// already gone counts as done; a refusal is the delete's error.
 fn remove_one_leaf(
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
     path: &Path,
     progress_bytes: u64,
 ) -> Result<(), WriteOperationError> {
@@ -102,7 +103,7 @@ fn remove_one_leaf(
 
 pub(crate) fn delete_files_with_progress_inner(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[PathBuf],
     config: &WriteOperationConfig,
@@ -188,7 +189,7 @@ pub(crate) fn delete_files_with_progress_inner(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             WriteOperationType::Delete,
             WriteOperationPhase::Deleting,
             None,
@@ -283,7 +284,7 @@ pub(crate) fn delete_files_with_progress_inner(
             state.emit_progress_via_sink(
                 events,
                 WriteProgressEvent::new(
-                    operation_id.to_string(),
+                    operation_id,
                     WriteOperationType::Delete,
                     WriteOperationPhase::Deleting,
                     current_file.clone(),

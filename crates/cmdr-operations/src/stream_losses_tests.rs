@@ -3,6 +3,7 @@
 //! a FAT stick, so `drop_all_for_test` plays one: the copy itself then runs on NTFS, and the count
 //! is off the source either way.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
@@ -38,7 +39,7 @@ fn a_copy_of_plain_files_onto_a_drive_without_streams_says_nothing() {
 
     copy_files_with_progress_inner(
         &sink,
-        "op-plain",
+        &OperationId::from_wire("op-plain"),
         &Arc::new(state),
         &[src],
         &dst,
@@ -438,7 +439,7 @@ mod on_ntfs {
         let sink = CollectorEventSink::new();
         copy_files_with_progress_inner(
             &sink,
-            "op-streams",
+            &OperationId::from_wire("op-streams"),
             &state(&engine, onto_fat),
             &[work.to_path_buf()],
             dst,

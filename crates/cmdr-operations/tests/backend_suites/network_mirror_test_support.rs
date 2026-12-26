@@ -10,7 +10,7 @@ use std::time::Duration;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{EntryKind, Volume};
-use cmdr_operation_log::types::{Initiator, OperationId};
+use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::{CollectorEventSink, TestOperations};
 use cmdr_operations::{
     RemoteContent, SourceFingerprint, SyncDeleteHow, SyncRun, SyncSide, SyncStarted, SyncStep, TargetExpectation,
@@ -208,7 +208,7 @@ pub(super) async fn a_cancelled_mirror_brings_the_old_folder_back(remote: Arc<dy
     })
     .await;
 
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     mirror.engine.cancel_write_operation(&id, false);
     source.gate.add_permits(1_000);
     settled(&events).await;

@@ -83,7 +83,7 @@ impl Operations {
 /// Every position comes back untouched for an operation that never waited.
 pub(crate) fn kept_after_queue_local(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     sources: &[PathBuf],
@@ -112,7 +112,7 @@ pub(crate) fn kept_after_queue_local(
 pub(crate) async fn kept_after_queue_on(
     volume: &dyn Volume,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     sources: &[AppPathBuf],
@@ -148,7 +148,7 @@ enum Plan {
 
 fn plan(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     sources: &[String],
     gone: &[bool],
@@ -231,7 +231,7 @@ fn plan(
 /// Reports the answer's consequences: `Ok` when the operation carries on.
 fn settle_answer(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     sources: &[String],
@@ -250,7 +250,7 @@ fn settle_answer(
 /// anything. The binding's check ends the same way (`source_binding.rs`).
 pub(super) fn announce_cancelled(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
 ) {
     log::info!(target: "queued_sources", "op={operation_id} was cancelled while its sources were checked");
@@ -268,7 +268,7 @@ pub(super) fn announce_cancelled(
 /// `sources` are the sources' texts, as an event carries a path.
 fn announce_gone(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &WriteOperationState,
     sources: &[String],
     gone: &[bool],

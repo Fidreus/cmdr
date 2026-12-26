@@ -50,7 +50,7 @@ pub struct ArchiveEditRequest {
     pub preview_id: Option<String>,
     /// The compress whose originals this delete removes (`WriteOperationConfig::packed_by`):
     /// the edit runs only while the archive is still the one that compress read.
-    pub packed_by: Option<String>,
+    pub packed_by: Option<OperationId>,
     /// Who initiated the edit, for the journal row.
     pub initiator: Initiator,
 }
@@ -62,7 +62,7 @@ struct OriginalsInArchive {
     state: Arc<WriteOperationState>,
     parent_volume_id: String,
     archive: AppPathBuf,
-    packed_by: String,
+    packed_by: OperationId,
     /// Why its entries stayed, set when they did.
     kept: Arc<OnceLock<Kept>>,
 }
@@ -84,7 +84,7 @@ impl OriginalsInArchive {
         state: &Arc<WriteOperationState>,
         parent_volume_id: &str,
         archive: &AppPathBuf,
-        packed_by: Option<String>,
+        packed_by: Option<OperationId>,
     ) -> Option<Self> {
         Some(Self {
             state: Arc::clone(state),
@@ -221,7 +221,7 @@ impl crate::Operations {
         parent_volume_id: &str,
         progress_interval_ms: u64,
         preview_id: Option<String>,
-        packed_by: Option<String>,
+        packed_by: Option<OperationId>,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         let first = sources.first().ok_or_else(|| WriteOperationError::IoError {
@@ -346,7 +346,7 @@ impl crate::Operations {
                 let settle_volume = (parent_volume_id != "root").then(|| parent_volume_id.clone());
                 let _settled = WriteSettledGuard::new(
                     Arc::clone(&events),
-                    op_id.to_string(),
+                    op_id.clone(),
                     WriteOperationType::ArchiveEdit,
                     settle_volume,
                 );
@@ -396,7 +396,7 @@ impl crate::Operations {
                 let hooks = Arc::new(MutatorHooks::new(
                     Arc::clone(&state),
                     Arc::clone(&events),
-                    op_id.to_string(),
+                    op_id.clone(),
                     WriteOperationType::ArchiveEdit,
                     progress_interval,
                 ));
@@ -478,7 +478,7 @@ impl crate::Operations {
                 emit_archive_terminal(
                     events.as_ref(),
                     &state,
-                    op_id.as_str(),
+                    &op_id,
                     WriteOperationType::ArchiveEdit,
                     result,
                     EditLeftovers::of(&state, &parent_volume_id, left),

@@ -5,6 +5,7 @@
 //! [`TrashCleanup`].
 #![cfg(unix)] // Windows' bin is `trash/platform/windows/`'s to test.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -314,7 +315,15 @@ async fn a_file_saved_while_the_trash_is_paused_stays() {
             Ok(TrashLanding::Unreported)
         };
         let finder = FinderFallback::Off;
-        trash_originals_through(&to_trash, &*events_in, "op", &state, picked.clone(), &packed_by, finder)
+        trash_originals_through(
+            &to_trash,
+            &*events_in,
+            &OperationId::from_wire("op"),
+            &state,
+            picked.clone(),
+            &OperationId::from_wire(&packed_by),
+            finder,
+        )
     };
     tokio::task::spawn_blocking(trash).await.expect("join").expect("trash");
 
@@ -438,7 +447,15 @@ async fn what_the_os_refused_can_go_on_a_second_try() {
                         .map_err(|error| panic!("{error}")),
                 };
                 let finder = FinderFallback::Off;
-                trash_originals_through(&to_trash, &*events_in, "op", &state, sources, &packed_by, finder)
+                trash_originals_through(
+                    &to_trash,
+                    &*events_in,
+                    &OperationId::from_wire("op"),
+                    &state,
+                    sources,
+                    &OperationId::from_wire(&packed_by),
+                    finder,
+                )
             };
             tokio::task::spawn_blocking(trash).await.expect("join").expect("trash");
             events.completed().await

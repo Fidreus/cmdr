@@ -17,6 +17,7 @@
 //! A shortfall is the person's call, ❌ never a verdict (`SpaceShortfall`).
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -39,7 +40,7 @@ pub(super) fn check_local_copy_space(
     scan_result: &ScanResult,
     config: &WriteOperationConfig,
     state: &Arc<WriteOperationState>,
-    operation_id: &str,
+    operation_id: &OperationId,
 ) -> Result<(), WriteOperationError> {
     if config.space_shortfall == SpaceShortfall::Proceed {
         log::info!("copy: free-space check skipped for op={operation_id}, the person chose to copy anyway");

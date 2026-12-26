@@ -227,7 +227,7 @@ async fn one_folders_subtree_fills_the_operation_window() {
     let state = make_state(&engine);
     let result = copy_volumes_with_progress(
         events,
-        "merge-window-one-folder",
+        &OperationId::from_wire("merge-window-one-folder"),
         &state,
         source,
         &[app_path!("/album").to_owned()],
@@ -291,7 +291,7 @@ async fn four_folder_sources_share_one_window_rather_than_taking_one_each() {
     let state = make_state(&engine);
     let result = copy_volumes_with_progress(
         events,
-        "merge-window-n-squared",
+        &OperationId::from_wire("merge-window-n-squared"),
         &state,
         source,
         &sources,
@@ -351,7 +351,7 @@ async fn a_cap_of_one_keeps_a_subtree_strictly_one_operation_at_a_time() {
     let state = make_state(&engine);
     let result = copy_volumes_with_progress(
         events,
-        "merge-window-mtp-shape",
+        &OperationId::from_wire("merge-window-mtp-shape"),
         &state,
         source,
         &[app_path!("/album").to_owned()],
@@ -404,7 +404,7 @@ async fn deep_prompts_keep_listing_order_while_the_copies_overlap() {
     };
     let result = copy_volumes_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        guard.id().as_str(),
+        guard.id(),
         &state,
         source,
         &[app_path!("/album").to_owned()],
@@ -459,7 +459,7 @@ async fn a_cancel_mid_subtree_leaves_no_leaf_still_writing() {
         async move {
             copy_volumes_with_progress(
                 events,
-                operation_id.as_str(),
+                &operation_id,
                 &state,
                 source,
                 &[app_path!("/album").to_owned()],
@@ -571,7 +571,7 @@ async fn a_rolled_back_wide_window_copy_leaves_no_directory_it_created() {
     };
     let result = copy_volumes_with_progress(
         events,
-        "merge-window-rollback",
+        &OperationId::from_wire("merge-window-rollback"),
         &state,
         source,
         &[app_path!("/album").to_owned()],
@@ -630,7 +630,7 @@ async fn a_failing_leaf_names_itself_and_its_landed_siblings_stay_recorded() {
     let state = make_state(&engine);
     let result = copy_volumes_with_progress(
         events,
-        "merge-window-leaf-failure",
+        &OperationId::from_wire("merge-window-leaf-failure"),
         &state,
         source,
         &[app_path!("/album").to_owned()],
@@ -813,9 +813,10 @@ async fn a_walker_waiting_out_an_outage_keeps_its_leaves_moving() {
     let config = overwrite_config();
     let typed_dest = crate::testing::app_path_of(Path::new("/out"));
     let typed_sources = crate::testing::app_paths_of(&sources);
+    let operation_id = OperationId::from_wire("merge-window-walker-outage");
     let copy = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "merge-window-walker-outage",
+        &operation_id,
         &state,
         source,
         &typed_sources,

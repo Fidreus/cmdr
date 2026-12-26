@@ -9,6 +9,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::collections::VecDeque;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -190,7 +191,7 @@ async fn copy_all_into_inbox(
     };
     copy_volumes_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "op-unknown-len",
+        &OperationId::from_wire("op-unknown-len"),
         &state,
         source,
         &crate::testing::app_paths_of(paths),
@@ -629,7 +630,7 @@ fn collected(state: &Arc<WriteOperationState>, events: &Arc<CollectorEventSink>)
     let ledger = LeafProgressLedger::new(
         Arc::clone(events) as Arc<dyn OperationEventSink>,
         Arc::clone(state),
-        "op-unsized".to_owned(),
+        OperationId::from_wire("op-unsized"),
         WriteOperationType::Copy,
         Arc::new(AtomicUsize::new(0)),
         1,
@@ -921,7 +922,7 @@ async fn a_pause_parks_the_measuring_pass() {
     let dest = volume("Dest");
     let engine = TestOperations::new();
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
-    let observed = ObservedProgress::new(&state, "observed-measure");
+    let observed = ObservedProgress::new(&state, &OperationId::from_wire("observed-measure"));
     let seen = Arc::clone(&observed.bytes);
 
     let op = {
@@ -972,7 +973,7 @@ async fn a_cancel_ends_the_measuring_pass() {
         Arc::new(engine.new_operation_state(Duration::ZERO)),
     );
     let state = Arc::clone(registered.state());
-    let observed = ObservedProgress::new(&state, "observed-measure-cancel");
+    let observed = ObservedProgress::new(&state, &OperationId::from_wire("observed-measure-cancel"));
     let seen = Arc::clone(&observed.bytes);
 
     let op = {

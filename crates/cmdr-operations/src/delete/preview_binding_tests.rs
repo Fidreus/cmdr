@@ -10,6 +10,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -139,7 +140,13 @@ fn a_local_delete_never_acts_on_a_preview_of_a_different_selection() {
         ..WriteOperationConfig::default()
     };
 
-    let result = delete_files_with_progress_inner(&sink, &op_id, op.state(), std::slice::from_ref(&requested), &config);
+    let result = delete_files_with_progress_inner(
+        &sink,
+        &OperationId::from_wire(&op_id),
+        op.state(),
+        std::slice::from_ref(&requested),
+        &config,
+    );
 
     assert!(
         result.is_ok(),
@@ -196,7 +203,13 @@ fn a_local_delete_never_acts_on_a_preview_covering_more_than_was_asked_for() {
         ..WriteOperationConfig::default()
     };
 
-    let result = delete_files_with_progress_inner(&sink, &op_id, op.state(), std::slice::from_ref(&requested), &config);
+    let result = delete_files_with_progress_inner(
+        &sink,
+        &OperationId::from_wire(&op_id),
+        op.state(),
+        std::slice::from_ref(&requested),
+        &config,
+    );
 
     assert!(result.is_ok(), "the delete must succeed: {result:?}");
     assert!(
@@ -263,7 +276,7 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
         volume.clone() as Arc<dyn Volume>,
         &volume_id,
         events.as_ref(),
-        &unique("vol-op"),
+        &OperationId::from_wire(unique("vol-op")),
         &state,
         &[crate::testing::app_path_of("/requested.txt".as_ref())],
         &config,
@@ -328,7 +341,7 @@ fn a_local_delete_never_acts_on_a_preview_walked_for_a_copy() {
 
     let result = delete_files_with_progress_inner(
         &CollectorEventSink::new(),
-        &op_id,
+        &OperationId::from_wire(&op_id),
         op.state(),
         std::slice::from_ref(&selected),
         &config,

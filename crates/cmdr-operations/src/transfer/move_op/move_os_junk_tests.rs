@@ -62,7 +62,7 @@ fn a_copy_that_skips_os_junk_files_writes_and_counts_none_of_them() {
     let state = state_leaving_out(&engine, OsJunkFiles::Skip);
     copy_files_with_progress_inner(
         &*events,
-        "op-copy-skip-mac",
+        &OperationId::from_wire("op-copy-skip-mac"),
         &state,
         std::slice::from_ref(&work),
         &dst,
@@ -95,7 +95,7 @@ fn a_copy_that_includes_os_junk_files_writes_them_like_any_other() {
     let state = state_leaving_out(&engine, OsJunkFiles::Include);
     copy_files_with_progress_inner(
         &*events,
-        "op-copy-include-mac",
+        &OperationId::from_wire("op-copy-include-mac"),
         &state,
         std::slice::from_ref(&work),
         &dst,
@@ -124,7 +124,7 @@ fn a_cross_fs_move_that_skips_os_junk_files_leaves_no_husk_in_the_source() {
     let state = state_leaving_out(&engine, OsJunkFiles::Skip);
     move_with_staging(
         &*events,
-        "op-move-skip-mac",
+        &OperationId::from_wire("op-move-skip-mac"),
         &state,
         std::slice::from_ref(&work),
         &dst,
@@ -164,7 +164,7 @@ fn a_source_folder_kept_by_a_newcomer_keeps_its_os_junk_files() {
         None,
         &state,
         &CollectorEventSink::new(),
-        "op-scan",
+        &OperationId::from_wire("op-scan"),
         WriteOperationType::Move,
     )
     .unwrap();
@@ -201,7 +201,7 @@ fn a_source_folder_kept_by_a_newcomer_keeps_its_os_junk_files() {
     };
     move_with_staging(
         &*events,
-        "op-move-kept",
+        &OperationId::from_wire("op-move-kept"),
         &state,
         std::slice::from_ref(&work),
         &dst,

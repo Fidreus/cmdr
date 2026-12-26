@@ -486,7 +486,7 @@ impl OperationManager {
             // Mark the volumes busy now that the op is actually running (a
             // Queued op isn't touching the device). The external drag-out seam
             // registers directly; together they form the busy-set union.
-            self.status.register(admit_id.as_str(), op_type, volume_ids.clone());
+            self.status.register(&admit_id, op_type, volume_ids.clone());
             // ❗ Asked again AFTER the busy mark: an eject marks its volumes
             // ejecting and THEN reads the busy set, so one of the two always sees
             // the other. Asked only before, an eject could start between that
@@ -549,7 +549,7 @@ impl OperationManager {
     /// and the op is Queued again with its deferred start, for the pass the
     /// eject's end runs ([`Self::readmit`]).
     fn back_to_queue(&self, operation_id: &OperationId, deferred: Option<DeferredStart>) {
-        self.status.unregister(operation_id.as_str());
+        self.status.unregister(operation_id);
         let mut inner = self.inner.lock_ignore_poison();
         let lanes = match inner.records.get_mut(operation_id) {
             Some(rec) => {
@@ -643,7 +643,7 @@ impl OperationManager {
         }
         // Forgotten with the record (`free_and_remove`), whichever way the op ends.
         self.registry.insert(operation_id.clone(), state);
-        self.status.register(operation_id.as_str(), op_type, volume_ids);
+        self.status.register(&operation_id, op_type, volume_ids);
         self.emit_changed();
         log::info!(target: "op_manager", "run instant op={operation_id}");
 
@@ -690,7 +690,7 @@ impl OperationManager {
                 self.previews.abandon_claim(&preview_id);
             }
             self.registry.forget(operation_id);
-            self.status.unregister(operation_id.as_str());
+            self.status.unregister(operation_id);
             self.departures.notify_waiters();
         }
     }
@@ -828,7 +828,7 @@ impl OperationManager {
 
     /// The op makes its archive at `destination` now, `shown` as its row names it: the person
     /// settled for another one than it started with.
-    pub(super) fn now_goes_to(&self, operation_id: &str, destination: String, shown: String) {
+    pub(super) fn now_goes_to(&self, operation_id: &OperationId, destination: String, shown: String) {
         {
             let mut inner = self.inner.lock_ignore_poison();
             let Some(rec) = inner.records.get_mut(operation_id) else {
@@ -1065,10 +1065,11 @@ impl OperationManager {
         // is released. A retained failure has neither left, so its row keeps
         // `None` for both.
         for row in rows.iter_mut().filter(|row| row.status != LifecycleStatus::Failed) {
-            if let Some(state) = self.registry.get(&OperationId::from_wire(row.operation_id.as_str())) {
+            let operation_id = OperationId::from_wire(row.operation_id.as_str());
+            if let Some(state) = self.registry.get(&operation_id) {
                 row.conflict_policy = state.conflict_policy.current();
             }
-            row.started_at = self.status.snapshot(&row.operation_id, None).map(|s| s.started_at);
+            row.started_at = self.status.snapshot(&operation_id, None).map(|s| s.started_at);
         }
         (number, rows)
     }

@@ -172,7 +172,15 @@ impl Rig {
         policy: ConflictResolution,
     ) -> Result<Arc<CollectorEventSink>, WriteOperationError> {
         let events = Arc::new(CollectorEventSink::new());
-        copy_files_with_progress_inner(&*events, "op", state, sources, &self.drive, &config(policy)).map(|()| events)
+        copy_files_with_progress_inner(
+            &*events,
+            &OperationId::from_wire("op"),
+            state,
+            sources,
+            &self.drive,
+            &config(policy),
+        )
+        .map(|()| events)
     }
 
     /// The staging engine, which a move between two drives takes.
@@ -449,7 +457,15 @@ async fn a_move_stopped_anywhere_loses_nothing(rig: &Rig) {
             stop_at,
         });
         let config = config(ConflictResolution::Stop);
-        let ended = move_with_staging(&*events, &op_id, &state, &sources, &rig.drive, &config, 0);
+        let ended = move_with_staging(
+            &*events,
+            &OperationId::from_wire(&op_id),
+            &state,
+            &sources,
+            &rig.drive,
+            &config,
+            0,
+        );
         let stopped = matches!(ended, Err(WriteOperationError::Cancelled { .. }));
         assert!(stopped || ended.is_ok(), "stop {stop_at}: {ended:?}");
         journal::finalize_op_recorded(

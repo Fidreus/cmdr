@@ -21,7 +21,6 @@ use std::sync::{Arc, RwLock};
 use super::Operations;
 use super::host::EngineEvents;
 use super::types::{LifecycleStatus, OperationStatus, SizeEstimate, WriteOperationPhase, WriteOperationType};
-#[cfg(target_os = "macos")]
 use cmdr_operation_log::types::OperationId;
 
 #[cfg(test)]
@@ -56,7 +55,7 @@ pub(crate) struct StatusCache {
     /// each update replaces one entry's fields, so a poisoned lock is
     /// recovered, never skipped (skipping dropped a busy volume, and Eject then
     /// went ahead mid-transfer).
-    entries: RwLock<HashMap<String, OperationStatusInternal>>,
+    entries: RwLock<HashMap<OperationId, OperationStatusInternal>>,
     /// Last busy set reported, so a progress update that doesn't change
     /// membership reports nothing (the cache changes on every progress tick,
     /// but the busy set only changes when an op starts or finishes).
@@ -85,7 +84,7 @@ impl StatusCache {
     #[allow(clippy::too_many_arguments, reason = "the counters of one progress tick")]
     pub(super) fn update(
         &self,
-        operation_id: &str,
+        operation_id: &OperationId,
         phase: WriteOperationPhase,
         current_file: Option<String>,
         files_done: usize,
@@ -106,7 +105,7 @@ impl StatusCache {
     /// Sets what the operation's bytes say about its sizes, next to the
     /// [`update`](Self::update) of the same tick. Only the leaf ledger, which
     /// owns the estimate, writes it; every other tick leaves it as it is.
-    pub(super) fn set_size_estimate(&self, operation_id: &str, size_estimate: Option<SizeEstimate>) {
+    pub(super) fn set_size_estimate(&self, operation_id: &OperationId, size_estimate: Option<SizeEstimate>) {
         if let Some(status) = self.entries.write_ignore_poison().get_mut(operation_id) {
             status.size_estimate = size_estimate;
         }
@@ -118,7 +117,12 @@ impl StatusCache {
     /// destination). Pass an empty `Vec` for pure same-`root` local ops. Any
     /// ejectable volume in the list is marked "busy" until the op unregisters, so
     /// the volume picker can disable Eject for it (see [`Self::busy_volume_ids`]).
-    pub(super) fn register(&self, operation_id: &str, operation_type: WriteOperationType, volume_ids: Vec<String>) {
+    pub(super) fn register(
+        &self,
+        operation_id: &OperationId,
+        operation_type: WriteOperationType,
+        volume_ids: Vec<String>,
+    ) {
         let now = crate::rt::wall_now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as u64)
@@ -131,7 +135,7 @@ impl StatusCache {
         // panic-safe cleanup paths that unregister.
         self.events.transfer_started(&volume_ids);
         self.entries.write_ignore_poison().insert(
-            operation_id.to_string(),
+            operation_id.clone(),
             OperationStatusInternal {
                 operation_type,
                 phase: WriteOperationPhase::Scanning,
@@ -149,7 +153,7 @@ impl StatusCache {
     }
 
     /// Removes an operation from the status cache.
-    pub(super) fn unregister(&self, operation_id: &str) {
+    pub(super) fn unregister(&self, operation_id: &OperationId) {
         let removed_volume_ids = self
             .entries
             .write_ignore_poison()
@@ -221,7 +225,11 @@ impl StatusCache {
 
     /// `operation_id`'s cached status, with `lifecycle` as the manager answered
     /// it and no activity (the caller classifies the wait outside this lock).
-    pub(super) fn snapshot(&self, operation_id: &str, lifecycle: Option<LifecycleStatus>) -> Option<OperationStatus> {
+    pub(super) fn snapshot(
+        &self,
+        operation_id: &OperationId,
+        lifecycle: Option<LifecycleStatus>,
+    ) -> Option<OperationStatus> {
         let cache = self.entries.read_ignore_poison();
         let status = cache.get(operation_id)?;
         Some(OperationStatus {
@@ -272,14 +280,13 @@ impl Operations {
     /// under `#![deny(unused)]`.
     #[cfg(target_os = "macos")]
     pub fn register_external_volume_op(&self, op_id: &OperationId, volume_ids: Vec<String>) {
-        self.status()
-            .register(op_id.as_str(), WriteOperationType::Copy, volume_ids);
+        self.status().register(op_id, WriteOperationType::Copy, volume_ids);
     }
 
     /// Clears the busy mark registered by [`Self::register_external_volume_op`].
     #[cfg(target_os = "macos")]
     pub fn release_external_volume_op(&self, op_id: &OperationId) {
-        self.status().unregister(op_id.as_str());
+        self.status().unregister(op_id);
     }
 
     /// Returns the busy volume IDs (sorted, for a stable payload / bootstrap).

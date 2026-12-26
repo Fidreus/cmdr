@@ -358,7 +358,7 @@ async fn smb_integration_many_files_at_full_concurrency_land_intact() {
         async move {
             copy_volumes_with_progress(
                 events,
-                operation_id.as_str(),
+                &operation_id,
                 &state,
                 source_vol,
                 &source_paths,
@@ -552,7 +552,7 @@ async fn smb_integration_a_wedged_copy_is_caught_and_names_its_phase() {
         async move {
             copy_volumes_with_progress(
                 events,
-                operation_id.as_str(),
+                &operation_id,
                 &state,
                 source_vol,
                 &source_paths,

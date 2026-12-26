@@ -47,7 +47,7 @@ async fn cross_volume_move_happy_path() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-happy",
+        &OperationId::from_wire("op-move-happy"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt"), PathBuf::from("/dir")]),
@@ -98,7 +98,7 @@ async fn cross_volume_move_conflict_skip_preserves_source_and_dest() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-skip",
+        &OperationId::from_wire("op-move-skip"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/keep.txt"), PathBuf::from("/fresh.txt")]),
@@ -154,7 +154,7 @@ async fn cross_volume_move_conflict_overwrite_replaces_dest_and_deletes_source()
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-overwrite",
+        &OperationId::from_wire("op-move-overwrite"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/f.txt")]),
@@ -190,7 +190,7 @@ async fn cross_volume_move_conflict_rename_keeps_dest_and_renames_incoming() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-rename",
+        &OperationId::from_wire("op-move-rename"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/notes.txt")]),
@@ -249,7 +249,7 @@ async fn cross_volume_move_conflict_stop_resolves_via_oneshot() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-stop",
+        &OperationId::from_wire("op-move-stop"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/x.txt")]),
@@ -301,7 +301,7 @@ async fn cross_volume_move_pre_known_conflicts_bulk_skip() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-bulk-skip",
+        &OperationId::from_wire("op-move-bulk-skip"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -420,7 +420,7 @@ async fn cross_volume_move_top_level_directory_excluded_from_bulk_skip() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-bulk-skip-dir-excluded",
+        &OperationId::from_wire("op-move-bulk-skip-dir-excluded"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/file.txt"), PathBuf::from("/docs")]),
@@ -487,7 +487,7 @@ async fn cross_volume_move_on_real_local_volumes() {
     let state = make_state(&engine);
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-real-fs",
+        &OperationId::from_wire("op-move-real-fs"),
         &state,
         Arc::clone(&source),
         &[
@@ -549,7 +549,7 @@ async fn a_cross_volume_move_carries_the_executable_bit() {
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-move-exec-bit",
+        &OperationId::from_wire("op-move-exec-bit"),
         &make_state(&engine),
         Arc::clone(&source),
         &[
@@ -599,7 +599,7 @@ async fn cross_volume_move_creates_missing_nested_dest() {
 
     let result = move_volumes_with_progress(
         events.clone(),
-        "op-move-mkdir",
+        &OperationId::from_wire("op-move-mkdir"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -673,7 +673,7 @@ async fn a_move_into_a_directory_reaps_the_stale_temps_a_crash_left_there() {
 
     move_volumes_with_progress(
         events,
-        "op-move-reap",
+        &OperationId::from_wire("op-move-reap"),
         &state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/notes.txt")]),
@@ -719,7 +719,7 @@ async fn a_cross_volume_move_into_a_folder_that_takes_no_writes_is_refused_befor
 
     let failure = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-move-unwritable",
+        &OperationId::from_wire("op-move-unwritable"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),

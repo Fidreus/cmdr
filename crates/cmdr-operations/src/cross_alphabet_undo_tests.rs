@@ -121,11 +121,29 @@ async fn an_undo_across_alphabets_finds_every_item_and_only_those() {
                     ..VolumeCopyConfig::default()
                 };
                 let done = if moving {
-                    move_volumes_with_progress(events, op_id, &state, from_volume, &sources, to_volume, into, &config)
-                        .await
+                    move_volumes_with_progress(
+                        events,
+                        &OperationId::from_wire(op_id),
+                        &state,
+                        from_volume,
+                        &sources,
+                        to_volume,
+                        into,
+                        &config,
+                    )
+                    .await
                 } else {
-                    copy_volumes_with_progress(events, op_id, &state, from_volume, &sources, to_volume, into, &config)
-                        .await
+                    copy_volumes_with_progress(
+                        events,
+                        &OperationId::from_wire(op_id),
+                        &state,
+                        from_volume,
+                        &sources,
+                        to_volume,
+                        into,
+                        &config,
+                    )
+                    .await
                 };
                 done.unwrap_or_else(|e| panic!("{what}: {:?}", e.error));
                 journal::finalize_op_recorded(state.scope(), kind, ExecutionStatus::Done, &state.endings);

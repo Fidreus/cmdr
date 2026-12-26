@@ -46,13 +46,12 @@ impl Reversal {
     /// [`Self::on`] with an explicit progress interval.
     pub(crate) fn emitting_every(engine: &crate::Operations, tag: &str, progress_interval: Duration) -> Self {
         let state = Arc::new(engine.new_operation_state(progress_interval));
-        engine
-            .registry()
-            .insert(OperationId::from_wire(tag), Arc::clone(&state));
-        Self::running(crate::Operations::clone(engine), tag.to_string(), state)
+        let operation_id = OperationId::from_wire(tag);
+        engine.registry().insert(operation_id.clone(), Arc::clone(&state));
+        Self::running(crate::Operations::clone(engine), operation_id, state)
     }
 
-    fn running(engine: crate::Operations, operation_id: String, state: Arc<WriteOperationState>) -> Self {
+    fn running(engine: crate::Operations, operation_id: OperationId, state: Arc<WriteOperationState>) -> Self {
         let events = Arc::new(crate::CollectorEventSink::new());
         let runner = ReversalRunner::new(
             operation_id.clone(),
@@ -62,7 +61,7 @@ impl Reversal {
         );
         Reversal {
             engine,
-            operation_id: OperationId::from_wire(operation_id),
+            operation_id,
             events,
             runner,
         }

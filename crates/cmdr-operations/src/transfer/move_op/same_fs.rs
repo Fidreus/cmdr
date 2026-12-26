@@ -11,6 +11,7 @@
 //! engines share, live in `move_op` itself.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -46,7 +47,7 @@ use cmdr_operation_log::types::{NotRollbackableReason, SkipReason};
 pub(super) fn move_with_rename(
     mut clock: crate::StartClock,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     // As the pre-flight read them, none already in place (`move_gathered`).
     moving: &[MoveSource],
@@ -427,7 +428,7 @@ pub(super) fn move_with_rename(
                 state.emit_progress_via_sink(
                     events,
                     WriteProgressEvent::new(
-                        operation_id.to_string(),
+                        operation_id,
                         WriteOperationType::Move,
                         WriteOperationPhase::Copying,
                         Some(file_name.to_string_lossy().into_owned()),
@@ -462,7 +463,7 @@ pub(super) fn move_with_rename(
         let wind_down = WindDown::of(state);
         let stands = || {
             WriteProgressEvent::new(
-                operation_id.to_string(),
+                operation_id,
                 WriteOperationType::Move,
                 WriteOperationPhase::RollingBack,
                 None,

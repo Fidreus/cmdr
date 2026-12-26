@@ -220,7 +220,7 @@ async fn an_undo_puts_back_the_file_its_operation_took() {
     );
     crate::transfer::move_op::move_files_with_progress_inner(
         &*events,
-        "undo-me",
+        &OperationId::from_wire("undo-me"),
         &state,
         &[folder("undo").join(ROW)],
         &folder("out"),

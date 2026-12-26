@@ -12,6 +12,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -129,7 +130,7 @@ async fn the_delete_walk_deletes_its_folders_as_folders() {
         volume,
         "spy",
         &CollectorEventSink::new(),
-        "folder-kind-delete",
+        &OperationId::from_wire("folder-kind-delete"),
         &state,
         &[crate::testing::app_path_of("/d".as_ref())],
         &WriteOperationConfig::default(),
@@ -198,7 +199,7 @@ async fn a_copys_rollback_prunes_its_created_folders_as_folders() {
         &mut written,
         &[app_path!("/d").to_owned(), app_path!("/d/sub").to_owned()],
         &CollectorEventSink::new(),
-        "folder-kind-rollback",
+        &OperationId::from_wire("folder-kind-rollback"),
         &WindDown::of(&state),
         2,
         3,

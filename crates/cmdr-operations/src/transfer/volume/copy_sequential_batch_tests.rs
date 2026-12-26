@@ -5,6 +5,7 @@
 //! `copy_volumes_with_progress`, so the drivers' routing is what's pinned.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -174,7 +175,7 @@ async fn copy_into(
         .collect();
     copy_volumes_with_progress(
         events,
-        "seq-batch-op",
+        &OperationId::from_wire("seq-batch-op"),
         &make_state(&engine),
         Arc::clone(&fixture.source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&sources),
@@ -441,7 +442,7 @@ async fn a_file_skipped_on_a_conflict_is_seeked_past_not_decoded() {
     };
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "seq-batch-skip",
+        &OperationId::from_wire("seq-batch-skip"),
         &make_state(&engine),
         source,
         &[

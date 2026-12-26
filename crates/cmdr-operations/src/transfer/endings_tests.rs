@@ -3,6 +3,7 @@
 //! without a reason. And what the history's header counts, for a run nobody registered for
 //! progress.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -59,7 +60,14 @@ impl Rig {
             ..WriteOperationConfig::default()
         };
         match engine {
-            Engine::Copy => copy_files_with_progress_inner(&events, "op", state, sources, &self.dst, &config),
+            Engine::Copy => copy_files_with_progress_inner(
+                &events,
+                &OperationId::from_wire("op"),
+                state,
+                sources,
+                &self.dst,
+                &config,
+            ),
             Engine::Rename | Engine::Staged => run_local_move_engine(
                 engine == Engine::Staged,
                 &events,
@@ -185,7 +193,14 @@ fn the_history_of_a_stopped_run_counts_what_landed_and_is_still_there() {
                 ..WriteOperationConfig::default()
             };
             let ended = match engine {
-                Engine::Copy => copy_files_with_progress_inner(&events, "op", &state, &sources, &rig.dst, &config),
+                Engine::Copy => copy_files_with_progress_inner(
+                    &events,
+                    &OperationId::from_wire("op"),
+                    &state,
+                    &sources,
+                    &rig.dst,
+                    &config,
+                ),
                 _ => run_local_move_engine(false, &events, "op", &state, &sources, &rig.dst, &config),
             };
 
@@ -284,7 +299,14 @@ fn a_copy_rolled_back_after_its_last_file_ends_as_canceled() {
     let sources = [rig.write("notes.txt")];
 
     let config = WriteOperationConfig::default();
-    let ended = copy_files_with_progress_inner(&events, "op", &state, &sources, &rig.dst, &config);
+    let ended = copy_files_with_progress_inner(
+        &events,
+        &OperationId::from_wire("op"),
+        &state,
+        &sources,
+        &rig.dst,
+        &config,
+    );
 
     assert!(!rig.dst.join("notes.txt").exists(), "it was taken back");
     assert_eq!(

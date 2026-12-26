@@ -3,6 +3,7 @@
 //! stages a copy (`cross_fs`).
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -24,7 +25,7 @@ use crate::validation::{refuse_merging_what_might_be_itself, shares_filesystem};
 #[cfg(test)]
 pub(crate) fn move_files_with_progress_inner(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[PathBuf],
     destination: &Path,
@@ -47,7 +48,7 @@ pub(crate) fn move_files_with_progress_inner(
 pub(crate) fn move_gathered(
     mut clock: crate::StartClock,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     gathered: Vec<MoveSource>,
     destination: &Path,

@@ -113,6 +113,7 @@
     reason = "Driver surface kept stable for future callers; exercised by the transfer_driver_*_tests.rs suites"
 )]
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::Path;
@@ -214,7 +215,7 @@ pub(super) struct TransferContext<'a, P: ?Sized = Path> {
     pub events: &'a dyn OperationEventSink,
     /// Operation state (cancellation flag, ETA estimator, conflict channel).
     pub state: &'a Arc<WriteOperationState>,
-    pub operation_id: &'a str,
+    pub operation_id: &'a OperationId,
     pub operation_type: WriteOperationType,
     /// The source path the driver is asking the closure to transfer. For the
     /// async driver this is the **top-level** source path (post conflict
@@ -447,7 +448,7 @@ pub(super) fn build_pre_skip_set(
 pub(super) fn emit_progress_and_status(
     events: &dyn OperationEventSink,
     state: &Arc<WriteOperationState>,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     phase: WriteOperationPhase,
     current_file: Option<String>,
@@ -459,7 +460,7 @@ pub(super) fn emit_progress_and_status(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             operation_type,
             phase,
             current_file.clone(),
@@ -546,7 +547,7 @@ pub(super) enum SourceVerdict {
 /// source gets is its verdict (`../../../DETAILS.md` § "Per-source outcomes").
 pub(super) fn emit_source_outcome(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     source: &AppPath,
     verdict: SourceVerdict,
     source_removed: bool,

@@ -174,7 +174,7 @@ pub(super) async fn await_claimed_preview(
             previews.abandon_claim(&preview_id);
             engine.manager().end_scan_wait(operation_id);
             let error = or_missing_out_of_reach(engine.host(), error).await;
-            events.emit_error(WriteErrorEvent::new(operation_id.to_string(), operation_type, error));
+            events.emit_error(WriteErrorEvent::new(operation_id, operation_type, error));
             ScanWait::Stopped(ExecutionStatus::Failed)
         }
     }

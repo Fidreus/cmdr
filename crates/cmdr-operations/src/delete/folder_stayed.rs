@@ -46,6 +46,7 @@ pub(super) async fn still_holds_items(volume: &dyn Volume, folder: &AppPath, ref
 
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests {
+    use cmdr_operation_log::types::OperationId;
     use std::sync::Arc;
     use std::time::Duration;
 
@@ -96,7 +97,7 @@ mod tests {
             Arc::clone(&volume) as Arc<dyn Volume>,
             "testshare",
             &events,
-            "folder-stayed",
+            &OperationId::from_wire("folder-stayed"),
             &state,
             &[app_path_of("/letters".as_ref())],
             &WriteOperationConfig::default(),

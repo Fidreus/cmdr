@@ -1,6 +1,7 @@
 //! Fresh-ZIP source planning and source/destination identity checks.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -153,7 +154,7 @@ impl FreshPlan {
 #[derive(Clone, Copy)]
 struct PlanConflictContext<'a> {
     events: &'a dyn OperationEventSink,
-    operation_id: &'a str,
+    operation_id: &'a OperationId,
     archive_path: &'a AppPath,
 }
 
@@ -179,7 +180,7 @@ pub(super) async fn plan_sources(
     conflict: ConflictResolution,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     archive_path: &AppPath,
     on_progress: PlanProgressObserver<'_>,
 ) -> Result<FreshPlan, EditError> {

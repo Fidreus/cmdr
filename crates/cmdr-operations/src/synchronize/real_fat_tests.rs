@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{TestDir, wait_until_async};
-use cmdr_operation_log::types::{Initiator, OperationId};
+use cmdr_operation_log::types::Initiator;
 
 use super::SyncSide::{Left, Right};
 use super::SyncStep;
@@ -106,7 +106,7 @@ async fn sync_loose_rows(stick: &TestDir, rows: &[&str]) -> Vec<String> {
     .await;
     let asked: Vec<_> = events.conflicts.lock_ignore_poison().clone();
     if let Some(question) = asked.first() {
-        let id = OperationId::from_wire(started.operation_id);
+        let id = started.operation_id;
         rig.engine
             .resolve_write_conflict(&id, question.conflict_id, ConflictResolution::Skip, false);
     }

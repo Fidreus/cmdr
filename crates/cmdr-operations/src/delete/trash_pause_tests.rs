@@ -17,6 +17,7 @@ use crate::types::{
     ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
     WriteErrorEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -66,7 +67,7 @@ fn a_paused_trash_stops_between_items_until_it_resumes() {
     let trasher = std::thread::spawn(move || {
         trash_files_with_progress(
             &*events_for_trash,
-            "op-trash-pause",
+            &OperationId::from_wire("op-trash-pause"),
             &state_for_trash,
             &sources,
             None,

@@ -46,7 +46,9 @@ fn sync_driver_does_not_invoke_closure_for_pre_skipped_sources() {
     let op_id = "sync-pre-skip-no-closure".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -59,7 +61,7 @@ fn sync_driver_does_not_invoke_closure_for_pre_skipped_sources() {
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &sources,
         3,
         300,
@@ -91,7 +93,9 @@ fn sync_driver_honors_cancellation_at_start_of_iteration() {
     let state = make_state(&engine);
     state.intent().set_for_test(OperationIntent::Stopped);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -99,7 +103,7 @@ fn sync_driver_honors_cancellation_at_start_of_iteration() {
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b"]),
         2,
         200,
@@ -125,7 +129,9 @@ fn sync_driver_stops_invoking_closure_after_mid_loop_cancel() {
     let op_id = "sync-mid-cancel".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -134,7 +140,7 @@ fn sync_driver_stops_invoking_closure_after_mid_loop_cancel() {
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b", "/c"]),
         3,
         300,
@@ -166,13 +172,15 @@ fn sync_driver_propagates_closure_failure_as_failed_intent() {
     let op_id = "sync-fail".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b"]),
         2,
         0,
@@ -207,7 +215,9 @@ fn sync_driver_closure_can_capture_mut_state() {
     let op_id = "sync-mut-capture".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     // `tracker_counter` stands in for `SourceItemTracker`; the closure mutates
@@ -217,7 +227,7 @@ fn sync_driver_closure_can_capture_mut_state() {
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b", "/c"]),
         3,
         300,
@@ -246,13 +256,15 @@ fn sync_driver_skipped_outcome_bumps_counters_and_emits_progress() {
     let op_id = "sync-skip-outcome".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b"]),
         2,
         200,
@@ -294,7 +306,9 @@ fn sync_driver_bulk_skip_emits_one_progress_event() {
     let op_id = "sync-bulk-skip-event".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let mut pre_skip = HashSet::new();
@@ -304,7 +318,7 @@ fn sync_driver_bulk_skip_emits_one_progress_event() {
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b"]),
         2,
         200,
@@ -338,7 +352,9 @@ fn sync_driver_tracks_files_skipped_across_bulk_and_per_iter() {
     let op_id = "sync-skip-counters".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let mut pre_skip = HashSet::new();
@@ -348,7 +364,7 @@ fn sync_driver_tracks_files_skipped_across_bulk_and_per_iter() {
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/bulk1", "/bulk2", "/per-iter", "/keep"]),
         4,
         400,
@@ -379,13 +395,15 @@ fn sync_driver_skip_counters_zero_when_nothing_skipped() {
     let op_id = "sync-skip-counters-zero".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b"]),
         2,
         200,
@@ -407,13 +425,15 @@ fn sync_driver_bulk_skip_zero_does_not_emit_extra_event() {
     let op_id = "sync-bulk-skip-zero".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let _ = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&[]),
         0,
         0,
@@ -438,7 +458,9 @@ fn sync_driver_threads_running_totals_through_transfer_context() {
     let op_id = "sync-totals-context".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let seen_totals: Arc<Mutex<Vec<(usize, u64)>>> = Arc::new(Mutex::new(Vec::new()));
     let seen_clone = Arc::clone(&seen_totals);
@@ -446,7 +468,7 @@ fn sync_driver_threads_running_totals_through_transfer_context() {
     let _ = drive_transfer_serial_sync(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &paths(&["/a", "/b", "/c"]),
         3,
         300,
@@ -480,9 +502,7 @@ fn sync_driver_status_cache_matches_emitted_progress() {
     let op_id = OperationId::from_wire("sync-status-cache");
     let state = make_state(&engine);
     engine.register_state(op_id.as_str(), Arc::clone(&state));
-    engine
-        .status()
-        .register(op_id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let mut pre_skip = HashSet::new();
@@ -490,7 +510,7 @@ fn sync_driver_status_cache_matches_emitted_progress() {
     let outcome = drive_transfer_serial_sync(
         &sink,
         &state,
-        op_id.as_str(),
+        &op_id,
         &paths(&["/a", "/b"]),
         2,
         200,
@@ -537,7 +557,9 @@ async fn sync_driver_parks_while_paused_then_resumes_to_completion() {
     let op_id = "sync-pause-resume".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
 
     let sources = paths(&["/a", "/b", "/c", "/d"]);
     let transferred = Arc::new(AtomicUsize::new(0));
@@ -553,7 +575,7 @@ async fn sync_driver_parks_while_paused_then_resumes_to_completion() {
         drive_transfer_serial_sync(
             &sink,
             &state_drv,
-            &op,
+            &OperationId::from_wire(&op),
             &sources,
             4,
             0,
@@ -612,9 +634,7 @@ async fn sync_driver_cancel_while_paused_unblocks_and_cancels() {
     let op_id = OperationId::from_wire("sync-pause-cancel");
     let state = make_state(&engine);
     engine.register_state(op_id.as_str(), Arc::clone(&state));
-    engine
-        .status()
-        .register(op_id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
 
     let sources = paths(&["/a", "/b", "/c", "/d"]);
     let transferred = Arc::new(AtomicUsize::new(0));
@@ -630,7 +650,7 @@ async fn sync_driver_cancel_while_paused_unblocks_and_cancels() {
         drive_transfer_serial_sync(
             &sink,
             &state_drv,
-            op.as_str(),
+            &op,
             &sources,
             4,
             0,

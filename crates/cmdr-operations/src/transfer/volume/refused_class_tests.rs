@@ -7,6 +7,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -78,7 +79,7 @@ async fn run_case(driver: Driver) {
     let result = match driver {
         Driver::SerialCopy | Driver::ConcurrentCopy => copy_volumes_with_progress(
             Arc::clone(&events) as _,
-            "op",
+            &OperationId::from_wire("op"),
             &state,
             src,
             &crate::testing::app_paths_of(&sources),
@@ -90,7 +91,7 @@ async fn run_case(driver: Driver) {
         .map(|_| ()),
         Driver::CrossVolumeMove => move_volumes_with_progress(
             Arc::clone(&events) as _,
-            "op",
+            &OperationId::from_wire("op"),
             &state,
             src,
             &crate::testing::app_paths_of(&sources),
@@ -224,7 +225,7 @@ async fn run_remote_names_case(driver: Driver, refusing: bool) {
     let result = match driver {
         Driver::SerialCopy | Driver::ConcurrentCopy => copy_volumes_with_progress(
             Arc::clone(&events) as _,
-            "op",
+            &OperationId::from_wire("op"),
             &state,
             src,
             &crate::testing::app_paths_of(&sources),
@@ -236,7 +237,7 @@ async fn run_remote_names_case(driver: Driver, refusing: bool) {
         .map(|_| ()),
         Driver::CrossVolumeMove => move_volumes_with_progress(
             Arc::clone(&events) as _,
-            "op",
+            &OperationId::from_wire("op"),
             &state,
             src,
             &crate::testing::app_paths_of(&sources),
@@ -379,7 +380,7 @@ async fn a_backslash_name_a_drive_folder_cant_hold_is_asked_about_per_item() {
     let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Skip, false));
     let result = copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "op",
+        &OperationId::from_wire("op"),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

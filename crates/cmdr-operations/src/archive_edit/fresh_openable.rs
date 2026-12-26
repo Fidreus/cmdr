@@ -13,6 +13,7 @@
 //! Near the limits the checks take seconds and a gigabyte, so they run off the shared threads,
 //! and a cancel ends the operation without waiting for them ([`off_thread`]).
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
@@ -47,7 +48,7 @@ pub(super) struct Asker {
     pub(super) manager: Arc<OperationManager>,
     pub(super) events: Arc<dyn OperationEventSink>,
     pub(super) state: Arc<WriteOperationState>,
-    pub(super) operation_id: String,
+    pub(super) operation_id: OperationId,
     /// Whether there's a person to ask (`unopenable_archive::may_ask`). Without one, a compress
     /// Cmdr couldn't open stops.
     pub(super) may_ask: bool,
@@ -80,7 +81,7 @@ impl Asker {
 
     fn question(&self, archive: &AppPath, over: OverLimit, can_make_zip: bool) -> WriteUnopenableArchiveEvent {
         WriteUnopenableArchiveEvent {
-            operation_id: self.operation_id.clone(),
+            operation_id: self.operation_id.to_string(),
             operation_type: WriteOperationType::Compress,
             archive_path: failed_path_text(archive),
             limit: over.limit,

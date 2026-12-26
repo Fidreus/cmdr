@@ -2,6 +2,7 @@
 //! clause's message, and the lawful twin beside it passes, so no clause is
 //! stricter than the contract it states.
 
+use cmdr_operation_log::types::OperationId;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use super::super::snapshot::{Node, Snapshot};
@@ -72,7 +73,7 @@ fn transfer(is_move: bool, policy: ConflictResolution) -> StepAct {
 }
 
 fn complete(operation_type: WriteOperationType) -> WriteCompleteEvent {
-    WriteCompleteEvent::counted("op", operation_type, 0, 0, 0)
+    WriteCompleteEvent::counted(&OperationId::from_wire("op"), operation_type, 0, 0, 0)
 }
 
 fn judge(before: &Snapshot, after: &Snapshot, act: &StepAct, outcome: Outcome<'_>) -> Judged {

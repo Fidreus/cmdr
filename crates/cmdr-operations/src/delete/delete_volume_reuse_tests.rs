@@ -10,6 +10,7 @@
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -271,7 +272,7 @@ async fn delete_consumes_preview_id_skips_rescan() {
         vol.clone() as Arc<dyn Volume>,
         &vid,
         events.as_ref(),
-        "test-op-delete-reuse",
+        &OperationId::from_wire("test-op-delete-reuse"),
         &state,
         &[
             crate::testing::app_path_of("/a.jpg".as_ref()),
@@ -315,7 +316,7 @@ async fn delete_without_preview_id_still_walks() {
         vol.clone() as Arc<dyn Volume>,
         &vid,
         events.as_ref(),
-        "test-op-no-preview",
+        &OperationId::from_wire("test-op-no-preview"),
         &state,
         &[
             crate::testing::app_path_of("/x.txt".as_ref()),
@@ -371,7 +372,7 @@ async fn delete_top_level_files_no_is_directory_probes() {
         vol.clone() as Arc<dyn Volume>,
         &vid,
         events.as_ref(),
-        "test-op-oracle-top-level",
+        &OperationId::from_wire("test-op-oracle-top-level"),
         &state,
         &[
             crate::testing::app_path_of("/dcim/a.jpg".as_ref()),
@@ -443,7 +444,7 @@ async fn delete_mid_scan_listing_close() {
         vol.clone() as Arc<dyn Volume>,
         &vid,
         events.as_ref(),
-        "test-op-mid-scan-close",
+        &OperationId::from_wire("test-op-mid-scan-close"),
         &state,
         &[crate::testing::app_path_of("/root/sub".as_ref())],
         &config,
@@ -503,7 +504,7 @@ async fn delete_cancel_during_scan_emits_write_cancelled() {
         vol.clone() as Arc<dyn Volume>,
         &vid,
         events.as_ref(),
-        "test-op-cancel-scan-emits",
+        &OperationId::from_wire("test-op-cancel-scan-emits"),
         &state,
         &[crate::testing::app_path_of("/dir".as_ref())],
         &config,
@@ -567,7 +568,7 @@ async fn a_source_whose_stat_fails_surfaces_that_failure_instead_of_being_guesse
         vol.clone() as Arc<dyn Volume>,
         &vid,
         events.as_ref(),
-        "test-op-stat-fails",
+        &OperationId::from_wire("test-op-stat-fails"),
         &state,
         &[crate::testing::app_path_of("/album".as_ref())],
         &config,
@@ -633,7 +634,7 @@ async fn a_cache_hit_with_no_per_source_results_still_deletes_the_right_tree() {
         vol.clone() as Arc<dyn Volume>,
         &vid,
         events.as_ref(),
-        "test-op-empty-per-path",
+        &OperationId::from_wire("test-op-empty-per-path"),
         &state,
         &[crate::testing::app_path_of("/album".as_ref())],
         &config,

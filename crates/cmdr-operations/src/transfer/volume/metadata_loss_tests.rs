@@ -12,6 +12,7 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
@@ -152,7 +153,7 @@ async fn copy(
     let events = Arc::new(CollectorEventSink::new());
     copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "op-metadata-loss",
+        &OperationId::from_wire("op-metadata-loss"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source,
         &sources,

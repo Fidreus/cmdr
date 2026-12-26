@@ -18,7 +18,7 @@ fn source_progress(guard: &RegisteredOperation, sink: &Arc<CollectorEventSink>, 
     let ledger = LeafProgressLedger::new(
         Arc::clone(sink) as Arc<dyn OperationEventSink>,
         Arc::clone(guard.state()),
-        guard.id().to_string().to_owned(),
+        guard.id().clone(),
         WriteOperationType::Copy,
         Arc::new(AtomicUsize::new(0)),
         10,
@@ -226,7 +226,7 @@ fn a_file_of_unknown_length_fills_the_bar_on_its_work_and_reports_its_bytes_besi
     let ledger = LeafProgressLedger::new(
         Arc::clone(&sink) as Arc<dyn OperationEventSink>,
         Arc::clone(guard.state()),
-        guard.id().to_string(),
+        guard.id().clone(),
         WriteOperationType::Copy,
         Arc::new(AtomicUsize::new(0)),
         2,

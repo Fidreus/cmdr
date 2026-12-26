@@ -105,7 +105,7 @@ async fn move_from(
     let op = engine.register_state(op, Arc::clone(state));
     move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op.id().as_str(),
+        op.id(),
         state,
         source,
         &[crate::testing::app_path_buf(path)],

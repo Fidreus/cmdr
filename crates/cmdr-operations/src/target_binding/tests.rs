@@ -1,6 +1,7 @@
 //! The target binding: what an expectation holds to, and the gate both conflict
 //! resolvers ask right before a clash writes.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -75,7 +76,7 @@ async fn copy_bound(
     let events = Arc::new(CollectorEventSink::new());
     crate::copy_volumes_with_progress(
         Arc::clone(&events) as _,
-        "op-target-binding",
+        &OperationId::from_wire("op-target-binding"),
         &state,
         Arc::clone(source) as Arc<dyn Volume>,
         &app_paths_of([PathBuf::from("/src/a.txt")]),
@@ -173,7 +174,7 @@ async fn the_volume_resolver_overwrites_only_the_file_that_was_reviewed() {
     );
     crate::copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-target-binding",
+        &OperationId::from_wire("op-target-binding"),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &app_paths_of([PathBuf::from("/src/a.txt")]),

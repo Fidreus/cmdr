@@ -3,6 +3,7 @@
 //! Every other SMB transfer cell is the engine's:
 //! `crates/cmdr-operations/tests/backend_suites/smb_transfer_semantics_test.rs`.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::atomic::AtomicUsize;
 
 use super::smb_test_support::*;
@@ -75,7 +76,7 @@ async fn smb_integration_a_running_copy_survives_the_volume_being_replaced() {
         async move {
             copy_volumes_with_progress(
                 events,
-                "test-op-smb-replace-mid-copy",
+                &OperationId::from_wire("test-op-smb-replace-mid-copy"),
                 &state,
                 source_vol,
                 &sources,

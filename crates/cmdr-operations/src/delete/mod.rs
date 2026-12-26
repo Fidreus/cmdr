@@ -46,7 +46,7 @@ pub async fn delete_volume_files_for_test(
     volume: std::sync::Arc<dyn cmdr_fs::volume::Volume>,
     volume_id: &str,
     events: &dyn super::event_sinks::OperationEventSink,
-    operation_id: &str,
+    operation_id: &cmdr_operation_log::types::OperationId,
     state: &std::sync::Arc<super::state::WriteOperationState>,
     sources: &[cmdr_fs::app_path::AppPathBuf],
     config: &super::types::WriteOperationConfig,

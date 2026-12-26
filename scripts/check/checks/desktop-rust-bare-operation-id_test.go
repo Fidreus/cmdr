@@ -1,33 +1,20 @@
 package checks
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// runBareOperationIDOn writes the files (under the app's `src/`) and a budget into a temp repo
-// and runs the check, as a local run. It answers the allowlist as the run left it, too.
-func runBareOperationIDOn(t *testing.T, files map[string]string, budget map[string]int) (CheckResult, string, error) {
+// runBareOperationIDOn writes the files (under the app's `src/`) into a temp repo and runs the check.
+func runBareOperationIDOn(t *testing.T, files map[string]string) (CheckResult, error) {
 	t.Helper()
 	root := t.TempDir()
 	seedAppFixtureWorkspace(t, root)
 	for rel, body := range files {
 		mustWrite(t, filepath.Join(root, "apps", "desktop", "src-tauri", "src", rel), body)
 	}
-	allowlistPath := filepath.Join(root, bareOperationIDAllowlistRelPath)
-	if budget != nil {
-		if err := os.MkdirAll(filepath.Dir(allowlistPath), 0o755); err != nil {
-			t.Fatalf("mkdir: %v", err)
-		}
-		if err := writeJSONAllowlist(allowlistPath, bareOperationIDAllowlist{Comment: "test", Files: budget}); err != nil {
-			t.Fatalf("write allowlist: %v", err)
-		}
-	}
-	res, err := RunBareOperationID(&CheckContext{RootDir: root})
-	written, _ := os.ReadFile(allowlistPath)
-	return res, string(written), err
+	return RunBareOperationID(&CheckContext{RootDir: root})
 }
 
 func TestBareOperationID_FlagsAnIDDeclaredAsText(t *testing.T) {
@@ -45,7 +32,7 @@ func TestBareOperationID_FlagsAnIDDeclaredAsText(t *testing.T) {
 		"wrapped_param": "fn f(\n    a: u8,\n    op_id: &str,\n) {}\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, _, err := runBareOperationIDOn(t, map[string]string{"x.rs": body}, nil)
+			_, err := runBareOperationIDOn(t, map[string]string{"x.rs": body})
 			if err == nil || !strings.Contains(err.Error(), "found 1 bare id") {
 				t.Fatalf("expected one site flagged, got %v", err)
 			}
@@ -66,25 +53,10 @@ func TestBareOperationID_LetsTheWireTestsAndTypedIDsPass(t *testing.T) {
 		"literal":      {"x.rs": "fn f() -> W {\n    W { op_id: String::new() }\n}\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			res, _, err := runBareOperationIDOn(t, files, nil)
+			res, err := runBareOperationIDOn(t, files)
 			if err != nil || res.Code != ResultSuccess {
 				t.Fatalf("expected success, got %v / %+v", err, res)
 			}
 		})
-	}
-}
-
-func TestBareOperationID_TheBudgetHoldsAndOnlyShrinks(t *testing.T) {
-	const file = "apps/desktop/src-tauri/src/x.rs"
-	two := map[string]string{"x.rs": "fn f(op_id: &str) {}\nfn g(op_id: &str) {}\n"}
-	if _, _, err := runBareOperationIDOn(t, two, map[string]int{file: 2}); err != nil {
-		t.Fatalf("a file within its budget passes, got %v", err)
-	}
-	if _, _, err := runBareOperationIDOn(t, two, map[string]int{file: 1}); err == nil {
-		t.Fatal("a file over its budget fails")
-	}
-	_, written, err := runBareOperationIDOn(t, two, map[string]int{file: 5, "gone.rs": 1})
-	if err != nil || !strings.Contains(written, "x.rs\": 2") || strings.Contains(written, "gone.rs") {
-		t.Fatalf("expected the budget ratcheted to 2 and the dead entry gone, got %v:\n%s", err, written)
 	}
 }

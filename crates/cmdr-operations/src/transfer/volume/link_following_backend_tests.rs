@@ -33,6 +33,7 @@ use cmdr_fs::volume::{
     StreamWriteProgress, StreamWritten, Volume, VolumeError, VolumeReadStream, WriteMode,
 };
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -205,7 +206,7 @@ async fn a_copied_folder_holding_a_dir_link_ends_with_every_tree_row_done() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-follow-tree-rows",
+        &OperationId::from_wire("op-follow-tree-rows"),
         &state,
         source,
         &[cmdr_fs::testing::app_path_of_native(&root.join("src/album"))],
@@ -247,7 +248,7 @@ async fn a_link_racing_into_a_freed_name_is_never_merged_into() {
 
     let result = move_within_same_volume_with_progress(
         events,
-        "op-follow-racing-link",
+        &OperationId::from_wire("op-follow-racing-link"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -308,7 +309,7 @@ async fn move_across(
     let dest: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Dest").with_space_info(10_000_000, 10_000_000));
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op_id,
+        &OperationId::from_wire(op_id),
         &make_state(engine),
         Arc::clone(source),
         &crate::testing::app_paths_of(sources),
@@ -388,7 +389,7 @@ async fn a_same_volume_move_onto_a_dir_link_never_lands_in_the_target() {
 
     let result = move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-follow-same-dest-link",
+        &OperationId::from_wire("op-follow-same-dest-link"),
         &make_state(&engine),
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -573,7 +574,7 @@ async fn copy_album_onto(
     let source = incoming_album().await;
     let result = copy_volumes_with_progress(
         events,
-        op_id,
+        &OperationId::from_wire(op_id),
         state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -745,7 +746,7 @@ async fn a_blanket_overwrite_copy_leaves_a_top_level_dest_link_alone() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-top-dest-link-copy",
+        &OperationId::from_wire("op-top-dest-link-copy"),
         &make_state(&engine),
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album/link")]),
@@ -815,7 +816,7 @@ async fn a_cross_volume_move_onto_a_deep_dest_link_keeps_the_target_and_the_unla
 
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-deep-dest-link-move",
+        &OperationId::from_wire("op-deep-dest-link-move"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

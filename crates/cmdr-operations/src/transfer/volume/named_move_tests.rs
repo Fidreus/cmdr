@@ -34,7 +34,7 @@ async fn named_volume_moves_honor_skip_and_overwrite_at_the_requested_leaf() {
             if same_volume {
                 super::super::move_same::move_within_same_volume_with_progress(
                     events,
-                    "named-same-move",
+                    &OperationId::from_wire("named-same-move"),
                     &state,
                     Arc::clone(&source),
                     &crate::testing::app_paths_of(&sources),
@@ -46,7 +46,7 @@ async fn named_volume_moves_honor_skip_and_overwrite_at_the_requested_leaf() {
             } else {
                 move_volumes_with_progress(
                     events,
-                    "named-cross-move",
+                    &OperationId::from_wire("named-cross-move"),
                     &state,
                     Arc::clone(&source),
                     &crate::testing::app_paths_of(&sources),
@@ -91,7 +91,7 @@ async fn named_volume_folder_moves_keep_empty_directories() {
         if same_volume {
             super::super::move_same::move_within_same_volume_with_progress(
                 events,
-                "named-same-folder",
+                &OperationId::from_wire("named-same-folder"),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_paths_of(&sources),
@@ -103,7 +103,7 @@ async fn named_volume_folder_moves_keep_empty_directories() {
         } else {
             move_volumes_with_progress(
                 events,
-                "named-cross-folder",
+                &OperationId::from_wire("named-cross-folder"),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_paths_of(&sources),

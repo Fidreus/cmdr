@@ -600,7 +600,7 @@ impl Runner {
         if !volume.renames_can_copy() || files == 0 {
             return None;
         }
-        let (id, phase) = (self.id.clone(), WriteOperationPhase::RollingBack);
+        let (id, phase) = (&self.id, WriteOperationPhase::RollingBack);
         let frame = WriteProgressEvent::new(id, WriteOperationType::Sync, phase, None, 0, files, 0, 0);
         Some(Shown::coming_back(&self.state, &self.events, frame))
     }

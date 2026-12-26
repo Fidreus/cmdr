@@ -5,6 +5,7 @@
 //! path every time. Each is an [`Operations`] method. Move has no start here: every
 //! move goes through `start_volume_move` (`routing.rs`).
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -75,7 +76,7 @@ impl Operations {
                     &volume_id_str,
                     config.progress_interval_ms,
                     config.preview_id.clone(),
-                    config.packed_by.clone(),
+                    config.packed_by.clone().map(OperationId::from_wire),
                     initiator,
                 )
                 .await;

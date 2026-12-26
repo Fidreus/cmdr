@@ -149,7 +149,7 @@ async fn drive(op: Admitted) {
     let task_guard = manager::ManagedTaskGuard::new(ops.manager(), operation_id.clone());
     let _settled_guard = WriteSettledGuard::new(
         Arc::clone(&events),
-        operation_id.to_string(),
+        operation_id.clone(),
         OP_TYPE,
         Some(volume_id.clone()),
     );
@@ -168,8 +168,7 @@ async fn drive(op: Admitted) {
     let mut walker = Walker::new(
         &volume,
         &volume_id,
-        Some(&*events),
-        operation_id.as_str(),
+        Some((&*events, &operation_id)),
         &state,
         &config.rename,
         None,
@@ -182,7 +181,7 @@ async fn drive(op: Admitted) {
         WriteCompleteEvent {
             // The walk doesn't track which picked items the skipped ones were.
             top_level_skipped: None,
-            ..state.endings.completion(operation_id.as_str(), OP_TYPE)
+            ..state.endings.completion(&operation_id, OP_TYPE)
         }
     });
     drop(walker);

@@ -9,7 +9,7 @@ use std::sync::Arc;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::Volume;
-use cmdr_operation_log::types::{OperationId, SkipReason};
+use cmdr_operation_log::types::SkipReason;
 
 use super::SyncSide::{Left, Right};
 use super::SyncStep;
@@ -105,12 +105,8 @@ async fn skips_the_folder_and_touches_nothing_else(rows: &[&str], refused: &str,
 
     let (events, started) = rig.start(steps).await;
     let asked = question(&events).await;
-    rig.engine.resolve_write_conflict(
-        &OperationId::from_wire(started.operation_id),
-        asked,
-        ConflictResolution::Skip,
-        false,
-    );
+    rig.engine
+        .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Skip, false);
     settled(&events).await;
 
     let questions = events.conflicts.lock_ignore_poison().clone();
@@ -175,12 +171,8 @@ async fn stop_ends_the_run_naming_the_folder() {
 
     let (events, started) = rig.start(steps).await;
     let asked = question(&events).await;
-    rig.engine.resolve_write_conflict(
-        &OperationId::from_wire(started.operation_id),
-        asked,
-        ConflictResolution::Stop,
-        false,
-    );
+    rig.engine
+        .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Stop, false);
     settled(&events).await;
 
     let error = events.errors.lock_ignore_poison()[0].error.clone();
@@ -212,12 +204,8 @@ async fn a_folder_copied_whole_asks_with_a_look_alike_there() {
 
     let (events, started) = rig.start(steps).await;
     let asked = question(&events).await;
-    rig.engine.resolve_write_conflict(
-        &OperationId::from_wire(started.operation_id),
-        asked,
-        ConflictResolution::Skip,
-        false,
-    );
+    rig.engine
+        .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Skip, false);
     settled(&events).await;
 
     assert_eq!(verdict_for(&events, &rig.path(Left, "dir.")), LEFT_OUT);
@@ -243,12 +231,8 @@ async fn a_stick_mounted_inside_the_folder_answers_for_its_own_names_only() {
 
         let (events, started) = rig.start(steps).await;
         let asked = question(&events).await;
-        rig.engine.resolve_write_conflict(
-            &OperationId::from_wire(started.operation_id),
-            asked,
-            ConflictResolution::Skip,
-            false,
-        );
+        rig.engine
+            .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Skip, false);
         settled(&events).await;
 
         let questions = events.conflicts.lock_ignore_poison().clone();

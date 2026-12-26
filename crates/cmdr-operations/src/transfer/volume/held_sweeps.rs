@@ -11,6 +11,7 @@
 //! "Cross-volume move".
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -85,7 +86,7 @@ impl HeldSource {
 pub(super) struct HeldSweeps {
     pub(super) state: Arc<WriteOperationState>,
     pub(super) events: Arc<dyn OperationEventSink>,
-    pub(super) operation_id: String,
+    pub(super) operation_id: OperationId,
     pub(super) source_volume: Arc<dyn Volume>,
     pub(super) dest_volume: Arc<dyn Volume>,
     pub(super) locked: Arc<LockedPlan>,
@@ -114,7 +115,7 @@ impl HeldSweeps {
     pub(super) fn new(
         state: Arc<WriteOperationState>,
         events: Arc<dyn OperationEventSink>,
-        operation_id: String,
+        operation_id: OperationId,
         source_volume: Arc<dyn Volume>,
         dest_volume: Arc<dyn Volume>,
         locked: Arc<LockedPlan>,
@@ -242,7 +243,7 @@ impl HeldSweeps {
         // Only now, ❌ never over a barrier that may still refuse.
         let mut progress = stage.map(|landed| {
             let swept = self.swept.load(Ordering::Relaxed);
-            let operation = (self.operation_id.as_str(), WriteOperationType::Move);
+            let operation = (&self.operation_id, WriteOperationType::Move);
             OriginalsProgress::open(&*self.events, &self.state, operation, swept, landed)
         });
         let mut rest = batch.into_iter();

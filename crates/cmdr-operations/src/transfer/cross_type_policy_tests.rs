@@ -17,6 +17,7 @@
 //! still replaces: the dialog names both types and the click is the consent a
 //! blanket policy lacks. Pinned at the bottom of this file.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
@@ -109,7 +110,7 @@ fn overwrite_smaller_never_deletes_a_folder_a_file_landed_on() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-smaller-file-over-folder",
+        &OperationId::from_wire("op-smaller-file-over-folder"),
         &state(&engine),
         &[src_root.join("notes")],
         &dst_root,
@@ -132,7 +133,7 @@ fn overwrite_older_never_deletes_a_folder_a_file_landed_on() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-older-file-over-folder",
+        &OperationId::from_wire("op-older-file-over-folder"),
         &state(&engine),
         &[src_root.join("notes")],
         &dst_root,
@@ -151,7 +152,7 @@ fn overwrite_all_never_deletes_a_folder_a_file_landed_on() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-overwrite-file-over-folder",
+        &OperationId::from_wire("op-overwrite-file-over-folder"),
         &state(&engine),
         &[src_root.join("notes")],
         &dst_root,
@@ -174,7 +175,7 @@ fn overwrite_all_never_deletes_a_file_a_folder_landed_on() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-overwrite-folder-over-file",
+        &OperationId::from_wire("op-overwrite-folder-over-file"),
         &state(&engine),
         &[src_root.join("thing")],
         &dst_root,
@@ -193,7 +194,7 @@ fn overwrite_smaller_never_deletes_a_file_a_folder_landed_on() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-smaller-folder-over-file",
+        &OperationId::from_wire("op-smaller-folder-over-file"),
         &state(&engine),
         &[src_root.join("thing")],
         &dst_root,
@@ -219,7 +220,7 @@ fn a_skipped_folder_with_subfolders_finishes_and_leaves_the_file() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-skipped-folder-with-subfolders",
+        &OperationId::from_wire("op-skipped-folder-with-subfolders"),
         &state(&engine),
         &[src_root.join("thing")],
         &dst_root,
@@ -247,7 +248,7 @@ fn one_skip_answers_for_the_whole_incoming_folder() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-one-skip-whole-folder",
+        &OperationId::from_wire("op-one-skip-whole-folder"),
         &state,
         &[src_root.join("thing")],
         &dst_root,
@@ -284,7 +285,7 @@ fn a_refused_cross_type_item_reports_as_skipped_not_copied() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-refused-reporting",
+        &OperationId::from_wire("op-refused-reporting"),
         &state(&engine),
         &[src_root.join("notes")],
         &dst_root,
@@ -335,7 +336,7 @@ fn a_refused_item_is_counted_against_its_own_kind_not_the_leaf_total() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-top-level-split",
+        &OperationId::from_wire("op-top-level-split"),
         &state(&engine),
         &[src_root.join("notes"), src_root.join("tree")],
         &dst_root,
@@ -371,7 +372,7 @@ fn a_source_that_partly_landed_still_reports_done() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-partly-landed",
+        &OperationId::from_wire("op-partly-landed"),
         &state(&engine),
         &[src_root.join("tree")],
         &dst_root,
@@ -408,7 +409,7 @@ fn a_move_under_overwrite_all_never_deletes_a_folder_a_file_landed_on() {
 
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "mv-overwrite-file-over-folder",
+        &OperationId::from_wire("mv-overwrite-file-over-folder"),
         &state(&engine),
         &[src_root.join("notes")],
         &dst_root,
@@ -431,7 +432,7 @@ fn a_move_under_overwrite_all_never_deletes_a_file_a_folder_landed_on() {
 
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "mv-overwrite-folder-over-file",
+        &OperationId::from_wire("mv-overwrite-folder-over-file"),
         &state(&engine),
         &[src_root.join("thing")],
         &dst_root,
@@ -465,7 +466,7 @@ fn an_explicitly_answered_overwrite_still_replaces_a_folder_with_a_file() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-explicit-file-over-folder",
+        &OperationId::from_wire("op-explicit-file-over-folder"),
         &state,
         &[src_root.join("notes")],
         &dst_root,
@@ -517,7 +518,7 @@ fn an_answered_overwrite_all_carries_to_the_next_folder_a_file_lands_on() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-carry-file-over-folder",
+        &OperationId::from_wire("op-carry-file-over-folder"),
         &state,
         &[src_root.join("1-notes"), src_root.join("2-notes")],
         &dst_root,
@@ -558,7 +559,7 @@ fn an_answered_overwrite_all_carries_to_the_next_file_a_folder_lands_on() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-carry-folder-over-file",
+        &OperationId::from_wire("op-carry-folder-over-file"),
         &state,
         &[src_root.join("1-thing"), src_root.join("2-thing")],
         &dst_root,
@@ -606,7 +607,7 @@ fn an_overwrite_all_answered_on_a_plain_clash_never_carries_across_types() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-no-carry-from-plain",
+        &OperationId::from_wire("op-no-carry-from-plain"),
         &state,
         &[src_root.join("1-norm.txt"), src_root.join("2-notes")],
         &dst_root,
@@ -639,7 +640,7 @@ fn an_answered_overwrite_smaller_never_deletes_the_folder_it_cannot_compare() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-answered-smaller-file-over-folder",
+        &OperationId::from_wire("op-answered-smaller-file-over-folder"),
         &state,
         &[src_root.join("notes")],
         &dst_root,
@@ -661,7 +662,7 @@ fn an_answered_overwrite_older_never_deletes_the_file_it_cannot_compare() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-answered-older-folder-over-file",
+        &OperationId::from_wire("op-answered-older-folder-over-file"),
         &state,
         &[src_root.join("thing")],
         &dst_root,

@@ -4,6 +4,7 @@
 //! `write_start.rs`, which asks the host for its local disk first. Each is an
 //! [`Operations`] method.
 
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -91,7 +92,11 @@ impl Operations {
         handler: F,
     ) -> Result<WriteOperationStartResult, WriteOperationError>
     where
-        F: FnOnce(Arc<dyn OperationEventSink>, String, Arc<WriteOperationState>) -> Result<(), WriteOperationError>
+        F: FnOnce(
+                Arc<dyn OperationEventSink>,
+                OperationId,
+                Arc<WriteOperationState>,
+            ) -> Result<(), WriteOperationError>
             + Send
             + 'static,
     {
@@ -146,8 +151,7 @@ impl Operations {
                 // how (handler success, error, cancel, or panic via JoinError). FE
                 // gates the "Cancelling…" dialog close on this event so the user
                 // can't dispatch a new op against a still-tearing-down volume.
-                let settled_guard =
-                    WriteSettledGuard::new(Arc::clone(&events), op_id.to_string(), operation_type, None);
+                let settled_guard = WriteSettledGuard::new(Arc::clone(&events), op_id.clone(), operation_type, None);
                 // A copy or move names what it left out; a delete or trash keeps no list.
                 let _settled_guard = match operation_type {
                     WriteOperationType::Copy | WriteOperationType::Move => settled_guard.reporting_skips(&state.skips),
@@ -189,7 +193,7 @@ impl Operations {
                 }
                 journal::open_local_op(state.scope(), &op_id, op_kind, initiator, item_count, dest_volume_id);
 
-                let op_id_for_blocking = op_id.to_string();
+                let op_id_for_blocking = op_id.clone();
                 let errored = Arc::new(AtomicBool::new(false));
                 let (events_heard, ending) = EndingSaid::over(Arc::clone(&events));
                 let events_for_handler: Arc<dyn OperationEventSink> = Arc::new(ErrorHeard {
@@ -225,7 +229,7 @@ impl Operations {
                     Ok(Ok(())) => {} // Handler already emitted write-complete or write-cancelled
                     Ok(Err(ref e)) if matches!(e, WriteOperationError::Cancelled { .. }) => {
                         // The handler emitted write-cancelled, or stopped while it still prepared.
-                        ending.say_cancelled(op_id.as_str(), operation_type);
+                        ending.say_cancelled(&op_id, operation_type);
                     }
                     Ok(Err(_)) if errored.load(Ordering::Relaxed) => {
                         // Handler already emitted write-error (trash, copy): one per failure.
@@ -234,15 +238,15 @@ impl Operations {
                         // Handler error (validation, I/O, etc.): emit write-error as safety net
                         // A move that copies first says its own, so one that reaches here renamed.
                         events.emit_error(if operation_type == WriteOperationType::Move {
-                            transfer_sides::rename_stop_event(op_id.as_str(), &state_for_net, e)
+                            transfer_sides::rename_stop_event(&op_id, &state_for_net, e)
                         } else {
-                            transfer_sides::transfer_stop_event(op_id.as_str(), operation_type, &state_for_net, e, None)
+                            transfer_sides::transfer_stop_event(&op_id, operation_type, &state_for_net, e, None)
                         });
                     }
                     Err(join_error) => {
                         // Panic/abort in spawn_blocking
                         events.emit_error(WriteErrorEvent::new(
-                            op_id.to_string(),
+                            &op_id,
                             operation_type,
                             WriteOperationError::IoError {
                                 path: String::new(),
@@ -638,7 +642,8 @@ impl Operations {
                 // The originals of a compress: only what's still as it was packed goes
                 // (`delete/packed_trash.rs`).
                 if let Some(packed_by) = &config.packed_by {
-                    return packed_trash::trash_originals(&events, &op_id, &state, sources, packed_by, finder);
+                    let packed_by = OperationId::from_wire(packed_by.as_str());
+                    return packed_trash::trash_originals(&events, &op_id, &state, sources, &packed_by, finder);
                 }
                 trash_files_with_progress(&events, &op_id, &state, &sources, item_sizes.as_deref(), finder)
             },

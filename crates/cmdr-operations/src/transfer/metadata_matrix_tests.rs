@@ -14,6 +14,7 @@
 
 #[cfg(target_os = "macos")]
 mod macos {
+    use cmdr_operation_log::types::OperationId;
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
     use std::time::Duration;
@@ -99,7 +100,7 @@ mod macos {
         let events = Arc::new(CollectorEventSink::new());
         let result = copy_files_with_progress_inner(
             &*events,
-            "op-metadata-matrix",
+            &OperationId::from_wire("op-metadata-matrix"),
             &state(engine),
             sources,
             dst,
@@ -506,7 +507,7 @@ mod macos {
 
         let result = copy_files_with_progress_inner(
             &*Arc::new(CollectorEventSink::new()),
-            "op-metadata-matrix-failed",
+            &OperationId::from_wire("op-metadata-matrix-failed"),
             &state(&engine),
             &[private, shared],
             &dst,

@@ -9,6 +9,7 @@
 //! (`Rebase`) before the run's own state enriches and emits it, so the run's
 //! ETA, `last_progress`, and stall watchdog read the run's numbers.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPath;
@@ -95,9 +96,9 @@ impl Rebase {
     }
 
     /// The run's own frame between parts.
-    pub(super) fn frame(&self, operation_id: &str, phase: WriteOperationPhase) -> WriteProgressEvent {
+    pub(super) fn frame(&self, operation_id: &OperationId, phase: WriteOperationPhase) -> WriteProgressEvent {
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             WriteOperationType::Sync,
             phase,
             None,

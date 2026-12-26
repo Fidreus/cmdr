@@ -19,6 +19,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -95,7 +96,7 @@ async fn run(
         Driver::SerialCopy | Driver::ConcurrentCopy => {
             copy_volumes_with_progress(
                 events,
-                "op-failure-side",
+                &OperationId::from_wire("op-failure-side"),
                 &state,
                 source,
                 &crate::testing::app_paths_of(paths),
@@ -108,7 +109,7 @@ async fn run(
         Driver::CrossVolumeMove => {
             move_volumes_with_progress(
                 events,
-                "op-failure-side",
+                &OperationId::from_wire("op-failure-side"),
                 &state,
                 source,
                 &crate::testing::app_paths_of(paths),

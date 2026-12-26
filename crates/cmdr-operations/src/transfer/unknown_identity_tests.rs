@@ -6,6 +6,7 @@
 //! replace they then pick refuses (`CantTellIfSameFile`), since the two might be
 //! one file. Runs on every OS: on Windows the identity is read by path.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -61,7 +62,7 @@ fn a_copy_onto_a_name_it_cant_tell_from_its_source_asks() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, false);
     copy_files_with_progress_inner(
         &events,
-        "op-unknown-copy",
+        &OperationId::from_wire("op-unknown-copy"),
         &state,
         std::slice::from_ref(&incoming),
         &folder,
@@ -91,7 +92,7 @@ fn a_move_onto_a_name_it_cant_tell_from_its_source_asks_and_skip_leaves_both() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Skip, false);
     move_files_with_progress_inner(
         &events,
-        "op-unknown-move-skip",
+        &OperationId::from_wire("op-unknown-move-skip"),
         &state,
         std::slice::from_ref(&incoming),
         &folder,
@@ -119,7 +120,7 @@ fn a_move_onto_a_name_it_cant_tell_from_its_source_keeps_both_when_asked_to() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Rename, false);
     move_files_with_progress_inner(
         &events,
-        "op-unknown-move-rename",
+        &OperationId::from_wire("op-unknown-move-rename"),
         &state,
         std::slice::from_ref(&incoming),
         &folder,
@@ -146,7 +147,7 @@ fn a_move_overwrite_it_cant_tell_from_its_source_refuses() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Overwrite, false);
     let result = move_files_with_progress_inner(
         &events,
-        "op-unknown-move-overwrite",
+        &OperationId::from_wire("op-unknown-move-overwrite"),
         &state,
         std::slice::from_ref(&incoming),
         &folder,
@@ -179,7 +180,7 @@ fn a_move_of_a_folder_onto_one_it_cant_tell_from_it_refuses_before_merging() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Overwrite, true);
     let result = move_files_with_progress_inner(
         &events,
-        "op-unknown-move-folder",
+        &OperationId::from_wire("op-unknown-move-folder"),
         &state,
         std::slice::from_ref(&incoming),
         &tmp.join("folder"),
@@ -213,7 +214,7 @@ fn a_merged_child_it_cant_tell_from_its_source_refuses_an_overwrite() {
     let events = ConflictResponderSink::new(&state, ConflictResolution::Overwrite, false);
     let result = move_files_with_progress_inner(
         &events,
-        "op-unknown-merge-child",
+        &OperationId::from_wire("op-unknown-merge-child"),
         &state,
         std::slice::from_ref(&incoming),
         &tmp.join("folder"),

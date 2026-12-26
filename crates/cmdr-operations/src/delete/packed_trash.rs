@@ -9,6 +9,7 @@
 //! Undo brings an item back with all it wears, so unlike the delete it lets tags go that the archive
 //! doesn't hold, and OS junk files that turned up. `DETAILS.md` § "Originals a compress packed".
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -33,10 +34,10 @@ use super::trash::{BatchPersonWait, FinderFallback, ToTrash, TrashQueue, move_to
 /// Blocking.
 pub(crate) fn trash_originals(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: Vec<PathBuf>,
-    packed_by: &str,
+    packed_by: &OperationId,
     finder: FinderFallback,
 ) -> Result<(), WriteOperationError> {
     let to_trash = |source: &Path| move_to_trash_with(source, finder, &BatchPersonWait { state, events });
@@ -47,10 +48,10 @@ pub(crate) fn trash_originals(
 pub(super) fn trash_originals_through(
     to_trash: &ToTrash<'_>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: Vec<PathBuf>,
-    packed_by: &str,
+    packed_by: &OperationId,
     finder: FinderFallback,
 ) -> Result<(), WriteOperationError> {
     let kept = Kept::default();
@@ -353,7 +354,7 @@ impl Kept {
 /// Originals nothing could vouch for are.
 struct PackedTrashSink<'a> {
     inner: &'a dyn OperationEventSink,
-    operation_id: &'a str,
+    operation_id: &'a OperationId,
     kept: &'a Kept,
 }
 

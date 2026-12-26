@@ -1,5 +1,6 @@
 //! Sync serial driver for local-FS copy/move (runs inside `spawn_blocking`).
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -53,7 +54,7 @@ use super::{
 pub(in crate::transfer) fn drive_transfer_serial_sync<F>(
     events: &dyn OperationEventSink,
     state: &Arc<WriteOperationState>,
-    operation_id: &str,
+    operation_id: &OperationId,
     sources: &[PathBuf],
     total_files: usize,
     total_bytes: u64,

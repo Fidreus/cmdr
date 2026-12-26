@@ -1,6 +1,7 @@
 //! The live transfers' table and how an operation joins it: [`Probes`], one
 //! per engine, and [`register_operation`], whose guard leaves it.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, AtomicU64};
 use std::sync::{Arc, Mutex};
@@ -22,7 +23,7 @@ use super::{
 /// registered probe and the table keep each other alive. The guard that
 /// [`register_operation`] returns breaks that on drop, as every transfer ends.
 pub(crate) struct Probes {
-    live: Mutex<HashMap<String, Arc<OperationProbe>>>,
+    live: Mutex<HashMap<OperationId, Arc<OperationProbe>>>,
 }
 
 impl Probes {
@@ -33,15 +34,15 @@ impl Probes {
         }
     }
 
-    pub(super) fn insert(&self, operation_id: &str, probe: Arc<OperationProbe>) {
-        self.live.lock_ignore_poison().insert(operation_id.to_owned(), probe);
+    pub(super) fn insert(&self, operation_id: &OperationId, probe: Arc<OperationProbe>) {
+        self.live.lock_ignore_poison().insert(operation_id.clone(), probe);
     }
 
-    pub(super) fn remove(&self, operation_id: &str) {
+    pub(super) fn remove(&self, operation_id: &OperationId) {
         self.live.lock_ignore_poison().remove(operation_id);
     }
 
-    pub(super) fn get(&self, operation_id: &str) -> Option<Arc<OperationProbe>> {
+    pub(super) fn get(&self, operation_id: &OperationId) -> Option<Arc<OperationProbe>> {
         self.live.lock_ignore_poison().get(operation_id).cloned()
     }
 
@@ -59,7 +60,7 @@ impl Probes {
     /// `None` for a snapshot with no event behind it (`cmdr://state`).
     pub(crate) fn activity_for(
         &self,
-        operation_id: &str,
+        operation_id: &OperationId,
         sending: Option<&WriteProgressEvent>,
     ) -> Option<TransferActivity> {
         let probe = self.get(operation_id)?;
@@ -75,7 +76,7 @@ impl Probes {
 /// The returned guard deregisters on drop, which also stops the watchdog on its
 /// next tick.
 pub(in crate::transfer) fn register_operation(
-    operation_id: &str,
+    operation_id: &OperationId,
     concurrency: usize,
     total_files: usize,
     // Source and destination, held only so the watchdog can ask their
@@ -88,7 +89,7 @@ pub(in crate::transfer) fn register_operation(
     let probes = Arc::clone(state.scope().stores().probes());
     let runtime = state.scope().host().runtime();
     let probe = Arc::new(OperationProbe {
-        operation_id: operation_id.to_owned(),
+        operation_id: operation_id.clone(),
         concurrency,
         total_files,
         driver_phase: AtomicU8::new(DriverPhase::Starting as u8),
@@ -104,14 +105,14 @@ pub(in crate::transfer) fn register_operation(
     });
     probes.insert(operation_id, Arc::clone(&probe));
     let table = Arc::downgrade(&probes);
-    let id = operation_id.to_owned();
+    let id = operation_id.clone();
     spawn_watchdog(
         &runtime,
         move || table.upgrade().and_then(|probes| probes.get(&id)),
-        operation_id.to_owned(),
+        operation_id.clone(),
     );
     OperationProbeGuard {
-        operation_id: operation_id.to_owned(),
+        operation_id: operation_id.clone(),
         probe,
         probes,
     }
@@ -134,21 +135,17 @@ impl super::super::super::Operations {
     /// the caller must keep the copy alive — awaiting a `JoinHandle`, not the
     /// copy future itself, which would drop the guard before the dump could be
     /// taken.
-    pub fn render_live_transfer_dump(
-        &self,
-        operation_id: &cmdr_operation_log::types::OperationId,
-        reason: &str,
-    ) -> Option<String> {
+    pub fn render_live_transfer_dump(&self, operation_id: &OperationId, reason: &str) -> Option<String> {
         self.stores()
             .probes()
-            .get(operation_id.as_str())
+            .get(operation_id)
             .map(|probe| probe.render_dump(reason))
     }
 }
 
 /// Deregisters its operation on drop.
 pub(in crate::transfer) struct OperationProbeGuard {
-    operation_id: String,
+    operation_id: OperationId,
     probe: Arc<OperationProbe>,
     /// The table it's registered in.
     probes: Arc<Probes>,

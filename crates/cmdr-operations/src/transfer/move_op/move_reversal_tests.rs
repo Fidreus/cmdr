@@ -173,7 +173,7 @@ fn a_rollback_after_a_merge_recreates_the_source_folders_and_brings_the_children
         &dst_dir,
         &WriteOperationConfig::default(),
         &events,
-        "op-merge-then-rollback",
+        &OperationId::from_wire("op-merge-then-rollback"),
         &state,
         &mut apply_to_all,
         &mut move_tx,
@@ -366,7 +366,7 @@ fn an_item_in_use_for_longer_is_named_until_the_wait_is_over() {
     let (wind_down, events) = (winding_down(), WaitWatcher::new(|| {}));
     let stands = || {
         WriteProgressEvent::new(
-            "move".into(),
+            &OperationId::from_wire("move"),
             WriteOperationType::Move,
             WriteOperationPhase::RollingBack,
             None,

@@ -4,6 +4,7 @@
 
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -114,7 +115,7 @@ pub(super) async fn scan_volume_recursive(
     seen_inodes: &mut std::collections::HashSet<u64>,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     tracker: &Arc<VolumeScanTracker>,
 ) -> Result<(), WriteOperationError> {
     use std::sync::atomic::Ordering;
@@ -262,7 +263,7 @@ struct DeleteScan<'s> {
     volume_id: &'s VolumeId,
     state: &'s Arc<WriteOperationState>,
     events: &'s dyn OperationEventSink,
-    operation_id: &'s str,
+    operation_id: &'s OperationId,
     tracker: &'s Arc<VolumeScanTracker>,
 }
 
@@ -302,7 +303,7 @@ impl DeleteScan<'_> {
         let dirs_before = tracker.dirs_so_far.load(Ordering::Relaxed);
         let bytes_before = tracker.bytes_so_far.load(Ordering::Relaxed);
         let current_dir_str = failed_path_text(path);
-        let op_id_for_cb = operation_id.to_string();
+        let op_id_for_cb = operation_id.clone();
         let tracker_for_cb = Arc::clone(tracker);
         let state_for_cb = Arc::clone(state);
 
@@ -318,7 +319,7 @@ impl DeleteScan<'_> {
             state_for_cb.emit_progress_via_sink(
                 events,
                 WriteProgressEvent::new(
-                    op_id_for_cb.clone(),
+                    &op_id_for_cb,
                     WriteOperationType::Delete,
                     WriteOperationPhase::Scanning,
                     None,
@@ -388,7 +389,7 @@ impl DeleteScan<'_> {
         self.state.emit_progress_via_sink(
             self.events,
             WriteProgressEvent::new(
-                self.operation_id.to_string(),
+                self.operation_id,
                 WriteOperationType::Delete,
                 WriteOperationPhase::Scanning,
                 None,

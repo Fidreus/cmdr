@@ -3,6 +3,7 @@
 //! move takes a server-side copy and a delete per file, so a big folder takes minutes, and after a
 //! Cancel nothing else would say that Cmdr is still at it.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -75,7 +76,7 @@ impl Shown {
             event.files_done = self.moved_so_far();
         }
         self.state.scope().status().update(
-            &event.operation_id,
+            &OperationId::from_wire(event.operation_id.as_str()),
             event.phase,
             event.current_file.clone(),
             event.files_done,

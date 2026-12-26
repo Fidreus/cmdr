@@ -1,6 +1,7 @@
 //! The start's one pass over its sources: what it reads, what it reports, and
 //! where it stops.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -35,9 +36,10 @@ fn a_cancel_stops_the_pass_at_its_next_check() {
     engine.cancel_write_operation(op.id(), false);
     let events = CollectorEventSink::new();
 
+    let operation_id = OperationId::from_wire("preflight-cancel");
     let mut preflight = Preflight::new(
         &events,
-        "preflight-cancel",
+        &operation_id,
         WriteOperationType::Move,
         op.state(),
         sources.len(),
@@ -69,9 +71,10 @@ fn the_pass_reports_how_many_sources_it_checked_of_all_of_them() {
     );
     let events = CollectorEventSink::new();
 
+    let operation_id = OperationId::from_wire("preflight-progress");
     let mut preflight = Preflight::new(
         &events,
-        "preflight-progress",
+        &operation_id,
         WriteOperationType::Copy,
         op.state(),
         sources.len(),

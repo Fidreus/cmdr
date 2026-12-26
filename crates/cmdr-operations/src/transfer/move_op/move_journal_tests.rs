@@ -152,7 +152,14 @@ impl MoveLoop {
             Some("root"),
         );
         let events = CollectorEventSink::new();
-        let result = move_files_with_progress_inner(&events, &self.op_id, state, sources, destination, config);
+        let result = move_files_with_progress_inner(
+            &events,
+            &OperationId::from_wire(&self.op_id),
+            state,
+            sources,
+            destination,
+            config,
+        );
         journal::finalize_op_recorded(
             state.scope(),
             OpKind::Move,
@@ -212,7 +219,15 @@ impl MoveLoop {
             sources.len() as u64,
             Some("root"),
         );
-        let result = move_with_staging(events, &self.op_id, state, sources, destination, config, 0);
+        let result = move_with_staging(
+            events,
+            &OperationId::from_wire(&self.op_id),
+            state,
+            sources,
+            destination,
+            config,
+            0,
+        );
         journal::finalize_op_recorded(
             state.scope(),
             OpKind::Move,

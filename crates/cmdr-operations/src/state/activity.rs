@@ -9,6 +9,7 @@
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::rollback::ItemsInUse;
+use cmdr_operation_log::types::OperationId;
 
 use super::{TransferActivity, TransferWaitReason, WriteOperationState, WriteProgressEvent};
 
@@ -33,7 +34,7 @@ impl WriteOperationState {
     /// `None` means "can't tell", ❌ never "it's moving".
     pub(crate) fn activity(
         &self,
-        operation_id: &str,
+        operation_id: &OperationId,
         sending: Option<&WriteProgressEvent>,
     ) -> Option<TransferActivity> {
         if let Some(activity) = self.scope().stores().probes().activity_for(operation_id, sending) {

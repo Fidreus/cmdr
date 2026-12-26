@@ -174,7 +174,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-no-rescan",
+        &OperationId::from_wire("test-op-no-rescan"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/photo.jpg")]),
@@ -228,7 +228,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
 
     let stop_result = copy_volumes_with_progress(
         stop_events.clone(),
-        "test-op-stop-no-rescan",
+        &OperationId::from_wire("test-op-stop-no-rescan"),
         &stop_state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/photo.jpg")]),
@@ -317,7 +317,7 @@ async fn test_pre_known_conflicts_are_bulk_skipped_upfront() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-bulk-skip",
+        &OperationId::from_wire("test-op-bulk-skip"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -422,7 +422,7 @@ async fn test_stop_mode_does_not_bulk_skip_pre_known_conflicts() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-stop-with-prek",
+        &OperationId::from_wire("test-op-stop-with-prek"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
@@ -482,7 +482,7 @@ async fn test_pre_known_conflicts_with_stale_entries_is_safe() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-stale-prek",
+        &OperationId::from_wire("test-op-stale-prek"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -537,7 +537,7 @@ async fn test_pre_known_conflicts_ignored_outside_skip_mode() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-overwrite-with-prek",
+        &OperationId::from_wire("test-op-overwrite-with-prek"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
@@ -606,7 +606,7 @@ async fn test_pre_known_conflicts_bulk_skip_on_real_local_volumes() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-bulk-skip-real-fs",
+        &OperationId::from_wire("test-op-bulk-skip-real-fs"),
         &state,
         Arc::clone(&source),
         &["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"].map(|name| crate::testing::under_root(&*source, name)),

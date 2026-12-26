@@ -98,14 +98,14 @@ pub(super) async fn drive(op: Admitted) {
     // Drops last: `write-settled` goes out after the terminal event and `on_settled`.
     let _settled = WriteSettledGuard::new(
         Arc::clone(&events),
-        operation_id.to_string(),
+        operation_id.clone(),
         WriteOperationType::Sync,
         (settle_volume != cmdr_fs::volume::DEFAULT_VOLUME_ID).then_some(settle_volume),
     );
 
     let mut runner = Runner {
         events: Arc::clone(&events),
-        id: operation_id.to_string(),
+        id: operation_id.clone(),
         state: Arc::clone(&state),
         left,
         right,
@@ -142,7 +142,6 @@ pub(super) async fn drive(op: Admitted) {
         Ending::Failed(_) => ExecutionStatus::Failed,
     });
 
-    let id = operation_id.to_string();
     match ending {
         Ending::Completed => {
             tally.settle_into(&state.endings);
@@ -154,11 +153,11 @@ pub(super) async fn drive(op: Admitted) {
                 unlisted_in_archive,
                 // The steps are the plan's rows, and nobody picked those one by one.
                 top_level_skipped: None,
-                ..state.endings.completion(&id, WriteOperationType::Sync)
+                ..state.endings.completion(&operation_id, WriteOperationType::Sync)
             });
         }
         Ending::Cancelled => events.emit_cancelled(WriteCancelledEvent {
-            operation_id: id,
+            operation_id: operation_id.to_string(),
             operation_type: WriteOperationType::Sync,
             files_processed: tally.done(),
             // What a run did stays: its parts are undone from History.
@@ -170,7 +169,7 @@ pub(super) async fn drive(op: Admitted) {
             let error = with_originals_kept(error, kept_aside);
             log::warn!(target: "sync", "sync {operation_id} stopped: detail={:?}", error.log_detail());
             events.emit_error(
-                WriteErrorEvent::new(id, WriteOperationType::Sync, error)
+                WriteErrorEvent::new(&operation_id, WriteOperationType::Sync, error)
                     .with_may_be_deleted(tally.may_be_deleted.take()),
             );
         }
@@ -181,7 +180,7 @@ pub(super) async fn drive(op: Admitted) {
 
 struct Runner {
     events: Arc<dyn OperationEventSink>,
-    id: String,
+    id: OperationId,
     state: Arc<WriteOperationState>,
     left: Arc<dyn Volume>,
     right: Arc<dyn Volume>,
@@ -325,7 +324,7 @@ impl Runner {
     /// [`Self::report`]'s event alone, for a step the tally counts another way.
     fn tell(&mut self, path: &AppPath, outcome: SourceItemOutcome, source_removed: bool, reason: Option<SkipReason>) {
         let verdict = WriteSourceItemDoneEvent {
-            operation_id: self.id.clone(),
+            operation_id: self.id.to_string(),
             source_path: failed_path_text(path),
             source_removed,
             outcome,

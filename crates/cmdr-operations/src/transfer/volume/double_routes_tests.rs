@@ -4,6 +4,7 @@
 //! inside one volume, and a transport's window. Each cell has its control: the
 //! same copy on a double without the knob takes the other route.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -60,7 +61,7 @@ async fn overwrite_notes_onto(dest: InMemoryVolume) -> Arc<InMemoryVolume> {
 
     super::copy::copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-double-overwrite",
+        &OperationId::from_wire("op-double-overwrite"),
         &make_state(&engine),
         source as Arc<dyn Volume>,
         &[app_path!("/notes.txt").to_owned()],
@@ -104,7 +105,7 @@ async fn copy_within_one(volume: InMemoryVolume) -> Arc<InMemoryVolume> {
 
     super::copy::copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-double-copy-within",
+        &OperationId::from_wire("op-double-copy-within"),
         &make_state(&engine),
         Arc::clone(&volume) as Arc<dyn Volume>,
         &[app_path!("/notes.txt").to_owned()],

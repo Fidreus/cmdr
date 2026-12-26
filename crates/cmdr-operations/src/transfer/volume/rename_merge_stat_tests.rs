@@ -22,6 +22,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_local::LocalPosixVolume;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -164,7 +165,7 @@ async fn a_merge_child_whose_destination_cannot_be_stat_d_fails_and_touches_noth
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-merge-stat-fails",
+        &OperationId::from_wire("op-merge-stat-fails"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/album")]),
@@ -233,7 +234,7 @@ async fn a_hintless_directory_source_still_takes_the_rename_merge_path() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-hintless-merge",
+        &OperationId::from_wire("op-hintless-merge"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/album")]),

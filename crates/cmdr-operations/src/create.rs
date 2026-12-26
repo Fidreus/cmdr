@@ -258,7 +258,7 @@ async fn create_directory_managed_inner(
     // and where it says so.
     let state = engine.instant_state();
     let events = engine.host().operation_sink();
-    let announce = instant_announce(events.as_deref(), op_id.as_str(), WriteOperationType::CreateFolder);
+    let announce = instant_announce(events.as_deref(), &op_id, WriteOperationType::CreateFolder);
     let wait = InstantWait {
         state: &state,
         announce: announce.as_ref(),
@@ -366,7 +366,7 @@ async fn create_file_managed_inner(
     // and where it says so.
     let state = engine.instant_state();
     let events = engine.host().operation_sink();
-    let announce = instant_announce(events.as_deref(), op_id.as_str(), WriteOperationType::CreateFile);
+    let announce = instant_announce(events.as_deref(), &op_id, WriteOperationType::CreateFile);
     let wait = InstantWait {
         state: &state,
         announce: announce.as_ref(),

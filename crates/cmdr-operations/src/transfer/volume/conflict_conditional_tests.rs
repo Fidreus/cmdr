@@ -394,7 +394,7 @@ async fn a_conditional_whose_source_stat_fails_fails_the_item_instead_of_skippin
             app_path!("/f.bin"),
             &config,
             &crate::event_sinks::CollectorEventSink::new(),
-            "op-conditional-stat-fails",
+            &OperationId::from_wire("op-conditional-stat-fails"),
             &state,
             &apply_to_all,
             // No size hints, so `OverwriteSmaller` has to ask too.

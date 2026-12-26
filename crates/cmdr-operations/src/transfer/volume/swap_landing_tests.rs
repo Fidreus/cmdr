@@ -21,6 +21,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -413,7 +414,7 @@ async fn copy_over_a_file_the_server_wont_let_go(engine: &TestOperations, names:
     let sources: Vec<PathBuf> = names.iter().map(|n| Path::new("/").join(n)).collect();
     let result = super::copy::copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-refused-replace",
+        &OperationId::from_wire("test-op-refused-replace"),
         &Arc::new(engine.new_operation_state(std::time::Duration::from_millis(50))),
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&sources),

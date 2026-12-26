@@ -43,7 +43,7 @@ fn a_merged_move_records_every_child_it_renamed() {
         &dest_dir,
         &config,
         &*events,
-        "op-merge-ledger",
+        &OperationId::from_wire("op-merge-ledger"),
         &state,
         &mut ApplyToAll::default(),
         &mut move_tx,

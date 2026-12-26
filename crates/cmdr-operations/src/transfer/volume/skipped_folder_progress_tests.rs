@@ -3,6 +3,7 @@
 //! the folder came to be skipped. What the operation REPORTS stays one skipped item, and the
 //! completion never counts the folder's files as copied.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -98,7 +99,7 @@ async fn assert_both_bars_fill(driver: Driver, cause: Cause, skipped: &str, copi
         Driver::SerialCopy | Driver::ConcurrentCopy => {
             copy_volumes_with_progress(
                 events.clone(),
-                "op-skipped-folder",
+                &OperationId::from_wire("op-skipped-folder"),
                 &state,
                 source.clone(),
                 &sources,
@@ -111,7 +112,7 @@ async fn assert_both_bars_fill(driver: Driver, cause: Cause, skipped: &str, copi
         Driver::Move => {
             move_volumes_with_progress(
                 events.clone(),
-                "op-skipped-folder",
+                &OperationId::from_wire("op-skipped-folder"),
                 &state,
                 source.clone(),
                 &sources,

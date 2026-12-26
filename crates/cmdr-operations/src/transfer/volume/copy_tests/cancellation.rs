@@ -21,7 +21,7 @@ async fn test_multi_file_copy_cancel_before_start() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-pre-cancel",
+        &OperationId::from_wire("test-op-pre-cancel"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -121,7 +121,7 @@ async fn test_multi_file_copy_cancel_mid_flight() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-cancel-mid",
+        &OperationId::from_wire("test-op-cancel-mid"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[

@@ -162,7 +162,7 @@ async fn a_folder_that_fails_halfway_over_a_file_keeps_the_file() {
     let events = OverwriteThenMaybeRollback::new(&state, false);
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-folder-over-file-fails",
+        &OperationId::from_wire("op-folder-over-file-fails"),
         &state,
         faulty.clone(),
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),
@@ -202,7 +202,7 @@ async fn a_file_that_fails_over_a_folder_puts_the_folder_back() {
     let events = OverwriteThenMaybeRollback::new(&state, false);
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-file-over-folder-fails",
+        &OperationId::from_wire("op-file-over-folder-fails"),
         &state,
         faulty.clone(),
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),
@@ -241,7 +241,7 @@ async fn a_deep_folder_that_fails_over_a_file_keeps_the_file() {
     let events = OverwriteThenMaybeRollback::new(&state, false);
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-deep-folder-over-file-fails",
+        &OperationId::from_wire("op-deep-folder-over-file-fails"),
         &state,
         faulty.clone(),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -275,7 +275,7 @@ async fn a_rollback_puts_the_replaced_file_back() {
     let events = OverwriteThenMaybeRollback::new(&state, true);
     let _ = copy_volumes_with_progress(
         events.clone(),
-        "op-folder-over-file-rollback",
+        &OperationId::from_wire("op-folder-over-file-rollback"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),
@@ -316,7 +316,7 @@ async fn a_replacement_that_lands_leaves_no_aside_behind() {
     let events = OverwriteThenMaybeRollback::new(&state, false);
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-cross-type-lands",
+        &OperationId::from_wire("op-cross-type-lands"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/folder_in"), PathBuf::from("/file_in")]),
@@ -364,7 +364,7 @@ async fn a_folder_replacing_a_dir_link_drops_the_link_and_never_its_target() {
     let events = OverwriteThenMaybeRollback::new(&state, false);
     copy_volumes_with_progress(
         events.clone(),
-        "op-folder-over-dir-link",
+        &OperationId::from_wire("op-folder-over-dir-link"),
         &state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),

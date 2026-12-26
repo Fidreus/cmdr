@@ -96,7 +96,7 @@ async fn delete(
         volume,
         op_id,
         &sink,
-        op_id,
+        &OperationId::from_wire(op_id),
         state,
         &crate::testing::app_paths_of(&sources),
         &WriteOperationConfig::default(),

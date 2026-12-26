@@ -7,6 +7,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -285,7 +286,13 @@ fn a_local_delete_carries_on_past_a_file_that_vanished_after_the_scan() {
         ..WriteOperationConfig::default()
     };
 
-    let result = delete_files_with_progress_inner(&sink, op_id, op.state(), std::slice::from_ref(&folder), &config);
+    let result = delete_files_with_progress_inner(
+        &sink,
+        &OperationId::from_wire(op_id),
+        op.state(),
+        std::slice::from_ref(&folder),
+        &config,
+    );
 
     assert!(result.is_ok(), "{result:?}");
     assert!(

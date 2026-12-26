@@ -182,7 +182,7 @@ async fn move_while(picked_alone: bool, due: Option<Moment>, saved: SystemTime) 
     let picked: &Path = if picked_alone { &file } else { &folder };
     move_volumes_with_progress(
         events.clone(),
-        "op-mounted-dates",
+        &OperationId::from_wire("op-mounted-dates"),
         &Arc::new(state),
         Arc::new(SharedSource(Arc::clone(&source))),
         &[app_path_of(picked)],
@@ -321,7 +321,7 @@ impl TwoFiles {
         };
         move_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "op-mounted-dates-two",
+            &OperationId::from_wire("op-mounted-dates-two"),
             state,
             Arc::new(source),
             &[app_path_of(&self.dir.join("docs"))],

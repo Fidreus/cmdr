@@ -7,6 +7,7 @@
 //! `DETAILS.md` § "A child with no bytes is one skipped item".
 #![cfg(unix)] // Real symlinks through `LocalPosixVolume`, which is how the link reads as gone.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -96,7 +97,7 @@ async fn run(
         Verb::Copy => {
             copy_volumes_with_progress(
                 events.clone(),
-                "op-broken-link",
+                &OperationId::from_wire("op-broken-link"),
                 &state,
                 source,
                 &sources,
@@ -109,7 +110,7 @@ async fn run(
         Verb::Move => {
             move_volumes_with_progress(
                 events.clone(),
-                "op-broken-link",
+                &OperationId::from_wire("op-broken-link"),
                 &state,
                 source,
                 &sources,
@@ -218,7 +219,7 @@ async fn the_skip_list_names_a_broken_link() {
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-skip-list",
+        &OperationId::from_wire("op-skip-list"),
         &state,
         local(&tmp),
         &crate::testing::app_path_bufs(["/gone", "/tree"]),
@@ -437,7 +438,7 @@ async fn a_folder_set_aside_for_a_broken_link_comes_back() {
                 Verb::Copy => {
                     copy_volumes_with_progress(
                         events.clone(),
-                        "op-aside",
+                        &OperationId::from_wire("op-aside"),
                         &state,
                         local(&tmp),
                         &sources,
@@ -450,7 +451,7 @@ async fn a_folder_set_aside_for_a_broken_link_comes_back() {
                 Verb::Move => {
                     move_volumes_with_progress(
                         events.clone(),
-                        "op-aside",
+                        &OperationId::from_wire("op-aside"),
                         &state,
                         local(&tmp),
                         &sources,
@@ -558,7 +559,7 @@ async fn a_broken_link_that_landed_replaces_the_folder_for_good() {
     let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Overwrite, false));
     let result = copy_volumes_with_progress(
         events,
-        "op-link-replaces",
+        &OperationId::from_wire("op-link-replaces"),
         &state,
         local(&tmp),
         &crate::testing::app_path_bufs(["/gone"]),

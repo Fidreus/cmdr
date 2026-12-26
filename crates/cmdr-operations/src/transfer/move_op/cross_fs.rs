@@ -14,6 +14,7 @@
 //! engines share, live in `move_op` itself.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -74,7 +75,7 @@ use stop::{
 /// `already_in_place`: see `move_with_rename`.
 pub(in crate::transfer) fn move_with_staging(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[PathBuf],
     destination: &Path,
@@ -235,7 +236,7 @@ pub(in crate::transfer) fn move_with_staging(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             WriteOperationType::Move,
             WriteOperationPhase::Copying,
             None,

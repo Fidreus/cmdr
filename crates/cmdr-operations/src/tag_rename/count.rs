@@ -39,7 +39,7 @@ impl crate::Operations {
             return None;
         }
         let state = Arc::new(self.new_operation_state(Duration::ZERO));
-        let mut walker = Walker::new(&volume, volume_id, None, "", &state, rename, Some(cancel.clone()));
+        let mut walker = Walker::new(&volume, volume_id, None, &state, rename, Some(cancel.clone()));
         let tagged = walker.find(reach).await.ok()?;
         Some(TagRenameCount {
             carrying: tagged.len(),

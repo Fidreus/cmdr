@@ -9,6 +9,7 @@
 #![cfg(unix)] // Builds on `restic::test_repo`, which is POSIX (modes, symlinks, a FIFO)
 
 use cmdr_fs::testing::test_volume_id;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
@@ -84,7 +85,7 @@ async fn copy_out(
     };
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "restic-archive-copy-out",
+        &OperationId::from_wire("restic-archive-copy-out"),
         &Arc::new(new_operation_state(&engine, Duration::from_millis(50))),
         source,
         &cmdr_operations::testing::app_paths_of(&sources),

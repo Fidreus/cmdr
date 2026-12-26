@@ -49,7 +49,7 @@ fn a_clash_in_an_archive_of_a_stopped_operation_asks_nothing() {
             };
             let asked = prompt_archive_conflict(
                 &*sink,
-                "op-archive-stopped",
+                &OperationId::from_wire("op-archive-stopped"),
                 &state,
                 &empty_index(),
                 clash,
@@ -123,7 +123,7 @@ async fn a_cancel_landing_before_a_repeated_name_is_asked_about_ends_the_compres
             ConflictResolution::Stop,
             state,
             &events,
-            "op-repeated-name",
+            &OperationId::from_wire("op-repeated-name"),
             app_path!("/a.zip"),
             &|_| {},
         ),

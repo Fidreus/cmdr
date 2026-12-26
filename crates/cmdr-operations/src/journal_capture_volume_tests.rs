@@ -93,7 +93,7 @@ async fn volume_copy_journals_under_the_real_volume_ids_not_root() {
     );
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[std::path::PathBuf::from("/a.txt"), std::path::PathBuf::from("/b.txt")]),
@@ -168,7 +168,7 @@ async fn overwriting_volume_copy_finalizes_not_rollbackable() {
     );
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[std::path::PathBuf::from("/dup.txt")]),
@@ -220,7 +220,7 @@ async fn cross_volume_move_journals_per_leaf_move_rows() {
     );
     move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[
@@ -281,7 +281,7 @@ async fn volume_delete_journals_per_leaf_under_the_real_volume_id() {
         volume as Arc<dyn Volume>,
         "smb-src",
         &CollectorEventSink::new(),
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         &[
             crate::testing::app_path_of("/gone1.txt".as_ref()),
@@ -439,7 +439,7 @@ impl VolumeLoop {
         let paths: Vec<std::path::PathBuf> = sources.iter().map(std::path::PathBuf::from).collect();
         let result = copy_volumes_with_progress(
             events,
-            &self.op_id,
+            &OperationId::from_wire(&self.op_id),
             &state,
             Arc::clone(&self.source) as Arc<dyn Volume>,
             &crate::testing::app_paths_of(&paths),

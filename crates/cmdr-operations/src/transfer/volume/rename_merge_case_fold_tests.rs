@@ -18,6 +18,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -182,7 +183,7 @@ async fn case_folded_file_collision_prompts_exactly_once() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-casefold-file",
+        &OperationId::from_wire("op-casefold-file"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),
@@ -232,7 +233,7 @@ async fn case_folded_overwrite_does_not_prompt_twice() {
 
     let result = move_within_same_volume_with_progress(
         events.clone(),
-        "op-casefold-overwrite",
+        &OperationId::from_wire("op-casefold-overwrite"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[root.join("src/album")]),

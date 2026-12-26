@@ -271,7 +271,7 @@ async fn mtp_listing_cancels_promptly_when_intent_flips() {
         vol.clone() as Arc<dyn Volume>,
         &vol_name,
         &sink,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &state,
         &crate::testing::app_paths_of(&sources),
         &config,
@@ -418,7 +418,7 @@ async fn volume_cancel_emits_write_settled_event() {
         let sink_for_guard: Arc<dyn OperationEventSink> = Arc::clone(&sink) as Arc<dyn OperationEventSink>;
         let _settled_guard = WriteSettledGuard::new(
             sink_for_guard,
-            op_id.clone(),
+            OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
             Some(vol_name.clone()),
         );
@@ -427,7 +427,7 @@ async fn volume_cancel_emits_write_settled_event() {
             vol.clone() as Arc<dyn Volume>,
             &vol_name,
             &*sink,
-            &op_id,
+            &OperationId::from_wire(&op_id),
             &state,
             &crate::testing::app_paths_of(&sources),
             &config,
@@ -491,7 +491,7 @@ async fn volume_complete_emits_write_settled_event() {
             Arc::clone(&inner_collector) as Arc<dyn crate::event_sinks::OperationEventSink>;
         let _settled_guard = WriteSettledGuard::new(
             sink_for_guard,
-            op_id.clone(),
+            OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
             Some(vol_name.clone()),
         );
@@ -500,7 +500,7 @@ async fn volume_complete_emits_write_settled_event() {
             vol.clone() as Arc<dyn Volume>,
             &vol_name,
             &*inner_collector,
-            &op_id,
+            &OperationId::from_wire(&op_id),
             &state,
             &crate::testing::app_paths_of(&sources),
             &config,
@@ -611,7 +611,7 @@ async fn volume_error_emits_write_settled_event() {
             Arc::clone(&inner_collector) as Arc<dyn crate::event_sinks::OperationEventSink>;
         let _settled_guard = WriteSettledGuard::new(
             sink_for_guard,
-            op_id.clone(),
+            OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
             Some(vol_name.clone()),
         );
@@ -620,7 +620,7 @@ async fn volume_error_emits_write_settled_event() {
             vol.clone() as Arc<dyn Volume>,
             &vol_name,
             &*inner_collector,
-            &op_id,
+            &OperationId::from_wire(&op_id),
             &state,
             &crate::testing::app_paths_of(&sources),
             &config,

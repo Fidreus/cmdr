@@ -22,7 +22,7 @@ async fn test_multi_file_copy_all_files_arrive() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-1",
+        &OperationId::from_wire("test-op-1"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -69,7 +69,7 @@ async fn test_multi_file_copy_progress_tracking() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-2",
+        &OperationId::from_wire("test-op-2"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/x.bin"), PathBuf::from("/y.bin")]),
@@ -120,7 +120,7 @@ async fn test_cross_volume_copy_serial_emits_intra_file_progress() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-copy-serial-intra",
+        &OperationId::from_wire("op-copy-serial-intra"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.bin"), PathBuf::from("/b.bin")]),
@@ -214,7 +214,7 @@ async fn test_cross_volume_copy_directory_source_progress_is_leaf_granular() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-copy-dir-leaf",
+        &OperationId::from_wire("op-copy-dir-leaf"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/folder")]),
@@ -307,7 +307,7 @@ async fn test_cross_volume_copy_concurrent_emits_intra_file_progress() {
     let sources: Vec<PathBuf> = (0..5).map(|i| PathBuf::from(format!("/big_{}.bin", i))).collect();
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-copy-concurrent-intra",
+        &OperationId::from_wire("op-copy-concurrent-intra"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&sources),
@@ -373,7 +373,7 @@ async fn test_cross_volume_copy_serial_reaches_files_done_n() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-copy-serial-files-n",
+        &OperationId::from_wire("op-copy-serial-files-n"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),
@@ -432,7 +432,7 @@ async fn test_cross_volume_copy_concurrent_reaches_files_done_n() {
     let sources: Vec<PathBuf> = (0..5).map(|i| PathBuf::from(format!("/big_{}.bin", i))).collect();
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-copy-concurrent-files-n",
+        &OperationId::from_wire("op-copy-concurrent-files-n"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&sources),

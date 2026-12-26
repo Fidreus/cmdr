@@ -3,6 +3,7 @@
 //! up, beside the lawful end of the same step. One disk, so a move inside it
 //! brings two folders' items together.
 
+use cmdr_operation_log::types::OperationId;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use super::super::super::snapshot::{Node, Snapshot};
@@ -77,7 +78,7 @@ impl Case<'_> {
         } else {
             WriteOperationType::Copy
         };
-        let mut done = WriteCompleteEvent::counted("op", operation_type, 0, 0, 0);
+        let mut done = WriteCompleteEvent::counted(&OperationId::from_wire("op"), operation_type, 0, 0, 0);
         done.top_level_skipped = Some(TopLevelSkipped::default());
         if let End::Done(skipped) = end {
             done.files_skipped = skipped;

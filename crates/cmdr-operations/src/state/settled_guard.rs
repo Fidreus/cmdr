@@ -1,5 +1,6 @@
 //! The guard that tells the frontend an operation's background work is over.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 
 use super::super::host::OperationEventSink;
@@ -23,7 +24,7 @@ pub(crate) struct WriteSettledGuard {
 
 struct WriteSettledGuardInner {
     sink: Arc<dyn OperationEventSink>,
-    operation_id: String,
+    operation_id: OperationId,
     operation_type: WriteOperationType,
     volume_id: Option<String>,
     /// The operation's skip list, carried on the event, for a transfer that
@@ -36,14 +37,14 @@ impl WriteSettledGuard {
     /// on drop.
     pub(crate) fn new(
         sink: Arc<dyn OperationEventSink>,
-        operation_id: impl Into<String>,
+        operation_id: OperationId,
         operation_type: WriteOperationType,
         volume_id: Option<String>,
     ) -> Self {
         Self {
             inner: Some(WriteSettledGuardInner {
                 sink,
-                operation_id: operation_id.into(),
+                operation_id,
                 operation_type,
                 volume_id,
                 skips: None,
@@ -66,7 +67,7 @@ impl Drop for WriteSettledGuard {
     fn drop(&mut self) {
         let Some(inner) = self.inner.take() else { return };
         inner.sink.emit_settled(WriteSettledEvent {
-            operation_id: inner.operation_id,
+            operation_id: inner.operation_id.to_string(),
             operation_type: inner.operation_type,
             volume_id: inner.volume_id,
             skipped: inner.skips.map(|skips| skips.snapshot()),

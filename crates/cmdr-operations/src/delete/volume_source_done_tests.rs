@@ -6,6 +6,7 @@
 //! deleted and every op still `pending`.
 
 use cmdr_fs::app_path;
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -39,7 +40,7 @@ async fn a_volume_delete_reports_each_top_level_source_once_it_is_gone() {
         volume.clone() as Arc<dyn Volume>,
         &volume_id,
         events.as_ref(),
-        "op-volume-source-done",
+        &OperationId::from_wire("op-volume-source-done"),
         &state,
         &[
             crate::testing::app_path_of("/exports".as_ref()),

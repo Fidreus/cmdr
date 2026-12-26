@@ -295,7 +295,7 @@ async fn run(site: Site, arm: Arm) -> Ran {
         Site::Move => {
             super::move_cross::move_volumes_with_progress(
                 events,
-                &op_id,
+                &OperationId::from_wire(&op_id),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_paths_of(&sources),
@@ -308,7 +308,7 @@ async fn run(site: Site, arm: Arm) -> Ran {
         _ => {
             super::copy::copy_volumes_with_progress(
                 events,
-                &op_id,
+                &OperationId::from_wire(&op_id),
                 &state,
                 Arc::clone(&source),
                 &crate::testing::app_paths_of(&sources),
@@ -836,7 +836,7 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
         Duration::from_secs(30),
         super::copy::copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "op-safe-replace-dropped-mid-swap",
+            &OperationId::from_wire("op-safe-replace-dropped-mid-swap"),
             &state,
             Arc::clone(&source) as Arc<dyn Volume>,
             &crate::testing::app_paths_of(&[

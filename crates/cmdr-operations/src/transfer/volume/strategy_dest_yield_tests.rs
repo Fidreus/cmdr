@@ -37,6 +37,7 @@ use super::test_support::{
 };
 use super::*;
 use crate::testing::TestOperations;
+use cmdr_operation_log::types::OperationId;
 
 use crate::transfer::transfer_driver::{LeafProgressLedger, ObservedProgress};
 use cmdr_fs::testing::wait_until_async;
@@ -77,7 +78,7 @@ async fn dest_yield_parks_before_next_write_then_resumes_byte_exact() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     let local = tokio::task::LocalSet::new();
@@ -181,7 +182,7 @@ async fn dest_yield_waits_on_the_share_instead_of_re_asking_it() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     let local = tokio::task::LocalSet::new();
@@ -288,7 +289,7 @@ async fn single_shot_upload_stands_aside_even_below_the_min_progress_floor() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     let local = tokio::task::LocalSet::new();
@@ -565,7 +566,7 @@ async fn dest_yield_cancel_while_parked_returns_cancelled_promptly() {
     let state = Arc::clone(op.state());
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     let local = tokio::task::LocalSet::new();

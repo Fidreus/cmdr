@@ -4,6 +4,7 @@
 //! `{ add + mkdir + delete }` changeset the mutator applies. Blocking, run inside
 //! the managed op against the working copy `copy_into.rs` hands it.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -101,7 +102,7 @@ pub(super) fn build_copy_into_changeset(
 pub(super) fn build_copy_into_changeset_interactive(
     request: CopyInto<'_>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
 ) -> Result<CopyIntoPlan, EditError> {
     let mut latch = ApplyToAll::default();

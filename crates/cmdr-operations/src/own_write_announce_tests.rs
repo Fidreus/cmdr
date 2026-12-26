@@ -10,6 +10,7 @@
 //! existence bit, and a path that stopped announcing fails on a missing entry.
 
 use cmdr_fs::app_path;
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -321,7 +322,7 @@ fn a_trash_announces_each_item_while_it_still_exists() {
     let events = CollectorEventSink::new();
     super::delete::trash::trash_files_with_progress(
         &events,
-        "announce-trash",
+        &OperationId::from_wire("announce-trash"),
         &rig.state(),
         &[rig.join("src/a.txt")],
         None,
@@ -523,7 +524,7 @@ async fn a_volume_copy_onto_a_local_disk_announces_its_destination_and_temp() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "announce-volume-copy",
+        &OperationId::from_wire("announce-volume-copy"),
         &rig.state(),
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
@@ -557,7 +558,7 @@ async fn a_same_volume_move_on_a_local_disk_announces_both_ends() {
 
     move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "announce-volume-move",
+        &OperationId::from_wire("announce-volume-move"),
         &rig.state(),
         volume,
         &crate::testing::app_paths_of(&[PathBuf::from("/src/a.txt")]),

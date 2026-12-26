@@ -71,12 +71,14 @@ fn sink(state: &Arc<WriteOperationState>, resolution: ConflictResolution, apply_
 }
 
 struct Paths {
+    operation_id: OperationId,
     source: PathBuf,
     dest: PathBuf,
 }
 
 fn paths(name: &str) -> Paths {
     Paths {
+        operation_id: OperationId::from_wire("op-refused"),
         source: PathBuf::from(format!("/Users/me/Music/{name}")),
         dest: PathBuf::from(format!("/Volumes/testshare/music/{name}")),
     }
@@ -84,7 +86,7 @@ fn paths(name: &str) -> Paths {
 
 fn item<'a>(paths: &'a Paths) -> RefusedItem<'a> {
     RefusedItem {
-        operation_id: "op-refused",
+        operation_id: &paths.operation_id,
         source_path: paths.source.display().to_string(),
         dest_path: paths.dest.display().to_string(),
         source_size: Some(4_096),

@@ -347,6 +347,7 @@ mod tests {
     use super::*;
     use crate::testing::TestOperations;
     use cmdr_fs::testing::TestDir;
+    use cmdr_operation_log::types::OperationId;
     use std::fs;
     use std::time::Duration;
 
@@ -564,7 +565,7 @@ mod tests {
 
         let flushed = flush_created_destinations(
             &CollectorEventSink::new(),
-            "op-barrier-count",
+            &OperationId::from_wire("op-barrier-count"),
             WriteOperationType::Copy,
             &state,
             FILES,

@@ -671,15 +671,15 @@ pub struct CapturingJournal {
     /// Every original recorded, across operations, in order.
     pub originals: Mutex<Vec<JournalItem>>,
     /// Every finalize, keyed by `op_id`.
-    pub finalizes: Mutex<Vec<(String, FinalizeInputs)>>,
+    pub finalizes: Mutex<Vec<(OperationId, FinalizeInputs)>>,
     /// Every search-coverage note, keyed by `op_id`.
-    pub coverage_notes: Mutex<Vec<(String, SearchCoverage, Option<SearchCoverageReason>)>>,
+    pub coverage_notes: Mutex<Vec<(OperationId, SearchCoverage, Option<SearchCoverageReason>)>>,
     /// Every not-rollbackable note, keyed by `op_id`.
-    pub not_rollbackable_notes: Mutex<Vec<(String, NotRollbackableReason)>>,
+    pub not_rollbackable_notes: Mutex<Vec<(OperationId, NotRollbackableReason)>>,
     /// Every rollback that was part of a cancel, keyed by `op_id`.
-    pub own_rollbacks: Mutex<Vec<(String, OwnRollback)>>,
+    pub own_rollbacks: Mutex<Vec<(OperationId, OwnRollback)>>,
     /// Every retraction asked for, as `(op_id, volume id, "dir/name")`.
-    pub retractions: Mutex<Vec<(String, String, String)>>,
+    pub retractions: Mutex<Vec<(OperationId, String, String)>>,
     /// The operations whose rows are held right now ([`OperationJournal::hold_rows`]).
     pub held: Mutex<HashSet<OperationId>>,
 }
@@ -711,12 +711,12 @@ impl OperationJournal for CapturingJournal {
     ) {
         self.coverage_notes
             .lock_ignore_poison()
-            .push((op_id.to_string(), coverage, reason));
+            .push((op_id.clone(), coverage, reason));
     }
     fn note_not_rollbackable(&self, op_id: &OperationId, reason: NotRollbackableReason) {
         self.not_rollbackable_notes
             .lock_ignore_poison()
-            .push((op_id.to_string(), reason));
+            .push((op_id.clone(), reason));
     }
     fn retract_sources(
         &self,
@@ -738,13 +738,13 @@ impl OperationJournal for CapturingJournal {
             });
         let named = sources.iter().map(|source| {
             let path = format!("{}/{}", source.dir, source.name);
-            (op_id.to_string(), source.volume_id.clone(), path)
+            (op_id.clone(), source.volume_id.clone(), path)
         });
         self.retractions.lock_ignore_poison().extend(named);
         Some(taken)
     }
     fn record_own_rollback(&self, op_id: &OperationId, own: OwnRollback) {
-        self.own_rollbacks.lock_ignore_poison().push((op_id.to_string(), own));
+        self.own_rollbacks.lock_ignore_poison().push((op_id.clone(), own));
     }
     fn hold_rows(&self, op_id: &OperationId) {
         self.held.lock_ignore_poison().insert(op_id.clone());
@@ -761,7 +761,7 @@ impl OperationJournal for CapturingJournal {
             }
             c
         };
-        self.finalizes.lock_ignore_poison().push((op_id.to_string(), inputs));
+        self.finalizes.lock_ignore_poison().push((op_id.clone(), inputs));
         FinalizeOutcome {
             rollback_unit_rows: counts.rollback_unit,
             search_only_rows: counts.search_only,

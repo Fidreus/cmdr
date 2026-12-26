@@ -12,7 +12,6 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::{Volume, VolumeError};
-use cmdr_operation_log::types::OperationId;
 use futures_util::StreamExt;
 
 use super::replacement_test_support::{PLACE, Shape, Swap, World};
@@ -193,7 +192,7 @@ async fn stopped_at(world: World, shape: Shape, stop: Stop, at: usize, log: Arc<
     });
     let (events, started) = swap.rig.start(swap.steps.clone()).await;
     held.reached().await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let engine = crate::Operations::clone(&swap.rig.engine);
     if stop == Stop::CrashAfterACancel {
         engine.cancel_write_operation(&id, false);

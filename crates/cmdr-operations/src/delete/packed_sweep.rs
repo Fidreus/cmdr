@@ -21,6 +21,7 @@
 mod attributes;
 mod last_look;
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -145,7 +146,7 @@ struct Sweep<'s> {
     volume: &'s Arc<dyn Volume>,
     volume_id: &'s str,
     events: &'s dyn OperationEventSink,
-    operation_id: &'s str,
+    operation_id: &'s OperationId,
     state: &'s Arc<WriteOperationState>,
     packed: &'s PackedOriginals,
     files_total: usize,
@@ -170,10 +171,10 @@ pub(super) async fn delete_packed_originals(
     volume: &Arc<dyn Volume>,
     volume_id: &str,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[AppPathBuf],
-    packed_by: &str,
+    packed_by: &OperationId,
 ) -> Result<(), WriteOperationError> {
     super::super::mount_boundary::refuse_deleting_a_volume_mount(&**volume, sources, state).await?;
     let packed = state
@@ -281,7 +282,7 @@ pub(super) async fn archive_in_place(
 fn ended_early(
     events: &dyn OperationEventSink,
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
     stop: SweepStop,
 ) -> WriteOperationError {
     if !stop.locked && matches!(stop.error, VolumeError::Cancelled(_)) {
@@ -701,7 +702,7 @@ impl Sweep<'_> {
         self.state.emit_progress_via_sink(
             self.events,
             WriteProgressEvent::new(
-                self.operation_id.to_string(),
+                self.operation_id,
                 WriteOperationType::Delete,
                 WriteOperationPhase::Deleting,
                 current_file.clone(),

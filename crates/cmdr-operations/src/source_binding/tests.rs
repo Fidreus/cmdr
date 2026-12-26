@@ -6,6 +6,7 @@
 //! `retain_bound_sources*` entry points the four starters call.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 
 use super::{
@@ -57,7 +58,7 @@ fn retain(
 ) -> Result<Vec<PathBuf>, CheckEnded> {
     retain_bound_sources(
         sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Delete,
         &unqueued(),
         Some(expected),
@@ -122,7 +123,7 @@ fn an_unbound_operation_keeps_every_source_and_emits_nothing() {
 
     let kept = retain_bound_sources(
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Delete,
         &unqueued(),
         None,
@@ -215,7 +216,7 @@ fn what_left_and_what_changed_each_say_so_and_keep_their_kind() {
     let (sink, state) = (CollectorEventSink::new(), unqueued());
     let left = retain_bound_sources(
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Copy,
         &state,
         Some(&expected),
@@ -223,7 +224,9 @@ fn what_left_and_what_changed_each_say_so_and_keep_their_kind() {
     );
 
     assert_eq!(left, Ok(vec![kept]));
-    let said = state.endings.completion("op", WriteOperationType::Copy);
+    let said = state
+        .endings
+        .completion(&OperationId::from_wire("op"), WriteOperationType::Copy);
     let reasons: Vec<_> = said.skip_reasons.iter().map(|r| (r.reason, r.count)).collect();
     assert_eq!(reasons, [(SkipReason::Drift, 1), (SkipReason::SourceGone, 1)]);
     let top = said.top_level_skipped.expect("a tally");
@@ -279,14 +282,36 @@ async fn a_cancelled_operation_the_binding_emptied_says_cancelled() {
     for form in ["local", "with sizes", "volume"] {
         let sink = CollectorEventSink::new();
         let ended = match form {
-            "local" => retain_bound_sources(&sink, id, kind, op.state(), Some(&expected), sources.clone()).err(),
-            "with sizes" => {
-                retain_bound_sources_with_sizes(&sink, id, kind, op.state(), Some(&expected), sources.clone(), None)
-                    .err()
-            }
-            _ => retain_bound_sources_on(&volume, &sink, id, kind, op.state(), Some(&expected), vec![key(&file)])
-                .await
-                .err(),
+            "local" => retain_bound_sources(
+                &sink,
+                &OperationId::from_wire(id),
+                kind,
+                op.state(),
+                Some(&expected),
+                sources.clone(),
+            )
+            .err(),
+            "with sizes" => retain_bound_sources_with_sizes(
+                &sink,
+                &OperationId::from_wire(id),
+                kind,
+                op.state(),
+                Some(&expected),
+                sources.clone(),
+                None,
+            )
+            .err(),
+            _ => retain_bound_sources_on(
+                &volume,
+                &sink,
+                &OperationId::from_wire(id),
+                kind,
+                op.state(),
+                Some(&expected),
+                vec![key(&file)],
+            )
+            .await
+            .err(),
         };
 
         assert_eq!(ended, Some(CheckEnded::Cancelled), "{form}: nothing is left to do");
@@ -386,7 +411,7 @@ fn a_dropped_source_takes_its_size_with_it() {
     let sink = CollectorEventSink::new();
     let kept = retain_bound_sources_with_sizes(
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Trash,
         &unqueued(),
         Some(&expected),
@@ -415,7 +440,7 @@ async fn a_remote_source_rewritten_since_review_is_dropped_and_reported() {
     let kept = retain_bound_sources_on(
         &volume,
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
@@ -447,7 +472,7 @@ async fn an_unchanged_remote_source_survives() {
     let kept = retain_bound_sources_on(
         &volume,
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
@@ -479,7 +504,7 @@ async fn a_remote_source_that_vanished_is_reported_as_removed() {
     let kept = retain_bound_sources_on(
         &volume,
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
@@ -545,7 +570,7 @@ async fn a_local_expectation_for_a_path_only_the_volume_has_is_dropped() {
     let kept = retain_bound_sources_on(
         &volume,
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
@@ -647,7 +672,7 @@ async fn a_local_expectation_is_honoured_on_a_volume_route() {
     let kept = retain_bound_sources_on(
         &volume,
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Copy,
         &unqueued(),
         Some(&expected),
@@ -676,7 +701,7 @@ async fn a_changed_local_source_is_dropped_on_a_volume_route_too() {
     let kept = retain_bound_sources_on(
         &volume,
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Copy,
         &unqueued(),
         Some(&expected),

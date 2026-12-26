@@ -55,7 +55,7 @@ fn local_copy_single_file_reaches_files_done_n() {
 
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-local-copy-files-n",
+        &OperationId::from_wire("op-local-copy-files-n"),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -106,7 +106,7 @@ fn local_copy_emits_flushing_phase_before_complete() {
 
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-local-copy-flushing",
+        &OperationId::from_wire("op-local-copy-flushing"),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -150,7 +150,7 @@ fn local_copy_fsyncs_its_created_directories_and_completes_unconfirmed_on_a_flus
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-local-copy-durability",
+        &OperationId::from_wire("op-local-copy-durability"),
         &make_state(&engine, 200),
         &[src.join("tree")],
         &dst,
@@ -191,7 +191,7 @@ fn a_local_copy_whose_flush_holds_completes_with_nothing_unconfirmed() {
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-local-copy-durability-ok",
+        &OperationId::from_wire("op-local-copy-durability-ok"),
         &make_state(&engine, 200),
         &[src.join("a.txt")],
         &dst,
@@ -224,7 +224,7 @@ fn copy_creates_empty_directory_at_destination() {
     let source = src_dir.join("empty-dir");
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-copy-empty-dir",
+        &OperationId::from_wire("op-copy-empty-dir"),
         &state,
         std::slice::from_ref(&source),
         &dst_dir,
@@ -258,7 +258,7 @@ fn copy_creates_nested_empty_directories() {
     let source = src_dir.join("tree");
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-copy-nested-empty-dirs",
+        &OperationId::from_wire("op-copy-nested-empty-dirs"),
         &state,
         std::slice::from_ref(&source),
         &dst_dir,
@@ -295,7 +295,7 @@ fn copy_empty_directory_does_not_clobber_same_named_dest_file() {
     let source = src_dir.join("clash");
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-copy-empty-dir-clash",
+        &OperationId::from_wire("op-copy-empty-dir-clash"),
         &state,
         std::slice::from_ref(&source),
         &dst_dir,
@@ -373,7 +373,7 @@ fn a_local_copy_never_acts_on_a_preview_of_a_different_selection() {
 
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-copy-preview-binding",
+        &OperationId::from_wire("op-copy-preview-binding"),
         &state,
         std::slice::from_ref(&selected),
         &dst_dir,
@@ -449,7 +449,7 @@ fn local_copy_bench_many_small_files() {
         let started = std::time::Instant::now();
         let result = copy_files_with_progress_inner(
             &*events,
-            &format!("op-local-copy-bench-{round}"),
+            &OperationId::from_wire(format!("op-local-copy-bench-{round}")),
             &state,
             &sources,
             &dst_dir,
@@ -504,7 +504,7 @@ fn a_bulk_skipped_source_reports_itself_as_skipped() {
 
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-bulk-skip-outcome",
+        &OperationId::from_wire("op-bulk-skip-outcome"),
         &state,
         &[clashing.clone(), clean.clone()],
         &dst_dir,
@@ -566,7 +566,7 @@ fn copy_one_file_knowing(
         write_weight,
         &state,
         &*events,
-        "op-ledger-identity",
+        &OperationId::from_wire("op-ledger-identity"),
         WriteOperationType::Copy,
         &Duration::from_millis(200),
         &config,
@@ -704,7 +704,7 @@ fn a_stopped_reversal_leaves_the_ledger_claiming_what_is_still_on_disk() {
     let completed = rollback_with_progress(
         &mut transaction,
         &events,
-        guard.id().as_str(),
+        guard.id(),
         &WindDown::of(&state),
         WriteOperationType::Copy,
         files.len(),
@@ -887,7 +887,7 @@ fn a_local_copy_hands_its_operation_the_tree_of_its_selection() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-local-copy-tree",
+        &OperationId::from_wire("op-local-copy-tree"),
         &state,
         &[src.join("photos"), src.join("notes.txt")],
         &dst,
@@ -930,7 +930,7 @@ fn a_local_copy_settles_every_row_the_way_its_file_ended() {
 
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-local-copy-rows",
+        &OperationId::from_wire("op-local-copy-rows"),
         &state,
         &[src.join("photos")],
         &dst,
@@ -972,7 +972,7 @@ fn a_local_copy_starts_its_files_in_tree_order() {
 
     copy_files_with_progress_inner(
         &events,
-        "op-local-copy-tree-order",
+        &OperationId::from_wire("op-local-copy-tree-order"),
         &state,
         &[src.join("z.txt"), src.join("b"), src.join("Y.txt"), src.join("a")],
         &dst,
@@ -1015,7 +1015,7 @@ fn a_tree_that_fails_to_build_leaves_the_local_copy_as_it_would_run_without_one(
 
     copy_files_with_progress_inner(
         &events,
-        "op-local-copy-tree-bug",
+        &OperationId::from_wire("op-local-copy-tree-bug"),
         &state,
         &[src.join("z.txt"), src.join("b"), src.join("Y.txt")],
         &dst,
@@ -1069,7 +1069,7 @@ fn a_write_the_destination_refuses_marks_the_row_it_was_writing() {
 
     let result = copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-local-copy-dest-refused",
+        &OperationId::from_wire("op-local-copy-dest-refused"),
         &state,
         &[src.join("photos")],
         &dst,
@@ -1117,7 +1117,7 @@ fn copy_onto_a_refused_name(
         4,
         &state,
         &events,
-        "op-refused-local",
+        &OperationId::from_wire("op-refused-local"),
         WriteOperationType::Copy,
         &Duration::from_millis(200),
         &WriteOperationConfig::default(),

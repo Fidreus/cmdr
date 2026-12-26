@@ -2,6 +2,7 @@
 //! the SMB shape, and an outage still drops and comes back over a backend that
 //! isn't SMB-shaped.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -159,7 +160,7 @@ async fn a_blip_over_an_s3_shaped_inner_reconnects_and_every_file_lands() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op.id().as_str(),
+        op.id(),
         &state,
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -212,7 +213,7 @@ async fn a_copy_within_a_forwarding_share_runs_on_its_server() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-forwarding-server-copy",
+        &OperationId::from_wire("test-forwarding-server-copy"),
         &Arc::new(engine.new_operation_state(Duration::ZERO)),
         Arc::clone(&share) as Arc<dyn Volume>,
         &[app_path!("/notes.txt").to_owned()],

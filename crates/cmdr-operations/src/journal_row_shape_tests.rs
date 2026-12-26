@@ -119,7 +119,7 @@ fn a_folder_copy_journals_leaves_across_and_its_folders_in_place_on_the_dest_sid
     );
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op",
+        &OperationId::from_wire("op"),
         &st,
         std::slice::from_ref(&src),
         &dst,
@@ -181,7 +181,7 @@ fn a_copy_journals_no_row_for_a_file_it_skipped_or_a_folder_it_found() {
     );
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op",
+        &OperationId::from_wire("op"),
         &st,
         std::slice::from_ref(&src),
         &dst,
@@ -246,7 +246,7 @@ async fn a_cross_volume_folder_move_journals_like_a_copy() {
     );
     super::move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op",
+        &OperationId::from_wire("op"),
         &st,
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/photos")]),
@@ -318,7 +318,7 @@ async fn a_same_volume_move_journals_a_backslash_name_as_one_name() {
     );
     super::move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op",
+        &OperationId::from_wire("op"),
         &st,
         volume as Arc<dyn Volume>,
         &[app_path!("/dir/a\\b.txt").to_owned()],
@@ -355,7 +355,7 @@ fn a_folder_delete_journals_one_row_per_leaf_at_its_original_path() {
     );
     delete_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op",
+        &OperationId::from_wire("op"),
         &st,
         std::slice::from_ref(&src),
         &WriteOperationConfig::default(),
@@ -625,7 +625,7 @@ mod folder_units {
         );
         move_files_with_progress_inner(
             &CollectorEventSink::new(),
-            "op",
+            &OperationId::from_wire("op"),
             &st,
             std::slice::from_ref(&src),
             &dst,
@@ -694,7 +694,7 @@ mod folder_units {
         );
         let _ = trash_files_with_progress(
             &CollectorEventSink::new(),
-            "op",
+            &OperationId::from_wire("op"),
             &st,
             std::slice::from_ref(&src),
             None,

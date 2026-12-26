@@ -54,7 +54,7 @@ async fn a_destination_that_cant_report_free_space_is_still_copyable_into() {
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-space-unknown",
+        &OperationId::from_wire("test-op-space-unknown"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
@@ -105,7 +105,7 @@ async fn a_destination_that_does_report_free_space_still_refuses_what_it_cant_ho
 
     let failure = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-space-too-small",
+        &OperationId::from_wire("test-op-space-too-small"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),
@@ -138,7 +138,7 @@ async fn copy_anyway_goes_past_a_destination_that_says_it_is_too_small() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-space-copy-anyway",
+        &OperationId::from_wire("test-op-space-copy-anyway"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),
@@ -186,7 +186,7 @@ async fn a_copy_is_judged_by_the_filesystem_its_destination_folder_is_on() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-space-per-folder",
+        &OperationId::from_wire("test-op-space-per-folder"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/photo.jpg")]),
@@ -221,7 +221,7 @@ async fn a_full_destination_folder_refuses_even_when_the_volume_has_room() {
 
     let failure = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-space-full-folder",
+        &OperationId::from_wire("test-op-space-full-folder"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),
@@ -264,7 +264,7 @@ async fn a_destination_with_no_ceiling_accepts_a_copy_bigger_than_anything_it_ho
     let events = Arc::new(CollectorEventSink::new());
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-space-unbounded",
+        &OperationId::from_wire("test-op-space-unbounded"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),
@@ -320,7 +320,7 @@ async fn a_copy_into_a_folder_that_takes_no_writes_is_refused_as_such_before_any
 
     let failure = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-unwritable-dest",
+        &OperationId::from_wire("test-op-unwritable-dest"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/photo.jpg")]),
@@ -362,7 +362,7 @@ async fn a_folder_that_takes_writes_beside_a_read_only_root_still_copies() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-writable-beside-read-only",
+        &OperationId::from_wire("test-op-writable-beside-read-only"),
         &make_state(&engine),
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/photo.jpg")]),

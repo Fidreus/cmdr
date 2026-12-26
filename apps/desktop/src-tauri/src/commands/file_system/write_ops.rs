@@ -112,7 +112,7 @@ async fn create_entry_replying(
     let parent = wire_path::start_path(&expand_parent(volume_id.as_deref(), &parent_path))?;
     // Named up front, so a `StillRunning` reply can say which operation to watch and cancel.
     let operation_id = cmdr_operation_log::new_operation_id();
-    let reply_id = Some(operation_id.as_str().to_owned());
+    let reply_id = Some(operation_id.clone());
     match kind {
         NewEntry::Folder => {
             let work = engine.create_directory_managed_as(operation_id, volume_id, parent, name, initiator);

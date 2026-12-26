@@ -30,7 +30,7 @@ fn file_over_directory_marks_destination_is_directory() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op-1",
+        &OperationId::from_wire("op-1"),
         ConflictId(1),
         &side(&source, &source_meta, None),
         &side(&dest, &dest_meta, Some(KnownSize::Exact { bytes: 12345 })),
@@ -50,7 +50,7 @@ fn directory_over_file_marks_source_is_directory() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op-2",
+        &OperationId::from_wire("op-2"),
         ConflictId(1),
         &side(&source, &source_meta, Some(KnownSize::Exact { bytes: 67890 })),
         &side(&dest, &dest_meta, None),
@@ -80,7 +80,7 @@ fn type_flags_come_from_the_side_not_from_a_link_following_stat() {
     assert!(source_meta.is_dir(), "precondition: the stat follows the link");
 
     let event = build_conflict_event(
-        "op-link",
+        &OperationId::from_wire("op-link"),
         ConflictId(1),
         &side(&source, &source_meta, None),
         &side(&dest, &dest_meta, None),
@@ -100,7 +100,7 @@ fn file_over_file_flags_both_false() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op-3",
+        &OperationId::from_wire("op-3"),
         ConflictId(1),
         &side(&source, &source_meta, None),
         &side(&dest, &dest_meta, None),
@@ -123,7 +123,7 @@ fn file_dest_uses_metadata_len_ignoring_override() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op",
+        &OperationId::from_wire("op"),
         ConflictId(1),
         &side(&source, &source_meta, Some(KnownSize::Exact { bytes: 99999 })),
         &side(&dest, &dest_meta, Some(KnownSize::Exact { bytes: 99999 })),
@@ -147,7 +147,7 @@ fn folder_dest_uses_override_size() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op",
+        &OperationId::from_wire("op"),
         ConflictId(1),
         &side(&source, &source_meta, None),
         &side(&dest, &dest_meta, Some(KnownSize::Exact { bytes: 4_096_000 })),
@@ -171,7 +171,7 @@ fn folder_dest_with_a_lower_bound_size_computes_no_difference() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op",
+        &OperationId::from_wire("op"),
         ConflictId(1),
         &side(&source, &source_meta, None),
         &side(&dest, &dest_meta, Some(KnownSize::AtLeast { bytes: 12_288 })),
@@ -194,7 +194,7 @@ fn folder_dest_with_unknown_size_surfaces_none() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op",
+        &OperationId::from_wire("op"),
         ConflictId(1),
         &side(&source, &source_meta, None),
         &side(&dest, &dest_meta, None),
@@ -217,7 +217,7 @@ fn folder_source_uses_override_size() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op",
+        &OperationId::from_wire("op"),
         ConflictId(1),
         &side(&source, &source_meta, Some(KnownSize::Exact { bytes: 123_456 })),
         &side(&dest, &dest_meta, None),
@@ -241,7 +241,7 @@ fn folder_source_with_unknown_size_surfaces_none() {
     let (source_meta, dest_meta) = (fs::metadata(&source).unwrap(), fs::metadata(&dest).unwrap());
 
     let event = build_conflict_event(
-        "op",
+        &OperationId::from_wire("op"),
         ConflictId(1),
         &side(&source, &source_meta, None),
         &side(&dest, &dest_meta, None),

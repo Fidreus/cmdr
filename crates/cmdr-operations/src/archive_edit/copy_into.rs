@@ -5,6 +5,7 @@
 //! working copy for a REMOTE one.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -241,7 +242,7 @@ impl MaterializedSources {
     async fn delete_originals(
         &self,
         events: &dyn OperationEventSink,
-        operation: (&str, WriteOperationType),
+        operation: (&OperationId, WriteOperationType),
         state: &Arc<WriteOperationState>,
         landed_in: &AppPath,
     ) -> Result<OriginalsAfter, WriteOperationError> {
@@ -541,7 +542,7 @@ impl crate::Operations {
                 let task_guard = ManagedTaskGuard::new(ops.manager(), op_id.clone());
                 let settle_volume = (parent_volume_id != "root").then(|| parent_volume_id.clone());
                 let _settled =
-                    WriteSettledGuard::new(Arc::clone(&events), op_id.to_string(), operation_type, settle_volume);
+                    WriteSettledGuard::new(Arc::clone(&events), op_id.clone(), operation_type, settle_volume);
                 // What the source keeps warm for this transfer, held until it settles
                 // (`Volume::hold_for_transfer`).
                 let _source_hold = source_volume.hold_for_transfer();
@@ -571,7 +572,7 @@ impl crate::Operations {
                 );
 
                 // What left while this waited its turn is told, and the rest goes on (`queued_sources.rs`).
-                let edit = Edit(op_id.as_str(), operation_type, prov.subkind, prov.net_new);
+                let edit = Edit(&op_id, operation_type, prov.subkind, prov.net_new);
                 let Some(source_paths) = sources_left(edit, &*source_volume, &*events, &state, source_paths).await
                 else {
                     task_guard.disarm();
@@ -582,7 +583,7 @@ impl crate::Operations {
                 let hooks = MutatorHooks::new(
                     Arc::clone(&state),
                     Arc::clone(&events),
-                    op_id.to_string(),
+                    op_id.clone(),
                     operation_type,
                     progress_interval,
                 );
@@ -655,7 +656,7 @@ impl crate::Operations {
                                     build_copy_into_changeset_interactive(
                                         request,
                                         &*events_for_blocking,
-                                        op_id_for_blocking.as_str(),
+                                        &op_id_for_blocking,
                                         &state_for_blocking,
                                     )?
                                 } else {
@@ -702,7 +703,7 @@ impl crate::Operations {
 
                     let left = if should_delete_sources {
                         materialized
-                            .delete_originals(events.as_ref(), (op_id.as_str(), operation_type), &state, &archive_path)
+                            .delete_originals(events.as_ref(), (&op_id, operation_type), &state, &archive_path)
                             .await
                             .map_err(EditError::Op)?
                     } else {
@@ -733,7 +734,7 @@ impl crate::Operations {
                 emit_archive_terminal(
                     events.as_ref(),
                     &state,
-                    op_id.as_str(),
+                    &op_id,
                     operation_type,
                     outcome.map(|_| ()),
                     EditLeftovers::of(&state, &parent_volume_id, appeared_during_move)

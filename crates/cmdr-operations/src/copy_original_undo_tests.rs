@@ -198,7 +198,7 @@ impl Copied {
             let sources: Vec<_> = selected.iter().map(|name| from.path().join(name)).collect();
             copy_files_with_progress_inner(
                 &CollectorEventSink::new(),
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 &sources,
                 to.path(),
@@ -228,7 +228,7 @@ impl Copied {
             };
             copy_volumes_with_progress(
                 Arc::new(CollectorEventSink::new()),
-                "op",
+                &OperationId::from_wire("op"),
                 &state,
                 self.from.volume(),
                 &sources,

@@ -46,7 +46,7 @@ async fn run(
 ) {
     move_volumes_with_progress(
         Arc::clone(events) as Arc<dyn OperationEventSink>,
-        "op-move-locked",
+        &OperationId::from_wire("op-move-locked"),
         state,
         source,
         &crate::testing::app_paths_of(sources),

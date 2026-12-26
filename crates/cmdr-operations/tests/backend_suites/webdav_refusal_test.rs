@@ -18,6 +18,7 @@
 //! unread (a quota checked against `Content-Length`, which is what Nextcloud
 //! does).
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -106,7 +107,7 @@ async fn copy_album_onto_the_server(
     let state = Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200)));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        label,
+        &OperationId::from_wire(label),
         &state,
         Arc::clone(&local),
         &[super::network_transfer_test_support::place_on(
@@ -229,7 +230,7 @@ async fn webdav_integration_a_refused_replace_keeps_the_users_file() {
     let state = Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200)));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "refused-replace",
+        &OperationId::from_wire("refused-replace"),
         &state,
         Arc::clone(&local),
         &[super::network_transfer_test_support::place_on(
@@ -292,7 +293,7 @@ async fn webdav_integration_a_refused_upload_over_the_users_file_keeps_it() {
     let state = Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200)));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "refused-upload",
+        &OperationId::from_wire("refused-upload"),
         &state,
         Arc::clone(&local),
         &[super::network_transfer_test_support::place_on(
@@ -350,7 +351,7 @@ async fn webdav_integration_a_refused_server_side_copy_falls_back_to_streaming_a
     let state = Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200)));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "server-copy-refused",
+        &OperationId::from_wire("server-copy-refused"),
         &state,
         Arc::clone(&remote),
         &cmdr_operations::testing::app_paths_of(&[dir.join("from/photo.jpg")]),
@@ -408,7 +409,7 @@ async fn webdav_integration_a_refused_server_side_move_leaves_both_ends_as_they_
     let state = Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200)));
     let result = move_within_same_volume_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "server-move-refused",
+        &OperationId::from_wire("server-move-refused"),
         &state,
         Arc::clone(&remote),
         &cmdr_operations::testing::app_paths_of(&[dir.join("from/photo.jpg")]),

@@ -1,16 +1,12 @@
 package checks
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 )
-
-// bareOperationIDAllowlistRelPath is the per-file budget of ids still declared as bare text.
-const bareOperationIDAllowlistRelPath = "scripts/check/checks/bare-operation-id-allowlist.json"
 
 // bareIDPattern matches an operation or listing id declared as bare text: a field, a parameter,
 // or a `let` named `op_id`, `operation_id`, or `listing_id` (with any prefix, such as
@@ -23,14 +19,8 @@ var bareIDPattern = regexp.MustCompile(
 var wireItemAttribute = regexp.MustCompile(
 	`#\[(?:derive\([^)]*\b(?:Serialize|Deserialize|Type)\b[^)]*\)|tauri::command\b[^\]]*)\]`)
 
-type bareOperationIDAllowlist struct {
-	Comment string         `json:"$comment"`
-	Files   map[string]int `json:"files"`
-}
-
 // RunBareOperationID keeps operation and listing ids typed: in production Rust, one is an
-// `OperationId` or a `ListingId`, and bare text only on the wire ([bareIDSites]). The budget
-// that's left is the write engine's, and it only shrinks.
+// `OperationId` or a `ListingId`, and bare text only on the wire ([bareIDSites]).
 func RunBareOperationID(ctx *CheckContext) (CheckResult, error) {
 	roots, err := ScannerRoots(ctx.RootDir, "desktop-rust-bare-operation-id")
 	if err != nil {
@@ -47,33 +37,13 @@ func RunBareOperationID(ctx *CheckContext) (CheckResult, error) {
 		scanned += rootScanned
 	}
 
-	allowlist := loadBareOperationIDAllowlist(ctx.RootDir)
-	counts := siteCounts(sites)
-	staleChanges := shrinkwrapCountAllowlist(allowlist.Files, counts, "no bare ids left")
-	if len(staleChanges) > 0 && !ctx.CI {
-		if err := writeJSONAllowlist(filepath.Join(ctx.RootDir, bareOperationIDAllowlistRelPath), allowlist); err != nil {
-			return CheckResult{}, err
-		}
-		reformatWithOxfmt(ctx.RootDir, bareOperationIDAllowlistRelPath)
+	if len(sites) > 0 {
+		return CheckResult{}, fmt.Errorf(
+			"found %d bare %s: take an `OperationId` or a `ListingId`, and wrap text with `from_wire` where it arrives "+
+				"(an IPC argument, an event's field, a store row), so an id can't be swapped with a path or another id:\n%s",
+			len(sites), Pluralize(len(sites), "id", "ids"), formatSites(sites))
 	}
-	staleMsg := formatLockPoisonStaleness(staleChanges, ctx.CI)
-
-	if over := overBudget(sites, counts, allowlist.Files); len(over) > 0 {
-		return CheckResult{}, fmt.Errorf("%s", strings.Join(appendNonEmpty([]string{fmt.Sprintf(
-			"found %d bare %s in files over their budget in %s: take an `OperationId` or a `ListingId`, and wrap text "+
-				"with `from_wire` where it arrives (an IPC argument, an event's field, a store row), so an id can't be "+
-				"swapped with a path or another id:\n%s",
-			len(over), Pluralize(len(over), "id", "ids"), bareOperationIDAllowlistRelPath, formatSites(over))}, staleMsg), "\n"))
-	}
-
-	total := budgetTotal(allowlist.Files)
-	okMsg := fmt.Sprintf("%d Rust %s scanned, %d bare %s left in %d %s",
-		scanned, Pluralize(scanned, "file", "files"),
-		total, Pluralize(total, "id", "ids"), len(allowlist.Files), Pluralize(len(allowlist.Files), "file", "files"))
-	if staleMsg != "" {
-		return SuccessWithChanges(okMsg + "; " + staleMsg), nil
-	}
-	return Success(okMsg), nil
+	return Success(fmt.Sprintf("%d Rust %s scanned, no bare ids", scanned, Pluralize(scanned, "file", "files"))), nil
 }
 
 // bareIDSites returns the ids one file declares as bare text, outside test code and outside the
@@ -107,21 +77,6 @@ func bareIDSites(relPath, source string) []appPathStdBridgeSite {
 		sites = append(sites, appPathStdBridgeSite{relPath: relPath, line: line, text: strings.TrimSpace(lines[line-1])})
 	}
 	return sites
-}
-
-// loadBareOperationIDAllowlist reads the budget. A missing or unparsable file yields an empty
-// one, so every bare id gets reported.
-func loadBareOperationIDAllowlist(rootDir string) bareOperationIDAllowlist {
-	var list bareOperationIDAllowlist
-	if data, err := os.ReadFile(filepath.Join(rootDir, bareOperationIDAllowlistRelPath)); err == nil {
-		if json.Unmarshal(data, &list) != nil {
-			list = bareOperationIDAllowlist{}
-		}
-	}
-	if list.Files == nil {
-		list.Files = map[string]int{}
-	}
-	return list
 }
 
 // scanForBareIDs returns the bare ids of every production Rust file under srcDir.

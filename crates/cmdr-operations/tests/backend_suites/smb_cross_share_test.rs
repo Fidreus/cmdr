@@ -12,6 +12,7 @@
 
 use super::super::smb_test_support::*;
 use super::super::suite_host::suite_engine;
+use cmdr_operation_log::types::OperationId;
 use cmdr_operations::VolumeCopyConfig;
 use cmdr_operations::testing::{
     CollectorEventSink, app_path_of, app_paths_of, move_volumes_with_progress, new_operation_state,
@@ -56,7 +57,7 @@ async fn smb_integration_a_move_between_two_shares_stays_on_the_server() {
     let state = Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200)));
     let result = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "test-op-smb-cross-share-move",
+        &OperationId::from_wire("test-op-smb-cross-share-move"),
         &state,
         source_vol,
         &app_paths_of(&[PathBuf::from(share_path_on(&source, &format!("{dir}/album")))]),

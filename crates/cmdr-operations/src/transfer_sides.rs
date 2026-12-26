@@ -12,6 +12,7 @@
 //! Paths are used here for one thing only, picking between two sides that have
 //! BOTH left.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -165,7 +166,7 @@ pub(crate) struct MoveSourceCounts {
 /// ❗ Called while the operation is still registered, so the status cache still
 /// holds its counters. After `on_settled` there is nothing left to read.
 pub(crate) fn transfer_stop_event(
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &Arc<WriteOperationState>,
     error: WriteOperationError,
@@ -177,7 +178,7 @@ pub(crate) fn transfer_stop_event(
     );
     // The row the failure names shows it, while the error is on screen.
     state.transfer_tree.note_failure(&error);
-    WriteErrorEvent::new(operation_id.to_string(), operation_type, error).with_progress_at_stop(progress_at_stop(
+    WriteErrorEvent::new(operation_id, operation_type, error).with_progress_at_stop(progress_at_stop(
         state,
         operation_id,
         sources,
@@ -186,7 +187,7 @@ pub(crate) fn transfer_stop_event(
 
 /// [`transfer_stop_event`] for a move that renames, which says how many items it had moved.
 pub(crate) fn rename_stop_event(
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     error: WriteOperationError,
 ) -> WriteErrorEvent {
@@ -255,7 +256,7 @@ fn failing_path(error: &WriteOperationError) -> Option<&str> {
 /// operation with no status row (every engine test drives the engine directly).
 fn progress_at_stop(
     state: &WriteOperationState,
-    operation_id: &str,
+    operation_id: &OperationId,
     sources: Option<MoveSourceCounts>,
 ) -> Option<ProgressAtStop> {
     let status = state.scope().status().snapshot(operation_id, None);

@@ -30,7 +30,7 @@ async fn a_skip_all_answer_becomes_the_reported_policy() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-policy-latch",
+        &OperationId::from_wire("test-op-policy-latch"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),

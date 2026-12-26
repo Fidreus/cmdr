@@ -26,6 +26,7 @@ use crate::state::OperationIntent;
 use crate::transfer::transfer_driver::{LeafProgressLedger, ObservedProgress};
 use cmdr_fs::app_path;
 use cmdr_fs::testing::wait_until_async;
+use cmdr_operation_log::types::OperationId;
 use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -64,7 +65,7 @@ async fn streaming_copy_parks_mid_file_while_paused_then_resumes() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     let source_drv = Arc::clone(&source);
@@ -153,7 +154,7 @@ async fn streaming_copy_cancel_while_paused_mid_file_unblocks() {
 
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
     let source_drv = Arc::clone(&source);
     let dest_drv = Arc::clone(&dest);
@@ -246,7 +247,7 @@ async fn paused_mtp_copy_parks_in_place_then_resumes_byte_exact() {
     let state = make_state(&engine);
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
 
     let source_drv = Arc::clone(&source);
@@ -353,7 +354,7 @@ async fn paused_mtp_copy_cancel_while_paused_keeps_no_partial() {
 
     // Watches the bytes the copy REPORTS, which is the number the transfer
     // dialog shows: the engine owns the per-chunk callback now.
-    let progress = ObservedProgress::new(&state, "observed-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("observed-copy"));
     let bytes_seen = Arc::clone(&progress.bytes);
     let source_drv = Arc::clone(&source);
     let dest_drv = Arc::clone(&dest);
@@ -533,7 +534,7 @@ async fn a_destination_that_buffers_ahead_parks_on_the_operation_pause() {
         go: Arc::clone(&go),
     });
     let state = make_state(&engine);
-    let progress = ObservedProgress::new(&state, "buffering-copy");
+    let progress = ObservedProgress::new(&state, &OperationId::from_wire("buffering-copy"));
 
     let state_drv = Arc::clone(&state);
     let progress_drv = Arc::clone(&progress.source);

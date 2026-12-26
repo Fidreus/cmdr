@@ -23,6 +23,7 @@
 //! what is on disk NOW rather than on what this move carried.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 
 use cmdr_fs::apple_double::SidecarRule;
@@ -313,7 +314,7 @@ fn stop(error: WriteOperationError, originals_removed: usize, sources_total: usi
 /// user still has in the source folder. Counted in the same top-level items as the bar above.
 pub(super) fn delete_sources_after_move(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     sources: &[PathBuf],
     sweep: &SourceSweep,

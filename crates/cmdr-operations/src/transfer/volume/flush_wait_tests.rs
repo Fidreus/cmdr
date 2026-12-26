@@ -4,6 +4,7 @@
 //! plain report puts the task back to `Streaming` (ERR-Z3MBR: a slow NAS took
 //! 15–22 s per checkpoint, and the notice said `copy/slow/unknown`).
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -75,7 +76,7 @@ async fn a_flush_report_parks_the_task_on_the_destination_until_the_next_report(
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "flush-wait",
+        &OperationId::from_wire("flush-wait"),
         &state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/big.bin")]),

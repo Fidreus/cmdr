@@ -55,7 +55,10 @@ fn a_pair_that_loses_nothing_never_asks_the_source() {
 
 #[test]
 fn nothing_noted_is_nothing_left_behind() {
-    assert_eq!(MetadataLosses::default().left_behind("op"), None);
+    assert_eq!(
+        MetadataLosses::default().left_behind(&OperationId::from_wire("op")),
+        None
+    );
 }
 
 /// Each engine class lands in its person-facing class, folders add their own,
@@ -76,7 +79,9 @@ fn the_counts_come_out_per_class_in_a_fixed_order() {
         ..FolderLosses::default()
     });
 
-    let left = losses.left_behind("op").expect("something stayed behind");
+    let left = losses
+        .left_behind(&OperationId::from_wire("op"))
+        .expect("something stayed behind");
 
     assert_eq!(
         left.classes,

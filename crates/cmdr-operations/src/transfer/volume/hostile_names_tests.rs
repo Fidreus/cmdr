@@ -17,6 +17,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tempfile::TempDir;
@@ -103,7 +104,7 @@ async fn a_copy_never_merges_through_a_destination_link() {
 
         let _ = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "link-then-dir-copy",
+            &OperationId::from_wire("link-then-dir-copy"),
             &make_state(&engine),
             source,
             &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -156,7 +157,7 @@ async fn a_copy_with_a_file_and_folder_listed_under_one_name_stays_inside() {
 
         let _ = copy_volumes_with_progress(
             Arc::new(CollectorEventSink::new()),
-            "file-and-dir-one-name",
+            &OperationId::from_wire("file-and-dir-one-name"),
             &make_state(&engine),
             source,
             &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

@@ -375,7 +375,7 @@ fn walker_does_not_dedupe_distinct_inodes_with_same_size() {
 fn write_progress_new_defaults_scan_meta_to_none() {
     use super::super::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
     let event = WriteProgressEvent::new(
-        "op-1".to_string(),
+        &OperationId::from_wire("op-1"),
         WriteOperationType::Delete,
         WriteOperationPhase::Scanning,
         Some("foo.txt".to_string()),
@@ -395,7 +395,7 @@ fn with_scan_meta_populates_all_fields() {
     use super::super::host::ExpectedTotals;
     use super::super::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
     let event = WriteProgressEvent::new(
-        "op-1".to_string(),
+        &OperationId::from_wire("op-1"),
         WriteOperationType::Copy,
         WriteOperationPhase::Scanning,
         Some("foo.txt".to_string()),
@@ -422,7 +422,7 @@ fn with_scan_meta_populates_all_fields() {
 fn with_scan_meta_handles_missing_expected_totals() {
     use super::super::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
     let event = WriteProgressEvent::new(
-        "op-1".to_string(),
+        &OperationId::from_wire("op-1"),
         WriteOperationType::Copy,
         WriteOperationPhase::Scanning,
         None,
@@ -460,7 +460,7 @@ fn a_dry_run_of_a_same_folder_copy_reports_no_conflicts() {
         dir.path(),
         &state,
         &events,
-        "dry-run-self-collision",
+        &OperationId::from_wire("dry-run-self-collision"),
         WriteOperationType::Copy,
         Duration::from_secs(3600),
     )
@@ -490,7 +490,7 @@ fn a_dry_run_of_a_copy_onto_a_different_file_still_reports_the_conflict() {
         dest_dir.path(),
         &state,
         &events,
-        "dry-run-real-conflict",
+        &OperationId::from_wire("dry-run-real-conflict"),
         WriteOperationType::Copy,
         Duration::from_secs(3600),
     )

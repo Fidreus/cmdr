@@ -99,7 +99,9 @@ async fn async_driver_does_not_invoke_closure_for_pre_skipped_sources() {
     let op_id = "async-pre-skip-no-closure".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -111,7 +113,7 @@ async fn async_driver_does_not_invoke_closure_for_pre_skipped_sources() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(&sources),
         &crate::testing::app_path_of(Path::new("/dest")),
         2,
@@ -148,7 +150,9 @@ async fn async_driver_does_not_invoke_closure_when_conflict_resolved_as_skip() {
     let op_id = "async-conflict-skip-no-closure".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -157,7 +161,7 @@ async fn async_driver_does_not_invoke_closure_when_conflict_resolved_as_skip() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a.txt", "/b.txt"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         2,
@@ -206,7 +210,9 @@ async fn async_driver_pre_cancel_does_not_invoke_closure_or_resolver() {
     let state = make_state(&engine);
     state.intent().set_for_test(OperationIntent::Stopped);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -214,7 +220,7 @@ async fn async_driver_pre_cancel_does_not_invoke_closure_or_resolver() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         2,
@@ -247,7 +253,9 @@ async fn async_driver_cancel_after_first_blocks_second() {
     let op_id = "async-mid-cancel".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -256,7 +264,7 @@ async fn async_driver_cancel_after_first_blocks_second() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b", "/c"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         3,
@@ -292,14 +300,16 @@ async fn async_driver_post_loop_intent_catches_late_cancel_race() {
     let op_id = "async-late-cancel-race".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let state_for_closure = Arc::clone(&state);
 
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/only"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         1,
@@ -337,7 +347,9 @@ async fn async_driver_proceed_with_rewritten_dest_reaches_closure() {
     let op_id = "async-conflict-rename".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -345,7 +357,7 @@ async fn async_driver_proceed_with_rewritten_dest_reaches_closure() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a.txt"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         1,
@@ -386,13 +398,15 @@ async fn async_driver_resolver_error_propagates_as_failed_intent() {
     let op_id = "async-resolver-err".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a.txt"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         1,
@@ -431,13 +445,15 @@ async fn async_driver_resolver_cancel_ends_the_loop_as_cancelled() {
     let op_id = "async-resolver-cancel".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a.txt", "/b.txt"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         2,
@@ -472,7 +488,9 @@ async fn async_driver_no_conflict_skips_resolver_entirely() {
     let op_id = "async-no-conflict-no-resolver".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let resolver_count: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let r = Arc::clone(&resolver_count);
@@ -480,7 +498,7 @@ async fn async_driver_no_conflict_skips_resolver_entirely() {
     let _outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         2,
@@ -519,7 +537,9 @@ async fn async_driver_apply_to_all_resolver_decision_persists_across_sources() {
     let op_id = "async-apply-to-all-resolver".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -535,7 +555,7 @@ async fn async_driver_apply_to_all_resolver_decision_persists_across_sources() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b", "/c"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         3,
@@ -589,7 +609,9 @@ async fn async_driver_progress_accounting_sums_correctly() {
     let op_id = "async-progress-sum".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let mut pre_skip = HashSet::new();
@@ -599,7 +621,7 @@ async fn async_driver_progress_accounting_sums_correctly() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/x1", "/x2", "/conflict", "/clean"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         4,
@@ -630,7 +652,9 @@ async fn async_driver_progress_accounting_sums_correctly() {
         outcome.bytes_done, 350,
         "200 bulk-skipped + 50 (conflict-skip's `leaves`) + 100 transferred"
     );
-    let said = state.endings.completion(&op_id, WriteOperationType::Copy);
+    let said = state
+        .endings
+        .completion(&OperationId::from_wire(&op_id), WriteOperationType::Copy);
     assert_eq!(said.files_skipped, 3, "2 bulk + 1 conflict-skip");
     assert_eq!(
         said.bytes_processed, 250,
@@ -649,7 +673,7 @@ async fn a_folder_skipped_up_front_credits_all_its_files_and_counts_as_one_item(
     let ledger = LeafProgressLedger::new(
         sink.clone(),
         Arc::clone(&state),
-        "async-up-front-folder".to_string(),
+        OperationId::from_wire("async-up-front-folder"),
         WriteOperationType::Move,
         Arc::new(AtomicUsize::new(folder.files)),
         4,
@@ -666,7 +690,7 @@ async fn a_folder_skipped_up_front_credits_all_its_files_and_counts_as_one_item(
     let outcome = drive_transfer_serial_async(
         &*sink,
         &state,
-        "async-up-front-folder",
+        &OperationId::from_wire("async-up-front-folder"),
         &crate::testing::app_paths_of(paths(&["/locked folder", "/file"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         4,
@@ -687,9 +711,10 @@ async fn a_folder_skipped_up_front_credits_all_its_files_and_counts_as_one_item(
     .await;
 
     assert!(matches!(outcome.intent, PostLoopIntent::Completed));
-    let said = state
-        .endings
-        .completion("async-up-front-folder", WriteOperationType::Move);
+    let said = state.endings.completion(
+        &OperationId::from_wire("async-up-front-folder"),
+        WriteOperationType::Move,
+    );
     assert_eq!(said.files_skipped, 1, "one item, as it always read");
     assert_eq!(said.files_processed, 2, "one item skipped, one file moved");
     assert_eq!(said.bytes_processed, 1, "and that file's one byte");
@@ -710,13 +735,15 @@ async fn async_driver_skip_counters_zero_when_nothing_skipped() {
     let op_id = "async-skip-counters-zero".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         2,
@@ -742,7 +769,9 @@ async fn async_driver_skip_counters_zero_when_nothing_skipped() {
     assert!(matches!(outcome.intent, PostLoopIntent::Completed));
     assert_eq!(outcome.files_done, 2);
     assert_eq!(outcome.bytes_done, 200);
-    let said = state.endings.completion(&op_id, WriteOperationType::Copy);
+    let said = state
+        .endings
+        .completion(&OperationId::from_wire(&op_id), WriteOperationType::Copy);
     assert_eq!((said.files_skipped, said.bytes_processed), (0, 0));
 }
 
@@ -752,15 +781,13 @@ async fn async_driver_status_cache_matches_emitted_progress() {
     let op_id = OperationId::from_wire("async-status-cache");
     let state = make_state(&engine);
     engine.register_state(op_id.as_str(), Arc::clone(&state));
-    engine
-        .status()
-        .register(op_id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        op_id.as_str(),
+        &op_id,
         &crate::testing::app_paths_of(paths(&["/a"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         1,
@@ -798,7 +825,9 @@ async fn async_driver_emitted_bytes_equal_sum_of_transferred() {
     let op_id = "async-bytes-sum".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let bytes_seq = Arc::new(Mutex::new(vec![10u64, 20, 30].into_iter()));
@@ -807,7 +836,7 @@ async fn async_driver_emitted_bytes_equal_sum_of_transferred() {
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b", "/c"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         3,
@@ -836,7 +865,9 @@ async fn async_driver_threads_running_totals_through_context() {
     let op_id = "async-totals-context".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let seen: Arc<Mutex<Vec<(usize, u64)>>> = Arc::new(Mutex::new(Vec::new()));
     let s = Arc::clone(&seen);
@@ -844,7 +875,7 @@ async fn async_driver_threads_running_totals_through_context() {
     let _ = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b", "/c"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         3,
@@ -877,7 +908,9 @@ async fn async_driver_default_dest_joins_source_basename() {
     let op_id = "async-default-dest".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
     let log = CallLog::new();
     let log_clone = Arc::clone(&log);
@@ -885,7 +918,7 @@ async fn async_driver_default_dest_joins_source_basename() {
     let _ = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/foo/bar.txt"])),
         &crate::testing::app_path_of(Path::new("/dest/root")),
         1,
@@ -920,7 +953,9 @@ async fn async_driver_dest_meta_fetcher_polled_exactly_once_per_non_skipped_sour
     let op_id = "async-fetcher-cardinality".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let probed: Arc<Mutex<Vec<PathBuf>>> = Arc::new(Mutex::new(Vec::new()));
@@ -932,7 +967,7 @@ async fn async_driver_dest_meta_fetcher_polled_exactly_once_per_non_skipped_sour
     let _ = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/skip", "/a", "/b"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         3,
@@ -977,7 +1012,9 @@ async fn async_driver_cancel_check_precedes_pre_skip_check_precedes_conflict_res
     let state = make_state(&engine);
     state.intent().set_for_test(OperationIntent::Stopped);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let mut pre_skip = HashSet::new();
@@ -986,7 +1023,7 @@ async fn async_driver_cancel_check_precedes_pre_skip_check_precedes_conflict_res
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         1,
@@ -1029,7 +1066,9 @@ async fn driver_future_is_send_across_spawn() {
     let op_id = "async-send-across-spawn".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
 
     let op_id_clone = op_id.clone();
     let state_clone = Arc::clone(&state);
@@ -1043,7 +1082,7 @@ async fn driver_future_is_send_across_spawn() {
         drive_transfer_serial_async(
             &sink,
             &state_clone,
-            &op_id_clone,
+            &OperationId::from_wire(&op_id_clone),
             &crate::testing::app_paths_of(paths(&["/a"])),
             &crate::testing::app_path_of(Path::new("/dest")),
             1,
@@ -1096,7 +1135,9 @@ async fn async_driver_parks_while_paused_then_resumes_to_completion() {
     let op_id = "async-pause-resume".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
 
     let sources = paths(&["/a", "/b", "/c", "/d"]);
     let transferred = Arc::new(AtomicUsize::new(0));
@@ -1117,7 +1158,7 @@ async fn async_driver_parks_while_paused_then_resumes_to_completion() {
         drive_transfer_serial_async(
             &sink,
             &state_drv,
-            &op,
+            &OperationId::from_wire(&op),
             &crate::testing::app_paths_of(&srcs),
             &crate::testing::app_path_of(Path::new("/dest")),
             4,
@@ -1192,9 +1233,7 @@ async fn async_driver_cancel_while_paused_unblocks_and_cancels() {
     let op_id = OperationId::from_wire("async-pause-cancel");
     let state = make_state(&engine);
     engine.register_state(op_id.as_str(), Arc::clone(&state));
-    engine
-        .status()
-        .register(op_id.as_str(), WriteOperationType::Copy, vec![]);
+    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
 
     let sources = paths(&["/a", "/b", "/c", "/d"]);
     let transferred = Arc::new(AtomicUsize::new(0));
@@ -1215,7 +1254,7 @@ async fn async_driver_cancel_while_paused_unblocks_and_cancels() {
         drive_transfer_serial_async(
             &sink,
             &state_drv,
-            op.as_str(),
+            &op,
             &crate::testing::app_paths_of(&srcs),
             &crate::testing::app_path_of(Path::new("/dest")),
             4,
@@ -1299,13 +1338,15 @@ async fn async_driver_fails_the_item_whose_destination_probe_refuses() {
     let op_id = "async-probe-refuses".to_string();
     let state = make_state(&engine);
     engine.register_state(&op_id, Arc::clone(&state));
-    engine.status().register(&op_id, WriteOperationType::Copy, vec![]);
+    engine
+        .status()
+        .register(&OperationId::from_wire(&op_id), WriteOperationType::Copy, vec![]);
     let sink = CollectorEventSink::new();
 
     let outcome = drive_transfer_serial_async(
         &sink,
         &state,
-        &op_id,
+        &OperationId::from_wire(&op_id),
         &crate::testing::app_paths_of(paths(&["/a", "/b"])),
         &crate::testing::app_path_of(Path::new("/dest")),
         2,

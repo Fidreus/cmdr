@@ -18,6 +18,7 @@
 use super::super::super::endings::{LeftOut, NotLanded};
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -71,7 +72,7 @@ use cmdr_operation_log::types::SkipReason;
 )]
 pub async fn move_volumes_with_progress(
     events: Arc<dyn OperationEventSink>,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     source_volume: Arc<dyn Volume>,
     source_paths: &[AppPathBuf],
@@ -258,7 +259,7 @@ pub async fn move_volumes_with_progress(
     let leaf_ledger = LeafProgressLedger::new(
         Arc::clone(&events),
         Arc::clone(state),
-        operation_id.to_string(),
+        operation_id.clone(),
         WriteOperationType::Move,
         Arc::clone(&leaf_files_done),
         total_files,
@@ -293,7 +294,7 @@ pub async fn move_volumes_with_progress(
     // `Arc::clone(&events)`s into its environment. See
     // `volume::copy::copy_volumes_with_progress` for the full rationale.
     let config_owned: VolumeCopyConfig = config.clone();
-    let operation_id_owned: String = operation_id.to_string();
+    let operation_id_owned = operation_id.clone();
 
     // What the source sweeps left in place, across every top-level source, for
     // the completion event (`AppearedDuringMove`).
@@ -312,7 +313,7 @@ pub async fn move_volumes_with_progress(
     let held_sweeps = Arc::new(HeldSweeps::new(
         Arc::clone(state),
         Arc::clone(&events),
-        operation_id.to_string(),
+        operation_id.clone(),
         Arc::clone(&source_volume),
         Arc::clone(&dest_volume),
         Arc::clone(&locked),

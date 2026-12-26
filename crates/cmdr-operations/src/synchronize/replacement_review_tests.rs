@@ -149,7 +149,7 @@ async fn a_cancel_during_the_clean_up_removes_nothing_more() {
         let (events, started) = swap.rig.start(swap.steps.clone()).await;
         held.reached().await;
 
-        let id = OperationId::from_wire(started.operation_id);
+        let id = started.operation_id;
         swap.rig.engine.cancel_write_operation(&id, false);
         held.release();
         settled(&events).await;
@@ -174,7 +174,7 @@ async fn history_knows_the_old_entry_by_its_own_name() {
     swap.rig.log.writer().flush_blocking().expect("the journal flushes");
     let log = open_read_connection(swap.rig.log.db()).expect("the log");
     for id in &started.part_operation_ids {
-        for row in read_operation_items(&log, &OperationId::from_wire(id), 100).expect("rows") {
+        for row in read_operation_items(&log, id, 100).expect("rows") {
             if row.dest_name.is_none() {
                 let folder = reconstruct_dir_path(&log, row.source_dir_id).expect("a row's folder");
                 removed.push(format!("{folder}/{}", row.source_name));
@@ -189,12 +189,7 @@ async fn history_knows_the_old_entry_by_its_own_name() {
         .file(swap.from, "photos/deep/b.jpg", b"edited since the review")
         .await;
     let (_, started) = swap.rig.run(swap.steps.clone()).await;
-    let ids: Vec<OperationId> = started
-        .part_operation_ids
-        .iter()
-        .cloned()
-        .map(OperationId::from_wire)
-        .collect();
+    let ids: Vec<OperationId> = started.part_operation_ids.clone();
     swap.rig.log.writer().flush_blocking().expect("the journal flushes");
     let events = Arc::new(CollectorEventSink::new());
     // Nothing at those names is the run's. Whether that reads as gone already or as out of reach
@@ -259,7 +254,7 @@ async fn a_cancel_halfway_through_the_set_aside_brings_the_folder_back() {
     let (events, started) = swap.rig.start(swap.steps.clone()).await;
     held.reached().await;
 
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     swap.rig.engine.cancel_write_operation(&id, false);
     held.release();
     settled(&events).await;
@@ -323,7 +318,7 @@ async fn a_cancel_keeps_the_replacements_that_are_finished() {
     let (events, started) = swap.rig.start(steps).await;
     held.reached().await;
 
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     swap.rig.engine.cancel_write_operation(&id, false);
     held.release();
     settled(&events).await;

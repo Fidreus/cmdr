@@ -7,6 +7,7 @@
 //! drifted on which captures the resolver got.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -36,7 +37,7 @@ pub(super) struct TopLevelConflicts {
     /// The preflight's per-source hints, so a clash never re-probes the source.
     pub source_hints: Arc<HashMap<AppPathBuf, SourceHint>>,
     pub config: VolumeCopyConfig,
-    pub operation_id: String,
+    pub operation_id: OperationId,
     /// Where the driver says it's waiting on a person. `None` with no probe.
     pub op_probe: Option<Arc<OperationProbe>>,
     /// Where a cross-type Overwrite's renamed-aside entry is held until the

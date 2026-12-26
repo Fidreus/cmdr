@@ -16,6 +16,7 @@
 //! ❌ never a policy the engine applies to some callers and not others.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -430,7 +431,7 @@ impl ExpectedSources {
         &self,
         volume: &dyn Volume,
         events: &dyn OperationEventSink,
-        operation_id: &str,
+        operation_id: &OperationId,
         state: &WriteOperationState,
         sources: &[AppPathBuf],
     ) -> Vec<usize> {
@@ -464,7 +465,7 @@ impl ExpectedSources {
     pub(crate) fn kept_positions_local(
         &self,
         events: &dyn OperationEventSink,
-        operation_id: &str,
+        operation_id: &OperationId,
         state: &WriteOperationState,
         sources: &[PathBuf],
     ) -> Vec<usize> {
@@ -494,7 +495,7 @@ impl ExpectedSources {
 /// only on the operation's blocking task.
 pub fn retain_bound_sources(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     expected: Option<&ExpectedSources>,
@@ -518,7 +519,7 @@ pub fn retain_bound_sources(
 pub(crate) async fn retain_bound_sources_on(
     volume: &dyn Volume,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     expected: Option<&ExpectedSources>,
@@ -540,7 +541,7 @@ pub(crate) async fn retain_bound_sources_on(
 /// item.
 pub(crate) fn retain_bound_sources_with_sizes(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     expected: Option<&ExpectedSources>,
@@ -568,7 +569,7 @@ fn select<T: Clone>(items: &[T], positions: &[usize]) -> Vec<T> {
 /// The sources at `kept`, or how it ended once an emptied operation has said how it ended.
 fn finish_or_keep<T: Clone>(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     sources: Vec<T>,
@@ -603,7 +604,7 @@ fn why_left_out(now: Result<SourceFingerprint, SourceUnread>) -> SkipReason {
     }
 }
 
-fn announce_skip(events: &dyn OperationEventSink, operation_id: &str, source: &Path, why: SkipReason) {
+fn announce_skip(events: &dyn OperationEventSink, operation_id: &OperationId, source: &Path, why: SkipReason) {
     log::info!(
         target: "source_binding",
         "skipping {}: it is no longer the file this operation was approved against",
@@ -613,7 +614,7 @@ fn announce_skip(events: &dyn OperationEventSink, operation_id: &str, source: &P
 }
 
 /// [`announce_skip`] for a source the body holds typed, named by its wire text.
-fn announce_skip_named(events: &dyn OperationEventSink, operation_id: &str, source: &AppPath, why: SkipReason) {
+fn announce_skip_named(events: &dyn OperationEventSink, operation_id: &OperationId, source: &AppPath, why: SkipReason) {
     log::info!(
         target: "source_binding",
         "skipping {}: it is no longer the file this operation was approved against",
@@ -622,7 +623,7 @@ fn announce_skip_named(events: &dyn OperationEventSink, operation_id: &str, sour
     emit_skipped(events, operation_id, source.wire().into_owned(), why);
 }
 
-fn emit_skipped(events: &dyn OperationEventSink, operation_id: &str, source_path: String, why: SkipReason) {
+fn emit_skipped(events: &dyn OperationEventSink, operation_id: &OperationId, source_path: String, why: SkipReason) {
     events.emit_source_item_done(WriteSourceItemDoneEvent {
         operation_id: operation_id.to_string(),
         source_path,
@@ -640,7 +641,7 @@ fn emit_skipped(events: &dyn OperationEventSink, operation_id: &str, source_path
 /// make differently.
 fn announce_empty_batch(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     skipped: usize,

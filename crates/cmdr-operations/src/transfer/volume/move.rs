@@ -320,7 +320,7 @@ impl crate::Operations {
                 // terminal event and after `on_settled`'s cache cleanup.
                 let _settled_guard = crate::state::WriteSettledGuard::new(
                     Arc::clone(&events),
-                    op_id.to_string(),
+                    op_id.clone(),
                     WriteOperationType::Move,
                     Some(source_volume_name),
                 )
@@ -359,7 +359,7 @@ impl crate::Operations {
                 let bound = retain_bound_sources_on(
                     source_volume.as_ref(),
                     &*events,
-                    op_id.as_str(),
+                    &op_id,
                     WriteOperationType::Move,
                     &state,
                     expected_sources.as_ref(),
@@ -374,7 +374,7 @@ impl crate::Operations {
                     Ok(source_paths) => {
                         move_volumes_with_progress(
                             Arc::clone(&events),
-                            op_id.as_str(),
+                            &op_id,
                             &state,
                             source_volume,
                             &source_paths,
@@ -397,13 +397,13 @@ impl crate::Operations {
                     Ok(()) => {}
                     Err(WriteFailure { ref error, .. }) if matches!(error, WriteOperationError::Cancelled { .. }) => {
                         log::info!("move_between_volumes: operation {} cancelled", op_id);
-                        ending.say_cancelled(op_id.as_str(), WriteOperationType::Move);
+                        ending.say_cancelled(&op_id, WriteOperationType::Move);
                     }
                     Err(failure) => {
                         log::warn!(target: "move", "move operation {} failed: detail={:?}", op_id, failure.error.log_detail());
                         events.emit_error(write_error_event_from(
                             &state,
-                            op_id.to_string(),
+                            &op_id,
                             WriteOperationType::Move,
                             failure,
                         ));

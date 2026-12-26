@@ -96,7 +96,7 @@ async fn extract(source: &Arc<dyn Volume>, sources: &[PathBuf], dest_dir: &Path)
     ));
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "extract-mark-of-the-web-op",
+        &cmdr_operation_log::types::OperationId::from_wire("extract-mark-of-the-web-op"),
         &state,
         Arc::clone(source),
         &crate::testing::app_paths_of(sources),

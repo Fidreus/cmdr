@@ -5,6 +5,7 @@
 //! disk with a Linux host's FAT rules preset, since tests may not mount a FAT
 //! image.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -58,7 +59,7 @@ fn copy_under_fat_rules(source: &Path, dest_root: &Path, relative: &str, answer:
         4,
         &state,
         &events,
-        "op-refused-class",
+        &OperationId::from_wire("op-refused-class"),
         WriteOperationType::Copy,
         &Duration::from_millis(200),
         &config,

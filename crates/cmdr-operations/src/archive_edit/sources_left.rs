@@ -4,6 +4,7 @@
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::ArchiveSubkind;
+use cmdr_operation_log::types::OperationId;
 
 use crate::event_sinks::OperationEventSink;
 use crate::journal::{execution_status_from_error, finalize_archive_op};
@@ -14,7 +15,7 @@ use crate::types::WriteOperationType;
 /// The operation whose sources are looked at, and how its history row closes.
 /// Its id, its type, and what the row needs: the archive subkind, and whether the archive is new.
 pub(super) struct Edit<'a>(
-    pub(super) &'a str,
+    pub(super) &'a OperationId,
     pub(super) WriteOperationType,
     pub(super) ArchiveSubkind,
     pub(super) bool,

@@ -20,6 +20,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -137,7 +138,7 @@ async fn a_paused_rename_merge_stops_moving_children_until_it_resumes() {
     let mover = tokio::spawn(async move {
         move_within_same_volume_with_progress(
             events_for_move,
-            &op_id,
+            &OperationId::from_wire(&op_id),
             &state_for_move,
             volume_for_move,
             &[crate::testing::under_root(&*volume, "src/album")],

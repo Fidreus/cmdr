@@ -122,9 +122,12 @@ async fn an_engine_reports_its_facts_to_its_own_events() {
     let _b = Operations::builder(Arc::new(FakeVolumes::default()), events_b.clone()).build();
     let volume = vec!["reported-volume".to_string()];
 
-    a.status()
-        .register("reported-op", WriteOperationType::Copy, volume.clone());
-    a.status().unregister("reported-op");
+    a.status().register(
+        &OperationId::from_wire("reported-op"),
+        WriteOperationType::Copy,
+        volume.clone(),
+    );
+    a.status().unregister(&OperationId::from_wire("reported-op"));
 
     assert_eq!(*events_a.transfers_started.lock_ignore_poison(), vec![volume.clone()]);
     assert_eq!(*events_a.transfers_finished.lock_ignore_poison(), vec![volume.clone()]);

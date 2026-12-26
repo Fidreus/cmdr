@@ -31,7 +31,7 @@ pub(crate) enum Stop {
 pub(crate) fn emit_changing_attributes_progress(
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     op_type: WriteOperationType,
     current: Option<&AppPath>,
     done: usize,
@@ -41,7 +41,7 @@ pub(crate) fn emit_changing_attributes_progress(
     state.emit_progress_via_sink(
         events,
         WriteProgressEvent::new(
-            operation_id.to_string(),
+            operation_id,
             op_type,
             WriteOperationPhase::ChangingAttributes,
             current_file.clone(),
@@ -89,7 +89,7 @@ pub(crate) fn settle_walk(
             ExecutionStatus::Canceled
         }
         Err(Stop::Failed(error)) => {
-            events.emit_error(WriteErrorEvent::new(operation_id.to_string(), op_type, error));
+            events.emit_error(WriteErrorEvent::new(operation_id, op_type, error));
             ExecutionStatus::Failed
         }
     }

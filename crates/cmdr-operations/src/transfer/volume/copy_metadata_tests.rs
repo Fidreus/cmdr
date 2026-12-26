@@ -8,6 +8,7 @@
 //! pass. The contract: `DETAILS.md` § "Copies keep the source's metadata".
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
+use cmdr_operation_log::types::OperationId;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -37,7 +38,7 @@ async fn copy_onto_local(
     ));
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op,
+        &OperationId::from_wire(op),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source as Arc<dyn Volume>,
         &crate::testing::app_paths_of(paths),

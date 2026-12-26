@@ -405,7 +405,7 @@ fn relock(path: &Path, cleared: &LandedMetadata) {
 /// task.
 pub(crate) fn plan_locked_local(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     scan: LockedScan,
@@ -423,7 +423,7 @@ pub(crate) fn plan_locked_local(
 /// [`plan_locked_local`] for a move running on the async runtime.
 pub(crate) async fn plan_locked_async(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     scan: LockedScan,
@@ -444,7 +444,7 @@ pub(crate) async fn plan_locked_async(
 /// carries no flags or ACLs. Any other source plans nothing and asks nobody.
 pub(crate) async fn plan_locked_on_volume(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     source_volume: &Arc<dyn Volume>,
     sources: &[AppPathBuf],
@@ -487,7 +487,7 @@ enum Asked {
 
 fn ask(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     scan: &LockedScan,
@@ -548,7 +548,7 @@ fn ask(
 
 fn settle_answer(
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
     scan: LockedScan,

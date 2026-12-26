@@ -6,6 +6,7 @@
 //! bottom leaving the source whole with its locks back on.
 #![cfg(unix)] // A path this deep outgrows a Windows path without the long-path prefix.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -59,7 +60,7 @@ fn a_local_merge_walks_the_deepest_tree_macos_can_name_and_removes_its_spine_dee
             &merge_into,
             &WriteOperationConfig::default(),
             &*Arc::new(CollectorEventSink::new()),
-            "op-deep-merge",
+            &OperationId::from_wire("op-deep-merge"),
             &state,
             &mut ApplyToAll::default(),
             &mut move_tx,

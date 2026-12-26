@@ -191,7 +191,7 @@ async fn merge_never_deletes_unshadowed_dest_files_under_every_policy() {
 
         let result = copy_volumes_with_progress(
             events.clone(),
-            &format!("op-invariant-{policy:?}-{scripted:?}"),
+            &OperationId::from_wire(format!("op-invariant-{policy:?}-{scripted:?}")),
             &state,
             Arc::clone(&source),
             &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -292,7 +292,7 @@ async fn merge_cancel_mid_stream_preserves_unshadowed_dest_files() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        op_id.as_str(),
+        &op_id,
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -333,7 +333,7 @@ async fn skip_all_merges_folder_and_skips_only_clashing_files() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-skip-all-merge",
+        &OperationId::from_wire("op-skip-all-merge"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -384,7 +384,7 @@ async fn a_deep_skip_credits_both_progress_bars() {
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-deep-skip-progress",
+        &OperationId::from_wire("op-deep-skip-progress"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -441,7 +441,7 @@ async fn a_deep_skip_stays_out_of_the_rate() {
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-deep-skip-rate",
+        &OperationId::from_wire("op-deep-skip-rate"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -500,7 +500,7 @@ async fn stop_mode_deep_file_clash_emits_conflict_and_resumes() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-stop-deep",
+        &OperationId::from_wire("op-stop-deep"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -590,7 +590,7 @@ async fn merge_reports_exact_byte_total_across_levels() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-byte-total",
+        &OperationId::from_wire("op-byte-total"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -654,7 +654,7 @@ async fn deep_merge_clash_reports_the_real_destination_size() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-deep-dest-size",
+        &OperationId::from_wire("op-deep-dest-size"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -707,7 +707,7 @@ async fn overwrite_all_smaller_keeps_a_larger_destination_on_the_first_deep_clas
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "op-deep-overwrite-smaller",
+        &OperationId::from_wire("op-deep-overwrite-smaller"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

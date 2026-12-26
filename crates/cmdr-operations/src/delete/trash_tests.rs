@@ -165,7 +165,14 @@ fn trash_empty_sources_emits_complete_via_sink() {
     let engine = TestOperations::new();
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(0)));
 
-    let result = trash_files_with_progress(&*events, "op-trash-empty", &state, &[], None, FinderFallback::Off);
+    let result = trash_files_with_progress(
+        &*events,
+        &OperationId::from_wire("op-trash-empty"),
+        &state,
+        &[],
+        None,
+        FinderFallback::Off,
+    );
     assert!(result.is_ok(), "expected Ok, got {:?}", result);
 
     let complete = events.complete.lock().unwrap();
@@ -189,7 +196,14 @@ fn trash_pre_cancel_emits_cancelled_via_sink() {
     state.intent().set_for_test(crate::OperationIntent::Stopped); // Stopped
 
     let sources = [PathBuf::from("/nonexistent_trash_test_12345/file.txt")];
-    let result = trash_files_with_progress(&*events, "op-trash-cancel", &state, &sources, None, FinderFallback::Off);
+    let result = trash_files_with_progress(
+        &*events,
+        &OperationId::from_wire("op-trash-cancel"),
+        &state,
+        &sources,
+        None,
+        FinderFallback::Off,
+    );
     assert!(matches!(result, Err(WriteOperationError::Cancelled { .. })));
 
     let cancelled = events.cancelled.lock().unwrap();
@@ -215,7 +229,7 @@ fn trash_all_sources_missing_emits_error_via_sink() {
     ];
     let result = trash_files_with_progress(
         &*events,
-        "op-trash-all-missing",
+        &OperationId::from_wire("op-trash-all-missing"),
         &state,
         &sources,
         None,
@@ -250,7 +264,7 @@ fn a_source_trash_could_not_take_reports_itself_as_failed() {
 
     let result = trash_files_with_progress(
         &*events,
-        "op-trash-one-missing",
+        &OperationId::from_wire("op-trash-one-missing"),
         &state,
         std::slice::from_ref(&missing),
         None,
@@ -305,7 +319,7 @@ fn trashed_through(
     let result = trash_files_through(
         &to_trash,
         &*events,
-        "op-trash-through",
+        &OperationId::from_wire("op-trash-through"),
         state,
         &mut sources.iter(),
         None,
@@ -426,7 +440,7 @@ fn a_partly_refused_batch_reports_what_it_left_behind() {
     let sources = [taken.clone(), refused.clone()];
     let result = trash_files_with_progress(
         &*events,
-        "op-trash-partial",
+        &OperationId::from_wire("op-trash-partial"),
         &state,
         &sources,
         None,
@@ -488,7 +502,7 @@ fn a_batch_the_os_took_in_full_reports_nothing_left_behind() {
     let sources = [first, second];
     let result = trash_files_with_progress(
         &*events,
-        "op-trash-all-taken",
+        &OperationId::from_wire("op-trash-all-taken"),
         &state,
         &sources,
         None,

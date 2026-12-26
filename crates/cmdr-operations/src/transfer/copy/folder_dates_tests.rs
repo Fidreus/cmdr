@@ -51,7 +51,7 @@ fn copy(engine: &TestOperations, album: &Path, dst_dir: &Path) {
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let result = copy_files_with_progress_inner(
         &*events,
-        "op-local-folder-dates",
+        &OperationId::from_wire("op-local-folder-dates"),
         &state,
         std::slice::from_ref(&album.to_path_buf()),
         dst_dir,

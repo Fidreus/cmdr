@@ -19,6 +19,7 @@
 //! every function takes an `Arc<dyn OperationEventSink>` and the commands are thin
 //! wrappers that build one and pass it in.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -628,7 +629,7 @@ impl crate::Operations {
                 expected_sources,
             )
             .await?;
-        retry::attach(self, &started.operation_id, recipe);
+        retry::attach(self, &OperationId::from_wire(started.operation_id.as_str()), recipe);
         Ok(started)
     }
 
@@ -691,7 +692,7 @@ impl crate::Operations {
                 clock,
             )
             .await?;
-        retry::attach(self, &started.operation_id, recipe);
+        retry::attach(self, &OperationId::from_wire(started.operation_id.as_str()), recipe);
         Ok(started)
     }
 

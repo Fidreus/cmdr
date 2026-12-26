@@ -226,8 +226,11 @@ async fn a_comparison_says_once_what_it_found_naming_its_clash() {
         );
         let (clash, _rx) = park(&op, &src, &dst, 10);
 
-        assert!(start(op.state(), "op-found", clash));
-        assert!(!start(op.state(), "op-found", clash), "one comparison at a time");
+        assert!(start(op.state(), &OperationId::from_wire("op-found"), clash));
+        assert!(
+            !start(op.state(), &OperationId::from_wire("op-found"), clash),
+            "one comparison at a time"
+        );
 
         let expected = WriteConflictComparedEvent {
             operation_id: "op-found".to_owned(),
@@ -253,7 +256,7 @@ async fn a_side_that_cant_be_read_is_named_and_can_be_tried_again() {
     let dst = Arc::new(InMemoryVolume::new("dst"));
     let (clash, _rx) = park(&op, &src, &dst, 10);
 
-    assert!(start(op.state(), "op-retry", clash));
+    assert!(start(op.state(), &OperationId::from_wire("op-retry"), clash));
     assert_eq!(
         verdicts(&engine, 1).await[0].verdict,
         ConflictCompareVerdict::Unreadable {
@@ -310,7 +313,7 @@ async fn whatever_ends_the_clash_stops_its_comparison_without_a_word() {
             volume_with("dst", b"same bytes").await,
         );
         let (clash, _rx) = park(&op, &slow, &dst, 10);
-        assert!(start(op.state(), "op-ends", clash), "{what}");
+        assert!(start(op.state(), &OperationId::from_wire("op-ends"), clash), "{what}");
 
         end(&engine, &op, clash);
 
@@ -360,13 +363,16 @@ async fn the_next_clash_hears_only_its_own_verdict() {
         volume_with("dst", b"same bytes").await,
     );
     let (first, _rx) = park(&op, &slow, &dst, 10);
-    assert!(start(op.state(), "op-next", first));
+    assert!(start(op.state(), &OperationId::from_wire("op-next"), first));
     let _ = op.state().conflict_slot.answer(first, skip());
 
     let (src, other) = (volume_with("src", b"one").await, volume_with("other", b"two").await);
     let (second, _rx) = park(&op, &src, &other, 3);
-    assert!(!start(op.state(), "op-next", first), "the first clash is over");
-    assert!(start(op.state(), "op-next", second));
+    assert!(
+        !start(op.state(), &OperationId::from_wire("op-next"), first),
+        "the first clash is over"
+    );
+    assert!(start(op.state(), &OperationId::from_wire("op-next"), second));
 
     let_go(&dst).await;
     let heard = verdicts(&engine, 1).await;
@@ -390,7 +396,7 @@ async fn a_paused_operation_still_gets_its_verdict() {
     let (clash, _rx) = park(&op, &src, &dst, 10);
     op.state().pause_gate.pause();
 
-    assert!(start(op.state(), "op-paused", clash));
+    assert!(start(op.state(), &OperationId::from_wire("op-paused"), clash));
 
     assert_eq!(verdicts(&engine, 1).await[0].verdict, ConflictCompareVerdict::Same);
 }
@@ -403,7 +409,7 @@ async fn a_clash_nobody_waits_on_any_more_is_not_compared() {
     let volume = volume_with("both", b"same bytes").await;
     let (clash, rx) = park(&op, &volume, &volume, 10);
     drop(rx);
-    assert!(!start(op.state(), "op-dropped", clash));
+    assert!(!start(op.state(), &OperationId::from_wire("op-dropped"), clash));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -420,7 +426,7 @@ async fn progress_is_throttled_and_counts_up_to_the_size() {
     let (clash, _rx) = park(&op, &src, &dst, bytes.len() as u64);
 
     let started = std::time::Instant::now();
-    assert!(start(op.state(), "op-progress", clash));
+    assert!(start(op.state(), &OperationId::from_wire("op-progress"), clash));
     assert_eq!(verdicts(&engine, 1).await[0].verdict, ConflictCompareVerdict::Same);
 
     let ticks = engine.events().conflict_compare_progress.lock_ignore_poison().clone();
@@ -496,7 +502,7 @@ async fn sides_that_cant_report_their_metadata_read_as_the_same() {
         .expect("an attribute");
     let (clash, _rx) = park(&op, &src, &dst, 10);
 
-    assert!(start(op.state(), "op-server", clash));
+    assert!(start(op.state(), &OperationId::from_wire("op-server"), clash));
 
     assert_eq!(verdicts(&engine, 1).await[0].verdict, ConflictCompareVerdict::Same);
 }
@@ -543,7 +549,7 @@ impl TwoFolders {
                 IncomingItem::Leaf,
                 &WriteOperationConfig::default(),
                 &*events,
-                "op-local",
+                &OperationId::from_wire("op-local"),
                 &parked,
                 &mut ApplyToAll::default(),
             )
@@ -721,9 +727,10 @@ async fn volume_prompt(
     };
     let sources = app_paths_of([from]);
     let into = app_path_of(into);
+    let operation_id = OperationId::from_wire("op-volumes");
     let copy = crate::copy_volumes_with_progress(
         events,
-        "op-volumes",
+        &operation_id,
         &state,
         source,
         &sources,

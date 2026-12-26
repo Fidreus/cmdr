@@ -23,7 +23,7 @@ fn named_copy_lands_beside_source_without_changing_it() {
     };
     copy_files_with_progress_inner(
         &events,
-        "named-copy",
+        &OperationId::from_wire("named-copy"),
         &make_state(&engine),
         std::slice::from_ref(&source),
         tmp.as_ref(),
@@ -48,7 +48,7 @@ fn named_folder_copy_maps_children_and_empty_directories() {
     };
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "named-folder-copy",
+        &OperationId::from_wire("named-folder-copy"),
         &make_state(&engine),
         std::slice::from_ref(&source),
         tmp.as_ref(),
@@ -76,7 +76,7 @@ fn named_copy_honors_skip_and_overwrite_at_the_requested_name() {
         };
         copy_files_with_progress_inner(
             &CollectorEventSink::new(),
-            "named-copy-conflict",
+            &OperationId::from_wire("named-copy-conflict"),
             &make_state(&engine),
             std::slice::from_ref(&source),
             tmp.as_ref(),
@@ -106,7 +106,7 @@ fn named_copy_of_itself_duplicates_instead_of_overwriting() {
     };
     copy_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "named-copy-self",
+        &OperationId::from_wire("named-copy-self"),
         &make_state(&engine),
         std::slice::from_ref(&source),
         tmp.as_ref(),

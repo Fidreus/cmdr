@@ -114,7 +114,12 @@ fn settled_fires_once_on_normal_drop() {
     let (sink, collector) = pair();
 
     {
-        let _guard = WriteSettledGuard::new(sink, "op-happy", WriteOperationType::Copy, Some("test-vol".to_string()));
+        let _guard = WriteSettledGuard::new(
+            sink,
+            OperationId::from_wire("op-happy"),
+            WriteOperationType::Copy,
+            Some("test-vol".to_string()),
+        );
         // Guard drops at end of scope.
     }
 
@@ -131,7 +136,7 @@ fn settled_fires_with_none_volume_for_local_ops() {
 
     drop(WriteSettledGuard::new(
         sink,
-        "op-local",
+        OperationId::from_wire("op-local"),
         WriteOperationType::Delete,
         None,
     ));
@@ -153,7 +158,12 @@ fn settled_fires_on_panic_unwind() {
     let (sink, collector) = pair();
 
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
-        let _guard = WriteSettledGuard::new(sink, "op-panic", WriteOperationType::Move, Some("v".to_string()));
+        let _guard = WriteSettledGuard::new(
+            sink,
+            OperationId::from_wire("op-panic"),
+            WriteOperationType::Move,
+            Some("v".to_string()),
+        );
         panic!("simulated handler panic");
     }));
 
@@ -183,7 +193,7 @@ fn settled_event_order_is_after_terminal_outcome_event() {
     {
         let _guard = WriteSettledGuard::new(
             Arc::clone(&sink),
-            op_id.clone(),
+            OperationId::from_wire(op_id.clone()),
             WriteOperationType::Delete,
             Some("v1".to_string()),
         );
@@ -216,7 +226,12 @@ fn settled_fires_for_every_operation_type() {
         WriteOperationType::Trash,
     ] {
         let (sink, collector) = pair();
-        drop(WriteSettledGuard::new(sink, format!("op-{:?}", op_type), op_type, None));
+        drop(WriteSettledGuard::new(
+            sink,
+            OperationId::from_wire(format!("op-{:?}", op_type)),
+            op_type,
+            None,
+        ));
         let settled = collector.settled.lock().unwrap();
         assert_eq!(settled.len(), 1, "settle must fire once per op_type={:?}", op_type);
         assert_eq!(settled[0].operation_type, op_type);

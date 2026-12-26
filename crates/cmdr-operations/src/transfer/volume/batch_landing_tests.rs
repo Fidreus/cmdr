@@ -21,6 +21,7 @@ use crate::types::{ConflictResolution, VolumeCopyConfig};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
+use cmdr_operation_log::types::OperationId;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -130,7 +131,7 @@ async fn run(
         Kind::Copy => {
             copy_volumes_with_progress(
                 events.clone(),
-                "op-batch-landing",
+                &OperationId::from_wire("op-batch-landing"),
                 &state,
                 source_dyn,
                 &paths,
@@ -143,7 +144,7 @@ async fn run(
         Kind::MoveAcross => {
             move_volumes_with_progress(
                 events.clone(),
-                "op-batch-landing",
+                &OperationId::from_wire("op-batch-landing"),
                 &state,
                 source_dyn,
                 &paths,
@@ -394,7 +395,7 @@ async fn a_same_volume_move_of_two_form_twins_under_overwrite_keeps_both() {
 
         move_within_same_volume_with_progress(
             events.clone(),
-            "op-batch-landing-same",
+            &OperationId::from_wire("op-batch-landing-same"),
             &state,
             Arc::clone(&volume) as Arc<dyn Volume>,
             &crate::testing::app_paths_of(&[
@@ -426,7 +427,7 @@ async fn a_same_volume_move_of_one_name_twice_under_overwrite_keeps_both() {
 
     move_within_same_volume_with_progress(
         events.clone(),
-        "op-batch-landing-same-dup",
+        &OperationId::from_wire("op-batch-landing-same-dup"),
         &state,
         Arc::clone(&volume) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/a/x.txt"), PathBuf::from("/b/x.txt")]),
@@ -453,7 +454,7 @@ async fn a_same_volume_move_of_twin_folders_under_overwrite_keeps_both_files_ins
 
     move_within_same_volume_with_progress(
         events.clone(),
-        "op-batch-landing-same-folders",
+        &OperationId::from_wire("op-batch-landing-same-folders"),
         &state,
         Arc::clone(&volume) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[

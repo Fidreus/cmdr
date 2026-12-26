@@ -299,7 +299,7 @@ async fn a_folder_moves_leaves_each_get_a_row_and_the_dump_declares_the_real_wid
     let state = make_state(&engine);
     let result = move_volumes_with_progress(
         events,
-        "probe-rows-move",
+        &OperationId::from_wire("probe-rows-move"),
         &state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -328,7 +328,7 @@ async fn a_folder_copys_leaves_each_get_a_row_and_the_dump_declares_the_real_wid
     let state = make_state(&engine);
     let result = super::super::copy::copy_volumes_with_progress(
         events,
-        "probe-rows-copy",
+        &OperationId::from_wire("probe-rows-copy"),
         &state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -369,7 +369,7 @@ async fn every_row_in_one_dump_carries_its_own_number() {
     let state = make_state(&engine);
     let result = super::super::copy::copy_volumes_with_progress(
         events,
-        "probe-rows-unique",
+        &OperationId::from_wire("probe-rows-unique"),
         &state,
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

@@ -22,6 +22,7 @@
 //! - A pause lands at the backend's checkpoint.
 
 use cmdr_fs::app_path;
+use cmdr_operation_log::types::OperationId;
 use std::ops::ControlFlow;
 use std::path::Path;
 use std::pin::Pin;
@@ -735,7 +736,7 @@ async fn a_server_side_copy_names_its_own_phase_in_the_probe() {
     let guard = engine.register_state("server-copy-phase", make_state(&engine));
     let state = Arc::clone(guard.state());
     let op_probe = transfer_probe::register_operation(
-        guard.id().as_str(),
+        guard.id(),
         1,
         1,
         transfer_probe::TransferEnds::none(),
@@ -870,7 +871,7 @@ async fn a_folder_copied_on_the_server_counts_and_shows_every_file() {
 
     super::super::copy_volumes_with_progress(
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
-        "op-server-copy-folder",
+        &OperationId::from_wire("op-server-copy-folder"),
         &state,
         Arc::clone(&as_volume),
         &crate::testing::app_paths_of(&[std::path::PathBuf::from("/Photos/Lisbon trip")]),

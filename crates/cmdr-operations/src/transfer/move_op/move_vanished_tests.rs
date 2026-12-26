@@ -79,7 +79,7 @@ fn a_destination_that_left_before_phase_4_keeps_every_source() {
 
     let result = move_with_staging(
         &*events,
-        "op-vanished-dest",
+        &OperationId::from_wire("op-vanished-dest"),
         &state,
         &moving.sources,
         &moving.dst,
@@ -125,7 +125,7 @@ fn a_destination_that_stayed_lets_the_move_finish() {
 
     move_with_staging(
         &*events,
-        "op-mounted-dest",
+        &OperationId::from_wire("op-mounted-dest"),
         &state,
         &moving.sources,
         &moving.dst,
@@ -179,7 +179,7 @@ fn a_sweep_stops_when_the_source_drive_left_rather_than_reading_it_as_done() {
 
     let stopped = delete_sources_after_move(
         &*events,
-        "op-sweep-vanished",
+        &OperationId::from_wire("op-sweep-vanished"),
         &state,
         &sources,
         &sweep,
@@ -215,7 +215,7 @@ fn a_missing_source_on_a_mounted_drive_is_still_counted_done() {
 
     delete_sources_after_move(
         &*events,
-        "op-sweep-mounted",
+        &OperationId::from_wire("op-sweep-mounted"),
         &state,
         &sources,
         &sweep,

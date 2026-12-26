@@ -107,7 +107,7 @@ async fn a_paused_cross_volume_merge_stops_walking_until_it_resumes() {
     let copier = tokio::spawn(async move {
         copy_volumes_with_progress(
             events_for_copy,
-            "op-merge-pause",
+            &OperationId::from_wire("op-merge-pause"),
             &state_for_copy,
             source_for_copy,
             &crate::testing::app_paths_of(&[PathBuf::from("/album")]),

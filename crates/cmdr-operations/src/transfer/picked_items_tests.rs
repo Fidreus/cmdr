@@ -5,6 +5,7 @@
 //! Most cells start as the report did: `up/sel` holds a folder `sel` and files beside it, and both
 //! go up a level, where the inner `sel` merges onto the folder the files wait in.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -93,7 +94,9 @@ impl Tree {
         let sources: Vec<PathBuf> = picked.iter().map(|path| self.dir.join(path)).collect();
         let into = self.folder(into);
         match engine {
-            Engine::Copy => copy_files_with_progress_inner(&events, "op", &state, &sources, &into, &config),
+            Engine::Copy => {
+                copy_files_with_progress_inner(&events, &OperationId::from_wire("op"), &state, &sources, &into, &config)
+            }
             _ => {
                 let staged = engine == Engine::StagedMove;
                 run_local_move_engine(staged, &events, "op", &state, &sources, &into, &config)

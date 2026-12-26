@@ -205,7 +205,7 @@ async fn directory_source_copies_when_preview_carries_no_per_path_serial() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-no-per-path-serial",
+        &OperationId::from_wire("test-op-no-per-path-serial"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -254,7 +254,7 @@ async fn directory_source_copies_when_preview_carries_no_per_path_concurrent() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-no-per-path-concurrent",
+        &OperationId::from_wire("test-op-no-per-path-concurrent"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -317,7 +317,7 @@ async fn failed_directory_copy_spares_preexisting_dest_dir_serial() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-no-per-path-fail-serial",
+        &OperationId::from_wire("test-op-no-per-path-fail-serial"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -361,7 +361,7 @@ async fn failed_directory_copy_spares_preexisting_dest_dir_concurrent() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-no-per-path-fail-concurrent",
+        &OperationId::from_wire("test-op-no-per-path-fail-concurrent"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[

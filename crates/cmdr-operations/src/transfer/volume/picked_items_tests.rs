@@ -10,6 +10,7 @@ use crate::types::{ConflictResolution, SkipReasonCount, VolumeCopyConfig, WriteC
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::Volume;
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::types::OperationId;
 use cmdr_operation_log::types::SkipReason;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -65,12 +66,30 @@ impl Share {
         };
         let (sources, into) = (app_paths_of(&sources), app_path_of(&into));
         let ended = if is_move {
-            move_within_same_volume_with_progress(events.clone(), "op", &state, volume, &sources, &into, &config).await
+            move_within_same_volume_with_progress(
+                events.clone(),
+                &OperationId::from_wire("op"),
+                &state,
+                volume,
+                &sources,
+                &into,
+                &config,
+            )
+            .await
         } else {
             let (from, to) = (Arc::clone(&volume), volume);
-            copy_volumes_with_progress(events.clone(), "op", &state, from, &sources, to, &into, &config)
-                .await
-                .map_err(|failure| failure.error)
+            copy_volumes_with_progress(
+                events.clone(),
+                &OperationId::from_wire("op"),
+                &state,
+                from,
+                &sources,
+                to,
+                &into,
+                &config,
+            )
+            .await
+            .map_err(|failure| failure.error)
         };
         ended.unwrap_or_else(|e| panic!("{picked:?} under {policy:?}, move: {is_move}: {e:?}"));
         let done = events.inner.source_items_done.lock_ignore_poison();

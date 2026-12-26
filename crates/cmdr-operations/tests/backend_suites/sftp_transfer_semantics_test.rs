@@ -19,6 +19,7 @@
 //! (`smb_transfer_semantics_test.rs`) exists for the same reason and cost a
 //! 360 GB move once (ERR-XCP5Q).
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -152,7 +153,7 @@ async fn sftp_integration_a_link_in_a_folder_moved_off_the_server_leaves_its_tar
 
     let outcome = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "move-off-link",
+        &OperationId::from_wire("move-off-link"),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200))),
         Arc::clone(&remote),
         &cmdr_operations::testing::app_paths_of(&[dir.join("tree")]),
@@ -196,7 +197,7 @@ async fn sftp_integration_a_copy_onto_the_server_lands_links_as_links() {
 
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "copy-on-links",
+        &OperationId::from_wire("copy-on-links"),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200))),
         local,
         &cmdr_operations::testing::app_paths_of(&[PathBuf::from("/tree"), PathBuf::from("/alone")]),
@@ -249,7 +250,7 @@ async fn sftp_integration_a_selected_link_moved_off_the_server_lands_its_target_
 
     let outcome = move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "move-off-selected-link",
+        &OperationId::from_wire("move-off-selected-link"),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200))),
         Arc::clone(&remote),
         &cmdr_operations::testing::app_paths_of(&[dir.join("ln")]),
@@ -390,7 +391,7 @@ async fn sftp_integration_a_move_into_a_dialog_addressed_subfolder_lands_where_t
     let events = Arc::new(CollectorEventSink::new());
     let result = move_volumes_with_progress(
         events,
-        "test-op-sftp-dialog-dest",
+        &OperationId::from_wire("test-op-sftp-dialog-dest"),
         &state,
         Arc::clone(&local),
         &[super::network_transfer_test_support::place_on(
@@ -466,7 +467,7 @@ async fn sftp_integration_a_bare_server_path_destination_is_refused_before_anyth
     let events = Arc::new(CollectorEventSink::new());
     let result = move_volumes_with_progress(
         events,
-        "test-op-sftp-bare-dest",
+        &OperationId::from_wire("test-op-sftp-bare-dest"),
         &state,
         Arc::clone(&local),
         &[super::network_transfer_test_support::place_on(

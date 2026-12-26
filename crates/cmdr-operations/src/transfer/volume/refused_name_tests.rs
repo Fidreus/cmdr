@@ -11,6 +11,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic as _};
+use cmdr_operation_log::types::OperationId;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -140,7 +141,7 @@ async fn run(
         Driver::SerialCopy | Driver::ConcurrentCopy => {
             copy_volumes_with_progress(
                 events,
-                "op-refused",
+                &OperationId::from_wire("op-refused"),
                 state,
                 source,
                 &seeded.paths,
@@ -153,7 +154,7 @@ async fn run(
         Driver::CrossVolumeMove => {
             move_volumes_with_progress(
                 events,
-                "op-refused",
+                &OperationId::from_wire("op-refused"),
                 state,
                 source,
                 &seeded.paths,

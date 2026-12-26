@@ -2,7 +2,6 @@
 //! file by file (#2350): thousands of files take minutes, so silence reads as a hang.
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_operation_log::types::OperationId;
 
 use super::replacement_test_support::{Shape, Swap, WORLDS, World, full};
 use super::test_support::settled;
@@ -26,7 +25,7 @@ async fn bringing_an_old_folder_back_counts_its_files() {
         let (events, started) = swap.rig.start(swap.steps.clone()).await;
         held.reached().await;
 
-        let id = OperationId::from_wire(started.operation_id);
+        let id = started.operation_id;
         swap.rig.engine.cancel_write_operation(&id, false);
         held.release();
         settled(&events).await;
@@ -54,7 +53,7 @@ async fn moving_an_unfinished_folder_beside_the_old_file_counts_its_files() {
     let (events, started) = swap.rig.start(swap.steps.clone()).await;
     held.reached().await;
 
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     swap.rig.engine.cancel_write_operation(&id, false);
     held.release();
     settled(&events).await;
@@ -115,7 +114,7 @@ async fn a_cancelled_replacement_counts_only_what_landed() {
     let (events, started) = swap.rig.start(swap.steps.clone()).await;
     held.reached().await;
 
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     swap.rig.engine.cancel_write_operation(&id, false);
     held.release();
     settled(&events).await;

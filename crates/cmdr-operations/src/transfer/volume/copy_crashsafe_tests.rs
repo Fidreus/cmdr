@@ -180,7 +180,7 @@ async fn cross_volume_overwrite_preserves_dest_on_midstream_failure() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-midstream-fail",
+        &OperationId::from_wire("test-op-midstream-fail"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/notes.txt")]),
@@ -231,7 +231,7 @@ async fn cross_volume_overwrite_success_replaces_and_cleans_temp() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-overwrite-success",
+        &OperationId::from_wire("test-op-overwrite-success"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/file.txt")]),
@@ -279,7 +279,7 @@ async fn cross_volume_overwrite_concurrent_replaces_and_cleans_temp() {
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-overwrite-concurrent",
+        &OperationId::from_wire("test-op-overwrite-concurrent"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[
@@ -485,7 +485,7 @@ async fn cross_volume_overwrite_serial_preserves_new_data_on_finalize_failure() 
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-finalize-fail-serial",
+        &OperationId::from_wire("test-op-finalize-fail-serial"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/notes.txt")]),
@@ -529,7 +529,7 @@ async fn cross_volume_overwrite_concurrent_preserves_new_data_on_finalize_failur
 
     let result = copy_volumes_with_progress(
         events.clone(),
-        "test-op-finalize-fail-concurrent",
+        &OperationId::from_wire("test-op-finalize-fail-concurrent"),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[

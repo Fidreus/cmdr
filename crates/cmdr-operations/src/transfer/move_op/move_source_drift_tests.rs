@@ -98,7 +98,7 @@ fn move_editing_before_sweep(
     let state = make_state(engine, 0);
     let result = move_with_staging(
         &events,
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         std::slice::from_ref(&source.to_path_buf()),
         dst_dir,

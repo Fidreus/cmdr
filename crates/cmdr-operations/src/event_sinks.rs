@@ -9,6 +9,7 @@
 
 #[cfg(any(test, feature = "testing"))]
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_operation_log::types::OperationId;
 
 use super::host::ExpectedTotals;
 pub(crate) use super::host::SinkDecorator;
@@ -38,7 +39,7 @@ impl WriteProgressEvent {
         reason = "These are the natural fields of a progress event. Bundling into a struct adds ceremony without cleaning anything up."
     )]
     pub fn new(
-        operation_id: String,
+        operation_id: &OperationId,
         operation_type: WriteOperationType,
         phase: super::types::WriteOperationPhase,
         current_file: Option<String>,
@@ -48,7 +49,7 @@ impl WriteProgressEvent {
         bytes_total: u64,
     ) -> Self {
         Self {
-            operation_id,
+            operation_id: operation_id.to_string(),
             operation_type,
             phase,
             current_file,
@@ -120,9 +121,9 @@ impl WriteErrorEvent {
     /// Construct a `WriteErrorEvent` from the typed `error`. The FE renders all
     /// user-facing copy and the category/retry classification from the typed
     /// variant; no rendered prose crosses IPC.
-    pub fn new(operation_id: String, operation_type: WriteOperationType, error: WriteOperationError) -> Self {
+    pub fn new(operation_id: &OperationId, operation_type: WriteOperationType, error: WriteOperationError) -> Self {
         Self {
-            operation_id,
+            operation_id: operation_id.to_string(),
             operation_type,
             error,
             progress_at_stop: None,

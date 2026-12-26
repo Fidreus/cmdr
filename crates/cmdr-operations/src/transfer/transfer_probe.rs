@@ -25,6 +25,7 @@
 
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_operation_log::types::OperationId;
 use std::fmt;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -197,7 +198,7 @@ impl TaskProbe {
 /// One operation's live state: the driver plus every task currently in the
 /// concurrency window.
 pub(super) struct OperationProbe {
-    operation_id: String,
+    operation_id: OperationId,
     concurrency: usize,
     total_files: usize,
     driver_phase: AtomicU8,

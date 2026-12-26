@@ -15,6 +15,7 @@
 //! files wear is `cmdr_fs`'s `metadata::compare_local_metadata`. Decisions:
 //! `DETAILS.md` § "Comparing a clash's files".
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -257,7 +258,7 @@ async fn volume_facts(
 /// engine's to compare, is being compared already, or has its verdict.
 ///
 /// ❗ A resolver calls it AFTER `emit_conflict`.
-pub(crate) fn start(state: &Arc<WriteOperationState>, operation_id: &str, conflict_id: ConflictId) -> bool {
+pub(crate) fn start(state: &Arc<WriteOperationState>, operation_id: &OperationId, conflict_id: ConflictId) -> bool {
     let Some((files, stop)) = state.conflict_slot.begin_compare(conflict_id, &state.stop_work) else {
         return false;
     };
@@ -316,7 +317,7 @@ async fn metadata_within_patience(
 struct Comparison {
     state: Weak<WriteOperationState>,
     events: Arc<dyn EngineEvents>,
-    operation_id: String,
+    operation_id: OperationId,
     conflict_id: ConflictId,
     files: Arc<ClashFiles>,
     stop: CancellationToken,
@@ -342,7 +343,7 @@ impl Comparison {
             drop(so_far);
             self.events
                 .conflict_compare_progress(WriteConflictCompareProgressEvent {
-                    operation_id: self.operation_id.clone(),
+                    operation_id: self.operation_id.to_string(),
                     conflict_id: self.conflict_id,
                     bytes_compared,
                     total_bytes: *size,
@@ -388,7 +389,7 @@ impl Comparison {
             self.conflict_id
         );
         self.events.conflict_compared(WriteConflictComparedEvent {
-            operation_id: self.operation_id,
+            operation_id: self.operation_id.to_string(),
             conflict_id: self.conflict_id,
             verdict,
         });

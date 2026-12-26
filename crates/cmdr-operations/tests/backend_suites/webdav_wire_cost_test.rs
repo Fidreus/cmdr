@@ -12,6 +12,7 @@
 //! The counts come from the proxy in `webdav_refusing_proxy_test_support.rs`,
 //! refusing nothing here: it sees every request, one per connection.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -56,7 +57,7 @@ async fn copy_up(
 ) {
     let result = copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        label,
+        &OperationId::from_wire(label),
         &Arc::new(new_operation_state(suite_engine(), Duration::from_millis(200))),
         local,
         &cmdr_operations::testing::app_paths_of(sources),

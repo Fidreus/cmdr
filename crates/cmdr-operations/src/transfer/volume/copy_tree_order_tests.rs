@@ -135,7 +135,7 @@ async fn a_merge_whose_listing_comes_back_shuffled_still_starts_files_in_tree_or
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "tree-order-merge",
+        &OperationId::from_wire("tree-order-merge"),
         &make_state(&engine),
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/src/a")]),
@@ -157,7 +157,7 @@ async fn the_serial_driver_starts_its_sources_in_tree_order() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "tree-order-serial",
+        &OperationId::from_wire("tree-order-serial"),
         &make_state(&engine),
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/src/z.txt"), PathBuf::from("/src/a")]),
@@ -192,7 +192,7 @@ async fn the_concurrent_driver_starts_its_sources_in_tree_order() {
 
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "tree-order-concurrent",
+        &OperationId::from_wire("tree-order-concurrent"),
         &make_state(&engine),
         Arc::clone(&source) as Arc<dyn Volume>,
         &shuffled_selection(),
@@ -225,7 +225,7 @@ async fn a_cross_volume_move_starts_files_in_tree_order() {
 
     super::super::move_cross::move_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "tree-order-move",
+        &OperationId::from_wire("tree-order-move"),
         &make_state(&engine),
         Arc::clone(&source) as Arc<dyn Volume>,
         &shuffled_selection(),

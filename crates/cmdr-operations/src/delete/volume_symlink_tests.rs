@@ -10,6 +10,7 @@
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_operation_log::types::OperationId;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -225,7 +226,7 @@ async fn delete(
         volume as Arc<dyn Volume>,
         volume_id,
         &events,
-        "op-delete-link",
+        &OperationId::from_wire("op-delete-link"),
         &state,
         &crate::testing::app_paths_of(sources),
         &config,

@@ -261,10 +261,30 @@ async fn journaled_rows(
     let events = Arc::new(CollectorEventSink::new());
     let result = match transfer {
         Transfer::Copy => {
-            copy_volumes_with_progress(events, &op_id, &state, src, &sources, dst, &dest_dir, &config).await
+            copy_volumes_with_progress(
+                events,
+                &OperationId::from_wire(&op_id),
+                &state,
+                src,
+                &sources,
+                dst,
+                &dest_dir,
+                &config,
+            )
+            .await
         }
         Transfer::Move => {
-            move_volumes_with_progress(events, &op_id, &state, src, &sources, dst, &dest_dir, &config).await
+            move_volumes_with_progress(
+                events,
+                &OperationId::from_wire(&op_id),
+                &state,
+                src,
+                &sources,
+                dst,
+                &dest_dir,
+                &config,
+            )
+            .await
         }
     };
     result.unwrap_or_else(|f| panic!("{transfer:?} {}: {:?}", shape.name, f.error));

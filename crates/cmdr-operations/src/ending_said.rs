@@ -3,6 +3,7 @@
 //! walk, making the folder) answers `Cancelled` bare. Each managed start runs its engine over an
 //! [`EndingSaid`] and asks it to say the cancel nobody said, or the dialog waits for good.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -25,7 +26,7 @@ impl EndingSaid {
 
     /// For an engine that answered `Cancelled`: says it, unless the engine did. Nothing had
     /// landed then, since whoever lands or removes anything says its own ending.
-    pub(crate) fn say_cancelled(&self, operation_id: &str, operation_type: WriteOperationType) {
+    pub(crate) fn say_cancelled(&self, operation_id: &OperationId, operation_type: WriteOperationType) {
         if !self.said.load(Ordering::Acquire) {
             SinkDecorator::emit_cancelled(
                 self,

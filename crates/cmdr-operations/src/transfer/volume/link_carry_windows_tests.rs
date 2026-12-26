@@ -59,7 +59,7 @@ async fn copy_tree(
 ) -> Result<(), super::super::transfer_error::WriteFailure> {
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        "op-link-privilege",
+        &cmdr_operation_log::types::OperationId::from_wire("op-link-privilege"),
         &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/tree")]),

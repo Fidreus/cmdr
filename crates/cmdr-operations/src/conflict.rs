@@ -9,6 +9,7 @@
 //! `unique_name.rs`, which carries no conflict policy of its own.
 
 use cmdr_fs::disk as fs;
+use cmdr_operation_log::types::OperationId;
 use cmdr_operation_log::types::SkipReason;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -462,7 +463,7 @@ pub(super) fn resolve_conflict(
     incoming: IncomingItem,
     config: &WriteOperationConfig,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     apply_to_all_resolution: &mut ApplyToAll,
 ) -> Result<ClashOutcome, WriteOperationError> {
@@ -530,7 +531,7 @@ fn decide_conflict(
     incoming: IncomingItem,
     config: &WriteOperationConfig,
     events: &dyn OperationEventSink,
-    operation_id: &str,
+    operation_id: &OperationId,
     state: &Arc<WriteOperationState>,
     apply_to_all_resolution: &mut ApplyToAll,
     why: &mut LeftOut,
@@ -879,7 +880,7 @@ struct ClashSide<'a> {
 /// the FE Stop dialog say "you're about to replace a folder with a file" rather
 /// than taking an "Overwrite" click as consent to drop an entire directory tree.
 fn build_conflict_event(
-    operation_id: &str,
+    operation_id: &OperationId,
     conflict_id: ConflictId,
     source: &ClashSide<'_>,
     destination: &ClashSide<'_>,

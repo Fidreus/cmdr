@@ -365,7 +365,7 @@ async fn the_binding_holds_what_preflight_saw_not_what_the_agent_saw() {
     let sink = CollectorEventSink::new();
     let kept = cmdr_operations::testing::retain_bound_sources(
         &sink,
-        "op-1",
+        &OperationId::from_wire("op-1"),
         WriteOperationType::Trash,
         &cmdr_operations::testing::new_operation_state(app_engine(), std::time::Duration::ZERO),
         Some(&expected),
@@ -390,7 +390,7 @@ async fn an_untouched_source_survives_its_own_binding() {
     let sink = CollectorEventSink::new();
     let kept = cmdr_operations::testing::retain_bound_sources(
         &sink,
-        "op-1",
+        &OperationId::from_wire("op-1"),
         WriteOperationType::Trash,
         &cmdr_operations::testing::new_operation_state(app_engine(), std::time::Duration::ZERO),
         Some(&expected),
@@ -415,7 +415,7 @@ async fn a_source_that_vanished_before_preflight_is_left_out_of_the_binding() {
     let sink = CollectorEventSink::new();
     let kept = cmdr_operations::testing::retain_bound_sources(
         &sink,
-        "op-1",
+        &OperationId::from_wire("op-1"),
         WriteOperationType::Trash,
         &cmdr_operations::testing::new_operation_state(app_engine(), std::time::Duration::ZERO),
         Some(&preflight.expected),

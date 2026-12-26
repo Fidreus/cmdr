@@ -326,7 +326,7 @@ impl Operations {
         // to get wrong. The busy-volume recompute already walks the other way (cache
         // lock, then out), so nesting would close a cycle through data-safety code.
         let lifecycle = self.manager().lifecycle_status(operation_id);
-        let mut snapshot = self.status().snapshot(operation_id.as_str(), lifecycle)?;
+        let mut snapshot = self.status().snapshot(operation_id, lifecycle)?;
 
         // The counters above are a cached echo of the last progress tick; the WAIT is
         // classified live, off the same `WriteOperationState::activity` the event
@@ -340,7 +340,7 @@ impl Operations {
         snapshot.activity = self
             .registry()
             .get(operation_id)
-            .and_then(|state| state.activity(operation_id.as_str(), None));
+            .and_then(|state| state.activity(operation_id, None));
         Some(snapshot)
     }
 }

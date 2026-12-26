@@ -6,6 +6,7 @@
 //! in its own module so both `volume::copy` and `volume::r#move` depend on it
 //! rather than on each other.
 
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -370,7 +371,7 @@ impl<T> AtPath<T> for Result<T, VolumeError> {
 /// `volume::copy`.
 pub(super) fn write_error_event_from(
     state: &WriteOperationState,
-    operation_id: String,
+    operation_id: &OperationId,
     operation_type: WriteOperationType,
     failure: WriteFailure,
 ) -> WriteErrorEvent {

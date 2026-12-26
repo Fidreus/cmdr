@@ -75,7 +75,7 @@ fn run_preview_backed_move(
     };
     let result = move_with_staging(
         &*events,
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         std::slice::from_ref(&source.to_path_buf()),
         dst_dir,
@@ -244,7 +244,7 @@ fn a_clean_move_removes_every_source_and_reports_nothing_left_behind() {
     let config = WriteOperationConfig::default();
     let result = move_with_staging(
         &*events,
-        "op-sweep-clean",
+        &OperationId::from_wire("op-sweep-clean"),
         &state,
         std::slice::from_ref(&source),
         &dst_root,
@@ -296,7 +296,7 @@ fn a_source_dir_that_kept_a_skipped_child_never_reports_removal() {
     };
     let result = move_with_staging(
         &*events,
-        "op-sweep-merge-skip",
+        &OperationId::from_wire("op-sweep-merge-skip"),
         &state,
         std::slice::from_ref(&source),
         &dst_root,
@@ -350,7 +350,7 @@ fn a_symlinked_source_file_is_removed_as_a_link_and_its_target_is_untouched() {
     let config = WriteOperationConfig::default();
     let result = move_with_staging(
         &*events,
-        "op-sweep-symlink",
+        &OperationId::from_wire("op-sweep-symlink"),
         &state,
         std::slice::from_ref(&source),
         &dst_root,
@@ -404,7 +404,7 @@ fn a_skip_while_staging_keeps_the_original() {
     };
     let result = move_with_staging(
         &*events,
-        "op-sweep-staging-skip",
+        &OperationId::from_wire("op-sweep-staging-skip"),
         &state,
         &[first.clone(), second.clone()],
         &dst_root,
@@ -554,7 +554,7 @@ fn move_a_folder_of_five(
     let events = Arc::new(CollectorEventSink::new());
     let ended = move_with_staging(
         &*events,
-        "op-stop-inside",
+        &OperationId::from_wire("op-stop-inside"),
         &state,
         &[folder],
         &dst,

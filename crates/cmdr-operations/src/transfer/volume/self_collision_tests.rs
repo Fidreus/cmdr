@@ -14,6 +14,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic as _};
+use cmdr_operation_log::types::OperationId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -123,7 +124,7 @@ async fn duplicating_a_file_in_place_on_one_volume_renames_it_and_never_prompts(
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-volume-duplicate-file",
+        &OperationId::from_wire("op-volume-duplicate-file"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/photo.jpg")]),
@@ -174,7 +175,7 @@ async fn duplicating_a_whole_series_at_once_gives_every_source_its_own_name() {
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-volume-duplicate-series",
+        &OperationId::from_wire("op-volume-duplicate-series"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[
@@ -251,7 +252,7 @@ async fn duplicating_a_folder_in_place_lands_the_whole_subtree_under_the_renamed
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-volume-duplicate-folder",
+        &OperationId::from_wire("op-volume-duplicate-folder"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/docs")]),
@@ -296,7 +297,7 @@ async fn duplicating_an_empty_folder_in_place_lands_an_empty_sibling() {
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-volume-duplicate-empty-folder",
+        &OperationId::from_wire("op-volume-duplicate-empty-folder"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/docs")]),
@@ -336,7 +337,7 @@ async fn a_pre_known_conflict_naming_the_source_itself_does_not_skip_the_duplica
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-volume-duplicate-preknown",
+        &OperationId::from_wire("op-volume-duplicate-preknown"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/photo.jpg")]),
@@ -376,7 +377,7 @@ async fn a_genuine_conflict_on_one_volume_still_raises_the_normal_flow() {
 
     copy_volumes_with_progress(
         events.clone(),
-        "op-volume-real-conflict",
+        &OperationId::from_wire("op-volume-real-conflict"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/from/photo.jpg")]),
@@ -435,7 +436,7 @@ async fn resolve(
         &crate::testing::app_path_buf(dest_path),
         &config,
         events,
-        "op-resolve",
+        &OperationId::from_wire("op-resolve"),
         &state,
         &apply_to_all,
         None,
@@ -604,7 +605,7 @@ async fn moving_a_file_into_its_own_folder_on_one_volume_leaves_it_alone() {
 
     move_within_same_volume_with_progress(
         events.clone(),
-        "op-volume-move-in-place",
+        &OperationId::from_wire("op-volume-move-in-place"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/photo.jpg")]),
@@ -655,7 +656,7 @@ async fn moving_into_a_case_differing_folder_on_one_volume_really_moves() {
 
     move_within_same_volume_with_progress(
         events.clone(),
-        "op-volume-move-case-differing-folder",
+        &OperationId::from_wire("op-volume-move-case-differing-folder"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/DCIM/photo.jpg")]),
@@ -719,7 +720,7 @@ async fn moving_a_folder_into_its_own_parent_on_one_volume_leaves_the_subtree_al
 
     move_within_same_volume_with_progress(
         events.clone(),
-        "op-volume-move-folder-in-place",
+        &OperationId::from_wire("op-volume-move-folder-in-place"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/docs")]),
@@ -761,7 +762,7 @@ async fn a_mixed_move_batch_on_one_volume_leaves_the_local_source_and_moves_the_
 
     move_within_same_volume_with_progress(
         events.clone(),
-        "op-volume-move-mixed",
+        &OperationId::from_wire("op-volume-move-mixed"),
         &state,
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[

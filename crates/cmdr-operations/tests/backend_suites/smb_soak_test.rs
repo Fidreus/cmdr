@@ -16,6 +16,7 @@ use super::smb_test_support::*;
 use super::suite_host::suite_engine;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::smb_volume_id;
+use cmdr_operation_log::types::OperationId;
 use cmdr_operations::testing::new_operation_state;
 use cmdr_smb::volume::*;
 
@@ -327,7 +328,7 @@ async fn smb_soak_copy_loop() {
         let iter_start = Instant::now();
         let result = copy_volumes_with_progress(
             events.clone(),
-            &format!("soak-iter-{iter_idx}"),
+            &OperationId::from_wire(format!("soak-iter-{iter_idx}")),
             &state,
             Arc::clone(&vol),
             &source_paths,

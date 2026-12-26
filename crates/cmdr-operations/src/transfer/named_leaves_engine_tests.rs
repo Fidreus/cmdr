@@ -4,6 +4,7 @@
 //! original or wholly under its new name, never half-named. The starts and
 //! their refusals: `../named_leaves_tests.rs`.
 
+use cmdr_operation_log::types::OperationId;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -43,7 +44,14 @@ fn run(
     config: &WriteOperationConfig,
 ) -> Result<(), WriteOperationError> {
     match engine {
-        Engine::Copy => copy_files_with_progress_inner(events, "named-leaves", state, sources, dst, config),
+        Engine::Copy => copy_files_with_progress_inner(
+            events,
+            &OperationId::from_wire("named-leaves"),
+            state,
+            sources,
+            dst,
+            config,
+        ),
         Engine::MoveRename => run_local_move_engine(false, events, "named-leaves", state, sources, dst, config),
         Engine::MoveStaged => run_local_move_engine(true, events, "named-leaves", state, sources, dst, config),
     }

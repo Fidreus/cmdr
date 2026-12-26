@@ -22,7 +22,7 @@ use std::sync::atomic::Ordering;
 /// A progress event mid-copy, for the activity tests below.
 fn copying_event(operation_id: &str) -> WriteProgressEvent {
     WriteProgressEvent::new(
-        operation_id.to_owned(),
+        &OperationId::from_wire(operation_id),
         WriteOperationType::Copy,
         WriteOperationPhase::Copying,
         Some("dsc-1.raw".to_owned()),
@@ -66,7 +66,7 @@ fn enrich_progress_never_shows_more_done_than_total_nor_a_countdown_past_it() {
     let op = install_state(&engine, "outgrew-totals", OperationIntent::Running);
     for done in [1_000_usize, 2_000, 3_122] {
         let mut event = WriteProgressEvent::new(
-            op.id().as_str().to_owned(),
+            op.id(),
             WriteOperationType::Copy,
             WriteOperationPhase::Copying,
             None,
@@ -731,14 +731,16 @@ fn busy_volume_ids_reflects_registered_volumes() {
     let usb = "usb".to_string();
     let mtp = "mtp".to_string();
 
-    engine
-        .status()
-        .register(&op, WriteOperationType::Copy, vec![usb.clone(), mtp.clone()]);
+    engine.status().register(
+        &OperationId::from_wire(&op),
+        WriteOperationType::Copy,
+        vec![usb.clone(), mtp.clone()],
+    );
     let busy = engine.busy_volume_ids();
     assert!(busy.contains(&usb), "source volume should be busy");
     assert!(busy.contains(&mtp), "dest volume should be busy");
 
-    engine.status().unregister(&op);
+    engine.status().unregister(&OperationId::from_wire(&op));
     let after = engine.busy_volume_ids();
     assert!(!after.contains(&usb), "volume should clear once the op finishes");
     assert!(!after.contains(&mtp), "volume should clear once the op finishes");
@@ -751,9 +753,11 @@ fn busy_volume_ids_excludes_root() {
     let usb = "usb".to_string();
 
     let root = cmdr_fs::volume::DEFAULT_VOLUME_ID.to_string();
-    engine
-        .status()
-        .register(&op, WriteOperationType::Move, vec![root.clone(), usb.clone()]);
+    engine.status().register(
+        &OperationId::from_wire(&op),
+        WriteOperationType::Move,
+        vec![root.clone(), usb.clone()],
+    );
     let busy = engine.busy_volume_ids();
     assert!(busy.contains(&usb), "the ejectable volume should be busy");
     assert!(
@@ -761,7 +765,7 @@ fn busy_volume_ids_excludes_root() {
         "root is never ejectable, so it must not appear in the busy set"
     );
 
-    engine.status().unregister(&op);
+    engine.status().unregister(&OperationId::from_wire(&op));
 }
 
 #[test]
@@ -773,21 +777,25 @@ fn busy_volume_ids_stays_busy_until_all_overlapping_ops_finish() {
     let op_b = "overlap-b".to_string();
     let dev = "device".to_string();
 
-    engine
-        .status()
-        .register(&op_a, WriteOperationType::Copy, vec![dev.clone()]);
-    engine
-        .status()
-        .register(&op_b, WriteOperationType::Copy, vec![dev.clone()]);
+    engine.status().register(
+        &OperationId::from_wire(&op_a),
+        WriteOperationType::Copy,
+        vec![dev.clone()],
+    );
+    engine.status().register(
+        &OperationId::from_wire(&op_b),
+        WriteOperationType::Copy,
+        vec![dev.clone()],
+    );
     assert!(engine.busy_volume_ids().contains(&dev));
 
-    engine.status().unregister(&op_a);
+    engine.status().unregister(&OperationId::from_wire(&op_a));
     assert!(
         engine.busy_volume_ids().contains(&dev),
         "still busy while the second op runs"
     );
 
-    engine.status().unregister(&op_b);
+    engine.status().unregister(&OperationId::from_wire(&op_b));
     assert!(
         !engine.busy_volume_ids().contains(&dev),
         "clears only after the last op finishes"
@@ -803,7 +811,7 @@ fn busy_volume_ids_clears_on_panic_unwind_via_unregister() {
     struct UnregisterOnDrop(Operations, String);
     impl Drop for UnregisterOnDrop {
         fn drop(&mut self) {
-            self.0.status().unregister(&self.1);
+            self.0.status().unregister(&OperationId::from_wire(&self.1));
         }
     }
 
@@ -815,9 +823,11 @@ fn busy_volume_ids_clears_on_panic_unwind_via_unregister() {
     let engine_for_thread = Operations::clone(&engine);
 
     let handle = std::thread::spawn(move || {
-        engine_for_thread
-            .status()
-            .register(&op_for_thread, WriteOperationType::Delete, vec![dev_for_thread]);
+        engine_for_thread.status().register(
+            &OperationId::from_wire(&op_for_thread),
+            WriteOperationType::Delete,
+            vec![dev_for_thread],
+        );
         let _guard = UnregisterOnDrop(engine_for_thread, op_for_thread.clone());
         panic!("simulated op panic while the device is busy");
     });

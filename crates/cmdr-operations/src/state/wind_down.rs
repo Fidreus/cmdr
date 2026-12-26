@@ -1,5 +1,6 @@
 //! What a cancelled transfer's own reversal sees of the operation it undoes.
 
+use cmdr_operation_log::types::OperationId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -80,7 +81,7 @@ impl WindDown {
             event.bytes_done,
             event.bytes_total,
         );
-        let operation_id = event.operation_id.clone();
+        let operation_id = OperationId::from_wire(event.operation_id.as_str());
         self.state.emit_progress_via_sink(events, event);
         let (current_file, files_done, files_total, bytes_done, bytes_total) = status;
         self.state.scope().status().update(

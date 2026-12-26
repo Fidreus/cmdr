@@ -12,6 +12,7 @@
 //!
 //! The responder answers Skip, so no fixture is changed by the prompt it raised.
 
+use cmdr_operation_log::types::OperationId;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -62,7 +63,15 @@ fn prompts_for(
         Engine::Copy => copy_files_with_progress_inner,
         Engine::Move => move_files_with_progress_inner,
     };
-    run(&events, "op-prompt-sides", &state, sources, dst_root, &ask_each()).expect("the operation should succeed");
+    run(
+        &events,
+        &OperationId::from_wire("op-prompt-sides"),
+        &state,
+        sources,
+        dst_root,
+        &ask_each(),
+    )
+    .expect("the operation should succeed");
     events.inner.conflicts.lock_ignore_poison().clone()
 }
 

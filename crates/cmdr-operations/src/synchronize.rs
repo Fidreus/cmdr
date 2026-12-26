@@ -27,6 +27,7 @@
 //! DETAILS § "Synchronize" holds the decisions and their why.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_operation_log::types::OperationId;
 
 use super::source_binding::SourceFingerprint;
 use super::target_binding::TargetExpectation;
@@ -187,9 +188,9 @@ pub struct SyncRun {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyncStarted {
     /// The run's own id: its queue row, progress, pause, and cancel.
-    pub operation_id: String,
+    pub operation_id: OperationId,
     /// The ids its parts journal under, in apply order.
-    pub part_operation_ids: Vec<String>,
+    pub part_operation_ids: Vec<OperationId>,
 }
 
 /// Which root `side` names.

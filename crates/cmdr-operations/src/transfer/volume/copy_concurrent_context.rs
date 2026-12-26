@@ -3,6 +3,7 @@
 //! (the window), `copy_concurrent_source.rs`, `copy_concurrent_task.rs`, and
 //! `copy_concurrent_settle.rs`.
 
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -26,7 +27,7 @@ use cmdr_fs::volume::Volume;
 /// the driver returns.
 pub(super) struct ConcurrentCopy<'a> {
     pub(super) events: Arc<dyn OperationEventSink>,
-    pub(super) operation_id: &'a str,
+    pub(super) operation_id: &'a OperationId,
     pub(super) state: &'a Arc<WriteOperationState>,
     pub(super) source_volume: Arc<dyn Volume>,
     pub(super) source_paths: &'a [AppPathBuf],

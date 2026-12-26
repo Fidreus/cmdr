@@ -14,6 +14,7 @@
 //! `with_scan_meta` and `WriteErrorEvent::new` live in `event_sinks.rs` beside
 //! the collector sinks.
 
+use cmdr_operation_log::types::OperationId;
 use serde::{Deserialize, Serialize};
 
 use cmdr_operation_log::rollback::SkipBreakdown;
@@ -257,7 +258,7 @@ impl WriteCompleteEvent {
     /// A completion with its counts and nothing more to say, for a caller that adds
     /// only what its engine can report.
     pub(crate) fn counted(
-        operation_id: &str,
+        operation_id: &OperationId,
         operation_type: WriteOperationType,
         files_processed: usize,
         files_skipped: usize,

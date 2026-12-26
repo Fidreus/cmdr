@@ -1,10 +1,11 @@
 //! A progress event never shows more done than its total (ERR-BGEKC).
 use super::*;
 use crate::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
+use cmdr_operation_log::types::OperationId;
 
 fn event(phase: WriteOperationPhase, files: (usize, usize), bytes: (u64, u64)) -> WriteProgressEvent {
     WriteProgressEvent::new(
-        "op".to_owned(),
+        &OperationId::from_wire("op"),
         WriteOperationType::Copy,
         phase,
         None,

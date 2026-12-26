@@ -35,6 +35,7 @@ use super::network_semantics_test_support::{
 };
 use super::smb_test_support::*;
 use super::suite_host::suite_engine;
+use cmdr_operation_log::types::OperationId;
 use cmdr_operations::testing::new_operation_state;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -201,7 +202,7 @@ async fn smb_integration_move_into_a_subfolder_addressed_the_way_the_dialog_addr
     let events = Arc::new(CollectorEventSink::new());
     let result = move_volumes_with_progress(
         events.clone(),
-        "test-op-smb-dialog-dest",
+        &OperationId::from_wire("test-op-smb-dialog-dest"),
         &state,
         Arc::clone(&source_vol),
         &[super::network_transfer_test_support::place_on(

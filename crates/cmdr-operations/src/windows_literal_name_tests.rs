@@ -119,7 +119,14 @@ fn overwriting() -> WriteOperationConfig {
 fn copy(sources: &[PathBuf], dst: &Path, config: &WriteOperationConfig) -> Result<(), WriteOperationError> {
     let engine = TestOperations::new();
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
-    copy_files_with_progress_inner(&CollectorEventSink::new(), "op-literal", &state, sources, dst, config)
+    copy_files_with_progress_inner(
+        &CollectorEventSink::new(),
+        &OperationId::from_wire("op-literal"),
+        &state,
+        sources,
+        dst,
+        config,
+    )
 }
 
 fn delete(sources: &[PathBuf]) -> Result<(), WriteOperationError> {
@@ -127,7 +134,7 @@ fn delete(sources: &[PathBuf]) -> Result<(), WriteOperationError> {
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
     delete_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-literal",
+        &OperationId::from_wire("op-literal"),
         &state,
         sources,
         &WriteOperationConfig::default(),
@@ -189,8 +196,15 @@ fn a_typed_name_win32_rewrites_is_asked_about_and_the_items_own_is_not() {
             leaves: TransferLeaves::single(leaf),
             ..overwriting()
         };
-        copy_files_with_progress_inner(&events, "op-literal", &state, &[f.source(source)], &f.dst, &config)
-            .expect("the copy");
+        copy_files_with_progress_inner(
+            &events,
+            &OperationId::from_wire("op-literal"),
+            &state,
+            &[f.source(source)],
+            &f.dst,
+            &config,
+        )
+        .expect("the copy");
         assert_eq!(events.inner.conflicts.lock().unwrap().len(), asked, "{leaf:?}");
     }
     assert_eq!(tree(&f.dst), [("notes.".to_owned(), "the odd notes.".to_owned())]);
@@ -225,7 +239,7 @@ fn a_move_on_one_drive_takes_the_named_items_and_leaves_their_neighbors() {
 
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "op-literal",
+        &OperationId::from_wire("op-literal"),
         &state,
         &[f.source("notes."), f.source("aux.txt"), f.source("sub.")],
         &f.dst,

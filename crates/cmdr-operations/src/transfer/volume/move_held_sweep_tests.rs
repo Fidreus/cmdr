@@ -51,7 +51,7 @@ async fn run_move(
 ) -> Result<(), WriteFailure> {
     move_volumes_with_progress(
         Arc::clone(events) as Arc<dyn OperationEventSink>,
-        "op-held-sweeps",
+        &OperationId::from_wire("op-held-sweeps"),
         state,
         source,
         &crate::testing::app_paths_of(sources),

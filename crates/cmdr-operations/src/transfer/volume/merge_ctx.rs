@@ -10,6 +10,7 @@
 use super::super::super::endings::{Endings, ItemEnding, LeftOutCounts, NotLanded};
 use super::super::super::scan_source_tracker::shared_reason;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer};
+use cmdr_operation_log::types::OperationId;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -138,7 +139,7 @@ impl FileWindow {
 /// user's file policy.
 pub(super) struct MergeCtx<'a> {
     pub events: &'a dyn OperationEventSink,
-    pub operation_id: &'a str,
+    pub operation_id: &'a OperationId,
     pub config: &'a VolumeCopyConfig,
     /// The operation's shared state — carries the cancel `intent`, the
     /// `conflict_slot` a Stop-mode prompt is answered through, and the

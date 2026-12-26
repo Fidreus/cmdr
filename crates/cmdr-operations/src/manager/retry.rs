@@ -62,7 +62,7 @@ impl OperationManager {
     /// The operation may have run and failed in the moment between the two (a
     /// destination refusing its first write), so a retained failure takes the
     /// recipe too, and the queue re-broadcasts so its row grows the Retry.
-    pub(crate) fn attach_retry(&self, operation_id: &str, retry: Arc<dyn StartAgain>) {
+    pub(crate) fn attach_retry(&self, operation_id: &OperationId, retry: Arc<dyn StartAgain>) {
         let failure_changed = {
             let mut inner = self.inner.lock_ignore_poison();
             if let Some(record) = inner.records.get_mut(operation_id) {
@@ -71,7 +71,7 @@ impl OperationManager {
             match inner
                 .failures
                 .iter_mut()
-                .find(|failure| failure.snapshot.operation_id == operation_id)
+                .find(|failure| failure.snapshot.operation_id == operation_id.as_str())
             {
                 Some(failure) if failure.retry.is_none() => {
                     failure.retry = Some(retry);

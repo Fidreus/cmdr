@@ -64,8 +64,7 @@ async fn a_cancel_mid_run_stops_before_the_next_item() {
     let (events, started) = rig.start(steps).await;
     wait_until_async(WAIT, "the first item to land", || done_count(&events) >= 1).await;
 
-    rig.engine
-        .cancel_write_operation(&OperationId::from_wire(started.operation_id.clone()), false);
+    rig.engine.cancel_write_operation(&started.operation_id.clone(), false);
     settled(&events).await;
 
     assert_eq!(events.cancelled.lock_ignore_poison().len(), 1, "one write-cancelled");
@@ -86,7 +85,7 @@ async fn a_cancel_mid_run_stops_before_the_next_item() {
 async fn a_pause_parks_the_run_and_a_resume_finishes_it() {
     let (rig, steps) = slow_rig().await;
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id.clone());
+    let id = started.operation_id.clone();
     wait_until_async(WAIT, "the first item to land", || done_count(&events) >= 1).await;
 
     rig.engine.pause_operation(&id);
@@ -145,7 +144,7 @@ async fn asking_about_a_refused_name() -> (Rig, Arc<CollectorEventSink>, Operati
     })
     .await;
     let asked = events.conflicts.lock_ignore_poison()[0].conflict_id;
-    (rig, events, OperationId::from_wire(started.operation_id), asked)
+    (rig, events, started.operation_id, asked)
 }
 
 /// A name the destination refuses is asked about in a run too, by a PART of it: the
@@ -221,7 +220,7 @@ async fn question(events: &CollectorEventSink, count: usize) -> ConflictId {
 async fn skip_all_about_a_refused_name_holds_for_the_whole_run() {
     let (rig, steps) = refused_both_ways().await;
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let asked = question(&events, 1).await;
 
     let outcome = rig
@@ -254,12 +253,8 @@ async fn a_name_refused_on_the_last_look_is_asked_about_too() {
 
     let (events, started) = rig.start(vec![step]).await;
     let asked = question(&events, 1).await;
-    rig.engine.resolve_write_conflict(
-        &OperationId::from_wire(started.operation_id),
-        asked,
-        ConflictResolution::Skip,
-        false,
-    );
+    rig.engine
+        .resolve_write_conflict(&started.operation_id, asked, ConflictResolution::Skip, false);
 
     settled(&events).await;
     left_out_for_its_name(&events, &rig, Left, &too_long(""));
@@ -278,7 +273,7 @@ async fn a_changed_target_beside_a_refused_name_still_says_it_changed() {
     }
     rig.file(Right, "changed.txt", b"appeared since the review").await;
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let asked = question(&events, 1).await;
 
     rig.engine
@@ -309,7 +304,7 @@ async fn a_folder_whose_every_file_has_a_refused_name_says_so() {
     rig.file(Left, &format!("album/{}", too_long("")), b"bytes").await;
     let steps = vec![rig.copy(Left, "album", false).await];
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let asked = question(&events, 1).await;
 
     rig.engine
@@ -333,7 +328,7 @@ async fn a_refused_name_leaves_no_row_in_the_stored_log() {
         rig.copy(Left, &too_long("one "), false).await,
     ];
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let asked = question(&events, 1).await;
     rig.engine
         .resolve_write_conflict(&id, asked, ConflictResolution::Skip, true);
@@ -342,7 +337,7 @@ async fn a_refused_name_leaves_no_row_in_the_stored_log() {
     rig.log.writer().flush_blocking().expect("the journal flushes");
     let conn = open_read_connection(rig.log.db()).expect("journal");
     let part = &started.part_operation_ids[0];
-    let rows = read_operation_items(&conn, &OperationId::from_wire(part), 100).expect("rows");
+    let rows = read_operation_items(&conn, part, 100).expect("rows");
     assert!(
         rows.iter()
             .all(|row| row.outcome == ItemOutcome::Done && row.rollback_skip_reason.is_none()),
@@ -407,7 +402,7 @@ async fn a_folder_left_out_for_several_reasons_never_says_it_changed() {
     rig.file(Left, &format!("album/{}", too_long("")), b"bytes").await;
     let steps = vec![rig.copy(Left, "album", false).await];
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let asked = question(&events, 1).await;
 
     rig.engine
@@ -436,7 +431,7 @@ async fn a_folder_something_appeared_in_says_it_changed() {
     rig.file(Left, "album/song.flac", b"bytes").await;
     let steps = vec![rig.copy(Left, "a", false).await, rig.copy(Left, "album", false).await];
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let asked = question(&events, 1).await;
     rig.file(Right, "album/song.flac", b"appeared since the review").await;
 
@@ -460,7 +455,7 @@ async fn a_folder_something_appeared_in_says_it_changed() {
 async fn a_late_answer_to_one_part_never_decides_the_next_parts_question() {
     let (rig, steps) = refused_both_ways().await;
     let (events, started) = rig.start(steps).await;
-    let id = OperationId::from_wire(started.operation_id);
+    let id = started.operation_id;
     let skip = |asked| {
         rig.engine
             .resolve_write_conflict(&id, asked, ConflictResolution::Skip, false)

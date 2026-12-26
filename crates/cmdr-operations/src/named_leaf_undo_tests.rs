@@ -117,7 +117,7 @@ async fn undoing_a_named_local_copy_deletes_exactly_the_named_copy() {
         };
         let result = copy_files_with_progress_inner(
             &CollectorEventSink::new(),
-            op_id,
+            &OperationId::from_wire(op_id),
             &state,
             std::slice::from_ref(&source),
             &work.path().join("dst"),
@@ -177,7 +177,14 @@ async fn undoing_a_copy_naming_each_item_deletes_exactly_its_copies() {
         ]),
         ..Default::default()
     };
-    let result = copy_files_with_progress_inner(&CollectorEventSink::new(), op_id, &state, &sources, &dst, &config);
+    let result = copy_files_with_progress_inner(
+        &CollectorEventSink::new(),
+        &OperationId::from_wire(op_id),
+        &state,
+        &sources,
+        &dst,
+        &config,
+    );
     journal::finalize_op_recorded(
         state.scope(),
         OpKind::Copy,
@@ -240,7 +247,7 @@ async fn undoing_a_named_volume_copy_deletes_exactly_the_named_copy() {
     );
     copy_volumes_with_progress(
         Arc::new(CollectorEventSink::new()),
-        op_id,
+        &OperationId::from_wire(op_id),
         &state,
         Arc::clone(&source) as Arc<dyn Volume>,
         &crate::testing::app_paths_of(&[PathBuf::from("/original.txt")]),
@@ -322,7 +329,7 @@ async fn undoing_a_named_volume_move_restores_the_original_name() {
         if same_volume {
             move_within_same_volume_with_progress(
                 events,
-                op_id,
+                &OperationId::from_wire(op_id),
                 &state,
                 Arc::clone(&source) as Arc<dyn Volume>,
                 &crate::testing::app_paths_of(&sources),
@@ -334,7 +341,7 @@ async fn undoing_a_named_volume_move_restores_the_original_name() {
         } else {
             move_volumes_with_progress(
                 events,
-                op_id,
+                &OperationId::from_wire(op_id),
                 &state,
                 Arc::clone(&source) as Arc<dyn Volume>,
                 &crate::testing::app_paths_of(&sources),

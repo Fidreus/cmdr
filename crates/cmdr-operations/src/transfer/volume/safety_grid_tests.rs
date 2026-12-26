@@ -373,7 +373,7 @@ async fn run_tier_a_copy(engine: &TestOperations, cache: CacheState, cell: &str,
 
     let result = copy_volumes_with_progress(
         events,
-        guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str()),
+        &OperationId::from_wire(guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str())),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -461,7 +461,7 @@ async fn run_tier_a_move(engine: &TestOperations, cache: CacheState, cell: &str,
 
     let result = move_volumes_with_progress(
         events,
-        guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str()),
+        &OperationId::from_wire(guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str())),
         &state,
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
@@ -588,7 +588,7 @@ async fn run_tier_a_delete(engine: &TestOperations, cache: CacheState, cell: &st
         Arc::clone(&volume),
         &volume_id,
         events.as_ref(),
-        guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str()),
+        &OperationId::from_wire(guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str())),
         &state,
         &[crate::testing::app_path_of("/requested".as_ref())],
         &config,
@@ -816,7 +816,7 @@ async fn run_tier_b(engine: &TestOperations, kind: ItemKind, concurrent: bool, i
     let result = if is_move {
         move_volumes_with_progress(
             events,
-            &cell,
+            &OperationId::from_wire(&cell),
             &state,
             Arc::clone(&source),
             &sources,
@@ -828,7 +828,7 @@ async fn run_tier_b(engine: &TestOperations, kind: ItemKind, concurrent: bool, i
     } else {
         copy_volumes_with_progress(
             events,
-            &cell,
+            &OperationId::from_wire(&cell),
             &state,
             Arc::clone(&source),
             &sources,

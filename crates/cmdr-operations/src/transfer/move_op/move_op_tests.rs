@@ -80,7 +80,7 @@ fn cross_fs_local_move_flushes_final_dests_before_deleting_sources() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-flush-before-delete",
+        &OperationId::from_wire("op-cross-fs-move-flush-before-delete"),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -139,7 +139,7 @@ fn cross_fs_move_skip_preserves_source_and_dest() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-skip-file",
+        &OperationId::from_wire("op-cross-fs-move-skip-file"),
         &state,
         std::slice::from_ref(&src_file),
         &dst_dir,
@@ -202,7 +202,7 @@ fn cross_fs_move_dir_merge_skip_child_preserves_source_child() {
 
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-dir-skip-child",
+        &OperationId::from_wire("op-cross-fs-move-dir-skip-child"),
         &state,
         std::slice::from_ref(&src_dir),
         &dst_root,
@@ -267,7 +267,7 @@ fn cross_fs_move_preserves_empty_directories() {
     let source = src_dir.join("tree");
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-empty-dir",
+        &OperationId::from_wire("op-cross-fs-move-empty-dir"),
         &state,
         std::slice::from_ref(&source),
         &dst_dir,
@@ -314,7 +314,7 @@ fn cross_fs_move_keeps_folder_dates() {
     let source = src_dir.join("tree");
     let result = move_with_staging(
         &*events,
-        "op-cross-fs-move-folder-dates",
+        &OperationId::from_wire("op-cross-fs-move-folder-dates"),
         &make_state(&engine, 200),
         std::slice::from_ref(&source),
         &dst_dir,
@@ -403,7 +403,7 @@ fn a_local_move_never_acts_on_a_preview_of_a_different_selection() {
 
     let result = move_with_staging(
         &*events,
-        "op-move-preview-binding",
+        &OperationId::from_wire("op-move-preview-binding"),
         &state,
         std::slice::from_ref(&selected),
         &dst_dir,
@@ -518,7 +518,7 @@ fn a_same_fs_move_shows_one_row_per_item_settled_by_its_rename() {
 
     move_files_with_progress_inner(
         &CollectorEventSink::new(),
-        "same-fs-move-rows",
+        &OperationId::from_wire("same-fs-move-rows"),
         &state,
         &[
             src_root.join("moved.bin"),

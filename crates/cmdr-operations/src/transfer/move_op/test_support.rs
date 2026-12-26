@@ -66,7 +66,14 @@ pub(in crate::transfer) fn run_same_fs_move_answering(
         conflict_resolution: resolution,
         ..WriteOperationConfig::default()
     };
-    move_files_with_progress_inner(&*events, op_id, &state, sources, dst_dir, &config)?;
+    move_files_with_progress_inner(
+        &*events,
+        &OperationId::from_wire(op_id),
+        &state,
+        sources,
+        dst_dir,
+        &config,
+    )?;
     Ok(events)
 }
 
@@ -133,7 +140,15 @@ pub(crate) fn run_cross_fs_move_with(
         conflict_resolution: resolution,
         ..WriteOperationConfig::default()
     };
-    move_with_staging(&*events, op_id, state, sources, dst_dir, &config, 0)?;
+    move_with_staging(
+        &*events,
+        &OperationId::from_wire(op_id),
+        state,
+        sources,
+        dst_dir,
+        &config,
+        0,
+    )?;
     Ok(events)
 }
 
@@ -152,9 +167,17 @@ pub(crate) fn run_local_move_engine(
     if staged {
         // The dispatcher's part, which this skips.
         state.picked.start_local(sources, || false);
-        move_with_staging(events, op_id, state, sources, dst_dir, config, 0)
+        move_with_staging(
+            events,
+            &OperationId::from_wire(op_id),
+            state,
+            sources,
+            dst_dir,
+            config,
+            0,
+        )
     } else {
-        move_files_with_progress_inner(events, op_id, state, sources, dst_dir, config)
+        move_files_with_progress_inner(events, &OperationId::from_wire(op_id), state, sources, dst_dir, config)
     }
 }
 
