@@ -16,8 +16,10 @@ fn main() {
         return;
     }
     println!("cargo::rerun-if-changed={TEST_MANIFEST}");
-    let dir = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR for build scripts");
-    let path = std::path::Path::new(&dir).join(TEST_MANIFEST);
+    // Cargo runs a build script in its crate's folder, and the linker somewhere else. Not through the
+    // manifest-dir variable: `module-cycles` takes that for a script that may read outside its crate,
+    // and would then measure this crate again after every edit in the app.
+    let path = std::path::absolute(TEST_MANIFEST).expect("the current folder can be read");
     println!("cargo::rustc-link-arg=/MANIFEST:EMBED");
     println!("cargo::rustc-link-arg=/MANIFESTINPUT:{}", path.display());
 }
