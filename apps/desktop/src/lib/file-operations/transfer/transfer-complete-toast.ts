@@ -627,14 +627,10 @@ function composeTransferOutcome(input: TransferCompleteToastInput): string {
   // files today, so it keeps the wording it has rather than silently switching
   // to "nothing was skipped".
   if (fileCount !== undefined && folderCount !== undefined && canSplit(fileCount, folderCount, topLevelSkipped)) {
-    const unknown = topLevelSkipped?.kindUnknown ?? 0
-    const movedFiles = fileCount - (topLevelSkipped?.files ?? filesSkipped) - (folderCount === 0 ? unknown : 0)
-    const movedFolders =
-      folderCount -
-      (topLevelSkipped?.folders ?? 0) -
-      (folderCount === 0 ? 0 : unknown) -
-      (input.outOfReach?.foldersKept ?? 0)
-    const phrase = describeCounts(movedFiles, movedFolders)
+    const phrase = describeCounts(
+      topLevelFilesDone(fileCount, folderCount, filesSkipped, topLevelSkipped),
+      topLevelFoldersDone(folderCount, topLevelSkipped) - (input.outOfReach?.foldersKept ?? 0),
+    )
 
     if (phrase === null) {
       // Nothing landed at all: every selected item was skipped. The flat
@@ -664,6 +660,24 @@ function composeTransferOutcome(input: TransferCompleteToastInput): string {
 function canSplit(fileCount: number, folderCount: number, skipped: TopLevelSkipped | null | undefined): boolean {
   if ((skipped?.foldersKept ?? 0) > 0) return false
   return (skipped?.kindUnknown ?? 0) === 0 || fileCount === 0 || folderCount === 0
+}
+
+/** The picked files that went. An item of unknown kind was a file where no folder was picked. */
+function topLevelFilesDone(
+  fileCount: number,
+  folderCount: number,
+  filesSkipped: number,
+  skipped: TopLevelSkipped | null | undefined,
+): number {
+  const unknownFiles = folderCount === 0 ? (skipped?.kindUnknown ?? 0) : 0
+  return fileCount - (skipped?.files ?? filesSkipped) - unknownFiles
+}
+
+/** The picked folders that went. An item of unknown kind was a folder where any folder was picked:
+ *  `canSplit` already turned away a mixed selection. */
+function topLevelFoldersDone(folderCount: number, skipped: TopLevelSkipped | null | undefined): number {
+  const unknownFolders = folderCount === 0 ? 0 : (skipped?.kindUnknown ?? 0)
+  return folderCount - (skipped?.folders ?? 0) - unknownFolders
 }
 
 /** "Nothing copied": every item was left out for a reason its own sentence says. */

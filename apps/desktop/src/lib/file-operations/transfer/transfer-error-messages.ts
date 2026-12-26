@@ -41,7 +41,6 @@ import {
 import { tString } from '#lib/intl/messages.svelte.js'
 import { volumeGoneMessage } from './transfer-error-volume-gone'
 import { keptAsideSentences, offTheirNames, replacementSentences } from './kept-aside-sentences'
-import { formatInteger } from '#lib/intl/number-format.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
 import { deletedSoFar, movedSoFar } from './transfer-error-so-far'
 import { lastName, parentOrRoot } from '#lib/path/grammar.js'
