@@ -584,6 +584,16 @@ filter = 'test(links_last::)'
 slow-timeout = { period = "30s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# Copies, moves, and merges of a tree 400 or more levels deep, on the stack a transfer
+# really gets. The depth IS the subject: it has to pass the old overflow points, so the
+# tree can't shrink, and each level is a few real disk calls. About 2 s alone, up to 7 s
+# with all fifteen deep-tree tests at once (M1, 2026-12-26), and over the global 8 s cap
+# in every loaded full run. A stack overflow still fails at once, since it aborts the
+# test's process, and the 30 s cap still ends a hang.
+filter = 'test(transfer::) & test(deep_tree_tests::)'
+slow-timeout = { period = "30s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # SELF-HEALING real-FSEvents tests — no retries. Each keeps producing the
 # observable mutation until the watch delivers, so neither the just-registered
 # arming window nor a lone coalesced/dropped event can starve it, all inside one
