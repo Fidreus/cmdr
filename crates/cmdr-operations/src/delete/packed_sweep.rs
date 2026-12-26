@@ -639,7 +639,11 @@ impl Sweep<'_> {
             .delete_directory(dir, Some(&self.state.backend_cancel))
             .await
         {
-            Ok(()) | Err(VolumeError::NotFound(_)) => Ok(true),
+            Ok(()) => {
+                self.state.endings.folder_removed();
+                Ok(true)
+            }
+            Err(VolumeError::NotFound(_)) => Ok(true),
             Err(error) => self.kept_by_the_volume(dir, error, stayed),
         }
     }

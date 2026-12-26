@@ -914,7 +914,9 @@ pub async fn move_within_same_volume_with_progress(
                             let kept = !source_removed && state.endings.left_for_a_reason() > explained_before;
                             let items = if kept {
                                 state.endings.folder_kept();
-                                renamed.load(std::sync::atomic::Ordering::Relaxed)
+                                let items = renamed.load(std::sync::atomic::Ordering::Relaxed);
+                                state.endings.came_apart(items);
+                                items
                             } else {
                                 1
                             };

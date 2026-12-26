@@ -350,8 +350,14 @@ impl Endings {
     /// A folder that was merging when the operation stopped: `items` of it had landed. It was
     /// planned as the one item it is, and turned out to be these at least.
     pub(crate) fn merge_broke_off(&self, items: usize) {
-        self.plan_more(items.saturating_sub(1), 0);
+        self.came_apart(items);
         self.record(ItemEnding::landed(0), items);
+    }
+
+    /// A folder planned as the one item it is counts as the `items` of it that moved, so the history
+    /// names the number that the message does.
+    pub(crate) fn came_apart(&self, items: usize) {
+        self.plan_more(items.saturating_sub(1), 0);
     }
 
     /// `items` that had landed were taken back by the operation's own rollback.

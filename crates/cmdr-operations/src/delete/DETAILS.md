@@ -402,7 +402,7 @@ trash takes is `ItemEnding::Removed`, and `completed.rs` makes both endings from
 
 - **The history counts what went, ❌ never the plan** (`Endings::plan_removal`): it sums a finished operation up by its
   item count, and "Deleted 3 items" over a file that stayed is a lie. A delete of empty folders alone counts no files,
-  so it keeps the count its start wrote.
+  so it says how many folders went (`Endings::folder_removed`), in the message and the history.
 - **A stopped one says how many are gone** (`emit_stopped`), the number its history has. ❗ Stopped during its scan,
   that's none, however many files the scan had counted: the person reads it in the alert after a cancel.
 - **What the trash refused is in neither count**: `refused` says it, as in a synchronize run.

@@ -382,11 +382,18 @@ fn a_merged_folder_that_a_locked_file_keeps_is_not_a_moved_folder() {
     write(&rig.dst, "album/there.txt");
     pretend_system_locked(&locked);
 
-    let complete = completed(&rig.run(Engine::Rename, &rig.state(), &[rig.src.join("album")]));
+    let state = rig.state();
+    let complete = completed(&rig.run(Engine::Rename, &state, &[rig.src.join("album")]));
 
     assert_eq!((complete.files_processed, complete.files_skipped), (3, 1));
     let top = complete.top_level_skipped.expect("a tally");
     assert_eq!((top.folders, top.folders_kept), (0, 1));
+    let header = state.endings.header(ExecutionStatus::Done);
+    assert_eq!(
+        (header.item_count, header.items_done),
+        (Some(2), 2),
+        "as the message says"
+    );
 }
 
 /// Locked items the move leaves: a file, and a folder whose files count one by one where the engine

@@ -122,6 +122,9 @@ async fn a_link_that_leads_back_up_is_its_own_reason() {
         let complete = completed(&events);
         assert_eq!((complete.files_processed, complete.files_skipped), (3, 2), "{verb:?}");
         assert_eq!(reasons(&complete), [(SkipReason::LinkLoop, 1)], "{verb:?}");
+        // The link keeps the moved folder standing; a copy leaves every folder.
+        let kept = complete.top_level_skipped.map(|top| top.folders_kept);
+        assert_eq!(kept, Some(usize::from(verb == Verb::Move)), "{verb:?}");
     }
 }
 
@@ -311,6 +314,90 @@ async fn a_merge_inside_one_volume_counts_what_it_left_behind() {
     assert_eq!(top_level(&complete), (0, 1));
     assert_eq!(verdict(&nothing, "/src/b"), (SourceItemOutcome::Skipped, None));
     assert_eq!(state.endings.header(ExecutionStatus::Canceled).items_done, 0);
+}
+
+/// A folder that merges inside one volume and still stands for a reason isn't one that moved: the message
+/// and the history both count the files that did.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merge_inside_one_volume_that_a_reason_keeps_counts_its_files() {
+    let engine = TestOperations::new();
+    let volume = volume("Share");
+    seed(&volume, &["/src/a/clash.txt", "/src/a/one.txt", "/src/a/two.txt"]).await;
+    seed(&volume, &["/dst/a/clash.txt"]).await;
+    // A binding that names nothing holds every clash back.
+    let nothing_reviewed = Arc::new(crate::target_binding::ExpectedTargets::new([]));
+    let state = Arc::new(
+        engine
+            .new_operation_state(Duration::ZERO)
+            .with_expected_targets(nothing_reviewed),
+    );
+    let events = Arc::new(CollectorEventSink::new());
+
+    move_within_same_volume_with_progress(
+        Arc::clone(&events) as _,
+        "op",
+        &state,
+        volume,
+        &app_path_bufs(["/src/a"]),
+        &app_path_buf("/dst"),
+        &VolumeCopyConfig {
+            conflict_resolution: ConflictResolution::Overwrite,
+            ..skipping()
+        },
+    )
+    .await
+    .expect("it finishes");
+
+    let complete = completed(&events);
+    assert_eq!((complete.files_processed, complete.files_skipped), (3, 1));
+    assert_eq!(reasons(&complete), [(SkipReason::UnverifiablePrecondition, 1)]);
+    let top = complete.top_level_skipped.expect("a tally");
+    assert_eq!((top.folders, top.folders_kept), (0, 1));
+    let header = state.endings.header(ExecutionStatus::Done);
+    assert_eq!((header.item_count, header.items_done), (Some(2), 2));
+}
+
+/// A move inside one server that stops on a refusal says how many items it had moved, the number its
+/// history has.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_that_stops_says_how_many_items_it_had_moved() {
+    let log = TestOperationLog::new("volume-endings-items-moved");
+    let engine = TestOperations::journaling_into(&log);
+    let share = Arc::new(InMemoryVolume::new("Share").with_space_info(10_000_000, 10_000_000));
+    let volume: Arc<dyn Volume> = Arc::clone(&share) as _;
+    seed(&volume, &["/src/a.txt", "/src/b.txt", "/dst/other.txt"]).await;
+    share.set_rename_to_failing(&app_path_buf("/dst/b.txt"));
+    let events = Arc::new(CollectorEventSink::new());
+
+    let started = engine
+        .move_between_volumes(
+            Arc::clone(&events) as _,
+            "share".to_string(),
+            Arc::clone(&volume),
+            app_path_bufs(["/src/a.txt", "/src/b.txt"]),
+            "share".to_string(),
+            Arc::clone(&volume),
+            app_path_buf("/dst"),
+            skipping(),
+            crate::target_names::TargetNames::default(),
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("it starts");
+    cmdr_fs::testing::wait_until_async(Duration::from_secs(10), "the operation to settle", || {
+        !events.settled.lock_ignore_poison().is_empty()
+    })
+    .await;
+
+    assert!(volume.exists(&app_path_buf("/dst/a.txt")).await);
+    assert!(volume.exists(&app_path_buf("/src/b.txt")).await);
+    let errors = events.errors.lock_ignore_poison();
+    let stop = errors[0].progress_at_stop.as_ref().expect("how far it got");
+    assert_eq!(stop.items_moved, Some(1));
+    let conn = open_read_connection(log.db()).expect("read conn");
+    let row = read_operation(&conn, &started.operation_id).expect("read op");
+    assert_eq!(row.expect("op row").items_done, 1, "and its history");
 }
 
 /// An item that's where it was asked to go counts, whether the rest renames or copies.

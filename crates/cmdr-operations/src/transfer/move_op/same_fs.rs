@@ -318,6 +318,7 @@ pub(super) fn move_with_rename(
                 }
                 if out_of_reach || kept_for_a_reason {
                     landed_items = move_tx.renamed_since(steps_before);
+                    state.endings.came_apart(landed_items);
                 }
                 // The one row this item journals names the PRE-EXISTING
                 // destination folder, which also holds files this operation never
