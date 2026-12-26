@@ -89,7 +89,7 @@ links tauri).
 app names, as the compiler listed it. The biggest parts are `from_app` (what the app fills in), the model seam and its
 message parts (`agent_llm/` implements them), the wire types the commands return, and the chat runtime's entry points.
 The numbers should fall: a `pub` the app stops naming goes back to `pub(crate)`. `testing` isn't counted, since no
-shipped build has it.
+shipped build has it. ❗ Nor are methods: one only the assistant calls is `pub(crate)`, which nothing checks.
 
 ## Where a cell lives
 
