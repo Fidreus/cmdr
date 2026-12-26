@@ -127,22 +127,3 @@ impl LoadedVolume {
         scopes.any(|scope| to_index_relative(scope, self.mount_root.as_deref()).is_some_and(|path| path == "/"))
     }
 }
-
-/// [`ensure_volume`], with every row the index holds now: a warm arena that has fallen
-/// behind catches up first ([`catch_up_volume`]). For a search limited to a folder, so
-/// it finds a file made a moment ago. `scope` is its folders, each as written beside its
-/// canonical form; one that is the volume's own root is a search of the whole drive.
-pub(crate) fn ensure_volume_in_step(volume_id: &str, scope: &[(String, String)]) -> VolumeLoad {
-    let asked_at = Instant::now();
-    let token = index().coverage_token(&VolumeId::from_wire(volume_id));
-    let load = ensure_volume(volume_id);
-    match &load {
-        VolumeLoad::Loaded(volume)
-            if !volume.honors(asked_at, &[token])
-                && !volume.is_whole(scope.iter().map(|(_, canonical)| canonical.as_str())) => {}
-        _ => return load,
-    }
-    // Our handle goes first, or the catch-up has to copy the arena.
-    drop(load);
-    catch_up_volume(volume_id, asked_at)
-}

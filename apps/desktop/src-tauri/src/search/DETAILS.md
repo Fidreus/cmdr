@@ -557,10 +557,12 @@ Two mechanisms, both load-bearing:
 - **The mark plus the freshness test.** A folder is marked when the index may take it over behind the arena
   (`volumes/shown_beyond.rs`). Every load marks what the index doesn't cover of the whole volume, just before it reads
   the rows (`mark_unlisted`), and every search that had a frontier marks that, since it showed rows there
-  (`mark_shown_beyond`). ❌ The second alone isn't enough: a search in a folder the index covers has no frontier, so an
+  (`mark_shown_beyond`). In the middle of a long walk, where listing them takes more than 10,000 folders,
+  `mark_unlisted` marks the whole volume. ❌ The second alone isn't enough: a search in a folder the index covers has no frontier, so an
   arena read for it early in a first index served later searches of the whole drive without the folders listed since
   (`ground/tests/gaps.rs::a_drive_indexed_after_a_search_in_a_folder_is_searched_whole`). Typing asks the coverage
-  question only on a volume with a mark or a kept read (`may_lack_a_folder`). The catch-up (below) runs only when the index has listed one of them in this scope since AND the arena can't honor the answer.
+  question only on a volume with a mark (`may_lack_a_folder`) or a kept read. The catch-up (below) runs only when the
+  index has listed one of them in this scope since AND the arena can't honor the answer.
   Without the freshness test, every query over such a folder pays one; without the mark, a boot disk — whose background
   indexer moves the token several times a second — would pay one in front of nearly every search, and wait for a refresh
   of the arena that's under way. What's left uncovered is ordinary index lag, which search has always had. The mark is by
@@ -569,13 +571,18 @@ Two mechanisms, both load-bearing:
   (`ground/tests/gaps.rs::a_search_elsewhere_doesnt_cost_the_next_one_its_rows`).
 
 **Decision: a search limited to a folder catches up whatever the mark says** (`Target::from_scope`; David, 2026-12-25,
-#2481). Otherwise a file made since the arena was read stayed missing for up to 30 s, with no word about it. Typing asks
-through `volumes::ensure_volume_in_step`, a live or granted run through `arena_for_coverage`, and an arena whose token
-is the index's own skips it. A search of a whole drive answers from the arena it finds unless a marked folder has been listed since, and that includes a scope naming
-the drive's own root (`LoadedVolume::is_whole`): the dialog's "This volume" and a volume an agent names without a folder
+#2481). Otherwise a file made since the arena was read stayed missing for up to 30 s, with no word about it. Typing
+asks through `coverage::arena_for_index_only`, a live or granted run through `arena_for_coverage`, and an arena whose token is the index's own skips it. A search of a whole drive answers
+from the arena it finds unless a marked folder has been listed since, and that includes a scope naming the drive's own
+root (`LoadedVolume::is_whole`): the dialog's "This volume" and a volume an agent names without a folder
 come as that path. What's left is the watcher's own delay, about a second, and a file that was renamed or moved, which
 keeps its row id and so waits for the next refresh. Pinned by
 `live_e2e.rs::a_search_in_a_folder_has_the_rows_written_since_the_arena_was_read`.
+
+**Decision: typing over a whole drive never asks more than 10,000 folders' worth** (`FOLDERS_WHILE_TYPING`). The
+coverage question costs a settled index a few milliseconds, but a walk rolls sizes up at its end, so until then it visits
+every folder listed so far, on every key press. Past the limit the arena catches up without asking, which costs what was
+written since the last search. Numbers: `docs/notes/search-typing-during-first-scan-2026-12-26.md`.
 
 **Decision: catch the arena up, don't rebuild it.** `volumes::catch_up_volume` appends the rows CREATED since the arena
 was read (`index::read_created_rows`: the rows with an id past its highest) and restamps its token and read instant.

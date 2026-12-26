@@ -23,6 +23,9 @@ use crate::search::ground::Folders;
 /// the lag it would close is the ordinary index lag search has always had.
 static SHOWN_BEYOND: LazyLock<Mutex<HashMap<String, BTreeSet<String>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
+/// How many folders [`mark_unlisted`] may look at: about 10 ms.
+const FOLDERS_BEFORE_A_LOAD: usize = 10_000;
+
 /// Record that a search showed what's in `folders`, which this volume's index doesn't cover.
 pub(crate) fn mark_shown_beyond(volume_id: &str, folders: &[String]) {
     SHOWN_BEYOND
@@ -41,10 +44,15 @@ pub(crate) fn whole_volume(volume_id: &str) -> String {
 ///
 /// ❗ BEFORE the rows are read: a folder listed in between is then marked for nothing, where the
 /// other way round it would be neither marked nor in the arena.
+///
+/// In the middle of a long walk the answer takes every folder listed so far, in front of a load somebody
+/// waits for. The whole volume is marked then, which the first search that can ask replaces with less.
 pub(super) fn mark_unlisted(volume_id: &str) {
     let whole = whole_volume(volume_id);
-    let unlisted = match index().coverage(&VolumeId::from_wire(volume_id), &whole, CoverageDimension::Listing) {
-        Ok(map) => map.frontier,
+    let volume = VolumeId::from_wire(volume_id);
+    let unlisted = match index().coverage(&volume, &whole, CoverageDimension::Listing, FOLDERS_BEFORE_A_LOAD) {
+        Ok(Some(map)) => map.frontier,
+        Ok(None) => vec![whole],
         Err(e) => {
             log::warn!("Search: no coverage answer for '{volume_id}' before its arena is read: {e}");
             vec![whole]
@@ -101,6 +109,13 @@ pub(crate) fn note_in_step(volume_id: &str, scopes: &[String], frontier: &[Strin
 /// The volume's arena and what was read of it are forgotten.
 pub(super) fn unmark(volume_id: &str) {
     SHOWN_BEYOND.lock_ignore_poison().remove(volume_id);
+}
+
+/// Forget the volume's marks and hand them over, for a test to compare a search with and without.
+#[cfg(test)]
+pub(crate) fn take_marks_for_test(volume_id: &str) -> Vec<String> {
+    let marks = SHOWN_BEYOND.lock_ignore_poison().remove(volume_id);
+    marks.into_iter().flatten().collect()
 }
 
 /// The arenas are dropped, so the next one is loaded with whatever the index has by

@@ -51,8 +51,9 @@ landed.
 
 Two calls, one question, and two ways to act on the answer:
 
-- **`coverage(volume_id, scope_path, dimension)`** — the frontier (the shallowest directories nothing has listed), the
-  directories a walk has tried and can't read, and the token saying which state of the index the answer describes.
+- **`coverage(volume_id, scope_path, dimension, most_folders)`** — the frontier (the shallowest directories nothing has
+  listed), the directories a walk has tried and can't read, and the token saying which state of the index the answer
+  describes.
 - **`coverage_token(volume_id)`** — that token without doing a descent, so a caller can take one when it loads a
   snapshot of the index and re-ask when the two stop matching. This is what absorbed the plan's "an epoch read is
   needed": `IndexStore::read_current_epoch` never reaches the handle, because a bare epoch isn't the question. A walk

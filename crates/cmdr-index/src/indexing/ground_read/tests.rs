@@ -212,8 +212,14 @@ fn a_local_read_finds_everything_and_leaves_no_index() {
     assert_eq!(
         drive
             .index
-            .coverage(&drive.volume_id, &drive.path("scope"), CoverageDimension::Listing)
+            .coverage(
+                &drive.volume_id,
+                &drive.path("scope"),
+                CoverageDimension::Listing,
+                usize::MAX
+            )
             .expect("the volume answers")
+            .expect("asked without a limit")
             .frontier,
         [drive.path("scope")],
         "the ground is as uncovered as it was"

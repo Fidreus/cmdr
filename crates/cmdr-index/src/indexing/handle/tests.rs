@@ -315,8 +315,9 @@ async fn a_handle_scans_an_in_memory_volume_and_reports_to_its_own_sink() {
     // descent rule reads both back. A frontier here would mean a search over this
     // freshly indexed share would re-walk it.
     let coverage = index
-        .coverage(&volume_id, root, CoverageDimension::Listing)
-        .expect("the scanned share answers for its own coverage");
+        .coverage(&volume_id, root, CoverageDimension::Listing, usize::MAX)
+        .expect("the scanned share answers for its own coverage")
+        .expect("asked without a limit");
     assert!(
         coverage.frontier.is_empty() && coverage.permission_denied.is_empty() && coverage.declined.is_empty(),
         "a completed walk leaves nothing to cover: {coverage:?}"

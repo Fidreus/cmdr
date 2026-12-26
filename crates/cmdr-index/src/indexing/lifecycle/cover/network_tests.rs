@@ -797,8 +797,9 @@ fn a_walk_over_a_phone_covers_the_folder_it_was_pointed_at() {
     let scope = tree.path("DCIM");
     let coverage = |path: &str| {
         index
-            .coverage(&volume_id, path, CoverageDimension::Listing)
+            .coverage(&volume_id, path, CoverageDimension::Listing, usize::MAX)
             .expect("the phone answers for its own coverage")
+            .expect("asked without a limit")
     };
     assert_eq!(
         coverage(&scope).frontier,

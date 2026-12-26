@@ -31,12 +31,14 @@ use cmdr_index::{CoverageToken, ROOT_VOLUME_ID, ReadPool};
 use super::index::{SearchIndex, load_search_index};
 
 mod catch_up;
-pub(crate) use catch_up::{catch_up_volume, ensure_volume_in_step};
+pub(crate) use catch_up::catch_up_volume;
 
 mod live_arenas;
 use live_arenas::LiveArena;
 
 mod shown_beyond;
+#[cfg(test)]
+pub(crate) use shown_beyond::take_marks_for_test;
 pub(crate) use shown_beyond::{mark_shown_beyond, may_lack_a_folder, note_in_step, was_taken_over, whole_volume};
 
 mod weights;

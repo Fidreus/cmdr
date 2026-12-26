@@ -146,6 +146,31 @@ fn a_drive_indexed_after_a_search_in_a_folder_is_searched_whole() {
     assert_eq!(found(&typed(query("", "a"))), whole, "typed");
 }
 
+/// In the middle of a walk over more folders than typing may look at, it finds what the index has all the
+/// same.
+#[test]
+fn typing_in_the_middle_of_a_long_walk_finds_what_is_listed() {
+    let bench = Bench::with(&drive_of(&[("a/fa", 1), ("b/fa", 2)]));
+    bench.index_folder("b");
+    // The root is listed and its thousands of folders are known by name, as a walk leaves them.
+    let db = bench.data.path().join(format!("index-{VOLUME_ID}.db"));
+    let conn = cmdr_index::store::IndexStore::open_write_connection(&db).expect("write connection");
+    conn.execute_batch(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10100)
+         INSERT INTO entries (parent_id, name, name_folded, is_directory) SELECT 1, 'w' || i, 'w' || i, 1 FROM n;
+         UPDATE entries SET listed_epoch = 1 WHERE id = 1;",
+    )
+    .expect("a walk's rows");
+    assert_eq!(typed(query("", "w10100")).total_count, 1);
+
+    conn.execute_batch(
+        "UPDATE entries SET listed_epoch = 1 WHERE parent_id = 1 AND name = 'w1';
+         INSERT INTO entries (parent_id, name, name_folded) SELECT id, 'late', 'late' FROM entries WHERE name = 'w1';",
+    )
+    .expect("a folder listed");
+    assert_eq!(found(&typed(query("", "late"))), ["w1/late"]);
+}
+
 // ── A volume that won't be read ──────────────────────────────────────
 
 /// A read of one folder is going on, and by the time a search wants another one too the drive can't be read.

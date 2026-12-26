@@ -604,6 +604,35 @@ fn a_policy_mismatch_hands_back_the_whole_scope() {
     assert_eq!(coverage(&conn, "/").frontier, vec!["/".to_string()]);
 }
 
+/// A caller in a hurry hears nothing rather than a part, and the whole answer when it fits.
+#[test]
+fn an_answer_that_takes_more_folders_than_allowed_is_none() {
+    let conn = open_test_index();
+    let a = insert_dir(&conn, ROOT_ID, "a");
+    let b = insert_dir(&conn, a, "b");
+    let _unlisted = insert_dir(&conn, b, "c");
+    let _another = insert_dir(&conn, b, "d");
+    list_and_aggregate(&conn, &[ROOT_ID, a, b], 1);
+    let within = |most| {
+        coverage_for_scope_within(
+            &conn,
+            "/",
+            "/",
+            ExclusionTier::BootDisk,
+            CoverageDimension::Listing,
+            most,
+        )
+        .expect("coverage")
+    };
+    assert_eq!(within(3), None, "`a`, `b`, and the two in it are four");
+    assert_eq!(
+        within(4),
+        Some(
+            coverage_for_scope(&conn, "/", "/", ExclusionTier::BootDisk, CoverageDimension::Listing).expect("coverage")
+        )
+    );
+}
+
 /// A scope below the volume root answers for that subtree only.
 #[test]
 fn a_scoped_query_answers_for_its_subtree_only() {

@@ -274,6 +274,9 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `search-fresh-files-2026-12-25.md`: what a search limited to a folder pays to find a file made a moment ago (#2481),
   on made-up indexes of 5 M and 8 M rows, and the memory limit of copying the arena. Read it before making more searches
   catch up.
+- `search-typing-during-first-scan-2026-12-26.md`: what a typed search of a whole drive pays while the drive is first
+  indexed (#2534), and why it may look at 10,000 folders at most. Read it before asking the coverage question anywhere
+  somebody is typing.
 - `search-crate-baseline-2026-11-04.md` — the arena scan, per-query allocations, and arena load on a 10.8 M-row boot
   index, before and after the search engine moved into `cmdr-search`. Read it before claiming the move cost or saved any
   speed.

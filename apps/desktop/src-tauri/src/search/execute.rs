@@ -203,22 +203,15 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
     let home_dir = super::host_home_dir();
     let scope = scope_pairs(&target.include_paths, home_dir.as_deref(), target.namespace);
 
-    // For folders an earlier search read, which the index still doesn't cover, and for ones it has listed
-    // since the arena was read. Asked in the live run's order: the coverage answer first, then an arena
-    // that can honor it.
-    let asks_coverage = ground::has_any(&target.volume_id) || volumes::may_lack_a_folder(&target.volume_id);
-    let (load, plan, frontier) = if asks_coverage {
+    // For folders an earlier search read, which the index still doesn't cover. Asked in the live run's
+    // order: the coverage answer first, then an arena that can honor it.
+    let (load, plan, frontier) = if ground::has_any(&target.volume_id) {
         let question = coverage::coverage_of(&target.volume_id, &coverage::coverage_scopes(&target));
         let load = coverage::arena_for_coverage(&target.volume_id, target.from_scope, &question);
         let plan = ground::from_memory(&target.volume_id, &question.frontier);
         (load, plan, question.frontier)
     } else {
-        let load = if target.from_scope {
-            volumes::ensure_volume_in_step(&target.volume_id, &scope)
-        } else {
-            volumes::ensure_volume(&target.volume_id)
-        };
-        (load, Plan::default(), Vec::new())
+        (coverage::arena_for_index_only(&target), Plan::default(), Vec::new())
     };
     let loaded = match load {
         VolumeLoad::Loaded(v) => Some(v),

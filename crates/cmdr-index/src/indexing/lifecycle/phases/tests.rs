@@ -476,8 +476,9 @@ impl Drive {
 
     fn frontier(&self, scope: &str) -> Vec<String> {
         self.index
-            .coverage(&self.volume_id, scope, CoverageDimension::Listing)
+            .coverage(&self.volume_id, scope, CoverageDimension::Listing, usize::MAX)
             .expect("the volume answers for its own coverage")
+            .expect("asked without a limit")
             .frontier
     }
 

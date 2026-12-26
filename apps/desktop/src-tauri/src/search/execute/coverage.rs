@@ -44,8 +44,18 @@ pub(super) struct CoverageQuestion {
     pub(super) answered_at: std::time::Instant,
 }
 
+/// How many folders the coverage question may look at where somebody is typing: about 10 ms. A settled
+/// index of 6.5 M entries takes 7,762 (`docs/notes/coverage-frontier-query-2026-08-05.md`), and one in the
+/// middle of a first scan takes every folder listed so far.
+const FOLDERS_WHILE_TYPING: usize = 10_000;
+
 /// Ask the index what it can't answer for, over every scope path in turn.
 pub(super) fn coverage_of(volume_id: &str, scopes: &[String]) -> CoverageQuestion {
+    coverage_within(volume_id, scopes, usize::MAX).expect("no index has that many folders")
+}
+
+/// The same, or `None` where one scope takes looking at more than `most_folders`.
+fn coverage_within(volume_id: &str, scopes: &[String], most_folders: usize) -> Option<CoverageQuestion> {
     let mut question = CoverageQuestion {
         scopes: scopes.to_vec(),
         frontier: Vec::new(),
@@ -55,8 +65,9 @@ pub(super) fn coverage_of(volume_id: &str, scopes: &[String]) -> CoverageQuestio
     };
     let volume_id = &VolumeId::from_wire(volume_id);
     for scope in scopes {
-        match index().coverage(volume_id, scope, CoverageDimension::Listing) {
-            Ok(map) => {
+        match index().coverage(volume_id, scope, CoverageDimension::Listing, most_folders) {
+            Ok(None) => return None,
+            Ok(Some(map)) => {
                 fold_unreadable(&mut question.unreadable, &map);
                 question.frontier.extend(map.frontier);
                 question.tokens.push(map.token);
@@ -75,7 +86,7 @@ pub(super) fn coverage_of(volume_id: &str, scopes: &[String]) -> CoverageQuestio
     question.frontier.sort_unstable();
     question.frontier.dedup();
     question.unreadable.settle();
-    question
+    Some(question)
 }
 
 /// The scope paths to ask about: the query's own include paths, canonicalized the
@@ -155,4 +166,36 @@ pub(super) fn arena_for_coverage(volume_id: &str, from_scope: bool, question: &C
         volumes::note_in_step(volume_id, &question.scopes, &question.frontier);
     }
     load
+}
+
+/// The arena for a search the index alone answers, with nothing kept in memory for the volume: typing, and
+/// an agent's look at one index.
+///
+/// Limited to a folder, it has every row the index holds now, so a file made a moment ago is found. Over a
+/// whole drive it's the arena there is, unless that may lack a folder the index has listed since
+/// ([`volumes::may_lack_a_folder`]). In the middle of a long walk finding out costs more than what it would
+/// save, so past [`FOLDERS_WHILE_TYPING`] the arena catches up without asking. The marks stay then, for the
+/// first search after the walk to settle.
+pub(super) fn arena_for_index_only(target: &Target) -> VolumeLoad {
+    let volume_id = target.volume_id.as_str();
+    let asked_at = std::time::Instant::now();
+    let token = index().coverage_token(&VolumeId::from_wire(volume_id));
+    let load = volumes::ensure_volume(volume_id);
+    let VolumeLoad::Loaded(ref loaded) = load else {
+        return load;
+    };
+    if loaded.honors(asked_at, &[token]) {
+        return load;
+    }
+    let scopes = coverage_scopes(target);
+    let whole = !target.from_scope || loaded.is_whole(scopes.iter().map(String::as_str));
+    if whole && !volumes::may_lack_a_folder(volume_id) {
+        return load;
+    }
+    // Our handle goes first, or a catch-up has to copy the arena.
+    drop(load);
+    if whole && let Some(question) = coverage_within(volume_id, &scopes, FOLDERS_WHILE_TYPING) {
+        return arena_for_coverage(volume_id, target.from_scope, &question);
+    }
+    volumes::catch_up_volume(volume_id, asked_at)
 }

@@ -547,8 +547,9 @@ fn a_drive_with_no_index_is_read_live_then_answered_from_memory_and_never_indexe
     assert!(!index.volume_ids().contains(&volume_id));
     assert_eq!(
         index
-            .coverage(&volume_id, &root, CoverageDimension::Listing)
+            .coverage(&volume_id, &root, CoverageDimension::Listing, usize::MAX)
             .expect("the drive answers for its own coverage")
+            .expect("asked without a limit")
             .frontier,
         std::slice::from_ref(&root),
         "it's as uncovered as before the first one"
