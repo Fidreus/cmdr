@@ -385,9 +385,9 @@ async fn an_undo_reverses_the_named_file_and_leaves_its_neighbor() {
         let (sink, config) = (CollectorEventSink::new(), WriteOperationConfig::default());
         let sources = [f.source("notes.")];
         if kind == OpKind::Move {
-            move_files_with_progress_inner(&sink, "op", &state, &sources, &f.dst, &config)
+            move_files_with_progress_inner(&sink, &OperationId::from_wire("op"), &state, &sources, &f.dst, &config)
         } else {
-            copy_files_with_progress_inner(&sink, "op", &state, &sources, &f.dst, &config)
+            copy_files_with_progress_inner(&sink, &OperationId::from_wire("op"), &state, &sources, &f.dst, &config)
         }
         .expect("the operation");
         journal::finalize_op_recorded(state.scope(), kind, ExecutionStatus::Done, &state.endings);

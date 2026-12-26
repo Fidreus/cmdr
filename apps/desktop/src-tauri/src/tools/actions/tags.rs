@@ -20,7 +20,6 @@ use tauri::{AppHandle, Runtime};
 
 use super::{ToolError, ToolResult};
 use crate::tools::policy::ToolCtx;
-use cmdr_operation_log::types::OperationId;
 
 pub async fn execute_tag<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
     #[cfg(not(target_os = "macos"))]
@@ -130,7 +129,7 @@ fn tag_answer(
     pane: &str,
     changed: usize,
     skipped_note: &str,
-    operation_id: Option<&OperationId>,
+    operation_id: Option<&cmdr_operation_log::types::OperationId>,
 ) -> ToolResult {
     if changed == 0 && !skipped_note.is_empty() {
         return Err(ToolError::internal(format!(
@@ -321,6 +320,7 @@ mod tests {
     use super::*;
     use crate::file_system::tags_io::TagVerb;
     use cmdr_fs::entry::TagRef;
+    use cmdr_operation_log::types::OperationId;
 
     fn tag(name: &str, color: u8) -> TagRef {
         TagRef {

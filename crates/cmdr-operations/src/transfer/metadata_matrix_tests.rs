@@ -1180,7 +1180,7 @@ mod linux {
 
         let result = copy_files_with_progress_inner(
             &*Arc::new(CollectorEventSink::new()),
-            "op-matrix-linux-folder",
+            &cmdr_operation_log::types::OperationId::from_wire("op-matrix-linux-folder"),
             &Arc::new(engine.new_operation_state(Duration::from_millis(50))),
             &[folder],
             &dst,
