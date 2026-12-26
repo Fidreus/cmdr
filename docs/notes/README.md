@@ -18,6 +18,9 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `transfer-extraction-baseline.md`: the write engine, operation log, and `LocalPosixVolume` leaving the app crate
   (#415), and the paired-run method any re-measurement uses.
 
+**The plan for the assistant's crate** (#2051): `agent-crate-ties.md`, what `agent` still names in the app and the way
+out of each.
+
 **A model eval's regression record**, which a rerun compares against:
 
 - `about-verdict-eval.md`: what the "Tell me about this" card's AI take does on real models (three Claude classes and
