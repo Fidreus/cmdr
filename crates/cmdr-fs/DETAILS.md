@@ -2425,6 +2425,28 @@ disagree. Decision/Why:
   below). `conformance::attributes` holds them: an exact round trip, untouched bits kept per item, a link refused with
   its target untouched, a missing path `NotFound`, and another node's target refused.
 
+## A guarding answer has no default
+
+A `Volume` method that a delete, a replace, or an overwrite rests on is REQUIRED. A default "no" reads like an answer,
+and a backend that never thought about the question then lets the engine go on. The questions:
+
+- How a folder goes: `delete_directory`.
+- Whether a listing may be short: `listings_end_early`, `unlisted_files`, `unknown_length_files`.
+- What's a link and where it leads: `tells_links_apart`, `undecided_folder`, `links_land_last`, `resolved_path`,
+  `reached_node`.
+- Which file it is: `node_identity`.
+- Whether a write will last: `flush_writes`.
+- Whether a folder was there before: `create_directory_errors_on_existing_dir`.
+- What kind of drive this is: `backend_kind`, `supports_local_fs_access`.
+
+The rules:
+
+- **A real drive answers from its own code or protocol**, with the reason beside it. ❌ Never copy a neighbor's "no".
+- **"Can't say" is a value of its own** (`RealPath::CantSay`, `Flushed::ItsWord`), ❌ never folded into "nothing there":
+  the caller owes it the careful case.
+- **A test double lists the ones it doesn't care about** in `plain_volume_answers!` (`testing/plain_answers.rs`), or
+  forwards them when it wraps a volume, so a new guarding method stops it from building until somebody has read it.
+
 ## `InMemoryVolume` honors the contracts data safety leans on
 
 The double is the oracle: these `Volume` contracts have to hold in it, not just on the happy path.

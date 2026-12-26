@@ -73,11 +73,15 @@ impl AdbVolume {
     /// The device's `/` answers `root()` itself (the bare `adb://<serial>`), so
     /// the listing host hears the root folder by the spelling a pane holds.
     pub(super) fn display_path_for(&self, path: &AppPath) -> Option<AppPathBuf> {
-        let device = self.to_device_path(path).ok()?;
+        self.app_path_of(&self.to_device_path(path).ok()?)
+    }
+
+    /// The app path of what's at `device`, the bare root for the device's `/`.
+    pub(super) fn app_path_of(&self, device: &str) -> Option<AppPathBuf> {
         if device == "/" {
             return Some(self.root.to_owned());
         }
-        self.paths.to_app(&device).ok()
+        self.paths.to_app(device).ok()
     }
 }
 

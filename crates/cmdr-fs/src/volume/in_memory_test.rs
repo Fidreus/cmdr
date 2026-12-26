@@ -211,6 +211,7 @@ async fn delete_honors_the_shared_non_recursion_contract() {
         .unwrap();
 
     conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &app_path_of_wire("/album"), "keep.txt").await;
+    conformance::assert_delete_directory_never_takes_a_file(&volume, app_path!("/album/keep.txt")).await;
 }
 
 /// The batch delete a move's source sweep uses, over the double whose batches
@@ -861,6 +862,11 @@ async fn test_concurrent_create_delete() {
 struct ClaimsCreationDates(InMemoryVolume);
 
 impl Volume for ClaimsCreationDates {
+    crate::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.0.name()
     }

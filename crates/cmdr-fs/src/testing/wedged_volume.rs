@@ -57,6 +57,79 @@ impl Volume for WedgedVolume {
         self
     }
 
+    fn resolved_path<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = crate::volume::RealPath> + Send + 'a>> {
+        never_answers!()
+    }
+
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        never_answers!()
+    }
+
+    fn unlisted_files(&self) -> usize {
+        self.inner.unlisted_files()
+    }
+
+    fn links_land_last(&self) -> bool {
+        self.inner.links_land_last()
+    }
+
+    fn backend_kind(&self) -> crate::volume::BackendKind {
+        self.inner.backend_kind()
+    }
+
+    fn supports_local_fs_access(&self) -> bool {
+        self.inner.supports_local_fs_access()
+    }
+
+    fn tells_links_apart<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        never_answers!()
+    }
+
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: crate::volume::FoldersGo,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<crate::volume::FolderTwins>, VolumeError>> + Send + 'a>> {
+        never_answers!()
+    }
+
+    fn node_identity<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<crate::volume::NodeIdentity>, VolumeError>> + Send + 'a>> {
+        never_answers!()
+    }
+
+    fn reached_node<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Option<crate::file_identity::FileId>> + Send + 'a>> {
+        never_answers!()
+    }
+
+    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<crate::volume::Flushed, VolumeError>> + Send + '_>> {
+        never_answers!()
+    }
+
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>> {
+        never_answers!()
+    }
+
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        self.inner.create_directory_errors_on_existing_dir()
+    }
+
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a tokio_util::sync::CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        never_answers!()
+    }
+
     fn list_directory<'a>(
         &'a self,
         _path: &'a AppPath,

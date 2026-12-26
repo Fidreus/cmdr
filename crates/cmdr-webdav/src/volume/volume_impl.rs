@@ -5,6 +5,8 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
@@ -92,6 +94,11 @@ impl Volume for WebdavVolume {
         self.inner.host.settings().max_concurrent_operations(BACKEND)
     }
 
+    /// The protocol has no number for a file.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
+    }
+
     fn list_directory<'a>(
         &'a self,
         path: &'a AppPath,
@@ -109,11 +116,27 @@ impl Volume for WebdavVolume {
         Box::pin(async move { self.noting(self.list_directory_impl(path, on_progress, cancel)).await })
     }
 
+    /// One `multistatus` holds the folder, and one cut short is an error, whether the
+    /// connection cut it or the server says so itself (`query.rs::propfind`).
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.get_metadata_impl(path)).await })
+    }
+
+    /// ❗ No: the protocol has no links, so a folder a link on the server leads to reads as a plain folder.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(false) })
+    }
+
+    /// The protocol has no links.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     /// Kept rather than taken from the trait default: the default routes through
@@ -124,10 +147,24 @@ impl Volume for WebdavVolume {
         Box::pin(async move { self.presence_impl(path).await })
     }
 
+    /// Nothing here hints at a link.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
     // ── The byte path ────────────────────────────────────────────────
 
     fn supports_streaming(&self) -> bool {
         true
+    }
+
+    /// The protocol has no links: a folder a link on the server leads to reads as one of its own.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     /// ❗ Implementing the read path does not declare it; this does.
@@ -315,6 +352,15 @@ impl Volume for WebdavVolume {
         Box::pin(async move { self.noting(self.delete_impl(path)).await })
     }
 
+    /// One request, which can't be cut short, so there's nothing to cancel.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        Box::pin(async move { self.noting(self.delete_directory_impl(path)).await })
+    }
+
     fn rename<'a>(
         &'a self,
         from: &'a AppPath,
@@ -322,6 +368,11 @@ impl Volume for WebdavVolume {
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.rename_impl(from, to, force)).await })
+    }
+
+    /// The protocol has no number for a file.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     /// ❗ `write_is_single_shot` keeps its `false` default, so the transfer
@@ -344,6 +395,11 @@ impl Volume for WebdavVolume {
             )
             .await
         })
+    }
+
+    /// The protocol has no flush: a 2xx is all a server says.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::ItsWord) })
     }
 
     /// `true` until the server has shown that it needs an upload's length, then
@@ -441,6 +497,11 @@ impl Volume for WebdavVolume {
         cmdr_fs::volume::BackendKind::Webdav
     }
 
+    /// A server that leaves `getcontentlength` out lists a file with no size, and it counts as 0.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
     /// One rung, one prompt: a password always mends this backend.
     fn sign_in_prompt(&self) -> SignInShape {
         SignInShape::Password
@@ -494,6 +555,11 @@ impl Volume for WebdavVolume {
     /// RFC 4331 quota, where the server reports it; `NotSupported` otherwise.
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         Box::pin(self.noting(self.get_space_info_impl()))
+    }
+
+    /// A name the listing leaves out is one no path can hold (`/` in it, or `..`), so no other drive has it.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     fn space_poll_interval(&self) -> Option<Duration> {

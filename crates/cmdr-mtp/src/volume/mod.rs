@@ -11,6 +11,7 @@
 mod cancel;
 mod mapping;
 mod move_rename;
+mod mutations;
 mod scan;
 mod streams;
 /// The two instruments a test outside this backend reads it with.
@@ -43,6 +44,9 @@ mod read_bench;
 /// The direct and windowed read paths, against a virtual device.
 #[cfg(all(test, feature = "virtual-device"))]
 mod read_range_test;
+/// A folder the phone lists only part of, and the volume's word on it.
+#[cfg(all(test, feature = "virtual-device"))]
+mod short_listing_test;
 /// The `VolumeReadStream` → chunk-stream adapter, with no device behind it.
 #[cfg(test)]
 mod streams_test;

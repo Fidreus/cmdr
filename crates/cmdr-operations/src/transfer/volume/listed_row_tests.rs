@@ -51,9 +51,13 @@ impl LyingRows {
 }
 
 impl Volume for LyingRows {
-    crate::forward_volume_methods!(inner => name, root, get_metadata, exists, is_directory, create_directory,
-        create_file, delete, rename, get_space_info, supports_streaming, scan_for_copy, open_read_stream,
-        write_from_stream);
+    crate::forward_volume_methods!(
+        inner => name, root, get_metadata, exists, is_directory, create_directory, create_file, delete, rename,
+        get_space_info, supports_streaming, scan_for_copy, open_read_stream, write_from_stream, delete_directory,
+        resolved_path, links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access,
+        tells_links_apart, undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes,
+        unknown_length_files,
+    );
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }

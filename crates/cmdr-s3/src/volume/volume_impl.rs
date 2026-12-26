@@ -8,6 +8,8 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::time::Duration;
@@ -82,6 +84,11 @@ impl Volume for S3Volume {
         self.inner.host.settings().max_concurrent_operations(BACKEND)
     }
 
+    /// An object store has no links, so nothing is reached twice.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
+    }
+
     fn list_directory<'a>(
         &'a self,
         path: &'a AppPath,
@@ -99,11 +106,21 @@ impl Volume for S3Volume {
         Box::pin(async move { self.noting(self.list_directory_impl(path, on_progress, cancel)).await })
     }
 
+    /// Pages go on until the server says the last one came, and one cut short is an error.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.get_metadata_impl(path)).await })
+    }
+
+    /// An object store has no links.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
     }
 
     /// Kept rather than taken from the trait default: the default routes
@@ -114,10 +131,24 @@ impl Volume for S3Volume {
         Box::pin(async move { Presence::of(&self.get_metadata_impl(path).await) })
     }
 
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
     // ── The byte path ────────────────────────────────────────────────
 
     fn supports_streaming(&self) -> bool {
         true
+    }
+
+    /// An object store has no links, so a path is where it says.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async move { RealPath::At(path.to_owned()) })
     }
 
     /// ❗ Implementing the read path does not declare it; this does.
@@ -166,6 +197,11 @@ impl Volume for S3Volume {
             let stream = self.open_read_stream_impl(path, 0).await?;
             Ok(Box::new(stream) as Box<dyn VolumeReadStream>)
         }))
+    }
+
+    /// An object store has no links.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     /// The hint is what the stream declares when the GET's answer names no
@@ -292,6 +328,11 @@ impl Volume for S3Volume {
         })
     }
 
+    /// A 200 is the store's promise that the object is kept.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::ItsWord) })
+    }
+
     /// ❗ No-clobber: the provider's conditional header where it's trusted,
     /// else a check before and a HEAD after (`writes.rs`).
     fn create_file<'a>(
@@ -353,6 +394,11 @@ impl Volume for S3Volume {
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.rename_impl(from, to, force)).await })
+    }
+
+    /// A key is all an object has.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     /// ❗ A folder, and a file past the part floor, are `CopyThenDelete`: S3
@@ -486,6 +532,11 @@ impl Volume for S3Volume {
         BackendKind::S3
     }
 
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
     /// One rung, one prompt: the secret access key under its key id.
     fn sign_in_prompt(&self) -> SignInShape {
         SignInShape::AccessKeys
@@ -542,6 +593,11 @@ impl Volume for S3Volume {
     /// listing of every key in it, billed per thousand.
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
+    /// A name the listing leaves out is one no path can hold (`/` in it, or `..`), so no other drive has it.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     /// Nothing to poll: the answer is `NotSupported` every time.

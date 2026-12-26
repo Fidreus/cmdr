@@ -121,7 +121,7 @@ crate::forward_volume_methods!(impl Volume for Watched, disk => every_other_meth
         self
     }
 
-    fn flush_writes(&self) -> Reply<'_, ()> {
+    fn flush_writes(&self) -> Reply<'_, cmdr_fs::volume::Flushed> {
         Box::pin(async move {
             let standing = names_under(&self.disk, "/home");
             self.asked("flush", "").await?;
@@ -129,7 +129,7 @@ crate::forward_volume_methods!(impl Volume for Watched, disk => every_other_meth
             let new = standing.difference(&covered).count();
             covered.extend(standing);
             self.seen.newly_covered.lock_ignore_poison().push(new);
-            Ok(())
+            Ok(cmdr_fs::volume::Flushed::OnTheDrive)
         })
     }
 

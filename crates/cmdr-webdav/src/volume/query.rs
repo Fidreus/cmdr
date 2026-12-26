@@ -17,6 +17,9 @@ use crate::transport::{Depth, PropfindOutcome, WebdavClient};
 
 impl WebdavVolume {
     /// One PROPFIND at `remote`, in the `Volume` vocabulary.
+    ///
+    /// ❗ A listing the server cut short is an error, ❌ never a short one: what it left
+    /// out would read as missing (`Volume::listings_end_early`).
     pub(super) async fn propfind(
         &self,
         client: &WebdavClient,
@@ -30,6 +33,12 @@ impl WebdavVolume {
             .await
             .map_err(|e| map_transport_error(&e, self.volume_id(), remote))?
         {
+            PropfindOutcome::Entries(entries) if entries.iter().any(|entry| entry.cut_short) => {
+                Err(VolumeError::IoError {
+                    message: "the server listed only part of the folder (507)".into(),
+                    raw_os_error: None,
+                })
+            }
             PropfindOutcome::Entries(entries) => Ok(entries),
             PropfindOutcome::NotMultistatus => Err(VolumeError::IoError {
                 message: "the server answered 207 without a multistatus body".into(),
@@ -193,3 +202,7 @@ impl WebdavVolume {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "query_test.rs"]
+mod query_test;

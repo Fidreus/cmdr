@@ -255,11 +255,12 @@ pub(crate) fn read_range<'a>(os: PathBuf, offset: u64, len: usize) -> Boxed<'a, 
 /// to reach no flush at all. The write itself says it too, to its own caller
 /// alone (`StreamWritten::is_unsynced`), which an undo that lets files wait
 /// for one flush goes by.
-pub(crate) fn flush_writes<'a>(barriers: Arc<DeviceBarriers>) -> Boxed<'a, ()> {
+pub(crate) fn flush_writes<'a>(barriers: Arc<DeviceBarriers>) -> Boxed<'a, cmdr_fs::volume::Flushed> {
     Box::pin(async move {
         spawn_blocking(move || barriers.flush())
             .await
             .expect("spawn_blocking flush closure doesn't panic and the task is uncancelable")
+            .map(|()| cmdr_fs::volume::Flushed::OnTheDrive)
             .map_err(|failure| error_at(&failure.error, &failure.path))
     })
 }

@@ -276,6 +276,9 @@ test lives on" states in full. Both sides drive the same virtual device through 
 - `volume/streams_test.rs` — the `VolumeReadStream` → chunk-stream adapter, with no device behind it.
 - `src/volume/move_rename_test.rs` — a cross-folder rename with a new name beside a file holding the old one (§ "A move
   that also renames").
+- `volume/short_listing_test.rs`: a phone that names an object and won't describe it. The folder lists without it, and
+  `listings_end_early` says so until the folder lists whole again (`MtpConnectionManager::lists_short`), so a
+  synchronize run never takes the missing row for a file that's gone.
 - `volume/twins_test.rs` and `connection/same_name_test.rs` — two same-named items in one folder, through the `Volume`
   surface and the session layer. `testing::make_twins` makes them (`src/connection/DETAILS.md` § "Same-named siblings").
 - `volume/host_seam_test.rs` — the PACE of what this backend tells the listing seam, which no type can hold: one call

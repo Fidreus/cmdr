@@ -158,7 +158,8 @@ pub(crate) async fn land_file(
 
 /// The second step: whether everything that landed on `dest_volume` before this call is on the
 /// drive. ❗ Until then the bytes may sit in the drive's own cache, and the source is the only copy
-/// a power cut leaves. A drive that has no flush to offer counts as one that did it.
+/// a power cut leaves. A drive that has no flush to offer, or only its word to give
+/// (`Flushed::ItsWord`), counts as one that did it.
 pub(crate) async fn prove_durable(dest_volume: &Arc<dyn Volume>) -> Result<(), VolumeError> {
     match dest_volume.flush_writes().await {
         Err(unproven) if !offers_no_flush(&unproven) => Err(unproven),

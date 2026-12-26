@@ -291,7 +291,7 @@ pub trait RollbackRunner: Sync {
         &'a self,
         home: &'a Arc<dyn Volume>,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        home.flush_writes()
+        Box::pin(async move { home.flush_writes().await.map(|_| ()) })
     }
 
     /// Whether the file at `copy` holds byte for byte what the one at `kept` does, both listed

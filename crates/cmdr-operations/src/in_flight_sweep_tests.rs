@@ -804,9 +804,11 @@ impl CaseInsensitiveServer {
 }
 
 impl Volume for CaseInsensitiveServer {
-    crate::transfer::volume::forward_volume_methods!(inner =>
-        name, root, list_directory, exists, is_directory, create_file, create_directory, delete,
-        get_space_info, supports_streaming, open_read_stream,
+    crate::transfer::volume::forward_volume_methods!(
+        inner => name, root, list_directory, exists, is_directory, create_file, create_directory, delete,
+        get_space_info, supports_streaming, open_read_stream, delete_directory, resolved_path, backend_kind,
+        links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart,
+        undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

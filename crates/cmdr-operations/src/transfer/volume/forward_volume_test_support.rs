@@ -314,7 +314,7 @@ macro_rules! forward_volume_methods {
         $crate::forward_volume_methods!(@async $i $w, 'a, reached_node(path: &'a ::cmdr_fs::app_path::AppPath) -> Option<::cmdr_fs::file_identity::FileId>);
     };
     (@one $i:ident $w:tt, resolved_path) => {
-        $crate::forward_volume_methods!(@async $i $w, 'a, resolved_path(path: &'a ::cmdr_fs::app_path::AppPath) -> Option<::cmdr_fs::app_path::AppPathBuf>);
+        $crate::forward_volume_methods!(@async $i $w, 'a, resolved_path(path: &'a ::cmdr_fs::app_path::AppPath) -> ::cmdr_fs::volume::RealPath);
     };
 
     // Writes, metadata, deletes, renames.
@@ -659,18 +659,18 @@ macro_rules! forward_volume_methods {
         ) -> Result<::cmdr_fs::volume::StreamWritten, ::cmdr_fs::volume::VolumeError>);
     };
     (@one $i:ident [], flush_writes) => {
-        fn flush_writes(&self) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<(), ::cmdr_fs::volume::VolumeError>> + Send + '_>> {
+        fn flush_writes(&self) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<::cmdr_fs::volume::Flushed, ::cmdr_fs::volume::VolumeError>> + Send + '_>> {
             self.$i.flush_writes()
         }
     };
     (@one $i:ident [traced $trace:ident], flush_writes) => {
-        fn flush_writes(&self) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<(), ::cmdr_fs::volume::VolumeError>> + Send + '_>> {
+        fn flush_writes(&self) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<::cmdr_fs::volume::Flushed, ::cmdr_fs::volume::VolumeError>> + Send + '_>> {
             let firing = self.$trace("flush_writes", ::std::vec::Vec::new(), true);
             $crate::transfer::volume::fire_on_result(firing, || self.$i.flush_writes())
         }
     };
     (@one $i:ident [gated $gate:ident], flush_writes) => {
-        fn flush_writes(&self) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<(), ::cmdr_fs::volume::VolumeError>> + Send + '_>> {
+        fn flush_writes(&self) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = Result<::cmdr_fs::volume::Flushed, ::cmdr_fs::volume::VolumeError>> + Send + '_>> {
             Box::pin(async move {
                 self.$gate()?;
                 self.$i.flush_writes().await

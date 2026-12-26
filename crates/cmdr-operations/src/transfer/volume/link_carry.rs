@@ -19,6 +19,7 @@
 //! on purpose (`../DETAILS.md` § "Symlinks are opaque to a move").
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::volume::RealPath;
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
@@ -317,7 +318,7 @@ impl LeadsTo {
                 Ok(Some(SkipReason::BrokenLink))
             }
             Self::CantTell(failure) if failure.error.transport_fault().is_some() => Err(failure),
-            Self::CantTell(_) if volume.resolved_path(link).await.is_some() => Ok(None),
+            Self::CantTell(_) if matches!(volume.resolved_path(link).await, RealPath::At(_)) => Ok(None),
             Self::CantTell(_) => Ok(Some(SkipReason::UnverifiablePrecondition)),
         }
     }
@@ -431,6 +432,7 @@ async fn real_place(
     let folder = dest_volume
         .resolved_path(folder)
         .await
+        .known()
         .unwrap_or_else(|| folder.to_owned());
     folder.join(name).ok()
 }
@@ -440,7 +442,7 @@ async fn real_place(
 /// everything around the place inside it. Names compare folded, as the run's own roots do: a
 /// look-alike held back costs a skip, one missed costs the file.
 async fn goes_with(source_volume: &dyn Volume, link: &AppPath, followed: bool, place: &AppPath) -> bool {
-    let Some(to) = source_volume.resolved_path(link).await else {
+    let RealPath::At(to) = source_volume.resolved_path(link).await else {
         return false;
     };
     let either_holds_the_other =
@@ -566,7 +568,8 @@ async fn nothing_to_land(
                 // One that's followed is opened with the old entry out of the way, not gone, and a
                 // volume that says where the link ends has answered above.
                 Replacing::CantTell
-                    if matches!(lands, LandsAs::Link(_)) && source_volume.resolved_path(link).await.is_none() =>
+                    if matches!(lands, LandsAs::Link(_))
+                        && source_volume.resolved_path(link).await.known().is_none() =>
                 {
                     return Ok(LandsAs::Nothing(SkipReason::UnverifiablePrecondition));
                 }

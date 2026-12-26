@@ -27,6 +27,14 @@ use crate::errors::{Attempted, map_refusal, map_transport_error};
 use crate::propfind::PropfindEntry;
 use crate::transport::{Depth, MUTATION_BUDGET, ProppatchOutcome, WebdavClient, method};
 
+/// What a delete may take: the caller's word on what it saw at the name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Wanted {
+    WhateverIsThere,
+    /// A file that took the folder's name since stays.
+    OnlyAFolder,
+}
+
 impl WebdavVolume {
     /// One MKCOL.
     pub(super) async fn create_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
@@ -105,17 +113,32 @@ impl WebdavVolume {
         Ok(made.leaf)
     }
 
+    /// The empty folder at `path`. A file that took its name stays, and the
+    /// folder reads as gone.
+    pub(super) async fn delete_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        self.delete_node(path, Wanted::OnlyAFolder).await
+    }
+
     /// One DELETE for a file. ❗ A collection that still holds something is
     /// refused with `ENOTEMPTY` before anything changes, because the protocol's
     /// DELETE is recursive and the trait's is not, and an empty one is moved
     /// aside before its DELETE so nothing can land in it on the way
     /// (`delete_aside.rs`).
     pub(super) async fn delete_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        self.delete_node(path, Wanted::WhateverIsThere).await
+    }
+
+    async fn delete_node(&self, path: &AppPath, wanted: Wanted) -> Result<(), VolumeError> {
         let remote = self.to_remote_path(path)?;
         let client = self.clone_client().await?;
         let listing = self.propfind(&client, &remote, false, Depth::One).await?;
+        // ❗ First: past it there's one entry at most, so `first` is the resource itself.
         refuse_if_held(&listing, &remote)?;
-        if listing.first().is_some_and(|p| p.is_collection) {
+        let is_collection = listing.first().is_some_and(|p| p.is_collection);
+        if wanted == Wanted::OnlyAFolder && !is_collection {
+            return Err(VolumeError::NotFound(remote.to_string()));
+        }
+        if is_collection {
             self.delete_collection(Arc::clone(&client), &remote).await?;
         } else {
             let request = client

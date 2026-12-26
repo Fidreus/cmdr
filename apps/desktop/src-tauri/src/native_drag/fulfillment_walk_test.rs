@@ -88,6 +88,11 @@ const SHARED_FOLDER: &str = "/A";
 const HIDDEN_LOOP: &str = "/A/loop";
 
 impl Volume for HiddenLoopVolume {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, links_land_last, listings_end_early, node_identity,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "Share"
     }
@@ -191,6 +196,11 @@ impl NamelessChain {
 }
 
 impl Volume for NamelessChain {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         "Chain"
     }

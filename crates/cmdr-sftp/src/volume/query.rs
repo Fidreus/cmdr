@@ -1,6 +1,7 @@
 //! Reading what's on the server without changing it.
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::dot_dot::{LinkFuture, LinkReader, parent_across_links};
 use std::path::PathBuf;
 
@@ -187,14 +188,24 @@ impl SftpVolume {
 
     /// Where `path` really is, off one `SSH_FXP_REALPATH`, which follows every link on the
     /// server. A place above this volume's root answers the root (`Volume::resolved_path`).
-    pub(super) async fn resolved_path_impl(&self, path: &AppPath) -> Option<AppPathBuf> {
-        let remote = self.to_remote_path(path).ok()?;
-        let session = self.clone_session().await.ok()?;
-        let real = session.sftp().fs().canonicalize(&remote).await.ok()?;
-        if self.root.remote_root().starts_with(&real) {
-            return self.root.app().ok().map(AppPath::to_owned);
-        }
-        self.root.to_app(real.to_str()?).ok()
+    pub(super) async fn resolved_path_impl(&self, path: &AppPath) -> RealPath {
+        let Ok(remote) = self.to_remote_path(path) else {
+            return RealPath::CantSay;
+        };
+        let Ok(session) = self.clone_session().await else {
+            return RealPath::CantSay;
+        };
+        let real = match session.sftp().fs().canonicalize(&remote).await {
+            Ok(real) => real,
+            Err(e) if matches!(map_sftp_error(&e, &remote), VolumeError::NotFound(_)) => return RealPath::NotThere,
+            Err(_) => return RealPath::CantSay,
+        };
+        let app = if self.root.remote_root().starts_with(&real) {
+            self.root.app().ok().map(AppPath::to_owned)
+        } else {
+            real.to_str().and_then(|real| self.root.to_app(real).ok())
+        };
+        app.map_or(RealPath::CantSay, RealPath::At)
     }
 
     /// `<path>/..` as the server reads it: the link target's parent when the last

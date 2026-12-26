@@ -125,6 +125,11 @@ impl VolumeReadStream for FailsOnCue {
 }
 
 impl Volume for GatedUploadSource {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -355,31 +360,13 @@ impl VolumeReadStream for GatedLiveStream {
 
 impl Volume for GatedReads {
     forward_volume_methods!(
-        inner => name,
-        root,
-        lane_key,
-        list_directory,
-        get_metadata,
-        exists,
-        is_directory,
-        create_file,
-        create_directory,
-        create_directory_all,
-        delete,
-        rename,
-        get_space_info,
-        local_path,
-        supports_streaming,
-        supports_export,
-        supports_local_fs_access,
-        operations_are_local,
-        max_concurrent_ops,
-        create_directory_errors_on_existing_dir,
-        scan_for_copy,
-        scan_for_copy_batch,
-        scan_for_conflicts,
-        write_from_stream,
-        write_is_single_shot,
+        inner => name, root, lane_key, list_directory, get_metadata, exists, is_directory, create_file,
+        create_directory, create_directory_all, delete, rename, get_space_info, local_path, supports_streaming,
+        supports_export, supports_local_fs_access, operations_are_local, max_concurrent_ops,
+        create_directory_errors_on_existing_dir, scan_for_copy, scan_for_copy_batch, scan_for_conflicts,
+        write_from_stream, write_is_single_shot, delete_directory, resolved_path, backend_kind, links_land_last,
+        listings_end_early, node_identity, reached_node, tells_links_apart, undecided_folder, unlisted_files,
+        flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

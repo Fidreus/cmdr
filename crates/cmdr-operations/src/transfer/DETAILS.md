@@ -1103,7 +1103,7 @@ that's gone, that no disk could hold, or that goes round in circles leads nowher
 
 - **On this machine**, entries compare by file id, so capitals, Unicode forms, and a second mount are whatever the drive
   says. Without ids, equal paths prove the loss, and nothing proves the difference: `CantTell`.
-- **On a server**, `Volume::resolved_path` answers first (SFTP), then the links the volume reads out, then
+- **On a server**, `Volume::resolved_path` answers first (SFTP and ADB), then the links the volume reads out, then
   `Volume::reached_node` (NFS). Names compare folded, as a mirror's do (`volume/link_carry.rs::goes_with`): a look-alike
   held back costs a skip. A node can't say that a link leads INTO a folder, so a link meeting a folder there is
   `CantTell`.
@@ -1695,11 +1695,11 @@ ETA's barrier time (`durable/tests.rs::time_spent_leaves_the_passs_file_syncs_ou
   `copy/copy_tests.rs::local_copy_fsyncs_its_created_directories_and_completes_unconfirmed_on_a_flush_failure` and
   `a_local_copy_whose_flush_holds_completes_with_nothing_unconfirmed`.
 - **Volume engine** (`volume/copy.rs`, `volume/move_cross.rs`): each file's `write_from_stream` hands it to the drive (a
-  sync per file, above), and the destination's `Volume::flush_writes` is the closing barrier (default `Ok`: a remote
-  backend's write is the server's or device's to keep once answered; `LocalPosixVolume` runs its `DeviceBarriers` pass,
-  `cmdr-local`'s `DETAILS.md`). The volume copy runs it before `write-complete`, and a refusal completes with
-  `durability_unconfirmed` like the local copy. Archive move-out runs it before deleting anything from the archive,
-  covering both a clean extract and the durable prefix a failed one leaves. Pinned by
+  sync per file, above), and the destination's `Volume::flush_writes` is the closing barrier (a remote backend's write
+  is the server's or device's to keep once answered; `LocalPosixVolume` runs its `DeviceBarriers` pass, `cmdr-local`'s
+  `DETAILS.md`). The volume copy runs it before `write-complete`, and a refusal completes with `durability_unconfirmed`
+  like the local copy. Archive move-out runs it before deleting anything from the archive, covering both a clean extract
+  and the durable prefix a failed one leaves. Pinned by
   `volume/move_failure_tests.rs::a_move_whose_destination_wont_confirm_its_flush_keeps_the_source` and its copy twin,
   through `FaultyOp::FlushWrites`.
 - **Cross-volume move** (`volume/move_cross.rs`, `volume/held_sweeps.rs`): **barrier each batch, sweep after it.** The

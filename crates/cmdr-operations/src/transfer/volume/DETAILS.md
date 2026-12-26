@@ -166,18 +166,19 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   `super::` is `volume`): it drives the real `copy_volumes_with_progress` and `move_within_same_volume_with_progress`
   over one `InMemoryVolume` used as BOTH sides, and pins the folding cases at the `resolve_volume_conflict` seam,
   because `InMemoryVolume` is itself case- and normalization-sensitive.
-- **The move suite is six files split by subject, all declared from `move_cross.rs`** (beside the engine they mostly
-  drive; `super::super` is `volume` from there, the same as before): `move_tests.rs` (cross-volume happy path, conflict
-  matrix, bulk skip, dest auto-create), `move_same_tests.rs` (the same-volume rename path), `move_cancel_tests.rs`,
+- **The move suite is split by subject, all declared from `move_cross.rs`** (beside the engine they mostly drive;
+  `super::super` is `volume` from there, the same as before): `move_tests.rs` (cross-volume happy path, conflict matrix,
+  bulk skip, dest auto-create), `move_same_tests.rs` (the same-volume rename path), `move_cancel_tests.rs`,
   `move_failure_tests.rs` (swap-rename failure and error naming), `move_progress_tests.rs` (byte totals, scan tallies,
   leaf granularity), and `move_merge_tests.rs` (the no-byte-lost policy matrix, which owns its own fixture trees), plus
   `move_held_sweep_tests.rs` (one barrier per batch, and what a stop keeps) and `move_vanished_tests.rs` (a local drive
   on either side leaving before or during the sweep, on a current-thread runtime so `transfer_sides::test_hook` reaches
-  it). Fixtures every suite shares (`make_state`, `make_state_with_interval_ms`, `make_volumes`, `config_default`) plus
-  the `CancelAfterFirstSink`, `SampleInFlightTableSink`, and `MoveRenameFailsDestVolume` doubles live in
-  `move_test_support.rs`, reached as `super::test_support` — a new move test adds itself to the matching subject rather
-  than growing one file. `SampleInFlightTableSink` is the only way to see the probe's in-flight table: it renders the
-  table from `emit_progress`, which the destination calls from inside `write_from_stream` and therefore inside the
+  it), and `move_group_tests.rs` (originals that go side by side). Fixtures every suite shares (`make_state`,
+  `make_state_with_interval_ms`, `make_volumes`, `config_default`) plus the `CancelAfterFirstSink`,
+  `SampleInFlightTableSink`, and `MoveRenameFailsDestVolume` doubles live in `move_test_support.rs`, reached as
+  `super::test_support` — a new move test adds itself to the matching subject rather than growing one file.
+  `SampleInFlightTableSink` is the only way to see the probe's in-flight table: it renders the table from
+  `emit_progress`, which the destination calls from inside `write_from_stream` and therefore inside the
   `CURRENT_TASK_PROBE` scope. Outside that window the row is already gone.
 - **A `*_tests.rs` file is a `#[path]` CHILD of the module it pins**, not a sibling of it: `copy_tests/mod.rs` is
   `volume::copy::tests` and `strategy_pause_tests.rs` is `volume::strategy::pause_tests`. So inside one, `super::` is
@@ -187,27 +188,29 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   against a same-named module at the other level.
 - **`crates/cmdr-operations/tests/backend_suites/copy_bench.rs` is `#[ignore]`d** and needs a QNAP NAS plus
   `SMB2_TEST_NAS_PASSWORD`, so it never runs in CI.
-- **Five test-support files, split by what they fake.** `forward_volume_test_support.rs` holds
-  `forward_volume_methods!`, the macro every `Volume` double builds its boilerplate from, with an arm for every trait
-  method but `as_any` and the feature-gated `inject_error` (`forward_volume_tests.rs` reads the trait's source and fails
-  on a method with no arm). Its list form forwards the methods a double names, and a double hand-writes only what it
-  lies about; its full form writes the whole `impl Volume`, so a transparent wrapper can't fall through to a trait
-  default unseen, and swaps a `source` that is the wrapper itself for its inner volume in the server-copy pair (the
-  engine hands every layer the outermost one); its `traced by hook` clause hands each async call's name, path arguments,
-  and whether its answer can carry a `VolumeError` to the wrapper as it's made, and does what the hook's `Firing` says:
-  answer with an error instead of calling the inner volume, or run work once the inner call returns (the fuzzing
-  harness's call trace and interrupts; `TracedArg` picks path arguments by type, `FaultProbe` fallible answers, both in
+- **Six test-support files, split by what they fake.** `forward_volume_test_support.rs` holds `forward_volume_methods!`,
+  the macro every `Volume` double builds its boilerplate from, with an arm for every trait method but `as_any` and the
+  feature-gated `inject_error` (`forward_volume_tests.rs` reads the trait's source and fails on a method with no arm).
+  Its list form forwards the methods a double names, and a double hand-writes only what it lies about; its full form
+  writes the whole `impl Volume`, so a transparent wrapper can't fall through to a trait default unseen, and swaps a
+  `source` that is the wrapper itself for its inner volume in the server-copy pair (the engine hands every layer the
+  outermost one); its `traced by hook` clause hands each async call's name, path arguments, and whether its answer can
+  carry a `VolumeError` to the wrapper as it's made, and does what the hook's `Firing` says: answer with an error
+  instead of calling the inner volume, or run work once the inner call returns (the fuzzing harness's call trace and
+  interrupts; `TracedArg` picks path arguments by type, `FaultProbe` fallible answers, both in
   `forward_volume_traced_test_support.rs`). ❗ Forwarding a derived method (`list_directory_with_cancel`) skips the
   wrapper's own `list_directory`: a wrapper that intercepts a call routes the methods derived from it to the
   interception. `faulty_volume_test_support.rs` holds `FaultyVolume` (wrap any volume, arm the Nth call to a named
   operation to fail, or with `failing_call_at` the Nth call AT ONE PATH, which is how a concurrent cell names its file).
-  `strategy_test_support.rs` holds the doubles whose lie is behavioral (`RecursiveDeleteVolume`, `UndeletableSource`,
-  `FlakyDest`, the yield/pause sources); `strategy_dest_yield_test_support.rs` holds the two upload destinations the
-  destination-yield suite drives (`ForegroundBusyDest`, whose share signal a test scripts through a `BusyVolumes`, and
-  `PanicIfProbedDest`, which fails loudly if a non-opting target is ever probed); `copy_wedge_test_support.rs` holds the
-  STREAM doubles (`GatedChunkStream`, `IncrementalDest`), which control WHEN bytes arrive and are a different axis
-  entirely. ❌ `FaultyVolume` over an `InMemoryVolume` can't show a half-written destination — the in-memory store
-  buffers a whole file and creates it at the end — so partial-destination cells use `LocalPosixVolume`.
+  `round_trips_test_support.rs` holds `RoundTrips`, a server far away: its looks and deletes overlap, and a test hears
+  each step of each. `strategy_test_support.rs` holds the doubles whose lie is behavioral (`RecursiveDeleteVolume`,
+  `UndeletableSource`, `FlakyDest`, the yield/pause sources); `strategy_dest_yield_test_support.rs` holds the two upload
+  destinations the destination-yield suite drives (`ForegroundBusyDest`, whose share signal a test scripts through a
+  `BusyVolumes`, and `PanicIfProbedDest`, which fails loudly if a non-opting target is ever probed);
+  `copy_wedge_test_support.rs` holds the STREAM doubles (`GatedChunkStream`, `IncrementalDest`), which control WHEN
+  bytes arrive and are a different axis entirely. ❌ `FaultyVolume` over an `InMemoryVolume` can't show a half-written
+  destination — the in-memory store buffers a whole file and creates it at the end — so partial-destination cells use
+  `LocalPosixVolume`.
 - **An armed fault that never fires reads exactly like a passing test.** A cell that arms `FaultyOp::IsDirectory` on the
   source and then lets the operation run a REAL preflight scan gets a confident `is_directory` hint in `source_hints`,
   so `resolve_volume_conflict` takes its `Some(hint)` arm and never probes. The cell then asserts the UNFAULTED behavior
@@ -1479,10 +1482,27 @@ went silent answers an open late or never. ❗ So a look says nothing once the o
 asks that first. A move between two local drives works on a thread of its own and does wait, as its reads do.
 
 A file that's gone by then isn't deleted by its name, for a new one could have turned up there, but the history has it.
-For a move into a zip, what the original wears is asked first, since that takes longer. The files go one after another
-here, so the looks do too, where a compress's originals go up to 16 at a time. Pinned by `move_last_look_tests.rs`. ❌
-Not covered: a file saved moments before the move read it and once more within the same second, on a server that numbers
-nothing. A compress keeps such young files; a move doesn't, or a fresh download would always stay behind.
+For a move into a zip, what the original wears is asked first, since that takes longer. Pinned by
+`move_last_look_tests.rs`. ❌ Not covered: a file saved moments before the move read it and once more within the same
+second, on a server that numbers nothing. A compress keeps such young files; a move doesn't, or a fresh download would
+always stay behind.
+
+**On a server, a folder's files go a few side by side** (#2542, `Sweep::take_group`), so the round trips overlap. How
+many, what one file's turn can come to, and how a group's turns add up is `../../removal/side_by_side.rs`, shared with
+the compress's originals (rules and why: `../../delete/DETAILS.md` § "Originals a compress packed"). What holds here:
+
+- ❗ **Each file goes right after its own answer** (`Sweep::take`), ❌ never once its whole group has answered.
+- **All of a folder's files are through before the folder's own turn**, and its subfolders are done before its files.
+- **A refused file gets one more turn by itself**, asked about again. Refused again, it stays, and the sweep goes on.
+- **A dropped connection or a stop ends the group once every answer is in**: what went is noted first.
+- **One at a time** on a local disk, on a mounted share, over MTP (its listing has to be young at each file's turn), and
+  on a server that takes one request at a time. The picked items themselves, and the folders of a tree, are always taken
+  one after another, so files picked one by one, or a tree of tiny folders, gain little.
+- What it saves: 2,000 files in one folder, 10 ms per request, clear in 59 s one at a time, 14.9 s at 4, 6.1 s at 10,
+  and 4.0 s at 16 (2026-12-26, debug build, M1, `RoundTrips` with a sleep added, from the first look to the folder's
+  turn).
+
+Pinned by `move_group_tests.rs`.
 
 **A source share that drops under the sweep is waited for, then swept again from the top.** `sweep_carried_source` runs
 inside `through_outages` (`../volume_outage.rs`, the wait every transfer step takes), with the whole sweep as the item
@@ -1497,12 +1517,12 @@ swallowed delete, a top-level file saved over during the outage, and a live shar
 
 **A Cancel stops the sweep at its next request that removes a file, however deep** (#2277,
 `source_sweep.rs::Sweep::halts`; both callers, this move's held sweeps and an into-zip move's). A request is one file,
-or `Volume::delete_batch_size` of them on an object store; one already sent finishes, and its answer decides what the
-count and the history say. **A folder that request emptied still goes**, and its parents with it if they're empty too:
-nobody's data is in them, and an object store has no such folder left, so stopping short of it counted an original that
-wasn't there. The sweep answers `Swept::Stopped`; what's left stays, its folders and their locks included. The held
-source stays in the queue, so `originals_still_in_place` speaks (`../DETAILS.md` § "A stop in the source sweep says
-where the files are"), and the history gets what went (`held_sweeps.rs::journal_what_went`,
+or `Volume::delete_batch_size` of them on an object store; the ones already sent (up to 16 on a server) finish, and
+their answers decide what the count and the history say. **A folder they emptied still goes**, and its parents with it
+if they're empty too: nobody's data is in them, and an object store has no such folder left, so stopping short of it
+counted an original that wasn't there. The sweep answers `Swept::Stopped`; what's left stays, its folders and their
+locks included. The held source stays in the queue, so `originals_still_in_place` speaks (`../DETAILS.md` § "A stop in
+the source sweep says where the files are"), and the history gets what went (`held_sweeps.rs::journal_what_went`,
 `crates/cmdr-operation-log/DETAILS.md` § "What a volume leaf's snapshot carries"). A sweep that a refusal, or a source
 drive that left, ends partway journals the same. `Removals` notes each file and folder BEFORE its request: a delete
 whose answer was lost may have happened, and a row too many is skipped by the undo's own check, while a row too few

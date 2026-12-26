@@ -165,6 +165,25 @@ impl AdbVolume {
         Ok(())
     }
 
+    /// The empty folder at `path`, and ❌ never a file or a link that took its
+    /// name: `rmdir` refuses both, and only then is the device asked what's there.
+    pub(super) async fn delete_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        let device = self.to_device_path(path)?;
+        debug!(
+            "AdbVolume::delete_directory: {device}",
+            device = LogPrivate::path(&device)
+        );
+        if let Err(refused) = self.remove_empty_directory(path, &device).await {
+            return Err(match self.entry_kind_impl(path).await {
+                Ok(EntryKind::File | EntryKind::Symlink) => VolumeError::NotFound(device),
+                Err(gone @ VolumeError::NotFound(_)) => gone,
+                Ok(EntryKind::Directory) | Err(_) => refused,
+            });
+        }
+        self.notify_deleted(path).await;
+        Ok(())
+    }
+
     /// One `rmdir`, refused with `ENOTEMPTY` when something is still inside.
     async fn remove_empty_directory(&self, path: &AppPath, device: &str) -> Result<(), VolumeError> {
         if let Err(e) = self.shell_verb(&["rmdir", device], device).await {

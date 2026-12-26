@@ -11,6 +11,7 @@ use cmdr_fs::volume::{Volume, VolumeError};
 
 use super::WebdavVolume;
 use super::fake_dav::FakeDav;
+use super::fake_uploads::Listings;
 use super::mutation::still_holds;
 use super::testing::child;
 use cmdr_fs::os_error::OsErrorClass;
@@ -159,6 +160,39 @@ async fn an_empty_folder_is_deleted_and_leaves_nothing_behind() {
         .expect("an empty folder deletes");
 
     assert_eq!(server.nodes(), vec!["neighbor.txt"]);
+}
+
+/// A folder the caller walked, and a file under its name by the time its delete comes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folders_delete_leaves_a_file_of_its_name_alone() {
+    let server = FakeDav::start().await;
+    let (volume, _) = server.connected().await;
+    server.put_node("box", false);
+    server.put_node("empty", true);
+
+    let kept = volume.delete_directory(&at(&volume, "box"), None).await;
+    let removed = volume.delete_directory(&at(&volume, "empty"), None).await;
+
+    assert!(matches!(kept, Err(VolumeError::NotFound(_))), "got {kept:?}");
+    removed.expect("an empty folder goes");
+    assert_eq!(server.nodes(), vec!["box"]);
+}
+
+/// RFC 4918 promises no order, so a held folder's file may be listed before the folder.
+/// The folder is held then, ❌ never "gone, a file has its name": a move that hears "gone"
+/// writes down a folder that's still there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_held_folder_listed_after_its_file_is_held_and_not_gone() {
+    let server = FakeDav::start().await;
+    let (volume, _) = server.connected().await;
+    server.put_node("box", true);
+    server.put_node("box/late.txt", false);
+    server.listings(Listings::MembersFirst);
+
+    let kept = volume.delete_directory(&at(&volume, "box"), None).await;
+
+    assert!(is_not_empty(&kept), "got {kept:?}");
+    assert_eq!(server.nodes(), vec!["box/", "box/late.txt"]);
 }
 
 /// The folder's name was taken again while it was aside, so it can't go back:

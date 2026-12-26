@@ -431,6 +431,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Le chemin de l’un de ces dossiers passe par un lien qui mène peut-être dans l’autre. Ouvrez le dossier à son emplacement réel ou choisissez deux dossiers distincts.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Quelque chose a changé depuis l’ouverture de cette vérification. Voici la situation actuelle ; vérifiez-la, puis relancez.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

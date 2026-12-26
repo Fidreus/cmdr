@@ -36,6 +36,7 @@ async fn delete_honors_the_shared_non_recursion_contract() {
         .unwrap();
 
     conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &at(&volume, "album"), "keep.txt").await;
+    conformance::assert_delete_directory_never_takes_a_file(&volume, &at(&volume, "album/keep.txt")).await;
 }
 
 /// The batch delete a move's source sweep uses, through the trait's default.

@@ -170,6 +170,15 @@
       "replace": "            if ctx.volume.delete(&write_path).await.is_err() && placeholder {",
       "input": "fuzz/seeds/write_sequences/a-merge-that-keeps-both-leaves-a-file-alone-that-took-the-new-name",
       "expect": "dest-only file changed"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a move that clears its originals side by side keeps one the server didn't answer for and never says so",
+      "file": "crates/cmdr-operations/src/transfer/volume/source_sweep/last_look.rs",
+      "find": "                Kept::Unproven => notes.left.unproven += 1,",
+      "replace": "                Kept::Unproven => notes.left.unproven += 0,",
+      "input": "fuzz/seeds/write_sequences/a-move-off-a-wide-share-keeps-the-original-it-got-no-answer-for-while-the-one-beside-it-goes",
+      "expect": "approved delivery missing"
     }
   ]
 }

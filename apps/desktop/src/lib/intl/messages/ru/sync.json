@@ -428,6 +428,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Путь к одной из этих папок проходит через ссылку, которая, возможно, ведет внутрь другой. Откройте папку там, где она находится на самом деле, или выберите две отдельные папки.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "С тех пор как вы открыли проверку, что-то изменилось. Вот текущая картина: проверьте ее и начните снова.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

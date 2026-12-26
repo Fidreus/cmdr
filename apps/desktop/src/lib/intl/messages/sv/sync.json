@@ -429,6 +429,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Sökvägen till en av de här mapparna går via en länk som kanske leder in i den andra. Öppna mappen där den faktiskt ligger, eller välj två separata mappar.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Något har ändrats sedan du öppnade den här granskningen. Så här ser det ut nu; kontrollera det och starta sedan igen.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

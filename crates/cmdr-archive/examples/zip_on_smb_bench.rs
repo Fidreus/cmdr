@@ -110,6 +110,11 @@ impl VolumeRandomReader for CountingReader {
 type Fut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 impl Volume for BenchParent {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, tells_links_apart, undecided_folder, unlisted_files, create_directory_errors_on_existing_dir,
+        flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }

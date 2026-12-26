@@ -26,6 +26,11 @@ struct RefuseAfterProducerProgress {
 }
 
 impl Volume for RefuseAfterProducerProgress {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -200,6 +205,11 @@ impl GatedDestination {
 }
 
 impl Volume for GatedDestination {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -343,6 +353,11 @@ impl VolumeReadStream for NeverAnsweringStream {
 }
 
 impl Volume for HungSource {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }

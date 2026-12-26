@@ -21,6 +21,8 @@ use cmdr_fs::metadata::{
     AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
     MetadataReport, Unblock, UserFlags,
 };
+use cmdr_fs::volume::RealPath;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{
@@ -137,6 +139,11 @@ impl Volume for SmbVolume {
         self.guarded(async move { self.list_directory_with_cancel_impl(path, on_progress, cancel).await })
     }
 
+    /// The listing goes on until the server says there's no more, and one cut short is an error.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     /// Draws from the per-scan connection pool when one is active (`scan_pool.rs`), and stops between
     /// server batches when `cancel` fires, like the pane's listing. Nothing here parks, so `clock` runs.
     fn list_directory_for_scan<'a>(
@@ -220,6 +227,12 @@ impl Volume for SmbVolume {
         self.guarded(async move { self.entry_kind_impl(path).await })
     }
 
+    /// The server follows its own links and names no place for one, only the node
+    /// ([`reached_node`](Volume::reached_node)).
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async { RealPath::CantSay })
+    }
+
     fn tells_links_apart<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
         self.guarded(self.tells_links_apart_impl())
     }
@@ -227,8 +240,8 @@ impl Volume for SmbVolume {
     fn undecided_folder<'a>(
         &'a self,
         picked: &'a [AppPathBuf],
-        go: cmdr_fs::volume::FoldersGo,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<cmdr_fs::volume::FolderTwins>, VolumeError>> + Send + 'a>> {
+        go: FoldersGo,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<FolderTwins>, VolumeError>> + Send + 'a>> {
         self.guarded(self.undecided_folder_impl(picked, go))
     }
 
@@ -424,6 +437,11 @@ impl Volume for SmbVolume {
         self.guarded(self.get_space_info_impl())
     }
 
+    /// A name the listing leaves out is one no path can hold (`/` in it, or `..`), so no other drive has it.
+    fn unlisted_files(&self) -> usize {
+        0
+    }
+
     fn space_poll_interval(&self) -> Option<Duration> {
         Some(Duration::from_secs(5))
     }
@@ -441,6 +459,11 @@ impl Volume for SmbVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         self.guarded(async move { self.create_directory_impl(path).await })
+    }
+
+    /// The server refuses with `STATUS_OBJECT_NAME_COLLISION`.
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        true
     }
 
     /// The creation and modification dates and Hidden and Locked, in the one
@@ -502,6 +525,15 @@ impl Volume for SmbVolume {
         self.guarded(async move { self.delete_impl(path).await })
     }
 
+    /// One request, which can't be cut short, so there's nothing to cancel.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a tokio_util::sync::CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        self.guarded(async move { self.delete_directory_impl(path).await })
+    }
+
     fn rename<'a>(
         &'a self,
         from: &'a AppPath,
@@ -509,6 +541,11 @@ impl Volume for SmbVolume {
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         self.guarded(async move { self.rename_impl(from, to, force).await })
+    }
+
+    /// Whether a server's file numbers stay a file's own over the days an undo may wait isn't known.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     /// A share is writable as a BACKEND: every mutation method above is really
@@ -703,6 +740,11 @@ impl Volume for SmbVolume {
         })
     }
 
+    /// The person's own links, each copied as the walk meets it.
+    fn links_land_last(&self) -> bool {
+        false
+    }
+
     /// The compound fast path for a file whose size the caller knows, else
     /// the stream (`read_stream.rs`).
     fn open_read_stream_with_hint<'a>(
@@ -825,6 +867,12 @@ impl Volume for SmbVolume {
         })
     }
 
+    /// Every write ends in a FLUSH (`FileWriter::finish`, a one-frame write's own, and the one
+    /// after a copy the server makes, `copy.rs`), so an answered one is on the server's disk.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::OnTheDrive) })
+    }
+
     /// Yes: a streamed write into a staging temp takes a FLUSH checkpoint every
     /// `CHECKPOINT_EVERY` bytes and reports it as `continues_from`, and a
     /// transport fault keeps the temp at it (`checkpointed_write.rs`).
@@ -869,6 +917,11 @@ impl Volume for SmbVolume {
 
     fn backend_kind(&self) -> cmdr_fs::volume::BackendKind {
         cmdr_fs::volume::BackendKind::Smb
+    }
+
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
     }
 
     /// A share asks for a USERNAME beside the password: the share is the

@@ -1184,7 +1184,7 @@ pub async fn copy_volumes_with_progress(
         // copy deletes nothing, so a refusal completes with the typed warning,
         // as the local engine's does (`durability::unconfirmed_copy`).
         let durability_unconfirmed = match dest_volume.flush_writes().await {
-            Ok(()) => None,
+            Ok(cmdr_fs::volume::Flushed::OnTheDrive | cmdr_fs::volume::Flushed::ItsWord) => None,
             Err(e) => {
                 log::warn!(
                     target: "write_durability",

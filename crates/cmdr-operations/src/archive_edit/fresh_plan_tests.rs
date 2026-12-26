@@ -83,7 +83,12 @@ struct CountingStats {
 }
 
 impl Volume for CountingStats {
-    forward_volume_methods!(inner => name, root, list_directory, exists, is_directory, get_space_info);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
+    forward_volume_methods!(
+        inner => name, root, list_directory, exists, is_directory, get_space_info, resolved_path, backend_kind,
+        links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart,
+        undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -161,7 +166,12 @@ impl LinkFollowingStat {
 }
 
 impl Volume for LinkFollowingStat {
-    forward_volume_methods!(inner => name, root, exists, is_directory, get_space_info);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
+    forward_volume_methods!(
+        inner => name, root, exists, is_directory, get_space_info, resolved_path, backend_kind, links_land_last,
+        listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart, undecided_folder,
+        unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -456,7 +466,12 @@ struct ReversedListing {
 }
 
 impl Volume for ReversedListing {
-    forward_volume_methods!(inner => name, root, exists, is_directory, get_metadata, get_space_info);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
+    forward_volume_methods!(
+        inner => name, root, exists, is_directory, get_metadata, get_space_info, resolved_path, backend_kind,
+        links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart,
+        undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self

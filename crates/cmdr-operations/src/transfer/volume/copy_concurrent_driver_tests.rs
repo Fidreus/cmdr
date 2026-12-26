@@ -68,11 +68,13 @@ struct FailReadForPathVolume {
 }
 
 impl Volume for FailReadForPathVolume {
-    forward_volume_methods!(inner =>
-        name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
-        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
-        operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream,
+    forward_volume_methods!(
+        inner => name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
+        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export, operations_are_local,
+        max_concurrent_ops, scan_for_copy, supports_unknown_length_writes, write_from_stream, delete_directory,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -108,11 +110,13 @@ struct RefuseIsDirectoryForPathVolume {
 }
 
 impl Volume for RefuseIsDirectoryForPathVolume {
-    forward_volume_methods!(inner =>
-        name, root, list_directory, get_metadata, exists, create_file, create_directory,
-        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
-        operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream, open_read_stream,
+    forward_volume_methods!(
+        inner => name, root, list_directory, get_metadata, exists, create_file, create_directory, create_directory_all,
+        delete, rename, get_space_info, supports_streaming, supports_export, operations_are_local, max_concurrent_ops,
+        scan_for_copy, supports_unknown_length_writes, write_from_stream, open_read_stream, delete_directory,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -757,11 +761,13 @@ struct MisbehaveOnOpenVolume {
 }
 
 impl Volume for MisbehaveOnOpenVolume {
-    forward_volume_methods!(inner =>
-        name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
-        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
-        operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream,
+    forward_volume_methods!(
+        inner => name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
+        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export, operations_are_local,
+        max_concurrent_ops, scan_for_copy, supports_unknown_length_writes, write_from_stream, delete_directory,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -885,11 +891,13 @@ struct FailReadOnCueVolume {
 }
 
 impl Volume for FailReadOnCueVolume {
-    forward_volume_methods!(inner =>
-        name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
-        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
-        operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream,
+    forward_volume_methods!(
+        inner => name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
+        create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export, operations_are_local,
+        max_concurrent_ops, scan_for_copy, supports_unknown_length_writes, write_from_stream, delete_directory,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -927,11 +935,13 @@ struct HeldRenameVolume {
 }
 
 impl Volume for HeldRenameVolume {
-    forward_volume_methods!(inner =>
-        name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
-        create_directory_all, delete, get_space_info, supports_streaming, supports_export,
-        operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream, open_read_stream,
+    forward_volume_methods!(
+        inner => name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
+        create_directory_all, delete, get_space_info, supports_streaming, supports_export, operations_are_local,
+        max_concurrent_ops, scan_for_copy, supports_unknown_length_writes, write_from_stream, open_read_stream,
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

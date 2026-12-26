@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -67,6 +67,10 @@ pub(crate) struct ScriptedVolume {
     stat_links: HashSet<String>,
     /// Rows the listing shows twice, as a mounted share shows two files under one name.
     twice: HashSet<String>,
+    /// A folder that lists without one of its items, as a phone that won't describe it does.
+    short_list: Option<String>,
+    /// Whether that folder was listed yet.
+    listed_short: AtomicBool,
     /// The mount point, for a volume that is one.
     mounted: Option<AppPathBuf>,
     nodes: Mutex<HashMap<String, u64>>,
@@ -88,6 +92,8 @@ impl ScriptedVolume {
             reads: HashMap::new(),
             stat_links: HashSet::new(),
             twice: HashSet::new(),
+            short_list: None,
+            listed_short: AtomicBool::new(false),
             mounted: None,
             nodes: Mutex::new(HashMap::new()),
             seen: Arc::new(Seen::default()),
@@ -117,6 +123,12 @@ impl ScriptedVolume {
 
     pub(crate) fn failing_list(mut self, at: &str) -> Self {
         self.failing_lists.insert(at.to_owned());
+        self
+    }
+
+    /// The folder at `at` holds an item its listing can't name.
+    pub(crate) fn short_list(mut self, at: &str) -> Self {
+        self.short_list = Some(at.to_owned());
         self
     }
 
@@ -233,6 +245,11 @@ impl ScriptedVolume {
 }
 
 impl Volume for ScriptedVolume {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, links_land_last, node_identity, supports_local_fs_access,
+        tells_links_apart, undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes,
+        unknown_length_files,
+    );
     fn name(&self) -> &str {
         "Scripted"
     }
@@ -275,9 +292,17 @@ impl Volume for ScriptedVolume {
             let now = self.seen.listings_in_flight.fetch_add(1, Ordering::SeqCst) + 1;
             self.seen.most_listings_in_flight.fetch_max(now, Ordering::SeqCst);
             let listed = self.listing(path, cancel).await;
+            if self.short_list.as_deref() == Some(&*path.wire()) {
+                self.listed_short.store(true, Ordering::SeqCst);
+            }
             self.seen.listings_in_flight.fetch_sub(1, Ordering::SeqCst);
             listed
         })
+    }
+
+    /// Like a phone, it only knows once it listed the folder.
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(async { self.listed_short.load(Ordering::SeqCst) })
     }
 
     fn get_metadata<'a>(

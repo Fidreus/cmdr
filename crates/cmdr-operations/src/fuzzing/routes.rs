@@ -44,6 +44,8 @@ pub(crate) enum Route {
     SameVolumeCopyThenDelete,
     /// A move across volumes whose sources are swept once copied.
     CrossVolumeSweep,
+    /// That sweep with several files of a folder under way at once.
+    SideBySideSweep,
     /// A delete of the step's picks.
     VolumeDelete,
     /// A dropped session reconnected.
@@ -66,7 +68,7 @@ pub(crate) enum Route {
 
 impl Route {
     /// Every route, so a static test can hold the seeds to all of them.
-    pub(crate) const ALL: [Self; 20] = [
+    pub(crate) const ALL: [Self; 21] = [
         Self::StagedWrite,
         Self::InPlaceWrite,
         Self::ServerCopy,
@@ -78,6 +80,7 @@ impl Route {
         Self::SameVolumeRename,
         Self::SameVolumeCopyThenDelete,
         Self::CrossVolumeSweep,
+        Self::SideBySideSweep,
         Self::VolumeDelete,
         Self::Reconnect,
         Self::LateLandingRecheck,
@@ -151,6 +154,23 @@ impl StepView<'_> {
                         .iter()
                         .any(|root| &*path.wire() == root || path.wire().starts_with(&format!("{root}/")))
                 })
+        })
+    }
+
+    /// Whether the source was asked about two files in a row before it was told to delete the first.
+    /// One file at a time, each look has its own delete right behind it.
+    fn sweeps_side_by_side(&self) -> bool {
+        self.calls.iter().enumerate().any(|(at, look)| {
+            let rest = &self.calls[at + 1..];
+            look.side == self.from
+                && look.method == "get_metadata"
+                && rest
+                    .first()
+                    .is_some_and(|next| next.method == "get_metadata" && next.paths != look.paths)
+                && rest
+                    .iter()
+                    .take_while(|call| call.side == self.from)
+                    .any(|call| call.method == "delete_files" && call.paths == look.paths)
         })
     }
 
@@ -250,6 +270,7 @@ impl StepView<'_> {
                     && !self.same_volume
                     && self.deletes_under(self.from, &self.transfer_sources())
             }
+            Route::SideBySideSweep => self.reached(Route::CrossVolumeSweep) && self.sweeps_side_by_side(),
             Route::VolumeDelete => {
                 self.step.kind == StepKind::Delete && self.deletes_under(self.from, &self.transfer_sources())
             }

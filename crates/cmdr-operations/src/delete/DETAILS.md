@@ -281,7 +281,8 @@ originals must still be there". Pinned by `packed_archive_tests.rs`.
   compared with its stat.
 - **A server is asked about each file again right before it goes** (`packed_sweep/last_look.rs`, #2526), after
   everything else that has to be asked. What it doesn't answer for stays (`Unproven`). A few files go side by side, so
-  the round trips overlap: as many as the server takes (`max_concurrent_ops`), 16 at most (`Sweep::group_size`).
+  the round trips overlap: as many as the server takes (`max_concurrent_ops`), 16 at most (`removal/side_by_side.rs`,
+  which a move's source sweep shares).
   - ❗ **Each file goes right after its own answer** (`Sweep::take`), ❌ never once its whole group has answered: one
     slow answer (a WebDAV one may take a minute) would age all the others, and a save in that time would be lost.
   - **A refused delete gets one more turn by itself**, asked about again, once the ones beside it are through: a server

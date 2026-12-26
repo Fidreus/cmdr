@@ -4,16 +4,20 @@
 //! for as long as a test needs, and say how many connections are open right now.
 //!
 //! It speaks what `SmbVolume` sends for listings, `stat`s, streamed and one-frame
-//! reads and writes, renames, deletes, and folders. ❌ Not a stand-in for the Docker
-//! suites on anything a real server decides (signing, encryption, DFS, xattrs,
-//! server-side copies, sharing modes, change events): it signs nobody, answers every
-//! login as a guest, and never reports a change.
+//! reads and writes, renames, deletes, folders, and copies it makes itself. ❌ Not a
+//! stand-in for the Docker suites on anything a real server decides (signing,
+//! encryption, DFS, xattrs, whether and how fast it copies for itself, sharing modes,
+//! change events): it signs nobody, answers every login as a guest, and never reports a
+//! change.
+//!
+//! It also knows which bytes a client asked it to put on its disk
+//! ([`MemorySmbServer::on_its_disk`]), which no container shows.
 //!
 //! ❗ [`HeldRequest`] is how a test gets a moment in the middle of an operation:
 //! wait until the request is reached, act, and let it go. No sleeps.
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -102,6 +106,9 @@ struct Node {
     data: Option<Vec<u8>>,
     created: FileTime,
     modified: FileTime,
+    /// Whether nothing changed the bytes since the last FLUSH: what a server that loses
+    /// power keeps.
+    on_disk: bool,
 }
 
 impl Node {
@@ -124,6 +131,7 @@ struct Shared {
     shares: Mutex<HashMap<String, Tree>>,
     next_id: AtomicU64,
     holds: Mutex<Vec<Arc<HoldPoint>>>,
+    refuses_flushes: AtomicBool,
     connections_opened: AtomicUsize,
     open: tokio::sync::watch::Sender<usize>,
 }
@@ -142,6 +150,7 @@ impl MemorySmbServer {
             shares: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
             holds: Mutex::new(Vec::new()),
+            refuses_flushes: AtomicBool::new(false),
             connections_opened: AtomicUsize::new(0),
             open: tokio::sync::watch::Sender::new(0),
         });
@@ -208,6 +217,21 @@ impl MemorySmbServer {
             .clone()
     }
 
+    /// Whether the file at `path` on `share` would outlast a power cut: a FLUSH came after
+    /// its last write. `false` when no file is there.
+    pub fn on_its_disk(&self, share: &str, path: &str) -> bool {
+        let shares = self.shared.shares.lock_ignore_poison();
+        shares
+            .get(share)
+            .and_then(|tree| tree.get(path))
+            .is_some_and(|node| node.data.is_some() && node.on_disk)
+    }
+
+    /// Refuses every FLUSH from now on, as a server whose disk is full does.
+    pub fn refuse_flushes(&self) {
+        self.shared.refuses_flushes.store(true, Ordering::SeqCst);
+    }
+
     /// Every path on `share`, folders included, in order.
     pub fn paths(&self, share: &str) -> Vec<String> {
         self.shared
@@ -264,6 +288,7 @@ impl Shared {
             data,
             created: EPOCH_2024,
             modified: EPOCH_2024,
+            on_disk: true,
         }
     }
 

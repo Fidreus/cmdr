@@ -274,16 +274,18 @@ The full top-level inventory is here:
   destroy what the incoming link leads to; rule in `src/transfer/DETAILS.md` § "A link never replaces what it leads to";
   `removal/placeholder.rs`: whether the file holding a name for "Keep both" is still Cmdr's own empty one, and clearing
   it; same doc, "One rule clears a held name"; `removal/stamp.rs`: whether a file is still the one somebody looked at
-  before, § "One answer to 'is this still the same file?'"). `mounted_dates.rs`: has a mounted share show a file's real
-  date before either look (same section). `endings.rs` records how each item ended (§ "One ending per item"; the event's
-  types are in `src/types/skipped.rs`). Cancellation and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`.
-  `rollback.rs` wears two hats: the history dialog's reversal, and the executor the operation-log engine injects (its
-  two in-place acts, a tag undo's xattr write and an attributes undo, in `rollback/in_place_acts.rs`). `put_back.rs` (+
-  `put_back_waits.rs`) tries again when something holds an original this operation set aside (`src/transfer/DETAILS.md`
-  § "Putting an original back that something holds"). `trash_landing.rs` says where a trashed item is, as far as the OS
-  told (`src/delete/DETAILS.md`). `dispatch_rollback` takes the Operation log tree's `RollbackSelection` (`None` = the
-  whole operation, which MCP and undo always pass) and hands it to the log's gate and its executor, which normalize it
-  and only drop rows from the stream (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
+  before, § "One answer to 'is this still the same file?'"; `removal/side_by_side.rs`: how many originals go together on
+  a server, and what their turns add up to, `src/delete/DETAILS.md` § "Originals a compress packed").
+  `mounted_dates.rs`: has a mounted share show a file's real date before either look (same section). `endings.rs`
+  records how each item ended (§ "One ending per item"; the event's types are in `src/types/skipped.rs`). Cancellation
+  and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`. `rollback.rs` wears two hats: the history dialog's
+  reversal, and the executor the operation-log engine injects (its two in-place acts, a tag undo's xattr write and an
+  attributes undo, in `rollback/in_place_acts.rs`). `put_back.rs` (+ `put_back_waits.rs`) tries again when something
+  holds an original this operation set aside (`src/transfer/DETAILS.md` § "Putting an original back that something
+  holds"). `trash_landing.rs` says where a trashed item is, as far as the OS told (`src/delete/DETAILS.md`).
+  `dispatch_rollback` takes the Operation log tree's `RollbackSelection` (`None` = the whole operation, which MCP and
+  undo always pass) and hands it to the log's gate and its executor, which normalize it and only drop rows from the
+  stream (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
 - Vocabulary and edges: `types.rs` (+ `types/events.rs`, every event payload the app broadcasts, and `types/errors.rs`,
   `WriteOperationError` with the typed payloads its variants carry, and `types/kept_aside.rs`, `RecoveredOriginal` and
   its `KeptAsideReason`, `src/types/trashed_items.rs`, what a trash couldn't take and what it may have deleted for good,
@@ -3564,10 +3566,13 @@ files, and starts over with each (`Endings::start_over`).
 volume; roots where one is or holds the other on the same storage (the same volume, or two whose paths are both this
 machine's own), compared by root and folded names, as given and where they really are (`Volume::resolved_path`: a root
 can be reached through a link) (`DestinationInsideSource`: a mirror would delete what it just copied, or the archive it
-copies from); a side the run writes to in a root a route serves (`ReadOnlyDevice`: a zip, a repo's `.git`, a restic
-snapshot) or that takes no writes (`DestinationNotWritable`); a step or set-aside path that isn't plain names under its
-root (`InvalidName`, so no delete reaches outside its root); a trash on a side with no trash (`TrashNotSupported`); and
-the home folder or a folder holding it (`HomeFolder`). Each refuses the whole run before anything is queued.
+copies from; a drive that names no place for a link's end, `RealPath::CantSay`, is asked for nodes instead, and where a
+root lies behind a link and they don't settle it, a run that removes anything is refused:
+`start.rs::may_overlap_unseen`, and a connection that goes while it's asked starts nothing); a side the run writes to in
+a root a route serves (`ReadOnlyDevice`: a zip, a repo's `.git`, a restic snapshot) or that takes no writes
+(`DestinationNotWritable`); a step or set-aside path that isn't plain names under its root (`InvalidName`, so no delete
+reaches outside its root); a trash on a side with no trash (`TrashNotSupported`); and the home folder or a folder
+holding it (`HomeFolder`). Each refuses the whole run before anything is queued.
 
 **A side the run only reads may be in a route**, and the run reads it through the volume that serves it
 (`serving_volume` in `src/synchronize/start.rs`), as the comparison did. The drive underneath finds no entry of an

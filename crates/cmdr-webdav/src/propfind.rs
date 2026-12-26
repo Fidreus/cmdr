@@ -64,6 +64,9 @@ pub(crate) struct PropfindEntry {
     /// and asked for only by the connect probe: its presence is how a server
     /// says it keeps creation dates.
     pub nc_creation_time: Option<u64>,
+    /// Whether this `response` carries a `507` of its own rather than properties: the
+    /// server's word that it lists only part of what's there (RFC 6578 § 3.6 has the form).
+    pub cut_short: bool,
 }
 
 /// The body didn't parse as a `multistatus`.
@@ -144,6 +147,11 @@ pub(crate) fn parse_multistatus(body: &str) -> Result<Vec<PropfindEntry>, NotMul
                     }
                     "status" if stack.last().is_some_and(|parent| parent == "propstat") => {
                         pending_status_ok = status_is_success(&value);
+                    }
+                    "status" if stack.last().is_some_and(|parent| parent == "response") => {
+                        if let Some(entry) = current.as_mut() {
+                            entry.cut_short = status_code(&value) == Some(507);
+                        }
                     }
                     "getcontentlength" => pending.size = value.parse().ok(),
                     "getlastmodified" => {
@@ -242,13 +250,14 @@ fn stack_name(ns: &ResolveResult, local: &str) -> String {
     }
 }
 
-/// `HTTP/1.1 200 OK` → whether the code is 2xx. The code is parsed as a number;
-/// the reason phrase is never looked at.
+/// Whether a status line's code is 2xx.
 fn status_is_success(line: &str) -> bool {
-    line.split_whitespace()
-        .nth(1)
-        .and_then(|code| code.parse::<u16>().ok())
-        .is_some_and(|code| (200..300).contains(&code))
+    status_code(line).is_some_and(|code| (200..300).contains(&code))
+}
+
+/// `HTTP/1.1 200 OK` → 200. The reason phrase is never looked at.
+fn status_code(line: &str) -> Option<u16> {
+    line.split_whitespace().nth(1)?.parse().ok()
 }
 
 /// The path half of an `href`, percent-decoded. Servers may answer with an

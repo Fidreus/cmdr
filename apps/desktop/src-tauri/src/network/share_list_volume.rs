@@ -26,6 +26,7 @@
 //! (`supports_local_fs_access` is `false`), so Quick Look and every `std::fs` fast path
 //! leave them alone.
 
+use cmdr_fs::volume::{Answering, Flushed, RealPath};
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -35,7 +36,10 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
 use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::share_list::ShareListRefusal;
 use cmdr_fs::share_meta::{SavedShareMeta, ShareMeta};
-use cmdr_fs::volume::{BackendKind, ListingProgress, SupportedDates, Volume, VolumeError, WatchCoverage};
+use cmdr_fs::volume::{
+    BackendKind, FolderTwins, FoldersGo, ListingProgress, NodeIdentity, SupportedDates, Volume, VolumeError,
+    WatchCoverage,
+};
 use cmdr_smb::{ShareListError, ShareListResult};
 use tokio_util::sync::CancellationToken;
 
@@ -404,12 +408,56 @@ impl Volume for SmbServerVolume {
         &self.root
     }
 
+    /// Never asked of the server from here.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async { RealPath::CantSay })
+    }
+
+    /// It lists what it holds.
+    fn unlisted_files(&self) -> usize {
+        0
+    }
+
+    /// A list of shares holds no links.
+    fn links_land_last(&self) -> bool {
+        false
+    }
+
+    /// A list of shares holds no links.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
+    }
+
+    /// Nothing here can be deleted.
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }
 
     fn backend_kind(&self) -> BackendKind {
         BackendKind::ShareList
+    }
+
+    /// Nothing here can be moved or undone.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
+    /// Nothing can be made here.
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        false
     }
 
     /// ❗ The trait's default is `true`, which would let Quick Look and every `std::fs`
@@ -439,12 +487,22 @@ impl Volume for SmbServerVolume {
         Box::pin(std::future::ready(dates))
     }
 
+    /// Nothing is written here.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::ItsWord) })
+    }
+
     fn list_directory<'a>(
         &'a self,
         path: &'a AppPath,
         _on_progress: Option<&'a (dyn Fn(ListingProgress) + Sync)>,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         Box::pin(self.list(path, Reader::Other))
+    }
+
+    /// The server's own list of its shares, read whole.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
     }
 
     fn list_directory_for_pane<'a>(
@@ -468,6 +526,20 @@ impl Volume for SmbServerVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.metadata(path) })
+    }
+
+    /// A list of shares holds no links.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 }
 

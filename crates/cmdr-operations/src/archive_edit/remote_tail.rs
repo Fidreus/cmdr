@@ -214,7 +214,7 @@ pub(super) async fn upload_tail(job: &TailJob<'_>) -> TailUpload {
         return ended;
     }
     match job.parent.flush_writes().await {
-        Ok(()) => {}
+        Ok(_) => {}
         Err(err) => return settle("flush", Err::<(), _>(err), job.state).unwrap_or(TailUpload::Declined),
     }
     if let Some(observer) = job.progress {

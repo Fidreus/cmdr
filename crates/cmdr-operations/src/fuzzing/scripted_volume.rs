@@ -211,8 +211,12 @@ impl ScriptedVolume {
 
     /// The `traced by` hook: one call, recorded as it's made, and what the
     /// step's interrupt does with it.
+    ///
+    /// A stat on a server that takes requests side by side answers a turn of the runtime later, so
+    /// what the engine asks together is under way together, as over a network: an interrupt then
+    /// lands between one original's delete and the answers about its neighbors.
     fn trace(&self, method: &'static str, paths: Vec<AppPathBuf>, fallible: bool) -> Firing {
-        self.trace.record(
+        let mut firing = self.trace.record(
             Call {
                 side: self.side,
                 method,
@@ -220,7 +224,12 @@ impl ScriptedVolume {
                 thread: std::thread::current().id(),
             },
             fallible,
-        )
+        );
+        let far_away = !self.inner.operations_are_local() && self.inner.max_concurrent_ops() > 1;
+        if method == "get_metadata" && far_away && firing.after.is_none() {
+            firing.after = Some(Box::pin(crate::rt::task::yield_now()));
+        }
+        firing
     }
 }
 

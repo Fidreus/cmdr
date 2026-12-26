@@ -1,6 +1,6 @@
 //! Reading what's on the device without changing it.
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::{Presence, RealPath};
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{EntryKind, ListingProgress, VolumeError};
@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 use super::AdbVolume;
 use super::mapping::{stat_to_file_entry, with_link_target};
 use super::paths::{device_file_name, join_device_path};
+use super::writes::WhatIsThere;
 use crate::errors::{EACCES, ENOENT, ENOTDIR, volume_error_from_errno};
 use crate::sync::{SyncDirEntry, SyncEntryKind, SyncSession, SyncStat};
 
@@ -245,6 +246,13 @@ impl AdbVolume {
     /// same sync socket. A `Symlink` answer again means `readlink` couldn't
     /// resolve a chain, which is left as a plain link rather than walked.
     pub(super) async fn follow(&self, session: &mut SyncSession, device: &str) -> Option<SyncStat> {
+        let target = self.canonical(device).await?;
+        session.stat(&target).await.ok().filter(SyncStat::exists)
+    }
+
+    /// `device` with every link along it followed. ❗ Its last name may be missing: `readlink -f`
+    /// spells that one out too.
+    async fn canonical(&self, device: &str) -> Option<String> {
         let outcome = crate::shell::run(&self.inner.endpoint, &self.inner.serial, &["readlink", "-f", device])
             .await
             .ok()?;
@@ -253,9 +261,28 @@ impl AdbVolume {
         }
         let target = outcome.stdout_text();
         let target = target.trim_end_matches(['\n', '\r']);
-        if target.is_empty() {
-            return None;
+        (!target.is_empty()).then(|| target.to_string())
+    }
+
+    /// Where `path` really is: `/sdcard` and `/storage/emulated/0` are one place under two names.
+    pub(super) async fn resolved_path_impl(&self, path: &AppPath) -> RealPath {
+        match self.get_metadata_impl(path).await {
+            Ok(_) => {}
+            Err(VolumeError::NotFound(_)) => return RealPath::NotThere,
+            Err(_) => return RealPath::CantSay,
         }
-        session.stat(target).await.ok().filter(SyncStat::exists)
+        let Ok(device) = self.to_device_path(path) else {
+            return RealPath::CantSay;
+        };
+        let Some(real) = self.canonical(&device).await else {
+            return RealPath::CantSay;
+        };
+        match self.occupant(&real).await {
+            Ok(WhatIsThere::Nothing) => RealPath::NotThere,
+            Ok(WhatIsThere::Directory | WhatIsThere::NotADirectory) => {
+                self.app_path_of(&real).map_or(RealPath::CantSay, RealPath::At)
+            }
+            Err(_) => RealPath::CantSay,
+        }
     }
 }

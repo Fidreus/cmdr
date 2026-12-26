@@ -101,6 +101,11 @@ impl CaseFoldingDest {
 }
 
 impl Volume for CaseFoldingDest {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files, flush_writes,
+        unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -496,6 +501,11 @@ struct LateArrivalDest {
 }
 
 impl Volume for LateArrivalDest {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files, flush_writes,
+        unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.inner.name()
     }

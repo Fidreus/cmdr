@@ -232,6 +232,11 @@ mod safety_grid_tests;
 #[path = "watched_source_test_support.rs"]
 pub(crate) mod watched_source;
 
+/// A source whose requests take their time, so several are under way at once.
+#[cfg(test)]
+#[path = "round_trips_test_support.rs"]
+pub(crate) mod round_trips;
+
 /// Every engine walk deletes a folder it walked as a folder (issue #510).
 #[cfg(test)]
 mod folder_delete_kind_tests;

@@ -427,6 +427,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "其中一個資料夾的路徑會經過一個連結，而這個連結可能通往另一個資料夾裡面。請到資料夾實際所在的位置開啟它，或選擇兩個各自獨立的資料夾。",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "你開啟這個檢視畫面之後，有些地方變了。這是目前的樣子，請確認後再開始一次。",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

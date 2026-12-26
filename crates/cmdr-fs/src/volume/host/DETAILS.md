@@ -408,7 +408,9 @@ surfaces at the end of a move: check every `[\`Type::method\`]` link for an app-
 
 ## Writing a new backend
 
-1. Depend on `cmdr-fs`. Implement `Volume`. Take a `VolumeHost` in your constructor and store it.
+1. Depend on `cmdr-fs`. Implement `Volume`. Take a `VolumeHost` in your constructor and store it. The methods without a
+   default are the ones people's files rest on: answer each from your protocol (`crates/cmdr-fs/DETAILS.md` § "A
+   guarding answer has no default").
 2. Declare your settings namespace once: `const BACKEND: BackendName = "webdav";`.
 3. Every mutation you perform reports itself through `listings().directory_changed`, including writes that arrive via
    `write_from_stream`. A watcher event is not a substitute: watchers on network protocols are lossy under load.

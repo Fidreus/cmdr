@@ -110,6 +110,11 @@ async fn delete_honors_the_shared_non_recursion_contract() {
         "report.txt",
     )
     .await;
+    cmdr_fs::volume::conformance::assert_delete_directory_never_takes_a_file(
+        &vol,
+        cmdr_fs::app_path!("/Documents/report.txt"),
+    )
+    .await;
 
     device.teardown(test_connection_manager()).await;
 }

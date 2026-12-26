@@ -9,6 +9,7 @@ use crate::test_support::{at, volume_at};
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::AppTestDir;
+use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{
     EntryKind, ListingProgress, MountClass, ScanListingClock, SourceItemInfo, SpaceInfo, StreamLength, Volume,
@@ -314,8 +315,8 @@ async fn resolved_path_follows_every_link_on_the_way() {
     volume.create_directory(&at(&volume, "real/sub")).await.unwrap();
 
     let sub = volume.resolved_path(&at(&volume, "real/sub")).await;
-    assert!(sub.is_some());
-    assert_eq!(volume.resolved_path(&at(&volume, "missing")).await, None);
+    assert!(matches!(sub, RealPath::At(_)));
+    assert_eq!(volume.resolved_path(&at(&volume, "missing")).await, RealPath::NotThere);
     // A Windows account without Developer Mode can't make the link.
     if cmdr_fs::testing::can_create_symlinks() {
         cmdr_fs::testing::symlink("real", test_dir.native().join("link")).unwrap();

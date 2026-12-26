@@ -2,7 +2,8 @@
 //! one per backend row, each reaching the route that row's personality picks,
 //! a few that run every step kind, one per interrupt kind, one per zip step
 //! kind, one per phase of a remote zip edit with a fault or a pause in it,
-//! the inputs two of the target's mutant records need, and the fixed
+//! the inputs three of the target's mutant records need, moves interrupted while
+//! their originals go side by side, and the fixed
 //! findings (#1695, #1696, the oracle's archive held in an archive, the S3
 //! move out that left its original at an aside, the move in whose dest-only
 //! entries rode that aside, the cross-type Overwrite whose folder aside the
@@ -11,8 +12,9 @@
 //! folder an Overwrite from a zip kept at its aside, whose files clauses 1 and
 //! 8 read as unreported, and the original a move into a zip kept because its
 //! disk didn't answer for it),
-//! as `judge_tests.rs` pins them, and the Change attributes programs, whose
-//! bodies live in `seeds_attributes.rs`.
+//! as `judge_tests.rs` pins them, and the Change attributes programs. The bodies of
+//! those live in `seeds_attributes.rs`, the bodies of an agent's moves, a merge's, and
+//! the side-by-side ones in `seeds_moves.rs`.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -112,51 +114,6 @@ fn copy_within(backend: Backend) -> Program {
         world: world(Layout::Nested, same(backend), 4, 11),
         steps: vec![step(StepKind::Copy, Side::A, 0b1, 2, ConflictResolution::Rename)],
     }
-}
-
-/// An agent's move of three picks from an SMB share to an SFTP server, in a mirrored world where
-/// every name meets one at the destination (`StartAnswers`: every clash is skipped, nothing parks
-/// on a person), with `interrupt` at call `k`. The harness drives the volume engine, and a move
-/// between two volumes copies and sweeps each file; a folder meeting a folder on a move that
-/// renames, and the local staged move's retraction, are the local engines' (`DETAILS.md` § "Scope").
-pub(crate) fn agent_move_onto_clashes(interrupt: Interrupt) -> Program {
-    let mut moved = step(StepKind::Move, Side::A, 0b0111, 0, ConflictResolution::Skip);
-    moved.interrupt = interrupt;
-    let mut world = world(Layout::Nested, two(Backend::Smb, Backend::Sftp), 5, 31);
-    world.agent = true;
-    Program {
-        world,
-        steps: vec![moved],
-    }
-}
-
-/// On one volume of `backend`, an agent copies `/album` into `/docs`, then moves it onto that copy:
-/// the folder clash an agent's move inside one volume skips whole. The move keeps both, so a merge would rename
-/// every file out of the folder; under a Skip each one meets its own copy, and a wrong merge would
-/// change nothing.
-pub(crate) fn agent_move_onto_its_copy(backend: Backend) -> Program {
-    let mut world = world(Layout::Mirrored, same(backend), 8, 767);
-    world.agent = true;
-    Program {
-        world,
-        steps: vec![
-            step(StepKind::Copy, Side::A, 0b10, 15, ConflictResolution::Skip),
-            step(StepKind::Move, Side::A, 0b10, 3, ConflictResolution::Rename),
-        ],
-    }
-}
-
-/// On one share, `/album` is copied into `/docs` and then moved onto that copy keeping both, so
-/// every file in it takes a new name. A colleague puts a file at the first of those names, right
-/// after Cmdr found it free.
-pub(crate) fn a_merge_whose_new_name_is_taken(backend: Backend) -> Program {
-    let mut program = agent_move_onto_its_copy(backend);
-    program.world.agent = false;
-    program.steps[1].interrupt = Interrupt {
-        kind: InterruptKind::NameTaken,
-        k: 0,
-    };
-    program
 }
 
 /// A phone's three top-level files copied into a share's inbox, with
@@ -586,6 +543,18 @@ pub(crate) const SEEDS: &[Seed] = &[
         routes: &[Route::OneStepReplace],
         refused_at: None,
     },
+    Seed {
+        name: "a move off a wide share keeps the original it got no answer for while the one beside it goes",
+        program: || move_off_a_wide_share(InterruptKind::Fail(Fault::Io), 28),
+        routes: &[Route::SideBySideSweep],
+        refused_at: None,
+    },
+    Seed {
+        name: "a move between wide servers dropped among its deletes, then its way back cancelled among them",
+        program: there_and_back_between_wide_servers,
+        routes: &[Route::SideBySideSweep, Route::Reconnect],
+        refused_at: None,
+    },
     // Past findings, as `judge_tests.rs` pins them.
     Seed {
         name: "a move into a zip whose source the gone session keeps says so",
@@ -787,6 +756,12 @@ pub(crate) const SEEDS: &[Seed] = &[
         refused_at: Some(0),
     },
 ];
+
+/// The programs of moves that clash, and of moves between two servers.
+#[path = "seeds_moves.rs"]
+mod moves;
+pub(crate) use moves::{a_merge_whose_new_name_is_taken, agent_move_onto_its_copy};
+use moves::{agent_move_onto_clashes, move_off_a_wide_share, there_and_back_between_wide_servers};
 
 /// The Change attributes programs.
 #[path = "seeds_attributes.rs"]

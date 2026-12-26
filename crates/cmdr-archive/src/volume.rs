@@ -34,7 +34,9 @@
 //! over its ranged reads, with no change to the index/reader layer.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NativeRefusal, PathArithmetic};
+use cmdr_fs::volume::Answering;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -479,6 +481,33 @@ impl Volume for ArchiveVolume {
         &self.archive_path
     }
 
+    /// An entry is its path.
+    fn node_identity<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Answering<'a, Result<Option<cmdr_fs::volume::NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    /// Nothing is written here.
+    fn flush_writes(&self) -> Answering<'_, Result<cmdr_fs::volume::Flushed, VolumeError>> {
+        Box::pin(async { Ok(cmdr_fs::volume::Flushed::ItsWord) })
+    }
+
+    /// Nothing can be made here.
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        false
+    }
+
+    /// Nothing here can be deleted.
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a cmdr_fs::volume::CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }
@@ -529,6 +558,11 @@ impl Volume for ArchiveVolume {
         })
     }
 
+    /// Each entry says what it is.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
+    }
+
     fn presence<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Presence> + Send + 'a>> {
         let inner = self.inner_path(path);
         Box::pin(async move {
@@ -555,6 +589,15 @@ impl Volume for ArchiveVolume {
             let index = self.index().await?;
             index.is_directory(&inner).ok_or_else(|| self.not_found(&inner))
         })
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: cmdr_fs::volume::FoldersGo,
+    ) -> Answering<'a, Result<Option<cmdr_fs::volume::FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     // ---- Read-only: mutations are unsupported until zip mutation lands ------
@@ -767,6 +810,16 @@ impl Volume for ArchiveVolume {
                 Some(LinkPointsAt::Unreadable) => Err(VolumeError::NoContent(self.entry_path(&inner).row_text())),
             }
         })
+    }
+
+    /// An archive's links are leaves, which nothing here follows.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async { RealPath::CantSay })
+    }
+
+    /// An archive's links are leaves.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
     }
 
     /// An archive comes from anyone.

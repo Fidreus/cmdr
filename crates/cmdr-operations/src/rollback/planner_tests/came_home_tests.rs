@@ -491,8 +491,11 @@ async fn a_home_drive_that_leaves_after_the_flush_keeps_the_moved_copy() {
             self
         }
 
-        fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
-            Box::pin(async move { self.inner.delete(app_path!("/home/a.jpg")).await })
+        fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::Flushed, VolumeError>> + Send + '_>> {
+            Box::pin(async move {
+                self.inner.delete(app_path!("/home/a.jpg")).await?;
+                Ok(cmdr_fs::volume::Flushed::OnTheDrive)
+            })
         }
     });
 

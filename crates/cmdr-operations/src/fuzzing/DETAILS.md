@@ -405,7 +405,7 @@ different calls or ended differently until the named fix.
 ## Seeds and the replay (`seeds.rs`)
 
 - **Listed as code, committed as bytes**: each `Seed` in `seeds.rs` (an attribute program's body in
-  `seeds_attributes.rs`) is a program, a name, and the `Route`s it must reach.
+  `seeds_attributes.rs`, some moves' in `seeds_moves.rs`) is a program, a name, and the `Route`s it must reach.
   `fuzz/seeds/write_sequences/<name, kebab-cased>` holds its `encode`, and
   `seeds_tests.rs::every_seed_file_is_its_listed_program` fails on a file that isn't (or a stray one). After a format
   change or a new seed: `CMDR_SEQ_WRITE_SEEDS=1 cargo nextest run -p cmdr-operations every_seed_file` rewrites the
@@ -433,17 +433,19 @@ different calls or ended differently until the named fix.
   an owner's access revoked (contents first, the undo opens the folder first) and granted (the folder first), a file
   locked beside a selected link, an SMB share's read-only never on a folder, a folders-only change, a change cancelled
   midway, a write the volume refuses, an undo that leaves what a later change moved on, and a WebDAV change refused at
-  its start. 12 fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose source
-  stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until the
-  snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap, whose
-  failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only entries
-  clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't classify,
-  which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share cut off,
-  whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved out
-  beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its
-  own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read as a
-  fresh rescue, and an Overwrite of a folder from an SMB zip whose session blipped, whose files at the folder's named
-  aside clauses 1 and 8 read as unreported until a reported path covered what's under it, and an agent's move of a
+  its start; and two moves between servers whose originals go side by side (`move_off_a_wide_share`): a look that fails
+  beside one that doesn't, and a connection lost at the first delete of two, then the way back cancelled at the third
+  delete of four. 12 fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose
+  source stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until
+  the snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap,
+  whose failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only
+  entries clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't
+  classify, which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share
+  cut off, whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved
+  out beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto
+  its own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read
+  as a fresh rescue, and an Overwrite of a folder from an SMB zip whose session blipped, whose files at the folder's
+  named aside clauses 1 and 8 read as unreported until a reported path covered what's under it, and an agent's move of a
   folder onto its own copy, which clause 4 judged as a person's merge until clause 10 held the folder it skips, and a
   move into a zip whose disk didn't answer for an original right before it would go, whose "unproven" clause 4 didn't
   count, shrunk here, since a later step of the pinned input draws an interrupt that never fires).
@@ -460,7 +462,10 @@ seeds to all of them. What picks each:
   else a stream, staged to a scratch name unless the destination writes single-shot or publishes whole (in place).
 - **Landing an Overwrite**: one forced rename when `supports_atomic_replace_rename`, else a swap through an aside.
 - **Moves**: one `Arc` on both sides renames within the volume, or copies then deletes when a source's `rename_work`
-  says `CopyThenDelete`; across volumes, a copy whose ledger the source sweep deletes.
+  says `CopyThenDelete`; across volumes, a copy whose ledger the source sweep deletes, a folder's files side by side on
+  a server that takes several requests (`Route::SideBySideSweep`: two looks in a row before the first one's delete).
+  `ScriptedVolume` answers such a server's stat one turn of the runtime later, or the requests of a group would each run
+  to their end in turn and an interrupt could never land among them.
 - **Archive forks**: a destination routed as an archive takes `route_archive_copy_into_with_provenance`, a move out of
   one `route_archive_move_out`, a source inside one an extract.
 - ❗ **A pair the volume engine never sees in production is no route to test**: the app hands a pair whose both sides
@@ -500,14 +505,15 @@ event, which clause 9's no-outcome arm reports.
 
 - **The target** is `fuzz/fuzz_targets/write_sequences.rs`, one call to `write_sequences`, built with
   `--cfg tokio_unstable` into its own target dir (`fuzz/DETAILS.md` § "Running and reproducing").
-- **Its mutant records** (`fuzz/fuzz_targets/write_sequences.mutants.json`): one per oracle message, 17, each a one-line
-  engine bug the message is there to catch, caught on a committed seed where that clause is the FIRST to fire (the
-  clauses assert in a fixed order, `step.rs`, and the lane prints only the first panic). Two clauses are narrow enough
-  that only an indirect bug reaches them first: "user bytes lost" (clauses 2–7 claim every byte a transfer touches) is
-  caught through a zip edit's stale-temp reap taking the archive's neighbors, and "dest-only file changed" through the
-  copy's stale-temp reap taking a file in the destination folder. A blanket Overwrite of a folder onto a folder never
-  reaches `apply_volume_conflict_resolution` (dir-vs-dir merges before the policy is read), so its displaced-aside arm
-  can't stand for clause 2. Two records need inputs no other seed reaches, listed in `seeds.rs` beside the rest.
+- **Its mutant records** (`fuzz/fuzz_targets/write_sequences.mutants.json`): 18, at least one per oracle message, each a
+  one-line engine bug the message is there to catch, caught on a committed seed where that clause is the FIRST to fire
+  (the clauses assert in a fixed order, `step.rs`, and the lane prints only the first panic). Two clauses are narrow
+  enough that only an indirect bug reaches them first: "user bytes lost" (clauses 2–7 claim every byte a transfer
+  touches) is caught through a zip edit's stale-temp reap taking the archive's neighbors, and "dest-only file changed"
+  through the copy's stale-temp reap taking a file in the destination folder. A blanket Overwrite of a folder onto a
+  folder never reaches `apply_volume_conflict_resolution` (dir-vs-dir merges before the policy is read), so its
+  displaced-aside arm can't stand for clause 2. Three records need inputs no other seed reaches, listed in `seeds.rs`
+  beside the rest.
 - **Trying a mutant**: apply it, then run the witness-dir cell over `fuzz/seeds/write_sequences/` (§ "Routes"): it
   prints every failing seed with its message's first line, so the seed where the record's clause fires first reads off
   it in about 20 s, against a 2-minute ASan rebuild per try in the fuzz build.

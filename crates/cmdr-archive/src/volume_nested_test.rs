@@ -223,6 +223,11 @@ struct StreamsOnly(InMemoryVolume);
 type Answer<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
 impl Volume for StreamsOnly {
+    cmdr_fs::plain_volume_answers!(plain =>
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, tells_links_apart, undecided_folder, unlisted_files, create_directory_errors_on_existing_dir,
+        flush_writes, unknown_length_files,
+    );
     fn name(&self) -> &str {
         self.0.name()
     }

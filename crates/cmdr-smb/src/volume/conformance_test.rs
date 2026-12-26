@@ -39,6 +39,11 @@ async fn smb_integration_delete_honors_the_shared_non_recursion_contract() {
         "keep.txt",
     )
     .await;
+    cmdr_fs::volume::conformance::assert_delete_directory_never_takes_a_file(
+        smb_vol.as_ref(),
+        &app_at(smb_vol.root(), &format!("{album}/keep.txt")),
+    )
+    .await;
 
     ensure_clean(&smb_vol, &base).await;
 }

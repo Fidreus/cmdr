@@ -18,6 +18,7 @@ use crate::entry::ListedNode;
 use crate::file_identity::FileId;
 use crate::log_private::LogPrivate;
 use crate::os_error::OsErrorClass;
+use crate::volume::RealPath;
 use crate::volume::descent::{Descent, Refusal};
 use crate::volume::{EntryKind, Volume, VolumeError};
 
@@ -173,12 +174,13 @@ async fn leads_to_a_folder_holding_it(volume: &dyn Volume, link: &AppPath) -> bo
     let Some(folder) = link.parent() else {
         return false;
     };
-    let Some(to) = volume.resolved_path(link).await else {
+    let RealPath::At(to) = volume.resolved_path(link).await else {
         return false;
     };
     volume
         .resolved_path(folder)
         .await
+        .known()
         .is_some_and(|from| from.starts_with(&to))
 }
 

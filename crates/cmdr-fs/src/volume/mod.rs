@@ -21,10 +21,14 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
-use tokio_util::sync::CancellationToken;
+/// The token a [`Volume`] method takes, for a backend that names `tokio-util` for nothing else.
+pub use tokio_util::sync::CancellationToken;
 
 /// Default volume ID for the root filesystem.
 pub const DEFAULT_VOLUME_ID: &str = "root";
+
+/// What a [`Volume`] method that asks the drive hands back.
+pub type Answering<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// Async trait for volume file system operations.
 ///
@@ -437,16 +441,14 @@ pub trait Volume: Send + Sync {
 
     /// Whether [`entry_kind`](Self::entry_kind) can tell a link from a folder here.
     ///
-    /// `true` for every backend that reads links itself. A server can be too old to say, or one nobody
+    /// `true` for a backend that reads links itself, or whose protocol has none. A server can be too old to say, or one nobody
     /// measured, and then a walk that removes things may go through
     /// one: the caller owes the person that warning before it starts.
     ///
     /// # Errors
     ///
     /// The server couldn't be asked. ❌ Never read that as either answer.
-    fn tells_links_apart<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
-        Box::pin(async { Ok(true) })
-    }
+    fn tells_links_apart<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>>;
 
     /// The first of `picked` that may be a link to a folder beside it after all, where
     /// [`entry_kind`](Self::entry_kind) says "folder": the server lists the two as one and the same
@@ -458,11 +460,9 @@ pub trait Volume: Send + Sync {
     /// The server couldn't be asked. ❌ Never read that as "none".
     fn undecided_folder<'a>(
         &'a self,
-        _picked: &'a [AppPathBuf],
-        _go: FoldersGo,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<FolderTwins>, VolumeError>> + Send + 'a>> {
-        Box::pin(async { Ok(None) })
-    }
+        picked: &'a [AppPathBuf],
+        go: FoldersGo,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<FolderTwins>, VolumeError>> + Send + 'a>>;
 
     /// The target of the symlink at `path`, exactly as stored and ❌ never
     /// resolved or followed, or `Ok(None)` when something other than a link sits
@@ -502,9 +502,7 @@ pub trait Volume: Send + Sync {
     /// lists what came before the cut, and nothing says what followed. ❗ An item it doesn't list
     /// isn't known to be missing then, so a synchronize run never removes one for that
     /// (`cmdr-sync`'s walk). Asked after a listing, which it costs no more than.
-    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
-        Box::pin(async { false })
-    }
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>>;
 
     /// Whether this backend knows how to make a symlink at all. A cheap gate, so a
     /// copy onto a share with no links pays no round trip to find out; the
@@ -521,9 +519,7 @@ pub trait Volume: Send + Sync {
     ///
     /// `true` promises that a link has no bytes here: reading one is
     /// [`VolumeError::NoContent`], ❌ never its target's text.
-    fn links_land_last(&self) -> bool {
-        false
-    }
+    fn links_land_last(&self) -> bool;
 
     /// Which of `paths` are links here, for a copy that sets them aside before it starts
     /// ([`links_land_last`](Self::links_land_last)). One that can't be told is left out of
@@ -564,14 +560,12 @@ pub trait Volume: Send + Sync {
     ///
     /// A rollback asks it before moving a trashed item back, so a stranger that
     /// later took the item's name in the Trash stays there ([`NodeIdentity`]).
-    /// Defaults to `Ok(None)`, the honest answer for a protocol with no stable
-    /// node ids; `LocalPosixVolume` answers with one `lstat`.
+    /// `Ok(None)` is the honest answer for a protocol with no stable node ids, and
+    /// ❗ proves nothing: a caller about to remove something treats it as a stranger.
     fn node_identity<'a>(
         &'a self,
-        _path: &'a AppPath,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<NodeIdentity>, VolumeError>> + Send + 'a>> {
-        Box::pin(async { Ok(None) })
-    }
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<NodeIdentity>, VolumeError>> + Send + 'a>>;
 
     /// Which node a walk reaches at `path`, following every link on the way,
     /// the last name's included, or `None` when the backend can't say (or the
@@ -579,30 +573,24 @@ pub trait Volume: Send + Sync {
     ///
     /// The copy engine asks it before following a link into a folder: a link
     /// whose folder is one the walk is already inside makes the tree endless
-    /// (ERR-BGEKC). Defaults to `None`, which leaves such a link followed, the
+    /// (ERR-BGEKC). `None` leaves such a link followed, the
     /// honest answer for a backend whose links never reach the engine as links;
     /// the local backends answer with one `stat` ([`crate::file_identity::FileId::at`]).
     fn reached_node<'a>(
         &'a self,
-        _path: &'a AppPath,
-    ) -> Pin<Box<dyn Future<Output = Option<crate::file_identity::FileId>> + Send + 'a>> {
-        Box::pin(async { None })
-    }
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Option<crate::file_identity::FileId>> + Send + 'a>>;
 
     /// Where `path` really is: every link on the way followed, the last name's
-    /// included, as this volume spells it. `None` when the backend can't say, or
-    /// nothing is there.
+    /// included, as this volume spells it.
     ///
     /// Asked before something is removed or left out because of where a link leads:
     /// by [`link_walk::descend_into`] where [`reached_node`](Self::reached_node) has no
     /// answer, and by a synchronize run, which must not remove the very thing a link
     /// leads to. A place above the volume's root answers the root, which it holds.
-    fn resolved_path<'a>(
-        &'a self,
-        _path: &'a AppPath,
-    ) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
-        Box::pin(async { None })
-    }
+    ///
+    /// No default: [`RealPath::CantSay`] is an answer a backend gives on purpose.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>>;
 
     // ========================================
     // E2E test support (feature-gated)
@@ -881,23 +869,20 @@ pub trait Volume: Send + Sync {
     /// sweep, a tree removal). Same no-recursion contract as
     /// [`delete`](Self::delete).
     ///
-    /// ❗ **Where one name can hold a file AND a folder, this never reaches the
-    /// file.** On an object store `notes` can sit beside `notes/…`, and a
-    /// folder with no marker is gone the moment its last child is: a plain
-    /// `delete` of its path then finds only the object and deletes that, a
-    /// file nobody selected. Such a backend overrides this to act on the
-    /// folder alone (S3, `crates/cmdr-s3/DETAILS.md` § "Folders, delete, and
-    /// rename"); a folder already gone answers `NotFound`.
+    /// ❗ **A file, or a link, at the name stays, and the answer is `NotFound`**:
+    /// the caller listed a folder there a while ago, so whatever took its name
+    /// since is something nobody selected. An object store adds a second way in:
+    /// `notes` can sit beside `notes/…`, and a folder with no marker is gone the
+    /// moment its last child is (S3, `crates/cmdr-s3/DETAILS.md` § "Folders,
+    /// delete, and rename"). Prefer the verb that can't take a file (`rmdir`)
+    /// to a look first. `conformance::assert_delete_directory_never_takes_a_file`.
     ///
-    /// Default: [`delete_with_cancel`](Self::delete_with_cancel), right for
-    /// every backend where a name holds one thing.
+    /// No default: a plain [`delete`](Self::delete) here would take the file.
     fn delete_directory<'a>(
         &'a self,
         path: &'a AppPath,
         cancel: Option<&'a CancellationToken>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        self.delete_with_cancel(path, cancel)
-    }
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>>;
 
     /// Renames/moves a file or directory within this volume.
     ///
@@ -1115,16 +1100,14 @@ pub trait Volume: Send + Sync {
     /// indexer transport may walk it, and whether any may at all; whether the file
     /// viewer treats its paths as local; whether an SMB upgrade has anything to do).
     ///
-    /// The default is [`BackendKind::Local`], so a test double compiles without
-    /// naming one and an unclassified backend gets no remote treatment.
+    /// No default: walks and name rules go by it, and a wrong `Local` takes a server's
+    /// links for folders ([`BackendKind::listings_mark_links`]).
     /// ❌ The kind itself is never published to the frontend: `volume-capabilities.ts`
     /// classifies a pane off `fsType` and category, and an un-upgraded SMB share
     /// served by `LocalPosixVolume` would answer `Local` here. A capability derived
     /// from it (`can_be_indexed`) is published, because that's a question about the
     /// backend.
-    fn backend_kind(&self) -> BackendKind {
-        BackendKind::Local
-    }
+    fn backend_kind(&self) -> BackendKind;
 
     /// How this volume's native API spells names, which picks the escape alphabet a path on
     /// it takes. Defaults to the backend's ([`BackendKind::namer`]); a backend whose volumes
@@ -1292,9 +1275,9 @@ pub trait Volume: Send + Sync {
     /// Whether this volume's paths can be accessed via `std::fs` operations
     /// (stat, read_dir, metadata, etc.). True for local filesystems and
     /// OS-mounted network shares. False for protocol-only volumes like MTP.
-    fn supports_local_fs_access(&self) -> bool {
-        true
-    }
+    ///
+    /// No default: a wrong `true` skips the last look before a delete.
+    fn supports_local_fs_access(&self) -> bool;
 
     /// Whether OTHER apps can reach this volume's paths as real filesystem
     /// paths — that is, whether a `file://` URL built from a path this volume
@@ -1749,10 +1732,7 @@ pub trait Volume: Send + Sync {
         clippy::type_complexity,
         reason = "async trait method returns a pinned boxed future by design"
     )]
-    fn unknown_length_files<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>> {
-        let _ = path;
-        Box::pin(async { 0 })
-    }
+    fn unknown_length_files<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = usize> + Send + 'a>>;
 
     /// How many files this volume holds that its listings leave out, so nobody sees them and no
     /// copy brings them along: an archive's, whose names could lead out of the folder a copy lands
@@ -1760,10 +1740,8 @@ pub trait Volume: Send + Sync {
     ///
     /// For the whole volume, ❌ never per folder: a refused name says nothing true about where it
     /// belongs. No I/O: it's what the volume's last listing, scan, or read already knew, so ask
-    /// after one of those. Default `0`: a filesystem lists what it holds.
-    fn unlisted_files(&self) -> usize {
-        0
-    }
+    /// after one of those.
+    fn unlisted_files(&self) -> usize;
 
     /// Opens a ONE-PASS extractor over every file at or under `paths` (any mix of
     /// files and folders), for a SEQUENTIAL source (see
@@ -2068,16 +2046,14 @@ pub trait Volume: Send + Sync {
     /// (`crates/cmdr-operations/src/transfer/volume/strategy.rs`) uses the `AlreadyExists`
     /// result as the signal that a destination level PRE-EXISTED and must be
     /// merged into (list it once, resolve clashing children) rather than created
-    /// fresh. Default `true` covers LocalPosix (`std::fs::create_dir` →
+    /// fresh. No default: a wrong `true` skips the look at what's there. `true` is LocalPosix (`std::fs::create_dir` →
     /// `ErrorKind::AlreadyExists`), SMB (smb2 typed STATUS_OBJECT_NAME_COLLISION),
     /// and InMemory. `MtpVolume` overrides to `false`: the MTP protocol allows
     /// same-name sibling objects and `create_folder` silently makes a duplicate
     /// `photos` instead of erroring, so the walker must pre-check existence on
     /// MTP before creating — a blindly-created duplicate would make the merge
     /// target the wrong directory.
-    fn create_directory_errors_on_existing_dir(&self) -> bool {
-        true
-    }
+    fn create_directory_errors_on_existing_dir(&self) -> bool;
 
     /// Whether a NEW name Cmdr creates here goes out composed (NFC), whatever
     /// spelling the name arrived in. Read through
@@ -2722,11 +2698,9 @@ pub trait Volume: Send + Sync {
     ///
     /// The local disk runs its device barrier here, once for every file written
     /// since the last one (`cmdr_fs::durable::DeviceBarriers`), so a
-    /// many-file copy never pays one per file. Default `Ok`: a remote backend's
-    /// write is the server's or the device's to keep once it answered.
-    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
-        Box::pin(async { Ok(()) })
-    }
+    /// many-file copy never pays one per file. No default: a backend says whether
+    /// its writes are on the drive or it only has the other end's word ([`Flushed`]).
+    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<Flushed, VolumeError>> + Send + '_>>;
 
     /// Copies one FILE from `from` to `to` inside THIS volume, without the bytes
     /// travelling through Cmdr.
@@ -3016,6 +2990,7 @@ pub mod eject_holders;
 mod entry_kind;
 mod error;
 mod favorite_target;
+mod flushed;
 pub mod http_session;
 mod ids;
 mod in_memory;
@@ -3035,6 +3010,7 @@ pub mod path_grammar;
 mod presence;
 mod read_stream;
 pub mod read_window;
+mod real_path;
 pub mod remote_paths;
 mod retirement;
 mod root_echo;
@@ -3096,9 +3072,11 @@ pub use error::{ErrnoField, LinkSignIn, VolumeError};
 pub use favorite_target::{
     DeviceBackend, Discovered, FavoriteReach, FavoriteTarget, FavoriteVolume, OnDisk, UnpluggedKind,
 };
+pub use flushed::Flushed;
 pub use folder_twins::{FolderTwins, FoldersGo};
 pub use ids::*;
 pub use presence::Presence;
+pub use real_path::RealPath;
 pub use server_side::{RenameWork, ServerCopyProgress, SubtreeTally};
 pub use share_link::{ShareLink, ShareLinkExpiry};
 pub use source_version::{HttpEntityVersion, SourceVersion};

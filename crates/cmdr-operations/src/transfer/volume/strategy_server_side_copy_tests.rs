@@ -81,30 +81,12 @@ impl ServerCopyVolume {
 
 impl Volume for ServerCopyVolume {
     forward_volume_methods!(
-        inner => name,
-        root,
-        lane_key,
-        exists,
-        get_space_info,
-        local_path,
-        supports_streaming,
-        supports_export,
-        supports_local_fs_access,
-        operations_are_local,
-        max_concurrent_ops,
-        create_directory_errors_on_existing_dir,
-        scan_for_copy,
-        scan_for_copy_batch,
-        scan_for_conflicts,
-        supports_unknown_length_writes, write_is_single_shot,
-        list_directory,
-        get_metadata,
-        is_directory,
-        create_file,
-        create_directory,
-        delete,
-        rename,
-        open_read_stream,
+        inner => name, root, lane_key, exists, get_space_info, local_path, supports_streaming, supports_export,
+        supports_local_fs_access, operations_are_local, max_concurrent_ops, create_directory_errors_on_existing_dir,
+        scan_for_copy, scan_for_copy_batch, scan_for_conflicts, supports_unknown_length_writes, write_is_single_shot,
+        list_directory, get_metadata, is_directory, create_file, create_directory, delete, rename, open_read_stream,
+        delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        tells_links_apart, undecided_folder, unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -408,30 +390,13 @@ impl StorePlace {
 
 impl Volume for StorePlace {
     forward_volume_methods!(
-        inner => name,
-        root,
-        lane_key,
-        exists,
-        get_space_info,
-        local_path,
-        supports_streaming,
-        supports_export,
-        supports_local_fs_access,
-        operations_are_local,
-        max_concurrent_ops,
-        create_directory_errors_on_existing_dir,
-        scan_for_copy,
-        scan_for_copy_batch,
-        scan_for_conflicts,
-        supports_unknown_length_writes, write_is_single_shot, publishes_writes_whole,
-        list_directory,
-        get_metadata,
-        is_directory,
-        create_file,
-        create_directory,
-        delete,
-        rename,
-        open_read_stream,
+        inner => name, root, lane_key, exists, get_space_info, local_path, supports_streaming, supports_export,
+        supports_local_fs_access, operations_are_local, max_concurrent_ops, create_directory_errors_on_existing_dir,
+        scan_for_copy, scan_for_copy_batch, scan_for_conflicts, supports_unknown_length_writes, write_is_single_shot,
+        publishes_writes_whole, list_directory, get_metadata, is_directory, create_file, create_directory, delete,
+        rename, open_read_stream, delete_directory, resolved_path, backend_kind, links_land_last, listings_end_early,
+        node_identity, reached_node, tells_links_apart, undecided_folder, unlisted_files, flush_writes,
+        unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -628,31 +593,14 @@ impl PlainDest {
 }
 
 impl Volume for PlainDest {
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     forward_volume_methods!(
-        inner => name,
-        root,
-        lane_key,
-        exists,
-        get_space_info,
-        local_path,
-        supports_streaming,
-        supports_export,
-        supports_local_fs_access,
-        operations_are_local,
-        max_concurrent_ops,
-        create_directory_errors_on_existing_dir,
-        scan_for_copy,
-        scan_for_copy_batch,
-        scan_for_conflicts,
-        supports_unknown_length_writes, write_is_single_shot,
-        list_directory,
-        get_metadata,
-        is_directory,
-        create_file,
-        create_directory,
-        rename,
-        open_read_stream,
-        write_from_stream,
+        inner => name, root, lane_key, exists, get_space_info, local_path, supports_streaming, supports_export,
+        supports_local_fs_access, operations_are_local, max_concurrent_ops, create_directory_errors_on_existing_dir,
+        scan_for_copy, scan_for_copy_batch, scan_for_conflicts, supports_unknown_length_writes, write_is_single_shot,
+        list_directory, get_metadata, is_directory, create_file, create_directory, rename, open_read_stream,
+        write_from_stream, resolved_path, backend_kind, links_land_last, listings_end_early, node_identity,
+        reached_node, tells_links_apart, undecided_folder, unlisted_files, flush_writes, unknown_length_files,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

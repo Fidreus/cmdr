@@ -6,13 +6,15 @@ use super::cancel::MtpCancelBridge;
 use super::mapping::map_mtp_error;
 use super::streams::{MtpReadStream, mtp_read_pacing, volume_read_stream_to_chunk_stream};
 use super::{MtpVolume, app_spelling_of, device_name, device_spelling, device_text};
-use crate::connection::storage_path::{folder_or_root, storage_path};
+use crate::connection::mutation_ops::Wanted;
 use crate::connection::{MtpConnectionError, UploadedFile, twins};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo, NodeIdentity};
 use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, LaneKey, MutationEvent, ScanConflict, SourceItemInfo, SpaceInfo, StreamLength,
     StreamWriteProgress, StreamWritten, Volume, VolumeError, VolumeId, VolumeReadStream, WatchCoverage, WriteMode,
@@ -30,6 +32,11 @@ impl Volume for MtpVolume {
 
     fn backend_kind(&self) -> cmdr_fs::volume::BackendKind {
         cmdr_fs::volume::BackendKind::Mtp
+    }
+
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
     }
 
     fn root(&self) -> &AppPath {
@@ -139,9 +146,19 @@ impl Volume for MtpVolume {
         })
     }
 
+    /// A phone can name an object and then refuse to describe it, so its folder lists without it.
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(self.manager.lists_short(&self.device_id, self.storage_id))
+    }
+
     /// MTP has no by-name lookup: `get_metadata` below lists the parent.
     fn stat_lists_the_parent(&self) -> bool {
         true
+    }
+
+    /// PTP has no links, so nothing is reached twice.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
     }
 
     fn get_metadata<'a>(
@@ -188,6 +205,11 @@ impl Volume for MtpVolume {
         })
     }
 
+    /// PTP has no links.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
+    }
+
     /// A name two items share is TAKEN: the default (`Presence::of` on
     /// `get_metadata`) would read its `DuplicateName` as "couldn't tell", and a
     /// no-clobber rename or upload onto it would add a third.
@@ -198,6 +220,15 @@ impl Volume for MtpVolume {
                 stat => Presence::of(&stat),
             }
         })
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     fn can_watch_listings(&self) -> bool {
@@ -399,31 +430,15 @@ impl Volume for MtpVolume {
         path: &'a AppPath,
         cancel: Option<&'a CancellationToken>,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(async move {
-            let mtp_path = self.to_mtp_path(path)?;
+        self.delete_wanted(path, Wanted::WhateverIsThere, cancel)
+    }
 
-            let bridge = MtpCancelBridge::open(self.manager.host(), cancel);
-            let cancel_ref = bridge.as_ref().map(MtpCancelBridge::token);
-
-            // One node, as `Volume::delete` means on every backend: the manager
-            // refuses a non-empty folder. A caller that wants a tree walks it itself.
-            self.manager
-                .delete_object_with_cancel(&self.device_id, self.storage_id, &mtp_path, cancel_ref)
-                .await
-                .map_err(map_mtp_error)?;
-
-            // A twin's row path hands its pick to `notify_mutation` as the parent,
-            // which re-reads the folder rather than dropping a row by name.
-            if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
-                self.notify_mutation(
-                    &self.volume_id,
-                    parent,
-                    MutationEvent::Deleted(device_spelling(name).into_owned()),
-                )
-                .await;
-            }
-            Ok(())
-        })
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        cancel: Option<&'a CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        self.delete_wanted(path, Wanted::OnlyAFolder, cancel)
     }
 
     fn rename<'a>(
@@ -432,131 +447,12 @@ impl Volume for MtpVolume {
         to: &'a AppPath,
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(async move {
-            // The no-clobber refusal, and it can only be check-then-act: MTP has
-            // no operation that CLAIMS a name. `SetObjectPropValue` and
-            // `MoveObject` take no exclusive flag, PTP has no collision response
-            // code, and the protocol lets two siblings share a name, so a device
-            // asked to collide complies rather than refusing. ❌ Don't wrap a
-            // lock or a retry loop around the window: the device has other
-            // writers, so that would read as a guarantee it isn't. Reasoning and
-            // the cell that pins the refusal: `backends/DETAILS.md` § "MTP's
-            // no-clobber rename is check-then-act".
-            // A destination is a NEW name in its folder, so a twin's pick on it
-            // (`Path::parent` of a row, joined with the new name) means nothing:
-            // the check and the rename both take the plain spelling.
-            let to = cmdr_fs::twin_path::unpicked_app(to);
-            let to = to.as_ref();
-            if !force && self.exists(to).await {
-                return Err(VolumeError::AlreadyExists(device_text(to).into_owned()));
-            }
+        self.rename_impl(from, to, force)
+    }
 
-            // Both ends as storage paths, split on `/` alone; a `..` name has none.
-            let invalid = |message: &str| VolumeError::IoError {
-                message: message.into(),
-                raw_os_error: None,
-            };
-            let from_mtp = self.to_mtp_path(from)?;
-            let to_mtp = self.to_mtp_path(to)?;
-            let from_storage = storage_path(&from_mtp).ok_or_else(|| invalid("Invalid source path"))?;
-            let to_storage = storage_path(&to_mtp).ok_or_else(|| invalid("Invalid destination path"))?;
-
-            let to_parent = folder_or_root(&to_storage);
-            let same_parent = folder_or_root(&from_storage) == to_parent;
-
-            let from_name = from_storage
-                .file_name()
-                .ok_or_else(|| invalid("Invalid source path"))?
-                .wire();
-            let to_name = to_storage
-                .file_name()
-                .ok_or_else(|| invalid("Invalid destination path"))?
-                .wire();
-            let same_name = from_name == to_name;
-
-            if same_parent {
-                // Same directory: just rename
-                let new_name = to_name.to_string();
-                self.manager
-                    .rename_object(&self.device_id, self.storage_id, &from_mtp, &new_name)
-                    .await
-                    .map(|_| ())
-                    .map_err(map_mtp_error)?;
-
-                // Notify listing cache about same-directory rename
-                if let Some(from_parent_path) = from.parent() {
-                    self.notify_mutation(
-                        &self.volume_id,
-                        from_parent_path,
-                        // Both by the names the device lists (`MutationEvent`'s spelling).
-                        MutationEvent::Renamed {
-                            from: from_name.to_string(),
-                            to: to_name.to_string(),
-                        },
-                    )
-                    .await;
-                }
-            } else {
-                // Different directory: MTP's MoveObject, which keeps the name, so
-                // a new name takes a second call. ❗ The order matters: moved
-                // under its OLD name into a folder already holding that name, the
-                // item REPLACES the file there (Android's MoveObject is a
-                // filesystem rename). So when the destination holds the old name,
-                // the item is renamed where it is first, and moves under a name
-                // the destination doesn't hold. `DETAILS.md` § "A move that also
-                // renames".
-                let to_parent_str = to_parent.wire();
-                let old_name_taken_there = !same_name
-                    && match to.parent() {
-                        Some(folder) => match super::move_rename::sibling(folder, &from_name) {
-                            Some(sibling) => self.exists(&sibling).await,
-                            None => true,
-                        },
-                        None => false,
-                    };
-                if old_name_taken_there {
-                    self.rename_then_move(from, &from_storage, &from_name, &to_parent_str, &to_name)
-                        .await?;
-                } else {
-                    self.manager
-                        .move_object(&self.device_id, self.storage_id, &from_mtp, &to_parent_str)
-                        .await
-                        .map(|_| ())
-                        .map_err(map_mtp_error)?;
-                    if !same_name {
-                        self.manager
-                            .rename_object(
-                                &self.device_id,
-                                self.storage_id,
-                                &super::move_rename::child_of(&to_parent_str, &from_name),
-                                &to_name,
-                            )
-                            .await
-                            .map(|_| ())
-                            .map_err(map_mtp_error)?;
-                    }
-                }
-
-                // Cross-directory move: remove from source dir, add in dest dir
-                if let Some(from_parent_path) = from.parent() {
-                    self.notify_mutation(
-                        &self.volume_id,
-                        from_parent_path,
-                        MutationEvent::Deleted(from_name.to_string()),
-                    )
-                    .await;
-                }
-                if let Some(to_parent_path) = to.parent() {
-                    self.notify_mutation(
-                        &self.volume_id,
-                        to_parent_path,
-                        MutationEvent::Created(to_name.to_string()),
-                    )
-                    .await;
-                }
-            }
-            Ok(())
-        })
+    /// A handle lasts one session.
+    fn node_identity<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Result<Option<NodeIdentity>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     /// A connected MTP storage accepts uploads, folder creation, rename, and
@@ -626,6 +522,12 @@ impl Volume for MtpVolume {
         })
     }
 
+    /// A file the phone names and won't describe is [`listings_end_early`](Volume::listings_end_early)'s to
+    /// tell: this count words an archive's own left-out files.
+    fn unlisted_files(&self) -> usize {
+        0
+    }
+
     /// A storage the device reports read-only is a read-only filesystem. Anything
     /// else is `Unknown`, ❌ never `Writable`: a writable storage still refuses some
     /// folders (Android blocks creating at a storage's root), and only the write
@@ -653,6 +555,11 @@ impl Volume for MtpVolume {
         true
     }
 
+    /// PTP has no links, so a path is where it says.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Answering<'a, RealPath> {
+        Box::pin(async move { RealPath::At(path.to_owned()) })
+    }
+
     fn max_concurrent_ops(&self) -> usize {
         // MTP is a single USB bulk transport, so parallel ops would just
         // serialize on the wire with extra overhead.
@@ -664,6 +571,11 @@ impl Volume for MtpVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         self.open_read_stream_at_offset(path, 0)
+    }
+
+    /// PTP has no links.
+    fn links_land_last(&self) -> bool {
+        false
     }
 
     // Reads in bounded windows from `offset` forward. Since the copy path
@@ -857,5 +769,10 @@ impl Volume for MtpVolume {
             // MTP keeps no metadata beyond the date `SendObjectInfo` carries.
             Ok(StreamWritten::nothing_refused(bytes_written))
         })
+    }
+
+    /// PTP has no flush.
+    fn flush_writes(&self) -> Answering<'_, Result<Flushed, VolumeError>> {
+        Box::pin(async { Ok(Flushed::ItsWord) })
     }
 }

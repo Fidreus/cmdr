@@ -20,6 +20,7 @@
 //! the share in the clear.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::Answering;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -243,6 +244,11 @@ impl Volume for UnverifiedSmbMount {
         })
     }
 
+    /// It lists nothing: every listing is refused.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     fn get_metadata<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<FileEntry, VolumeError>> {
         Box::pin(async move {
             if self.admitted().await {
@@ -253,11 +259,72 @@ impl Volume for UnverifiedSmbMount {
         })
     }
 
+    /// Nobody may look yet.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async move { Err(self.refusal()) })
+    }
+
     fn create_file<'a>(&'a self, _path: &'a AppPath, _content: &'a [u8]) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move { Err(self.refusal()) })
     }
 
     fn create_directory<'a>(&'a self, _path: &'a AppPath) -> Fut<'a, Result<(), VolumeError>> {
+        Box::pin(async move { Err(self.refusal()) })
+    }
+
+    /// Nothing can be made here.
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        false
+    }
+
+    /// Never asked of the server from here.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, cmdr_fs::volume::RealPath> {
+        Box::pin(async { cmdr_fs::volume::RealPath::CantSay })
+    }
+
+    /// It lists nothing: every listing is refused.
+    fn unlisted_files(&self) -> usize {
+        0
+    }
+
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [cmdr_fs::app_path::AppPathBuf],
+        _go: cmdr_fs::volume::FoldersGo,
+    ) -> Answering<'a, Result<Option<cmdr_fs::volume::FolderTwins>, VolumeError>> {
+        Box::pin(async move { Err(self.refusal()) })
+    }
+
+    /// Nobody may look yet.
+    fn reached_node<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, Option<cmdr_fs::file_identity::FileId>> {
+        Box::pin(async { None })
+    }
+
+    /// The OS's own mount, which this stands in front of.
+    fn backend_kind(&self) -> cmdr_fs::volume::BackendKind {
+        cmdr_fs::volume::BackendKind::Local
+    }
+
+    /// The mount's paths are the OS's own; each read here is refused before one is used.
+    fn supports_local_fs_access(&self) -> bool {
+        true
+    }
+
+    /// Nothing was written here.
+    fn flush_writes(&self) -> Answering<'_, Result<cmdr_fs::volume::Flushed, VolumeError>> {
+        Box::pin(async move { Err(self.refusal()) })
+    }
+
+    /// It lists nothing: every listing is refused.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a tokio_util::sync::CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
         Box::pin(async move { Err(self.refusal()) })
     }
 
@@ -269,11 +336,24 @@ impl Volume for UnverifiedSmbMount {
         Box::pin(async move { Err(self.refusal()) })
     }
 
+    /// Nobody may look yet.
+    fn node_identity<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Answering<'a, Result<Option<cmdr_fs::volume::NodeIdentity>, VolumeError>> {
+        Box::pin(async move { Err(self.refusal()) })
+    }
+
     fn open_read_stream<'a>(
         &'a self,
         _path: &'a AppPath,
     ) -> Fut<'a, Result<Box<dyn cmdr_fs::volume::VolumeReadStream>, VolumeError>> {
         Box::pin(async move { Err(self.refusal()) })
+    }
+
+    /// Nothing is copied from here.
+    fn links_land_last(&self) -> bool {
+        false
     }
 }
 

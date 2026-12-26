@@ -15,6 +15,8 @@ pub(crate) mod rename;
 mod scan;
 mod write_access;
 
+use cmdr_fs::volume::RealPath;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo};
 use std::borrow::Cow;
 use std::future::Future;
 use std::io;
@@ -286,6 +288,11 @@ impl Volume for LocalWindowsVolume {
         self.list_through(path, on_progress, Pick::ByFilesystem)
     }
 
+    /// The OS lists a folder to its end or answers an error.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     /// The listing, with the files whose find data may lag re-read by handle (#1387): every
     /// entry's in a small folder, the most recently written files' in a big one
     /// (`reading/platform/windows.rs`, `refresh_entries`).
@@ -307,6 +314,11 @@ impl Volume for LocalWindowsVolume {
             let row = Row::of(&at.os, Some(&at.app)).map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
             single_entry(&at.os, row, &follow).map_err(|e| at.error(&e))
         }))
+    }
+
+    /// Each entry's own attributes and reparse tag.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
     }
 
     fn presence<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Presence> + Send + 'a>> {
@@ -334,6 +346,15 @@ impl Volume for LocalWindowsVolume {
             let stat = NodeStat::lstat(&at.os).map_err(|e| at.error(&e))?;
             Ok(stat.metadata().is_dir())
         }))
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     fn entry_kind<'a>(
@@ -391,10 +412,11 @@ impl Volume for LocalWindowsVolume {
     }
 
     /// The path the OS gives back for a handle that follows every link and junction.
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
         let at = self.locate(path).ok();
-        Box::pin(blocking("resolved_path", move || {
-            app_of(&cmdr_fs::disk::canonicalize(&at?.os).ok()?).ok()
+        Box::pin(blocking("resolved_path", move || match at {
+            Some(at) => RealPath::of_native(cmdr_fs::disk::canonicalize(&at.os), |real| app_of(real).ok()),
+            None => RealPath::CantSay,
         }))
     }
 
@@ -533,6 +555,11 @@ impl Volume for LocalWindowsVolume {
         }))
     }
 
+    /// `CreateDirectoryW` answers `ERROR_ALREADY_EXISTS`.
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        true
+    }
+
     /// A FILE's read-only attribute (Windows' Locked) as `clear_blockers` clears it, never
     /// through a link. Only a reversal or a consented move asks (`Volume::clear_blockers`).
     fn clear_blockers<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Unblock> + Send + 'a>> {
@@ -656,6 +683,37 @@ impl Volume for LocalWindowsVolume {
         }))
     }
 
+    fn backend_kind(&self) -> cmdr_fs::volume::BackendKind {
+        cmdr_fs::volume::BackendKind::Local
+    }
+
+    fn supports_local_fs_access(&self) -> bool {
+        true
+    }
+
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
+    /// A file, or a link, that took the folder's name stays. `remove_dir` refuses a file by itself,
+    /// but would take a folder link, so the look comes first.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a cmdr_fs::volume::CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        let at = self.located(path);
+        Box::pin(blocking("delete_directory", move || {
+            let at = at?;
+            let metadata = std::fs::symlink_metadata(&at.os).map_err(|e| at.error(&e))?;
+            if !metadata.is_dir() {
+                return Err(at.error(&io::Error::from(io::ErrorKind::NotFound)));
+            }
+            links::remove_leaf_of(&at.os, &metadata).map_err(|e| at.error(&e))
+        }))
+    }
+
     /// `force` is a replacing `std::fs::rename`; everything else goes through the no-replace
     /// `rename_local_exclusive` (`rename.rs`).
     fn rename<'a>(
@@ -753,6 +811,11 @@ impl Volume for LocalWindowsVolume {
         }
     }
 
+    /// The person's own links, each copied as the walk meets it.
+    fn links_land_last(&self) -> bool {
+        false
+    }
+
     fn read_range<'a>(
         &'a self,
         path: &'a AppPath,
@@ -802,7 +865,7 @@ impl Volume for LocalWindowsVolume {
         }
     }
 
-    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
+    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<Flushed, VolumeError>> + Send + '_>> {
         crate::streams::flush_writes(Arc::clone(&self.barriers))
     }
 
@@ -876,6 +939,11 @@ impl Volume for LocalWindowsVolume {
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         let root = self.located(&self.root);
         Box::pin(blocking("get_space_info", move || get_space_info_for_path(&root?.os)))
+    }
+
+    /// It lists what it holds.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     /// The volume the folder at `path` (or the nearest one above it) is on: below a folder

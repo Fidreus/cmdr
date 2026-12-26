@@ -234,9 +234,9 @@ crate::forward_volume_methods! {
             self
         }
 
-        fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
+        fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::Flushed, VolumeError>> + Send + '_>> {
             self.zip.save_a_newer_one();
-            Box::pin(async { Ok(()) })
+            Box::pin(async { Ok(cmdr_fs::volume::Flushed::OnTheDrive) })
         }
     }
 }

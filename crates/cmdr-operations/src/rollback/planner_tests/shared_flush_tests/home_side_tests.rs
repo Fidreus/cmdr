@@ -121,8 +121,8 @@ crate::forward_volume_methods!(impl Volume for SaysAllIsWell, inner => every_oth
         self
     }
 
-    fn flush_writes(&self) -> Reply<'_, ()> {
-        Box::pin(async { Ok(()) })
+    fn flush_writes(&self) -> Reply<'_, cmdr_fs::volume::Flushed> {
+        Box::pin(async { Ok(cmdr_fs::volume::Flushed::OnTheDrive) })
     }
 });
 

@@ -41,7 +41,7 @@ use super::handles::{Follow, MutationDir};
 use super::paths::{child_of, wire_name};
 use super::reconnect::NfsClient;
 use crate::errors::map_nfs_error;
-use crate::proto::nfs3::{CreateHow, Fattr3, FileType, NfsError, NfsStat3, Sattr3};
+use crate::proto::nfs3::{CreateHow, Fattr3, FileType, NfsError, NfsStat3, Sattr3, WccData};
 
 /// The mode a rename's claim is made with: owner only, since it stands empty
 /// for one round trip and is replaced by the source.
@@ -186,6 +186,24 @@ impl NfsVolume {
         Ok(made.leaf)
     }
 
+    /// The empty folder at `path`: `RMDIR` with no look first. The server refuses a file or a link that
+    /// took the folder's name (`NFS3ERR_NOTDIR`), so it stays, and the folder reads as gone.
+    pub(super) async fn delete_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        let remote = self.to_remote_path(path)?;
+        let client = self.client().await?;
+        let (dir, name) = self.parent_for_mutation(&client, &remote).await?;
+        match client.nfs.rmdir(&dir.handle, &wire_name(name)).await {
+            Ok(wcc) => {
+                self.note_removed(path, &dir, name, &wcc).await;
+                Ok(())
+            }
+            Err(err) => Err(match map_nfs_error(&err, &remote) {
+                VolumeError::NotADirectory(at) => VolumeError::NotFound(at),
+                other => other,
+            }),
+        }
+    }
+
     /// Removes one node: `REMOVE`, or `RMDIR` for a folder, chosen by the
     /// attributes a fresh LOOKUP gives (a link is removed as the link). ❌
     /// Never recursive: a folder that holds anything is the server's
@@ -201,10 +219,15 @@ impl NfsVolume {
             client.nfs.remove(&dir.handle, &wire_name(name)).await
         };
         let wcc = removed.map_err(|err| map_nfs_error(&err, &remote))?;
-        self.inner.handles.note_dir_changed(&dir.real, &wcc);
+        self.note_removed(path, &dir, name, &wcc).await;
+        Ok(())
+    }
+
+    /// What this volume remembers of `name` in `dir`, dropped, and the panes told.
+    async fn note_removed(&self, path: &AppPath, dir: &MutationDir, name: &str, wcc: &WccData) {
+        self.inner.handles.note_dir_changed(&dir.real, wcc);
         self.inner.handles.forget_subtree(&child_of(&dir.real, name));
         patch_deleted(self, path).await;
-        Ok(())
     }
 
     /// Renames `from` to `to`; `force` false never replaces what's at `to`

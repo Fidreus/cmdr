@@ -11,6 +11,7 @@
 
 mod attributes;
 mod links;
+mod mutations;
 pub use links::refused_by_a_fat_driver;
 mod scan;
 mod xattrs;
@@ -19,7 +20,6 @@ use crate::reading::{
     LinkFollow, ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
     unicode_forms_of,
 };
-use crate::rename_volume_error;
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
@@ -35,9 +35,12 @@ use cmdr_fs::metadata::{
     AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
     MetadataReport, Unblock,
 };
+use cmdr_fs::volume::CancellationToken;
 use cmdr_fs::volume::MountClass;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{Answering, Flushed, FolderTwins, FoldersGo};
 use cmdr_fs::volume::{
     CopyScanResult, ScanConflict, SourceItemInfo, SpaceInfo, Volume, VolumeError, VolumeId, VolumeReadStream,
     WatchCoverage,
@@ -504,6 +507,11 @@ impl Volume for LocalPosixVolume {
         self.list_through(path, on_progress, Pick::ByFilesystem)
     }
 
+    /// The OS lists a folder to its end or answers an error.
+    fn listings_end_early<'a>(&'a self) -> Answering<'a, bool> {
+        Box::pin(async { false })
+    }
+
     /// The same listing: a POSIX lister reads each entry's own record, so nothing lags.
     fn list_directory_for_refresh<'a>(
         &'a self,
@@ -618,6 +626,11 @@ impl Volume for LocalPosixVolume {
         })
     }
 
+    /// `lstat`.
+    fn tells_links_apart<'a>(&'a self) -> Answering<'a, Result<bool, VolumeError>> {
+        Box::pin(async { Ok(true) })
+    }
+
     fn presence<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Presence> + Send + 'a>> {
         // `symlink_metadata`, ❌ not `Path::exists()`, which follows a link and
         // answers false for a broken one. Only ENOENT / ENOTDIR are a definite
@@ -653,6 +666,15 @@ impl Volume for LocalPosixVolume {
             .await
             .expect("spawn_blocking is_directory closure doesn't panic and the task is uncancelable")
         })
+    }
+
+    /// [`entry_kind`](Volume::entry_kind) settles it by itself.
+    fn undecided_folder<'a>(
+        &'a self,
+        _picked: &'a [AppPathBuf],
+        _go: FoldersGo,
+    ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
+        Box::pin(async { Ok(None) })
     }
 
     fn entry_kind<'a>(
@@ -721,7 +743,7 @@ impl Volume for LocalPosixVolume {
         })
     }
 
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
         Box::pin(self.resolved_path_impl(path))
     }
 
@@ -850,6 +872,11 @@ impl Volume for LocalPosixVolume {
         })
     }
 
+    /// `mkdir` answers `EEXIST`.
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        true
+    }
+
     /// The folder's xattrs (Finder tags, comments, the FinderInfo of a custom
     /// icon) and its flags (Hidden, Locked), the classes a folder reports beyond
     /// its listing entry: one `lstat`, which answers the flags, and one
@@ -912,42 +939,30 @@ impl Volume for LocalPosixVolume {
     }
 
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        let abs_path = self.os_path(path);
-        Box::pin(async move {
-            let abs_path = abs_path?;
-            spawn_blocking(move || {
-                let metadata = std::fs::symlink_metadata(&abs_path).map_err(|e| {
-                    log::warn!(
-                        target: "local_posix",
-                        "delete: stat failed for {}: {} (kind={:?}, errno={:?})",
-                        LogPrivate::path(&abs_path),
-                        e,
-                        e.kind(),
-                        e.raw_os_error()
-                    );
-                    VolumeError::from_io_at(&e, &abs_path)
-                })?;
-                let result = refuse_acting_through(&abs_path).and_then(|()| match metadata.is_dir() {
-                    true => std::fs::remove_dir(&abs_path),
-                    false => std::fs::remove_file(&abs_path),
-                });
-                result.map_err(|e| {
-                    log::warn!(
-                        target: "local_posix",
-                        "delete: {} {} failed: {} (kind={:?}, errno={:?})",
-                        if metadata.is_dir() { "remove_dir" } else { "remove_file" },
-                        LogPrivate::path(&abs_path),
-                        e,
-                        e.kind(),
-                        e.raw_os_error()
-                    );
-                    VolumeError::from_io_at(&e, &abs_path)
-                })?;
-                Ok(())
-            })
-            .await
-            .expect("spawn_blocking delete closure doesn't panic and the task is uncancelable")
-        })
+        self.delete_impl(path)
+    }
+
+    fn backend_kind(&self) -> cmdr_fs::volume::BackendKind {
+        cmdr_fs::volume::BackendKind::Local
+    }
+
+    fn supports_local_fs_access(&self) -> bool {
+        true
+    }
+
+    /// Every row carries its size.
+    fn unknown_length_files<'a>(&'a self, _path: &'a AppPath) -> Answering<'a, usize> {
+        Box::pin(async { 0 })
+    }
+
+    /// `rmdir` alone: the kernel refuses a file or a link that took the folder's name, so there's
+    /// no look-then-act window.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Answering<'a, Result<(), VolumeError>> {
+        self.delete_directory_impl(path, _cancel)
     }
 
     fn rename<'a>(
@@ -956,30 +971,7 @@ impl Volume for LocalPosixVolume {
         to: &'a AppPath,
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        let ends = self
-            .os_path(from)
-            .and_then(|from_abs| Ok((from_abs, self.os_path(to)?)));
-        let barriers = Arc::clone(&self.barriers);
-        Box::pin(async move {
-            let (from_abs, to_abs) = ends?;
-            spawn_blocking(move || {
-                if !force && from_abs != to_abs {
-                    rename_local_exclusive(&from_abs, &to_abs)
-                        .map_err(|e| rename_volume_error(&e, &from_abs, &to_abs))?;
-                } else {
-                    for end in [&from_abs, &to_abs] {
-                        refuse_acting_through(end).map_err(|e| VolumeError::from_io_at(&e, end))?;
-                    }
-                    std::fs::rename(&from_abs, &to_abs).map_err(|e| rename_volume_error(&e, &from_abs, &to_abs))?;
-                }
-                // A sync failure noted under the temp's name follows it, so
-                // the flush names the file the user sees.
-                barriers.note_renamed(&from_abs, &to_abs);
-                Ok(())
-            })
-            .await
-            .expect("spawn_blocking rename closure doesn't panic and the task is uncancelable")
-        })
+        self.rename_impl(from, to, force)
     }
 
     fn is_writable(&self) -> bool {
@@ -1108,6 +1100,11 @@ impl Volume for LocalPosixVolume {
         Box::pin(async move { crate::streams::open_read_stream(self.os_path(path)?).await })
     }
 
+    /// The person's own links, each copied as the walk meets it.
+    fn links_land_last(&self) -> bool {
+        false
+    }
+
     fn read_range<'a>(
         &'a self,
         path: &'a AppPath,
@@ -1132,7 +1129,7 @@ impl Volume for LocalPosixVolume {
         })
     }
 
-    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
+    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<Flushed, VolumeError>> + Send + '_>> {
         crate::streams::flush_writes(Arc::clone(&self.barriers))
     }
 
@@ -1182,6 +1179,11 @@ impl Volume for LocalPosixVolume {
                 .await
                 .expect("spawn_blocking get_space_info closure doesn't panic and the task is uncancelable")
         })
+    }
+
+    /// It lists what it holds.
+    fn unlisted_files(&self) -> usize {
+        0
     }
 
     /// The filesystem the folder at `path` (or the nearest one above it) is on, which below

@@ -34,12 +34,12 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::UserFlags;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError, VolumeId};
 
-use self::last_look::{CutOff, ends_the_sweep};
+use self::last_look::CutOff;
 use super::super::endings::{ItemEnding, ORIGINAL_KEPT};
 use super::super::event_sinks::OperationEventSink;
 use super::super::packed_attributes::Answers;
 use super::super::packed_originals::{PackedOriginals, Verdict, judge_file, local_file, missed_listed_flags};
-use super::super::removal::ListingAge;
+use super::super::removal::{ListingAge, ends_the_sweep, going_together};
 use super::super::sidecar_pairs::{Rows, items_first};
 use super::super::state::WriteOperationState;
 use super::super::transfer::left_in_source::LeftInSource;
@@ -395,7 +395,7 @@ impl Sweep<'_> {
                 return Err(SweepStop::cancelled(&level.dir));
             }
             if !level.files.is_empty() {
-                let group = self.group_size().min(level.files.len());
+                let group = going_together(&**self.volume).min(level.files.len());
                 let files: Vec<AppPathBuf> = level.files.drain(..group).collect();
                 if local_file(&**self.volume, &level.dir).is_none() && level.age.is_stale() {
                     self.read_rows(level).await?;

@@ -102,6 +102,8 @@ pub struct FaultyVolume<V: Volume> {
     inner: Arc<V>,
     faults: HashMap<FaultyOp, ArmedFault>,
     calls: StdMutex<HashMap<FaultyOp, usize>>,
+    /// Whether an armed fault also fails every call after its Nth.
+    for_good: bool,
     /// Every counted call, in the order it arrived, for a cell that pins the
     /// ORDER of what an engine asked of this volume ([`journal`](Self::journal)).
     journal: StdMutex<Vec<(FaultyOp, AppPathBuf)>>,
@@ -125,6 +127,7 @@ impl<V: Volume + 'static> FaultyVolume<V> {
             inner,
             faults: HashMap::new(),
             calls: StdMutex::new(HashMap::new()),
+            for_good: false,
             journal: StdMutex::new(Vec::new()),
             concurrency: None,
             name_cap: None,
@@ -205,6 +208,12 @@ impl<V: Volume + 'static> FaultyVolume<V> {
         self
     }
 
+    /// Makes every armed fault last: the Nth call fails, and so does each one after it.
+    pub fn for_good(mut self) -> Self {
+        self.for_good = true;
+        self
+    }
+
     /// Seals the wrapper into the `Arc` every driver takes.
     pub fn arc(self) -> Arc<Self> {
         Arc::new(self)
@@ -266,11 +275,12 @@ impl<V: Volume + 'static> FaultyVolume<V> {
         let mut calls = self.calls.lock_ignore_poison();
         let seen = calls.entry(op).or_insert(0);
         *seen += 1;
-        (*seen == armed.nth).then(|| armed.error.clone())
+        (*seen == armed.nth || (self.for_good && *seen > armed.nth)).then(|| armed.error.clone())
     }
 }
 
 impl<V: Volume + 'static> Volume for FaultyVolume<V> {
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
     forward_volume_methods!(
         inner => name,
         root,
@@ -301,7 +311,7 @@ impl<V: Volume + 'static> Volume for FaultyVolume<V> {
         supports_atomic_replace_rename, supports_copy_within, copy_within, may_copy_on_server_from,
         // So a move over a wrapped object store copies then deletes, as it does unwrapped. Its
         // batched `delete_files` stays the trait's loop over `delete`, where the fault is.
-        rename_work, renames_can_copy,
+        rename_work, renames_can_copy, resolved_path, backend_kind, listings_end_early, node_identity, reached_node, tells_links_apart, undecided_folder, unlisted_files, unknown_length_files,
     );
 
     fn read_link_target<'a>(
@@ -505,7 +515,7 @@ impl<V: Volume + 'static> Volume for FaultyVolume<V> {
         }
     }
 
-    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
+    fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::Flushed, VolumeError>> + Send + '_>> {
         match self.fault_for(
             FaultyOp::FlushWrites,
             AppPath::from_normalized("/").expect("a canonical literal"),

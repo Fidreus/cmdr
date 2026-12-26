@@ -429,6 +429,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Cesta k jedné z těchto složek vede přes odkaz, který možná míří do té druhé. Otevřete složku tam, kde skutečně je, nebo zvolte dvě samostatné složky.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Od chvíle, kdy jste otevřeli změny k posouzení, se něco změnilo. Takhle to vypadá teď; zkontrolujte to a pak začněte znovu.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

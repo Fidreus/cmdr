@@ -26,7 +26,9 @@
 //!   the folder, ❌ never what's in it.
 //!
 //! ❗ Each file is asked about once more right before its own delete
-//! (`source_sweep/last_look.rs`): the listing is old by then.
+//! (`source_sweep/last_look.rs`): the listing is old by then. On a server the
+//! files of one folder go a few side by side (`crate::removal::going_together`),
+//! each on its own answer, and all of them are through before the folder's turn.
 //!
 //! ❌ Never go back to a recursive delete of the source (`remove_tree`): it acts
 //! on what is on disk NOW rather than on what this move carried. For the same
@@ -61,11 +63,11 @@ use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
-use crate::removal::{ListingAge, Stamp, StillThe};
+use crate::removal::{ListingAge, Stamp, StillThe, going_together};
 
 mod last_look;
 
-use last_look::{FileNow, FolderRows, LinkNow, look_at_file};
+use last_look::{FileNow, FolderRows, LinkNow, Notes, look_at_file};
 
 /// What the sweep left in one source folder.
 // DEFAULT-OK: zero is "the sweep has left nothing here yet", true of a sweep
@@ -226,8 +228,8 @@ struct SweepLevel {
     /// Something under the folder stays, so the folder does too.
     remains: bool,
     first_failure: Option<PathedVolumeError>,
-    /// The files this level clears, deleted together once the level is read:
-    /// one request per thousand on an object store (`Volume::delete_files`).
+    /// The files this level clears, deleted once the level is read: a few side by
+    /// side, or one request per thousand on an object store (`Volume::delete_files`).
     doomed_app: Vec<AppPathBuf>,
     /// OS junk files the move left out: removed only once everything else here
     /// went, so a folder that stays keeps the metadata describing it.
@@ -271,7 +273,7 @@ impl Sweep<'_> {
         unreached || self.skipped.iter().any(|path| path.starts_with(link))
     }
 
-    /// How many files go in one request: a Cancel waits for one request at most.
+    /// How many junk files go in one request.
     fn batch(&self) -> usize {
         self.volume.delete_batch_size().map_or(1, std::num::NonZeroUsize::get)
     }
@@ -462,31 +464,20 @@ impl Sweep<'_> {
             ..
         } = level;
         let volume = self.volume;
-        for (nth, request) in doomed_app.chunks(self.batch()).enumerate() {
+        let together = going_together(&**volume);
+        for (nth, group) in doomed_app.chunks(together).enumerate() {
             if self.halts() {
                 return Err(Cut::Halted);
             }
-            let later = &doomed_app[nth * self.batch() + request.len()..];
-            let held = self.held_among(request, later, left).await?;
-            remains |= held.len() < request.len();
-            let look = self.still_as_carried(ledger, &dir_app, &held, &mut rows, left).await?;
-            remains |= look.stays;
-            let going = look.going;
-            // Asking takes a request of its own, so a Cancel can have come meanwhile.
-            if self.halts() {
-                return Err(Cut::Halted);
-            }
-            if going.is_empty() {
-                continue;
-            }
-            let unlocked: Vec<Unlocked> = going.iter().map(|path| self.locked.unlock_at(path)).collect();
-            let results = self.remove_files(&going).await;
-            for ((path, result), unlocked) in going.iter().zip(results).zip(unlocked) {
-                if result.is_ok() {
-                    unlocked.gone();
-                }
-                note_outcome(result.at_source(path).map(|()| false), &mut remains, &mut first_failure);
-            }
+            let later = &doomed_app[nth * together + group.len()..];
+            let held = self.held_among(group, later, left).await?;
+            remains |= held.len() < group.len();
+            let mut notes = Notes {
+                left: &mut *left,
+                remains: &mut remains,
+                first_failure: &mut first_failure,
+            };
+            self.take_group(ledger, &dir_app, &held, &mut rows, &mut notes).await?;
         }
 
         if remains {

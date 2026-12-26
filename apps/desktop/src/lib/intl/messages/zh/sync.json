@@ -427,6 +427,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "访问其中一个文件夹要通过一个链接，而这个链接可能通到另一个文件夹里面。请在文件夹的实际位置打开它，或者选择两个互不包含的文件夹。",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "你打开这次复查后有了变化。这是现在的样子；请看一下，然后重新开始。",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"

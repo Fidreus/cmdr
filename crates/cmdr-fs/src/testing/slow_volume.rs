@@ -68,6 +68,35 @@ impl Volume for SlowVolume {
         self
     }
 
+    fn listings_end_early<'a>(&'a self) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        self.inner.listings_end_early()
+    }
+
+    fn unlisted_files(&self) -> usize {
+        self.inner.unlisted_files()
+    }
+
+    fn links_land_last(&self) -> bool {
+        self.inner.links_land_last()
+    }
+
+    fn backend_kind(&self) -> crate::volume::BackendKind {
+        self.inner.backend_kind()
+    }
+
+    fn supports_local_fs_access(&self) -> bool {
+        self.inner.supports_local_fs_access()
+    }
+
+    fn create_directory_errors_on_existing_dir(&self) -> bool {
+        self.inner.create_directory_errors_on_existing_dir()
+    }
+
+    crate::plain_volume_answers!(plain =>
+        flush_writes, unknown_length_files, delete_directory, resolved_path, tells_links_apart, undecided_folder,
+        node_identity, reached_node,
+    );
+
     fn connection_state(&self) -> Option<crate::volume::ConnectionState> {
         self.inner.connection_state()
     }

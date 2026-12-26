@@ -9,7 +9,7 @@ use tokio::sync::RwLock;
 use url::Url;
 
 use super::fake_dav::Request;
-use super::fake_uploads::{BodyEnd, LengthlessPuts, Listings, Upload, row};
+use super::fake_uploads::{BodyEnd, LengthlessPuts, Listings, Upload, cut_short, row};
 
 /// Where the writable tree lives, decoded and with no trailing slash.
 pub(super) const TREE: &str = "/dav/tree";
@@ -220,6 +220,14 @@ impl Tree {
                     .filter(|(key, _)| key.strip_prefix(&inside).is_some_and(|rest| !rest.contains('/')))
                     .map(|(key, node)| row(&self.listings.key_of(key), node, hides_lengths)),
             );
+        }
+        match self.listings {
+            Listings::MembersFirst => rows.reverse(),
+            Listings::CutShort if with_children => {
+                rows.truncate(2);
+                rows.push(cut_short(at));
+            }
+            _ => {}
         }
         let body = format!(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?><D:multistatus xmlns:D=\"DAV:\">{}</D:multistatus>",

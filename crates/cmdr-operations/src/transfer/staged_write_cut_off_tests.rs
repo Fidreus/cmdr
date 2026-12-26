@@ -13,7 +13,12 @@ struct RenamesThenLosesTheReply {
 }
 
 impl Volume for RenamesThenLosesTheReply {
-    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream);
+    forward_volume_methods!(
+        inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, delete_directory,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -73,7 +78,12 @@ struct RenamesLate {
 }
 
 impl Volume for RenamesLate {
-    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream);
+    forward_volume_methods!(
+        inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, delete_directory,
+        resolved_path, backend_kind, links_land_last, listings_end_early, node_identity, reached_node,
+        supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
+        create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -128,7 +138,12 @@ struct RenamesAsYouLook {
 }
 
 impl Volume for RenamesAsYouLook {
-    forward_volume_methods!(inner => name, root, exists, delete, list_directory, open_read_stream);
+    forward_volume_methods!(
+        inner => name, root, exists, delete, list_directory, open_read_stream, delete_directory, resolved_path,
+        backend_kind, links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access,
+        tells_links_apart, undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes,
+        unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -234,7 +249,12 @@ impl cmdr_fs::volume::VolumeReadStream for NeverAnswers {
 }
 
 impl Volume for ReadsForever {
-    forward_volume_methods!(inner => name, root, get_metadata, exists, list_directory);
+    cmdr_fs::plain_volume_answers!(plain => delete_directory);
+    forward_volume_methods!(
+        inner => name, root, get_metadata, exists, list_directory, resolved_path, backend_kind, links_land_last,
+        listings_end_early, node_identity, reached_node, supports_local_fs_access, tells_links_apart, undecided_folder,
+        unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
+    );
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }
@@ -333,7 +353,12 @@ struct DropsAtTheQuestion {
 }
 
 impl Volume for DropsAtTheQuestion {
-    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, rename);
+    forward_volume_methods!(
+        inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, rename, delete_directory,
+        resolved_path, links_land_last, listings_end_early, node_identity, reached_node, supports_local_fs_access,
+        tells_links_apart, undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes,
+        unknown_length_files,
+    );
 
     fn as_any(&self) -> &dyn std::any::Any {
         self

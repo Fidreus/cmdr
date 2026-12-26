@@ -17,11 +17,12 @@ struct NoExportStreams {
 }
 
 impl Volume for NoExportStreams {
-    crate::forward_volume_methods!(inner =>
-        name, root, lane_key, list_directory, get_metadata, exists, is_directory, create_file,
-        create_directory, create_directory_all, delete, rename, get_space_info, local_path,
-        supports_local_fs_access, operations_are_local, scan_for_copy, scan_for_copy_batch,
-        scan_for_conflicts
+    crate::forward_volume_methods!(
+        inner => name, root, lane_key, list_directory, get_metadata, exists, is_directory, create_file,
+        create_directory, create_directory_all, delete, rename, get_space_info, local_path, supports_local_fs_access,
+        operations_are_local, scan_for_copy, scan_for_copy_batch, scan_for_conflicts, delete_directory, resolved_path,
+        backend_kind, links_land_last, listings_end_early, node_identity, reached_node, tells_links_apart,
+        undecided_folder, unlisted_files, create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

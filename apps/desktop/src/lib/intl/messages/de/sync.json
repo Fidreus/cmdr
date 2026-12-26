@@ -429,6 +429,10 @@
   "@sync.problem.rootsOverlap": {
     "sourceHash": "1bb172a"
   },
+  "sync.problem.linkIntoTheOther": "Zu einem der beiden Ordner geht es über einen Link, der womöglich in den anderen führt. Öffne den Ordner dort, wo er wirklich liegt, oder wähle zwei getrennte Ordner.",
+  "@sync.problem.linkIntoTheOther": {
+    "sourceHash": "73e12a9"
+  },
   "sync.problem.reviewChanged": "Seit du diese Prüfung geöffnet hast, hat sich etwas geändert. So sieht es jetzt aus; prüfe es und starte dann erneut.",
   "@sync.problem.reviewChanged": {
     "sourceHash": "acaa231"
