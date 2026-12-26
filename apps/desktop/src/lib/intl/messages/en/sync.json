@@ -466,6 +466,10 @@
   "@sync.problem.rootsOverlap": {
     "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: the two folders are the same folder, or one holds the other, so the dialog can’t compare them. Also shown in place of the list."
   },
+  "sync.problem.linkIntoTheOther": "One of these folders is reached through a link that may lead into the other. Open it where it really is, or pick two separate folders.",
+  "@sync.problem.linkIntoTheOther": {
+    "description": "Shown above the review step in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when the person clicked Start and the run didn’t begin. This one: the way to one of the two folders goes through a symbolic link, and that link leads into the other folder, or the server can’t say where it leads, so a sync could delete a file’s only copy. “it” in “Open it where it really is” is the folder reached through the link: go to its real place rather than through the link. Nothing was changed."
+  },
   "sync.problem.reviewChanged": "Something changed since you opened this review. Here’s how it looks now; check it, then start again.",
   "@sync.problem.reviewChanged": {
     "description": "Shown above the list in the Synchronize folders dialog (Option+Shift+F5), which compares a left and a right folder row by row and copies or deletes files so they match, and read aloud, when an action or the run didn’t go through. This one: on Start, a folder’s trash, write access, or a setting changed since the review was shown, so the review shows the new picture instead of starting."

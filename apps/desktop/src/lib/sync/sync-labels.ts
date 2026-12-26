@@ -202,6 +202,10 @@ export function problemText(error: SyncError): string {
     const { message, suggestion } = hiddenLinksMessage(error.error)
     return joinSentences([plainText(message), suggestion])
   }
+  // Never a matter of trying again either. The dialog's own look (`rootsOverlap`) found nothing, so a link hides it.
+  if (error.type === 'couldntStart' && error.error.type === 'destination_inside_source') {
+    return tString('sync.problem.linkIntoTheOther')
+  }
   return tString(PLAIN_PROBLEM_KEYS[error.type])
 }
 

@@ -7178,6 +7178,7 @@ export type MessageKey =
   | 'sync.problem.ended'
   | 'sync.problem.internal'
   | 'sync.problem.invalidPath'
+  | 'sync.problem.linkIntoTheOther'
   | 'sync.problem.nothingToDo'
   | 'sync.problem.reviewChanged'
   | 'sync.problem.rootUnreadable'

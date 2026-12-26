@@ -205,6 +205,10 @@ A start refused because a side's folders may be links (`folders_may_be_links`, `
 person's word, and "Connect directly" / "Turn on direct connection" connects, then reads both folders again and comes
 back to the review, since what was compared through the mount took links for folders.
 
+A start refused as `destination_inside_source` means a link on the way to one folder: the dialog's own `rootsOverlap`
+compares the paths alone, and the engine also asks where they lead. `problemText` words it as
+`sync.problem.linkIntoTheOther`, since trying again never helps.
+
 ## Presets
 
 The dialog mounts the shared Presets control (`#lib/presets/CLAUDE.md`) over `presets-host.ts`, backed by

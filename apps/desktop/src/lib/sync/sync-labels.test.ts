@@ -86,6 +86,19 @@ describe('words', () => {
     expect(text).toContain('connect to it directly')
     expect(text).not.toContain('Try again')
   })
+
+  it('says why two folders that may be one through a link can’t start, where trying again would never help', () => {
+    const text = problemText({
+      type: 'couldntStart',
+      error: {
+        type: 'destination_inside_source',
+        source: '/Volumes/docs/way-in',
+        destination: '/Volumes/docs/letters',
+      },
+    })
+    expect(text).toContain('a link that may lead into the other')
+    expect(text).not.toContain('Try again')
+  })
 })
 
 describe('picking past the mode’s promise', () => {
