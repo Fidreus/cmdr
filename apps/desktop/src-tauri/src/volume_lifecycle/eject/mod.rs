@@ -8,7 +8,7 @@
 //!   has nothing to detach (`adb` has no per-client detach), so it retires the
 //!   volume and hides the device until it re-enumerates.
 //! - **Remote session** (`BackendKind::detaches_by_session_drop`: SFTP, WebDAV):
-//!   drops the session through `network::server_places::disconnect_place_inner`. The
+//!   drops the session through `cmdr_network::server_places::disconnect_place_inner`. The
 //!   server stays SAVED; forgetting it is `forget_server`, a different act. ❗
 //!   Asked BEFORE the mount questions, since `is_ejectable` is a question about a
 //!   mount and a dialed server has no mount-table row to answer it.
@@ -156,7 +156,7 @@ async fn eject_now(
         // synthetic root as "already gone" while the session stays up. It
         // detaches by dropping its session, like a remote place.
         if volume.backend_kind() == cmdr_fs::volume::BackendKind::Smb
-            && crate::network::smb_in_app_only::is_in_app_root(&volume.root().wire())
+            && cmdr_network::smb_in_app_only::is_in_app_root(&volume.root().wire())
         {
             (String::new(), false, true)
         } else {
@@ -233,7 +233,7 @@ async fn eject_now(
         // so it isn't stopped here.
         EjectAction::DiskutilUnmount => {
             // ❗ Even if this unmount is refused, as a dead server's can be, and macOS drops it later.
-            crate::network::smb_share_back::let_go_of(volume_id);
+            cmdr_network::smb_share_back::let_go_of(volume_id);
             eject_one_volume(volume_id, &mount_path, UnmountVerb::Unmount).await?;
             Ok(EjectOutcome::Unmounted)
         }
@@ -303,7 +303,7 @@ fn is_busy(volume_id: &str) -> bool {
 /// common way to meet this (a pinned server sits in the switcher disconnected),
 /// and it deserves words about a server rather than about a drive.
 fn nothing_registered_under(volume_id: &str) -> EjectError {
-    if crate::network::server_places::place_root(crate::network_host::network().live.registry, volume_id).is_some() {
+    if cmdr_network::server_places::place_root(crate::network_host::network().live.registry, volume_id).is_some() {
         return EjectError::RemoteNotConnected {
             volume_id: VolumeId::from_wire(volume_id),
         };
@@ -320,7 +320,7 @@ fn nothing_registered_under(volume_id: &str) -> EjectError {
 /// `disconnect_place_inner`, which also emits the event that sends a pane
 /// standing on the place home.
 async fn disconnect_remote_session(volume_id: &str) -> Result<(), EjectError> {
-    if crate::network::server_places::disconnect_place_inner(&crate::network_host::network().live, volume_id).await {
+    if cmdr_network::server_places::disconnect_place_inner(&crate::network_host::network().live, volume_id).await {
         return Ok(());
     }
     Err(EjectError::RemoteNotConnected {
@@ -713,8 +713,8 @@ pub async fn disconnect_smb(volume_id: &str) -> Result<(), EjectError> {
     // no unmount notification will ever unregister it: dropping its session
     // through `disconnect_place_inner` (which also sends panes home) is the
     // whole disconnect, on every platform.
-    if crate::network::smb_in_app_only::is_in_app_root(&volume.root().wire()) {
-        crate::network::server_places::disconnect_place_inner(&crate::network_host::network().live, volume_id).await;
+    if cmdr_network::smb_in_app_only::is_in_app_root(&volume.root().wire()) {
+        cmdr_network::server_places::disconnect_place_inner(&crate::network_host::network().live, volume_id).await;
         return Ok(());
     }
 
@@ -723,7 +723,7 @@ pub async fn disconnect_smb(volume_id: &str) -> Result<(), EjectError> {
         let mount_path = mount_path.ok_or_else(|| nothing_registered_under(volume_id))?;
         // No eject flight to say it: the person asked.
         crate::volume_broadcast::departures::system_asked(volume_id);
-        crate::network::smb_share_back::let_go_of(volume_id);
+        cmdr_network::smb_share_back::let_go_of(volume_id);
         let gone = run_teardown(volume_id, Teardown::volume_tool(UnmountVerb::Unmount, &mount_path)).await;
         // ❗ One that didn't answer in time may still land, so what it asked for stands.
         if matches!(&gone, Err(error) if !matches!(error, EjectError::TimedOut)) {

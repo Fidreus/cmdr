@@ -65,7 +65,7 @@ pub(crate) fn handle_volume_mounted(volume_path: &str) {
     // A share's server joins the Servers list the moment it mounts, whoever mounted it.
     // The mount table and the stores only: no network, ❌ no `statfs` on the new mount.
     std::thread::spawn(|| {
-        crate::network::manual_servers::remember_mounted_servers(
+        cmdr_network::manual_servers::remember_mounted_servers(
             crate::network_host::network().data_dir.as_deref(),
             &*crate::network_host::network().live.news,
         )
@@ -127,7 +127,7 @@ pub(super) fn handle_volume_left(volume_path: &str, share: Option<&VolumeId>) {
             served = gone_id.clone();
             // Before `on_unmount`, which ends the session it reads.
             let asked = crate::volume_broadcast::departures::somebody_asked(&[id.as_str(), volume_path]);
-            crate::network::smb_share_back::note_left(&id, volume.as_ref(), volume_path, asked);
+            cmdr_network::smb_share_back::note_left(&id, volume.as_ref(), volume_path, asked);
             // The last mount of this filesystem is gone, so the volume really is
             // leaving. `on_unmount` lets an `SmbVolume` disconnect its session.
             volume.on_unmount();
@@ -142,7 +142,7 @@ pub(super) fn handle_volume_left(volume_path: &str, share: Option<&VolumeId>) {
             stop_local_external_index_off_main(id.clone());
             // The frontend retires a slow-connection notice about this share now, so
             // its server's next genuine fallback has to be news again.
-            crate::network::os_mount_notice::forget_unmounted_volume(id.as_str());
+            cmdr_network::os_mount_notice::forget_unmounted_volume(id.as_str());
             debug!(target: LOG_TARGET, "Unregistered volume: {} ({})", id, LogPrivate::dir_path(volume_path));
         }
         RootRemoval::Promoted { id, new_root } => {
@@ -219,7 +219,7 @@ pub(super) fn handle_volume_left(volume_path: &str, share: Option<&VolumeId>) {
 pub(crate) fn handle_volume_will_unmount(volume_path: &str) {
     debug!(target: LOG_TARGET, "Volume will unmount: {}", LogPrivate::dir_path(volume_path));
     crate::volume_broadcast::departures::system_asked(volume_path);
-    crate::network::smb_share_back::let_go_of(volume_path);
+    cmdr_network::smb_share_back::let_go_of(volume_path);
     // The volume is still mounted here, so look it up by root the same way the
     // post-unmount path does (robust to SMB/case-folded ids). `find_by_root`
     // also matches a FALLBACK root, and a volume losing one of its spare mounts
@@ -339,8 +339,8 @@ fn unregister_volume_from_manager(volume_path: &str) {
 /// Best-effort: if the upgrade fails, the volume stays as a `LocalPosixVolume`.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn try_upgrade_smb_mount(volume_path: &str) {
-    use crate::network::smb_switches::is_direct_smb_enabled;
     use crate::volumes::get_smb_mount_info;
+    use cmdr_network::smb_switches::is_direct_smb_enabled;
 
     if !is_direct_smb_enabled() {
         return;
@@ -351,19 +351,19 @@ fn try_upgrade_smb_mount(volume_path: &str) {
     };
 
     // The upgrade holds the mDNS browse for its own hostname resolution
-    // (`network::smb_server_address::discover_server`).
+    // (`cmdr_network::smb_server_address::discover_server`).
     let mount_path = volume_path.to_string();
     // A share that mounts while the app runs is usually one someone mounted in
     // Finder a moment ago, so they're watching: a failure is worth saying. But a
     // watcher event is no request to sign in, so the lookup stays in memory
     // (`SessionOnly`, #1515): no Keychain prompt rides on a mount event.
     tauri::async_runtime::spawn(async move {
-        crate::network::smb_upgrade::resolve_and_register_smb_volume(
+        cmdr_network::smb_upgrade::resolve_and_register_smb_volume(
             crate::network_host::network(),
             &info,
             &mount_path,
-            crate::network::os_mount_notice::FallbackNotice::Announce,
-            crate::network::smb_server_address::CredentialLookup::SessionOnly,
+            cmdr_network::os_mount_notice::FallbackNotice::Announce,
+            cmdr_network::smb_server_address::CredentialLookup::SessionOnly,
             super::let_go_if_unmounted,
         )
         .await;

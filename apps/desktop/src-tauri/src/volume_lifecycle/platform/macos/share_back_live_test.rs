@@ -17,14 +17,14 @@ use cmdr_operations::{ConflictResolution, OperationEventSink, VolumeCopyConfig};
 use tokio_util::sync::CancellationToken;
 
 use super::super::lifecycle::handle_volume_unmounted;
-use crate::network::os_mount::mount_share;
-use crate::network::os_mount_notice::FallbackNotice;
-use crate::network::smb_upgrade::MountToUpgrade;
-use crate::network::testing::NetfsFixtureLock;
-use crate::network::{smb_share_back, smb_upgrade};
 use crate::test_support::{TestDir, wait_until_async};
 use crate::volume_broadcast::departures;
 use crate::volume_registry::get_volume_manager;
+use cmdr_network::os_mount::mount_share;
+use cmdr_network::os_mount_notice::FallbackNotice;
+use cmdr_network::smb_upgrade::MountToUpgrade;
+use cmdr_network::testing::NetfsFixtureLock;
+use cmdr_network::{smb_share_back, smb_upgrade};
 
 #[path = "../../../../../../../crates/cmdr-operations/tests/backend_suites/outage_proxy_test_support.rs"]
 #[expect(dead_code, reason = "shared with the engine's suite, which reads more of it")]

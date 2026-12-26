@@ -265,7 +265,7 @@ impl Approver {
             .unwrap_or_else(|| path.to_string_lossy().into_owned());
         crate::volume_broadcast::departures::system_asked(&key);
         // Whatever comes of the ask: a dead server's share can refuse it, and drop later.
-        crate::network::smb_share_back::let_go_of(&key);
+        cmdr_network::smb_share_back::let_go_of(&key);
         self.state
             .lock_ignore_poison()
             .network_asks
