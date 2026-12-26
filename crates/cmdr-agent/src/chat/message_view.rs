@@ -54,7 +54,7 @@ pub enum MessageBlock {
     Text { text: String },
     /// A tool the model invoked (the one that ran, through `use_tool` or not), as its line says it: what it looked at, what came back (`None`
     /// while no result row exists: still running, or a turn that never finished), and the
-    /// turn's earlier identical call it repeats. Typed facts from `agent::line`, never the raw
+    /// turn's earlier identical call it repeats. Typed facts from `cmdr_agent::line`, never the raw
     /// arguments or result; the line is `(this row's id, call_id)`. Its result rides this block,
     /// so a tool-role row projects to no blocks.
     ToolCall {
@@ -79,7 +79,7 @@ pub enum MessageBlock {
     /// itself.
     ///
     /// ⚠️ **Numbers and paths, never a sentence.** The digest the model reads is rendered
-    /// English (`agent/wake/compact.rs`) and it is persisted for as long as the thread lives,
+    /// English (`crates/cmdr-agent/src/wake/compact.rs`) and it is persisted for as long as the thread lives,
     /// so shipping it as prose would freeze one locale's copy in `main.db` where no later
     /// locale pass could reach it. The rail says these counts in the user's own language and
     /// renders them collapsed.

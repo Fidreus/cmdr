@@ -424,7 +424,7 @@ export type AiProvider = 'off' | 'cloud' | 'local'
 /**
  * The local llama-server context window. Starts at 32,768: below that, one Ask Cmdr turn
  * cannot fit its own prefix plus a paged tool result
- * (`agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS`). A smaller stored size from an earlier
+ * (`cmdr_agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS`). A smaller stored size from an earlier
  * build no longer validates, so it reads as the 32,768 default.
  */
 export type AiLocalContextSize = '32768' | '65536' | '131072' | '262144'
@@ -828,7 +828,7 @@ export interface SettingsValues {
   // each send (`load_ask_cmdr_spend_pause_micros`), like the two above.
   'askCmdr.spendPause': AskCmdrSpendPause
   // Whether Ask Cmdr may start conversations on its own. The three rows below drive a SLEEPING
-  // timer in Rust (`agent::wake`), so unlike the two above they each need a `settings-applier`
+  // timer in Rust (`cmdr_agent::wake`), so unlike the two above they each need a `settings-applier`
   // case: the backend can't read them fresh at send time, because there is no send.
   'askCmdr.proactive': boolean
   // How long Ask Cmdr waits before looking at a folder that just changed, in seconds. The HOT

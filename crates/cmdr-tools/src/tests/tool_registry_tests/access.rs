@@ -1,5 +1,5 @@
 //! One table, one axis: every tool's class, and what `admit` makes of it across the table. The matrix
-//! itself, cell by cell, is in `crates/cmdr-tools/src/policy.rs`; the fence per origin is in `agent/tool_gate.rs`.
+//! itself, cell by cell, is in `crates/cmdr-tools/src/policy.rs`; the fence per origin is in `crates/cmdr-agent/src/tool_gate.rs`.
 //!
 //! **The agent can start anything. A person finishes anything sensitive.** No structural check can
 //! prove what a handler does, so each class that changes something is authored by hand below: adding

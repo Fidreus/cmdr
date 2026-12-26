@@ -102,7 +102,7 @@ export const aiSettings: SettingDefinitionSource[] = [
     // text field; the row's label is the provider's own term (`ai-effort.ts::effortLabelKey`),
     // and this `labelKey` is the fallback term, which search and MCP see. Read fresh per send by `load_ai_reasoning_efforts`, so no applier case; the
     // backend maps a pick the model can't take to the nearest it can
-    // (`agent::chat::effort::resolve_effort`).
+    // (`cmdr_agent::chat::effort::resolve_effort`).
     id: 'ai.reasoningEfforts',
     section: ['AI', 'Provider'],
     labelKey: 'settings.ai.reasoningEfforts.label.thinkingLevel',
@@ -123,7 +123,7 @@ export const aiSettings: SettingDefinitionSource[] = [
     needsCapability: 'localAi',
     type: 'enum',
     // 32,768 is the floor Ask Cmdr needs for one working turn
-    // (`agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS`, which this default mirrors): the
+    // (`cmdr_agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS`, which this default mirrors): the
     // system prompt plus the tool declarations cost ~7k tokens before the user says a
     // word, and one paged tool result can spend 8,000 more. Nothing smaller is offered, and
     // a smaller stored size from an earlier build no longer validates, so it reads as this
@@ -213,7 +213,7 @@ export const aiSettings: SettingDefinitionSource[] = [
   },
   {
     // How much of the thread one message may carry. `auto` spends the model's whole window
-    // (the provider's report, else the family table in `agent::chat::budget`); a number is
+    // (the provider's report, else the family table in `cmdr_agent::chat::budget`); a number is
     // an optional lower limit, to spend less, used as given even above the window we believe
     // the model has — the section warns instead of clamping, because our knowledge will be
     // wrong sometimes and the user may be right.
@@ -248,7 +248,7 @@ export const aiSettings: SettingDefinitionSource[] = [
     // Where one answer the user started pauses on its estimated spend and asks to keep going.
     // Unlike the two above it reaches the answer running or paused right now: the backend's store
     // watcher re-reads it on every change (`FreshKeyMove::SpendPause`), so no `settings-applier` case.
-    // The Rust loader mirrors the default ($2; why: `agent/chat/DETAILS.md` § Constants table),
+    // The Rust loader mirrors the default ($2; why: `crates/cmdr-agent/src/chat/DETAILS.md` § Constants table),
     // since the store is sparse and an untouched row arrives as an absent key.
     id: 'askCmdr.spendPause',
     section: ['AI', 'Ask Cmdr'],
@@ -275,7 +275,7 @@ export const aiSettings: SettingDefinitionSource[] = [
   // ========================================================================
   // AI › Ask Cmdr › On its own
   //
-  // The three rows behind the proactive loop (`agent::wake`). ⚠️ Unlike the two above,
+  // The three rows behind the proactive loop (`cmdr_agent::wake`). ⚠️ Unlike the two above,
   // `proactive` and `wakeDelay` are NOT read fresh at send time: they drive a sleeping
   // timer on the wake loop's own thread, which the backend tells itself once the store
   // holds a change (`settings::store_watch`, `FreshKeyMove::WakeCadence`). Flipping
@@ -311,7 +311,7 @@ export const aiSettings: SettingDefinitionSource[] = [
     keywordsKey: 'settings.askCmdr.wakeDelay.keywords',
     terms: ['ask cmdr'],
     type: 'number',
-    // Seconds. Mirrors `agent::wake::DEFAULT_HOT_DELAY`, and `WAKE_DELAY_STOPS` in the
+    // Seconds. Mirrors `cmdr_agent::wake::DEFAULT_HOT_DELAY`, and `WAKE_DELAY_STOPS` in the
     // same Rust module mirrors `sliderStops` below; nothing enforces the pair
     // mechanically, so change both together.
     default: 5,

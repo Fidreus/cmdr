@@ -2538,8 +2538,9 @@ suites are 17,000 lines in a `tests/` target, and rules written for tests (no sl
 on every OS gate) have to reach them there.
 
 - **An app-tree scanner can walk a crate too** (`AndCrates`): code that left the app and still answers to the app's
-  rule. Today that's `cmdr-tools`, for `log-error-macro`, `discarded-outcome`, and `tools-module-boundary`. The coverage
-  check fails when a named crate isn't a workspace member, so a rename can't empty the scan.
+  rule. Today that's `cmdr-tools` and `cmdr-agent`, for `log-error-macro` and `discarded-outcome`, and `cmdr-tools`
+  alone for `tools-module-boundary`. The coverage check fails when a named crate isn't a workspace member, so a rename
+  can't empty the scan.
 - **`desktop-rust-log-error-macro`** is `AppTreeOnly`. `log_error!` is a crate-root `macro_rules!` no separate crate can
   invoke, so pointing it at `crates/` would make every diagnostic `log::error!` there a hard failure with no legal
   alternative. Crates raise errors as typed values the app re-raises.
@@ -2737,14 +2738,14 @@ Checks by app and tech:
 - **Desktop / Rust**: windows-breaks (CI-only, the Windows lane: one `cargo check --keep-going` over every member not
   yet declared for Windows, natively on a Windows host or for `CMDR_WINDOWS_BREAKS_TARGET` elsewhere, written to
   `summary.md` and `errors.md`; it never fails on a break; `docs/tooling/ci.md` § Windows lane), tools-module-boundary
-  (`mcp` imports no `agent`, `tools` imports no `mcp`, and `tools` imports only the `agent` modules on its list),
-  module-pairs (no two top-level modules of the app crate start using each other, on a shrink-only list of the pairs
-  that do; § "Two-way module pairs"), rustfmt, clippy, finder-extension-compile (macOS only: both slices of the Swift
-  Finder extension through `build.sh compile`, in the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI
-  nightly; clippy with `cmdr/mimalloc` in a private target dir, so the global-allocator path macOS doesn't ship can't
-  rot), clippy-e2e-features (slow, local: `-p cmdr` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private
-  target dir, the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items`
-  over every first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the
+  (`mcp` names no `cmdr_agent`, and `cmdr-tools` grows no `agent` or `mcp` module and names no assistant), module-pairs
+  (no two top-level modules of the app crate start using each other, on a shrink-only list of the pairs that do; §
+  "Two-way module pairs"), rustfmt, clippy, finder-extension-compile (macOS only: both slices of the Swift Finder
+  extension through `build.sh compile`, in the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly;
+  clippy with `cmdr/mimalloc` in a private target dir, so the global-allocator path macOS doesn't ship can't rot),
+  clippy-e2e-features (slow, local: `-p cmdr` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target
+  dir, the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over
+  every first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the
   check too; the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there; a
   branch-scoped run documents its own crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete,
   cargo-udeps (CI-only), fuzz (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60,

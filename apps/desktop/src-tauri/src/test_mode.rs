@@ -236,10 +236,10 @@ fn automated_run_from(e2e_mode: Option<&str>, i18n_capture: Option<&str>) -> Aut
 }
 
 /// `CMDR_E2E_ASK_CMDR_FAKE` routes the Ask Cmdr send path through the deterministic
-/// scripted fake LLM (`agent::resolve_agent_llm`), so the rail's send-and-render can
+/// scripted fake LLM (`cmdr_agent::resolve_agent_llm`), so the rail's send-and-render can
 /// be tested with no real provider. This is the single source of truth for "the fake
 /// backend is serving": both `resolve_agent_llm` (which answers the send) and the
-/// rail's slot status (`agent::chat::slot_status`, which reads it as a ready provider so
+/// rail's slot status (`cmdr_agent::chat::slot_status`, which reads it as a ready provider so
 /// the composer allows the send) key off it, so the two can't disagree.
 ///
 /// **Strictly additive**: code must keep working with the var unset.

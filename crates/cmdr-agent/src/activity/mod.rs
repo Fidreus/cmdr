@@ -51,7 +51,7 @@ pub fn on_suggestions_moved() {
     announce(ActivityStore::Proposals);
 }
 
-/// Wire the event and start the prune. From `agent::start`, once `main.db` is open.
+/// Wire the event and start the prune. From `cmdr_agent::start`, once `main.db` is open.
 pub(crate) fn start(app: &AppHandle, db_path: std::path::PathBuf) {
     let _ = APP.set(app.clone());
     // A security event about AI or an outside client is a new entry in the view.

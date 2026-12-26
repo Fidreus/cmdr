@@ -1,4 +1,4 @@
-//! Tool results reach the prompt as compact rows (`agent/compact`), and nothing else sees them.
+//! Tool results reach the prompt as compact rows (`crates/cmdr-agent/src/compact`), and nothing else sees them.
 
 use serde_json::{Value, json};
 

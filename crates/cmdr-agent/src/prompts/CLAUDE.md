@@ -1,4 +1,4 @@
-# Agent prompts (`agent/prompts/`)
+# Agent prompts (`crates/cmdr-agent/src/prompts/`)
 
 The agent's authored prompts as Markdown files with YAML frontmatter, rendered by `mod.rs`. Edit a prompt's text here,
 never in Rust.
@@ -8,7 +8,7 @@ never in Rust.
 - `system.md`: Ask Cmdr's system prompt (what it must carry, and the tests pinning each rule:
   `../chat/system_prompt.rs`).
 - `followup.md`: the opener of the turn an answered sweep earns.
-- `about_verdict.md`, `about_verdict_no_removal.md`: the card verdict's two system prompts (`../../about/verdict/prompt.rs` picks one per model class and fences the facts; only `no_removal` ships). ❗ An edit to either reruns the real-model eval (`../../about/verdict/eval_test.rs`) over the whole corpus.
+- `about_verdict.md`, `about_verdict_no_removal.md`: the card verdict's two system prompts (`apps/desktop/src-tauri/src/about/verdict/prompt.rs` picks one per model class and fences the facts; only `no_removal` ships). ❗ An edit to either reruns the real-model eval (`apps/desktop/src-tauri/src/about/verdict/eval_test.rs`) over the whole corpus.
 - `mod.rs`: the loader, `{{variable}}` substitution, and one typed function per prompt.
 
 ## Must-knows

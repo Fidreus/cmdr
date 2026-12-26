@@ -1,7 +1,7 @@
 # cmdr-main-db
 
-`main.db`: the durable database `agent/`, `tools/`, and `ai/` share, a peer to `operation-log.db` in the app data dir
-(agent decisions D1/D3). This crate holds what more than one of them needs, and can name none of the three
+`main.db`: the durable database `cmdr-agent`, `tools/`, and `ai/` share, a peer to `operation-log.db` in the app data
+dir (agent decisions D1/D3). This crate holds what more than one of them needs, and can name none of the three
 (`index-crate-isolation`). SQL only the assistant runs (conversations, search, spend, the wake inbox) is
 `crates/cmdr-agent/src/store/CLAUDE.md`'s.
 
@@ -22,7 +22,7 @@
 ## Must-knows
 
 - **What the app decides arrives as an argument**: how an unparseable file is set aside (`AgentStore::open`; the app
-  opens through `agent::store::open_main_db`), and whether a route serves a path (`WritableDestination::new`).
+  opens through `cmdr_agent::store::open_main_db`), and whether a route serves a path (`WritableDestination::new`).
 - The public surface is capped; argue a raise in `DETAILS.md` first.
 - **The ladder is DURABLE and MIGRATES; it never delete-and-recreates on a version bump.** Same discipline as the
   operation log: append a `Migration`, NEVER edit or renumber a shipped step; refuse a downgrade; set aside and recreate

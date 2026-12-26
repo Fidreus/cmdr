@@ -148,7 +148,7 @@ zip-slip guard, SHA-256 verification BEFORE unpacking, and a gate distinct from 
 ### Decision 10: the cloud sees image-derived text only through the agent's consent gate
 
 Everything runs on-device by default. The one planned cloud path (optional LLM captions) goes through the shipped
-`agent/` stack behind its own explicit egress consent ([#225](https://github.com/getcmdr/cmdr/issues/225)).
+`cmdr-agent` stack behind its own explicit egress consent ([#225](https://github.com/getcmdr/cmdr/issues/225)).
 
 - **Image-derived text is sensitive content, not metadata:** a passport scan's OCR snippet IS the passport number. So
   the photo-search agent and MCP tools return a text-only DTO that structurally can't carry image bytes (enforced by a

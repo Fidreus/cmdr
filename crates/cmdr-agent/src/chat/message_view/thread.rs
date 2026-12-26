@@ -4,7 +4,7 @@
 //! earlier round, a turn's stats ride its last assistant row), while the history pages by rows.
 //! So the page arrives with the rows around it that complete its first and last turns
 //! (`store::turn_context`), and everything is derived over that window by the same pure
-//! functions the live stream runs (`agent::line`), so a reloaded line says what the live one did.
+//! functions the live stream runs (`cmdr_agent::line`), so a reloaded line says what the live one did.
 //!
 //! **Pairing.** Results persist in call order (`runtime/turn.rs`), so the k-th call with an id in
 //! an assistant row pairs with the k-th result carrying that id after it, before the next

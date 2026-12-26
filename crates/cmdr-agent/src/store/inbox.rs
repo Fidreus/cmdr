@@ -1,6 +1,6 @@
 //! Persisting the wake inbox (`agent_inbox`, migration v6) and the refusal streak beside it (a `meta` row).
 //!
-//! The pure inbox in `agent/wake/` is the only thing that decides anything; this table is
+//! The pure inbox in `crates/cmdr-agent/src/wake/` is the only thing that decides anything; this table is
 //! where its rows live between wakes. The wake loop pages them in on demand (one row per
 //! admission, the whole set for a wake) rather than holding them, because a backlog nobody
 //! drains grows without bound (`wake::InboxSummary`). It keeps its own flat row type

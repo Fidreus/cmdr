@@ -222,7 +222,7 @@ impl AgentToolCall {
     /// object, keys sorted at every depth ([`canonical_json`]), so two calls that mean the same
     /// thing render the same bytes whatever order the provider emitted their keys in. The call id
     /// is NOT part of it (ids collide across rounds). One definition for the repeat breaker
-    /// (`chat/runtime/repeats.rs`) and the rail's repeat mark (`agent/line/`).
+    /// (`chat/runtime/repeats.rs`) and the rail's repeat mark (`crates/cmdr-agent/src/line/`).
     pub fn identity_key(&self) -> String {
         // A unit separator, so no tool name plus arguments can collide with another pair.
         format!("{}\u{1f}{}", self.tool.as_wire_name(), canonical_json(&self.arguments))
@@ -449,7 +449,7 @@ pub struct AgentUsage {
     pub prompt_tokens: u32,
     pub completion_tokens: u32,
     /// Of `prompt_tokens`, read back from the provider's prompt cache (billed at a fraction of
-    /// input, `agent::pricing`).
+    /// input, `cmdr_agent::pricing`).
     #[serde(default)]
     pub cache_read_tokens: u32,
     /// Of `prompt_tokens`, written to the provider's prompt cache for the next call (billed

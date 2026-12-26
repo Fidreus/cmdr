@@ -13,7 +13,7 @@ use crate::types::ProposalStatus;
 /// that, and it is FROZEN — the user re-approves (minting a new group with a fresh preflight)
 /// or discards, and no agent path can touch it meanwhile.
 ///
-/// ❌ Call this exactly ONCE per launch, from `agent::start`. It must NOT live in
+/// ❌ Call this exactly ONCE per launch, from `cmdr_agent::start`. It must NOT live in
 /// `open_write_connection`, which runs the migration ladder on every connection open: a
 /// sweep there would fire in the middle of a session and reclassify a group that is genuinely
 /// executing right now.

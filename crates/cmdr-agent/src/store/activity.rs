@@ -4,7 +4,7 @@
 //!
 //! ❌ No file content ever lands here: a read row names the path, the tool, and where the text
 //! went ([`TextReach`]). A quiet wake's `reason` is the model's own sentence and stays in this DB:
-//! ❌ never log it (`agent/wake/quiet.rs` says why).
+//! ❌ never log it (`crates/cmdr-agent/src/wake/quiet.rs` says why).
 
 use rusqlite::{Connection, Row, params};
 

@@ -1,6 +1,6 @@
 # Agent chat details
 
-Pull-tier docs for `agent/chat/`. Must-knows live in `CLAUDE.md`.
+Pull-tier docs for `crates/cmdr-agent/src/chat/`. Must-knows live in `CLAUDE.md`.
 
 ## Anatomy of one call (spec §5, as built)
 
@@ -146,7 +146,7 @@ override positions. `crates/cmdr-agent-memory/DETAILS.md` § The injection surfa
 
 "Continue in Ask Cmdr" on the "Tell me about this" card opens a thread with the card itself: an `AgentPart::AboutCard`
 ahead of everything else in the person's FIRST user row (`UserTurn::TextAbout`). How it's made and gated:
-`../../about/DETAILS.md` § Continue in Ask Cmdr.
+`apps/desktop/src-tauri/src/about/DETAILS.md` § Continue in Ask Cmdr.
 
 - **It's in the person's turn, ❌ never a seeded assistant row.** A model trusts its own past words, and a hostile file
   can steer the take. `AboutCardPart::render` (`context/about_card.rs`) announces the block as Cmdr's, says when it was
@@ -200,10 +200,10 @@ cached.
 
 A memory write is NOT on this list: it rides the next user turn (§ The memory block).
 
-**Tool results go out compact, and only here.** `build_messages` runs each one through `agent::compact` (what it does
-and why: `../compact/mod.rs`), so the prompt carries tables while the transcript, `main.db`, the rail, and the stub's
-digest keep the tool's own JSON. Every estimate measures the compact text, a stub's `approx_tokens` included, so the
-budget counts what's sent. ❗ A result renders by the nearest call BEFORE it, ❌ never by `calls_by_call_id`: ids
+**Tool results go out compact, and only here.** `build_messages` runs each one through `cmdr_agent::compact` (what it
+does and why: `../compact/mod.rs`), so the prompt carries tables while the transcript, `main.db`, the rail, and the
+stub's digest keep the tool's own JSON. Every estimate measures the compact text, a stub's `approx_tokens` included, so
+the budget counts what's sent. ❗ A result renders by the nearest call BEFORE it, ❌ never by `calls_by_call_id`: ids
 collide across rounds, and a later call would rewrite an earlier result's bytes. A change to the compact wording
 re-bills each open thread once. The per-result ceiling (`MAX_TOOL_RESULT_TOKENS`) still measures JSON: a handler doesn't
 know who asked.
@@ -290,13 +290,13 @@ an approval today; the `Outcomes` follow-up a rejection opens runs unattended an
   model call tries an overloaded provider before the turn ends as `ProviderBusy`. Decided 2026-11-04 (#921). § A busy
   provider.
 - The spend pause, default `$2` (`askCmdr.spendPause`, Settings › AI › Ask Cmdr: $0.50, $1, $2, $5, $10, Never;
-  `settings::DEFAULT_ASK_CMDR_SPEND_PAUSE_MICROS`) — a user-started turn whose estimated spend (`agent::pricing`, the
-  cost footer's estimate) passes the threshold pauses between rounds and asks; past Keep going it asks again at the next
-  multiple. Why $2: an ordinary answer (under ten rounds) stays well under it, and a long job checks in. The estimate
-  prices the cached share at its own rates, so with the cache holding, $2 is a lot of rounds on Sonnet 5.6 (a cache read
-  is $0.10 per million), fewer on Opus 5.6, and Haiku 5.5 practically never gets there. A cloud model with no price is
-  counted at an assumed ceiling for this decision only (§ Budgets and cancellation, "A model with no price"); a local
-  model is free and never pauses. ❌ Not a hard ceiling: it asks.
+  `settings::DEFAULT_ASK_CMDR_SPEND_PAUSE_MICROS`) — a user-started turn whose estimated spend (`cmdr_agent::pricing`,
+  the cost footer's estimate) passes the threshold pauses between rounds and asks; past Keep going it asks again at the
+  next multiple. Why $2: an ordinary answer (under ten rounds) stays well under it, and a long job checks in. The
+  estimate prices the cached share at its own rates, so with the cache holding, $2 is a lot of rounds on Sonnet 5.6 (a
+  cache read is $0.10 per million), fewer on Opus 5.6, and Haiku 5.5 practically never gets there. A cloud model with no
+  price is counted at an assumed ceiling for this decision only (§ Budgets and cancellation, "A model with no price"); a
+  local model is free and never pauses. ❌ Not a hard ceiling: it asks.
 - None of the limits is a setting except the pause: the rail's notice calls the round cap fixed and links Send feedback,
   and names the loop guard and a stall without apology. ❌ No token total gates a turn: the token figures are display;
   only the context window bounds one call (`tokens_summed_across_rounds_never_end_a_turn`).
@@ -323,8 +323,8 @@ In `budget.rs` (how many tokens a prompt and a tool result may spend):
   user-chosen 200,000 a proportional ceiling would let one result claim 100,000, and the same handler would hand that
   result to an MCP client whose window is a tenth of it. The `budget.rs` header says so too.
 
-Windows and prices both drift: re-verify the families at release time, like `agent::pricing`. Bumping any constant is a
-conscious change (never a silent side effect).
+Windows and prices both drift: re-verify the families at release time, like `cmdr_agent::pricing`. Bumping any constant
+is a conscious change (never a silent side effect).
 
 ### Resolving one budget: four sources, and the answer says which
 
@@ -548,12 +548,12 @@ driver's module and the driver imported theirs, which `module-cycles` correctly 
 holds it.
 
 `ChatRuntime` has two entry points and they differ only in what they already know. `send_message` may create the thread
-and derives its title from the user's text; `wake` is handed a thread `agent::wake::prepare_wake` already opened and a
-`TurnParams` already composed (`wake_turn_params`). Both open their own write connection and take the per-conversation
-single-flight guard. ⚠️ **A wake must not bypass this**: a wake thread is a real conversation the user can reply to, so
-calling `run_turn` directly would let the reply and the wake's own turn run concurrently in one thread. It also means
-TWO write connections to `main.db` during a wake, this one and the wake loop's; WAL makes that fine (`wake/DETAILS.md`
-says why).
+and derives its title from the user's text; `wake` is handed a thread `cmdr_agent::wake::prepare_wake` already opened
+and a `TurnParams` already composed (`wake_turn_params`). Both open their own write connection and take the
+per-conversation single-flight guard. ⚠️ **A wake must not bypass this**: a wake thread is a real conversation the user
+can reply to, so calling `run_turn` directly would let the reply and the wake's own turn run concurrently in one thread.
+It also means TWO write connections to `main.db` during a wake, this one and the wake loop's; WAL makes that fine
+(`wake/DETAILS.md` says why).
 
 ### A busy provider (`retry.rs`)
 
@@ -567,11 +567,11 @@ and races Stop, which ends it at once with no further call. A call still overloa
 is stored (crash case b) and the user sends again.
 
 - ⚠️ **Only before anything streamed.** genai delivers the 503 as the stream's FIRST error, after the call opened
-  (verified against genai 0.7.2's Gemini adapter, `../../agent_llm/genai_impl/tests/overloaded.rs`, 2026-11-05; a
-  `Start` keep-alive comes first), so the check reads the consumed stream (`StreamOutcome::overloaded_before_streaming`)
-  as well as a call that failed to open. "Streamed" means the rail saw something: text, a reasoning tick, a tool line. A
-  keep-alive doesn't count. A reply that already showed something is never sent again: it would repeat on screen, and a
-  tool may be under way.
+  (verified against genai 0.7.2's Gemini adapter, `apps/desktop/src-tauri/src/agent_llm/genai_impl/tests/overloaded.rs`,
+  2026-11-05; a `Start` keep-alive comes first), so the check reads the consumed stream
+  (`StreamOutcome::overloaded_before_streaming`) as well as a call that failed to open. "Streamed" means the rail saw
+  something: text, a reasoning tick, a tool line. A keep-alive doesn't count. A reply that already showed something is
+  never sent again: it would repeat on screen, and a tool may be under way.
 - `AssistantStarted` goes out once per call, on its first opening, so a retried reply is still one bubble.
 - `STREAM_STALL_TIMEOUT` bounds each try on its own, and is untouched by this: a slow provider is a stall, not an
   overload.
@@ -633,16 +633,16 @@ beside it. ❌ `model` is the id only on a catalog preset (`CATALOG_PRESETS`) an
 model, a fine-tune (`ft:…:org:…`), or a vendor route can name a person or organization. `busy_retries` (a bucket) and
 `stalled` (a bool, from the `Stalled` limit) are the two "high demand" signals.
 
-**Why the event has to exist at all.** The proposal events downstream (`../../suggested_ops/analytics.rs`) carry the
-agent's north-star acceptance rate, and a zero on a north-star is only actionable if you can tell WHICH zero it is.
-Without a turn event, "nobody configured a provider", "people chat but the model never proposes", and "the capture path
-is broken" all read as the same empty chart. With it they are three different shapes: no `ask_cmdr_turn` at all,
-`ask_cmdr_turn` with `proposals: "0"`, or `proposals` above zero with no `suggestion_group_proposed` behind it (that
-last one is the only one that is a bug).
+**Why the event has to exist at all.** The proposal events downstream
+(`apps/desktop/src-tauri/src/suggested_ops/analytics.rs`) carry the agent's north-star acceptance rate, and a zero on a
+north-star is only actionable if you can tell WHICH zero it is. Without a turn event, "nobody configured a provider",
+"people chat but the model never proposes", and "the capture path is broken" all read as the same empty chart. With it
+they are three different shapes: no `ask_cmdr_turn` at all, `ask_cmdr_turn` with `proposals: "0"`, or `proposals` above
+zero with no `suggestion_group_proposed` behind it (that last one is the only one that is a bug).
 
-**The funnel's top is a second reporter.** The gates in `../../commands/agent/chat.rs` refuse a send BEFORE `run_turn`
-exists: no agent store, Ask Cmdr off (`askCmdrOff`), cloud AI not allowed (`noCloudConsent`, from the slot's
-`SlotRefusal`), the organization's managed policy refusing the provider (`managedByOrganization`,
+**The funnel's top is a second reporter.** The gates in `apps/desktop/src-tauri/src/commands/agent/chat.rs` refuse a
+send BEFORE `run_turn` exists: no agent store, Ask Cmdr off (`askCmdrOff`), cloud AI not allowed (`noCloudConsent`, from
+the slot's `SlotRefusal`), the organization's managed policy refusing the provider (`managedByOrganization`,
 `SlotRefusal::Managed`), no resolvable provider, and a local window under the one-turn floor. None of them reach
 `drive`, so `AskCmdrSendRefusal`'s two constructors report the same event with `outcome: "refused"` and the gate as
 `failure`. Without that half, "AI is off" and "nobody opened the rail" are both no events at all, which is the exact
@@ -652,31 +652,31 @@ gate goes unreported.
 Both enums that can land in `failure` (`AgentErrorKind` here, `AgentErrorKindView` in `stream.rs`) tokenize the shared
 variants identically, pinned by a test. One gate reporting under two names would make the funnel's top and middle
 unaddable. `ManagedByOrganization` is in both: the slot refuses with it before a turn, and the LLM client's per-request
-policy backstop ends a running turn with it (`AgentLlmError::Managed`; `../../ai/DETAILS.md` § Managed policy). A wake
-logs that end at info.
+policy backstop ends a running turn with it (`AgentLlmError::Managed`; `apps/desktop/src-tauri/src/ai/DETAILS.md` §
+Managed policy). A wake logs that end at info.
 
 `origin` splits the surfaces: `text` (the rail), `wake` (the proactive loop), `outcomes` (the follow-up turn a rejection
 opens), and `resume`, RESERVED: no production caller sets it. A user's retry in the rail is a fresh send, so it runs and
-counts as `text`. It is `TurnParams::origin` (`agent::types::TurnOrigin`), stated by each caller rather than read off
-the opener, because the dispatch gate reads the same value per call: `Access::Session` tools run only on a user-started
-origin (`crates/cmdr-tools/DETAILS.md` § The dispatch gate). `resume` is kept for a replay the USER asks for from a
-stored transcript (no opener, so it would otherwise inflate whichever origin it was folded into), which is why it counts
-as user-started. ⚠️ A replay the APP starts on its own (say, after a crash, or of a wake thread) is not that, and needs
-an origin of its own. A refusal is always `text`; a wake never reaches that path. `provider` reads `unresolved` on a
-refusal, since every gate but the local window fires before the slot resolves and naming the settings value would claim
-a provider was chosen for a send that never chose one. ⚠️ **`origin: "wake"` is not the same population as
-`agent_wake`** (`../wake/runner.rs`): that event counts every wake OUTCOME, including the ones that never reached a
-turn. Comparing the two is the point; merging them would lose it.
+counts as `text`. It is `TurnParams::origin` (`cmdr_agent::types::TurnOrigin`), stated by each caller rather than read
+off the opener, because the dispatch gate reads the same value per call: `Access::Session` tools run only on a
+user-started origin (`crates/cmdr-tools/DETAILS.md` § The dispatch gate). `resume` is kept for a replay the USER asks
+for from a stored transcript (no opener, so it would otherwise inflate whichever origin it was folded into), which is
+why it counts as user-started. ⚠️ A replay the APP starts on its own (say, after a crash, or of a wake thread) is not
+that, and needs an origin of its own. A refusal is always `text`; a wake never reaches that path. `provider` reads
+`unresolved` on a refusal, since every gate but the local window fires before the slot resolves and naming the settings
+value would claim a provider was chosen for a send that never chose one. ⚠️ **`origin: "wake"` is not the same
+population as `agent_wake`** (`../wake/runner.rs`): that event counts every wake OUTCOME, including the ones that never
+reached a turn. Comparing the two is the point; merging them would lose it.
 
 `AgentErrorKind::as_token` is deliberately separate from the enum's serde wire form. The frontend's form follows the
 copy and the bindings; a metric a saved analytics query groups by must not move when either changes.
 
 ### What a turn resolves from live app state (`session.rs`)
 
-The LLM slot, the prompt budget, and the context envelope, all read FRESH per turn. It sits in `agent/` rather than in
-`commands/agent/`, which is ABOVE `agent/`: a wake resolves the same three and may not import upward. One copy is the
-point — a wake reading a stale budget would think with a different window than the rail, silently, and nothing about the
-resulting thread would say why.
+The LLM slot, the prompt budget, and the context envelope, all read FRESH per turn. It sits in `cmdr-agent` rather than
+in `commands/agent/`, which is ABOVE `cmdr-agent`: a wake resolves the same three and may not import upward. One copy is
+the point — a wake reading a stale budget would think with a different window than the rail, silently, and nothing about
+the resulting thread would say why.
 
 `capture_envelope` takes already-mapped `EnvelopeAttachment`s, so the command layer's view type stays in the command
 layer. With no main window (a routine-launched app on macOS) `PaneStateStore` is absent and the pane fields come back
@@ -712,8 +712,8 @@ own rules).
 `ToolDispatcher`, a write `Connection`, the tools, the `TurnParams`, an event sink, and a cancel token.
 `ChatRuntime::send_message` is the thin Tauri-bound wrapper that `ask_cmdr_send_message` calls: it opens a write
 connection, acquires the per-thread single-flight lock (emitting `Queued` if contended), reads `CMDR.md`, builds the
-`AppHandleDispatcher`, and calls `run_turn`. It is registered in managed state by `agent::start`, so the IPC command is
-a pass-through.
+`AppHandleDispatcher`, and calls `run_turn`. It is registered in managed state by `cmdr_agent::start`, so the IPC
+command is a pass-through.
 
 ### Crash / persistence model (cases (a)–(d))
 
@@ -723,7 +723,8 @@ A message's `content_blocks` are written only on that `respond` call's `End`, so
   the UI gets `AgentErrorKind::UnfinishedReply`. An `End` whose message carries NO parts takes this same path: it's what
   a degenerate provider turn reduces to once `agent_llm/genai_impl.rs` drops a nameless tool call, and persisting it
   would show a blank bubble and call it an answer. A stream that said nothing at all first asks the endpoint what
-  answers there, and a web page ends the turn as `NotAnAiApi` instead (`../../ai/DETAILS.md`, the `client.rs` entry).
+  answers there, and a web page ends the turn as `NotAnAiApi` instead (`apps/desktop/src-tauri/src/ai/DETAILS.md`, the
+  `client.rs` entry).
 - **(b)** the user row is written on the FIRST `End`, not at send. A first `respond` that never reached `End` records
   nothing, so a re-send re-assembles byte-identically.
 - **(c)** completed turns (each written on its own `End`, tool results on their own rows) stay persisted. A retry calls
@@ -901,9 +902,9 @@ first). The rail turn's registration lives on its worker thread under a `Termina
 (`commands/agent/chat.rs`), which emits `Failed { unfinishedReply }` if the turn unwinds, BEFORE the registration drops,
 so a Stop that reached a panicking turn still hears its terminal. ❌ Don't fix it by registering under the lock: the
 Stop-before-the-thread-runs race comes back. ⚠️ **It sits here rather than in `commands/agent/chat.rs` because a WAKE
-registers in it too**: `agent/wake/runner.rs` is below `commands/` and may not import upward, and a wake is a
-multi-second background turn spending the user's money, which `docs/design-principles.md` requires be cancelable. One
-registry means `ask_cmdr_cancel` stops either kind of turn without knowing which it is, and the status corner's stop
+registers in it too**: `crates/cmdr-agent/src/wake/runner.rs` is below `commands/` and may not import upward, and a wake
+is a multi-second background turn spending the user's money, which `docs/design-principles.md` requires be cancelable.
+One registry means `ask_cmdr_cancel` stops either kind of turn without knowing which it is, and the status corner's stop
 button is that same command with the id its event carries. The registration is RAII: it clears its entry on every exit,
 so a turn that returned early can't leave a token for the next turn on the same thread to be stopped by.
 
@@ -955,8 +956,8 @@ The runtime emits typed progress through `ChatEventSink` (a `tokio::sync::mpsc::
 
 ### What the stream says about each tool line
 
-A line's facts are typed (`agent/line/`: `ToolSubject`, `ToolOutcome`, repeat marks) and computed by the same pure
-functions the reload projection runs, so a live line and a reloaded one agree. Per round, in order:
+A line's facts are typed (`crates/cmdr-agent/src/line/`: `ToolSubject`, `ToolOutcome`, repeat marks) and computed by the
+same pure functions the reload projection runs, so a live line and a reloaded one agree. Per round, in order:
 
 1. `ToolCallStarted { call_id, tool }` per call WHILE its arguments stream (so no subject yet). A nameless call gets one
    and is then dropped from the final message (`llm/DETAILS.md`). `use_tool` gets none: its arguments are what say what
@@ -998,7 +999,7 @@ turn. A `Failed` from outside a turn (the command layer's refusals and spawn fai
 ### What a reloaded page says (`message_view/thread.rs`)
 
 `ask_cmdr_get_conversation` projects a page through `project_page`, so a reloaded tool line says what the live one did:
-the same `agent::line` functions over the stored arguments and results.
+the same `cmdr_agent::line` functions over the stored arguments and results.
 
 - **Turn-scoped window.** A line's result sits on a later row, a repeat points at an earlier round, and a turn's stats
   ride its last assistant row, while the history pages by rows. So the command also reads `store::turn_context`: from
@@ -1045,9 +1046,9 @@ Two variants map from no runtime event, because the runtime neither creates nor 
 exists and is being worked on — how the session list hears about a wake's) and `Discarded` (a quiet wake deleted its
 thread; the one thing a subscriber can't recover from by re-reading, since there is nothing to read).
 
-A third, `ProposalDecided`, is not part of a turn at all. `agent/outcomes.rs` emits it as it writes a decision's
-timeline row (and again, under the same row id, when an approval's "running" line is rewritten with its outcome),
-usually with no turn running, and it rides here because this is the transport keyed by conversation
+A third, `ProposalDecided`, is not part of a turn at all. `crates/cmdr-agent/src/outcomes.rs` emits it as it writes a
+decision's timeline row (and again, under the same row id, when an approval's "running" line is rewritten with its
+outcome), usually with no turn running, and it rides here because this is the transport keyed by conversation
 (`../suggestion_answers/DETAILS.md` § What the user's answer teaches the agent). ⚠️ A subscriber must not read it as
 proof a turn is live.
 

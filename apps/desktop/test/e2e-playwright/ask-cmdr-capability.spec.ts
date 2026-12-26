@@ -5,7 +5,7 @@
  *
  * ⚠️ An E2E run is direct mode for outside clients, so `mcpCall` can do what the agent can't. The
  * agent never gets direct mode, which is the point of the fence tests: `dialog_confirm` works over
- * MCP in this very run. `agent/chat/runtime/capability_tests.rs` walks the whole matrix (every origin,
+ * MCP in this very run. `apps/desktop/src-tauri/src/agent_cells/chat/capability_tests.rs` walks the whole matrix (every origin,
  * every tool); this spec proves the part only a webview can.
  *
  * A dialog a scripted turn opens is guarded, so a person-confirm test waits for `data-armed`, ❌ never

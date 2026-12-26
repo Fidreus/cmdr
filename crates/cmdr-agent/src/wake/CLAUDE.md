@@ -1,4 +1,4 @@
-# Wake pipeline (`agent/wake/`)
+# Wake pipeline (`crates/cmdr-agent/src/wake/`)
 
 How the agent decides it has something worth saying, then says it: change events become per-folder counters, counters an
 interest score, scores deadlines, and a wake turns what waits into one budgeted digest and turn.

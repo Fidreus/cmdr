@@ -3,7 +3,7 @@
 //!
 //! Progress is emitted as typed [`AgentChatEvent`]s through a plain `UnboundedSender`
 //! ([`ChatEventSink`]). Each caller makes the channel, forwards what comes out onto the
-//! conversation's stream (`agent::chat::stream`), and passes the sender in. Nothing here
+//! conversation's stream (`cmdr_agent::chat::stream`), and passes the sender in. Nothing here
 //! knows about Tauri IPC.
 
 use tokio::sync::mpsc::UnboundedSender;

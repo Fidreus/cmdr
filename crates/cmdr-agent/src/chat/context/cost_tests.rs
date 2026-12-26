@@ -102,7 +102,7 @@ fn assert_near(measured: usize, documented: usize, what: &str) {
     assert!(
         measured.abs_diff(documented) <= slack,
         "the measured cost of {what} is {measured}; the documented figure is {documented} (±{slack}). \
-         If the change is intended, update it HERE and in agent/chat/DETAILS.md's \"what the budgets buy\" section."
+         If the change is intended, update it HERE and in crates/cmdr-agent/src/chat/DETAILS.md's \"what the budgets buy\" section."
     );
 }
 

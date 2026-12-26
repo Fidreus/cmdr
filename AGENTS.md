@@ -127,7 +127,7 @@ Writing them:
   `cmdr-multi-rename` (⌃M), `cmdr-sync` (⌥⇧F5), `cmdr-about` (item facts), `cmdr-agent-tools` (agent tools),
   `cmdr-grants`, `cmdr-main-db` (`main.db`), `cmdr-agent-memory`, `cmdr-suggested-ops`, `cmdr-saved-servers`,
   `cmdr-ui-state`, `cmdr-theme` (themes), `cmdr-update-trust`, `cmdr-update-manifest`, `cmdr-demo` (getcmdr.com/demo's
-  engines), and two dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus `cmdr-tools` (AI tools) and
+  engines), and two dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus `cmdr-agent`, `cmdr-tools`, and
   `fsevent-stream` (FSEvents fork).
 - `brand/`: brand and press-kit assets.
 - `docs/`: `docs/architecture.md` (the map), `docs/guides/` (how-tos), `tooling/` (service and workflow references),

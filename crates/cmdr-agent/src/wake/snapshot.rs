@@ -27,7 +27,7 @@ const READY: u8 = 3;
 const OFF: u8 = 4;
 const NEEDS_CLOUD_CONSENT: u8 = 5;
 
-/// Starts closed. Before `agent::start` has run nothing has been read, and "we haven't looked
+/// Starts closed. Before `cmdr_agent::start` has run nothing has been read, and "we haven't looked
 /// yet" must not read as "the user switched it on".
 static READINESS: AtomicU8 = AtomicU8::new(ASK_CMDR_OFF);
 
@@ -62,7 +62,7 @@ pub(crate) fn readiness_snapshot() -> WakeReadiness {
 /// Re-evaluate the gates and cache the answer.
 ///
 /// ⚠️ **Never on the live-loop thread**: this reads `settings.json` and `main.db`. Call it from
-/// `agent::start` and from each place a gate can move — the Ask Cmdr switch, the cloud AI
+/// `cmdr_agent::start` and from each place a gate can move — the Ask Cmdr switch, the cloud AI
 /// switch, the AI settings, the Full Disk Access decision.
 ///
 /// A change is announced to the wake loop, which may have parked its timer against the old

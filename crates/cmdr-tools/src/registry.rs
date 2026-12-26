@@ -12,11 +12,11 @@
 //! - [`tool_access`](super::tool_access): what `admit` reads, and the structural tests too.
 //! - [`ToolId`](super::ToolId): the typed name of every entry, with `KNOWN`, the wire-name
 //!   conversions, and serde.
-//! - [`SubjectSpec`](super::SubjectSpec): what a call's tool line names (`agent/line/`), in `subject.rs`.
+//! - [`SubjectSpec`](super::SubjectSpec): what a call's tool line names (`crates/cmdr-agent/src/line/`), in `subject.rs`.
 //!
 //! Adding a tool means adding one entry: you can't add it without supplying an id, a brief, a schema,
 //! a subject, an access class, a load, and a handler, and you can't add a handler the dispatch doesn't
-//! know about. No enum, no `KNOWN`, and no `agent/line/` arm unless it says
+//! know about. No enum, no `KNOWN`, and no `crates/cmdr-agent/src/line/` arm unless it says
 //! `SubjectSpec::Custom`. The count and coverage tests are then cheap guards over a property that's
 //! true by construction.
 //!
@@ -270,8 +270,8 @@ macro_rules! mcp_tools {
         $( ask: $ask:path, )?
         run: $shape:tt $path:path
     } ),* $(,)? ) => {
-        /// [`ToolId`] alone, so `agent::llm::types` can hold one without reaching the handlers: a
-        /// module of its own is what stops `tools` and `agent` welding into one tangle
+        /// [`ToolId`] alone, so `cmdr_agent::llm::types` can hold one without reaching the handlers: a
+        /// module of its own is what stops `tools` and `cmdr-agent` welding into one tangle
         /// (`DETAILS.md` § What's left of the cycle).
         pub(crate) mod tool_id {
             use crate::subject::SubjectSpec;
@@ -282,7 +282,7 @@ macro_rules! mcp_tools {
             /// call's name as a raw string, and a hallucinated or mistyped one has to stay representable
             /// for the transparent UI and the typed refusal. It carries no dispatch path. A name in the
             /// table parses as known whether or not the agent may run it: that's the gate's call
-            /// (`agent::tool_gate`), never this parse's.
+            /// (`cmdr_agent::tool_gate`), never this parse's.
             ///
             /// Serializes transparently as its wire name (a bare string), so the DB token, the genai
             /// `fn_name`, and the IPC form are one identical value. A stored name reloads through the

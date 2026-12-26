@@ -3,7 +3,7 @@
 //!
 //! ## Streaming
 //!
-//! Progress does NOT come back through this command. It rides `agent::chat::stream`, the one
+//! Progress does NOT come back through this command. It rides `cmdr_agent::chat::stream`, the one
 //! conversation-keyed event a wake's turn uses too, so a reload re-subscribes instead of
 //! losing the turn and the whole surface stays specta-typed. This command only bridges the
 //! runtime's [`AgentChatEvent`] seam onto it (`forward_to_windows`).
@@ -16,8 +16,8 @@
 //!
 //! ## LLM resolution
 //!
-//! The slot, the budget, and the envelope all resolve in `agent::chat::session`, which a wake
-//! shares: `agent/` sits BELOW this layer, so a wake could not import them from here. This
+//! The slot, the budget, and the envelope all resolve in `cmdr_agent::chat::session`, which a wake
+//! shares: `cmdr-agent` sits BELOW this layer, so a wake could not import them from here. This
 //! command only calls down and maps the typed refusal onto its own.
 //!
 //! ## Cancellation
@@ -25,7 +25,7 @@
 //! Cancel is keyed by `conversation_id`. The command resolves/creates the conversation id up
 //! front, emits `Started` on it, and registers the turn's cancel token under that id BEFORE the
 //! turn waits for the thread's single-flight lock, so a send queued behind a running turn holds
-//! its own registration beside that turn's; [`ask_cmdr_cancel`] trips every one of them. The registry itself is `agent::chat::cancel`, one level
+//! its own registration beside that turn's; [`ask_cmdr_cancel`] trips every one of them. The registry itself is `cmdr_agent::chat::cancel`, one level
 //! down, because a WAKE registers in it too and may not import upward.
 
 use std::path::Path;
@@ -197,7 +197,7 @@ pub struct AskCmdrSendAccepted {
 
 /// Send one user message to a thread and stream the answer. `conversation_id` is `None`
 /// to start a fresh thread; the resolved id comes back here, and every event the turn
-/// produces rides `agent::chat::stream` keyed on it.
+/// produces rides `cmdr_agent::chat::stream` keyed on it.
 ///
 /// An `Err` is a refusal decided before the turn existed (no store, Ask Cmdr off, cloud AI not
 /// allowed, no slot, a local window too small, a store that wouldn't take a thread). Those can't be streamed:
@@ -229,7 +229,7 @@ pub async fn ask_cmdr_send_message(
     let Some(db_path) = app.try_state::<AgentDb>().map(|db| db.db_path().to_path_buf()) else {
         return Err(AskCmdrSendRefusal::of(AgentErrorKindView::NotConfigured));
     };
-    // `agent::start` registers it right after the store.
+    // `cmdr_agent::start` registers it right after the store.
     let Some(runtime) = app.try_state::<ChatRuntime>() else {
         return Err(AskCmdrSendRefusal::of(AgentErrorKindView::NotConfigured));
     };
@@ -419,7 +419,7 @@ async fn drive_turn(
     chat_memory_tokens: usize,
     // The same, for how hard the model thinks and the reply's ceiling (`session::resolve_call_settings`).
     call: cmdr_agent::llm::CallSettings,
-    // Where the turn pauses on spend (`agent::chat::spend_pause`).
+    // Where the turn pauses on spend (`cmdr_agent::chat::spend_pause`).
     spend_pause: SpendPause,
     conversation_id: i64,
     run: TurnRun,

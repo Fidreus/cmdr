@@ -202,7 +202,7 @@ first beat after that if the app quit first. Its `timestamp` is still the moment
    event's name lives in the embedded webview bundle and won't appear there, so a hit proves presence and a miss only
    means something for a backend event. `app_version` rides every event, so D1 can also answer "has
    this ever fired from a build at or after X".
-2. **Is the feature reachable at all for most installs?** Anything under `agent/` needs a configured AI provider, and
+2. **Is the feature reachable at all for most installs?** Anything under `cmdr-agent` needs a configured AI provider, and
    the config split (`ai.provider` in `heartbeat.config_json`, `off` / `local` / `cloud` / unset) is a small
    denominator. A tiny population plus a short window explains a lot of zeros honestly.
 3. **Is there a denominator event above it?** A feature whose funnel starts at its LAST step can't distinguish "unused"
@@ -300,7 +300,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   count whose tool said who asked), `count` (runs since the last beat). See § How each command was triggered.
 - `session_reached` (backend, `analytics/session.rs`): `milestone` (`1m` / `5m` / `15m` / `1h` / `4h` / `12h` / `24h`).
   The session-length signal, and the reason there is no `app_quit`. See below.
-- `ask_cmdr_turn` (backend, `agent/chat/runtime/analytics.rs`, at `run_turn`'s single exit AND on the pre-turn
+- `ask_cmdr_turn` (backend, `crates/cmdr-agent/src/chat/runtime/analytics.rs`, at `run_turn`'s single exit AND on the pre-turn
   refusal path): `origin` (`text` / `wake` / `outcomes` / `resume`), `outcome` (`answered` / `cancelled` / `failed` /
   `refused`), `failure` (the `AgentErrorKind` / `AgentErrorKindView` token, or `none`; a 404 reads `model_not_found` and another
   rejected 4xx `bad_request`, our own store failing mid-turn `store`, apart from the catch-all `provider`), `provider` (the `ProviderTag`
@@ -308,12 +308,12 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   (a public catalog model id on a catalog preset, else `other` / `local` / `unresolved`; both since 0.60.0, so older rows
   read `null`), `tool_turns` + `proposals` +
   `busy_retries` buckets, and `stalled` (bool); never a prompt, a reply, or anything a tool read. Why `model` is
-  allowlisted by preset and shape: `agent/chat/DETAILS.md` § The turn event. `refused` covers the five gates that answer before a turn exists (no store, Ask Cmdr off (`ask_cmdr_off`), no cloud consent
+  allowlisted by preset and shape: `crates/cmdr-agent/src/chat/DETAILS.md` § The turn event. `refused` covers the five gates that answer before a turn exists (no store, Ask Cmdr off (`ask_cmdr_off`), no cloud consent
   (`no_cloud_consent`), no resolvable provider,
   a local window under the floor), so the funnel has a top as well as a middle. This is the agent funnel's DENOMINATOR: the three `suggestion_group_*`
   events below only become readable against it, because a zero on them otherwise can't be told apart from a feature
-  nobody uses. `agent/chat/DETAILS.md` § The turn event.
-- `agent_wake` (backend, `agent/wake/runner.rs` `record_outcome`): `outcome` + `tier` tokens, `folders` + `proposals`
+  nobody uses. `crates/cmdr-agent/src/chat/DETAILS.md` § The turn event.
+- `agent_wake` (backend, `crates/cmdr-agent/src/wake/runner.rs` `record_outcome`): `outcome` + `tier` tokens, `folders` + `proposals`
   buckets. Counts every wake OUTCOME, including wakes that never opened a turn, so it is a WIDER population than
   `ask_cmdr_turn`'s `origin: "wake"`; the gap between them is the point.
 - `suggestion_group_proposed` / `suggestion_group_approved` / `suggestion_group_rejected` (backend,

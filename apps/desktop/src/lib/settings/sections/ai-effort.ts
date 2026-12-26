@@ -2,7 +2,7 @@
  * The reasoning picker's pure half (labeled per provider: Reasoning effort, Effort, or Thinking level): which options a model gets, and how a pick is stored in
  * `ai.reasoningEfforts` (a JSON object keyed `"<provider id>/<model>"`). The backend decides what
  * the model can take (`AiEffortOptions`) and maps a stored pick it can't to the nearest one it
- * can (`agent::chat::effort::resolve_effort`), so this menu is a courtesy, never the guard.
+ * can (`cmdr_agent::chat::effort::resolve_effort`), so this menu is a courtesy, never the guard.
  */
 
 import type { MessageKey } from '#lib/intl/keys.gen.js'
@@ -44,7 +44,7 @@ const LEVEL_ORDER: AiEffortLevel[] = ['low', 'medium', 'high', 'max']
 
 /**
  * What a stored pick amounts to on this model, so the picker shows what the next send will
- * really ask for. Mirrors `agent::chat::effort::resolve_effort`: a level it doesn't take maps to
+ * really ask for. Mirrors `cmdr_agent::chat::effort::resolve_effort`: a level it doesn't take maps to
  * the nearest it does (ties to the cheaper), or with no known levels to Recommended.
  */
 export function effectiveEffortChoice(options: AiEffortOptions, choice: EffortChoice): EffortChoice {

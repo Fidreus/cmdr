@@ -28,7 +28,7 @@ executor call, an **op** (`proposal_ops`) is one path that may be a whole direct
 - **`pending` is the only mutable status.** `repropose_group` guards on it, TEARS UP the acceptance record, and bumps
   `revision`, which an approval must name, so a click on the old version can't approve the new one. The rest are the
   user's, bar `retired` (nobody answered: `DETAILS.md` § Two groups naming one file).
-- **Run `recover_interrupted_groups` exactly once per launch, from `agent::start`.** ❌ Not from
+- **Run `recover_interrupted_groups` exactly once per launch, from `cmdr_agent::start`.** ❌ Not from
   `open_write_connection`, which runs the ladder on every connection open: a sweep there would reclassify a group that
   is genuinely executing.
 - **`GroupIntent` makes the wrong shapes unrepresentable.** Each variant carries the target its executor binds AND its

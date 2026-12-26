@@ -1,7 +1,7 @@
 # Suggested ops, the app's half (`suggested_ops/`)
 
 What `crates/cmdr-suggested-ops/` (proposing over `main.db`'s spine: `crates/cmdr-suggested-ops/CLAUDE.md`) needs of the
-running app. ❌ It names neither `tools` nor `agent`, which both sit above it. Depth: `DETAILS.md`.
+running app. ❌ It names neither `tools` nor `cmdr-agent`, which both sit above it. Depth: `DETAILS.md`.
 
 ## Module map
 
@@ -17,4 +17,4 @@ running app. ❌ It names neither `tools` nor `agent`, which both sit above it. 
   the user's own data, and they stay local. The event carries counts and ids only, for the same reason.
 
 The review dialog: `apps/desktop/src/lib/suggested-ops/CLAUDE.md`. What the user's answer does:
-`../agent/suggestion_answers/CLAUDE.md`.
+`crates/cmdr-agent/src/suggestion_answers/CLAUDE.md`.

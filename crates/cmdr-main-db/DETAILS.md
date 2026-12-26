@@ -6,11 +6,11 @@ the shared discipline.
 
 ## Who sits on it
 
-Three modules of the app share this file and none of them may use another through it: `tools/` stages proposals, `ai/`
-reads and writes the cloud AI consent, and `agent/` does everything else. So this crate holds what more than one of them
-needs and names none of them: the file's lifecycle, the connections, the proposal spine, the consent records, and the
-words in `types.rs`. SQL that only the assistant runs (conversations, messages, search, spend, the wake inbox, the
-activity rows) is `crates/cmdr-agent/src/store/`'s, over connections opened here.
+Three parts of Cmdr share this file and none of them may use another through it: `cmdr-tools` stages proposals, the
+app's `ai/` reads and writes the cloud AI consent, and `cmdr-agent` does everything else. So this crate holds what more
+than one of them needs and names none of them: the file's lifecycle, the connections, the proposal spine, the consent
+records, and the words in `types.rs`. SQL that only the assistant runs (conversations, messages, search, spend, the wake
+inbox, the activity rows) is `crates/cmdr-agent/src/store/`'s, over connections opened here.
 
 **Decision**: every migration stays here, those of the assistant's tables included. **Why**: one file has one version
 number, so its ladder can't be split between two modules. What a table is for is documented with the code that queries
@@ -21,8 +21,8 @@ The types keep their names (`AgentDb`, `AgentStoreError`), and so do the log tar
 ## The boundary
 
 - **A crate of its own**, since an edit of the claim transaction or the ladder verifies with
-  `cargo nextest run -p cmdr-main-db`, in under a second and without the app, and since `tools/` and `agent/` can only
-  leave the app on top of crates (#2051). `cmdr-agent-memory` reads two things here (`ProposalDecision`,
+  `cargo nextest run -p cmdr-main-db`, in under a second and without the app, and since `cmdr-tools` and `cmdr-agent`
+  both sit on it and can name nothing of the app. `cmdr-agent-memory` reads two things here (`ProposalDecision`,
   `REASON_CLAUSE`) and changes for other reasons, so it's separate.
 - **Two questions go to the host**, each as a plain function at the call that needs it. `AgentStore::open` hands over an
   unparseable file: the app sets it aside and tells the person (`state_recovery`), and `None` means it couldn't, so the
@@ -118,10 +118,10 @@ What the user typed when they turned a group down with "Reject with reason…", 
 
 The operation-log initiator token (`agent`, `ai_client`) of whoever proposed the group: the propose call's
 `Caller::initiator()`, written by `create_group` and rewritten by `repropose_group` (an amend by another caller hands
-the group over). The approval bridge credits it (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § the operation
-log records whoever proposed the group). `NOT NULL DEFAULT 'agent'`, so a group stored before v18 reads as `agent`: what
-every stored group was credited as. `read.rs` reads it as the last of `GROUP_COLUMNS`; a summary's count columns follow
-it.
+the group over). The approval bridge credits it (§ "The operation log records whoever proposed the group" in
+`crates/cmdr-agent/src/suggestion_answers/DETAILS.md`). `NOT NULL DEFAULT 'agent'`, so a group stored before v18 reads
+as `agent`: what every stored group was credited as. `read.rs` reads it as the last of `GROUP_COLUMNS`; a summary's
+count columns follow it.
 
 ## The `meta` table's app-state rows
 
@@ -132,7 +132,7 @@ status corner's `providerRefusing` notice survives a restart. Why the streak per
 
 ## Wiring
 
-`agent::start(app)` (in `crates/cmdr-agent/src/lib.rs`, modeled on `operation_log_host::start`) opens the DB through
-`agent::store::open_main_db`, over `AgentStore::open` (which runs the schema lifecycle) and registers an `AgentDb`
-handle in managed state. `AgentDb` holds the DB path and hands out read/write connections; the chat runtime owns the
-write-connection lifetime and single-writer discipline (the store itself does not add a writer thread).
+`cmdr_agent::start(app)` (in `crates/cmdr-agent/src/lib.rs`, modeled on `operation_log_host::start`) opens the DB
+through `cmdr_agent::store::open_main_db`, over `AgentStore::open` (which runs the schema lifecycle) and registers an
+`AgentDb` handle in managed state. `AgentDb` holds the DB path and hands out read/write connections; the chat runtime
+owns the write-connection lifetime and single-writer discipline (the store itself does not add a writer thread).

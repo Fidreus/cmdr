@@ -387,7 +387,7 @@ pub enum Destination {
     /// the marker behind it.
     AnalyticsOnly,
     /// The agent's wake loop, through its process-global channel
-    /// (`agent::wake::send_rollup`). ❌ Its own variant rather than
+    /// (`cmdr_agent::wake::send_rollup`). ❌ Its own variant rather than
     /// [`AnalyticsOnly`](Self::AnalyticsOnly): this enum's whole job is saying
     /// where an event went, and reusing a neighbour would make it lie.
     AgentWake,

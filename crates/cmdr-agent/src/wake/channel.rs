@@ -7,8 +7,8 @@
 //! tap owns nothing: it builds a [`FolderActivity`] and sends it here.
 //!
 //! ⚠️ **A process-global with lazy init, ❌ not managed Tauri state.** The indexer starts before
-//! `agent::start` runs, and not reliably before — one of its two starts is inside a `spawn`, so
-//! it is a race rather than an ordering. Anything registered in `agent::start` would miss launch
+//! `cmdr_agent::start` runs, and not reliably before — one of its two starts is inside a `spawn`, so
+//! it is a race rather than an ordering. Anything registered in `cmdr_agent::start` would miss launch
 //! replay, the busiest window the tap will ever see. `restricted_paths` is the precedent.
 //!
 //! Rollups arriving before the consumer comes up sit in the buffer and are consumed once it
@@ -248,7 +248,7 @@ pub fn send_control(control: WakeControl) {
     tap_channel().send_control(control);
 }
 
-/// Take the receiving end. The consumer calls this once, at `agent::start`; a second caller
+/// Take the receiving end. The consumer calls this once, at `cmdr_agent::start`; a second caller
 /// gets `None` rather than a second consumer racing the first for messages.
 pub(crate) fn take_receiver() -> Option<Receiver<WakeMessage>> {
     tap_channel().rx.lock_ignore_poison().take()

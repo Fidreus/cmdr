@@ -5,7 +5,7 @@
 #![warn(unused_crate_dependencies)]
 
 //! Every AI-callable tool, for both callers: the authored table, its handlers, the sensitive-content
-//! gate, and the `cmdr://` resources. `mcp/` carries them to outside clients, and `agent/` runs them
+//! gate, and the `cmdr://` resources. `mcp/` carries them to outside clients, and `cmdr-agent` runs them
 //! in-process.
 //!
 //! - [`registry`] and `table.rs`: the mechanism and the data. One `mcp_tools!` table generates

@@ -1,6 +1,6 @@
 # Agent subsystem details
 
-Pull-tier docs for `src-tauri/src/agent/`. Must-knows live in `CLAUDE.md`.
+Pull-tier docs for the crate. Must-knows live in `CLAUDE.md`.
 
 The agent is the app's AI agent. Its design principles and its numbered decision log are at the end of this file (§
 Principles, § Decision log); what's designed and unbuilt is in
@@ -12,72 +12,96 @@ user started.
 ## Why "agent", not "ask-cmdr"
 
 The persistent entity is "the agent" (agent decision D44); "Ask Cmdr" is the user-facing name of this slice. Naming the
-subsystem after the entity means the later proactive surfaces (proposals, notifications) grow inside `agent/` rather
+subsystem after the entity means the later proactive surfaces (proposals, notifications) grow inside `cmdr-agent` rather
 than forcing a rename. `name-internals-after-the-UI` still applies to the surfaces (`ask-cmdr/` on the frontend).
 
 ## Module layout
 
 The backend modules:
 
-- `llm/`: the `AgentLlm` trait, the deterministic fake, and the typed message-part model. This is the seam the whole
-  runtime and UI test against. Depth: `llm/DETAILS.md`. The genai-backed impl over `crate::ai::AiBackend` is the app's:
-  `../agent_llm/DETAILS.md`.
-- `from_app.rs`: what the running app hands in. § What the app hands in.
-- `store/`: the assistant's own tables in `main.db`: conversations, FTS5 over message text, and a per-day cost meter.
-  Depth: `store/DETAILS.md`.
+- `src/llm/`: the `AgentLlm` trait, the deterministic fake, and the typed message-part model. This is the seam the whole
+  runtime and UI test against. Depth: `src/llm/DETAILS.md`. The genai-backed impl over `crate::ai::AiBackend` is the
+  app's: `apps/desktop/src-tauri/src/agent_llm/DETAILS.md`.
+- `src/from_app.rs`: what the running app hands in. § What the app hands in.
+- `src/store/`: the assistant's own tables in `main.db`: conversations, FTS5 over message text, and a per-day cost
+  meter. Depth: `src/store/DETAILS.md`.
 - `crates/cmdr-main-db/`: the database itself, below this module because `tools/` and `ai/` use it too: the
   forward-migration ladder (mirroring `crates/cmdr-operation-log/src/store/`), the consent records, and the durable
-  proposal spine. `agent::start(app)` opens it, registers the `AgentDb` handle, and runs the interrupted-proposal sweep
-  once, modeled on `operation_log_host::start`. Depth: `crates/cmdr-main-db/DETAILS.md`,
+  proposal spine. `cmdr_agent::start(app)` opens it, registers the `AgentDb` handle, and runs the interrupted-proposal
+  sweep once, modeled on `operation_log_host::start`. Depth: `crates/cmdr-main-db/DETAILS.md`,
   `crates/cmdr-main-db/src/proposals/DETAILS.md`.
-- `suggestion_answers/`: what the user's answer to a suggestion does: wrapping the store's claim, the approval bridge, a
-  server card's save, and the rejection. Depth: `suggestion_answers/DETAILS.md`.
+- `src/suggestion_answers/`: what the user's answer to a suggestion does: wrapping the store's claim, the approval
+  bridge, a server card's save, and the rejection. Depth: `src/suggestion_answers/DETAILS.md`.
 - `crates/cmdr-suggested-ops/`: the half below, which `tools/` calls: resolving a selector to a frozen op list against
   the drive index and the review's facts. Depth: `crates/cmdr-suggested-ops/DETAILS.md`; the acceptance-rate metric and
-  the saved servers: `../suggested_ops/DETAILS.md`.
-- `tool_gate.rs`: the dispatch that shapes what `admit` decides, before `execute_tool`, plus `line/`, what the rail says
-  about a call. Its `propose_rename_plan` branch skips `execute_tool`, so it runs the schema gate and the path door
-  (`crates/cmdr-tools/src/agent_path.rs`) itself. Depth: `line/DETAILS.md`, `crates/cmdr-tools/DETAILS.md` § The
-  dispatch gate and § An agent's path.
+  the saved servers: `apps/desktop/src-tauri/src/suggested_ops/DETAILS.md`.
+- `src/tool_gate.rs`: the dispatch that shapes what `admit` decides, before `execute_tool`, plus `src/line/`, what the
+  rail says about a call. Its `propose_rename_plan` branch skips `execute_tool`, so it runs the schema gate and the path
+  door (`crates/cmdr-tools/src/agent_path.rs`) itself. Depth: `src/line/DETAILS.md`, `crates/cmdr-tools/DETAILS.md` §
+  The dispatch gate and § An agent's path.
 - `crates/cmdr-tools/src/`: the toolset, a sibling of this module: one table for both callers (agent decision D49,
   extend-don't-fork), the handlers/result shapes that reuse the shipped cores (drive index, importance, operation log,
   volumes, app state, the file viewer), and the propose and memory tiers. Depth: `crates/cmdr-tools/DETAILS.md`.
-- `chat/`: the chat runtime (single-flight per thread, per-message budgets, cancellation, typed errors, crash-safe
+- `src/chat/`: the chat runtime (single-flight per thread, per-message budgets, cancellation, typed errors, crash-safe
   persistence, the `AgentChatEvent` seam) and the pure, TDD-heavy context-assembly core (stable prefix, elide-only
-  compaction, the fresh context envelope on the latest user turn only). `chat/session.rs` is what a turn needs resolved
-  from live app state (the LLM slot, the prompt budget, the envelope), shared by the rail's command and by a wake — it
-  sits here rather than in `commands/agent/`, which is ABOVE `agent/` and so unreachable from a wake. Depth:
-  `chat/DETAILS.md`.
+  compaction, the fresh context envelope on the latest user turn only). `src/chat/session.rs` is what a turn needs
+  resolved from live app state (the LLM slot, the prompt budget, the envelope), shared by the rail's command and by a
+  wake — it sits here rather than in `commands/agent/`, which is ABOVE `cmdr-agent` and so unreachable from a wake.
+  Depth: `src/chat/DETAILS.md`.
 - `crates/cmdr-agent-memory/`: the Markdown folder the agent writes about the user (`<data-dir>/ai/memory/`, `AGENTS.md`
   the hub) — a pure `MemoryStore` holding the jail, the two caps, the write, and the edit, plus eight lines of
   `AppHandle` path resolution. It sits below this module because the memory tools write it. Depth:
   `crates/cmdr-agent-memory/DETAILS.md`.
-- `wake/`: the proactive half — the pure noticing pipeline (coalesce → interest → compact → inbox) plus the loop that
-  drives it. `agent::start` brings up one thread owning the `Inbox`, a long-lived write connection, and the timer; the
-  indexer's tap reaches it through a process-global channel and a prepared wake runs on its own thread, so neither the
-  live loop nor the inbox is ever held across a model call. Depth: `wake/DETAILS.md`.
+- `src/wake/`: the proactive half — the pure noticing pipeline (coalesce → interest → compact → inbox) plus the loop
+  that drives it. `cmdr_agent::start` brings up one thread owning the `Inbox`, a long-lived write connection, and the
+  timer; the indexer's tap reaches it through a process-global channel and a prepared wake runs on its own thread, so
+  neither the live loop nor the inbox is ever held across a model call. Depth: `src/wake/DETAILS.md`.
 
 ## What the app hands in
 
-`agent` names no app module but `tools`, on the way to being a crate (#2051; the plan and what's left:
-`docs/notes/agent-crate-ties.md`). A type both sides use lives in a crate below; everything that needs the running app
-is a function in `FromApp` (`from_app.rs`): the settings, the slot's model, the memory folder, the write engine, the
-counters, the security log, and the error report. `../host_wiring/agent/` answers each per call, so nothing is captured
-at launch, and `lib.rs` connects them right after the tools', before `agent::start` and the policy.
+The crate names nothing of the app: the app depends on it, so cargo refuses the way back. A type both sides use lives in
+a crate below; everything that needs the running app is a function in `FromApp` (`src/from_app.rs`): the settings, the
+slot's model, the memory folder, the write engine, the counters, the security log, and the error report.
+`apps/desktop/src-tauri/src/host_wiring/agent/` answers each per call, so nothing is captured at launch, and `lib.rs`
+connects them right after the tools', before `cmdr_agent::start` and the policy.
 
 - **Unconnected means refuse.** `unconnected()` answers off, no model, no memory, no engine, and disk access still open,
-  and the first ask logs an error, so a missing connect can't run a turn. In tests `from_app()` falls back to the app's
-  own answers over a mock app (`host_wiring::agent::for_tests`).
+  and the first ask logs an error, so a missing connect can't run a turn. In tests, `from_app()` falls back to
+  `test_support.rs`' answers here, and to the app's own over a mock app (`host_wiring::agent::for_tests`) in the app's
+  test binary.
 - **Consent and policy are asked by `ai::manager`**, once per send, where they always sit: `FromApp::ai` returns its
   answer as a `ModelAnswer`, one variant per refusal, and only `Ready` carries a model.
 - **`agent_follows.rs`** (app side) says which setting's move calls what in here, readiness before the stop.
 - **`report_error!`** raises an error report with its site's module and line, as the app's `log_error!` does.
 
+## Why it links tauri
+
+19 files take an `AppHandle`: turns emit their events through it, and commands, wakes, and the chat runtime find their
+managed state on it. So the crate is capped without being on `index-crate-isolation`'s app-free list, like `cmdr-tools`,
+which it dispatches into with that same handle.
+
+## The public surface is capped
+
+`index-crate-isolation` holds the crate to 13 root promises, 31 public modules, and 263 public items in them: what the
+app names, as the compiler listed it. The biggest parts are `from_app` (what the app fills in), the model seam and its
+message parts (`agent_llm/` implements them), the wire types the commands return, and the chat runtime's entry points.
+The numbers should fall: a `pub` the app stops naming goes back to `pub(crate)`. `testing` isn't counted, since no
+shipped build has it.
+
+## Where a cell lives
+
+- **Here**, beside its code, when it needs no app. `test_support.rs` answers `FromApp` with a write engine over the
+  local disk and nothing else.
+- **In the app**, under `apps/desktop/src-tauri/src/agent_cells/`, when it needs the engine with the app's hooks, the
+  volume registry, the saved servers, or the consent for cloud AI: whole turns through the real tools, and the approval
+  bridge. They reach what a build doesn't through `cmdr_agent::testing`, behind the `testing` feature, which only the
+  app's dev-dependency turns on.
+
 ## The promise
 
 **The agent can start anything. A person finishes anything sensitive.** This is the canonical statement; the matrix
-behind it is `crates/cmdr-tools/DETAILS.md` § The rule, and `chat/runtime/capability_tests.rs` proves it through whole
-turns.
+behind it is `crates/cmdr-tools/DETAILS.md` § The rule, and
+`apps/desktop/src-tauri/src/agent_cells/chat/capability_tests.rs` proves it through whole turns.
 
 - **On a turn the user started**, the agent works the app, opens the dialog or editor a person confirms, and asks a
   person before anything `Sensitive`. Only `tag`, a named `mkdir` or `mkfile` (`LightWrite`, the one written exception,
@@ -127,8 +151,8 @@ mode.
 
 ⚠️ It's also an injection surface, because the write path is reachable from text the agent read (`image_facts` OCR,
 filenames off disk) and what it writes reaches every later thread. The defences are in
-`crates/cmdr-agent-memory/DETAILS.md` § The injection surface; don't weaken the fence in `chat/context/memory_notes.rs`
-or move memory into the system string without reading it.
+`crates/cmdr-agent-memory/DETAILS.md` § The injection surface; don't weaken the fence in
+`src/chat/context/memory_notes.rs` or move memory into the system string without reading it.
 
 **`Access::Session`: what holds it.** The agent may connect a place the user saved, when they ask. A connect touches no
 file and no config, but it reaches past the app: a sleeping NAS spins up its disks, and a server logs a login. So it is
@@ -178,11 +202,11 @@ number and says it retired, because renumbering silently repoints every one of t
 Each line is a pointer, not a restatement: the mechanism lives in the doc named beside it.
 
 1. **The current turn's tool results are never elided.** Handed a stub instead of the facts it was told to name files
-   by, a model invents. `chat/CLAUDE.md`, `chat/DETAILS.md` § Budget enforcement.
+   by, a model invents. `src/chat/CLAUDE.md`, `src/chat/DETAILS.md` § Budget enforcement.
 2. **The pure context core stays pure**: no clock, no I/O, no app state, no per-tool knowledge. New inputs arrive as
-   values. `chat/CLAUDE.md`, `chat/context/digest.rs`.
-3. **The prefix is byte-identical across a thread's calls**, which is what buys prompt caching. `chat/CLAUDE.md`.
-4. **The envelope rides the latest user turn only**, snapshot-at-send. `chat/CLAUDE.md`.
+   values. `src/chat/CLAUDE.md`, `src/chat/context/digest.rs`.
+3. **The prefix is byte-identical across a thread's calls**, which is what buys prompt caching. `src/chat/CLAUDE.md`.
+4. **The envelope rides the latest user turn only**, snapshot-at-send. `src/chat/CLAUDE.md`.
 5. **Assistant prose is never modified.** A tool CALL may be collapsed when it is a rename plan the store no longer
    holds live; prose never. Nothing collapses calls today, so the narrowed form is a contract for whoever builds it.
 6. **A content claim needs a delivery the ledger recorded, in that thread.** Digests, envelopes, patterns, and summaries
@@ -200,15 +224,16 @@ Each line is a pointer, not a restatement: the mechanism lives in the doc named 
    agent can propose above, `crates/cmdr-tools/DETAILS.md` § The rule, `crates/cmdr-agent-memory/DETAILS.md`,
    `crates/cmdr-tools/DETAILS.md` § The dispatch gate.
 8. **No new egress category without a `CLOUD_AI_CONSENT_VERSION` bump**, and no bump without revisiting the whole
-   disclosure (`ai::cloud_consent`, `../ai/DETAILS.md` § Cloud AI consent). `CLAUDE.md`.
+   disclosure (`ai::cloud_consent`, `apps/desktop/src-tauri/src/ai/DETAILS.md` § Cloud AI consent). `CLAUDE.md`.
 9. **Every cut, cap, or trim is visible** in the result, the log, and (where the user could be misled) the UI.
-   `chat/CLAUDE.md`, `chat/DETAILS.md` § Reporting what a turn cost.
+   `src/chat/CLAUDE.md`, `src/chat/DETAILS.md` § Reporting what a turn cost.
 10. **A user-edited name needs no evidence, never claims any, and never inherits the model's**, and it invalidates the
     accepted preflight so no name reaches the filesystem unchecked. `crates/cmdr-tools/src/propose/CLAUDE.md`,
     `crates/cmdr-tools/src/propose/DETAILS.md` § Revising one row.
 11. **Every row that reaches the filesystem was preflighted with a fingerprint the writer rechecks.** No path around the
-    proposal may skip it. `crates/cmdr-main-db/src/proposals/CLAUDE.md`, `suggestion_answers/DETAILS.md` § The approval
-    bridge. Compress is the documented single exception, and that `DETAILS.md` says what would make it stop being safe.
+    proposal may skip it. `crates/cmdr-main-db/src/proposals/CLAUDE.md`, `src/suggestion_answers/DETAILS.md` § The
+    approval bridge. Compress is the documented single exception, and that `DETAILS.md` says what would make it stop
+    being safe.
 12. **Evidence validation proves the model READ something, never that the name is right.** So the review surface must
     show how thin a match is, and the offline eval targets the genuine-quote-wrong-name case rather than asserting a
     refusal that is impossible without understanding the image. `crates/cmdr-tools/src/propose/DETAILS.md` § Coverage, §
@@ -291,14 +316,14 @@ features).
 - **D16**: FTS5 over summaries first; embeddings deferred. Why: cheap and good enough for "where do invoices live";
   vectors are regenerable, so adding them later is reversible. Unbuilt.
 - **D17**: The agent receives digests, never raw events: a deadline-scheduled inbox, drained whole on any wake. Why:
-  bounded context, and a MAX(interest) wake policy falls out for free. Built (`wake/`).
+  bounded context, and a MAX(interest) wake policy falls out for free. Built (`src/wake/`).
 - **D18**: No idle or heartbeat model calls; noise is absorbed deterministically. Why: about zero cost when nothing
   happens. Built.
 - **D19**: The digest has a hard token budget and the deterministic aggregator decides granularity. Why: the model never
-  sees unbounded input. Built (`wake/compact.rs`).
+  sees unbounded input. Built (`src/wake/compact.rs`).
 - **D20**: Restart: a roll-forward produces a normal digest; after a full rescan the agent recovers by asking which
   stored beliefs are stale (`list_stale_summaries`). Why: events are hints, state is truth; this also covers a purged
-  cache. The roll-forward half is built (`wake/DETAILS.md`); the stale-belief half waits on summaries.
+  cache. The roll-forward half is built (`src/wake/DETAILS.md`); the stale-belief half waits on summaries.
 - **D21**: User actions inside Cmdr are first-class agent input. Why: they carry intent (a manual move, a rejection).
   The mutation half is built (the operation log, the outcome ring); the navigation-intent stream is unbuilt.
 - **D22**: Beliefs and rules are Markdown; operational data is SQLite. Why: a human-auditable agent "mind". Built.
@@ -329,7 +354,7 @@ features).
 - **D32**: No `priority` column; the producing model is provenance only. Why: YAGNI; no logic on a model's
   "authoritativeness". Built.
 - **D33**: Apply rides the shipped `OperationManager` and op pipeline. Why: zero new write paths; preflight, conflicts,
-  progress, and rollback for free. Built (`suggestion_answers/` bridge).
+  progress, and rollback for free. Built (`src/suggestion_answers/` bridge).
 - **D34**: No subagents; one agent with job types (wake, chat, planner, summarizer), each with its own prompt, context
   recipe, and model slot. Why: one brain; a hierarchy is unearned. Wake and chat are built; planner and summarizer are
   unbuilt.
@@ -349,7 +374,7 @@ features).
   bounded certification surface.
 - **D41**: An own `AgentLlm` trait carrying opaque per-message provider state, over the shipped `genai` integration.
   Why: round-tripping thinking state is make-or-break for tool loops, and the trait is the asset. ❌ Never a parallel
-  provider layer. Built (`llm/`).
+  provider layer. Built (`src/llm/`).
 - **D42**: Pinned default models per provider, an "untested" badge on overrides, and evals as the regression suite. Why:
   new-model churn becomes a button press. Pinning is built; the regression suite is unbuilt.
 - **D43**: Two model slots: bulk (summarizer) and interactive (wake, chat, planner). Why: different cost and quality
@@ -358,7 +383,7 @@ features).
 - **D45**: Prompts as Markdown templates with frontmatter, `minijinja` only where needed, dev hot-reload, and a
   `prompt-lint` check. Why: fast iteration, template drift caught in CI. Unbuilt (prompts are Rust source).
 - **D46**: Proposal acceptance rate is the north-star metric. Why: it measures suggestion quality directly. Built
-  (`../suggested_ops/analytics.rs`).
+  (`apps/desktop/src-tauri/src/suggested_ops/analytics.rs`).
 - **D47**: The data-dir rename is decoupled from agent work. Why: a cosmetic change with plugin and migration risk
   mustn't block the agent.
 - **D48**: A navigation-intent log is local-only, opt-out, with ~90-day retention. Why: high-signal input needs a

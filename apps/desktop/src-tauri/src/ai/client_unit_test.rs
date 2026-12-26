@@ -544,7 +544,7 @@ fn the_anthropic_adapter_sends_no_sampling_knobs() {
 
 /// The Responses API fills an unset effort with `low`, except for a caller that turned
 /// reasoning capture off: that's the agent saying the model doesn't reason, and an effort sent
-/// to such a model is a 400 (`agent::llm::CallSettings::model_reasons`).
+/// to such a model is a 400 (`cmdr_agent::llm::CallSettings::model_reasons`).
 #[test]
 fn a_caller_opting_out_of_reasoning_gets_no_effort_filled_in() {
     let target = target_for(AdapterKind::OpenAIResp, "gpt-5.5");

@@ -1,6 +1,6 @@
 //! The Ask Cmdr system prompt: the stable, cached identity + rules the model reads.
 //!
-//! The text lives in `agent/prompts/system.md` (edit it there; a dev build picks the edit up
+//! The text lives in `crates/cmdr-agent/src/prompts/system.md` (edit it there; a dev build picks the edit up
 //! on the next turn), and this module keeps what it must carry and the tests that pin it.
 //!
 //! This string is part of the byte-identical prefix (context assembly builds the full
@@ -86,7 +86,7 @@
 //! the prompt points at it. A number here would be wrong for most models, and a per-model
 //! number would break the byte-identical prefix.
 
-/// The identity + rules block, from `agent/prompts/system.md`. Stable across calls; cached as
+/// The identity + rules block, from `crates/cmdr-agent/src/prompts/system.md`. Stable across calls; cached as
 /// part of the prefix.
 pub(crate) use crate::prompts::system_prompt;
 

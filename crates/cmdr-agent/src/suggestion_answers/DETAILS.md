@@ -1,8 +1,9 @@
 # Suggestion answers details
 
-Pull-tier docs for `agent/suggestion_answers/`. Must-knows live in `CLAUDE.md`. What comes before the answer (selectors,
-facts): `crates/cmdr-suggested-ops/DETAILS.md`. The metric, the event, and the saved servers:
-`../../suggested_ops/DETAILS.md`. The claim transaction: `crates/cmdr-main-db/src/proposals/DETAILS.md`.
+Pull-tier docs for `crates/cmdr-agent/src/suggestion_answers/`. Must-knows live in `CLAUDE.md`. What comes before the
+answer (selectors, facts): `crates/cmdr-suggested-ops/DETAILS.md`. The metric, the event, and the saved servers:
+`apps/desktop/src-tauri/src/suggested_ops/DETAILS.md`. The claim transaction:
+`crates/cmdr-main-db/src/proposals/DETAILS.md`.
 
 ## The approval bridge
 
@@ -129,8 +130,8 @@ passes no `ExpectedSources`.
 `server/` is a server card's approval: `approve_server` claims the card, checks it again against what's saved NOW, runs
 one save through a `ServerSaver`, and ends the group by what the save wrote. `AppSaver`
 (`apps/desktop/src-tauri/src/commands/agent/server_saver.rs`) is the real saver, one arm per server-sheet save core;
-tests hand in fakes. The command is `../../commands/agent/suggested_ops_server.rs`, a pass-through that words the answer
-(`ServerApprovalResultView`) and emits `volumes-changed` on a save, as `update_saved_server` does.
+tests hand in fakes. The command is `apps/desktop/src-tauri/src/commands/agent/suggested_ops_server.rs`, a pass-through
+that words the answer (`ServerApprovalResultView`) and emits `volumes-changed` on a save, as `update_saved_server` does.
 
 **The order.** The claim (`claim_server_group`, its revision the binding) commits first and announces `Approved`; then
 the checks; then the save, ❌ never inside the `main.db` write transaction; then `mark_server_group_completed`, the
@@ -160,8 +161,8 @@ written goes back to `pending`: a second click would write twice.
 
 **There is no "partial" save.** The contact-free SMB add writes the host and then its share row with no failure point it
 reports between them (a file write that doesn't land reaches the person through the unsaved-list notice,
-`../../state_recovery/unsaved.rs`, not this answer), so `ServerSaveNote` has no producer. The spine still stores one
-(`mark_server_group_completed`), ready for a core that grows a real partial outcome.
+`apps/desktop/src-tauri/src/state_recovery/unsaved.rs`, not this answer), so `ServerSaveNote` has no producer. The spine
+still stores one (`mark_server_group_completed`), ready for a core that grows a real partial outcome.
 
 **What each save is, and why it can't contact or move anything:**
 

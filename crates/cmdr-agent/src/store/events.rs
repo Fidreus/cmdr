@@ -25,7 +25,7 @@ pub enum ConversationEvent {
     ModelChanged { model: String },
     /// How much of the conversation each message carries changed between turns;
     /// `chat_memory_tokens` is the newly resolved prompt-token budget
-    /// (`agent::chat::budget`). A number, never a sentence: the rail says it in the user's
+    /// (`cmdr_agent::chat::budget`). A number, never a sentence: the rail says it in the user's
     /// own language, so no English is frozen in `main.db`.
     ChatMemoryChanged { chat_memory_tokens: usize },
     /// The user answered a proposal this thread produced.

@@ -6,7 +6,7 @@
     // that has nothing to say is noise in the one corner reserved for work in progress.
     //
     // `WakeIndicator` beside it follows the same rule, with the one refinement that reconciles
-    // it against `agent/wake/readiness.rs` (which holds that every readiness gap is worth
+    // it against `crates/cmdr-agent/src/wake/readiness.rs` (which holds that every readiness gap is worth
     // reporting): a gap IS something to say, but only to somebody who opted in. Nothing shows
     // for a user who never consented or who turned the proactive loop off.
     import Icon from '#lib/ui/Icon.svelte'

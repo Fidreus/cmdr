@@ -7,7 +7,7 @@
   Search results are a combobox over a listbox, the command palette's shape: focus stays in
   the search field, ↑/↓ move the cursor (`aria-activedescendant`), Enter opens the cursor's
   thread, and Escape clears, then closes (`escapeSessions`). Ranking and excerpts are the
-  backend's (`agent/store/search.rs`).
+  backend's (`crates/cmdr-agent/src/store/search.rs`).
 -->
 <script lang="ts">
     import { tick } from 'svelte'

@@ -22,7 +22,7 @@
 //! records, and the typed words its columns hold ([`types`]). It can name none of the three.
 //!
 //! What only the assistant reads and writes (conversations, messages, spend, the wake inbox) is SQL over
-//! the same file in the app's `agent/store/`; the schema of every table is here, in `migrations`.
+//! the same file in the app's `crates/cmdr-agent/src/store/`; the schema of every table is here, in `migrations`.
 //!
 //! The app's second durable DB, a peer to `operation-log.db` in the app data dir
 //! (agent decisions D1/D3). Like the operation log and unlike every disposable per-volume
@@ -120,7 +120,7 @@ pub enum ServerDraftProblem {
 }
 
 /// The managed-state handle to `main.db`: the resolved DB path, plus connection factories
-/// the chat runtime opens read/write connections from. Registered by `agent::start`. Held
+/// the chat runtime opens read/write connections from. Registered by `cmdr_agent::start`. Held
 /// as a path (not a live `Connection`, which isn't `Sync`); the chat runtime owns the write-connection
 /// lifetime and single-writer discipline.
 pub struct AgentDb {

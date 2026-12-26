@@ -204,7 +204,7 @@
     $effect(() => onSpecificSettingChange('askCmdr.wakeDelay', (v) => { wakeDelaySeconds = v }))
 
     // How long a quieter folder waits: a minute of patience for every second of attentiveness,
-    // held to six hours. ⚠️ Mirrors `agent::wake::interest`'s `WARM_MULTIPLE` / `MAX_WARM_DELAY`,
+    // held to six hours. ⚠️ Mirrors `cmdr_agent::wake::interest`'s `WARM_MULTIPLE` / `MAX_WARM_DELAY`,
     // which is what actually schedules the wake; change the two together or the row lies.
     const WARM_MULTIPLE = 60
     const MAX_WARM_DELAY_SECONDS = 6 * 60 * 60

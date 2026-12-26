@@ -30,7 +30,7 @@
 //! than silently authoritative.
 //!
 //! **Context windows drift** — re-verify the families below against each provider's model
-//! docs at release time, the way `agent::pricing` is re-verified. Every window listed is a
+//! docs at release time, the way `cmdr_agent::pricing` is re-verified. Every window listed is a
 //! floor ("at least this big"), and an unknown model falls back to
 //! [`DEFAULT_PROMPT_TOKEN_BUDGET`] rather than guessing high.
 

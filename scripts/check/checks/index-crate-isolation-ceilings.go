@@ -1232,7 +1232,7 @@ var surfaceGuardedCrates = []struct {
 		//
 		// The root holds the file's lifecycle (`AgentStore`, `AgentDb`, the connections, the
 		// typed error) and the consent records. Two public modules: `proposals`, the spine that
-		// `tools` writes and `agent` answers, whose items are its shapes and the one function per
+		// `cmdr-tools` writes and `cmdr-agent` answers, whose items are its shapes and the one function per
 		// step of a group's life; and `types`, the words its columns hold. A new item is argued in
 		// `crates/cmdr-main-db/DETAILS.md` first.
 		//

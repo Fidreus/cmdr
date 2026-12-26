@@ -21,7 +21,7 @@ impl ProposalOutcomes {
     /// renders empty, never a header saying nothing happened: that would spend budget to say
     /// nothing.
     ///
-    /// ⚠️ **The instruction lives in this turn's opener (`agent/prompts/followup.md`), not in
+    /// ⚠️ **The instruction lives in this turn's opener (`crates/cmdr-agent/src/prompts/followup.md`), not in
     /// the system prompt.** This block opens exactly one kind of turn, and the system prompt
     /// rides the cached prefix of every turn the rail and every wake ever run. A permanent tax
     /// on all of them, to steer one, is the wrong trade.
@@ -50,7 +50,7 @@ impl ProposalOutcomes {
 token_enum! {
     /// What one `agent_activity` row records (v17): only what no other store holds. The activity
     /// view's other entries come from the proposal spine, the operation log, and the security log
-    /// (`agent/activity/DETAILS.md`).
+    /// (`crates/cmdr-agent/src/activity/DETAILS.md`).
     pub enum ActivityKind {
         /// A tool read file contents, or text derived from them (a picture's index text).
         FileRead => "file_read",

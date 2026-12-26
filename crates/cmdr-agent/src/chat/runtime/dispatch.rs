@@ -1,7 +1,7 @@
 //! The tool-dispatch seam: how a turn executes one tool call, and how it withdraws
 //! evidence for results the prompt dropped.
 //!
-//! The real impl routes through `agent::tool_gate`; tests inject a
+//! The real impl routes through `cmdr_agent::tool_gate`; tests inject a
 //! scripted double, so [`run_turn`](super::run_turn) needs no Tauri app.
 
 use std::path::PathBuf;
@@ -18,7 +18,7 @@ use cmdr_tools::propose::evidence::EvidenceScope;
 use cmdr_tools::propose::rename::RenameProposalSnapshot;
 use cmdr_tools::{Access, tool_access};
 
-/// How the runtime executes one tool call. The real impl routes through `agent::tool_gate`
+/// How the runtime executes one tool call. The real impl routes through `cmdr_agent::tool_gate`
 /// ([`AppHandleDispatcher`]); tests inject a scripted double,
 /// so [`run_turn`](super::run_turn) needs no Tauri app.
 pub trait ToolDispatcher: Send + Sync {
@@ -40,7 +40,7 @@ pub trait ToolDispatcher: Send + Sync {
     }
 
     /// The memory folder, so a tool line can name a `memory_write` path as a place to go
-    /// (`agent::line::subject_of`). App state, so it rides this seam beside the evidence. Default
+    /// (`cmdr_agent::line::subject_of`). App state, so it rides this seam beside the evidence. Default
     /// `None`: the path then shows as plain text, which costs a test double nothing. ⚠️ A
     /// wrapping dispatcher must forward it.
     fn memory_root(&self) -> Option<PathBuf> {
@@ -127,7 +127,7 @@ fn cancelled(call: &AgentToolCall) -> ToolDispatchOutcome {
     }
 }
 
-/// The production dispatcher: every call goes through `agent::tool_gate::dispatch`, where `admit`
+/// The production dispatcher: every call goes through `cmdr_agent::tool_gate::dispatch`, where `admit`
 /// decides before `execute_tool`.
 pub struct AppHandleDispatcher<R: Runtime> {
     app: AppHandle<R>,
@@ -208,8 +208,8 @@ pub mod e2e_hold {
 /// True when a dispatch result is a real answer rather than a refusal or a handler problem.
 ///
 /// The judgement itself is [`AgentToolResult::reports_a_problem`], on the type, since the tool
-/// gate asks the same question and importing this module from there would point `agent::tool_gate`
-/// back at `agent::chat`.
+/// gate asks the same question and importing this module from there would point `cmdr_agent::tool_gate`
+/// back at `cmdr_agent::chat`.
 pub(crate) fn dispatch_ok(result: &AgentToolResult) -> bool {
     !result.reports_a_problem()
 }

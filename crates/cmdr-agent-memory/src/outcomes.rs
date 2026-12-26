@@ -2,7 +2,7 @@
 //!
 //! Every other write here happens because a model chose to make it. This one happens
 //! MECHANICALLY, once per decided proposal, with no model call in the loop
-//! (`agent/outcomes.rs`). That difference is the whole reason this file exists rather than the
+//! (`crates/cmdr-agent/src/outcomes.rs`). That difference is the whole reason this file exists rather than the
 //! lines being appended to the hub:
 //!
 //! - ⚠️ **A refusal on this path has nobody to relay it to.** The hub's `DirectoryFull` reaches
@@ -144,7 +144,7 @@ fn weight_of(line: &str) -> LessonWeight {
 ///
 /// ⚠️ **The fresh half is what keeps the two answers balanced.** Only a rejection can carry a
 /// reason, so with reasons ranked first alone, a person who explains a lot would push out every
-/// approval, and an agent that hears nothing but "no" stops suggesting (`agent/outcomes.rs`).
+/// approval, and an agent that hears nothing but "no" stops suggesting (`crates/cmdr-agent/src/outcomes.rs`).
 ///
 /// ⚠️ **A line too big for half the room is passed over, ❌ never where a step stops.** One the user
 /// pasted in by hand would otherwise take every older lesson with it, and a long newest lesson

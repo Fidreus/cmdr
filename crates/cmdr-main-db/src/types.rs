@@ -9,8 +9,8 @@
 //! Renaming a token is a schema change; renaming a variant is free.
 //!
 //! `AgentRole` (the `messages.role` column) and `ProviderTag` (the `cost_meter.provider`
-//! column) are token-backed too, but they live in `agent::llm::types` because the LLM
-//! seam owns them, and the activity view's enums in `agent::types`, their one user.
+//! column) are token-backed too, but they live in `cmdr_agent::llm::types` because the LLM
+//! seam owns them, and the activity view's enums in `cmdr_agent::types`, their one user.
 //!
 //! The `token_enum!` macro mirrors the operation log's (`crates/cmdr-operation-log/src/types.rs`): the
 //! two are deliberately separate copies of a tiny code-generator so each durable store
@@ -259,11 +259,11 @@ token_enum! {
 /// ⚠️ **`Ran` is written when the operation SETTLES, never when the user clicked approve.** The
 /// claim is only a claim: a group can be approved and then skip every file behind a fingerprint
 /// mismatch, and an outcome recorded at claim time would teach the agent that the user wanted
-/// something they never got. `agent/suggestion_answers/bridge/decorator.rs` is where the real answer lands.
+/// something they never got. `crates/cmdr-agent/src/suggestion_answers/bridge/decorator.rs` is where the real answer lands.
 ///
 /// `Running` and `Interrupted` are the thread line's states BEFORE (or instead of) that answer,
 /// and only the thread line's: ❌ neither ever reaches the memory ring, which learns from
-/// `Ran` and `Rejected` alone (`agent/outcomes.rs`).
+/// `Ran` and `Rejected` alone (`crates/cmdr-agent/src/outcomes.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ProposalOutcomeKind {
@@ -326,7 +326,7 @@ pub struct ProposalDecision {
     #[serde(default)]
     pub files: Vec<String>,
     /// What the user typed when they turned the group down ("Reject with reason…"), already
-    /// capped (`agent::outcomes::RejectReason`). User text: rendered quoted, as data.
+    /// capped (`cmdr_agent::outcomes::RejectReason`). User text: rendered quoted, as data.
     #[serde(default)]
     pub reason: Option<String>,
 }
@@ -456,7 +456,7 @@ impl ProposalDecision {
 /// Who started a turn: the user, or the app on its own.
 ///
 /// Set by each caller of `run_turn`, ❌ never read off the opener's shape: a follow-up rides as
-/// `UserTurn::Outcomes` today, and the dispatch gate (`agent::tool_gate`) must stay right if
+/// `UserTurn::Outcomes` today, and the dispatch gate (`cmdr_agent::tool_gate`) must stay right if
 /// one day it doesn't. The turn hands it to every tool call, and analytics reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TurnOrigin {

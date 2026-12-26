@@ -141,7 +141,7 @@ pub async fn ask_cmdr_list_conversations(
 }
 
 /// Conversations matching `query` (title or FTS5 message text, sanitized), best first, paged
-/// (`agent/store/search.rs`). Each hit carries its excerpt as plain-text runs, matches flagged. Empty when the store
+/// (`crates/cmdr-agent/src/store/search.rs`). Each hit carries its excerpt as plain-text runs, matches flagged. Empty when the store
 /// never opened or the query has no searchable term.
 #[tauri::command]
 #[specta::specta]

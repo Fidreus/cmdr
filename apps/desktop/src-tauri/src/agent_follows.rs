@@ -6,12 +6,12 @@ use cmdr_agent::{self, chat, wake};
 
 /// Follows a setting the assistant reads fresh.
 ///
-/// - The Ask Cmdr switch: [`agent::follow_switch`].
+/// - The Ask Cmdr switch: [`cmdr_agent::follow_switch`].
 /// - The proactive cadence: it drives a timer parked on the wake loop's own thread, so the loop
 ///   has to hear it to re-read and re-arm (turning proactive on wakes a parked scheduler; a
 ///   lengthened delay reaches the folders already queued, since the inbox merge is min-only).
 /// - Ask Cmdr's model: read fresh at use, but it lifts a backoff the wake loop holds against the
-///   old model (`agent/wake/schedule.rs`).
+///   old model (`crates/cmdr-agent/src/wake/schedule.rs`).
 /// - The spend limit: the answer running or paused right now follows it.
 pub(crate) fn settings_move(moved: FreshKeyMove) {
     match moved {

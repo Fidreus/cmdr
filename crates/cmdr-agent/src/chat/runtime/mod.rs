@@ -18,7 +18,7 @@
 //! Progress is emitted as typed [`AgentChatEvent`]s through a plain
 //! `UnboundedSender` ([`ChatEventSink`]). Each caller — the rail's command and a wake —
 //! makes the channel, forwards what comes out onto the conversation's stream
-//! (`agent::chat::stream`), and passes the sender here. Nothing in this module knows
+//! (`cmdr_agent::chat::stream`), and passes the sender here. Nothing in this module knows
 //! about Tauri IPC.
 //!
 //! ## Crash / mid-stream persistence (spec §2.3)
@@ -128,7 +128,7 @@ impl ConversationLocks {
 // ── The single-flight wrapper (the send command's entry point) ────────────────
 
 /// The managed chat runtime: the `main.db` path plus the per-thread single-flight
-/// locks. Registered in state by `agent::start`; the `ask_cmdr_send_message` command
+/// locks. Registered in state by `cmdr_agent::start`; the `ask_cmdr_send_message` command
 /// grabs it and calls [`ChatRuntime::send_message`].
 pub struct ChatRuntime {
     db_path: PathBuf,
@@ -272,7 +272,7 @@ impl ChatRuntime {
     /// thread is a real conversation, so without the guard a reply the user is typing into it
     /// could be persisting into a thread that is being deleted underneath them.
     ///
-    /// The wake path decides WHETHER (`agent/wake/quiet.rs` watches the tool call); this is only
+    /// The wake path decides WHETHER (`crates/cmdr-agent/src/wake/quiet.rs` watches the tool call); this is only
     /// the write, which lives here because the connection and the lock do.
     pub async fn discard_quiet_wake(&self, conversation_id: i64) -> Result<(), AgentStoreError> {
         let _guard = self.locks.acquire_quiet(conversation_id).await;
@@ -416,7 +416,7 @@ fn append_slot_event(
     })
 }
 
-/// Register the [`ChatRuntime`] in managed state (called from `agent::start`, after the
+/// Register the [`ChatRuntime`] in managed state (called from `cmdr_agent::start`, after the
 /// store handle is up). The IPC command reads it back with `app.state::<ChatRuntime>()`.
 pub(crate) fn register<R: Runtime>(app: &AppHandle<R>, db_path: PathBuf) {
     app.manage(ChatRuntime::new(db_path));

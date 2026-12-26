@@ -1,6 +1,7 @@
 # Wake pipeline details
 
-Pull-tier docs for `agent/wake/`. Must-knows: `CLAUDE.md`. What a wake produces: `crates/cmdr-suggested-ops/DETAILS.md`.
+Pull-tier docs for `crates/cmdr-agent/src/wake/`. Must-knows: `CLAUDE.md`. What a wake produces:
+`crates/cmdr-suggested-ops/DETAILS.md`.
 
 ## The tap point
 
@@ -149,10 +150,10 @@ So `ForcedWake::only_folder` carries the staged folder, and `WakeLoop::isolate_i
 - `folder: None` still wakes on everything waiting and narrows nothing.
 - ⚠️ **A spec that READS the thread waits for the wake to FINISH, ❌ never merely for its row to appear.** The thread
   exists from `prepare`, but its digest is the turn's user-role message and is written only when the first reply lands
-  (`agent/chat/runtime/turn.rs`), so a thread opened in between loads empty and fills in from the live stream, which
-  carries the answer and no digest (`src/lib/ask-cmdr/DETAILS.md` § "What a wake's thread opens with"). A narrowed
-  forced wake answers in ~200 ms, so that gap is the ordinary case rather than a rare race: `ask-cmdr-wake.spec.ts` arms
-  `watchForWake` before every force and waits it out.
+  (`crates/cmdr-agent/src/chat/runtime/turn.rs`), so a thread opened in between loads empty and fills in from the live
+  stream, which carries the answer and no digest (`src/lib/ask-cmdr/DETAILS.md` § "What a wake's thread opens with"). A
+  narrowed forced wake answers in ~200 ms, so that gap is the ordinary case rather than a rare race:
+  `ask-cmdr-wake.spec.ts` arms `watchForWake` before every force and waits it out.
 - `stage_agent_rollup` (same file, same feature) is the other half: it puts a folder in the inbox WITHOUT waking, so
   `ask-cmdr-wake.spec.ts` stands that noise up on purpose rather than waiting for CI to supply it on some unlucky run.
   ❌ Don't drop those decoys as redundant: without them the narrowing is untested and the premise silently returns to
@@ -218,8 +219,9 @@ for as long as the block stayed expanded. Measured 2026-09-06 on a dev `main.db`
 ### The rendered digest is prompt-only
 
 `Digest::render()` is English, and deliberately so: it is a prompt. What gets PERSISTED as the thread's first message is
-`Digest::to_wire()`, a `WakeDigest` (`agent/llm/types.rs`) carrying folders, four counts each, and the rollups.
-`AgentPart::WakeDigest` is the transcript part it rides in, and `UserTurn::Wake` is how `run_turn` is handed one.
+`Digest::to_wire()`, a `WakeDigest` (`crates/cmdr-agent/src/llm/types.rs`) carrying folders, four counts each, and the
+rollups. `AgentPart::WakeDigest` is the transcript part it rides in, and `UserTurn::Wake` is how `run_turn` is handed
+one.
 
 **Decision**: the wake persists structure and renders English only at the provider boundary (`agent_llm/genai_impl.rs`
 maps the part to a `ContentPart::Text`). **Why**: the rail shows that first message in ten locales, and a `main.db` row
@@ -335,7 +337,7 @@ is theirs, bounded by the staleness horizon.
 
 ⚠️ **Refusing new rows is only half of that, so switching Ask Cmdr off takes the backlog with it.**
 `Inbox::purge_if_ask_cmdr_off` drops everything waiting, and the writer thread clears `agent_inbox` with it, on two
-occasions: at launch, right after the reconcile and before the write-back (`agent::start` refreshes the gates just
+occasions: at launch, right after the reconcile and before the write-back (`cmdr_agent::start` refreshes the gates just
 before the thread comes up, so that is the first moment a launch can tell), and on every `ReadinessChanged`.
 
 ❌ **That purge keys on `permits_stored_signal`, never on `admits_to_inbox`.** The two predicates differ by `Off` and
@@ -364,11 +366,11 @@ attribution, 2026-09-23), plus a linear scan per admission. A failed write loses
 `proposals/` takes with `NewGroup`. Times saturate at the u64/i64 boundary rather than wrapping: an absurd clock must
 not turn a waiting row into one overdue by an epoch.
 
-## Gotcha: a module missing from `agent/mod.rs` reports zero tests, not an error
+## Gotcha: a module missing from `lib.rs` reports zero tests, not an error
 
-`cargo test --lib agent::wake` on an undeclared module prints `0 tests, N filtered out` and exits 0. A suite that does
-not exist and a suite that passes look identical from a distance. If a new test file seems to be doing nothing, check
-the `mod` declaration before debugging the tests.
+`cargo test -p cmdr-agent wake::` on an undeclared module prints `0 tests, N filtered out` and exits 0. A suite that
+does not exist and a suite that passes look identical from a distance. If a new test file seems to be doing nothing,
+check the `mod` declaration before debugging the tests.
 
 Related: an intra-doc link that was unambiguous when written can become ambiguous when a module of the same name appears
 beside the function (`[`interest`]`). That fails only in the whole-crate doc build, never in `cargo test`, so run
@@ -398,8 +400,8 @@ backend-written English title would be untranslated copy shipped into the databa
 user named themselves.
 
 The sink is a plain `ChatEventSink`, the same unbounded channel the rail uses, drained onto the same conversation-keyed
-transport (`agent/chat/stream.rs`). So a wake's thread reads live while it is still being written, and the rail needs
-nothing wake-specific to show one.
+transport (`crates/cmdr-agent/src/chat/stream.rs`). So a wake's thread reads live while it is still being written, and
+the rail needs nothing wake-specific to show one.
 
 ## What drives it: three threads, and which lock each holds
 
@@ -518,8 +520,8 @@ website at the endpoint, `ERR-V6AR3`), `ModelNotFound` (an API's 404: a retired 
 `WakeCompletion::ProviderRefused`: all are settled facts rather than something worth retrying at the ordinary pace. The
 verdict rides home on the `WakeFinished` message the turn thread already sends, which is the only path by which a
 provider's answer reaches the scheduler. The 404 and 4xx split comes from `ai::client::classify` by status
-(`../../agent_llm/DETAILS.md` § Error mapping); before it, both hid in the catch-all `Provider`, which is what #1090's
-two installs were retrying.
+(`apps/desktop/src-tauri/src/agent_llm/DETAILS.md` § Error mapping); before it, both hid in the catch-all `Provider`,
+which is what #1090's two installs were retrying.
 
 ⚠️ **Transient failures must NOT fold in here.** `Unavailable`, `Timeout`, `UnfinishedReply`, `BudgetExhausted`, and
 `Provider` (5xx, a network drop, an unreadable answer), and `Store` (our own `main.db` failing mid-turn) say nothing
@@ -575,12 +577,12 @@ resets the busy streak, and the latter three lift the wait at once.
 `channel.rs` holds one `std::sync::mpsc` pair behind a `OnceLock`, created by whichever side reaches it first.
 
 ⚠️ **❌ Not managed Tauri state.** The indexer starts before the agent does (`lib.rs`, plus a second start inside a
-`spawn`, so it is a race rather than a reliable ordering), and anything registered in `agent::start` would miss launch
-replay, the busiest window the tap will ever see. `restricted_paths` is the precedent for the shape.
+`spawn`, so it is a race rather than a reliable ordering), and anything registered in `cmdr_agent::start` would miss
+launch replay, the busiest window the tap will ever see. `restricted_paths` is the precedent for the shape.
 
-Rollups arriving before `agent::start` sit in the buffer and are consumed once the thread comes up, so some of launch
-replay survives. The buffer is deliberately NOT sized to catch all of it: readiness cannot even be evaluated before the
-store is open (consent lives in `main.db`), so anything older than that would be refused admission anyway.
+Rollups arriving before `cmdr_agent::start` sit in the buffer and are consumed once the thread comes up, so some of
+launch replay survives. The buffer is deliberately NOT sized to catch all of it: readiness cannot even be evaluated
+before the store is open (consent lives in `main.db`), so anything older than that would be refused admission anyway.
 
 **The bound is for ROLLUPS only** (`MAX_QUEUED_ROLLUPS`), so a pathological burst drops rather than growing without
 limit, and the drops are counted and logged. The tap's payload is signal, not correctness: the folder will change again.
@@ -595,10 +597,11 @@ folder, the four counters, `last_event_at`, and `observed_at` — **the batch's 
 
 `snapshot.rs` keeps one `AtomicU8`, refreshed by `refresh_readiness` on the Ask Cmdr switch
 (`agent_follows::settings_move`, once `settings.json` holds it), on every cloud consent write (`ai::cloud_consent`), on
-the Full Disk Access decision, and on `configure_ai`. The `ai` side reaches it through `../../ai_effects.rs`, since `ai`
-can't name this module. ⚠️ Reading `WakeReadiness` per batch would mean a `settings.json` read and a SQLite round trip
-on the live loop's path, since cloud consent lives in `main.db`. It fails CLOSED: before anything is read the answer is
-`AskCmdrOff`, so nothing is stored for a feature nobody switched on. The IPC reads the same snapshot.
+the Full Disk Access decision, and on `configure_ai`. The `ai` side reaches it through
+`apps/desktop/src-tauri/src/ai_effects.rs`, since `ai` can't name this module. ⚠️ Reading `WakeReadiness` per batch
+would mean a `settings.json` read and a SQLite round trip on the live loop's path, since cloud consent lives in
+`main.db`. It fails CLOSED: before anything is read the answer is `AskCmdrOff`, so nothing is stored for a feature
+nobody switched on. The IPC reads the same snapshot.
 
 `refresh_readiness` returns nothing on purpose: `readiness_snapshot()` is the one way to read the value, so no caller
 can act on a copy a later refresh has already moved past. On a real move it also emits `agent-wake-status`, because the
@@ -611,19 +614,19 @@ app entirely.
 `WakePhase` (`Idle`, or `Thinking { conversation_id }`) and the readiness gap. Two facts on one event because a
 subscriber reconciling two would render a state neither meant, and because they answer the same question.
 
-⚠️ **Separate from the turn stream** (`agent/chat/stream.rs`). That one carries a turn's PROGRESS to whoever is showing
-that thread; this one carries a phase to a corner showing no thread. Folded together, the corner would subscribe to
-every text delta of every rail send.
+⚠️ **Separate from the turn stream** (`crates/cmdr-agent/src/chat/stream.rs`). That one carries a turn's PROGRESS to
+whoever is showing that thread; this one carries a phase to a corner showing no thread. Folded together, the corner
+would subscribe to every text delta of every rail send.
 
 The phase lives in an `AtomicI64` holding the thinking thread's id, `0` for none (rowids are always positive, so the
 sentinel cannot collide). `runner::spawn` sets it before anything slow and clears it on EVERY exit — a stale `Thinking`
 would leave a spinner up forever and offer a click into a thread a quiet wake has since deleted. `agent_wake_status()`
 reads it as the frontend's one seed, for the wake already running when the window opened.
 
-⚠️ **Cancel is not new machinery.** A wake registers its `CancellationToken` in `agent::chat::cancel` under its
+⚠️ **Cancel is not new machinery.** A wake registers its `CancellationToken` in `cmdr_agent::chat::cancel` under its
 conversation id, the same registry a rail send uses, so the corner's stop button is `ask_cmdr_cancel` with the id this
-event carries. That registry sits in `agent/chat/` rather than `commands/agent/chat.rs` precisely so the wake runner can
-reach it without importing upward.
+event carries. That registry sits in `crates/cmdr-agent/src/chat/` rather than `commands/agent/chat.rs` precisely so the
+wake runner can reach it without importing upward.
 
 ## Saying a wake staged something
 
@@ -680,10 +683,10 @@ wake thread routes it through `ChatRuntime::wake` instead, which adds the connec
 `wake_turn_params` is the one place a wake's `TurnParams` is composed, so the two cannot drift.
 
 **The slot resolves BEFORE the thread is opened.** `resolve_agent_llm` and `resolve_prompt_budget`
-(`agent/chat/session.rs`, shared with the rail) run on the writer thread, so a wake with nowhere to think declines
-without leaving an empty conversation behind. The concrete `AgentLlm` and the `AppHandleDispatcher` are built only once
-the conversation id exists: evidence scope is what stops a claim in one thread being backed by facts delivered to
-another, and the wrong scope makes `ImageFactsLedger` refuse every content-citing proposal.
+(`crates/cmdr-agent/src/chat/session.rs`, shared with the rail) run on the writer thread, so a wake with nowhere to
+think declines without leaving an empty conversation behind. The concrete `AgentLlm` and the `AppHandleDispatcher` are
+built only once the conversation id exists: evidence scope is what stops a claim in one thread being backed by facts
+delivered to another, and the wrong scope makes `ImageFactsLedger` refuse every content-citing proposal.
 
 ### The person's own rules
 
@@ -760,8 +763,8 @@ persisting into a thread being deleted underneath them.
 
 **What it spent survives.** `cost_meter` cascades on the conversation, so a plain delete would erase the proactive
 agent's cost from the one place the user can see it. The rows fold onto the reserved quiet-wakes thread first, in one
-transaction with the delete (`agent/store/DETAILS.md` § v8). A failure leaves the thread standing WITH its cost rather
-than gone without it.
+transaction with the delete (`crates/cmdr-agent/src/store/DETAILS.md` § v8). A failure leaves the thread standing WITH
+its cost rather than gone without it.
 
 **The `reason` is memory, not a log line.** ⚠️ Never log it verbatim: `cmdr.log` ships inside error reports, including
 the auto-dispatched ones the user never previews, and the report-context redaction pass is path-shaped, so a sentence
@@ -815,18 +818,18 @@ buckets. Never a path, never a folder name, never what the digest said.
 
 The producer, in two halves either side of the crate boundary.
 
-**Crate side** (`crates/cmdr-index/src/indexing/watch/activity_monitor.rs`, canonical in that module's `../DETAILS.md`):
-an `ActivityObserver` bundled with `ChurnObserver` into the `BatchObservers` that `process_live_batch` takes by `&mut`,
-so a live batch cannot be processed without one. Two source scanners walk every live-batch driver and fail when one
-doesn't build a real bundle. Both guarantees are inherited on purpose, or the cold-start replay path silently taps
-nothing — the failure `live.rs`'s own comment records having happened once already.
+**Crate side** (`crates/cmdr-index/src/indexing/watch/activity_monitor.rs`, canonical in that module's
+`crates/cmdr-agent/DETAILS.md`): an `ActivityObserver` bundled with `ChurnObserver` into the `BatchObservers` that
+`process_live_batch` takes by `&mut`, so a live batch cannot be processed without one. Two source scanners walk every
+live-batch driver and fail when one doesn't build a real bundle. Both guarantees are inherited on purpose, or the
+cold-start replay path silently taps nothing — the failure `live.rs`'s own comment records having happened once already.
 
 **App side** (`events/index_mapping.rs`): `cmdr-index` may never name the agent (`index-crate-isolation`), so its
 rollups cross on the existing `IndexEvent` seam as `FolderActivity`, and `route()` maps each one into this module's
 [`FolderActivity`] and calls `send_rollup`. ⚠️ **❌ Never through managed state**: `route()` takes
 `app: Option<&AppHandle>`, the completeness test calls `route(event, None)`, and nothing is registered before
-`agent::start` — so a handler reaching for `app.state()` would drop every rollup in the test AND through launch replay.
-`PathAccessDenied` → `restricted_paths::record_denial` is the precedent.
+`cmdr_agent::start` — so a handler reaching for `app.state()` would drop every rollup in the test AND through launch
+replay. `PathAccessDenied` → `restricted_paths::record_denial` is the precedent.
 
 **What the counters mean, and the one decision behind them.** The crate reduces each event's flags to a single kind with
 a documented priority: **renamed, then created, then removed, then modified**. The flags are not one-hot (a coalesced

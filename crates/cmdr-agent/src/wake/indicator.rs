@@ -7,13 +7,13 @@
 //! refusal streak crossing `schedule::REFUSALS_BEFORE_NOTICE`), but a subscriber that had to
 //! reconcile several events would render a state none of them meant.
 //!
-//! ⚠️ **A separate event from the turn stream** (`agent/chat/stream.rs`). That one carries a
+//! ⚠️ **A separate event from the turn stream** (`crates/cmdr-agent/src/chat/stream.rs`). That one carries a
 //! turn's PROGRESS to whoever is showing that thread; this one carries the indicator's phase to
 //! a corner that is showing no thread at all. Folding them would make the corner subscribe to
 //! every text delta of every rail send.
 //!
 //! ⚠️ **The corner's stop button is not a new cancel.** A wake registers its token in
-//! `agent::chat::cancel` like any other turn, so the frontend calls `askCmdrCancel` with the
+//! `cmdr_agent::chat::cancel` like any other turn, so the frontend calls `askCmdrCancel` with the
 //! conversation id this event carries.
 
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};

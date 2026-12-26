@@ -290,7 +290,7 @@ answer. A refusal is not a failure here.
 
 Closing a review REJECTS its group rather than deleting it, so what the user was asked and what they answered stay in
 the decision record. Proposing goes through `crates/cmdr-suggested-ops/`, approving and rejecting through
-`agent/suggestion_answers/`, which is where the acceptance-rate metric is reported from.
+`crates/cmdr-agent/src/suggestion_answers/`, which is where the acceptance-rate metric is reported from.
 
 Preflight owns row warnings as well as blockers. It compares the final filename extension case-insensitively and marks
 extension additions, removals, and changes without blocking them. A renamed dotfile still has no extension; a trailing

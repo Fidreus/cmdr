@@ -1,4 +1,4 @@
-# Agent store (`agent/store/`)
+# Agent store (`crates/cmdr-agent/src/store/`)
 
 What only the assistant keeps in `main.db`: conversations, messages (typed `content_blocks` JSON), an FTS5 index over
 message text, a per-day cost meter, the wake inbox, and the activity rows. The file, its migrations (these tables' too),
@@ -36,7 +36,6 @@ the connections, consent, and the proposal spine: `crates/cmdr-main-db/CLAUDE.md
   an event teaches the agent nothing (`../outcomes.rs`). `last_model` (v2) + `last_chat_memory` (v9) power slot-change
   events; ❌ never stamp v3's `last_prompt_budget`, it's the gauge's (`DETAILS.md` § v9).
 - **`conversation_cost` sums a thread's cost meter and ANDs `priced`** (any unpriced turn ⇒ `fully_priced = false`), so
-  the footer stays honest: local ⇒ free, unpriced ⇒ unknown, never a silent $0. Pricing itself is
-  `crate::agent::pricing`.
+  the footer stays honest: local ⇒ free, unpriced ⇒ unknown, never a silent $0. Pricing itself is `cmdr_agent::pricing`.
 
 Depth: `DETAILS.md`.

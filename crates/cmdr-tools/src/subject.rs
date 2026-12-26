@@ -1,6 +1,6 @@
 //! What a call's tool line names. A leaf, so `ToolId` can answer it without reaching the handlers.
 
-/// What a call's tool line names, read off its arguments by `agent/line/`. The strings are argument
+/// What a call's tool line names, read off its arguments by `crates/cmdr-agent/src/line/`. The strings are argument
 /// keys. A tool here flows through the line's one generic arm: its subject comes from this, its
 /// outcome reads as an answer unless its result carries a typed refusal, and its preview has no rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,6 +19,6 @@ pub enum SubjectSpec {
     Setting,
     /// `read_resource`: which `cmdr://` view its `uri` names.
     Resource,
-    /// A rich tool: `agent/line/` has hand arms for its subject, outcome, and preview.
+    /// A rich tool: `crates/cmdr-agent/src/line/` has hand arms for its subject, outcome, and preview.
     Custom,
 }

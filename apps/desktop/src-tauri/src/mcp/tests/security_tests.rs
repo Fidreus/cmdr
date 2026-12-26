@@ -68,7 +68,7 @@ fn test_no_exec_tools_exist() {
 /// A description is PREFIX: every declaration rides every turn of every conversation,
 /// whether or not the turn calls that tool. The cap is a coarse backstop against a
 /// description that grew into documentation; the precise budget guard is
-/// `agent/chat/context/cost_tests.rs`, which measures the whole prefix against
+/// `crates/cmdr-agent/src/chat/context/cost_tests.rs`, which measures the whole prefix against
 /// `FIXED_PROMPT_OVERHEAD_TOKENS`.
 ///
 /// Most entries sit far below the cap, and the handful that approach it were trimmed to

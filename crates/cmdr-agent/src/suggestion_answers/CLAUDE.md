@@ -1,4 +1,4 @@
-# Suggestion answers (`agent/suggestion_answers/`)
+# Suggestion answers (`crates/cmdr-agent/src/suggestion_answers/`)
 
 What the user's answer to a suggestion does: the claim, the operation or saved server it becomes, and what the agent
 learns. Proposing is one layer down, in `crates/cmdr-suggested-ops/CLAUDE.md`. Depth: `DETAILS.md`.

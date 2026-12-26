@@ -1,14 +1,14 @@
 # Agent store details
 
-Pull-tier docs for `agent/store/`. Must-knows live in `CLAUDE.md`. The file, its lifecycle, the v1 schema, and the
-proposal spine: `crates/cmdr-main-db/DETAILS.md`.
+Pull-tier docs for `crates/cmdr-agent/src/store/`. Must-knows live in `CLAUDE.md`. The file, its lifecycle, the v1
+schema, and the proposal spine: `crates/cmdr-main-db/DETAILS.md`.
 
 ## v2: `last_model` + event rows
 
 `conversations.last_model` (nullable; NULL = no completed turn yet) records the model a thread's most recent completed
 turn (or recorded slot-change event) used. The chat runtime and the `ask_cmdr_record_slot_change` command compare
 against it to decide when to log a "switched to X" timeline event; `conversations.last_chat_memory` (v9) is its twin for
-the chat memory size. The full flow is `agent/chat/DETAILS.md` § Slot-change events.
+the chat memory size. The full flow is `crates/cmdr-agent/src/chat/DETAILS.md` § Slot-change events.
 
 Event rows reuse the `messages` table with `role = 'event'` and `content_blocks` holding a typed `ConversationEvent`
 (not `Vec<AgentPart>`): they share the per-conversation `seq`, so ordering against real messages is free, and
@@ -55,7 +55,7 @@ A turn is every row from one user-role row (its opener) to the next. What a tool
 history pages by rows, so `turn_context` reads the rows completing a page's first and last turns, and `turn_opener_at` a
 row's opener. `row_and_rest_of_turn` reads one assistant row plus the rest of its turn (the rows holding its results)
 for the expanded line, and it is the ownership check: a `message_id` of another thread reads as `None`. They return
-rows; what the rows mean is `agent::chat::message_view`'s.
+rows; what the rows mean is `cmdr_agent::chat::message_view`'s.
 
 ## Search: matching, ranking, excerpts
 
@@ -96,8 +96,8 @@ therefore tested by asserting on the FTS index directly
 - excluded.col`. `conversation_id`is NOT NULL because SQLite treats NULLs as distinct in a PK/UNIQUE: a nullable column in the PK would make every write a fresh insert (never an upsert), silently duplicating rows and double-counting.`priced` ANDs on conflict, so a day/thread/model that ever took an unpriced contribution reads unpriced — its cost is then an honest lower bound ("unknown"), never a silent $0 (spec §2.4). The per-day cross-thread rollup (`cost_summary`) sums with `GROUP
   BY day`and reads`fully_priced`from`MIN(priced)`.
 
-`proactive_tokens_for_day` is the third reader: the wake loop's daily ceiling (`agent/wake/DETAILS.md` § The three
-seatbelts) asks what the agent has spent on its own initiative today, prompt plus completion. ⚠️ **It JOINs
+`proactive_tokens_for_day` is the third reader: the wake loop's daily ceiling (`crates/cmdr-agent/src/wake/DETAILS.md` §
+The three seatbelts) asks what the agent has spent on its own initiative today, prompt plus completion. ⚠️ **It JOINs
 `conversations` and counts only the `notification` and `quiet_wakes` origins**, which is the whole point of it existing
 beside `cost_summary`. Widening it to the whole meter would put two different budgets behind one number: a chatty
 afternoon on the rail would starve the wake loop, and a runaway wake loop would eat the user's own budget. A
@@ -117,9 +117,10 @@ a timeline line and the measurement that fills a bar have different lifecycles; 
 
 ## v8: the reserved quiet-wakes thread
 
-A wake that finds nothing leaves no thread (`agent/wake/`), which means DELETING the conversation it opened to think in.
-`cost_meter.conversation_id` cascades, so the plain delete would take the spend with it — out of the one place the user
-can see what the proactive agent costs them. Over a week of quiet wakes that is the whole proactive bill, silently zero.
+A wake that finds nothing leaves no thread (`crates/cmdr-agent/src/wake/`), which means DELETING the conversation it
+opened to think in. `cost_meter.conversation_id` cascades, so the plain delete would take the spend with it — out of the
+one place the user can see what the proactive agent costs them. Over a week of quiet wakes that is the whole proactive
+bill, silently zero.
 
 **Why not `ON DELETE SET NULL`.** Because of the trap above: the column is NOT NULL so the upsert works at all. Making
 it nullable to hold an orphaned total would break `ON CONFLICT DO UPDATE` for every ordinary turn, which is a far worse
@@ -143,10 +144,10 @@ database with no reader.
 
 How much of each prompt the provider's cache served and stored, both SHARES of `prompt_tokens` (which stays the whole
 input, so every existing reader keeps its meaning). `record_cost` and `discard_conversation_keeping_cost` accumulate
-them like the other counts. `cost_micros` already prices the two at their own rates (`agent::pricing`); the columns say
-why a cached thread costs what it does. Rows metered before v14 read 0. `conversation_cost` and `cost_summary` carry the
-read share (`cache_read_tokens`) to the footer tooltip and the settings spend list; writes stay backend-only (they only
-explain a surcharge, which `cost_micros` already holds).
+them like the other counts. `cost_micros` already prices the two at their own rates (`cmdr_agent::pricing`); the columns
+say why a cached thread costs what it does. Rows metered before v14 read 0. `conversation_cost` and `cost_summary` carry
+the read share (`cache_read_tokens`) to the footer tooltip and the settings spend list; writes stay backend-only (they
+only explain a surcharge, which `cost_micros` already holds).
 
 ## v15: the reserved about-this thread
 

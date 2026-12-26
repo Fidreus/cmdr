@@ -3,7 +3,7 @@
 //!
 //! ⚠️ **It lives here, below `commands/`, because a WAKE has to register too.** A wake is a
 //! multi-second background turn spending the user's money, which `docs/design-principles.md`
-//! requires be cancelable; its runner sits in `agent/wake/` and may not import upward. Both
+//! requires be cancelable; its runner sits in `crates/cmdr-agent/src/wake/` and may not import upward. Both
 //! halves registering in one place is also what lets `ask_cmdr_cancel` stop either one without
 //! knowing which it is.
 //!

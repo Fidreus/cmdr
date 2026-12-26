@@ -1,4 +1,4 @@
-# Agent LLM seam (`agent/llm/`)
+# Agent LLM seam (`crates/cmdr-agent/src/llm/`)
 
 The provider-agnostic `AgentLlm` boundary the whole chat runtime and UI test against. `AgentLlm::respond` makes one
 cold, self-contained streaming call; `refresh_cache` keeps its cached prompt alive. Depth: `DETAILS.md`.

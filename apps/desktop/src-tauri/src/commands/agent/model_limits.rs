@@ -1,6 +1,6 @@
 //! What Settings › AI shows under the model picker: a model's window, its longest reply, and the Effort
 //! picker's menu. What the provider reports is `ai::model_capabilities`'; what fills its gaps, and what
-//! Effort may offer, is the chat's own knowledge (`agent::chat::{budget, effort}`), so the two meet here.
+//! Effort may offer, is the chat's own knowledge (`cmdr_agent::chat::{budget, effort}`), so the two meet here.
 
 use tauri::AppHandle;
 
@@ -29,7 +29,7 @@ pub struct AiModelLimits {
     /// Only ever the provider's figure: the table doesn't guess it.
     pub max_output_tokens: Option<u32>,
     pub source: Option<AiModelLimitsSource>,
-    /// What the Effort picker may offer for this model (`agent::chat::effort::effort_options`).
+    /// What the Effort picker may offer for this model (`cmdr_agent::chat::effort::effort_options`).
     pub effort: AiEffortOptions,
 }
 

@@ -1,7 +1,7 @@
 # The assistant's model (`agent_llm/`)
 
-The AI service the person set up, as the assistant's `AgentLlm` (`../agent/llm/CLAUDE.md`). It sits above both `ai` and
-`agent`, so neither names the other here.
+The AI service the person set up, as the assistant's `AgentLlm` (`crates/cmdr-agent/src/llm/CLAUDE.md`). It sits above both `ai` and
+`cmdr-agent`, so neither names the other here.
 
 ## Module map
 

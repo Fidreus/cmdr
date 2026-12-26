@@ -1,4 +1,4 @@
-# Agent chat (`agent/chat/`)
+# Agent chat (`crates/cmdr-agent/src/chat/`)
 
 One message in, an answer out, crash-safe and within budget.
 

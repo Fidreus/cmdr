@@ -134,8 +134,8 @@ rows on screen still read pending until the reload, and the re-check calls them 
 took them out twice (test "counts files another approval took over once while the change waits for its reload").
 
 **A refused approval whose files are all gone** answers `sourcesGone`, worded apart from `nothingToRun` ("couldn't
-read"): the backend tells the two apart from the stats themselves
-(`../../../src-tauri/src/agent/suggestion_answers/DETAILS.md` § The approval bridge).
+read"): the backend tells the two apart from the stats themselves (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md`
+§ The approval bridge).
 
 **Decision: the snapshot is the fallback, not the column.** The columns used to show only the creation snapshot, headed
 "Size when suggested", which was honest but answered the wrong question: the user is deciding about the file as it is
@@ -281,7 +281,7 @@ generic path kept only the variant name; the failure's message carries both.
 - **The notice keys on the typed variant.** `approvalDidntFinish` means the approval worker died, so whether the claim
   committed is unknown: "check the operation queue before you approve it again". Every other variant is a refusal that
   lands before the claim transaction commits, so "try again" is safe
-  (`agent/suggestion_answers/bridge/mod.rs::approve_and_execute`).
+  (`crates/cmdr-agent/src/suggestion_answers/bridge/mod.rs::approve_and_execute`).
 - **An Approve the engine refused to START gives the group back.** `refused`, `nothingToRun`, and `couldNotStart` all
   mean nothing ran and the group is `pending` again (`crates/cmdr-agent/src/suggestion_answers/DETAILS.md` § "The
   approval bridge"). The reason shows under the group's buttons and sits in `refusals` by group id until that group is

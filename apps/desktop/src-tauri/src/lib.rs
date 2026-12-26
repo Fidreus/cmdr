@@ -166,7 +166,7 @@ mod server_request;
 // A saved SFTP, WebDAV, or S3 server moving to a new address, and everything
 // that follows it.
 mod server_move;
-// Saved servers: listed, saved, edited, dialed. Below `commands` and `agent`.
+// Saved servers: listed, saved, edited, dialed. Below `commands` and `cmdr-agent`.
 mod saved_servers;
 #[cfg(target_os = "macos")]
 pub mod services_menu;
@@ -570,7 +570,7 @@ pub fn run() {
             // by conversation. Before the agent starts, since a wake can fire from launch replay.
             cmdr_agent::chat::stream::init_turn_event_emitter(app.handle());
             // Same, for the status corner's wake indicator and the one thing a wake says out
-            // loud: it staged something to review (agent/wake/{indicator,staged}.rs).
+            // loud: it staged something to review (crates/cmdr-agent/src/wake/{indicator,staged}.rs).
             cmdr_agent::wake::init_wake_status_emitter(app.handle());
             cmdr_agent::wake::init_wake_staged_emitter(app.handle());
 
@@ -973,7 +973,7 @@ pub fn run() {
 
             // The backend's gates read `settings.json` fresh, and each window's disk save is
             // debounced, so a fresh-read key saves the moment it reaches the shared store, then
-            // its owner re-reads. After `agent::start`: the wake loop and its readiness exist.
+            // its owner re-reads. After `cmdr_agent::start`: the wake loop and its readiness exist.
             match config::resolved_app_data_dir(app.handle()) {
                 Ok(data_dir) => settings::store_watch::watch(
                     app.handle(),

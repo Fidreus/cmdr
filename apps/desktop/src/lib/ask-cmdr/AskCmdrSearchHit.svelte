@@ -6,7 +6,7 @@
 
   ⚠️ The excerpt is thread text (the user's, the model's, file paths): untrusted. It renders as
   plain text runs, matched runs inside `<mark>`, never {@html}. The backend already split it
-  (`agent/store/search.rs`, `SnippetPart`).
+  (`crates/cmdr-agent/src/store/search.rs`, `SnippetPart`).
 -->
 <script lang="ts">
     import Icon from '#lib/ui/Icon.svelte'

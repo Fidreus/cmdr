@@ -12,8 +12,8 @@
 //! The store (`cmdr-main-db`'s `proposals`) owns rows, the lifecycle machine, and the claim transaction.
 //! This layer owns what a proposal needs above them: turning a selector into a frozen op list against the
 //! drive index, the facts about a group's sources, and reporting what was proposed. It sits below the
-//! app's `tools/`, whose propose tools call it, and can name neither `tools` nor `agent`. What the user's
-//! answer does (approve, run, reject) is `agent/suggestion_answers/`.
+//! app's `tools/`, whose propose tools call it, and can name neither `tools` nor `cmdr-agent`. What the user's
+//! answer does (approve, run, reject) is `crates/cmdr-agent/src/suggestion_answers/`.
 //!
 //! ## The guiding principle
 //!

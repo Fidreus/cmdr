@@ -3,7 +3,7 @@
  * renamed is stored under its busiest folder's bare name (`test_user_3`, `tmp`), which says
  * nothing about the thread. The backend hands over that folder as `wakePlace` exactly while the
  * stored title is still the wake's own, and the row says "Activity in ~/tmp" instead, in the
- * user's language (`agent/store/wake_place.rs`).
+ * user's language (`crates/cmdr-agent/src/store/wake_place.rs`).
  */
 
 import { tString } from '#lib/intl/messages.svelte.js'

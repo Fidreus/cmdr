@@ -262,7 +262,7 @@ pub(crate) fn record_running(conn: &Connection, group_id: i64, now: i64) {
 }
 
 /// Give every line still saying "running" the ending it actually had. Once per launch, from
-/// `agent::start`, AFTER `recover_interrupted_groups`: nothing runs at launch, so each such line
+/// `cmdr_agent::start`, AFTER `recover_interrupted_groups`: nothing runs at launch, so each such line
 /// outlived its operation.
 ///
 /// A group the sweep froze reads `Interrupted`. One that settled but whose line never landed

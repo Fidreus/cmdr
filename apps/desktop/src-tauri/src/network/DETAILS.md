@@ -1084,7 +1084,7 @@ an `authenticated` one on BOTH rows lets one id answer for the other.
 - ❗ **Only rows a mount went through count** (`volume_id` set), as a target or as a twin (`rows_to_probe`): a share an
   add named (`smb://host/share`, or an approved Ask Cmdr suggestion) is on a host nobody connected, and Cmdr doesn't
   dial one on its own initiative. Its first mount makes it count (`smb_server_guid_test.rs`).
-- ❌ **Never from a tool handler**: a model's read must not dial a host. Nothing under `agent/`, `mcp/`, or `location/`
+- ❌ **Never from a tool handler**: a model's read must not dial a host. Nothing under `cmdr-agent`, `mcp/`, or `location/`
   names the recorder or the probe (`smb_server_guid_test.rs::no_tool_handler_reaches_the_probe`).
 - The Docker SMB fixtures answer distinct GUIDs per container (verified on smb2 0.35.0 with the `guest` and `auth`
   fixtures, `smb_integration_probe_reads_the_server_guid_without_credentials`, 2026-10-26) only because their hostnames

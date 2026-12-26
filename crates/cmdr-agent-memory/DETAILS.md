@@ -6,7 +6,7 @@ What the agent writes about the user, where it lives, and what stops it from bei
 ## The boundary
 
 - **A crate of its own**: the jail and the caps verify with `cargo nextest run -p cmdr-agent-memory`, without the app,
-  and `tools/` and `agent/`, both above it, can only leave the app on top of crates (#2051). Beside `cmdr-main-db`
+  and `tools/` and `cmdr-agent`, both above it, can only leave the app on top of crates (#2051). Beside `cmdr-main-db`
   rather than in it: it reads two words from there (`ProposalDecision`, `REASON_CLAUSE`), and neither's changes bring
   the other's.
 - **The host resolves the folder** and hands in the root (`apps/desktop/src-tauri/src/agent_memory.rs`).

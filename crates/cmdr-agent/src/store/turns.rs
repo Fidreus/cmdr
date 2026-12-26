@@ -3,7 +3,7 @@
 //! A turn is every row from one user-role row (its opener) up to the next one. What a tool line
 //! says (its result, whether it repeats an earlier call, what the turn spent) is turn-scoped,
 //! while the history pages by rows, so a page that starts or ends mid-turn needs the rows around
-//! it that share its turns. These reads find them; `agent::chat::message_view` decides what they
+//! it that share its turns. These reads find them; `cmdr_agent::chat::message_view` decides what they
 //! mean.
 
 use rusqlite::Connection;

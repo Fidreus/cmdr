@@ -6490,7 +6490,7 @@ export const commands = {
   /**
    *  Send one user message to a thread and stream the answer. `conversation_id` is `None`
    *  to start a fresh thread; the resolved id comes back here, and every event the turn
-   *  produces rides `agent::chat::stream` keyed on it.
+   *  produces rides `cmdr_agent::chat::stream` keyed on it.
    *
    *  An `Err` is a refusal decided before the turn existed (no store, Ask Cmdr off, cloud AI not
    *  allowed, no slot, a local window too small, a store that wouldn't take a thread). Those can't be streamed:
@@ -6741,7 +6741,7 @@ export const commands = {
     ),
   /**
    *  Conversations matching `query` (title or FTS5 message text, sanitized), best first, paged
-   *  (`agent/store/search.rs`). Each hit carries its excerpt as plain-text runs, matches flagged. Empty when the store
+   *  (`crates/cmdr-agent/src/store/search.rs`). Each hit carries its excerpt as plain-text runs, matches flagged. Empty when the store
    *  never opened or the query has no searchable term.
    */
   askCmdrSearchConversations: (query: string, limit: number, offset: number) =>
@@ -9905,7 +9905,7 @@ export type AgentWakeStaged = {
 /**
  *  What the status corner's wake indicator shows right now.
  *
- *  ⚠️ `Serialize` only, like [`AskCmdrTurn`](crate::agent::chat::stream::AskCmdrTurn):
+ *  ⚠️ `Serialize` only, like [`AskCmdrTurn`](crate::chat::stream::AskCmdrTurn):
  *  `tauri_specta::Event` wants `DeserializeOwned` solely for its Rust-side `listen`, which
  *  nothing here does.
  */
@@ -10057,7 +10057,7 @@ export type AiModelLimits = {
   // Only ever the provider's figure: the table doesn't guess it.
   maxOutputTokens: number | null
   source: AiModelLimitsSource | null
-  // What the Effort picker may offer for this model (`agent::chat::effort::effort_options`).
+  // What the Effort picker may offer for this model (`cmdr_agent::chat::effort::effort_options`).
   effort: AiEffortOptions
 }
 
@@ -10732,13 +10732,13 @@ export type AskCmdrStreamEvent =
    *  says no, or when an approved operation starts or settles, which is usually with no
    *  turn running at all, so a subscriber must NOT read it as proof one is. It rides this transport
    *  anyway because this is the one keyed by conversation: emitted from the single place
-   *  that writes the row (`agent/outcomes.rs`), it reaches exactly the thread the row went
+   *  that writes the row (`crates/cmdr-agent/src/outcomes.rs`), it reaches exactly the thread the row went
    *  into, and a decision with no thread to land in emits nothing.
    */
   | { type: 'proposalDecided'; messageId: number; seq: number; decision: ProposalDecision }
   /**
    *  The thread this turn ran in is GONE: a wake looked, found nothing worth raising, and
-   *  took its thread with it (`agent/wake/quiet.rs`).
+   *  took its thread with it (`crates/cmdr-agent/src/wake/quiet.rs`).
    *
    *  ⚠️ Terminal, and the one event a subscriber can't answer by re-reading the thread —
    *  there is nothing left to read. Whoever is showing that conversation drops it.
@@ -11653,7 +11653,7 @@ export type CancelKeys =
 
 /**
  *  What a Stop reached, so the rail waits for exactly the terminals still coming
- *  (`agent::chat::cancel::CancelOutcome`).
+ *  (`cmdr_agent::chat::cancel::CancelOutcome`).
  */
 export type CancelOutcomeView = {
   // Turns this Stop tripped that no earlier Stop had, each owing a terminal of its own.
@@ -19786,7 +19786,7 @@ export type MessageBlock =
   /**
    *  A tool the model invoked (the one that ran, through `use_tool` or not), as its line says it: what it looked at, what came back (`None`
    *  while no result row exists: still running, or a turn that never finished), and the
-   *  turn's earlier identical call it repeats. Typed facts from `agent::line`, never the raw
+   *  turn's earlier identical call it repeats. Typed facts from `cmdr_agent::line`, never the raw
    *  arguments or result; the line is `(this row's id, call_id)`. Its result rides this block,
    *  so a tool-role row projects to no blocks.
    */
@@ -19818,7 +19818,7 @@ export type MessageBlock =
    *  itself.
    *
    *  ⚠️ **Numbers and paths, never a sentence.** The digest the model reads is rendered
-   *  English (`agent/wake/compact.rs`) and it is persisted for as long as the thread lives,
+   *  English (`crates/cmdr-agent/src/wake/compact.rs`) and it is persisted for as long as the thread lives,
    *  so shipping it as prose would freeze one locale's copy in `main.db` where no later
    *  locale pass could reach it. The rail says these counts in the user's own language and
    *  renders them collapsed.
@@ -20074,7 +20074,7 @@ export type ModelTrust =
  *  What the chat-memory setting needs to warn honestly: the model the next turn would use,
  *  and the context window we believe it has.
  *
- *  The window knowledge stays in `agent::chat::budget` (one table, not two), and the COMPARISON
+ *  The window knowledge stays in `cmdr_agent::chat::budget` (one table, not two), and the COMPARISON
  *  stays in the settings UI: the user's pick has to warn the moment it's chosen, and the stored
  *  value the backend reads lands up to half a second later.
  */
@@ -23552,7 +23552,7 @@ export type ProposalDecision = {
   files?: string[]
   /**
    *  What the user typed when they turned the group down ("Reject with reason…"), already
-   *  capped (`agent::outcomes::RejectReason`). User text: rendered quoted, as data.
+   *  capped (`cmdr_agent::outcomes::RejectReason`). User text: rendered quoted, as data.
    */
   reason?: string | null
 }
@@ -23563,11 +23563,11 @@ export type ProposalDecision = {
  *  ⚠️ **`Ran` is written when the operation SETTLES, never when the user clicked approve.** The
  *  claim is only a claim: a group can be approved and then skip every file behind a fingerprint
  *  mismatch, and an outcome recorded at claim time would teach the agent that the user wanted
- *  something they never got. `agent/suggestion_answers/bridge/decorator.rs` is where the real answer lands.
+ *  something they never got. `crates/cmdr-agent/src/suggestion_answers/bridge/decorator.rs` is where the real answer lands.
  *
  *  `Running` and `Interrupted` are the thread line's states BEFORE (or instead of) that answer,
  *  and only the thread line's: ❌ neither ever reaches the memory ring, which learns from
- *  `Ran` and `Rejected` alone (`agent/outcomes.rs`).
+ *  `Ran` and `Rejected` alone (`crates/cmdr-agent/src/outcomes.rs`).
  */
 export type ProposalOutcomeKind =
   // The user said no in the review.

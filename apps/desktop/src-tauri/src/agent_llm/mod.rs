@@ -1,6 +1,6 @@
 //! The assistant's model over the AI service the person set up: `ai`'s backend as an
 //! [`AgentLlm`](cmdr_agent::llm::AgentLlm). It sits above both, since `ai` alone builds a backend (it asks the policy
-//! and the consent there) and `agent` names nothing of the app.
+//! and the consent there) and `cmdr-agent` names nothing of the app.
 //!
 //! `host_wiring/agent/` hands it to the assistant. Depth: `DETAILS.md`.
 

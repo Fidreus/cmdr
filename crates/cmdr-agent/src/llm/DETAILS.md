@@ -1,6 +1,6 @@
 # Agent LLM seam details
 
-Pull-tier docs for `agent/llm/`. Must-know invariants live in `CLAUDE.md`.
+Pull-tier docs for `crates/cmdr-agent/src/llm/`. Must-know invariants live in `CLAUDE.md`.
 
 ## The seam
 

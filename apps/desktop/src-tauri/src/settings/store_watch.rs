@@ -35,7 +35,7 @@ pub enum FreshKeyMove {
     /// `askCmdr.interactiveModel`: read fresh at use, but the wake loop may be backing off a
     /// model the provider refused, and another model is reason to try again now.
     AgentModel,
-    /// `askCmdr.spendPause`: a running or paused answer follows it (`agent::chat::spend_pause`).
+    /// `askCmdr.spendPause`: a running or paused answer follows it (`cmdr_agent::chat::spend_pause`).
     SpendPause,
     /// `theme.active`: the themes host re-reads the selection and the theme it names, and tells
     /// every window (`themes::follow_selection`).

@@ -107,7 +107,8 @@ All under `apps/desktop/src/lib/`.
 - `ai/`: Local LLM features (folder suggestions), download flow. Runtime states only; first-launch consent owned by
   `onboarding/`
 - `activity/`: The read-only AI activity window (what Ask Cmdr and outside AI clients read, suggested, and changed, over
-  `agent/activity/`'s merged page); route at `routes/activity/`. See `apps/desktop/src/lib/activity/CLAUDE.md`
+  `crates/cmdr-agent/src/activity/`'s merged page); route at `routes/activity/`. See
+  `apps/desktop/src/lib/activity/CLAUDE.md`
 - `ai-provider-setup/`: The "point Cmdr at an AI provider" flow (numbered per-provider steps, API key, connection check,
   model picker), shared by the onboarding wizard's step 2 and Settings › AI › Provider so neither forks it. See
   `apps/desktop/src/lib/ai-provider-setup/CLAUDE.md`
@@ -355,16 +356,6 @@ All under `apps/desktop/src-tauri/src/`.
   set aside as a timestamped copy, recorded in the security log, and queued as a one-time notice, and is never saved
   over; the plugin stores are checked in `setup()` before anything loads them. See its
   `apps/desktop/src-tauri/src/state_recovery/CLAUDE.md`
-- `agent/`: The in-app AI agent, whose first user-facing slice is "Ask Cmdr" (a chat rail). Its `agent/llm/` holds the
-  provider-agnostic `AgentLlm` seam, its deterministic fake, and the typed message-part model that keeps opaque provider
-  reasoning state lossless. Its `agent/suggestion_answers/` is what the user's answer to a suggestion does over the
-  proposal spine. Its `agent/wake/` is the proactive half: the pure noticing pipeline plus the thread that owns the
-  inbox, the timer, and the wakes it hands off. Its `agent/outcomes.rs` closes the loop, recording what the user did
-  with each proposal on the two channels that reach them and the agent. Its `agent/tool_gate.rs` dispatches
-  `cmdr-tools`' toolset, where its `policy::admit` alone decides (`crates/cmdr-tools/DETAILS.md` § The rule), and
-  `agent/line/` says what the rail shows of each call. Its `agent/activity/` is the activity view's merged history over
-  the agent's stores, the operation log, and the security log. The promise is in `crates/cmdr-agent/DETAILS.md` § The
-  promise. See its `crates/cmdr-agent/CLAUDE.md`
 - `suggested_ops/`: the app's half of `cmdr-suggested-ops`: the index and volumes it reads, the acceptance-rate metric,
   the `suggestions-changed` event, and reading the saved servers a card is checked against. See its
   `apps/desktop/src-tauri/src/suggested_ops/CLAUDE.md`
@@ -504,8 +495,8 @@ All under `apps/desktop/src-tauri/src/`.
 - `policy_effects.rs`: What a policy sets off at launch and on a change, in one ordered list: the security log, the
   stops (SMB encryption, the agent socket, AI), the windows' event, and themes. `lib.rs` hands it to
   `managed_policy::init`. See `apps/desktop/src-tauri/src/managed_policy/DETAILS.md` § What a change does
-- `agent_llm/`: The assistant's model: the AI service the person set up (`ai/`, over `genai`) as `agent/`'s `AgentLlm`.
-  See `apps/desktop/src-tauri/src/agent_llm/CLAUDE.md`
+- `agent_llm/`: The assistant's model: the AI service the person set up (`ai/`, over `genai`) as `cmdr-agent`'s
+  `AgentLlm`. See `apps/desktop/src-tauri/src/agent_llm/CLAUDE.md`
 - `agent_follows.rs`: Which moved setting makes the assistant re-read or stop. `lib.rs` hands it to `settings`
 - `ai_effects.rs`: What withdrawing cloud AI, or a move in AI's configuration, sets off above `ai/`: stopping the
   running Ask Cmdr turns and the card's verdict, and telling the wake loop. `lib.rs` hands it to `ai::effects::connect`.
@@ -537,8 +528,9 @@ that against the `cargo metadata` graph, and caps the public surface of `cmdr-in
 `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`,
 `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-scope`, `cmdr-multi-rename`, `cmdr-sync`,
 `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`, `cmdr-grants`, `cmdr-agent-memory`, `cmdr-main-db`,
-`cmdr-suggested-ops`, `cmdr-saved-servers`, `cmdr-ui-state`, `cmdr-tools`, `cmdr-cli`, `cmdr-explorer-command`, and
-`cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
+`cmdr-suggested-ops`, `cmdr-saved-servers`, `cmdr-ui-state`, `cmdr-tools`, `cmdr-agent`, `cmdr-cli`,
+`cmdr-explorer-command`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an
+ordinary member.
 
 - `crates/cmdr-cli/`: the `cmdr` command (shipped as `Cmdr.app/Contents/Helpers/cmdr`): `cmdr mcp` forwards an agent's
   stdio to the agent socket, starting Cmdr with no window when nothing listens; everything else goes to the bundled
@@ -631,8 +623,18 @@ that against the `cargo metadata` graph, and caps the public surface of `cmdr-in
 - `crates/cmdr-saved-servers/`: the vocabulary of the servers a person saved: which server to dial, a Servers list row,
   an S3 place's provider and ids, and the name and start-folder rules. Types and pure functions; the stores and the
   dials are the app's. See `crates/cmdr-saved-servers/CLAUDE.md`
+- `crates/cmdr-agent/`: the in-app AI agent, whose first user-facing slice is "Ask Cmdr" (a chat rail). `src/llm/` holds
+  the provider-agnostic `AgentLlm` seam, its deterministic fake, and the typed message-part model that keeps opaque
+  provider reasoning state lossless. `src/suggestion_answers/` is what the user's answer to a suggestion does over the
+  proposal spine. `src/wake/` is the proactive half: the pure noticing pipeline plus the thread that owns the inbox, the
+  timer, and the wakes it hands off. `src/outcomes.rs` closes the loop, recording what the user did with each proposal
+  on the two channels that reach them and the agent. `src/tool_gate.rs` dispatches `cmdr-tools`' toolset, where its
+  `policy::admit` alone decides (`crates/cmdr-tools/DETAILS.md` § The rule), and `src/line/` says what the rail shows of
+  each call. `src/activity/` is the activity view's merged history over the agent's stores, the operation log, and the
+  security log. The app answers what it needs in `host_wiring/agent/`, and it links `tauri` to emit. The promise is in
+  `crates/cmdr-agent/DETAILS.md` § The promise. See `crates/cmdr-agent/CLAUDE.md`
 - `crates/cmdr-tools/`: every AI-callable tool, for both callers: the one table, the handlers, the sensitive-content
-  gate, and the `cmdr://` resources. Below the app's `mcp/` and `agent/`; the app answers what it needs in
+  gate, and the `cmdr://` resources. Below the app's `mcp/` and `cmdr-agent`; the app answers what it needs in
   `host_wiring/tools/`. It links `tauri` for the pane-driven handlers. See `crates/cmdr-tools/CLAUDE.md`
 - `crates/cmdr-ui-state/`: a mirror of what the UI knows, which the tools read: panes, soft dialogs, the archive
   password prompt, and recent listing and write outcomes. See `crates/cmdr-ui-state/CLAUDE.md`
@@ -640,11 +642,11 @@ that against the `cargo metadata` graph, and caps the public surface of `cmdr-in
   selector resolution against the drive index, the facts about a group's sources, a server card's checks, and the
   pending set's moves. See `crates/cmdr-suggested-ops/CLAUDE.md`
 - `crates/cmdr-agent-memory/`: the agent's own notes: a jailed, capped Markdown folder under the app data dir, which
-  every Ask Cmdr turn carries. Below `cmdr-tools`, whose memory tools write it, and `agent/`. See
+  every Ask Cmdr turn carries. Below `cmdr-tools`, whose memory tools write it, and `cmdr-agent`. See
   `crates/cmdr-agent-memory/CLAUDE.md`
-- `crates/cmdr-main-db/`: `main.db`, the durable database the app's `agent/` and `ai/` and `cmdr-tools` share, below all
-  three: the migration ladder, the connections, the consent records, and in `src/proposals/` the proposal spine (sweeps,
-  reviewable groups, ops, and the claim transaction that binds an approval to what the user saw). See
+- `crates/cmdr-main-db/`: `main.db`, the durable database `cmdr-agent`, `cmdr-tools`, and the app's `ai/` share, below
+  all three: the migration ladder, the connections, the consent records, and in `src/proposals/` the proposal spine
+  (sweeps, reviewable groups, ops, and the claim transaction that binds an approval to what the user saw). See
   `crates/cmdr-main-db/CLAUDE.md`
 - `crates/cmdr-grants/`: who may do what, as pure data and rules: an agent's identity (key, id, label), what a grant
   says (`Allowance`, `Grant`, `GrantSet` and its caps), managed-policy limits and the dialog's defaults, the scope a

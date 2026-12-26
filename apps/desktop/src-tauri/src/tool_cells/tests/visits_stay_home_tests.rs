@@ -421,7 +421,7 @@ fn walk_both_ways(reasons: Reasons) {
 }
 
 /// What a tool or a view says about itself never offers visits either (the agent's own prompts:
-/// `agent/prompts/mod.rs`).
+/// `crates/cmdr-agent/src/prompts/mod.rs`).
 #[test]
 fn no_tool_or_view_description_offers_visits() {
     let declared = format!("{:?}", agent_tool_declarations());

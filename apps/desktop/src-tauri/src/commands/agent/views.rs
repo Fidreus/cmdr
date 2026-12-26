@@ -5,8 +5,8 @@
 //! (`ask_cmdr_tool_result`); never in the stream or a history page.
 //!
 //! One stored row's display projection ([`MessageView`]) lives one level down, in
-//! `agent::chat::message_view`, because the live stream carries it too; it is re-exported here.
-//! A turn's live progress is one conversation-keyed event, `agent::chat::stream`.
+//! `cmdr_agent::chat::message_view`, because the live stream carries it too; it is re-exported here.
+//! A turn's live progress is one conversation-keyed event, `cmdr_agent::chat::stream`.
 
 use serde::{Deserialize, Serialize};
 
@@ -77,7 +77,7 @@ impl AskCmdrSendRefusal {
 /// What the chat-memory setting needs to warn honestly: the model the next turn would use,
 /// and the context window we believe it has.
 ///
-/// The window knowledge stays in `agent::chat::budget` (one table, not two), and the COMPARISON
+/// The window knowledge stays in `cmdr_agent::chat::budget` (one table, not two), and the COMPARISON
 /// stays in the settings UI: the user's pick has to warn the moment it's chosen, and the stored
 /// value the backend reads lands up to half a second later.
 #[derive(Clone, Serialize, specta::Type)]
@@ -95,7 +95,7 @@ pub struct ModelWindowView {
 }
 
 /// What a Stop reached, so the rail waits for exactly the terminals still coming
-/// (`agent::chat::cancel::CancelOutcome`).
+/// (`cmdr_agent::chat::cancel::CancelOutcome`).
 #[derive(Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelOutcomeView {

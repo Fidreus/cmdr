@@ -42,7 +42,7 @@ use crate::chat::session::{
 
 const LOG_TARGET: &str = "agent::wake";
 
-/// Start the wake loop. Called once, from `agent::start`, after the store handle and the chat
+/// Start the wake loop. Called once, from `cmdr_agent::start`, after the store handle and the chat
 /// runtime are registered.
 ///
 /// Rollups the tap sent before now are already waiting in the channel and get consumed as soon
@@ -73,7 +73,7 @@ fn run(app: AppHandle, db_path: PathBuf, data_dir: PathBuf, receiver: Receiver<W
     };
 
     let mut inbox = launch_inbox(&conn);
-    // ⚠️ Before the reconciled inbox is written back, not after. `agent::start` refreshes the
+    // ⚠️ Before the reconciled inbox is written back, not after. `cmdr_agent::start` refreshes the
     // gates just before this thread comes up, so this is the first moment a launch can tell
     // that the rows it just read back belong to an Ask Cmdr that's switched off.
     note_purged(inbox.purge_if_ask_cmdr_off(readiness_snapshot()));

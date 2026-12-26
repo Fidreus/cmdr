@@ -1,6 +1,6 @@
 //! The "Tell me about this" verdict eval: every card of a fixed corpus through the
 //! shipped projection (`about::model::for_model`), fence (`prompt::user_message`), and
-//! prompt files (`agent/prompts/about_verdict*.md`), on real models, graded by a judge
+//! prompt files (`crates/cmdr-agent/src/prompts/about_verdict*.md`), on real models, graded by a judge
 //! model against a written rubric. It's the only gate on the verdict's no-green-light
 //! rule: no runtime filter exists (a phrase list would miss a paraphrase and every other
 //! language). Results and decisions: `docs/notes/about-verdict-eval.md`.

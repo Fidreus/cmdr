@@ -2,7 +2,7 @@
 //! server it saves, and what the agent learns from it either way.
 //!
 //! The rows and the claim transaction are `crates/cmdr-main-db/src/proposals/`'s, and proposing is `crates/cmdr-suggested-ops/`'s,
-//! both below this module and below `tools/`. This half sits in `agent/` because every answer ends in
+//! both below this module and below `tools/`. This half sits in `cmdr-agent` because every answer ends in
 //! the assistant's own memory, thread, and wake loop (`../outcomes.rs`).
 //!
 //! ❌ **No agent-specific safety behaviour on this path.** Once the user approves, it is exactly as if

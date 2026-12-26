@@ -1,5 +1,5 @@
 //! The verdict's two messages: the static system prompt (one of two files in
-//! `agent/prompts/`, picked per model class), and the user message that carries the
+//! `crates/cmdr-agent/src/prompts/`, picked per model class), and the user message that carries the
 //! card's projection and the look inside, fenced as data.
 //!
 //! ⚠️ **The fence is the security-critical string here.** Everything inside it was
@@ -7,7 +7,7 @@
 //! strings, its branch, its first lines. The header says so before the model reads a
 //! word of it, and the content can't close the fence: every marker inside is
 //! defanged, so exactly one end marker exists in the finished message. The
-//! precedent is `agent/chat/context/memory_notes.rs`.
+//! precedent is `crates/cmdr-agent/src/chat/context/memory_notes.rs`.
 
 use std::borrow::Cow;
 

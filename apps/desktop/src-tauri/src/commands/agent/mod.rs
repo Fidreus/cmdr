@@ -4,7 +4,7 @@
 //!
 //! One file per command family, plus the wire shapes they share:
 //! - [`views`]: the specta-typed DTOs the commands share, with the pure mappings that build
-//!   them (one row's `MessageView` is `agent::chat::message_view`'s, re-exported).
+//!   them (one row's `MessageView` is `cmdr_agent::chat::message_view`'s, re-exported).
 //! - [`chat`]: send + cancel — the send gate (Ask Cmdr's switch, then the slot), the envelope
 //!   snapshot, the cancel registry, and the `Channel` bridge.
 //! - [`activity`]: the activity window's merged page (`cmdr_agent::activity`).

@@ -21,9 +21,10 @@ text from it, never the content; its own window, like the transfer queue.
 - **The operation log** (`operation-log.db`): ops whose initiator is `agent` / `agent_edited` (Ask Cmdr) or `ai_client`
   (an outside client), through `cmdr_operation_log::query::operations_started_by` (keyset).
 - **The security log** (`security-events.jsonl` plus its `.1`): consent given and withdrawn, the MCP server switch,
-  refused MCP requests, outside clients' content reads, and content refusals (`../../host_wiring/agent/security.rs` is
-  the list; everything else is skipped). Re-read per page: the file is at most about 2 MiB. Ids are line positions from
-  the oldest kept line, so a rotation may repeat or skip one line across a page boundary.
+  refused MCP requests, outside clients' content reads, and content refusals
+  (`apps/desktop/src-tauri/src/host_wiring/agent/security.rs` is the list; everything else is skipped). Re-read per
+  page: the file is at most about 2 MiB. Ids are line positions from the oldest kept line, so a rotation may repeat or
+  skip one line across a page boundary.
 
 ## Decision: reads on every turn, not only wakes
 

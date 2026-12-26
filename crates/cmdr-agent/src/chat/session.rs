@@ -3,11 +3,11 @@
 //!
 //! **Both the rail and a wake come through here.** The rail resolves per send
 //! (`commands::agent::ask_cmdr_send_message`); a wake resolves the same way on its own thread
-//! (`agent::wake::runner`). Keeping one copy is the point: the budget is read fresh per turn,
+//! (`cmdr_agent::wake::runner`). Keeping one copy is the point: the budget is read fresh per turn,
 //! so a wake reading a stale one would think with a different window than the rail, silently,
 //! and nothing about the resulting thread would say why.
 //!
-//! ❌ These may not live in `commands/agent/`, which sits ABOVE `agent/`: a wake would have to
+//! ❌ These may not live in `commands/agent/`, which sits ABOVE `cmdr-agent`: a wake would have to
 //! import upward to reach them.
 
 use tauri::{AppHandle, Manager};

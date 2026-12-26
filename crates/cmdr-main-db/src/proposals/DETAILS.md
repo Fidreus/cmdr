@@ -148,8 +148,8 @@ others stayed approvable and refused with "couldn't read any of these files").
   rule covers them as the runs happen.
 
 The **recovery sweep** flips `approved` → `interrupted` and nothing else. It must not touch `completed`: re-approving a
-finished group would run its ops a second time. It runs from `agent::start`, once, and is idempotent because the first
-run leaves no `approved` rows.
+finished group would run its ops a second time. It runs from `cmdr_agent::start`, once, and is idempotent because the
+first run leaves no `approved` rows.
 
 ## DDL notes
 

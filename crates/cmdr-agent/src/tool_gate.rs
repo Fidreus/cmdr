@@ -32,7 +32,7 @@ use cmdr_tools::{AgentToolResult, ToolId};
 pub struct CallContext<'a> {
     pub origin: TurnOrigin,
     /// Flips when the user presses Stop. The turn already abandons an in-flight call on it
-    /// (`agent::chat::runtime::dispatch`); a handler that holds it can stop its own work and
+    /// (`cmdr_agent::chat::runtime::dispatch`); a handler that holds it can stop its own work and
     /// answer with something more specific first, the way `list_dir`'s live read does.
     pub cancel: &'a CancellationToken,
 }

@@ -1,7 +1,7 @@
 # The assistant's model over genai: details
 
 Read this before any non-trivial work here: editing, planning, reorganizing, or advising. `CLAUDE.md` holds the
-must-knows. The seam it answers, the effort levels, and what keeps a cache alive: `../agent/llm/DETAILS.md`.
+must-knows. The seam it answers, the effort levels, and what keeps a cache alive: `crates/cmdr-agent/src/llm/DETAILS.md`.
 
 `GenaiAgentLlm` (`genai_impl.rs`) wraps a configured `crate::ai::AiBackend` (the interactive model slot, resolved per send in `../host_wiring/agent/mod.rs`). It reuses the backend's adapter routing (`remote_model_iden`, the load-bearing Ollama-fallback fix) and its stream-cancel model, via `pub(crate)` seam methods on `AiBackend`: `resolve_model`, `replays_chat_reasoning`, and `exec_chat_stream_request` (the prompt-only helpers can't express a multipart tool loop), plus `endpoint_url` and `exec_chat_request` for the cache refresh.
 
@@ -14,9 +14,9 @@ plus an `origin` stamp `{adapter, model}` (`ReasoningOrigin`). Blobs stored befo
 
 Agent → genai (request / replay), per `agent_part_to_genai`:
 
-- `Text(s)` and `Envelope(s)` → `ContentPart::Text(s)` (the envelope is a user turn's rendered context, replayed verbatim; `../agent/chat/DETAILS.md` § Anatomy of one call).
-- `MemoryNotes(notes)` → `ContentPart::Text(notes.render())`, the fenced memory block (`../agent/chat/DETAILS.md` § The memory block).
-- `AboutCard(card)` → `ContentPart::Text(card.render())`, the fenced card (`../agent/chat/DETAILS.md` § The handed-over card).
+- `Text(s)` and `Envelope(s)` → `ContentPart::Text(s)` (the envelope is a user turn's rendered context, replayed verbatim; `crates/cmdr-agent/src/chat/DETAILS.md` § Anatomy of one call).
+- `MemoryNotes(notes)` → `ContentPart::Text(notes.render())`, the fenced memory block (`crates/cmdr-agent/src/chat/DETAILS.md` § The memory block).
+- `AboutCard(card)` → `ContentPart::Text(card.render())`, the fenced card (`crates/cmdr-agent/src/chat/DETAILS.md` § The handed-over card).
 - `ToolCall{call_id, tool, arguments, reasoning}` → `ContentPart::ToolCall{call_id, fn_name = tool.as_wire_name(),
   fn_arguments = arguments, thought_signatures = blob.thought_signatures}` (the signatures only when the reasoning may
   replay, below), except that a nameless call
@@ -52,7 +52,7 @@ genai → agent (parse), per `genai_content_to_agent_parts(content, origin)`, st
 Stream events → `AgentDelta` (`map_stream_event`): `Chunk` → `Text` (empty chunks skipped); `ReasoningChunk` /
 `ThoughtSignatureChunk` → `ReasoningTick` (content never surfaced); `ToolCallChunk` → `ToolCallStarted`, **once per
 call id** (`map_stream`); `Start` / `Heartbeat` → `KeepAlive` (shown as nothing; it resets the runtime's stall check,
-`../agent/chat/DETAILS.md` § Constants table); `End` → `End{stop, usage, message}` built from the captured content, stop reason,
+`crates/cmdr-agent/src/chat/DETAILS.md` § Constants table); `End` → `End{stop, usage, message}` built from the captured content, stop reason,
 and usage; a stream error → mapped `AgentLlmError`.
 
 Gotcha: genai's OpenAI streamer (verified on genai 0.6.5, reading its OpenAI adapter's streamer source, 2026-10-22) emits a
@@ -64,7 +64,7 @@ arguments stream in several fragments started several times, the rail keyed two 
 ## Prompt caching
 
 A caching provider bills a repeated prompt prefix at a fraction of the price, so every request asks for caching and
-`chat/` keeps the bytes stable (`../agent/chat/DETAILS.md` § Budget enforcement, § The memory block). Providers want the ask in
+`chat/` keeps the bytes stable (`crates/cmdr-agent/src/chat/DETAILS.md` § Budget enforcement, § The memory block). Providers want the ask in
 different shapes, and the wrong one isn't a no-op, so `genai_impl/cache.rs` picks ONE `CachePlan` per request:
 
 - **`Breakpoints` (the default): the last message carries `CacheControl::Ephemeral`** (5-minute TTL). That's the
@@ -93,8 +93,8 @@ different shapes, and the wrong one isn't a no-op, so `genai_impl/cache.rs` pick
 
 What the cache did comes back in `AgentUsage`: `map_usage` reads genai's `prompt_tokens_details` (`cached_tokens` →
 `cache_read_tokens`, `cache_creation_tokens` → `cache_write_tokens`; every adapter normalizes to those, OpenRouter's
-`cache_write_tokens` included), both shares of `prompt_tokens`, which stays the whole input. `agent::pricing` prices each
-share at its own rate and the meter stores both (`../agent/chat/DETAILS.md` § Crash / persistence model, case (d)).
+`cache_write_tokens` included), both shares of `prompt_tokens`, which stays the whole input. `cmdr_agent::pricing` prices each
+share at its own rate and the meter stores both (`crates/cmdr-agent/src/chat/DETAILS.md` § Crash / persistence model, case (d)).
 
 Live check: `live_smoke_test.rs`'s `smoke_*_cache_reads` run the tool loop with a cacheable prefix and assert every call
 after the first reads from the cache and prices under its uncached cost (`RUST_LOG=info` and `--no-capture` print each
@@ -207,7 +207,7 @@ replay within their `ProviderTag` family, as they always did.
 ## Error mapping
 
 Provider transport errors are classified by HTTP status once, upstream, in `crate::ai` (`ai_error_for_status`:
-401/403 → auth, 404 → not found, 413 → request too large, 429 → rate-limited, or `ModelNotInPlan` when its request-limit header is zero, 503/529 → `Overloaded` with its `Retry-After`, any other 4xx but 408 → `BadRequest`, the rest → `ServerError`). The seam keeps a 404 (`ModelNotFound`) and a rejected request (`BadRequest`) apart from the catch-all `Provider` (5xx, network, unreadable or empty answers): the rail words all three alike, but the wake loop backs off on the first two as settled (`../agent/wake/DETAILS.md` § Three) and analytics counts them apart (#1090). `Overloaded` is the one transient kind the runtime retries (`../agent/chat/DETAILS.md` § A busy provider); `genai_impl/tests/overloaded.rs` pins a real 503 through genai's Gemini adapter. `RequestTooLarge` is the plan-too-small case and `ModelNotInPlan` the plan-without-this-model case (§ Tests); the rail words both with the provider's name and the wake loop treats both as settled, like a spent quota. `genai_impl` maps that `AiError` to the seam's `AgentLlmError` variant-to-variant
+401/403 → auth, 404 → not found, 413 → request too large, 429 → rate-limited, or `ModelNotInPlan` when its request-limit header is zero, 503/529 → `Overloaded` with its `Retry-After`, any other 4xx but 408 → `BadRequest`, the rest → `ServerError`). The seam keeps a 404 (`ModelNotFound`) and a rejected request (`BadRequest`) apart from the catch-all `Provider` (5xx, network, unreadable or empty answers): the rail words all three alike, but the wake loop backs off on the first two as settled (`crates/cmdr-agent/src/wake/DETAILS.md` § Three) and analytics counts them apart (#1090). `Overloaded` is the one transient kind the runtime retries (`crates/cmdr-agent/src/chat/DETAILS.md` § A busy provider); `genai_impl/tests/overloaded.rs` pins a real 503 through genai's Gemini adapter. `RequestTooLarge` is the plan-too-small case and `ModelNotInPlan` the plan-without-this-model case (§ Tests); the rail words both with the provider's name and the wake loop treats both as settled, like a spent quota. `genai_impl` maps that `AiError` to the seam's `AgentLlmError` variant-to-variant
 (`impl From<AiError>`), so there is no message-string matching anywhere. `AiError::Managed` stays typed as
 `AgentLlmError::Managed(refusal)` (the runtime's `ManagedByOrganization`), never a `Provider` string
 (`../ai/DETAILS.md` § Managed policy). `AgentLlmError::NoKey` /
@@ -234,7 +234,7 @@ skip `tool_details` and guess. What they do: `crates/cmdr-tools/DETAILS.md` § L
 - **`gemini-3.8-flash`** (the Gemini preset's default): reads `tool_details`, then `use_tool`, with no problem on the
   way (verified `smoke_gemini_default_deferred_tool`, 2026-11-03). The model was under "high demand" that night: a
   tiny `generateContent` 503'd, and the three-call turn took 372 s, so a single call can come close to the rail's
-  120 s stall limit (`chat::context::STREAM_STALL_TIMEOUT`) while Google is overloaded. A 503 is now retried (`../agent/chat/DETAILS.md` § A busy provider), and `ask_cmdr_turn` counts busy retries and stalls per preset and model; the default stays `gemini-3.8-flash` unless those numbers show a pattern (decided 2026-11-04, #921).
+  120 s stall limit (`chat::context::STREAM_STALL_TIMEOUT`) while Google is overloaded. A 503 is now retried (`crates/cmdr-agent/src/chat/DETAILS.md` § A busy provider), and `ask_cmdr_turn` counts busy retries and stalls per preset and model; the default stays `gemini-3.8-flash` unless those numbers show a pattern (decided 2026-11-04, #921).
 - **Mistral**: the host takes the prefix, the tool-search pair, and a stored `use_tool` back (verified on
   `ministral-14b-latest`, `MISTRAL_MODEL=ministral-14b-latest smoke_mistral_deferred_tool`, 2026-11-03). Like Ministral
   3B locally, it skips `tool_details`, guesses `sortBy`, and gets it right on the gate's second try. That's why

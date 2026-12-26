@@ -84,7 +84,7 @@ export type ReasonNotice = Extract<MessageKey, 'suggestedOps.reasonPartLeftOut' 
 
 /**
  * Cmdr takes an address or a password out of a reason before remembering it
- * (`agent/private_text.rs`), and the reason is never shown again, so this is where the person
+ * (`crates/cmdr-agent/src/private_text.rs`), and the reason is never shown again, so this is where the person
  * learns that what the AI remembers isn't what they typed.
  */
 export function reasonNoticeFor(leftOut: ReasonLeftOut | null): ReasonNotice | null {

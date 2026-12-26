@@ -301,7 +301,7 @@ async fn stop_ends_a_model_call_that_never_answers() {
 }
 
 /// A content read and a memory write a turn made land in the activity view's table, with the
-/// turn's trigger and where the read's text went; a plain listing doesn't (`agent::activity`).
+/// turn's trigger and where the read's text went; a plain listing doesn't (`cmdr_agent::activity`).
 #[tokio::test]
 async fn a_turns_reads_and_memory_writes_reach_the_activity_view() {
     let conn = migrated_conn();

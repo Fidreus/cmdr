@@ -13,7 +13,7 @@
 //! - **It stays specta-typed.** `Channel<T>` is not specta-friendly, so the command carrying
 //!   one had to ride raw `invoke` and its wire enum could not appear in `bindings.ts`. Both
 //!   halves of that opt-out are gone.
-//! - **A wake can use it.** `agent/` sits BELOW `commands/`, so the type lives here, next to
+//! - **A wake can use it.** `cmdr-agent` sits BELOW `commands/`, so the type lives here, next to
 //!   the runtime that produces it, and the command layer and the wake runner emit through the
 //!   same function.
 //!
@@ -179,7 +179,7 @@ pub enum AskCmdrStreamEvent {
     /// says no, or when an approved operation starts or settles, which is usually with no
     /// turn running at all, so a subscriber must NOT read it as proof one is. It rides this transport
     /// anyway because this is the one keyed by conversation: emitted from the single place
-    /// that writes the row (`agent/outcomes.rs`), it reaches exactly the thread the row went
+    /// that writes the row (`crates/cmdr-agent/src/outcomes.rs`), it reaches exactly the thread the row went
     /// into, and a decision with no thread to land in emits nothing.
     ProposalDecided {
         message_id: i64,
@@ -187,7 +187,7 @@ pub enum AskCmdrStreamEvent {
         decision: cmdr_main_db::types::ProposalDecision,
     },
     /// The thread this turn ran in is GONE: a wake looked, found nothing worth raising, and
-    /// took its thread with it (`agent/wake/quiet.rs`).
+    /// took its thread with it (`crates/cmdr-agent/src/wake/quiet.rs`).
     ///
     /// ⚠️ Terminal, and the one event a subscriber can't answer by re-reading the thread —
     /// there is nothing left to read. Whoever is showing that conversation drops it.
@@ -488,7 +488,7 @@ pub(crate) fn take_emitted_turns() -> Vec<AskCmdrTurn> {
 /// ❌ **Don't count proposals from this stream.** Only `propose_rename_plan` emits a
 /// `ProposalReady` (it opens a review dialog); the whole `propose_suggestions` half streams
 /// nothing, so a count taken here would read zero for most of what an agent actually stages.
-/// `agent/wake/watch.rs` counts the tool CALLS instead.
+/// `crates/cmdr-agent/src/wake/watch.rs` counts the tool CALLS instead.
 pub async fn forward_to_windows(
     conversation_id: i64,
     run: crate::chat::cancel::TurnRun,

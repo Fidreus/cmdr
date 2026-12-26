@@ -1,8 +1,8 @@
 # cmdr-suggested-ops
 
 The service over the proposal spine for whoever PROPOSES: the app's propose tools, for Ask Cmdr and outside clients
-alike. It can name neither `tools` nor `agent` (`index-crate-isolation`). The rows, the lifecycle machine, and the claim
-transaction are `crates/cmdr-main-db/src/proposals/CLAUDE.md`'s; what the user's answer does is
+alike. It can name neither `tools` nor `cmdr-agent` (`index-crate-isolation`). The rows, the lifecycle machine, and the
+claim transaction are `crates/cmdr-main-db/src/proposals/CLAUDE.md`'s; what the user's answer does is
 `crates/cmdr-agent/src/suggestion_answers/CLAUDE.md`'s; the metric, the event, and reading the saved servers are
 `apps/desktop/src-tauri/src/suggested_ops/CLAUDE.md`'s. Depth: `DETAILS.md`.
 

@@ -24,7 +24,7 @@
 //! most recently. Both through `VolumeFacts::connect_target`, on the same
 //! `redirectable` proof every read uses.
 //!
-//! Stop drops the call (`agent::chat::runtime::dispatch`), which leaves the dial's
+//! Stop drops the call (`cmdr_agent::chat::runtime::dispatch`), which leaves the dial's
 //! flight and calls it off when nobody else waits; the handler also races the
 //! token itself so it answers in its own vocabulary.
 

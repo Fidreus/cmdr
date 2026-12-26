@@ -3,7 +3,7 @@
 //! The budget is the whole difficulty. A wake can cover two folders or two thousand, and the
 //! digest rides in the same prompt as the agent's tools and its instructions, so a digest that
 //! overran would push the rest of the turn out of the window — the same failure that once cost
-//! a rename turn the evidence it was reasoning from (`agent/chat/DETAILS.md`).
+//! a rename turn the evidence it was reasoning from (`crates/cmdr-agent/src/chat/DETAILS.md`).
 //!
 //! Four properties hold at every budget and input size, and the tests pin each one:
 //!
@@ -255,7 +255,7 @@ fn common_ancestor<'a>(paths: impl Iterator<Item = &'a str>) -> String {
 }
 
 /// What one folder's line costs the budget. The rendering itself lives on the wire type
-/// (`agent/llm/types.rs`), so the string the budget is measured against is byte-for-byte the
+/// (`crates/cmdr-agent/src/llm/types.rs`), so the string the budget is measured against is byte-for-byte the
 /// string the provider ends up reading.
 fn render_line(line: &DigestLine) -> String {
     WakeDigestFolder {

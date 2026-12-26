@@ -1,4 +1,4 @@
-# Activity view backend (`agent/activity/`)
+# Activity view backend (`crates/cmdr-agent/src/activity/`)
 
 What Ask Cmdr and outside clients decided, read, and wrote, as one newest-first list (#198). One surface over the stores
 that already keep a record (the proposal spine, the operation log, the security log) plus `agent_activity` (`main.db`

@@ -1,5 +1,5 @@
 //! Selector resolution, and the group it freezes into. That an approval never resolves again is
-//! `agent/suggestion_answers/tests.rs`'s.
+//! `crates/cmdr-agent/src/suggestion_answers/tests.rs`'s.
 
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;

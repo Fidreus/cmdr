@@ -739,7 +739,7 @@ The second observer on the same batch, and a different measurement. The churn mo
 which is right for "how hard does this subtree churn" and wrong for "did something meaningful happen here": there a
 rename is a create plus a delete, and an `rm -rf` is sixty thousand removals. The tap folds the batch AFTER the
 corrections, and emits one `IndexEvent::FolderActivity` per batch carrying a `FolderChangeRollup` per folder. What the
-rollups are FOR is the host's business; this module names no consumer. (Cmdr's is `agent/wake/`.)
+rollups are FOR is the host's business; this module names no consumer. (Cmdr's is `crates/cmdr-agent/src/wake/`.)
 
 **Two observers, one struct.** `BatchObservers` bundles them because `process_live_batch` sits at exactly seven
 arguments and `clippy::too_many_arguments` defaults to seven, which `clippy.toml` doesn't raise. Both scanners

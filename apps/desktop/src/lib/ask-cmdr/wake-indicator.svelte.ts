@@ -153,7 +153,7 @@ export async function openWakeThread(): Promise<void> {
  * Stop the running wake.
  *
  * The same command the rail's Stop uses: a wake registers its cancel token in the one registry
- * (`agent/chat/cancel.rs`), so there is no wake-specific stop to keep in step with this one.
+ * (`crates/cmdr-agent/src/chat/cancel.rs`), so there is no wake-specific stop to keep in step with this one.
  */
 export async function stopWake(): Promise<void> {
   const id = wakeIndicator.thinkingIn

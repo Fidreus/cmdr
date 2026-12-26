@@ -69,7 +69,7 @@ fn or_say_so(read: Result<Option<String>, UnreadableCmdrMd>) -> Option<String> {
 /// so there are no rules and the prefix is the system prompt alone.
 ///
 /// What [`UnreadableCmdrMd`] means is the caller's: a turn the user started runs and says so
-/// ([`read_cmdr_md_attended`]), and a turn Cmdr starts doesn't run (`agent/wake/DETAILS.md` § The
+/// ([`read_cmdr_md_attended`]), and a turn Cmdr starts doesn't run (`crates/cmdr-agent/src/wake/DETAILS.md` § The
 /// person's own rules). It logs nothing itself, since a wake asks every few minutes.
 fn read_cmdr_md() -> Result<Option<String>, UnreadableCmdrMd> {
     let Some(path) = cmdr_md_path(

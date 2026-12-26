@@ -596,7 +596,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::operation_log::undo_operations,
                     crate::commands::operation_log::take_renamed_items_back,
                     crate::commands::agent::ask_cmdr_send_message,
-                    // The activity window's merged page (agent/activity/).
+                    // The activity window's merged page (crates/cmdr-agent/src/activity/).
                     crate::commands::agent::get_activity_page,
                     crate::commands::agent::ask_cmdr_cancel,
                     crate::commands::agent::ask_cmdr_keep_going,
@@ -1311,18 +1311,18 @@ pub fn builder() -> Builder<tauri::Wry> {
             // Operation manager registry snapshot (crates/cmdr-operations/src/manager.rs).
             wire::OperationsChanged,
             SuggestionsChanged,
-            // The activity view's history moved (agent/activity/).
+            // The activity view's history moved (crates/cmdr-agent/src/activity/).
             cmdr_agent::activity::wire::ActivityChanged,
             // How far a rename review's check has got (crates/cmdr-tools/src/propose/rename/check.rs).
             BulkRenameCheckProgress,
             // Every Ask Cmdr turn's progress, keyed by conversation: rail sends and wakes
-            // alike (agent/chat/stream.rs).
+            // alike (crates/cmdr-agent/src/chat/stream.rs).
             AskCmdrTurn,
             // What the status corner's wake indicator shows: a wake thinking, and which gate is
-            // in the way when it can't (agent/wake/indicator.rs).
+            // in the way when it can't (crates/cmdr-agent/src/wake/indicator.rs).
             AgentWakeStatus,
             // A wake left proposals behind, so the main window can say so once
-            // (agent/wake/staged.rs).
+            // (crates/cmdr-agent/src/wake/staged.rs).
             AgentWakeStaged,
             // Something refused for the person's safety that they should hear about now: a web
             // page at the MCP server, a refused server reply, a fake update (security_notices/).

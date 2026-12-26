@@ -501,7 +501,7 @@ fn migrate_v7_nullable_deliver_by(tx: &Transaction<'_>) -> rusqlite::Result<()> 
 /// One reserved conversation row that holds what QUIET wakes spent, so deleting their threads
 /// doesn't erase the proactive agent's cost.
 ///
-/// A wake that finds nothing leaves no thread (`agent/wake/`), and `cost_meter.conversation_id`
+/// A wake that finds nothing leaves no thread (`crates/cmdr-agent/src/wake/`), and `cost_meter.conversation_id`
 /// is `ON DELETE CASCADE`, so the plain delete would take the spend with it — out of the one
 /// place the user can see what the proactive agent costs.
 ///
@@ -674,7 +674,7 @@ fn migrate_v18_proposal_proposer(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 /// records. A content read (the path, the tool, and where its text went, never the text), a memory
 /// write (the file, never what it says), and a quiet wake (its reason stays here, never in a log).
 /// Proposals, file changes, and consent already have homes, and the view merges them at read time
-/// (`agent/activity/DETAILS.md`).
+/// (`crates/cmdr-agent/src/activity/DETAILS.md`).
 ///
 /// - `source` + `trigger` + `client_name` say who: Ask Cmdr on a chat, wake, or follow-up turn, or an
 ///   outside client, by name once #1213's clients can say theirs.

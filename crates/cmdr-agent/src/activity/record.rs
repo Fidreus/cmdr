@@ -1,7 +1,7 @@
 //! The write sites for the activity view's own rows: what a turn read and wrote, and a quiet wake.
 //!
-//! Called from the turn loop (`agent/chat/runtime/turn.rs`, after each dispatched call) and the
-//! wake (`agent/wake/job.rs`, after a quiet wake drops its thread). A failed write is logged and
+//! Called from the turn loop (`crates/cmdr-agent/src/chat/runtime/turn.rs`, after each dispatched call) and the
+//! wake (`crates/cmdr-agent/src/wake/job.rs`, after a quiet wake drops its thread). A failed write is logged and
 //! dropped: a record is worth no turn. ❌ The log line never names a path or a reason.
 
 use rusqlite::Connection;
@@ -111,7 +111,7 @@ pub(crate) fn paths_of(arguments: &Value) -> Vec<String> {
 }
 
 /// Record a wake that looked and said nothing: which folders it looked at, and the model's own
-/// short reason. The reason lives in this row and nowhere else (`agent/wake/quiet.rs`).
+/// short reason. The reason lives in this row and nowhere else (`crates/cmdr-agent/src/wake/quiet.rs`).
 pub(crate) fn note_quiet_wake(
     conn: &Connection,
     reason: Option<String>,
