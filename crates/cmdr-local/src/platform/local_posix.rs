@@ -35,6 +35,7 @@ use cmdr_fs::metadata::{
     AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
     MetadataReport, Unblock,
 };
+use cmdr_fs::volume::CancellationToken;
 use cmdr_fs::volume::MountClass;
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::host::VolumeHost;
@@ -944,6 +945,38 @@ impl Volume for LocalPosixVolume {
                     VolumeError::from_io_at(&e, &abs_path)
                 })?;
                 Ok(())
+            })
+            .await
+            .expect("spawn_blocking delete closure doesn't panic and the task is uncancelable")
+        })
+    }
+
+    /// `rmdir` alone: the kernel refuses a file or a link that took the folder's name, so there's
+    /// no look-then-act window.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        let abs_path = self.os_path(path);
+        Box::pin(async move {
+            let abs_path = abs_path?;
+            spawn_blocking(move || {
+                let removed = refuse_acting_through(&abs_path).and_then(|()| std::fs::remove_dir(&abs_path));
+                removed.map_err(|e| {
+                    if e.kind() == io::ErrorKind::NotADirectory {
+                        return VolumeError::NotFound(abs_path.to_string_lossy().into_owned());
+                    }
+                    log::warn!(
+                        target: "local_posix",
+                        "delete_directory: {} failed: {} (kind={:?}, errno={:?})",
+                        LogPrivate::path(&abs_path),
+                        e,
+                        e.kind(),
+                        e.raw_os_error()
+                    );
+                    VolumeError::from_io_at(&e, &abs_path)
+                })
             })
             .await
             .expect("spawn_blocking delete closure doesn't panic and the task is uncancelable")

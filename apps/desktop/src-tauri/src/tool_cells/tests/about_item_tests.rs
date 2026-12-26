@@ -113,6 +113,7 @@ pub(super) struct CountingShare {
 }
 
 impl Volume for CountingShare {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "counting share"
     }

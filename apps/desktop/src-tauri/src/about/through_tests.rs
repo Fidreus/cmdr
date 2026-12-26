@@ -58,6 +58,7 @@ impl Silent {
 }
 
 impl Volume for Silent {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "naspi"
     }
@@ -641,6 +642,7 @@ struct Shelf {
 }
 
 impl Volume for Shelf {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "shelf"
     }

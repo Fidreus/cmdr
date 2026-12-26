@@ -50,6 +50,7 @@ mod app_paths;
 pub mod disk_images;
 #[cfg(target_os = "macos")]
 pub mod metadata_fixture;
+pub mod plain_answers;
 #[cfg(cmdr_host)]
 mod platform;
 pub(crate) mod played_twin;

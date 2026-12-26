@@ -102,6 +102,7 @@ impl VolumeRandomReader for HeldReader {
 }
 
 impl Volume for OneFileVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Server"
     }

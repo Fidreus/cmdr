@@ -21,7 +21,8 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
-use tokio_util::sync::CancellationToken;
+/// The token a [`Volume`] method takes, for a backend that names `tokio-util` for nothing else.
+pub use tokio_util::sync::CancellationToken;
 
 /// Default volume ID for the root filesystem.
 pub const DEFAULT_VOLUME_ID: &str = "root";
@@ -881,23 +882,20 @@ pub trait Volume: Send + Sync {
     /// sweep, a tree removal). Same no-recursion contract as
     /// [`delete`](Self::delete).
     ///
-    /// ❗ **Where one name can hold a file AND a folder, this never reaches the
-    /// file.** On an object store `notes` can sit beside `notes/…`, and a
-    /// folder with no marker is gone the moment its last child is: a plain
-    /// `delete` of its path then finds only the object and deletes that, a
-    /// file nobody selected. Such a backend overrides this to act on the
-    /// folder alone (S3, `crates/cmdr-s3/DETAILS.md` § "Folders, delete, and
-    /// rename"); a folder already gone answers `NotFound`.
+    /// ❗ **A file, or a link, at the name stays, and the answer is `NotFound`**:
+    /// the caller listed a folder there a while ago, so whatever took its name
+    /// since is something nobody selected. An object store adds a second way in:
+    /// `notes` can sit beside `notes/…`, and a folder with no marker is gone the
+    /// moment its last child is (S3, `crates/cmdr-s3/DETAILS.md` § "Folders,
+    /// delete, and rename"). Prefer the verb that can't take a file (`rmdir`)
+    /// to a look first. `conformance::assert_delete_directory_never_takes_a_file`.
     ///
-    /// Default: [`delete_with_cancel`](Self::delete_with_cancel), right for
-    /// every backend where a name holds one thing.
+    /// No default: a plain [`delete`](Self::delete) here would take the file.
     fn delete_directory<'a>(
         &'a self,
         path: &'a AppPath,
         cancel: Option<&'a CancellationToken>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        self.delete_with_cancel(path, cancel)
-    }
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>>;
 
     /// Renames/moves a file or directory within this volume.
     ///

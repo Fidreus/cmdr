@@ -151,6 +151,7 @@ mod tracking {
     }
 
     impl Volume for TrackingVolume {
+        cmdr_fs::plain_volume_answers!(delete_directory);
         fn name(&self) -> &str {
             "tracking"
         }

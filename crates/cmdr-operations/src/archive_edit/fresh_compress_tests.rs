@@ -26,6 +26,7 @@ struct RefuseAfterProducerProgress {
 }
 
 impl Volume for RefuseAfterProducerProgress {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -200,6 +201,7 @@ impl GatedDestination {
 }
 
 impl Volume for GatedDestination {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -343,6 +345,7 @@ impl VolumeReadStream for NeverAnsweringStream {
 }
 
 impl Volume for HungSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

@@ -102,7 +102,7 @@ impl Volume for RecordingDest {
         scan_for_copy,
         scan_for_copy_batch,
         scan_for_conflicts,
-        open_read_stream,
+        open_read_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -500,6 +500,7 @@ impl UnsizedSource {
 }
 
 impl Volume for UnsizedSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(
         inner => name,
         root,

@@ -170,6 +170,7 @@ async fn delete_leaves_a_non_empty_directory_intact() {
         .expect(FIXTURE);
 
     conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &album, "keep.txt").await;
+    conformance::assert_delete_directory_never_takes_a_file(&volume, &child(&album, "keep.txt")).await;
 
     clean(&volume, &dir).await;
 }
@@ -207,6 +208,7 @@ async fn the_write_promises_hold_on_a_digest_only_server() {
     .await;
     conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &album).await;
     conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &album, "keep.txt").await;
+    conformance::assert_delete_directory_never_takes_a_file(&volume, &child(&album, "keep.txt")).await;
     conformance::assert_not_found_carries_the_path(&volume, &child(&dir, "no-such-file.txt")).await;
 
     clean(&volume, &dir).await;

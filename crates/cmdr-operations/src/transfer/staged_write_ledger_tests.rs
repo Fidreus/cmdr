@@ -24,6 +24,7 @@ struct WatchedLanding {
 }
 
 impl Volume for WatchedLanding {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(inner =>
         name, root, list_directory, get_metadata, exists, is_directory, create_file,
     );

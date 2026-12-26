@@ -271,6 +271,7 @@ impl<V: Volume + 'static> FaultyVolume<V> {
 }
 
 impl<V: Volume + 'static> Volume for FaultyVolume<V> {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(
         inner => name,
         root,

@@ -431,6 +431,7 @@ struct Share {
 type Fut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 impl Volume for Share {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

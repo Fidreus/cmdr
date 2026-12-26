@@ -64,6 +64,7 @@ impl SingleShotDest {
 }
 
 impl Volume for SingleShotDest {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "single-shot-dest"
     }

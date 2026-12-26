@@ -104,7 +104,7 @@ impl Volume for ServerCopyVolume {
         create_directory,
         delete,
         rename,
-        open_read_stream,
+        open_read_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -431,7 +431,7 @@ impl Volume for StorePlace {
         create_directory,
         delete,
         rename,
-        open_read_stream,
+        open_read_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -628,6 +628,7 @@ impl PlainDest {
 }
 
 impl Volume for PlainDest {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(
         inner => name,
         root,

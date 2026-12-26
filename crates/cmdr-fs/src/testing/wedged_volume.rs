@@ -57,6 +57,14 @@ impl Volume for WedgedVolume {
         self
     }
 
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a tokio_util::sync::CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        never_answers!()
+    }
+
     fn list_directory<'a>(
         &'a self,
         _path: &'a AppPath,

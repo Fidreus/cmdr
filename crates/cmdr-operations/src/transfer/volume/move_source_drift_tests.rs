@@ -75,7 +75,7 @@ impl Volume for EditSourceAtLanding {
         open_read_stream,
         supports_unknown_length_writes,
         write_from_stream,
-        write_is_single_shot,
+        write_is_single_shot, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

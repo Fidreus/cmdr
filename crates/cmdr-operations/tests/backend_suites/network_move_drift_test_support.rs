@@ -59,7 +59,7 @@ impl Volume for EditSourceAtFirstLanding {
         scan_for_conflicts,
         open_read_stream,
         write_from_stream,
-        write_is_single_shot,
+        write_is_single_shot, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

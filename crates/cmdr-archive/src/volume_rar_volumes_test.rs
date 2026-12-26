@@ -293,6 +293,7 @@ struct DroppingOnePart {
 }
 
 impl Volume for DroppingOnePart {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

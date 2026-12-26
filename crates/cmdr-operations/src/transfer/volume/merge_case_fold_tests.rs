@@ -101,6 +101,7 @@ impl CaseFoldingDest {
 }
 
 impl Volume for CaseFoldingDest {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -496,6 +497,7 @@ struct LateArrivalDest {
 }
 
 impl Volume for LateArrivalDest {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

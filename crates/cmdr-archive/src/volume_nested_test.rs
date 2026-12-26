@@ -223,6 +223,7 @@ struct StreamsOnly(InMemoryVolume);
 type Answer<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
 impl Volume for StreamsOnly {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.0.name()
     }

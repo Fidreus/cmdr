@@ -441,6 +441,7 @@ impl MockDirVolume {
 }
 
 impl Volume for MockDirVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "mock-dir"
     }

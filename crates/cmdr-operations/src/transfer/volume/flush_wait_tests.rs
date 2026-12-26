@@ -33,7 +33,7 @@ impl Volume for FlushingDest {
         inner => name, root, lane_key, list_directory, get_metadata, exists, is_directory, create_file,
         create_directory, create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
         create_directory_errors_on_existing_dir, scan_for_copy, scan_for_copy_batch, open_read_stream,
-        supports_unknown_length_writes, write_is_single_shot,
+        supports_unknown_length_writes, write_is_single_shot, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

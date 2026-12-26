@@ -88,6 +88,7 @@ impl Drop for CountedHold {
 }
 
 impl Volume for HoldingVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

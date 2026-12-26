@@ -176,6 +176,7 @@ impl CallLog {
 }
 
 impl Volume for CallLog {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(inner =>
         name, root, list_directory, get_metadata, exists, is_directory, create_file,
     );
@@ -826,7 +827,7 @@ struct RenameNeverAnswers {
 
 impl Volume for RenameNeverAnswers {
     forward_volume_methods!(inner =>
-        name, root, list_directory, get_metadata, exists, is_directory, create_file, delete,
+        name, root, list_directory, get_metadata, exists, is_directory, create_file, delete, delete_directory,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

@@ -99,6 +99,7 @@ impl RetiringVolume {
 }
 
 impl Volume for RetiringVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "retiring"
     }

@@ -381,6 +381,15 @@ impl Volume for SftpVolume {
         Box::pin(async move { self.noting(self.delete_impl(path)).await })
     }
 
+    /// One request, which can't be cut short, so there's nothing to cancel.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.delete_directory_impl(path)).await })
+    }
+
     /// ❗ `force = false` never reaches for `posix-rename@openssh.com`, which is
     /// DEFINED to replace the destination. `mutation.rs` § the two renames.
     fn rename<'a>(

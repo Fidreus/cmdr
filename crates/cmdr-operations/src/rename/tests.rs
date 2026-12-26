@@ -236,6 +236,7 @@ struct BlockingVolume {
 }
 
 impl Volume for BlockingVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         &self.name
     }
@@ -809,6 +810,7 @@ struct CaseFoldingVolume {
 }
 
 impl Volume for CaseFoldingVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

@@ -418,7 +418,7 @@ struct CountingStats {
 impl Volume for CountingStats {
     crate::forward_volume_methods!(inner =>
         name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        list_directory, exists, delete,
+        list_directory, exists, delete, delete_directory,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -471,7 +471,7 @@ struct WatchedCountingStats {
 impl Volume for WatchedCountingStats {
     crate::forward_volume_methods!(inner =>
         name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        list_directory, exists, delete, get_metadata, is_directory,
+        list_directory, exists, delete, get_metadata, is_directory, delete_directory,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -529,7 +529,7 @@ struct Batching {
 impl Volume for Batching {
     crate::forward_volume_methods!(inner =>
         name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
-        list_directory, get_metadata, exists, is_directory, delete,
+        list_directory, get_metadata, exists, is_directory, delete, delete_directory,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

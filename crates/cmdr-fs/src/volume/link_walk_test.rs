@@ -17,6 +17,7 @@ use crate::volume::{BackendKind, EntryKind, ListingProgress, Volume, VolumeError
 struct RepeatingNodeShare;
 
 impl Volume for RepeatingNodeShare {
+    crate::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Share"
     }
@@ -94,6 +95,7 @@ struct CountingShare {
 }
 
 impl Volume for CountingShare {
+    crate::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Share"
     }
@@ -203,6 +205,7 @@ struct PathsOnlyServer {
 }
 
 impl Volume for PathsOnlyServer {
+    crate::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Server"
     }

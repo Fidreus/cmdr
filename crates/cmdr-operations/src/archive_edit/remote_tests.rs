@@ -251,6 +251,7 @@ struct HostileTempListing {
 }
 
 impl Volume for HostileTempListing {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     crate::forward_volume_methods!(
         inner => name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
         get_metadata, exists, is_directory, create_file, create_directory, create_directory_all,
@@ -1048,6 +1049,7 @@ fn gone() -> VolumeError {
 }
 
 impl Volume for GoesSilentAfter {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     crate::forward_volume_methods!(
         inner => name,
         root,
@@ -1184,7 +1186,7 @@ impl Volume for RenameLandsButErrs {
         create_directory_errors_on_existing_dir,
         supports_unknown_length_writes,
         write_is_single_shot,
-        publishes_writes_whole,
+        publishes_writes_whole, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -1253,6 +1255,7 @@ impl ClearsThenDiesOnAForcedRename {
 }
 
 impl Volume for ClearsThenDiesOnAForcedRename {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     crate::forward_volume_methods!(
         inner => name,
         root,

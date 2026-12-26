@@ -35,7 +35,7 @@ mod listing_test;
 /// beside it.
 #[cfg(test)]
 mod manager_test;
-mod mutation_ops;
+pub(crate) mod mutation_ops;
 /// Every test here drives a virtual MTP device, so it carries that feature gate.
 #[cfg(all(test, feature = "virtual-device"))]
 mod path_cache_sync_test;
@@ -952,7 +952,7 @@ impl MtpConnectionManager {
         device_id: &str,
         storage_id: u32,
         handle: mtp_rs::ObjectHandle,
-    ) -> Option<cmdr_fs::app_path::AppPathBuf> {
+    ) -> Option<AppPathBuf> {
         let devices = self.devices.lock().await;
         devices
             .get(device_id)?

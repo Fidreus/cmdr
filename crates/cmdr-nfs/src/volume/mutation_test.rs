@@ -163,6 +163,24 @@ async fn a_forced_rename_onto_a_folder_with_something_in_it_is_refused() {
     assert_eq!(fake.contents("/album/keep.jpg").unwrap(), b"keep");
 }
 
+/// A folder the caller walked, and a file or a link under its name by the time its delete comes.
+#[tokio::test]
+async fn a_folders_delete_leaves_a_file_or_a_link_of_its_name_alone() {
+    let fake = FakeNfs::new();
+    fake.add_file("/file.txt", b"x");
+    fake.add_dir("/empty");
+    fake.add_link("/link", "empty");
+    let volume = over_pipe(&fake).await;
+
+    for name in ["/file.txt", "/link"] {
+        let kept = volume.delete_directory(&at(&volume, name), None).await;
+        assert!(matches!(kept, Err(VolumeError::NotFound(_))), "{name}: got {kept:?}");
+        assert!(fake.exists(name), "{name} stays");
+    }
+    volume.delete_directory(&at(&volume, "/empty"), None).await.unwrap();
+    assert!(!fake.exists("/empty"));
+}
+
 #[tokio::test]
 async fn delete_removes_a_file_an_empty_folder_and_a_link_but_never_recurses() {
     let fake = FakeNfs::new();

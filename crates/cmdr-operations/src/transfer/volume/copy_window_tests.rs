@@ -80,6 +80,7 @@ impl CapVolume {
 }
 
 impl Volume for CapVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         &self.name
     }
@@ -175,6 +176,7 @@ fn the_ceiling_still_binds_however_high_a_backend_reports() {
 fn a_backend_that_declares_nothing_still_bounds_its_peer() {
     struct Undeclared;
     impl Volume for Undeclared {
+        cmdr_fs::plain_volume_answers!(delete_directory);
         fn name(&self) -> &str {
             "undeclared"
         }

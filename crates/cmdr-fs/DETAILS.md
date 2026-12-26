@@ -2424,6 +2424,15 @@ disagree. Decision/Why:
   below). `conformance::attributes` holds them: an exact round trip, untouched bits kept per item, a link refused with
   its target untouched, a missing path `NotFound`, and another node's target refused.
 
+## A guarding answer has no default
+
+A `Volume` method that a delete, a replace, or an overwrite rests on is REQUIRED: `delete_directory` so far. A default
+"no" reads like an answer, and a backend that never thought about the question then lets the engine go on.
+
+- **A real drive answers from its own code or protocol**, with the reason beside it. ❌ Never copy a neighbor's "no".
+- **A test double lists the ones it doesn't care about** in `plain_volume_answers!` (`testing/plain_answers.rs`), or
+  forwards them when it wraps a volume, so a new guarding method stops it from building until somebody has read it.
+
 ## `InMemoryVolume` honors the contracts data safety leans on
 
 The double is the oracle: these `Volume` contracts have to hold in it, not just on the happy path.

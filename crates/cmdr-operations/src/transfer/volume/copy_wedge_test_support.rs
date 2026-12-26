@@ -131,6 +131,7 @@ impl VolumeReadStream for FailingChunkStream {
 }
 
 impl Volume for GatedSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -283,6 +284,7 @@ impl IncrementalDest {
 }
 
 impl Volume for IncrementalDest {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

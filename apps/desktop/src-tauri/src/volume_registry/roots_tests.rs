@@ -176,6 +176,7 @@ fn root_spy(root: &str) -> (Arc<RootSpy>, impl Fn() -> Vec<AppPathBuf>) {
 }
 
 impl Volume for RootSpy {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "spy"
     }

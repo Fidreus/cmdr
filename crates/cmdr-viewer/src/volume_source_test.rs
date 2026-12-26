@@ -102,6 +102,7 @@ impl VolumeRandomReader for SyntheticReader {
 }
 
 impl Volume for SyntheticShare {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Share"
     }

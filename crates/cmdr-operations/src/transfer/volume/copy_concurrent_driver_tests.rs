@@ -72,7 +72,7 @@ impl Volume for FailReadForPathVolume {
         name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
         create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream,
+        write_from_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -112,7 +112,7 @@ impl Volume for RefuseIsDirectoryForPathVolume {
         name, root, list_directory, get_metadata, exists, create_file, create_directory,
         create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream, open_read_stream,
+        write_from_stream, open_read_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -761,7 +761,7 @@ impl Volume for MisbehaveOnOpenVolume {
         name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
         create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream,
+        write_from_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -889,7 +889,7 @@ impl Volume for FailReadOnCueVolume {
         name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
         create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream,
+        write_from_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -931,7 +931,7 @@ impl Volume for HeldRenameVolume {
         name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
         create_directory_all, delete, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream, open_read_stream,
+        write_from_stream, open_read_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

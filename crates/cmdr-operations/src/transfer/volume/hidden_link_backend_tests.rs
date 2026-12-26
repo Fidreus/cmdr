@@ -56,7 +56,7 @@ impl Volume for HiddenLinkVolume {
         get_space_info,
         scan_for_copy,
         open_read_stream,
-        write_from_stream,
+        write_from_stream, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

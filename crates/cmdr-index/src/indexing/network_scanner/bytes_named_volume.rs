@@ -49,6 +49,7 @@ pub(crate) fn spelled(listed: &str) -> String {
 }
 
 impl Volume for BytesNamedVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

@@ -119,6 +119,36 @@ pub async fn assert_delete_leaves_a_non_empty_dir_intact(volume: &dyn Volume, di
     );
 }
 
+/// `Volume::delete_directory`'s other half: a FILE that took the folder's name since the caller
+/// walked it stays, and the answer is `NotFound`, since the folder is gone.
+///
+/// `file` must already exist on `volume`. Every caller removes a folder it listed earlier, a
+/// synchronize run one that somebody reviewed a while ago, and nobody chose the file.
+pub async fn assert_delete_directory_never_takes_a_file(volume: &dyn Volume, file: &AppPath) {
+    let before = volume
+        .get_metadata(file)
+        .await
+        .unwrap_or_else(|e| panic!("fixture precondition: {} must exist, got {e:?}", file.wire()));
+    assert!(
+        !before.is_directory,
+        "fixture precondition: {} must be a file",
+        file.wire()
+    );
+
+    let outcome = volume.delete_directory(file, None).await;
+    assert!(
+        matches!(outcome, Err(VolumeError::NotFound(_))),
+        "{} is no folder, so there's none to remove; got {outcome:?}",
+        file.wire()
+    );
+    let after = volume.get_metadata(file).await;
+    assert!(
+        matches!(&after, Ok(entry) if entry.size == before.size),
+        "a folder's delete took the file at {}: {after:?}",
+        file.wire()
+    );
+}
+
 /// [`Volume::delete_files`] removes exactly the files it was handed, answers
 /// one result per path in order, and calls a path that was already gone done.
 ///

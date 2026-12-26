@@ -40,6 +40,15 @@ fn is_the_object_at(info: &ObjectInfo, path: &AppPath, parent: ObjectHandle) -> 
     named_so && filed_so
 }
 
+/// What a delete may take: the caller's word on what it saw at the name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Wanted {
+    /// One file or one empty folder.
+    WhateverIsThere,
+    /// An empty folder; a file that took its name since stays.
+    OnlyAFolder,
+}
+
 impl MtpConnectionManager {
     /// Deletes one file, or one **empty** directory, from the MTP device: what
     /// `Volume::delete` means on every backend (`crates/cmdr-fs/src/volume/mod.rs`).
@@ -60,7 +69,7 @@ impl MtpConnectionManager {
         storage_id: u32,
         object_path: &str,
     ) -> Result<(), MtpConnectionError> {
-        self.delete_object_with_cancel(device_id, storage_id, object_path, None)
+        self.delete_object_with_cancel(device_id, storage_id, object_path, Wanted::WhateverIsThere, None)
             .await
     }
 
@@ -84,6 +93,7 @@ impl MtpConnectionManager {
         device_id: &str,
         storage_id: u32,
         object_path: &str,
+        wanted: Wanted,
         cancel: Option<&CancelToken>,
     ) -> Result<(), MtpConnectionError> {
         // Fast bail before any I/O if cancel is already set. Cheap and avoids
@@ -109,7 +119,7 @@ impl MtpConnectionManager {
         );
 
         self.on_the_object_at(device_id, storage_id, object_path, move || {
-            self.delete_once(device_id, storage_id, object_path, cancel)
+            self.delete_once(device_id, storage_id, object_path, wanted, cancel)
         })
         .await?;
 
@@ -141,6 +151,7 @@ impl MtpConnectionManager {
         device_id: &str,
         storage_id: u32,
         object_path: &str,
+        wanted: Wanted,
         cancel: Option<&CancelToken>,
     ) -> Result<Attempt<()>, MtpConnectionError> {
         let (object_handle, parent_handle) = self.resolve_with_parent(device_id, storage_id, object_path).await?;
@@ -163,6 +174,12 @@ impl MtpConnectionManager {
             return Ok(Attempt::StaleHandle);
         };
 
+        if wanted == Wanted::OnlyAFolder && !object_info.is_folder() {
+            return Err(MtpConnectionError::ObjectNotFound {
+                device_id: device_id.to_string(),
+                path: object_path.to_string(),
+            });
+        }
         if object_info.is_folder() {
             // MTP can't delete a folder that still holds anything, so the
             // children are listed to know whether to refuse. Threading the cancel

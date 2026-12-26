@@ -113,6 +113,7 @@ struct StopsMidDrain {
 }
 
 impl Volume for StopsMidDrain {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     crate::forward_volume_methods!(inner =>
         name, root, list_directory, get_metadata, exists, is_directory, get_space_info, supports_streaming,
         max_concurrent_ops, scan_for_copy, open_read_stream, metadata_caps, folder_metadata,

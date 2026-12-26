@@ -74,6 +74,7 @@ impl CancellingVolume {
 }
 
 impl Volume for CancellingVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -533,6 +534,7 @@ async fn volume_error_emits_write_settled_event() {
     }
 
     impl Volume for FailingVolume {
+        cmdr_fs::plain_volume_answers!(delete_directory);
         fn name(&self) -> &str {
             self.inner.name()
         }

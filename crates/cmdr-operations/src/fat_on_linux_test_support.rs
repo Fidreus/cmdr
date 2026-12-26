@@ -81,6 +81,7 @@ impl FatOnLinux {
 }
 
 impl Volume for FatOnLinux {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(
         inner => name, root, is_writable, lane_key, get_space_info, supports_streaming, supports_export,
         operations_are_local, create_directory_errors_on_existing_dir, metadata_caps, max_concurrent_ops,

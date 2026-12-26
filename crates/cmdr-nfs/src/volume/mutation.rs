@@ -68,6 +68,14 @@ fn the_root_itself(remote: &str) -> VolumeError {
     }
 }
 
+/// What a delete may take: the caller's word on what it saw at the name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Wanted {
+    WhateverIsThere,
+    /// A file that took the folder's name since stays.
+    OnlyAFolder,
+}
+
 impl NfsVolume {
     /// The proven folder of `remote` and `remote`'s own name in it.
     pub(super) async fn parent_for_mutation<'r>(
@@ -186,15 +194,28 @@ impl NfsVolume {
         Ok(made.leaf)
     }
 
+    /// The empty folder at `path`. A file that took its name stays, and the
+    /// folder reads as gone.
+    pub(super) async fn delete_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        self.delete_node(path, Wanted::OnlyAFolder).await
+    }
+
     /// Removes one node: `REMOVE`, or `RMDIR` for a folder, chosen by the
     /// attributes a fresh LOOKUP gives (a link is removed as the link). ❌
     /// Never recursive: a folder that holds anything is the server's
     /// `NOTEMPTY`.
     pub(super) async fn delete_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        self.delete_node(path, Wanted::WhateverIsThere).await
+    }
+
+    async fn delete_node(&self, path: &AppPath, wanted: Wanted) -> Result<(), VolumeError> {
         let remote = self.to_remote_path(path)?;
         let client = self.client().await?;
         let (dir, name) = self.parent_for_mutation(&client, &remote).await?;
         let attrs = self.lookup_in(&client, &dir, name, &remote).await?;
+        if wanted == Wanted::OnlyAFolder && attrs.file_type != FileType::Directory {
+            return Err(VolumeError::NotFound(remote.to_string()));
+        }
         let removed = if attrs.file_type == FileType::Directory {
             client.nfs.rmdir(&dir.handle, &wire_name(name)).await
         } else {

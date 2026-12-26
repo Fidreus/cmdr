@@ -293,6 +293,11 @@ async fn delete_leaves_a_non_empty_directory_intact() {
         "keep.txt",
     )
     .await;
+    conformance::assert_delete_directory_never_takes_a_file(
+        volume.as_ref(),
+        &fixture_app_path("/sdcard/album/keep.txt"),
+    )
+    .await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

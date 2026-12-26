@@ -199,6 +199,7 @@ async fn delete_leaves_a_non_empty_directory_intact() {
         .expect(FIXTURE);
 
     conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &album, "keep.txt").await;
+    conformance::assert_delete_directory_never_takes_a_file(&volume, &under(&album, "keep.txt")).await;
 
     clean_deep(&volume, &dir).await;
 }

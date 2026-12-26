@@ -98,6 +98,7 @@ pub(super) struct SlowSource {
 }
 
 impl Volume for SlowSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "slow-source"
     }
@@ -162,6 +163,7 @@ pub(super) struct FailOnceStaleDest {
 }
 
 impl Volume for FailOnceStaleDest {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "fail-once-stale-dest"
     }
@@ -323,7 +325,7 @@ impl Volume for FlakyDest {
         rename,
         get_space_info,
         open_read_stream,
-        create_directory_errors_on_existing_dir,
+        create_directory_errors_on_existing_dir, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -401,6 +403,7 @@ impl RecursiveDeleteVolume {
 }
 
 impl Volume for RecursiveDeleteVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(inner => name, root, list_directory, get_metadata, exists, is_directory);
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -455,6 +458,7 @@ impl UndeletableSource {
 }
 
 impl Volume for UndeletableSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     // The scan/conflict surface a SOURCE volume needs comes along here too: the
     // trait's defaults are `NotSupported`, which fails the transfer long before
     // its delete phase.
@@ -545,6 +549,7 @@ impl WedgedThenWorkingDest {
 }
 
 impl Volume for WedgedThenWorkingDest {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -638,6 +643,7 @@ pub(super) struct WedgedOpenSource {
 }
 
 impl Volume for WedgedOpenSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "wedged-open-source"
     }
@@ -749,7 +755,7 @@ impl Volume for TierOneWitnessDest {
         rename,
         get_space_info,
         open_read_stream,
-        create_directory_errors_on_existing_dir,
+        create_directory_errors_on_existing_dir, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -895,6 +901,7 @@ pub(super) struct ReleasingSource {
 }
 
 impl Volume for ReleasingSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "releasing-source"
     }
@@ -1020,6 +1027,7 @@ pub(super) struct YieldingSource {
 }
 
 impl Volume for YieldingSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "yielding-source"
     }
@@ -1110,6 +1118,7 @@ pub(super) struct NeverPendingYieldSource {
 }
 
 impl Volume for NeverPendingYieldSource {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "never-pending-yield-source"
     }

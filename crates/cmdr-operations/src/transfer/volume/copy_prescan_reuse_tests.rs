@@ -60,6 +60,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
     }
 
     impl Volume for ScanCountingVolume {
+        cmdr_fs::plain_volume_answers!(delete_directory);
         fn name(&self) -> &str {
             self.inner.name()
         }

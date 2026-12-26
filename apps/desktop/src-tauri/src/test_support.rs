@@ -281,6 +281,7 @@ macro_rules! never_asked {
 }
 
 impl Volume for CapabilityStub {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "stub"
     }

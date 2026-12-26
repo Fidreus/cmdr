@@ -656,6 +656,24 @@ impl Volume for LocalWindowsVolume {
         }))
     }
 
+    /// A file, or a link, that took the folder's name stays. `remove_dir` refuses a file by itself,
+    /// but would take a folder link, so the look comes first.
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        _cancel: Option<&'a cmdr_fs::volume::CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        let at = self.located(path);
+        Box::pin(blocking("delete_directory", move || {
+            let at = at?;
+            let metadata = std::fs::symlink_metadata(&at.os).map_err(|e| at.error(&e))?;
+            if !metadata.is_dir() {
+                return Err(at.error(&io::Error::from(io::ErrorKind::NotFound)));
+            }
+            links::remove_leaf_of(&at.os, &metadata).map_err(|e| at.error(&e))
+        }))
+    }
+
     /// `force` is a replacing `std::fs::rename`; everything else goes through the no-replace
     /// `rename_local_exclusive` (`rename.rs`).
     fn rename<'a>(

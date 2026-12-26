@@ -88,6 +88,7 @@ const SHARED_FOLDER: &str = "/A";
 const HIDDEN_LOOP: &str = "/A/loop";
 
 impl Volume for HiddenLoopVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Share"
     }
@@ -191,6 +192,7 @@ impl NamelessChain {
 }
 
 impl Volume for NamelessChain {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Chain"
     }

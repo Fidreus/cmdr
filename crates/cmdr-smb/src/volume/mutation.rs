@@ -17,7 +17,7 @@ use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::app_path::{AppName, AppPath, ListedFolder};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{MutationEvent, Volume, VolumeError};
+use cmdr_fs::volume::{EntryKind, MutationEvent, Volume, VolumeError};
 use log::{debug, warn};
 
 impl SmbVolume {
@@ -141,6 +141,16 @@ impl SmbVolume {
             self.handle_smb_result("set_times", &smb_path, generation, result)?;
         }
         Ok(())
+    }
+
+    /// The empty folder at `path`. ❗ `delete_link` takes whatever has the name,
+    /// so what's there is asked first: a file, or a link, that took the folder's
+    /// name stays, and the folder reads as gone.
+    pub(super) async fn delete_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        match self.entry_kind_impl(path).await? {
+            EntryKind::Directory => self.delete_impl(path).await,
+            EntryKind::File | EntryKind::Symlink => Err(VolumeError::NotFound(self.to_smb_path(path)?)),
+        }
     }
 
     /// Deletes a file or an empty directory, then tells the panes about it.

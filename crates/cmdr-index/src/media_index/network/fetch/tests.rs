@@ -356,6 +356,7 @@ fn volume_fetch_maps_a_mid_stream_disconnect_to_disconnected() {
 
     struct YankedVolume;
     impl Volume for YankedVolume {
+        cmdr_fs::plain_volume_answers!(delete_directory);
         fn as_any(&self) -> &dyn std::any::Any {
             self
         }

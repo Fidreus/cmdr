@@ -467,6 +467,15 @@ impl Volume for ArchiveVolume {
         &self.archive_path
     }
 
+    /// Nothing here can be deleted.
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a cmdr_fs::volume::CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }

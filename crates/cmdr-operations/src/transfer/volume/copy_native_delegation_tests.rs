@@ -21,7 +21,7 @@ impl Volume for NoExportStreams {
         name, root, lane_key, list_directory, get_metadata, exists, is_directory, create_file,
         create_directory, create_directory_all, delete, rename, get_space_info, local_path,
         supports_local_fs_access, operations_are_local, scan_for_copy, scan_for_copy_batch,
-        scan_for_conflicts
+        scan_for_conflicts, delete_directory
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

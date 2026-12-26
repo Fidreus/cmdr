@@ -144,6 +144,7 @@ impl ScriptedVolume {
 }
 
 impl Volume for ScriptedVolume {
+    crate::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Scripted"
     }

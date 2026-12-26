@@ -161,6 +161,22 @@ async fn an_empty_folder_is_deleted_and_leaves_nothing_behind() {
     assert_eq!(server.nodes(), vec!["neighbor.txt"]);
 }
 
+/// A folder the caller walked, and a file under its name by the time its delete comes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folders_delete_leaves_a_file_of_its_name_alone() {
+    let server = FakeDav::start().await;
+    let (volume, _) = server.connected().await;
+    server.put_node("box", false);
+    server.put_node("empty", true);
+
+    let kept = volume.delete_directory(&at(&volume, "box"), None).await;
+    let removed = volume.delete_directory(&at(&volume, "empty"), None).await;
+
+    assert!(matches!(kept, Err(VolumeError::NotFound(_))), "got {kept:?}");
+    removed.expect("an empty folder goes");
+    assert_eq!(server.nodes(), vec!["box"]);
+}
+
 /// The folder's name was taken again while it was aside, so it can't go back:
 /// it stays beside under a name a person can read, and nothing is lost.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

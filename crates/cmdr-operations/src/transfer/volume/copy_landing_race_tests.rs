@@ -77,7 +77,7 @@ impl Volume for TakenAtLanding {
         open_read_stream,
         supports_unknown_length_writes,
         write_from_stream,
-        write_is_single_shot,
+        write_is_single_shot, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -389,6 +389,7 @@ struct SavedOverOurClearedName {
 }
 
 impl Volume for SavedOverOurClearedName {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(
         inner => name,
         root,
@@ -680,7 +681,7 @@ impl Volume for WrittenIntoOurPlaceholder {
         open_read_stream,
         supports_unknown_length_writes,
         write_from_stream,
-        write_is_single_shot,
+        write_is_single_shot, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

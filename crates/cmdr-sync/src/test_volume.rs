@@ -245,6 +245,7 @@ impl ScriptedVolume {
 }
 
 impl Volume for ScriptedVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Scripted"
     }

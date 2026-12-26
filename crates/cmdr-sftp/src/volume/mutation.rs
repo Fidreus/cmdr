@@ -149,6 +149,29 @@ impl SftpVolume {
         Ok(())
     }
 
+    /// The empty folder at `path`: `SSH_FXP_RMDIR` alone, which refuses a file
+    /// and a link. What took the folder's name stays, and the folder reads as
+    /// gone. The server's own refusal stands for everything else.
+    pub(super) async fn delete_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
+        let remote = self.to_remote_path(path)?;
+        let session = self.clone_session().await?;
+        debug!(
+            "SftpVolume::delete_directory: {remote}",
+            remote = LogPrivate::path(&remote)
+        );
+        let Err(refused) = session.sftp().fs().remove_dir(&remote).await else {
+            patch_deleted(self, path).await;
+            return Ok(());
+        };
+        Err(match self.probe(&session, &remote).await {
+            WhatIsThere::Directory => {
+                resolve_ambiguity(&refused, &remote, Attempted::RemovingANode, WhatIsThere::Directory)
+            }
+            WhatIsThere::NotADirectory => VolumeError::NotFound(remote),
+            WhatIsThere::Nothing => map_sftp_error(&refused, &remote),
+        })
+    }
+
     /// Deletes one file or one EMPTY directory.
     ///
     /// ❗ Strictly one node. Real data-safety logic leans on the refusal rather

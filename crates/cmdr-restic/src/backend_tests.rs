@@ -309,6 +309,7 @@ impl VolumeRandomReader for CountingReader {
 }
 
 impl Volume for ReaderParent {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -523,6 +524,7 @@ struct SizelessParent {
 }
 
 impl Volume for SizelessParent {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

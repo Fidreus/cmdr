@@ -391,6 +391,15 @@ impl Volume for ResticVolume {
         &self.root
     }
 
+    /// Nothing here can be deleted.
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }

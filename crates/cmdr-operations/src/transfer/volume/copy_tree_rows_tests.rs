@@ -416,6 +416,7 @@ struct StatFailsAfterCleanup {
 }
 
 impl Volume for StatFailsAfterCleanup {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(inner =>
         name, root, list_directory, get_metadata, is_directory, create_file, create_directory,
         create_directory_all, rename, get_space_info, supports_streaming, supports_export,

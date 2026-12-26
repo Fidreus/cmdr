@@ -80,6 +80,7 @@ struct FailingReadSourceVolume {
 }
 
 impl Volume for FailingReadSourceVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -323,6 +324,7 @@ struct RenameFailsDestVolume {
 }
 
 impl Volume for RenameFailsDestVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

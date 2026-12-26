@@ -169,6 +169,7 @@ fn decode_coverage(raw: u8) -> WatchCoverage {
 }
 
 impl Volume for WatchCoverageVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_to_inner!(
         name,
         root,
@@ -249,6 +250,7 @@ impl SpelledVolume {
 }
 
 impl Volume for SpelledVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_to_inner!(name, root, as_any, get_metadata, exists, is_directory);
 
     fn list_directory<'a>(
@@ -331,6 +333,7 @@ impl ScriptedListVolume {
 }
 
 impl Volume for ScriptedListVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_to_inner!(
         name,
         root,

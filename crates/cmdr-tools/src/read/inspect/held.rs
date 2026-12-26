@@ -179,6 +179,7 @@ impl HeldDisk {
 type Answer<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
 impl Volume for HeldDisk {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Disk"
     }

@@ -203,6 +203,7 @@ struct GatedDrive {
 }
 
 impl Volume for GatedDrive {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     forward_volume_methods!(
         inner => name,
         root,

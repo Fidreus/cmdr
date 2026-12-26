@@ -6,6 +6,7 @@ use super::cancel::MtpCancelBridge;
 use super::mapping::map_mtp_error;
 use super::streams::{MtpReadStream, mtp_read_pacing, volume_read_stream_to_chunk_stream};
 use super::{MtpVolume, app_spelling_of, device_name, device_spelling, device_text};
+use crate::connection::mutation_ops::Wanted;
 use crate::connection::storage_path::{folder_or_root, storage_path};
 use crate::connection::{MtpConnectionError, UploadedFile, twins};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
@@ -404,31 +405,15 @@ impl Volume for MtpVolume {
         path: &'a AppPath,
         cancel: Option<&'a CancellationToken>,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(async move {
-            let mtp_path = self.to_mtp_path(path)?;
+        self.delete_wanted(path, Wanted::WhateverIsThere, cancel)
+    }
 
-            let bridge = MtpCancelBridge::open(self.manager.host(), cancel);
-            let cancel_ref = bridge.as_ref().map(MtpCancelBridge::token);
-
-            // One node, as `Volume::delete` means on every backend: the manager
-            // refuses a non-empty folder. A caller that wants a tree walks it itself.
-            self.manager
-                .delete_object_with_cancel(&self.device_id, self.storage_id, &mtp_path, cancel_ref)
-                .await
-                .map_err(map_mtp_error)?;
-
-            // A twin's row path hands its pick to `notify_mutation` as the parent,
-            // which re-reads the folder rather than dropping a row by name.
-            if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
-                self.notify_mutation(
-                    &self.volume_id,
-                    parent,
-                    MutationEvent::Deleted(device_spelling(name).into_owned()),
-                )
-                .await;
-            }
-            Ok(())
-        })
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        cancel: Option<&'a CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        self.delete_wanted(path, Wanted::OnlyAFolder, cancel)
     }
 
     fn rename<'a>(
@@ -861,6 +846,42 @@ impl Volume for MtpVolume {
             }
             // MTP keeps no metadata beyond the date `SendObjectInfo` carries.
             Ok(StreamWritten::nothing_refused(bytes_written))
+        })
+    }
+}
+
+impl MtpVolume {
+    /// Deletes one node, as long as it's what the caller `wanted`.
+    fn delete_wanted<'a>(
+        &'a self,
+        path: &'a AppPath,
+        wanted: Wanted,
+        cancel: Option<&'a CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            let mtp_path = self.to_mtp_path(path)?;
+
+            let bridge = MtpCancelBridge::open(self.manager.host(), cancel);
+            let cancel_ref = bridge.as_ref().map(MtpCancelBridge::token);
+
+            // One node, as `Volume::delete` means on every backend: the manager
+            // refuses a non-empty folder. A caller that wants a tree walks it itself.
+            self.manager
+                .delete_object_with_cancel(&self.device_id, self.storage_id, &mtp_path, wanted, cancel_ref)
+                .await
+                .map_err(map_mtp_error)?;
+
+            // A twin's row path hands its pick to `notify_mutation` as the parent,
+            // which re-reads the folder rather than dropping a row by name.
+            if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
+                self.notify_mutation(
+                    &self.volume_id,
+                    parent,
+                    MutationEvent::Deleted(device_spelling(name).into_owned()),
+                )
+                .await;
+            }
+            Ok(())
         })
     }
 }

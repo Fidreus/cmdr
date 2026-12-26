@@ -290,6 +290,20 @@ impl Volume for AdbVolume {
         }))
     }
 
+    /// `rmdir` alone, which refuses a file and a link (`writes.rs`).
+    fn delete_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+        cancel: Option<&'a CancellationToken>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(self.noting(async move {
+            if cancel.is_some_and(CancellationToken::is_cancelled) {
+                return Err(VolumeError::Cancelled(path.wire().into_owned().into()));
+            }
+            self.delete_directory_impl(path).await
+        }))
+    }
+
     fn rename<'a>(
         &'a self,
         from: &'a AppPath,

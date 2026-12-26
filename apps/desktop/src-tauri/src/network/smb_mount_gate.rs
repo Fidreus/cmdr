@@ -261,6 +261,14 @@ impl Volume for UnverifiedSmbMount {
         Box::pin(async move { Err(self.refusal()) })
     }
 
+    fn delete_directory<'a>(
+        &'a self,
+        _path: &'a AppPath,
+        _cancel: Option<&'a tokio_util::sync::CancellationToken>,
+    ) -> Fut<'a, Result<(), VolumeError>> {
+        Box::pin(async move { Err(self.refusal()) })
+    }
+
     fn delete<'a>(&'a self, _path: &'a AppPath) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move { Err(self.refusal()) })
     }

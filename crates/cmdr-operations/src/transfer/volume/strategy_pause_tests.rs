@@ -478,7 +478,7 @@ struct BufferingDest {
 }
 
 impl Volume for BufferingDest {
-    forward_volume_methods!(inner => name, root, list_directory, get_metadata, exists, is_directory, delete, rename);
+    forward_volume_methods!(inner => name, root, list_directory, get_metadata, exists, is_directory, delete, rename, delete_directory);
 
     fn as_any(&self) -> &dyn std::any::Any {
         self

@@ -342,7 +342,7 @@ impl Volume for NodeReadFails {
         create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, scan_for_conflicts, open_read_stream,
         write_from_stream, supports_unknown_length_writes, write_is_single_shot,
-        create_directory_errors_on_existing_dir, apply_metadata, metadata_caps,
+        create_directory_errors_on_existing_dir, apply_metadata, metadata_caps, delete_directory,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

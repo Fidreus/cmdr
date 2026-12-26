@@ -80,6 +80,7 @@ impl BoundaryWalkingVolume {
 }
 
 impl Volume for BoundaryWalkingVolume {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "boundary-walker"
     }

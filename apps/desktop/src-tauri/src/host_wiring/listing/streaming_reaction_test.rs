@@ -550,6 +550,7 @@ struct WaitsForCancel {
 }
 
 impl Volume for WaitsForCancel {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Waits for cancel"
     }

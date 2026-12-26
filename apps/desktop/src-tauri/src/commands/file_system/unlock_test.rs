@@ -119,6 +119,7 @@ impl PasswordLocked for LockedStub {
 }
 
 impl Volume for LockedStub {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         self.inner.name()
     }

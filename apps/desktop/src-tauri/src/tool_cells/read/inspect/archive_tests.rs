@@ -491,6 +491,7 @@ struct OsVisibleRemote {
 }
 
 impl Volume for OsVisibleRemote {
+    cmdr_fs::plain_volume_answers!(delete_directory);
     fn name(&self) -> &str {
         "Mounted SMB"
     }

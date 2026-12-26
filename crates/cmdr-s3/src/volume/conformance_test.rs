@@ -52,6 +52,7 @@ async fn a_place_keeps_the_write_promises(service: FixtureService) {
     .await;
     conformance::assert_rename_refuses_an_existing_destination(&volume, &at("source.txt"), &at("target.txt")).await;
     conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &at("album"), "keep.txt").await;
+    conformance::assert_delete_directory_never_takes_a_file(&volume, &at("album/keep.txt")).await;
     conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &at("album")).await;
     conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &at("blocker")).await;
     conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(&volume, &at("not-created-yet")).await;
