@@ -13,6 +13,7 @@ use crate::OperationIntent;
 use crate::testing::app_path_buf;
 use crate::transfer::outage_volume_test_support::{OutageVolume, RenameDrop};
 use crate::types::ConflictResolution;
+use cmdr_operation_log::types::SkipReason;
 
 const MANY: usize = 6;
 /// Far more turns than any other request takes.
@@ -193,6 +194,102 @@ async fn a_cancel_at_any_step_of_a_group_sends_no_more_and_undoes() {
     assert!(
         with_others_out > 0,
         "precondition: some of the cancels came with several deletes out"
+    );
+}
+
+/// Paused at every step of every request in turn, with a save over an original whose delete isn't out
+/// yet: the saved one stays, each other goes once, and the undo brings those home without touching the
+/// save. On one thread, so turns count for time.
+#[tokio::test]
+async fn a_pause_at_any_step_of_a_group_is_no_answer_about_what_waits() {
+    use futures_util::FutureExt;
+
+    const SAVED: &[u8] = b"saved while it was paused";
+    let mut with_others_out = 0;
+    for after in 0.. {
+        let (run, server, before) = run_from(MANY, |inner| RoundTrips::to(inner, 4)).await;
+        let state = Arc::new(std::sync::OnceLock::new());
+        // The step it was paused at, and the file saved over meanwhile.
+        let paused = Arc::new(std::sync::OnceLock::new());
+        let (noted, pauses, memory) = (Arc::clone(&state), Arc::clone(&paused), Arc::clone(&run.memory));
+        let first = std::sync::OnceLock::new();
+        let sent = std::sync::Mutex::new(Vec::new());
+        server.watch(move |index, step, path| {
+            let mut sent = sent.lock_ignore_poison();
+            if step == Step::Sent {
+                let _ = first.set(index);
+                sent.push(path.to_string());
+            }
+            if first.get().is_none_or(|first| index != first + after) {
+                return;
+            }
+            let state: &Arc<WriteOperationState> = noted.get().expect("the move looked at its source first");
+            state.pause_gate.pause();
+            let waits = (0..MANY).map(in_many).find(|path| !sent.contains(path));
+            if let Some(path) = &waits {
+                save(&memory, path, SAVED).now_or_never().expect("ready");
+            }
+            let _ = pauses.set((index, waits));
+            // ❗ Once every answer on its way is in, as a click comes. One that arrives after the Resume
+            // is as old as its own trip, pause or no pause.
+            let gate = Arc::clone(&state.pause_gate);
+            tokio::spawn(async move {
+                for _ in 0..LONG / 10 {
+                    tokio::task::yield_now().await;
+                }
+                gate.resume();
+            });
+        });
+
+        let ended = run
+            .watched(ConflictResolution::Stop, move |running, _| {
+                let _ = state.set(Arc::clone(running));
+            })
+            .await;
+
+        let Some((index, saved)) = paused.get() else {
+            assert!(ended.is_ok(), "nothing paused it");
+            break;
+        };
+        let what = format!("paused at step {after} after the first delete, {saved:?} saved meanwhile");
+        assert!(ended.is_ok(), "{what}: {ended:?}");
+        let log = server.log();
+        let steps = |wanted: Step| log[..=*index].iter().filter(|(step, _)| *step == wanted).count();
+        with_others_out += usize::from(saved.is_some() && steps(Step::Sent) > steps(Step::Went) + 1);
+        let stays: BTreeMap<String, Vec<u8>> = saved.iter().map(|path| (path.clone(), SAVED.to_vec())).collect();
+        let left = MoveRun::files_on(&run.memory).await;
+        assert_eq!(left, stays, "{what}: only the save stays");
+        // The saved one's copy landed too, so it has its row, and the undo finds its place taken.
+        assert_eq!(
+            run.journaled_files(),
+            gone_of(&before, &BTreeMap::new()),
+            "{what}: each file once"
+        );
+
+        let report = run.undo().await;
+
+        let taken = report
+            .skips
+            .iter()
+            .find(|group| group.reason == SkipReason::RestoreTargetOccupied);
+        assert_eq!(
+            taken.map(|group| group.count),
+            saved.is_some().then_some(1),
+            "{what}: {report:?}"
+        );
+        let still_landed: Vec<String> = MoveRun::files_on(&run.dest).await.into_keys().collect();
+        assert_eq!(still_landed, Vec::from_iter(saved.clone()), "{what}");
+        let mut home = before;
+        home.extend(stays);
+        assert_eq!(
+            MoveRun::files_on(&run.memory).await,
+            home,
+            "{what}: home, the save untouched"
+        );
+    }
+    assert!(
+        with_others_out > 0,
+        "precondition: some of the pauses came with several deletes out and a file waiting"
     );
 }
 
