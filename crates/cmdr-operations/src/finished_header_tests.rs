@@ -315,9 +315,9 @@ async fn an_instant_operation_counts_its_one_item() {
     let folder = file.parent().expect("a folder").to_path_buf();
     let into = || super::testing::app_path_of(&folder);
     let user = Initiator::User;
-    let done_of = |op_id: &cmdr_operation_log::types::OperationId| {
+    let done_of = |op_id: &OperationId| {
         let conn = open_read_connection(log.db()).expect("read conn");
-        let row = read_operation(&conn, op_id.as_str()).expect("read op").expect("op row");
+        let row = read_operation(&conn, op_id).expect("read op").expect("op row");
         (row.item_count, row.items_done)
     };
     let new_id = cmdr_operation_log::new_operation_id;
