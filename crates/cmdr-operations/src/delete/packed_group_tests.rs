@@ -276,7 +276,7 @@ async fn a_delete_whose_answer_was_cut_off_is_in_the_history() {
     let log = TestOperationLog::opened("packed-group-cut-off");
     let cell = Cell::on(TestOperations::journaling_into(&log));
     let inner = docs().await;
-    let nas = OutageVolume::wrap(Arc::clone(&inner), "test-server-lane");
+    let nas = OutageVolume::forwarding(Arc::clone(&inner), "test-server-lane");
     cell.engine
         .volumes()
         .register(&test_volume_id(REMOTE), nas.clone() as Arc<dyn Volume>);

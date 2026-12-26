@@ -274,16 +274,18 @@ The full top-level inventory is here:
   destroy what the incoming link leads to; rule in `src/transfer/DETAILS.md` § "A link never replaces what it leads to";
   `removal/placeholder.rs`: whether the file holding a name for "Keep both" is still Cmdr's own empty one, and clearing
   it; same doc, "One rule clears a held name"; `removal/stamp.rs`: whether a file is still the one somebody looked at
-  before, § "One answer to 'is this still the same file?'"). `mounted_dates.rs`: has a mounted share show a file's real
-  date before either look (same section). `endings.rs` records how each item ended (§ "One ending per item"; the event's
-  types are in `src/types/skipped.rs`). Cancellation and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`.
-  `rollback.rs` wears two hats: the history dialog's reversal, and the executor the operation-log engine injects (its
-  two in-place acts, a tag undo's xattr write and an attributes undo, in `rollback/in_place_acts.rs`). `put_back.rs` (+
-  `put_back_waits.rs`) tries again when something holds an original this operation set aside (`src/transfer/DETAILS.md`
-  § "Putting an original back that something holds"). `trash_landing.rs` says where a trashed item is, as far as the OS
-  told (`src/delete/DETAILS.md`). `dispatch_rollback` takes the Operation log tree's `RollbackSelection` (`None` = the
-  whole operation, which MCP and undo always pass) and hands it to the log's gate and its executor, which normalize it
-  and only drop rows from the stream (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
+  before, § "One answer to 'is this still the same file?'"; `removal/side_by_side.rs`: how many originals go together on
+  a server, and what their turns add up to, `src/delete/DETAILS.md` § "Originals a compress packed").
+  `mounted_dates.rs`: has a mounted share show a file's real date before either look (same section). `endings.rs`
+  records how each item ended (§ "One ending per item"; the event's types are in `src/types/skipped.rs`). Cancellation
+  and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`. `rollback.rs` wears two hats: the history dialog's
+  reversal, and the executor the operation-log engine injects (its two in-place acts, a tag undo's xattr write and an
+  attributes undo, in `rollback/in_place_acts.rs`). `put_back.rs` (+ `put_back_waits.rs`) tries again when something
+  holds an original this operation set aside (`src/transfer/DETAILS.md` § "Putting an original back that something
+  holds"). `trash_landing.rs` says where a trashed item is, as far as the OS told (`src/delete/DETAILS.md`).
+  `dispatch_rollback` takes the Operation log tree's `RollbackSelection` (`None` = the whole operation, which MCP and
+  undo always pass) and hands it to the log's gate and its executor, which normalize it and only drop rows from the
+  stream (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
 - Vocabulary and edges: `types.rs` (+ `types/events.rs`, every event payload the app broadcasts, and `types/errors.rs`,
   `WriteOperationError` with the typed payloads its variants carry, and `types/kept_aside.rs`, `RecoveredOriginal` and
   its `KeptAsideReason`, `src/types/trashed_items.rs`, what a trash couldn't take and what it may have deleted for good,
