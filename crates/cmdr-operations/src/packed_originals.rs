@@ -314,25 +314,24 @@ pub(crate) fn compare_with_listed(listed: &FileEntry, now: &FileEntry) -> StillT
 }
 
 /// How `path` looks on `volume` now: an `lstat` where the volume is a local disk
-/// (off the runtime, on its blocking pool), else what `listed` says.
-async fn look_at(state: &WriteOperationState, volume: &dyn Volume, path: &AppPath, listed: &FileEntry) -> Option<Look> {
+/// (off the runtime, on its blocking pool), else what `listed` says. And whether its date could be
+/// settled first: before the read a file that won't open is looked at all the same, for packing it
+/// needs to open it too, but a last look can't trust it.
+async fn look_at(
+    state: &WriteOperationState,
+    volume: &dyn Volume,
+    path: &AppPath,
+    listed: &FileEntry,
+) -> (Settled, Option<Look>) {
     match local_file(volume, path) {
         Some(file) => {
             let dates = Arc::clone(&state.mounted_dates);
             state
-                .scope()
-                .host()
-                .runtime()
-                .spawn_blocking(move || {
-                    // One that won't open is looked at all the same: packing it needs to read it, too.
-                    dates.settle(&file);
-                    Look::of_local(&file).ok()
-                })
+                .unless_stopped(move || (dates.settle(&file), Look::of_local(&file).ok()))
                 .await
-                .ok()
-                .flatten()
+                .unwrap_or((Settled::Refused, None))
         }
-        None => Some(Look::of_listed(listed)),
+        None => (Settled::AsShown, Some(Look::of_listed(listed))),
     }
 }
 
@@ -347,7 +346,7 @@ pub(crate) async fn look_at_planned_file(
     if !state.remembers_originals {
         return None;
     }
-    look_at(state, volume, file, listed).await.map(Box::new)
+    look_at(state, volume, file, listed).await.1.map(Box::new)
 }
 
 /// Sources INSIDE a zip change only when that zip does, so a compress that
@@ -372,12 +371,12 @@ pub(crate) async fn look_at_archive_holding_the_sources(
 /// How the zip at `archive` on `parent` looks, for sources inside it, before the walk.
 async fn look_at_source_archive(state: &WriteOperationState, parent: &dyn Volume, archive: &AppPath) -> Option<Look> {
     let entry = parent.get_metadata(archive).await.ok()?;
-    look_at(state, parent, archive, &entry).await
+    look_at(state, parent, archive, &entry).await.1
 }
 
 /// Judges the file at `path`, which `listed` describes: on a local disk by its
 /// own `lstat` right now, and by the attributes it wears. Elsewhere those are
-/// `packed_attributes.rs`'s to ask, many files at once.
+/// `packed_attributes.rs`'s to ask, many files at once. A stop that comes first answers `Unproven`.
 pub(crate) async fn judge_file(
     state: &WriteOperationState,
     volume: &dyn Volume,
@@ -400,10 +399,7 @@ pub(crate) async fn judge_file(
         };
     };
     state
-        .scope()
-        .host()
-        .runtime()
-        .spawn_blocking(move || judge_local(&stamp, held.as_ref(), &file, &dates))
+        .unless_stopped(move || judge_local(&stamp, held.as_ref(), &file, &dates))
         .await
         .unwrap_or(Verdict::Unproven)
 }
@@ -542,8 +538,9 @@ pub(crate) async fn judge_source_archive(
         return Verdict::Unproven;
     };
     match look_at(state, parent, archive, &entry).await {
-        Some(now) => packed.judge_archive(archive, &now),
-        None => Verdict::Unproven,
+        (Settled::AsShown | Settled::Opened, Some(now)) => packed.judge_archive(archive, &now),
+        // One that won't open may hide a save.
+        (Settled::Refused, _) | (_, None) => Verdict::Unproven,
     }
 }
 

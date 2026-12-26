@@ -124,6 +124,9 @@ pub(crate) struct ListedStamp {
     node: Option<ListedNode>,
     /// `FileEntry::inode`, where the caller compares it ([`Stamp::of_source`]).
     inode: Option<u64>,
+    /// The date by a local file's own `lstat`, where the caller asked ([`Stamp::dated_on_disk`]):
+    /// finer than the row's whole seconds.
+    on_disk: Option<SystemTime>,
 }
 
 /// How a file looked, by the most exact answer its volume has: an `lstat` on a
@@ -147,6 +150,7 @@ impl Stamp {
             modified_at: entry.modified_at.filter(|seconds| *seconds > 0),
             node: entry.node_id,
             inode: None,
+            on_disk: None,
         })
     }
 
@@ -167,7 +171,19 @@ impl Stamp {
             modified_at,
             node: entry.node_id,
             inode: entry.inode,
+            on_disk: None,
         })
+    }
+
+    /// This row's look with the date that the file's own `lstat` gives. ❗ Without it a local file
+    /// saved twice within a second, at the same length, looks untouched. `None` for a volume that
+    /// isn't a local disk.
+    #[must_use]
+    pub(crate) fn dated_on_disk(self, on_disk: Option<SystemTime>) -> Self {
+        match self {
+            Self::Listed(row) => Self::Listed(ListedStamp { on_disk, ..row }),
+            Self::Local(_) => self,
+        }
     }
 
     /// [`Self::of_source`] for the file at `path` that looked like `before` earlier in the move.
@@ -230,6 +246,12 @@ impl Stamp {
             (true, true) => StillThe::Same,
             (true, false) => StillThe::CantTell,
         }
+    }
+
+    /// [`Self::compare`] for a row alone, which holds no [`Self::dated_on_disk`]. Good for a first
+    /// pass over a listing, ❌ never for the last look before a delete.
+    pub(crate) fn compare_with_a_row(&self, now: &Self) -> StillThe {
+        self.dated_on_disk(None).compare(now)
     }
 
     /// [`Self::compare`] for a file asked by a stat after a listing had cleared it. Only a listing may

@@ -85,25 +85,36 @@ pub(crate) mod played {
 
     /// The dates waiting for the next open of their file.
     type Waiting = Arc<Mutex<HashMap<PathBuf, SystemTime>>>;
+    /// What the next settling of a file does before it answers: a server that takes its time.
+    type Slow = Arc<Mutex<HashMap<PathBuf, Box<dyn FnOnce() + Send>>>>;
 
-    static MOUNTS: Mutex<Vec<(PathBuf, Waiting)>> = Mutex::new(Vec::new());
+    static MOUNTS: Mutex<Vec<(PathBuf, Waiting, Slow)>> = Mutex::new(Vec::new());
 
     /// Plays one until it's dropped.
     pub(crate) struct PlayedMount {
         root: PathBuf,
         waiting: Waiting,
+        slow: Slow,
     }
 
     impl PlayedMount {
         pub(crate) fn at(root: &Path) -> Self {
-            let waiting = Waiting::default();
+            let (waiting, slow) = (Waiting::default(), Slow::default());
             MOUNTS
                 .lock_ignore_poison()
-                .push((root.to_path_buf(), Arc::clone(&waiting)));
+                .push((root.to_path_buf(), Arc::clone(&waiting), Arc::clone(&slow)));
             Self {
                 root: root.to_path_buf(),
                 waiting,
+                slow,
             }
+        }
+
+        /// Has the next open that settles `file` take as long as `wait` does.
+        pub(crate) fn hold_the_open_of(&self, file: &Path, wait: impl FnOnce() + Send + 'static) {
+            self.slow
+                .lock_ignore_poison()
+                .insert(file.to_path_buf(), Box::new(wait));
         }
 
         /// Saves `bytes` into the file at `file`, which goes on showing `shown` until someone opens
@@ -131,7 +142,7 @@ pub(crate) mod played {
 
     impl Drop for PlayedMount {
         fn drop(&mut self) {
-            MOUNTS.lock_ignore_poison().retain(|(root, _)| *root != self.root);
+            MOUNTS.lock_ignore_poison().retain(|(root, ..)| *root != self.root);
         }
     }
 
@@ -139,11 +150,19 @@ pub(crate) mod played {
         MOUNTS
             .lock_ignore_poison()
             .iter()
-            .any(|(root, _)| folder.starts_with(root))
+            .any(|(root, ..)| folder.starts_with(root))
     }
 
     pub(super) fn opened(file: &Path) {
-        for (root, waiting) in &*MOUNTS.lock_ignore_poison() {
+        let slow = MOUNTS
+            .lock_ignore_poison()
+            .iter()
+            .find_map(|(_, _, slow)| slow.lock_ignore_poison().remove(file));
+        // ❗ With no lock held: other tests' mounts are in the same list.
+        if let Some(wait) = slow {
+            wait();
+        }
+        for (root, waiting, _) in &*MOUNTS.lock_ignore_poison() {
             if file.starts_with(root)
                 && let Some(kept) = waiting.lock_ignore_poison().remove(file)
             {

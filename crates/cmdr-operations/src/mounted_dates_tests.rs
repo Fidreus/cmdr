@@ -158,3 +158,104 @@ fn only_a_file_on_a_mount_is_opened() {
         assert_eq!(dates.settle(&share.join("a.txt")), Settled::Refused);
     }
 }
+
+/// ❗ A zip whose entries are about to go, on a mount: while an app holds it so that it won't open, a
+/// save may be hiding, and the edit that drops the entries may well find it open again.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_source_zip_that_wont_open_vouches_for_nothing() {
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::time::UNIX_EPOCH;
+
+    use cmdr_fs::os_junk_files::OsJunkFiles;
+
+    use crate::packed_originals::{Look, PackedOriginals, Verdict, judge_source_archive};
+
+    let dir = TestDir::new("mounted_dates_source_zip");
+    let zip = dir.join("a.zip");
+    std::fs::write(&zip, b"zip").expect("seed");
+    let long_ago = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let file = std::fs::File::options().write(true).open(&zip).expect("open");
+    file.set_modified(long_ago).expect("date it");
+    let _mount = PlayedMount::at(&dir);
+    let volume = crate::local_disk::folder_volume("Share", dir.to_path_buf(), crate::host::testing::pane_order_host());
+    let path = app_path_of(&zip);
+    let look = Look::of_local(&zip).expect("a look");
+    let packed = PackedOriginals::of(
+        &*volume,
+        OsJunkFiles::Include,
+        SystemTime::now(),
+        Some((path.clone(), Some(look))),
+        std::iter::empty(),
+    );
+    let engine = TestOperations::new();
+    let state = engine.new_operation_state(Duration::ZERO);
+    assert_eq!(
+        judge_source_archive(&state, &*volume, &packed, &path).await,
+        Verdict::Unchanged,
+        "precondition"
+    );
+
+    // Its change time moves too, which alone would read as `Changed`.
+    let mode = |mode| std::fs::set_permissions(&zip, std::fs::Permissions::from_mode(mode)).expect("chmod");
+    mode(0o000);
+    // Root opens it all the same.
+    if std::fs::File::open(&zip).is_err() {
+        assert_eq!(
+            judge_source_archive(&state, &*volume, &packed, &path).await,
+            Verdict::Unproven
+        );
+    }
+    mode(0o600);
+}
+
+/// ❗ A server that went silent answers an open late or never. A Cancel doesn't wait for it, and what
+/// wasn't looked at isn't vouched for.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_ends_a_look_at_a_file_that_wont_open() {
+    use crate::packed_originals::{PackedOriginal, PackedOriginals, Verdict, judge_file, look_at_planned_file};
+
+    let dir = TestDir::new("mounted_dates_cancel");
+    let file = dir.join("a.txt");
+    std::fs::write(&file, b"text").expect("seed");
+    let mount = PlayedMount::at(&dir);
+    let volume = crate::local_disk::folder_volume("Share", dir.to_path_buf(), crate::host::testing::pane_order_host());
+    let path = app_path_of(&file);
+    let row = volume.get_metadata(&path).await.expect("a row");
+    let engine = TestOperations::new();
+    let mut state = engine.new_operation_state(Duration::ZERO);
+    state.remembers_originals = true;
+    let look = look_at_planned_file(&state, &*volume, &path, &row)
+        .await
+        .expect("a look");
+    let original = PackedOriginal {
+        path: &path,
+        is_directory: false,
+        size: 4,
+        modified: None,
+        look: Some(&look),
+    };
+    let packed = PackedOriginals::of(
+        &*volume,
+        cmdr_fs::os_junk_files::OsJunkFiles::Include,
+        SystemTime::now() + Duration::from_secs(60),
+        None,
+        [(original, None)].into_iter(),
+    );
+    assert_eq!(
+        judge_file(&state, &*volume, &packed, &path, &row).await,
+        Verdict::Unchanged,
+        "precondition"
+    );
+
+    let (release, held) = std::sync::mpsc::channel::<()>();
+    let stop = state.stop_work.clone();
+    mount.hold_the_open_of(&file, move || {
+        stop.cancel();
+        let _ = held.recv_timeout(Duration::from_secs(20));
+    });
+    let looks = judge_file(&state, &*volume, &packed, &path, &row);
+    let verdict = tokio::time::timeout(Duration::from_secs(5), looks).await;
+    let _ = release.send(());
+    assert_eq!(verdict.expect("the Cancel doesn't wait"), Verdict::Unproven);
+}

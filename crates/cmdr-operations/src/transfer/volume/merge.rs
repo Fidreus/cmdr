@@ -52,7 +52,7 @@ use super::merge_leaves::{
 };
 use super::preflight::SourceFileFacts;
 use super::rename_merge::merges_as_a_directory;
-use super::source_ledger::with_settled_date;
+use super::source_ledger::stamp_listed;
 use super::strategy::Replaces;
 use super::strategy::{LandingName, staging_for};
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
@@ -1035,8 +1035,10 @@ impl<'a> Walk<'a, '_> {
             // that fails WITHOUT failing its source, a refused name the person
             // skipped, comes off again (`LeafPool::settle_refused`).
             if created.records_sources() {
-                let row = with_settled_date(state, &**source_volume, &child_source, entry).await;
-                created.record_carried_source(&**source_volume, &child_source, &row);
+                let stamp = pool
+                    .drive(stamp_listed(state, &**source_volume, &child_source, entry))
+                    .await;
+                created.record_carried_source(&child_source, stamp);
             }
 
             // PLAN MODE (one-pass sequential extract): the destination + conflict are

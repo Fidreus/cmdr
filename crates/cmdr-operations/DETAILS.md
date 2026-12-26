@@ -2225,6 +2225,10 @@ and the date then stays. A direct connection (SMB included) always says the serv
   whatever forgives one loses the other. With the look between the open and the read, nothing has to be forgiven: a save
   before the look is in the bytes, and one after it shows.
 - A file that won't open at the last look stays, as unproven: a save may be hiding.
+- **A mount is whatever isn't a known local disk** (`cmdr_local::filesystem_kind::path_is_on_network_mount`, links on
+  the way followed): SMB, NFS, WebDAV, and FUSE, a cloud drive's own mount included. ❌ Not a USB stick, a disk image,
+  or a File Provider folder (iCloud Drive, Dropbox): those are on a local disk, so nothing online-only is opened there.
+- Only a plain file is opened, ❌ never a pipe, a device, or a link.
 - **What it can't see**: an app on this Mac that saved and still holds the file open (macOS shows that date up to three
   seconds later, whoever opens or syncs the file), and a save on the server itself in the last three seconds, which even
   a read doesn't show. Another SMB client's save shows at the open.

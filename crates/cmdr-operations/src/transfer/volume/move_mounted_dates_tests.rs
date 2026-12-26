@@ -51,6 +51,8 @@ struct Source {
     inner: Arc<dyn Volume>,
     mount: PlayedMount,
     file: PathBuf,
+    /// The save's own date.
+    saved: SystemTime,
     due: Mutex<Option<Moment>>,
 }
 
@@ -61,7 +63,7 @@ impl Source {
             let shows = std::fs::metadata(&self.file)
                 .and_then(|file| file.modified())
                 .expect("a date");
-            self.mount.save(&self.file, NEW, shows, kept() + Duration::from_secs(5));
+            self.mount.save(&self.file, NEW, shows, self.saved);
         }
     }
 }
@@ -150,8 +152,8 @@ struct Moved {
     stayed: Option<AppearedDuringMove>,
 }
 
-/// Moves `docs/a.txt`, picked by itself or in its folder, while someone saves over it at `due`.
-async fn move_while(picked_alone: bool, due: Option<Moment>) -> Moved {
+/// Moves `docs/a.txt`, picked by itself or in its folder, while someone saves over it at `due`, which dates it `saved`.
+async fn move_while(picked_alone: bool, due: Option<Moment>, saved: SystemTime) -> Moved {
     let dir = TestDir::new("move_mounted_dates");
     let folder = dir.join("docs");
     std::fs::create_dir(&folder).expect("mkdir");
@@ -164,6 +166,7 @@ async fn move_while(picked_alone: bool, due: Option<Moment>) -> Moved {
         inner: Arc::new(local),
         mount,
         file: file.clone(),
+        saved,
         due: Mutex::new(due),
     });
     let engine = TestOperations::new();
@@ -235,7 +238,7 @@ crate::forward_volume_methods!(impl Volume for LandsThenTells, inner => every_ot
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_file_nobody_touched_goes_though_opening_it_changes_its_date() {
     for picked_alone in [true, false] {
-        let moved = move_while(picked_alone, None).await;
+        let moved = move_while(picked_alone, None, kept()).await;
         assert!(moved.stayed.is_none(), "alone: {picked_alone}: {:?}", moved.stayed);
         assert_eq!(moved.at_the_source, None, "alone: {picked_alone}");
         assert_eq!(moved.at_the_destination, OLD, "alone: {picked_alone}");
@@ -246,6 +249,13 @@ async fn a_file_nobody_touched_goes_though_opening_it_changes_its_date() {
 /// moved; any later one is only in the original, which stays, though no date shows it before an open.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_save_in_any_gap_of_the_move_is_kept() {
+    // The second one is in the same second as the old date, which a volume's row can't tell apart.
+    for saved in [kept() + Duration::from_secs(5), shown() + Duration::from_millis(5)] {
+        saves_in_every_gap(saved).await;
+    }
+}
+
+async fn saves_in_every_gap(saved: SystemTime) {
     for picked_alone in [true, false] {
         for (moment, original_stays) in [
             (Moment::BeforeTheLook, false),
@@ -258,8 +268,8 @@ async fn a_save_in_any_gap_of_the_move_is_kept() {
             if picked_alone && moment == Moment::OnceListed {
                 continue;
             }
-            let what = format!("{moment:?}, alone: {picked_alone}");
-            let moved = move_while(picked_alone, Some(moment)).await;
+            let what = format!("{moment:?}, alone: {picked_alone}, saved: {saved:?}");
+            let moved = move_while(picked_alone, Some(moment), saved).await;
             if original_stays {
                 assert_eq!(moved.at_the_source.as_deref(), Some(NEW), "{what}");
                 assert_eq!(moved.stayed.map(|left| left.changed_count), Some(1), "{what}");
@@ -268,5 +278,140 @@ async fn a_save_in_any_gap_of_the_move_is_kept() {
                 assert_eq!(moved.at_the_destination, NEW, "{what}");
             }
         }
+    }
+}
+
+/// Two files in a folder on a played mount, about to move to a server.
+struct TwoFiles {
+    dir: TestDir,
+    mount: PlayedMount,
+    dest: Arc<InMemoryVolume>,
+}
+
+impl TwoFiles {
+    fn new() -> Self {
+        let dir = TestDir::new("move_mounted_dates_two");
+        let folder = dir.join("docs");
+        std::fs::create_dir(&folder).expect("mkdir");
+        let mount = PlayedMount::at(&folder);
+        for name in ["a.txt", "b.txt"] {
+            std::fs::write(folder.join(name), OLD).expect("seed");
+        }
+        Self {
+            dir,
+            mount,
+            dest: Arc::new(InMemoryVolume::new("Dest").with_space_info(10_000_000, 10_000_000)),
+        }
+    }
+
+    fn file(&self, name: &str) -> PathBuf {
+        self.dir.join("docs").join(name)
+    }
+
+    async fn move_away(
+        &self,
+        state: &Arc<WriteOperationState>,
+        landed: impl Fn() + Send + Sync + 'static,
+    ) -> Result<(), WriteFailure> {
+        let source =
+            cmdr_local::LocalVolume::local_folder("Share", &*self.dir, crate::host::testing::pane_order_host());
+        let dest = LandsThenTells {
+            inner: Arc::clone(&self.dest),
+            landed: Box::new(landed),
+        };
+        move_volumes_with_progress(
+            Arc::new(CollectorEventSink::new()),
+            "op-mounted-dates-two",
+            state,
+            Arc::new(source),
+            &[app_path_of(&self.dir.join("docs"))],
+            Arc::new(dest),
+            &app_path_buf("/"),
+            &VolumeCopyConfig::default(),
+        )
+        .await
+    }
+}
+
+/// ❗ The walk opens the next file while the ones before it copy. Those move only while the walk
+/// polls them, so an open awaited by itself would stop them all for as long as the share takes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_open_holds_up_no_other_file() {
+    let files = TwoFiles::new();
+    let (landed, first_landed) = std::sync::mpsc::channel();
+    let landed_meanwhile = Arc::new(Mutex::new(None));
+    let answer = Arc::clone(&landed_meanwhile);
+    files.mount.hold_the_open_of(&files.file("b.txt"), move || {
+        let came = first_landed.recv_timeout(Duration::from_secs(5)).is_ok();
+        *answer.lock_ignore_poison() = Some(came);
+    });
+    let engine = TestOperations::new();
+    let state = Arc::new(engine.new_operation_state(Duration::ZERO));
+
+    let on_landing = move || {
+        // Nobody listens once the open is over.
+        let _ = landed.send(());
+    };
+    files.move_away(&state, on_landing).await.expect("the move completes");
+
+    assert_eq!(
+        *landed_meanwhile.lock_ignore_poison(),
+        Some(true),
+        "a.txt lands while b.txt opens"
+    );
+}
+
+/// A server that went silent answers an open late or never. A Cancel doesn't wait for it, and the
+/// original it was about stays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_ends_a_move_whose_file_wont_open() {
+    for at_the_last_look in [false, true] {
+        let files = Arc::new(TwoFiles::new());
+        let engine = TestOperations::new();
+        let mut state = engine.new_operation_state(Duration::ZERO);
+        state.barriers = cmdr_fs::durable::DeviceBarriers::with_interval(Duration::MAX);
+        let state = Arc::new(state);
+        let (release, held) = std::sync::mpsc::channel::<()>();
+        let hold = {
+            let (files, state) = (Arc::clone(&files), Arc::clone(&state));
+            let held = Mutex::new(Some(held));
+            move || {
+                let Some(held) = held.lock_ignore_poison().take() else {
+                    return;
+                };
+                let state = Arc::clone(&state);
+                files.mount.hold_the_open_of(&files.file("b.txt"), move || {
+                    state.intent().set_for_test(crate::OperationIntent::Stopped);
+                    state.stop_work.cancel();
+                    // Until the test lets go, long after the move has to be over.
+                    let _ = held.recv_timeout(Duration::from_secs(20));
+                });
+            }
+        };
+        if !at_the_last_look {
+            hold();
+        }
+        let lands = Mutex::new(0);
+        let on_landing = move || {
+            let mut lands = lands.lock_ignore_poison();
+            *lands += 1;
+            if at_the_last_look && *lands == 2 {
+                hold();
+            }
+        };
+
+        let ended = tokio::time::timeout(Duration::from_secs(10), files.move_away(&state, on_landing)).await;
+
+        // The open may be over by now.
+        let _ = release.send(());
+        let ended = ended.expect("the Cancel doesn't wait for the open");
+        assert!(
+            matches!(
+                ended.map_err(|failure| failure.error),
+                Err(WriteOperationError::Cancelled { .. })
+            ),
+            "at the last look: {at_the_last_look}"
+        );
+        assert_eq!(std::fs::read(files.file("b.txt")).expect("it stays"), OLD);
     }
 }

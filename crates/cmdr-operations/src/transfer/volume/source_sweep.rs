@@ -61,12 +61,11 @@ use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
-use crate::mounted_dates::Settled;
 use crate::removal::{ListingAge, Stamp, StillThe};
 
 mod last_look;
 
-use last_look::FolderRows;
+use last_look::{FileNow, FolderRows, LinkNow, look_at_file};
 
 /// What the sweep left in one source folder.
 // DEFAULT-OK: zero is "the sweep has left nothing here yet", true of a sweep
@@ -367,20 +366,27 @@ impl Sweep<'_> {
                             note_outcome(Ok(true), remains, first_failure);
                             continue;
                         }
-                        match self.link_as_carried(ledger, dir, &path_app, entry, rows).await {
+                        let look = self.link_as_carried(ledger, dir, &path_app, entry, rows).await;
+                        // A stop cuts the look short, so its answer says nothing then.
+                        if self.halts() {
+                            return Advanced::Halted;
+                        }
+                        match look {
                             Err(e) => Err(e),
-                            Ok(StillThe::Changed) => {
+                            Ok(LinkNow::Gone) => {
+                                self.removals.asked_for(std::slice::from_ref(&path_app.into_owned()));
+                                left.read_gone = true;
+                                Ok(false)
+                            }
+                            Ok(LinkNow::There(StillThe::Changed)) => {
                                 left.changed += 1;
                                 Ok(true)
                             }
-                            Ok(StillThe::CantTell) => {
+                            Ok(LinkNow::There(StillThe::CantTell)) => {
                                 left.unproven += 1;
                                 Ok(true)
                             }
-                            Ok(StillThe::Same) => {
-                                if self.halts() {
-                                    return Advanced::Halted;
-                                }
+                            Ok(LinkNow::There(StillThe::Same)) => {
                                 self.remove_entry(&path_app).await.at_source(&*path_app).map(|()| false)
                             }
                         }
@@ -400,8 +406,9 @@ impl Sweep<'_> {
                             left.appeared += 1;
                             Ok(true)
                         }
+                        // By the row alone: the last look asks the disk too.
                         Some(before) => match before
-                            .compare(&Stamp::of_source_since(before, &**self.volume, &path_app, entry).await)
+                            .compare_with_a_row(&Stamp::of_source_since(before, &**self.volume, &path_app, entry).await)
                         {
                             StillThe::Changed => {
                                 left.changed += 1;
@@ -714,6 +721,10 @@ async fn sweep_once(
                     look = look_at_file(sweep, source, *before).await?;
                 }
             }
+            // A stop cuts a look short, so its answer says nothing then.
+            if sweep.state.work_stopped() {
+                return Ok(SweepRun::Halted);
+            }
             let mut left = FolderLeftovers::default();
             match look {
                 FileNow::Unchanged | FileNow::Gone => {}
@@ -733,44 +744,6 @@ async fn sweep_once(
             Ok(ended)
         }
     }
-}
-
-/// How a top-level source file looks now.
-enum FileNow {
-    /// As it did before its copy.
-    Unchanged,
-    Changed,
-    /// Nothing differs, and nothing would show a save.
-    Unproven,
-    /// The zip it went into has no place for one of its flags, or for something else it wears.
-    NotHeld,
-    /// Gone already, which leaves the verdict to the delete.
-    Gone,
-}
-
-/// Looks at a top-level source file again. A stamp that couldn't be taken proves nothing, so the
-/// file counts as changed and stays.
-async fn look_at_file(sweep: &Sweep<'_>, file: &AppPath, before: Option<Stamp>) -> Result<FileNow, PathedVolumeError> {
-    if sweep.state.settle_date(&**sweep.volume, file).await == Settled::Refused {
-        return Ok(FileNow::Unproven);
-    }
-    let now = match sweep.volume.get_metadata(file).await {
-        Ok(now) => now,
-        Err(VolumeError::NotFound(_)) => return Ok(FileNow::Gone),
-        Err(e) => return Err(e).at_source(file),
-    };
-    let Some(before) = before else {
-        return Ok(FileNow::Changed);
-    };
-    let now_stamp = Stamp::of_source_since(&before, &**sweep.volume, file, &now).await;
-    Ok(match before.compare(&now_stamp) {
-        StillThe::Changed => FileNow::Changed,
-        StillThe::CantTell => FileNow::Unproven,
-        StillThe::Same => match sweep.held {
-            Some(held) if !held.holds_listed_flags(&**sweep.volume, &now) => FileNow::NotHeld,
-            _ => FileNow::Unchanged,
-        },
-    })
 }
 
 /// The name of the folder a moved source's leftovers sit in, for the completion sentence

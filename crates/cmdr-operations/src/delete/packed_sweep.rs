@@ -555,6 +555,10 @@ impl Sweep<'_> {
         for (index, file) in files.iter().enumerate() {
             let Some(row) = rows.by_path.get(file) else { continue };
             let mut verdict = judge_file(self.state, &**self.volume, self.packed, file, row).await;
+            // A stop cuts the look short, so its answer says nothing then.
+            if self.state.work_stopped() {
+                return Err(SweepStop::cancelled(file));
+            }
             // Deleting it may take its `._name` along. A local file's own look has that one.
             if verdict == Verdict::Unchanged && local_file(&**self.volume, file).is_some() {
                 verdict = self.judge_skipped_sidecars(rows.sidecars_of(file)).await?;

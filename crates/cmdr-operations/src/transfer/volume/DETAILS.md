@@ -1425,21 +1425,23 @@ the temp; on a failure INSIDE it the original goes back to its name, and only wh
 `move_op/source_sweep.rs`). The copy walk (`merge.rs::Walk`) records into `CreatedPaths::recording_sources()` every
 source folder it lists and every source file it carries, stamped from the listing that found it (`Stamp::of_source`:
 size, `modified_at`, and the node number or `inode` where the backend has one). On a share the OS mounted the row is
-read anew once the file has been opened (`source_ledger.rs::with_settled_date`). The walk lists a level before any of
-its leaves stream, so a save during the copy counts too. After the copy lands, `sweep_moved_folder` lists each walked
-folder ONCE more (one round trip per folder) and deletes only a ledgered file whose listing still matches its stamp; a
-folder goes only once nothing stays in it, through the empty-only `Volume::delete_directory`. What stays is the user's
-only copy of something, and the completion event counts it through `AppearedDuringMove` (`../left_in_source.rs`, shared
-with the local engine): an entry the walk never saw APPEARED (a whole unknown folder counts once), a ledgered file that
-no longer matches CHANGED, and a merge Skip is spared without being counted. A top-level FILE source gets the same check
+read anew once the file has been opened (`source_ledger.rs::with_settled_date`). For a local source the stamp also holds
+the date by the file's own `lstat` (`Stamp::dated_on_disk`), taken again at the last look: a row's date is whole
+seconds, and a second save within one, at the same length, would go unseen. The walk lists a level before any of its
+leaves stream, so a save during the copy counts too. After the copy lands, `sweep_moved_folder` lists each walked folder
+ONCE more (one round trip per folder) and deletes only a ledgered file whose listing still matches its stamp; a folder
+goes only once nothing stays in it, through the empty-only `Volume::delete_directory`. What stays is the user's only
+copy of something, and the completion event counts it through `AppearedDuringMove` (`../left_in_source.rs`, shared with
+the local engine): an entry the walk never saw APPEARED (a whole unknown folder counts once), a ledgered file that no
+longer matches CHANGED, and a merge Skip is spared without being counted. A top-level FILE source gets the same check
 with `get_metadata` before the copy and again before its delete (`stamp_file`, `look_at_file`); a stamp that couldn't be
 taken keeps the file. **Decision/Why an mtime**: both reads ask the same backend about the same file the same way, so a
 coarse clock truncates both alike. **A file without a size or a date stays** (`StillThe::CantTell`, counted as
 `unproven`): two missing dates are equal, and a save of the same length would go unseen. So a move off a phone that
 dates nothing leaves its originals there. A node number nobody gives drops out. The gaps: a same-size save inside one
-listing second (a local source's inode still catches a save-by-rename), a backend whose listing is served from a cache
-that missed the change (MTP invalidates on the device's `ObjectInfoChanged` events, and a device that sends none can
-show a stale stamp), and the round trip between the last look and the delete. Without the ledger, a recursive
+listing second on a server (a node number still catches a save by rename), a backend whose listing is served from a
+cache that missed the change (MTP invalidates on the device's `ObjectInfoChanged` events, and a device that sends none
+can show a stale stamp), and the round trip between the last look and the delete. Without the ledger, a recursive
 `remove_tree` deleted whatever the folder held when the copy ended, including a file saved over after its copy and a
 download that landed mid-copy. Pinned by `move_source_drift_tests.rs` (changed, appeared, a top-level file, and a clean
 move). A link is a leaf here too: any entry that might be a folder or a link asks `Volume::entry_kind` (`kind_of`), and
@@ -1464,6 +1466,11 @@ stays, and so does a file its volume won't answer for. The same three ways as th
 **A link in a folder is held to its stamp too** (`Sweep::link_as_carried`), as a picked one is: once someone points it
 elsewhere, it stays, as changed. ❗ Its folder's listing answers, taken again once it's old, ❌ never a stat: SFTP's and
 NFS's answer for what the link leads to. A link to a folder that the walk went through has no stamp and goes as before.
+A link without a date stays, as unproven.
+
+**A Cancel doesn't wait for a look at a local file** (`state/settled_dates.rs::unless_stopped`): a mount whose server
+went silent answers an open late or never. ❗ So a look says nothing once the operation is stopping, and every caller
+asks that first. A move between two local drives works on a thread of its own and does wait, as its reads do.
 
 A file that's gone by then isn't deleted by its name, for a new one could have turned up there, but the history has it.
 For a move into a zip, what the original wears is asked first, since that takes longer. The files go one after another

@@ -97,8 +97,8 @@ pub(crate) async fn stamp_source(
             match kind_of(volume, &entry, &path).await? {
                 EntryKind::Directory => pending.push(path),
                 EntryKind::File => {
-                    let row = with_settled_date(state, &**volume, &path, &entry).await;
-                    ledger.record_carried_file(path, Stamp::of_source(&**volume, &row));
+                    let stamp = stamp_listed(state, &**volume, &path, &entry).await;
+                    ledger.record_carried_file(path, stamp);
                 }
                 // A link is never walked through (it could loop, and a move
                 // carries a link as itself); unrecorded, it stays in the source.
@@ -114,19 +114,34 @@ pub(crate) async fn stamp_source(
 /// during the copy counts as a change too. `None` when the stat fails.
 pub(super) async fn stamp_file(state: &WriteOperationState, volume: &Arc<dyn Volume>, file: &AppPath) -> Option<Stamp> {
     state.settle_date(&**volume, file).await;
-    volume
-        .get_metadata(file)
-        .await
-        .ok()
-        .map(|entry| Stamp::of_source(&**volume, &entry))
+    if state.work_stopped() {
+        return None;
+    }
+    let entry = volume.get_metadata(file).await.ok()?;
+    let on_disk = state.date_on_disk(&**volume, file).await;
+    Some(Stamp::of_source(&**volume, &entry).dated_on_disk(on_disk))
+}
+
+/// The stamp of the file or link at `path`, which its folder's listing had as `listed`.
+///
+/// ❗ Before its bytes are read, so a save during the copy counts as a change too.
+pub(super) async fn stamp_listed(
+    state: &WriteOperationState,
+    volume: &dyn Volume,
+    path: &AppPath,
+    listed: &FileEntry,
+) -> Stamp {
+    let row = with_settled_date(state, volume, path, listed).await;
+    let on_disk = state.date_on_disk(volume, path).await;
+    Stamp::of_source(volume, &row).dated_on_disk(on_disk)
 }
 
 /// `listed`, the row of the file at `path`, with the date that a mounted share shows once the file has
 /// been opened (`crate::mounted_dates`): the copy opens it too, and an untouched file would look saved.
 ///
-/// ❗ Before its bytes are read. The new row counts only while it names the same file at the same size;
-/// otherwise the listed one stands, and the sweep keeps the file.
-pub(super) async fn with_settled_date<'e>(
+/// The new row counts only while it names the same file at the same size; otherwise the listed one
+/// stands, and the sweep keeps the file.
+async fn with_settled_date<'e>(
     state: &WriteOperationState,
     volume: &dyn Volume,
     path: &AppPath,

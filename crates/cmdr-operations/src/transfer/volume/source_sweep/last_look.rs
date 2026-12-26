@@ -25,6 +25,12 @@ enum Now {
     Unanswered,
 }
 
+/// What became of a carried link.
+pub(super) enum LinkNow {
+    There(StillThe),
+    Gone,
+}
+
 /// How a folder's files are asked about, and what a phone last said of them.
 pub(super) struct FolderRows {
     age: ListingAge,
@@ -132,10 +138,10 @@ impl Sweep<'_> {
         link: &AppPath,
         listed: &FileEntry,
         rows: &mut FolderRows,
-    ) -> Result<StillThe, PathedVolumeError> {
+    ) -> Result<LinkNow, PathedVolumeError> {
         // A link to a folder that the walk went through has no stamp: only its target was copied.
         let Some(before) = ledger.files.get(link) else {
-            return Ok(StillThe::Same);
+            return Ok(LinkNow::There(StillThe::Same));
         };
         if rows.age.is_stale() {
             let age = ListingAge::asking_now();
@@ -143,14 +149,16 @@ impl Sweep<'_> {
             rows.age = age.answered();
         }
         let now = match &rows.since {
-            // Gone by now, which its delete finds out.
             Some(since) => match since.get(link) {
                 Some(row) => row,
-                None => return Ok(StillThe::Same),
+                // ❌ Not deleted by its name, as with a file that's gone.
+                None => return Ok(LinkNow::Gone),
             },
             None => listed,
         };
-        Ok(before.compare(&Stamp::of_source_since(before, &**self.volume, link, now).await))
+        let now = Stamp::of_source_since(before, &**self.volume, link, now).await;
+        let on_disk = self.state.date_on_disk(&**self.volume, link).await;
+        Ok(LinkNow::There(before.compare(&now.dated_on_disk(on_disk))))
     }
 
     /// Whether `file`, which `now` describes, is still what the move carried. `by_a_stat`: it's a stat's
@@ -159,7 +167,10 @@ impl Sweep<'_> {
         if now.is_directory || now.is_symlink {
             return StillThe::Changed;
         }
-        let now = Stamp::of_source_since(before, &**self.volume, file, now).await;
+        let on_disk = self.state.date_on_disk(&**self.volume, file).await;
+        let now = Stamp::of_source_since(before, &**self.volume, file, now)
+            .await
+            .dated_on_disk(on_disk);
         if by_a_stat {
             before.compare_with_a_stat(&now)
         } else {
@@ -194,6 +205,51 @@ pub(super) struct LastLook {
     pub(super) going: Vec<AppPathBuf>,
     /// Something of it has to stay.
     pub(super) stays: bool,
+}
+
+/// How a top-level source file looks now.
+pub(super) enum FileNow {
+    /// As it did before its copy.
+    Unchanged,
+    Changed,
+    /// Nothing differs, and nothing would show a save.
+    Unproven,
+    /// The zip it went into has no place for one of its flags, or for something else it wears.
+    NotHeld,
+    /// Gone already, which leaves the verdict to the delete.
+    Gone,
+}
+
+/// Looks at a top-level source file again. A stamp that couldn't be taken proves nothing, so the
+/// file counts as changed and stays.
+pub(super) async fn look_at_file(
+    sweep: &Sweep<'_>,
+    file: &AppPath,
+    before: Option<Stamp>,
+) -> Result<FileNow, PathedVolumeError> {
+    if sweep.state.settle_date(&**sweep.volume, file).await == Settled::Refused {
+        return Ok(FileNow::Unproven);
+    }
+    let now = match sweep.volume.get_metadata(file).await {
+        Ok(now) => now,
+        Err(VolumeError::NotFound(_)) => return Ok(FileNow::Gone),
+        Err(e) => return Err(e).at_source(file),
+    };
+    let Some(before) = before else {
+        return Ok(FileNow::Changed);
+    };
+    let on_disk = sweep.state.date_on_disk(&**sweep.volume, file).await;
+    let now_stamp = Stamp::of_source_since(&before, &**sweep.volume, file, &now)
+        .await
+        .dated_on_disk(on_disk);
+    Ok(match before.compare(&now_stamp) {
+        StillThe::Changed => FileNow::Changed,
+        StillThe::CantTell => FileNow::Unproven,
+        StillThe::Same => match sweep.held {
+            Some(held) if !held.holds_listed_flags(&**sweep.volume, &now) => FileNow::NotHeld,
+            _ => FileNow::Unchanged,
+        },
+    })
 }
 
 fn in_listing(listed: &HashMap<AppPathBuf, FileEntry>, file: &AppPath) -> Now {
