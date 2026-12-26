@@ -126,7 +126,7 @@ Writing them:
   rollback planner), `cmdr-operations` (write engine), `cmdr-platform-cfg` (platform cfgs), `cmdr-viewer`,
   `cmdr-multi-rename` (⌃M), `cmdr-sync` (⌥⇧F5), `cmdr-about` (item facts), `cmdr-agent-tools` (agent tools),
   `cmdr-grants`, `cmdr-main-db` (`main.db`), `cmdr-agent-memory`, `cmdr-suggested-ops`, `cmdr-saved-servers`,
-  `cmdr-ui-state`, `cmdr-theme` (themes), `cmdr-update-trust`, `cmdr-update-manifest`, `cmdr-demo` (getcmdr.com/demo's
+  `cmdr-ui-state`, `cmdr-visits`, `cmdr-theme` (themes), `cmdr-update-trust`, `cmdr-update-manifest`, `cmdr-demo` (getcmdr.com/demo's
   engines), and two dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus `cmdr-agent`, `cmdr-tools`, and
   `fsevent-stream` (FSEvents fork).
 - `brand/`: brand and press-kit assets.
