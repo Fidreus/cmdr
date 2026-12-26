@@ -360,7 +360,7 @@ async fn a_merge_inside_one_volume_that_a_reason_keeps_counts_its_files() {
 
     move_within_same_volume_with_progress(
         Arc::clone(&events) as _,
-        "op",
+        &OperationId::from_wire("op"),
         &state,
         volume,
         &app_path_bufs(["/src/a"]),
@@ -421,7 +421,7 @@ async fn a_move_that_stops_says_how_many_items_it_had_moved() {
     let stop = errors[0].progress_at_stop.as_ref().expect("how far it got");
     assert_eq!(stop.items_moved, Some(1));
     let conn = open_read_connection(log.db()).expect("read conn");
-    let row = read_operation(&conn, &started.operation_id).expect("read op");
+    let row = read_operation(&conn, &OperationId::from_wire(&started.operation_id)).expect("read op");
     assert_eq!(row.expect("op row").items_done, 1, "and its history");
 }
 

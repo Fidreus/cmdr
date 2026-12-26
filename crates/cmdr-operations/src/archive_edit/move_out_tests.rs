@@ -1168,6 +1168,7 @@ async fn move_out_canceled_partway_counts_what_is_out() {
     assert_eq!(events.cancelled.lock_ignore_poison()[0].files_processed, out);
     assert!(read_entry(&archive, "one.txt").is_some(), "the zip keeps everything");
     let conn = cmdr_operation_log::store::open_read_connection(log.db()).expect("read conn");
-    let row = cmdr_operation_log::store::read_operation(&conn, &started.operation_id).expect("read op");
+    let row = cmdr_operation_log::store::read_operation(&conn, &OperationId::from_wire(&started.operation_id))
+        .expect("read op");
     assert_eq!(row.expect("a row").items_done, out as u64, "and so does the history");
 }

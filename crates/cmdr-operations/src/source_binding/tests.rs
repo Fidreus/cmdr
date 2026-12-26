@@ -531,7 +531,7 @@ async fn a_remote_source_that_cannot_be_read_is_neither_gone_nor_changed() {
     let kept = retain_bound_sources_on(
         &volume,
         &sink,
-        "op",
+        &OperationId::from_wire("op"),
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),

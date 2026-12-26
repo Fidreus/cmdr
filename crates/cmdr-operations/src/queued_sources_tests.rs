@@ -660,9 +660,7 @@ async fn cancelling_a_queued_zip_edit_or_compress_while_it_asks_changes_nothing(
         assert!(collector.errors.lock_ignore_poison().is_empty());
         assert_eq!(collector.cancelled.lock_ignore_poison()[0].files_processed, 0);
         let conn = open_read_connection(log.db()).expect("the log reads");
-        let row = read_operation(&conn, op_id.as_str())
-            .expect("the log reads")
-            .expect("a row");
+        let row = read_operation(&conn, &op_id).expect("the log reads").expect("a row");
         assert_eq!((row.execution_status, row.items_done), (ExecutionStatus::Canceled, 0));
     }
 }

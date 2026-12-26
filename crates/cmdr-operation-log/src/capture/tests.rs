@@ -408,7 +408,7 @@ fn an_operation_that_landed_nothing_offers_no_undo() {
         );
 
         let conn = open_read_connection(&path).expect("read conn");
-        let row = read_operation(&conn, op_id).expect("read").expect("row");
+        let row = read_operation(&conn, &id).expect("read").expect("row");
         assert_eq!((row.rollback_state, row.not_rollbackable_reason), ends, "{op_id}");
     }
 }

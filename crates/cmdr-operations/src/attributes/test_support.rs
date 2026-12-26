@@ -403,7 +403,7 @@ impl Rig {
     pub(super) fn op_row(&self, id: &OperationId) -> OperationRow {
         self.log.writer().flush_blocking().expect("the journal flushes");
         let conn = open_read_connection(self.log.db()).expect("read conn");
-        read_operation(&conn, id.as_str()).expect("read").expect("a row")
+        read_operation(&conn, id).expect("read").expect("a row")
     }
 
     /// Each row as `(path, mode before, mode after)`, in `seq` order.
