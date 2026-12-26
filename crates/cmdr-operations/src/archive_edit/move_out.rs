@@ -5,6 +5,7 @@
 //! extractions, so a crash or cancel can never lose both copies, and a
 //! partially-interrupted move CONVERGES on retry instead of restarting.
 
+use std::collections::HashSet;
 use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
@@ -247,10 +248,13 @@ impl crate::Operations {
                     return;
                 };
                 let mut inner_by_source = inner_by_source;
-                inner_by_source.retain(|(source, _)| source_paths.contains(source));
+                let still_there: HashSet<&AppPathBuf> = source_paths.iter().collect();
+                inner_by_source.retain(|(source, _)| still_there.contains(source));
 
-                // What the extract moved: set once the extract is read back.
-                let moved: Endings;
+                // What the extract moved: what its completion says, or for one that stopped and so
+                // completed nothing, what the operation's own record has.
+                let said_by_extract: Endings;
+                let moved: &Endings;
                 let status: ExecutionStatus = 'run: {
                     // How the archive looked before the first entry was read. The delete below
                     // takes entries because of what the extract landed, so it only ever runs
@@ -276,9 +280,13 @@ impl crate::Operations {
 
                     let captured = suppress.captured_complete.lock_ignore_poison().take();
                     let unlisted_in_archive = captured.as_ref().map_or(0, |c| c.unlisted_in_archive);
-                    // A stopped extract completes nothing, so the row says none moved.
-                    moved = captured.as_ref().map(Endings::said_by).unwrap_or_default();
-                    let files_extracted = captured.as_ref().map_or(0, |c| c.files_processed);
+                    moved = match &captured {
+                        Some(completion) => {
+                            said_by_extract = Endings::said_by(completion);
+                            &said_by_extract
+                        }
+                        None => &state.endings,
+                    };
                     // The move's own completion: the extract's endings, and what it says beside them.
                     let completed = |durability_unconfirmed| WriteCompleteEvent {
                         metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
@@ -301,7 +309,7 @@ impl crate::Operations {
                         events.emit_cancelled(WriteCancelledEvent {
                             operation_id: op_id.to_string(),
                             operation_type: WriteOperationType::Move,
-                            files_processed: files_extracted,
+                            files_processed: moved.landed(),
                             rollback: CancelRollback::none(),
                         });
                         break 'run ExecutionStatus::Canceled;
@@ -445,7 +453,7 @@ impl crate::Operations {
                             events.emit_cancelled(WriteCancelledEvent {
                                 operation_id: op_id.to_string(),
                                 operation_type: WriteOperationType::Move,
-                                files_processed: files_extracted,
+                                files_processed: moved.landed(),
                                 rollback: left.on_cancel(),
                             });
                             ExecutionStatus::Canceled
@@ -473,7 +481,7 @@ impl crate::Operations {
                 };
 
                 // Closes the row the move opened, before the terminal's cleanup.
-                finalize_archive_op(state.scope(), ArchiveSubkind::Edit, false, status, &moved);
+                finalize_archive_op(state.scope(), ArchiveSubkind::Edit, false, status, moved);
                 task_guard.disarm();
                 ops.manager().on_settled(&op_id);
             })
