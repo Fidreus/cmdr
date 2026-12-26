@@ -163,6 +163,7 @@ describe('SearchResultsView', () => {
       target,
       props: {
         path: `search-results://${id}`,
+        paneSide: 'right',
         cursorIndex: 0,
         isFocused: true,
         onNavigate: () => {},
@@ -190,6 +191,7 @@ describe('SearchResultsView', () => {
       target,
       props: {
         path: `search-results://${id}`,
+        paneSide: 'right',
         cursorIndex: 0,
         isFocused: true,
         onNavigate: () => {},
@@ -220,6 +222,7 @@ describe('SearchResultsView', () => {
         target,
         props: {
           path: `search-results://${id}`,
+          paneSide: 'right',
           cursorIndex: 0,
           isFocused: true,
           onNavigate: () => {},
@@ -371,6 +374,7 @@ describe('SearchResultsView', () => {
       target,
       props: {
         path: 'search-results://nonexistent-id',
+        paneSide: 'right',
         cursorIndex: 0,
         isFocused: false,
         onNavigate: () => {},
@@ -395,6 +399,7 @@ describe('SearchResultsView', () => {
       target,
       props: {
         path: `search-results://${id}`,
+        paneSide: 'right',
         cursorIndex: 1,
         isFocused: true,
         // Pre-select the middle row; the view wires this through to FullList.
@@ -426,6 +431,7 @@ describe('SearchResultsView', () => {
       target,
       props: {
         path: `search-results://${id}`,
+        paneSide: 'right',
         cursorIndex: 1,
         isFocused: true,
         onNavigate: (entry: FileEntry) => {
@@ -464,6 +470,7 @@ describe('SearchResultsView', () => {
         target,
         props: {
           path: `search-results://${id}`,
+          paneSide: 'right',
           cursorIndex: 0,
           isFocused: true,
           selectedIndices: selected,
@@ -503,7 +510,7 @@ describe('SearchResultsView', () => {
       expect(showFileContextMenuSpy.mock.calls[0][4]).toEqual({
         restrictDestinationActions: true,
         canShowInFolder: true,
-        canOpenInNewTab: true,
+        folderOpensFrom: 'right',
         // Every snapshot row is a real file, so Share and the tag colors both work on it.
         canShare: true,
         canTag: true,
@@ -530,6 +537,7 @@ describe('SearchResultsView', () => {
       target,
       props: {
         path: 'search-results://not-there',
+        paneSide: 'right',
         cursorIndex: 0,
         isFocused: false,
         onNavigate: () => {},
@@ -550,6 +558,7 @@ describe('SearchResultsView', () => {
       props: {
         // Wrong prefix: SearchResultsView extracts null and treats it as missing.
         path: '/not/a/snapshot/url',
+        paneSide: 'right',
         cursorIndex: 0,
         isFocused: false,
         onNavigate: () => {},

@@ -564,6 +564,10 @@
   "@menu.context.openInNewTab": {
     "sourceHash": "e0af5c0"
   },
+  "menu.context.openInOtherPane": "Открыть в другой панели",
+  "@menu.context.openInOtherPane": {
+    "sourceHash": "3d3500d"
+  },
   "menu.context.openInDefaultApp": "Открыть в приложении по умолчанию",
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"

@@ -160,48 +160,52 @@ function key(k: string, init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init })
 }
 
+async function mountPane(
+  target: HTMLDivElement,
+  props: { isFocused?: boolean; onRequestFocus?: () => void } = {},
+): Promise<{ component: Record<string, unknown>; pane: FilePaneAPI }> {
+  installLayoutMock({ '[data-file-list-surface]': { clientWidth: 800, clientHeight: 600 } })
+  m.openFile.mockResolvedValue(undefined)
+  m.openSelection.mockResolvedValue({ opened: 2, stayedClosed: [] })
+  listDirectoryStartMock.mockImplementation((_v, _p, _h, _sb, _so, listingId: string) =>
+    Promise.resolve({ listingId, status: { status: 'loading' } }),
+  )
+  explorerState.setTabMgr('left', createTabManager(createInitialTabState('/stub', 'root')))
+  const component = mount(FilePane, {
+    target,
+    props: {
+      paneId: 'left',
+      initialPath: '/stub',
+      volumeId: 'root',
+      volumePath: '/stub',
+      isFocused: true,
+      showHiddenFiles: true,
+      viewMode: 'full',
+      ...props,
+    },
+  })
+  const pane = component as unknown as FilePaneAPI
+  await vi.waitFor(() => {
+    expect(listDirectoryStartMock).toHaveBeenCalled()
+  })
+  events.recorder?.fireListingEvent('listing-complete', {
+    listingId: listDirectoryStartMock.mock.calls.at(-1)?.[5] as string,
+    totalCount: ROWS.length,
+    volumeRoot: '/stub',
+  })
+  // The rows are drawn, so the cursor has an entry to press Enter on.
+  await vi.waitFor(() => {
+    expect(target.querySelectorAll('.file-entry')).toHaveLength(ROWS.length)
+  })
+  return { component: component as Record<string, unknown>, pane }
+}
+
 describe('Enter with several files selected, in a mounted pane', () => {
   const { getTarget } = useMountTarget()
 
-  async function mountPane(): Promise<{ component: Record<string, unknown>; pane: FilePaneAPI }> {
-    installLayoutMock({ '[data-file-list-surface]': { clientWidth: 800, clientHeight: 600 } })
-    m.openFile.mockResolvedValue(undefined)
-    m.openSelection.mockResolvedValue({ opened: 2, stayedClosed: [] })
-    listDirectoryStartMock.mockImplementation((_v, _p, _h, _sb, _so, listingId: string) =>
-      Promise.resolve({ listingId, status: { status: 'loading' } }),
-    )
-    explorerState.setTabMgr('left', createTabManager(createInitialTabState('/stub', 'root')))
-    const component = mount(FilePane, {
-      target: getTarget(),
-      props: {
-        paneId: 'left',
-        initialPath: '/stub',
-        volumeId: 'root',
-        volumePath: '/stub',
-        isFocused: true,
-        showHiddenFiles: true,
-        viewMode: 'full',
-      },
-    })
-    const pane = component as unknown as FilePaneAPI
-    await vi.waitFor(() => {
-      expect(listDirectoryStartMock).toHaveBeenCalled()
-    })
-    events.recorder?.fireListingEvent('listing-complete', {
-      listingId: listDirectoryStartMock.mock.calls.at(-1)?.[5] as string,
-      totalCount: ROWS.length,
-      volumeRoot: '/stub',
-    })
-    // The rows are drawn, so the cursor has an entry to press Enter on.
-    await vi.waitFor(() => {
-      expect(getTarget().querySelectorAll('.file-entry')).toHaveLength(ROWS.length)
-    })
-    return { component: component as Record<string, unknown>, pane }
-  }
-
   it('opens them all through one call, the rows in the pane’s order', async () => {
     m.opensSelection = true
-    const { component, pane } = await mountPane()
+    const { component, pane } = await mountPane(getTarget())
     await pane.setCursorIndex(2)
     pane.toggleSelectionAtCursor()
     await pane.setCursorIndex(0)
@@ -222,7 +226,7 @@ describe('Enter with several files selected, in a mounted pane', () => {
   // #2192: ⌘↓ on a plain file does what Enter does, like Finder's.
   it('opens them all on Browse inside’s key too', async () => {
     m.opensSelection = true
-    const { component, pane } = await mountPane()
+    const { component, pane } = await mountPane(getTarget())
     await pane.selectAll()
     await pane.setCursorIndex(1)
     pane.handleKeyDown(key('PageDown', { ctrlKey: true }))
@@ -246,7 +250,7 @@ describe('Enter with several files selected, in a mounted pane', () => {
     ['Browse inside’s key', key('PageDown', { ctrlKey: true })],
   ])('opens only the file under the cursor on %s with the setting off', async (_name, press) => {
     m.opensSelection = false
-    const { component, pane } = await mountPane()
+    const { component, pane } = await mountPane(getTarget())
     await pane.selectAll()
     await pane.setCursorIndex(1)
     pane.handleKeyDown(press)
@@ -254,6 +258,36 @@ describe('Enter with several files selected, in a mounted pane', () => {
       expect(m.openFile).toHaveBeenCalledExactlyOnceWith('/stub/beta.mkv', 'root')
     })
     expect(m.openSelection).not.toHaveBeenCalled()
+    await unmount(component)
+  })
+})
+
+// A folder row's "Open in other pane" runs the ⌘→ command, which reads the pane the click landed
+// in: that needs the right-click itself to take focus and put the cursor on the row.
+describe('a right-click on a folder row in the unfocused pane', () => {
+  const { getTarget } = useMountTarget()
+
+  it('focuses the pane and puts the cursor on the row before the menu opens', async () => {
+    const { showFileContextMenu } = await import('#lib/tauri-commands/index.js')
+    const onRequestFocus = vi.fn()
+    const folder = ROWS[1]
+    folder.isDirectory = true
+    const { component, pane } = await mountPane(getTarget(), { isFocused: false, onRequestFocus })
+
+    getTarget()
+      .querySelectorAll('.file-entry')[1]
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+
+    await vi.waitFor(() => {
+      expect(showFileContextMenu).toHaveBeenCalledOnce()
+    })
+    expect(onRequestFocus).toHaveBeenCalled()
+    expect(pane.getCursorIndex()).toBe(1)
+    expect((await pane.refreshCursorEntry())?.path).toBe(folder.path)
+    expect(await pane.getCursorFolderTabLocation()).toEqual({ volumeId: 'root', path: folder.path })
+    expect(vi.mocked(showFileContextMenu).mock.calls[0][4]).toMatchObject({ folderOpensFrom: 'left' })
+
+    folder.isDirectory = false
     await unmount(component)
   })
 })

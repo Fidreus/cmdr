@@ -2789,6 +2789,23 @@ and `sameKindIndices(target, entries)` asks a listing snapshot which rows match.
 - ❗ **The command itself never reads any of this.** It re-reads the cursor row and the listing snapshot when it runs,
   so a stale label can't change what gets selected. This is a label, not a decision.
 
+## Mirroring into the other pane
+
+⌘→ / ⌘← (`pane.copyPathLeftToRight` / `RightToLeft`), a folder row's "Open in other pane", and Clone pane all go through
+`pane-mirror.ts`, whose header holds the per-row rules. What isn't visible from the rules:
+
+- **A right-click needs no extra wiring**: the row's own `contextmenu` handler selects it (cursor) and claims focus
+  before the menu opens, so the command then reads the clicked pane and row, whichever pane had focus. The menu id
+  carries the direction (`PaneFacts::folder_opens_from`). With several rows selected it still acts on the clicked one.
+- **Everything goes through `navigate()`** with `source: 'mirror'`, so a pinned target tab forks, and a target leaving
+  search results keeps its snapshot in history, released by the usual eviction.
+- **The cursor-row path is async** (the row re-read, then a search result's volume resolve), so a stale answer is
+  dropped: one a later mirror overtook, or one whose target pane went elsewhere meanwhile. A refused re-read has already
+  toasted, so it mirrors nothing, ❌ never the pane's own folder instead. Focus is restored to wherever it is when the
+  navigation starts, ❌ never to where it was when the command ran.
+- **A search result's file** reveals through `moveCursorByName`, ❌ not `navigateToFileInPane`, which navigates as the
+  user and would move focus to the target pane.
+
 ## Pane divider from the keyboard
 
 `pane.moveDividerLeft` / `pane.moveDividerRight` (`⌃⌥←` / `⌃⌥→` on macOS; `Alt+Shift+←/→` on Windows and Linux, Midnight

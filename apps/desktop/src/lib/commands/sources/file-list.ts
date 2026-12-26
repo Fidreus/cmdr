@@ -73,6 +73,16 @@ export const fileListCommands: CommandSource[] = [
     whileDialogOpen: BLOCKED_BY_DIALOGS,
   },
   {
+    id: 'nav.openInNewTabInOtherPane',
+    nameKey: 'commands.navOpenInNewTabInOtherPane.label',
+    descriptionKey: 'commands.navOpenInNewTabInOtherPane.description',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    // Palette only: no default key and no menu row.
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
     id: 'nav.parent',
     nameKey: 'commands.navParent.label',
     scope: 'Main window/File list',

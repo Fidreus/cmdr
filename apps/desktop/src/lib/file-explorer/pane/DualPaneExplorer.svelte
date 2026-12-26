@@ -57,7 +57,11 @@
     import TabBar from '../tabs/TabBar.svelte'
     import ReorderDragOverlay from '../reorder-drag/ReorderDragOverlay.svelte'
     import { createTabDragController } from '../tabs/tab-drag-controller.svelte'
-    import { openLocationInNewTab, type FolderTabRequest } from '../tabs/open-folder-in-tab'
+    import {
+        openCursorFolderInOtherPaneTab,
+        openLocationInNewTab,
+        type FolderTabRequest,
+    } from '../tabs/open-folder-in-tab'
     import {
         getActiveTab,
         getAllTabs,
@@ -391,6 +395,7 @@
         setFocusedPane: (pane) => {
             explorerState.setFocusedPane(pane)
         },
+        moveCursorByName: (paneRef, name) => paneCommands.moveCursorByName(paneRef, name),
     })
 
     // Per-pane transaction-token map for `navigate()`. Caller-owned (it must
@@ -1190,6 +1195,11 @@
         await paneCommands.openFolderUnderCursorInNewTab()
     }
 
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `nav.openInNewTabInOtherPane` handler
+    export async function openFolderUnderCursorInOtherPaneTab(): Promise<void> {
+        await openCursorFolderInOtherPaneTab({ source: focusedPane, getPaneRef, getTabMgr })
+    }
+
     /**
      * Set sort column for a specific pane (or focused pane if not specified).
      * Used by command palette.
@@ -1329,12 +1339,9 @@
     }
 
     /**
-     * "Copy path from <source> to <target> pane" command. Mirrors the source
-     * pane's location (volume + path + network state) into the target pane,
-     * without shifting keyboard focus. When the source pane is focused, the
-     * cursor refines the destination: cursor-on-folder uses the folder's path;
-     * cursor-on-server (network browser) sets the target's selected host;
-     * cursor-on-share (share browser) queues auto-mount on the target.
+     * "Copy path from <source> to <target> pane" and a folder row's "Open in other pane": mirrors
+     * the source pane's location into the target pane without shifting keyboard focus. What the
+     * cursor row changes: `pane-mirror.ts`.
      */
     export function copyPathBetweenPanes(args: CopyPathBetweenPanesArgs): void {
         paneMirror.copyPathBetweenPanes(args)

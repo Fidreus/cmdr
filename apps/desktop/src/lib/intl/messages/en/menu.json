@@ -615,6 +615,10 @@
   "@menu.context.openInNewTab": {
     "description": "VERB (imperative). A right-click menu item, first in the menu, shown only on a folder: opens that folder in a new tab of the same pane and switches to it. Same words as the command (commands.navOpenInNewTab.label)."
   },
+  "menu.context.openInOtherPane": "Open in other pane",
+  "@menu.context.openInOtherPane": {
+    "description": "VERB (imperative). A right-click menu item shown only on a folder, right under “Open in new tab” (menu.context.openInNewTab): shows that folder in the OTHER file pane (the app shows two side by side), while the keyboard stays in the clicked pane. Use the same word for “pane” as in the other pane commands."
+  },
   "menu.context.openInDefaultApp": "Open in default app",
   "@menu.context.openInDefaultApp": {
     "description": "VERB (imperative). A right-click menu item, right under Open, shown only on an archive or document package (like a .zip or .docx) that none of the user's own Cmdr rules covers: opens it in the app the system uses for that kind of file, whatever the Enter key is set to do. When a rule covers the type, menu.context.openInRuleApp names the rule's app in its place."

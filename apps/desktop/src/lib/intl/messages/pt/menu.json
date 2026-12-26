@@ -566,6 +566,10 @@
   "@menu.context.openInNewTab": {
     "sourceHash": "e0af5c0"
   },
+  "menu.context.openInOtherPane": "Abrir no outro painel",
+  "@menu.context.openInOtherPane": {
+    "sourceHash": "3d3500d"
+  },
   "menu.context.openInDefaultApp": "Abrir no aplicativo padrão",
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"

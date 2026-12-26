@@ -90,6 +90,11 @@ pub const BROWSE_INSIDE_ID: &str = "browse_inside";
 pub const OPEN_IN_DEFAULT_APP_ID: &str = "open_in_default_app";
 /// The file context menu's "Open in new tab", first on a folder row. No menu-bar twin.
 pub const OPEN_IN_NEW_TAB_ID: &str = "open_in_new_tab";
+/// The file context menu's "Open in other pane" on a folder row in the left pane: the right pane
+/// opens it. No menu-bar twin.
+pub const OPEN_IN_OTHER_PANE_FROM_LEFT_ID: &str = "open_in_other_pane_from_left";
+/// The same row in the right pane: the left pane opens it.
+pub const OPEN_IN_OTHER_PANE_FROM_RIGHT_ID: &str = "open_in_other_pane_from_right";
 /// File > Open with (⌃O): the pane's menu of apps for the selected files. macOS only.
 pub const FILE_OPEN_WITH_ID: &str = "file_open_with";
 pub const EDIT_ID: &str = "edit";
@@ -520,6 +525,8 @@ pub fn menu_id_to_command(menu_id: &str) -> Option<(&'static str, CommandScope)>
         BROWSE_INSIDE_ID => Some(("nav.browseInside", CommandScope::FileScoped)),
         OPEN_IN_DEFAULT_APP_ID => Some(("nav.openInDefaultApp", CommandScope::FileScoped)),
         OPEN_IN_NEW_TAB_ID => Some(("nav.openInNewTab", CommandScope::FileScoped)),
+        OPEN_IN_OTHER_PANE_FROM_LEFT_ID => Some(("pane.copyPathLeftToRight", CommandScope::FileScoped)),
+        OPEN_IN_OTHER_PANE_FROM_RIGHT_ID => Some(("pane.copyPathRightToLeft", CommandScope::FileScoped)),
         RENAME_ID => Some(("file.rename", CommandScope::FileScoped)),
         MULTI_RENAME_ID => Some(("file.multiRename", CommandScope::FileScoped)),
         CHANGE_ATTRIBUTES_ID => Some(("file.changeAttributes", CommandScope::FileScoped)),

@@ -561,6 +561,10 @@
   "@menu.context.openInNewTab": {
     "sourceHash": "e0af5c0"
   },
+  "menu.context.openInOtherPane": "Öppna i andra panelen",
+  "@menu.context.openInOtherPane": {
+    "sourceHash": "3d3500d"
+  },
   "menu.context.openInDefaultApp": "Öppna i standardappen",
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"

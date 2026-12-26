@@ -570,6 +570,10 @@
   "@menu.context.openInNewTab": {
     "sourceHash": "e0af5c0"
   },
+  "menu.context.openInOtherPane": "Open in het andere paneel",
+  "@menu.context.openInOtherPane": {
+    "sourceHash": "3d3500d"
+  },
   "menu.context.openInDefaultApp": "Open in standaardapp",
   "@menu.context.openInDefaultApp": {
     "sourceHash": "9e0b4d6"
