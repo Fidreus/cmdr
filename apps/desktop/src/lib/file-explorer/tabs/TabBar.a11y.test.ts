@@ -86,6 +86,32 @@ describe('TabBar a11y', () => {
     await expectNoA11yViolations(target)
   })
 
+  it('a tab lit up by files dragged over it has no a11y violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(TabBar, {
+      target,
+      props: {
+        tabs: [makeTab('t1', '/Users/test/Documents'), makeTab('t2', '/Users/test/Downloads')],
+        activeTabId: 't1',
+        paneId: 'left',
+        isPaneFocused: true,
+        maxTabs: 10,
+        dropTargetTabId: 't2',
+        drag: inertDrag(),
+        onTabSwitch: noop,
+        onTabClose: noop,
+        onTabMiddleClick: noop,
+        onNewTab: noop,
+        onContextMenu: noop,
+        onPaneFocus: noop,
+      },
+    })
+    await tick()
+    expect(target.querySelector('.tab-drop-target')).not.toBeNull()
+    await expectNoA11yViolations(target)
+  })
+
   it('at max tabs (new-tab button disabled) has no a11y violations', async () => {
     const target = document.createElement('div')
     document.body.appendChild(target)

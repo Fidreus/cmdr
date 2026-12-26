@@ -507,6 +507,7 @@ export function createDialogState(deps: DialogStateDeps) {
       errorDialog.open(operationType, error, null, null)
     },
 
+    isUnseenDestinationGone: confirms.isUnseenDestinationGone,
     showTransfer: confirms.showTransfer,
     showDeleteConfirmation: confirms.showDeleteConfirmation,
     showNewFolder: newItems.showNewFolder,

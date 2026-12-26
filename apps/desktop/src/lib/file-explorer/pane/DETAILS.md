@@ -1388,6 +1388,13 @@ funnels through (F5/F6/F8, the F-key bar, the palette, the menus, drag and drop)
   on either side (the cost line), and anything a person didn't start. The list and the why live in
   `confirmation-skip.ts`'s module doc; pinned by `confirmation-skip.test.ts` and
   `dialog-state.confirmation-skip.svelte.test.ts`.
+- **A drop into a folder that's gone shows its dialog**, which says the folder will be created. An inactive tab has no
+  watcher, so it can name a folder renamed or trashed long ago, and a skipped dialog would have the engine create it
+  again. `../drag/drop-transfer.ts` probes while the drop still waits (`isUnseenDestinationGone`, only with
+  confirmations skipped) and hands `showTransfer` a `destinationIsGone`; "couldn't tell" skips as usual. An Enter or F2
+  typed during that wait is dropped, or it would confirm the dialog unread. F5/F6 don't probe: they aim at a folder a
+  pane is showing, which `listing/deleted-dir-poll.ts` walks away from within seconds, so only that gap is open there.
+  Paste has the same gap, with no dialog at all. Pinned by `../drag/drop-transfer.skip-confirmation.svelte.test.ts`.
 - **Only `initiator: 'user'` skips, and it fails closed.** `initiator` is required from the `file.*` command payloads
   down to the dialog props. Only the command handlers read an absent payload as a person (`PRESSED_BY_A_PERSON` in
   `file-handlers.ts`), so a new entry point that names nobody is a compile error, and an untyped payload still gets the
@@ -2089,12 +2096,12 @@ passing through any of the others.
   DOES, and gets named as `archive-password` rather than `transfer-progress`, since telling an agent to close a dialog
   that isn't on screen strands it.
 - **The command entry points** (`operation-start-gate.ts`, called from `file-operation-commands.ts`,
-  `clipboard-operations.ts`, and `drag-drop-controller.svelte.ts`) refuse while any blocking dialog is open, so a
-  confirmation never stacks over what the user is reading. In practice this catches the native menu, whose items stay
-  clickable whatever is on screen, and the DROP: dragging files onto a pane starts an operation like any other actor
-  does, and nothing about the mouse earns it an exemption. The drop's gate sits in `handleFileDrop`, after the drag
-  lifecycle has been torn down and before any stat or volume-resolution work, so the refusal costs one toast and no
-  syscalls. `triggerFileDrop` (the E2E entry) goes through the same function, so the gate is on that path too.
+  `clipboard-operations.ts`, and `../drag/drop-transfer.ts`) refuse while any blocking dialog is open, so a confirmation
+  never stacks over what the user is reading. In practice this catches the native menu, whose items stay clickable
+  whatever is on screen, and the DROP: dragging files onto a pane starts an operation like any other actor does, and
+  nothing about the mouse earns it an exemption. The drop's gate sits in `handleFileDrop`, after the drag lifecycle has
+  been torn down and before any stat or volume-resolution work, so the refusal costs one toast and no syscalls.
+  `triggerFileDrop` (the E2E entry) goes through the same function, so the gate is on that path too.
 - **The home-folder guard** (`home-folder-guard.ts`) runs after those gates and before any confirm UI: the delete and
   move openers, a drag-and-drop move, and a folder's rename editor (`rename-flow.svelte.ts`, through FilePane's
   `passesHomeFolderGuard` prop) ask the engine, and a refusal opens the error dialog in the confirm dialog's place

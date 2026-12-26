@@ -12,7 +12,7 @@
         MenuAnchor,
     } from '#lib/tauri-commands/index.js'
     import { calculateVirtualWindow, getScrollToPosition } from './virtual-scroll'
-    import { rightButtonDrags, startSelectionDragTracking } from '../drag/drag-drop'
+    import { rightButtonDrags, startSelectionDragTracking, type DragTab } from '../drag/drag-drop'
     import {
         computeDragAutoScrollStep,
         type DragAutoScrollFrameResult,
@@ -205,6 +205,8 @@
         onStartRename?: () => void
         /** Called when a drag actually initiates (threshold crossed) from this view. */
         onDragInitiate?: () => void
+        /** The tab this list shows, which a drag from it starts in. */
+        sourceTab?: DragTab
         /**
          * Static, frontend-owned entries to render instead of fetching from the
          * backend listing cache by `listingId`. Used by the search-results
@@ -309,6 +311,7 @@
         onRenameShakeEnd,
         onStartRename,
         onDragInitiate,
+        sourceTab,
         staticEntries,
         clearsSortLabel,
         loadingOverlay,
@@ -878,6 +881,7 @@
             pressedPane,
             volumeId,
             currentPath,
+            sourceTab,
             includeHidden,
             usingStaticEntries,
             isRenaming: renameState?.active ?? false,

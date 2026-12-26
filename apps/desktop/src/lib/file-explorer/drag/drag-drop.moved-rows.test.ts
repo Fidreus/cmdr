@@ -62,6 +62,7 @@ function dragSelection(pane: ReturnType<typeof createMovedPane>) {
     includeHidden: false,
     sourceVolumeId: 'root',
     sourcePath: '/Users/test_user_1',
+    sourceTab: { paneId: 'left', tabId: 'tab-1' },
     iconId: 'ext:txt',
     fileInfos: PANE_ROWS,
   })

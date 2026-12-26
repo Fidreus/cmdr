@@ -40,6 +40,7 @@
     import { boundShortcuts } from '#lib/shortcuts/index.js'
     import type { SearchResultEntry } from '#lib/ipc/bindings.js'
     import type { ListViewAPI } from '../types'
+    import type { DragTab } from '../../drag/drag-drop'
     import type { SelectionReader } from '../../selection/index-selection.svelte'
 
     interface Props {
@@ -70,6 +71,8 @@
         onCursorRowLanded?: () => void
         /** Opens the header's Sort by popup over this pane (passed through). */
         onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
+        /** The tab this list shows, which a drag from it starts in (passed through). */
+        sourceTab?: DragTab
     }
 
     const {
@@ -84,6 +87,7 @@
         listLabel,
         onCursorRowLanded,
         onSortMenu,
+        sourceTab,
     }: Props = $props()
 
     /** The snapshot id in `search-results://<id>`. `null` for any other path shape. */
@@ -272,6 +276,7 @@
         {listLabel}
         {onCursorRowLanded}
         {onSortMenu}
+        {sourceTab}
         staticEntries={entries}
         onContextMenu={(entry: FileEntry) => {
             // Route through the standard native context menu but ask Rust to

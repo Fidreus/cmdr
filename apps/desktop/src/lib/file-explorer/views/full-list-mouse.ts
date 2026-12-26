@@ -20,7 +20,7 @@ import type { SelectionReader } from '../selection/index-selection.svelte'
 import { lowestIndex } from '../selection/first-selected-index'
 // Type-only: keeping the drag module out of this one's runtime graph is what lets
 // the planner be unit-tested without a Tauri environment.
-import type { startSelectionDragTracking, DragFileInfo } from '../drag/drag-drop'
+import type { startSelectionDragTracking, DragFileInfo, DragTab } from '../drag/drag-drop'
 
 /** The drag context union `startSelectionDragTracking` accepts (single / selection / paths). */
 export type DragContext = Parameters<typeof startSelectionDragTracking>[1]
@@ -56,6 +56,8 @@ export interface RowMouseDownInput {
   volumeId: string
   /** The pane's own path, for the drag's source guard. */
   currentPath: string
+  /** The tab this list shows, which a drag from it starts in. */
+  sourceTab: DragTab | undefined
   includeHidden: boolean
   /** True on a search-results pane: no backend listing to resolve indices against. */
   usingStaticEntries: boolean
@@ -92,7 +94,7 @@ function armsClickToRename(input: RowMouseDownInput): boolean {
 }
 
 export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
-  const { event, index, selectedIndices, getEntryAt, volumeId, currentPath } = input
+  const { event, index, selectedIndices, getEntryAt, volumeId, currentPath, sourceTab } = input
 
   // A right press only arms a drag (where the right button drags): it never moves the cursor,
   // selects, or starts a rename, so a right-click without a drag stays the context menu's.
@@ -118,6 +120,7 @@ export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
         index,
         sourceVolumeId: volumeId,
         sourcePath: currentPath,
+        sourceTab,
         fileInfo,
       }),
     }
@@ -133,7 +136,7 @@ export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
 
 /** The drag of the whole selection, as it stands now. */
 function selectionContext(input: RowMouseDownInput, pressed: FileEntry): DragContext {
-  const { selectedIndices, getEntryAt, volumeId, currentPath } = input
+  const { selectedIndices, getEntryAt, volumeId, currentPath, sourceTab } = input
 
   // Find the first selected file's icon for the drag preview.
   const first = lowestIndex(selectedIndices)
@@ -149,7 +152,7 @@ function selectionContext(input: RowMouseDownInput, pressed: FileEntry): DragCon
       const selectedEntry = getEntryAt(selectedIndex)
       if (selectedEntry) paths.push(selectedEntry.path)
     }
-    return { type: 'paths', paths, sourceVolumeId: volumeId, sourcePath: currentPath, iconId, fileInfos }
+    return { type: 'paths', paths, sourceVolumeId: volumeId, sourcePath: currentPath, sourceTab, iconId, fileInfos }
   }
 
   return {
@@ -158,6 +161,7 @@ function selectionContext(input: RowMouseDownInput, pressed: FileEntry): DragCon
     includeHidden: input.includeHidden,
     sourceVolumeId: volumeId,
     sourcePath: currentPath,
+    sourceTab,
     iconId,
     fileInfos,
   }

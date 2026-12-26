@@ -55,6 +55,7 @@ function input(overrides: Partial<RowMouseDownInput> = {}): RowMouseDownInput {
     pressedPane: PANE,
     volumeId: 'root',
     currentPath: '/dir',
+    sourceTab: undefined,
     includeHidden: false,
     usingStaticEntries: false,
     isRenaming: false,
@@ -129,6 +130,14 @@ describe('click-to-rename arming', () => {
 
     expect(result.kind === 'drag' && result.startClickToRename).toBe(false)
   })
+})
+
+it.each([
+  ['one row', {}],
+  ['the selection', { selectedIndices: new Set([1, 2]) }],
+])('a drag of %s names the tab it starts in', (_label, overrides) => {
+  const sourceTab = { paneId: 'left' as const, tabId: 'tab-1' }
+  expect(plan({ sourceTab, ...overrides })).toMatchObject({ kind: 'drag', context: { sourceTab } })
 })
 
 describe('with nothing selected', () => {
