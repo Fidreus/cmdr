@@ -10,13 +10,18 @@
  * `listenHandler`) stay duplicated in each test file — those spies are hoisted
  * per file and can't be shared through an import.
  */
-import { vi } from 'vitest'
+import { vi, type Mock } from 'vitest'
 import type { DropTarget } from './drop-target-hit-testing'
 import type { PaneAccess } from '../pane/pane-access'
 import type { FilePaneAPI } from '../pane/types'
 import type { VolumeInfo } from '../types'
 import type { createDialogState } from '../pane/dialogs/dialog-state.svelte'
 import type { TransferDialogPropsData } from '../pane/file-operations/transfer-operations'
+import type { TabManager } from '../tabs/tab-state-manager.svelte'
+import type { TabState } from '../tabs/tab-types'
+import type { SelfDragIdentity } from './drag-drop'
+import type { createDragDropController } from './drag-drop-controller.svelte'
+import type { DropTransferRequest } from './drop-transfer'
 
 type DialogState = ReturnType<typeof createDialogState>
 type ShowTransferSpy = ReturnType<typeof vi.fn<(props: TransferDialogPropsData) => void>>
@@ -94,6 +99,61 @@ export interface AccessConfig {
   volumeIds?: Partial<Record<'left' | 'right', string>>
   volumes?: VolumeInfo[]
   paneRefs?: Partial<Record<'left' | 'right', Partial<FilePaneAPI>>>
+  /** Inactive tabs per pane, beside its active one (`activeTabId(pane)`, made from `paths` and `volumeIds`). */
+  otherTabs?: Partial<Record<'left' | 'right', TabState[]>>
+}
+
+/** The id of the tab each pane shows until a test switches it. */
+export function activeTabId(pane: 'left' | 'right'): string {
+  return `${pane}-active`
+}
+
+/** A tab as drops read one: where it is and whether it's reachable. */
+export function tabAt(
+  id: string,
+  location: Partial<Pick<TabState, 'path' | 'volumeId' | 'unreachable'>> = {},
+): TabState {
+  return { id, volumeId: 'root', path: '/other/dir', unreachable: null, ...location } as TabState
+}
+
+/** Both panes' tab managers, plus a `switchToTab` that really switches. */
+export function buildTabs(config: AccessConfig = {}) {
+  const access = buildAccess(config)
+  const manager = (pane: 'left' | 'right'): TabManager => {
+    const active = tabAt(activeTabId(pane), { path: access.getPanePath(pane), volumeId: access.getPaneVolumeId(pane) })
+    return { tabs: [active, ...(config.otherTabs?.[pane] ?? [])], activeTabId: active.id, closedStack: [] }
+  }
+  const managers = { left: manager('left'), right: manager('right') }
+  const switchToTab = vi.fn((pane: 'left' | 'right', tabId: string) => {
+    managers[pane].activeTabId = tabId
+  })
+  return { managers, getTabMgr: (pane: 'left' | 'right') => managers[pane], switchToTab }
+}
+
+/** A recorded self-drag from the tab `pane` shows, at `path`. */
+export function selfDrag(
+  pane: 'left' | 'right',
+  path: string,
+  overrides: Partial<SelfDragIdentity> = {},
+): SelfDragIdentity {
+  const origin = { paneId: pane, tabId: activeTabId(pane), path }
+  return { sourceVolumeId: 'root', sourcePaths: [SAME_VOL_PATH_A], origin, startedAt: 1, ...overrides }
+}
+
+/** Drops `paths` straight into a pane (or a folder there), as the E2E door does. */
+export function dropInto(
+  controller: ReturnType<typeof createDragDropController>,
+  paths: string[],
+  pane: 'left' | 'right',
+  folderPath?: string,
+  rest: Partial<DropTransferRequest> = {},
+): Promise<void> {
+  return controller.handleFileDrop({
+    paths,
+    destination: controller.destinationIn(pane, folderPath),
+    operation: 'copy',
+    ...rest,
+  })
 }
 
 export function buildAccess(config: AccessConfig = {}): PaneAccess {
@@ -115,6 +175,7 @@ export function buildDialogs(): {
   dialogs: DialogState
   showTransfer: ShowTransferSpy
   showAlert: ReturnType<typeof vi.fn>
+  isUnseenDestinationGone: Mock<() => Promise<boolean>>
 } {
   const showTransfer = vi.fn<(props: TransferDialogPropsData) => void>()
   // `showAlert(title, message)` mirrors the real (unconverted) `DialogState.showAlert`
@@ -124,8 +185,9 @@ export function buildDialogs(): {
   // misrepresent the positional shape that code actually calls.
   // eslint-disable-next-line cmdr/no-confusable-callback-params -- fixed, well-known pair mirroring real showAlert(title, message), never reordered; see comment above
   const showAlert = vi.fn<(title: string, message: string) => void>()
-  const dialogs = { showTransfer, showAlert } as unknown as DialogState
-  return { dialogs, showTransfer, showAlert }
+  const isUnseenDestinationGone = vi.fn(() => Promise.resolve(false))
+  const dialogs = { showTransfer, showAlert, isUnseenDestinationGone } as unknown as DialogState
+  return { dialogs, showTransfer, showAlert, isUnseenDestinationGone }
 }
 
 /**
@@ -140,6 +202,10 @@ export async function flushDrop(): Promise<void> {
 
 export function paneTarget(paneId: 'left' | 'right'): DropTarget {
   return { type: 'pane', paneId }
+}
+
+export function tabTarget(tabId: string, paneId: 'left' | 'right' = 'left'): DropTarget {
+  return { type: 'tab', tabId, paneId, element: document.createElement('button') }
 }
 
 export function folderTarget(path: string, paneId: 'left' | 'right' = 'left'): DropTarget {

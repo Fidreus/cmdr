@@ -18,6 +18,8 @@
         /** Whether this bar's pane has focus: its active tab then carries the full accent band. */
         isPaneFocused: boolean
         maxTabs: number
+        /** The inactive tab that files dragged over it would drop into, in either pane's bar. */
+        dropTargetTabId?: TabId | null
         /** This bar's face of the shared tab drag (reorder, or move to the other pane's bar). */
         drag: TabBarDrag
         onTabSwitch: (tabId: TabId) => void
@@ -40,6 +42,7 @@
         paneId,
         isPaneFocused,
         maxTabs,
+        dropTargetTabId = null,
         drag,
         onTabSwitch,
         onTabClose,
@@ -159,7 +162,9 @@
                 class:after-active={isAfterActive}
                 class:narrow={narrowTabs.has(tab.id)}
                 class:is-dragging={drag.draggedTabId === tab.id}
+                class:tab-drop-target={dropTargetTabId === tab.id}
                 role="tab"
+                data-drop-tab-id={tab.id}
                 aria-selected={isActive}
                 use:tooltip={drag.isDragging ? null : tabTooltipText(tab)}
                 use:useInlineSize={{
@@ -225,6 +230,7 @@
     </div>
     <button
         class="new-tab-btn borderless-control"
+        data-no-drop-target
         aria-label={tString('fileExplorer.tabBar.newTabAriaLabel')}
         use:tooltip={{ text: tString('fileExplorer.tabBar.newTabAriaLabel'), shortcut: newTabShortcut }}
         disabled={isAtMax}
@@ -503,6 +509,18 @@
     /* Hide separator when hovering an inactive tab */
     .tab:hover:not(.active)::before {
         background-color: transparent;
+    }
+
+    /* Files dragged over a tab that takes them: the folder row's own drop look
+       (`.folder-drop-target`). The ring is an outline, so contrast themes keep it, and it stays
+       inside the tab: the bar's edges are flush. `:not(.active)` matches the hover rules' weight,
+       since a drag can hover too. Above the active tab, whose shoulder would cut the ring's corner. */
+    .tab.tab-drop-target:not(.active) {
+        z-index: 2;
+        outline: 2px solid var(--color-accent);
+        outline-offset: -2px;
+        background-color: var(--color-accent-subtle);
+        color: var(--color-text-primary);
     }
 
     /* The tab in flight stays in its slot, dimmed: the ghost in `ReorderDragOverlay` is the

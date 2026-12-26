@@ -192,3 +192,49 @@ describe('resolveDropTarget', () => {
     expect(result).toBeNull()
   })
 })
+
+describe('resolveDropTarget over a tab bar', () => {
+  let pane: HTMLDivElement
+
+  // As `TabBar.svelte` renders it: tabs with a label inside, the "+" button, and the trailing slot.
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    pane = document.createElement('div')
+    pane.innerHTML = `
+      <div class="tab-bar" id="bar">
+        <div role="tablist" id="gap">
+          <button class="tab" id="shown" data-drop-tab-id="t1" aria-selected="true"><span id="shown-label">one</span></button>
+          <button class="tab" id="hidden" data-drop-tab-id="t2" aria-selected="false"><span id="hidden-label">two</span></button>
+        </div>
+        <button class="new-tab-btn" data-no-drop-target><svg id="plus"></svg></button>
+        <div class="tab-bar-trailing"><button id="corner">Menu</button></div>
+      </div>`
+    document.body.appendChild(pane)
+  })
+
+  it.each(['left', 'right'] as const)('names an inactive tab, from anything inside it, in the %s pane', (paneId) => {
+    mockElementFromPoint(getElement('hidden-label'))
+    const [left, right] = paneId === 'left' ? [pane, undefined] : [undefined, pane]
+    expect(resolveDropTarget(1, 1, left, right)).toEqual({
+      type: 'tab',
+      tabId: 't2',
+      element: getElement('hidden'),
+      paneId,
+    })
+  })
+
+  it.each([
+    ['the active tab, whose folder the pane shows', 'shown-label'],
+    ['the gap between tabs', 'gap'],
+    ['the rest of the bar', 'bar'],
+    ['the controls at the end of the bar', 'corner'],
+  ])('names the pane over %s', (_, id) => {
+    mockElementFromPoint(getElement(id))
+    expect(resolveDropTarget(1, 1, pane, undefined)).toEqual({ type: 'pane', paneId: 'left' })
+  })
+
+  it('names nothing over the "+" button', () => {
+    mockElementFromPoint(getElement('plus'))
+    expect(resolveDropTarget(1, 1, pane, undefined)).toBeNull()
+  })
+})

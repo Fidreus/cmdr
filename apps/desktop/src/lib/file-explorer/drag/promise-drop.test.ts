@@ -88,22 +88,24 @@ describe('promiseDropFailureMessage', () => {
 })
 
 describe('createPromiseDropPairing', () => {
-  const target = { pane: 'right' as const, folderPath: '/Users/me/Pictures' }
+  const destination = { pane: 'right' as const, volumeId: 'root', path: '/Users/me/Pictures' }
   const started = { dropId: 'drop-1-0', itemCount: 1, source: chrome }
   const ready = { dropId: 'drop-1-0', paths: ['/d/cat.jpg'], failedCount: 0 }
 
   it('opens once the drop and the files are both in, started first (the usual order)', () => {
     const pairing = createPromiseDropPairing()
     expect(pairing.started(started)).toEqual([])
-    expect(pairing.dropped(target)).toEqual([{ type: 'receiving', dropId: 'drop-1-0', itemCount: 1, source: chrome }])
+    expect(pairing.dropped(destination)).toEqual([
+      { type: 'receiving', dropId: 'drop-1-0', itemCount: 1, source: chrome },
+    ])
     expect(pairing.ready(ready)).toEqual([
-      { type: 'open', dropId: 'drop-1-0', target, paths: ['/d/cat.jpg'], failedCount: 0, source: chrome },
+      { type: 'open', dropId: 'drop-1-0', destination, paths: ['/d/cat.jpg'], failedCount: 0, source: chrome },
     ])
   })
 
   it('pairs in any order', () => {
     const pairing = createPromiseDropPairing()
-    expect(pairing.dropped(target)).toEqual([])
+    expect(pairing.dropped(destination)).toEqual([])
     expect(pairing.started(started)).toEqual([{ type: 'receiving', dropId: 'drop-1-0', itemCount: 1, source: chrome }])
     expect(pairing.ready(ready)[0]?.type).toBe('open')
   })
@@ -112,7 +114,7 @@ describe('createPromiseDropPairing', () => {
     const pairing = createPromiseDropPairing()
     pairing.started(started)
     expect(pairing.ready(ready)).toEqual([])
-    expect(pairing.dropped(target).map((a) => a.type)).toEqual(['receiving', 'open'])
+    expect(pairing.dropped(destination).map((a) => a.type)).toEqual(['receiving', 'open'])
   })
 
   it('releases the files of a drop that hit no target', () => {
@@ -125,7 +127,7 @@ describe('createPromiseDropPairing', () => {
   it('says why a drop produced nothing, with the app it came from', () => {
     const pairing = createPromiseDropPairing()
     pairing.started(started)
-    pairing.dropped(target)
+    pairing.dropped(destination)
     expect(pairing.failed({ dropId: 'drop-1-0', reason: 'nothingReceived' })).toEqual([
       { type: 'failed', dropId: 'drop-1-0', reason: 'nothingReceived', appName: 'Google Chrome' },
     ])
@@ -133,7 +135,7 @@ describe('createPromiseDropPairing', () => {
 
   it('pairs a failure that never started (no drop folder) with the waiting drop', () => {
     const pairing = createPromiseDropPairing()
-    pairing.dropped(target)
+    pairing.dropped(destination)
     expect(pairing.failed({ dropId: 'drop-unavailable', reason: 'noDropFolder' })).toEqual([
       { type: 'failed', dropId: 'drop-unavailable', reason: 'noDropFolder', appName: null },
     ])
@@ -147,14 +149,14 @@ describe('createPromiseDropPairing', () => {
   it('keeps a slow drop going while the next drag starts', () => {
     const pairing = createPromiseDropPairing()
     pairing.started(started)
-    pairing.dropped(target)
+    pairing.dropped(destination)
     pairing.newDrag()
     expect(pairing.ready(ready)[0]?.type).toBe('open')
   })
 
   it('forgets an orphaned drop target when the next drag starts', () => {
     const pairing = createPromiseDropPairing()
-    pairing.dropped(target)
+    pairing.dropped(destination)
     pairing.newDrag()
     // It waits for its own drop, not the orphaned target.
     expect(pairing.started(started)).toEqual([])

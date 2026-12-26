@@ -13,6 +13,10 @@
  * whether a touch may scroll before a held press exists, and a `preventDefault` from a listener
  * added mid-gesture is ignored (iOS Safari; dnd-kit's `TouchSensor` registers the same no-op
  * listener for it). It blocks nothing until a hold is active.
+ *
+ * And the same blocker on the pressed element for as long as the press lasts: a touch's events keep
+ * going to the element it started on, even one that left the page, and from there they no longer
+ * bubble to the window. A drag held over a tab opens it (`tab-spring.ts`), which unmounts the row.
  */
 
 /** How long a touch stays still before it arms a drag; shorter than every OS's long press. */
@@ -26,20 +30,18 @@ export function isTouchPress(event: MouseEvent): event is PointerEvent {
   return 'pointerType' in event && typeof event.pointerType === 'string' && event.pointerType !== 'mouse'
 }
 
-/** The pointers holding a drag right now; the window's `touchmove` blocker reads it. */
+/** The pointers holding a drag right now; the `touchmove` blockers read it. */
 const heldPointers = new Set<number>()
 let scrollBlockerInstalled = false
+
+function blockScrollWhileHeld(event: Event): void {
+  if (heldPointers.size > 0 && event.cancelable) event.preventDefault()
+}
 
 function installScrollBlocker(): void {
   if (scrollBlockerInstalled || typeof window === 'undefined') return
   scrollBlockerInstalled = true
-  window.addEventListener(
-    'touchmove',
-    (event) => {
-      if (heldPointers.size > 0 && event.cancelable) event.preventDefault()
-    },
-    { passive: false },
-  )
+  window.addEventListener('touchmove', blockScrollWhileHeld, { passive: false })
 }
 
 export interface TouchHold {
@@ -65,12 +67,13 @@ export function createTouchHold(timers: TouchHoldTimers = realTimers): TouchHold
   return {
     press(event, onHold) {
       if (!isTouchPress(event) || !event.isPrimary || event.button !== 0) return
-      const { pointerId, clientX: startX, clientY: startY } = event
+      const { pointerId, clientX: startX, clientY: startY, target: pressed } = event
       let held = false
 
       const end = () => {
         timers.clearTimeout(timer)
         heldPointers.delete(pointerId)
+        pressed?.removeEventListener('touchmove', blockScrollWhileHeld)
         document.removeEventListener('pointermove', onMove)
         document.removeEventListener('pointerup', onEnd)
         document.removeEventListener('pointercancel', onEnd)
@@ -94,6 +97,7 @@ export function createTouchHold(timers: TouchHoldTimers = realTimers): TouchHold
         onHold()
       }, TOUCH_HOLD_MS)
 
+      pressed?.addEventListener('touchmove', blockScrollWhileHeld, { passive: false })
       document.addEventListener('pointermove', onMove)
       document.addEventListener('pointerup', onEnd)
       document.addEventListener('pointercancel', onEnd)

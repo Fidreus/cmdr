@@ -53,10 +53,6 @@
       "lines": 989,
       "reason": "a flat registry: one row per soft dialog and its states, so its length tracks the dialog count rather than logic worth splitting. Grew past 890 with Change attributes' states and the delete dialog's trash-turned-off state."
     },
-    "apps/desktop/src/lib/file-explorer/drag/drag-drop-controller.svelte.ts": {
-      "lines": 811,
-      "reason": "One factory whose handlers share the drag's live state (the drop-target highlight, the auto-scroll loop, the pushed self-drag op, the overlay, the recorded identity): `handleDragEnter`, `handleDragOver`, and `handleDrop` read and reset the same `$state` and closures, and the pure decisions already live beside it (`drop-operation.ts`, `drop-target-hit-testing.ts`, `drop-target-validation.ts`, `promise-drop-controller.ts`, `#lib/context-menu/drop-choice-menu.ts`). About a third of the lines are the doc comments that carry the hard-won macOS and Windows drag rules next to the code they guard, which a split would scatter."
-    },
     "apps/desktop/src/lib/file-explorer/navigation/VolumeBreadcrumb.svelte.test.ts": {
       "lines": 1212,
       "reason": "TODO: one test file covers the chip, the switcher rows, the connection dot, and the eject/indexing affordances. Split by surface into `VolumeBreadcrumb.chip.svelte.test.ts` (chip, dot, tooltips) and `VolumeBreadcrumb.switcher.svelte.test.ts` (rows, keyboard, actions), sharing the mount/fixture helpers through a `volume-breadcrumb-test-support.ts`."

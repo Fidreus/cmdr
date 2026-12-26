@@ -59,6 +59,7 @@ function dragSelection(pane: ReturnType<typeof createMovedPane>) {
     includeHidden: false,
     sourceVolumeId: 'root',
     sourcePath: '/Users/test_user_1',
+    sourceTab: { paneId: 'left', tabId: 'tab-1' },
     iconId: 'ext:txt',
   })
   document.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 0 }))
@@ -83,7 +84,10 @@ describe('a selection drag when the rows moved under the press', () => {
     await vi.waitFor(() => {
       expect(dragged).toEqual([SELECTED_PATH])
     })
-    expect(getSelfDragIdentity()?.sourcePaths).toEqual([SELECTED_PATH])
+    expect(getSelfDragIdentity()).toMatchObject({
+      sourcePaths: [SELECTED_PATH],
+      origin: { paneId: 'left', tabId: 'tab-1', path: '/Users/test_user_1' },
+    })
     expect(addToastSpy).not.toHaveBeenCalled()
   })
 

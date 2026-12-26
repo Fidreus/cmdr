@@ -7,7 +7,7 @@
     import { calculateVirtualWindowVariable, getScrollToPositionVariable } from './virtual-scroll'
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
     import { blocksClickToRename, rowSelectPayload } from './row-click'
-    import { rightButtonDrags, startSelectionDragTracking, type DragFileInfo } from '../drag/drag-drop'
+    import { rightButtonDrags, startSelectionDragTracking, type DragFileInfo, type DragTab } from '../drag/drag-drop'
     import { collectFileInfos, planRowMouseDown } from './full-list-mouse'
     import { lowestIndex } from '../selection/first-selected-index'
     import type { SelectionReader } from '../selection/index-selection.svelte'
@@ -179,6 +179,8 @@
         onStartRename?: () => void
         /** Called when a drag actually initiates (threshold crossed) from this view. */
         onDragInitiate?: () => void
+        /** The tab this list shows, which a drag from it starts in. */
+        sourceTab?: DragTab
         /**
          * The host pane's loading view. When set, it covers the row area while the
          * column header stays on screen, so a slow load never blinks the header out.
@@ -241,6 +243,7 @@
         onRenameShakeEnd,
         onStartRename,
         onDragInitiate,
+        sourceTab,
         loadingOverlay,
         listLabel,
         onCursorRowLanded,
@@ -704,6 +707,7 @@
             pressedPane,
             volumeId,
             currentPath,
+            sourceTab,
             includeHidden,
             usingStaticEntries: false,
             isRenaming: false,
@@ -757,6 +761,7 @@
                     index,
                     sourceVolumeId: volumeId,
                     sourcePath: currentPath,
+                    sourceTab,
                     fileInfo,
                 },
                 {
@@ -792,6 +797,7 @@
                     includeHidden,
                     sourceVolumeId: volumeId,
                     sourcePath: currentPath,
+                    sourceTab,
                     iconId,
                     fileInfos,
                 },

@@ -69,7 +69,7 @@ import {
 } from '../file-operations/background-operations.svelte'
 import { createWhenDialogsClear } from './when-dialogs-clear.svelte'
 import { createProgrammaticConfirm } from './programmatic-confirm'
-import { skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
+import { isDestinationGone, skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
 import { applyTrashPreference } from './trash-preference'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { openRenameOnDuplicate } from '../file-operations/duplicate-rename'
@@ -103,7 +103,7 @@ import type {
   ConfirmedDialog,
 } from './dialog-props'
 import { connectDirectly } from '../../network/direct-connect'
-import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
+import type { Location, ProgressAtStop } from '#lib/tauri-commands/index.js'
 import type { AttributeChangeRequest, TagRenameRequest, TrashRefusedItems } from '#lib/ipc/bindings.js'
 import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { announceOperationBlocked } from '../file-operations/operation-start-gate'
@@ -906,6 +906,10 @@ export function createDialogState(deps: DialogStateDeps) {
     showHomeFolderRefusal(operationType: TransferOperationType, error: WriteOperationError) {
       openTransferError(operationType, error, null, null)
     },
+
+    /** `TransferDialogPropsData.destinationIsGone`, probed only when no dialog would tell. */
+    isUnseenDestinationGone: async (destination: Location) =>
+      deps.skipsConfirmations() && (await isDestinationGone(destination, getVolumes())),
 
     /** Opens the copy/move/compress confirmation, or, with confirmations skipped
      *  (`confirmation-skip.ts`), answers it the way the dialog would have. */

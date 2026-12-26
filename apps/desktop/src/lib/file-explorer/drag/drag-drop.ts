@@ -31,6 +31,7 @@ import { readPressedRows, type PressedPane } from '../pane/listing/pressed-rows'
 import { cancelClickToRename } from '../rename/rename-activation'
 import { renderDragImage } from './drag-image-renderer'
 import { isTouchPress } from './touch-hold'
+import type { TabId } from '../tabs/tab-types'
 import { checkTransferSourceGuard } from '../pane/file-operations/transfer-entry'
 import { addToast } from '#lib/ui/toast/index.js'
 import { convention } from '#lib/platform/index.js'
@@ -103,6 +104,17 @@ export interface DragFileInfo {
  */
 type SourceVolumeId = string
 
+/** The tab a pane's list shows, which a drag from that list starts in. */
+export interface DragTab {
+  paneId: 'left' | 'right'
+  tabId: TabId
+}
+
+/** The tab a drag started in, and the folder it showed then. */
+export interface DragOrigin extends DragTab {
+  path: string
+}
+
 /** Context for a single file drag (no prior selection) */
 interface SingleFileDragContext {
   type: 'single'
@@ -113,6 +125,8 @@ interface SingleFileDragContext {
   sourceVolumeId: SourceVolumeId
   /** That pane's own path: what the source guard asks about, as F5 and ⌘C do. */
   sourcePath: string
+  /** The tab the pressed list belongs to, for the drag's origin. */
+  sourceTab?: DragTab
   /** File info for the drag image renderer */
   fileInfo?: DragFileInfo
 }
@@ -131,6 +145,8 @@ interface SelectionDragContext {
   sourceVolumeId: SourceVolumeId
   /** That pane's own path: what the source guard asks about, as F5 and ⌘C do. */
   sourcePath: string
+  /** The tab the pressed list belongs to, for the drag's origin. */
+  sourceTab?: DragTab
   /** Icon ID to use for the drag preview (first selected file) */
   iconId: string
   /** File info for the drag image renderer (first N files of selection) */
@@ -149,6 +165,8 @@ interface PathsDragContext {
   sourceVolumeId: SourceVolumeId
   /** That pane's own path: what the source guard asks about, as F5 and ⌘C do. */
   sourcePath: string
+  /** The tab the pressed list belongs to, for the drag's origin. */
+  sourceTab?: DragTab
   /** Icon ID to use for the drag preview (first file in `paths`). */
   iconId: string
   /** File info for the drag image renderer (first N files). */
@@ -253,6 +271,11 @@ export interface SelfDragIdentity {
   sourceVolumeId: string
   /** The source paths AS THE VOLUME KNOWS THEM (volume-relative for MTP). */
   sourcePaths: string[]
+  /**
+   * The tab it started in. A drag can open other tabs on its way (`tab-spring.ts`), so neither the
+   * focused pane nor its active tab says where it came from. Absent when nobody named one.
+   */
+  origin?: DragOrigin
   /** Drag-start timestamp (epoch ms). Diagnostic only; staleness is gated by the self-drag flag, not by time. */
   startedAt: number
 }
@@ -260,8 +283,13 @@ export interface SelfDragIdentity {
 let selfDragIdentity: SelfDragIdentity | null = null
 
 /** Records the in-flight self-drag's true identity. Called once per drag start. */
-export function recordSelfDragIdentity(sourceVolumeId: string, sourcePaths: string[]): void {
-  selfDragIdentity = { sourceVolumeId, sourcePaths, startedAt: Date.now() }
+export function recordSelfDragIdentity(sourceVolumeId: string, sourcePaths: string[], origin?: DragOrigin): void {
+  selfDragIdentity = { sourceVolumeId, sourcePaths, origin, startedAt: Date.now() }
+}
+
+/** Where a drag context's drag starts. */
+function originOf(ctx: { sourcePath: string; sourceTab?: DragTab }): DragOrigin | undefined {
+  return ctx.sourceTab && { ...ctx.sourceTab, path: ctx.sourcePath }
 }
 
 /** Returns the recorded self-drag identity, or null if none is in flight. */
@@ -503,7 +531,7 @@ export function startSelectionDragTracking(
       // arbitrates the actual operation via modifier keys live during the drag (Alt → Copy,
       // Cmd → Move, Ctrl-Alt → Link), so we no longer pass mode here.
       if (ctx.type === 'single') {
-        void endDragOnFailure(performSingleFileDrag(ctx.path, ctx.iconId, ctx.sourceVolumeId, ctx.fileInfo))
+        void endDragOnFailure(performSingleFileDrag(ctx))
       } else if (ctx.type === 'selection') {
         void endDragOnFailure(performSelectionDrag(ctx))
       } else {
@@ -574,13 +602,9 @@ export function cancelDragTracking(): void {
  * Uses the rich PNG as the OS drag image (visible outside the window).
  * The native swizzle hides it over our window so the DOM overlay takes over.
  */
-async function performSingleFileDrag(
-  filePath: string,
-  iconId: string,
-  sourceVolumeId: string,
-  fileInfo?: DragFileInfo,
-): Promise<void> {
-  const fileInfos = fileInfo ? [fileInfo] : undefined
+async function performSingleFileDrag(context: SingleFileDragContext): Promise<void> {
+  const { path: filePath, iconId, sourceVolumeId } = context
+  const fileInfos = context.fileInfo ? [context.fileInfo] : undefined
   const iconPath = await resolveDragIconPath(iconId, fileInfos)
   if (!iconPath) return
   claimTempDragImage(iconPath)
@@ -588,7 +612,7 @@ async function performSingleFileDrag(
   // Record the true identity so our own drop builds the transfer from the source
   // volume + path, not the lossy pasteboard round-trip. The single path IS the
   // path as the source volume knows it (volume-relative for MTP).
-  recordSelfDragIdentity(sourceVolumeId, [filePath])
+  recordSelfDragIdentity(sourceVolumeId, [filePath], originOf(context))
 
   // Store rich image path so native swizzle can swap to it on window exit
   await prepareSelfDragOverlay(iconPath)
@@ -629,7 +653,7 @@ async function performSelectionDrag(context: SelectionDragContext): Promise<void
 
   // The recorded identity is the dragged set itself: the paths as the source
   // volume knows them, for our own drop to build its transfer from.
-  recordSelfDragIdentity(context.sourceVolumeId, sourcePaths)
+  recordSelfDragIdentity(context.sourceVolumeId, sourcePaths, originOf(context))
 
   // Store rich image path so native swizzle can swap to it on window exit
   await prepareSelfDragOverlay(iconPath)
@@ -655,7 +679,7 @@ async function performPathsDrag(context: PathsDragContext): Promise<void> {
 
   // The FE already holds the resolved paths (search-results snapshot), so the
   // recorded identity carries them verbatim.
-  recordSelfDragIdentity(context.sourceVolumeId, context.paths)
+  recordSelfDragIdentity(context.sourceVolumeId, context.paths, originOf(context))
 
   await prepareSelfDragOverlay(iconPath)
   await setSelfDragResolvedOperation('move')

@@ -92,6 +92,36 @@ describe('createTouchHold', () => {
     window.dispatchEvent(afterLift)
     expect(afterLift.defaultPrevented).toBe(false)
   })
+
+  // A drag held over a tab opens it, which unmounts the pressed row. The touch's events keep going
+  // to that row, and from there none reaches the window.
+  it('keeps the page from scrolling once the pressed row left it, until that finger lifts', () => {
+    const row = document.createElement('div')
+    document.body.appendChild(row)
+    const hold = createTouchHold()
+    row.addEventListener('pointerdown', (event) => {
+      hold.press(event, vi.fn())
+    })
+    row.dispatchEvent(pointer('pointerdown'))
+    const beforeHold = touchMove()
+    row.dispatchEvent(beforeHold)
+    expect(beforeHold.defaultPrevented).toBe(false)
+
+    vi.advanceTimersByTime(TOUCH_HOLD_MS)
+    row.remove()
+    const held = touchMove()
+    row.dispatchEvent(held)
+    expect(held.defaultPrevented).toBe(true)
+
+    document.dispatchEvent(pointer('pointerup'))
+    // Another finger's hold must not reach the released row.
+    hold.press(pointer('pointerdown', { pointerId: 8 }), vi.fn())
+    vi.advanceTimersByTime(TOUCH_HOLD_MS)
+    const afterLift = touchMove()
+    row.dispatchEvent(afterLift)
+    document.dispatchEvent(pointer('pointerup', { pointerId: 8 }))
+    expect(afterLift.defaultPrevented).toBe(false)
+  })
 })
 
 describe('isTouchPress', () => {

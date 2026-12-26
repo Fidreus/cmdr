@@ -5,7 +5,7 @@
  * Two gates share it, because they catch different things:
  *
  * - **The entry points** (`file-operation-commands.ts`, `clipboard-operations.ts`,
- *   and `drag-drop-controller.svelte.ts`): a dialog is on screen, so a
+ *   and `drag/drop-transfer.ts`): a dialog is on screen, so a
  *   confirmation would stack over what the user is reading. Which dialogs count
  *   is declared per dialog in `#lib/ui/dialog-registry.ts`. A DROP counts as an
  *   entry point: the mouse starts an operation like any other actor does.
