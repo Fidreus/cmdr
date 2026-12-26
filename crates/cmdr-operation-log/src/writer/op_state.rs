@@ -75,10 +75,10 @@ pub(super) fn apply_finalize(
             f.dev_summary,
         ],
     )?;
-    read_rows_written(conn, f.op_id.as_str())
+    read_rows_written(conn, &f.op_id)
 }
 
-fn read_rows_written(conn: &Connection, op_id: &str) -> Result<FinalizeOutcome, OperationLogStoreError> {
+fn read_rows_written(conn: &Connection, op_id: &OperationId) -> Result<FinalizeOutcome, OperationLogStoreError> {
     let count_for = |role: RowRole| -> Result<u64, OperationLogStoreError> {
         let n: i64 = conn.query_row(
             "SELECT COUNT(*) FROM operation_items WHERE op_id = ?1 AND row_role = ?2",
@@ -98,7 +98,7 @@ fn read_rows_written(conn: &Connection, op_id: &str) -> Result<FinalizeOutcome, 
 /// op_id is unknown (the row count is 0, not an error).
 pub(super) fn apply_set_rollback_state(
     conn: &Connection,
-    op_id: &str,
+    op_id: &OperationId,
     state: RollbackState,
     reason: Option<NotRollbackableReason>,
 ) -> Result<(), OperationLogStoreError> {
@@ -114,7 +114,7 @@ pub(super) fn apply_set_rollback_state(
 /// dispatches through. Answers whether this call made the flip.
 pub(super) fn apply_claim_rollback(
     conn: &Connection,
-    op_id: &str,
+    op_id: &OperationId,
     from: RollbackState,
 ) -> Result<bool, OperationLogStoreError> {
     let changed = conn.execute(
@@ -133,7 +133,7 @@ pub(super) fn apply_claim_rollback(
 /// a finalize that landed first wins.
 pub(super) fn apply_end_interrupted(
     conn: &Connection,
-    op_id: &str,
+    op_id: &OperationId,
     eligibility: Option<(RollbackState, Option<NotRollbackableReason>)>,
 ) -> Result<(), OperationLogStoreError> {
     let (state, reason) = eligibility.unzip();

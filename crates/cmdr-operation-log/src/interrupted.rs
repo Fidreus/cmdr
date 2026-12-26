@@ -34,18 +34,19 @@ pub(crate) fn end_interrupted_on_open(writer: &OperationLogWriter) {
         }
     };
     for op in stale {
-        let mut eligibility = interrupted_eligibility(&op, || any_row_overwrote(&conn, &op.op_id));
+        let op_id = op.operation_id();
+        let mut eligibility = interrupted_eligibility(&op, || any_row_overwrote(&conn, &op_id));
         // An undo needs a row to take back. ❌ Never `nothing_to_undo`: the rows the crash lost may
         // have been of items that did land.
         if matches!(eligibility, Some((RollbackState::Rollbackable, _)))
-            && matches!(items_awaiting_reversal(&conn, &op.op_id), Ok(false))
+            && matches!(items_awaiting_reversal(&conn, &op_id), Ok(false))
         {
             eligibility = Some((
                 RollbackState::NotRollbackable,
                 Some(NotRollbackableReason::JournalIncomplete),
             ));
         }
-        if let Err(e) = writer.end_interrupted(&op.operation_id(), eligibility) {
+        if let Err(e) = writer.end_interrupted(&op_id, eligibility) {
             log::warn!(target: "operation_log", "interrupted ops: ending {} failed: {e}", op.op_id);
         } else {
             log::info!(target: "operation_log", "interrupted ops: {} ended ⇒ {eligibility:?}", op.op_id);
