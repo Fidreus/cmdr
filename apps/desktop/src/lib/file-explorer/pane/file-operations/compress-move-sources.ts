@@ -80,12 +80,16 @@ export function compressedSourcesFate(
   props: Pick<TransferProgressPropsData, 'operationType' | 'compressMovesSources'>,
   payload: Pick<
     TransferCompletePayload,
-    'filesSkipped' | 'topLevelSkipped' | 'durabilityUnconfirmed' | 'askedAboutArchive'
+    'filesSkipped' | 'topLevelSkipped' | 'skipReasons' | 'nothingLeft' | 'durabilityUnconfirmed' | 'askedAboutArchive'
   >,
 ): CompressedSourcesFate {
   if (props.operationType !== 'compress' || props.compressMovesSources !== true) return { kind: 'untouched' }
+  // Every original had left while the compress waited, and a notice said so already.
+  if (payload.nothingLeft) return { kind: 'untouched' }
   const topLevel = payload.topLevelSkipped
-  const skipped = Math.max(payload.filesSkipped, topLevel ? topLevel.files + topLevel.folders : 0)
+  // An item that had left by then is no original the archive lacks: the person said to go on with the rest.
+  const left = payload.skipReasons.reduce((sum, { reason, count }) => sum + (reason === 'sourceGone' ? count : 0), 0)
+  const skipped = Math.max(payload.filesSkipped - left, topLevel ? topLevel.files + topLevel.folders : 0)
   if (skipped > 0) return { kind: 'keep', reason: 'leftOut', skipped }
   // ❗ The backend keeps no record of such a compress either, so a delete that named it would keep
   // them all (`crates/cmdr-operations/src/archive_edit/fresh_compress.rs`).

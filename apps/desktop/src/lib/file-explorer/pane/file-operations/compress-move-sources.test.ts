@@ -104,6 +104,26 @@ describe('compressedSourcesFate', () => {
     })
   })
 
+  it('removes the rest when an original had left before the compress got its turn', () => {
+    const skipReasons = [{ reason: 'sourceGone' as const, count: 1 }]
+    const topLevelSkipped = { files: 0, folders: 0, kindUnknown: 1 }
+    const left = completed({ filesSkipped: 1, skipReasons, topLevelSkipped })
+    expect(compressedSourcesFate(compressProps(), left)).toEqual({ kind: 'remove' })
+    // A link beside it still keeps them all, and is the only one counted.
+    const andALink = completed({ filesSkipped: 2, skipReasons, topLevelSkipped })
+    expect(compressedSourcesFate(compressProps(), andALink)).toEqual({ kind: 'keep', reason: 'leftOut', skipped: 1 })
+  })
+
+  it('says nothing about the originals when every one had left, since a notice did', () => {
+    const payload = completed({
+      filesProcessed: 2,
+      filesSkipped: 2,
+      skipReasons: [{ reason: 'sourceGone', count: 2 }],
+      nothingLeft: true,
+    })
+    expect(compressedSourcesFate(compressProps(), payload)).toEqual({ kind: 'untouched' })
+  })
+
   it('keeps every original when a whole top-level item landed nothing', () => {
     const payload = completed({ topLevelSkipped: { files: 0, folders: 1, kindUnknown: 0 } })
     expect(compressedSourcesFate(compressProps(), payload)).toEqual({ kind: 'keep', reason: 'leftOut', skipped: 1 })
