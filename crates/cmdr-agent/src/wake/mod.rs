@@ -44,14 +44,14 @@ mod coalesce;
 mod compact;
 mod followup;
 mod importance;
-mod inbox;
+pub(crate) mod inbox;
 mod indicator;
-mod interest;
+pub(crate) mod interest;
 mod job;
 mod lasting;
 mod persist;
 mod quiet;
-mod readiness;
+pub(crate) mod readiness;
 mod runner;
 mod schedule;
 mod settings;
@@ -64,34 +64,40 @@ mod writer;
 #[cfg(test)]
 mod tests;
 
-pub use channel::{FolderActivity, ForcedWake, MAX_QUEUED_ROLLUPS, WakeControl, send_control, send_rollup};
-pub use coalesce::{coalesce, merge_bundles};
-pub use compact::{Digest, DigestLine, Rollup, ScoredBundle, compact};
-pub use inbox::{Inbox, InboxRow, InboxSummary, ReconcileReport, SETTLE_AFTER_LAUNCH, STALE_AFTER};
-pub use indicator::{AgentWakeStatus, WakePhase, WakeReadinessView, init_wake_status_emitter, wake_status};
-pub use interest::{
-    DEFAULT_HOT_DELAY, FolderImportance, HOT_THRESHOLD, Interest, MAX_HOT_DELAY, MAX_WARM_DELAY, MIN_HOT_DELAY,
-    WAKE_DELAY_STOPS, WARM_THRESHOLD, WakeTier, interest, tier_of, wake_delay,
+pub use channel::{FolderActivity, ForcedWake, WakeControl, send_control, send_rollup};
+#[cfg(test)]
+pub(crate) use coalesce::{coalesce, merge_bundles};
+pub(crate) use compact::{Digest, ScoredBundle, compact};
+#[cfg(test)]
+pub(crate) use inbox::SETTLE_AFTER_LAUNCH;
+pub(crate) use inbox::{Inbox, InboxRow, InboxSummary};
+pub use indicator::{AgentWakeStatus, init_wake_status_emitter, wake_status};
+pub(crate) use interest::{
+    DEFAULT_HOT_DELAY, FolderImportance, Interest, MAX_HOT_DELAY, MIN_HOT_DELAY, WakeTier, interest, tier_of,
+    wake_delay,
 };
-pub use job::{
-    PrepareOutcome, PrepareParams, PreparedWake, RunWakeParams, WakeOutcome, WakeParams, prepare_wake,
-    restore_unreported, run_prepared_wake, run_wake, thread_title, turn_params, wake_turn_params,
-};
-pub use persist::{Admitted, admit, clear, load, save_all};
-pub use quiet::discard_quiet_thread;
-pub use readiness::{AgentGates, ProviderGate, WakeReadiness, readiness};
-pub use settings::WakeSettings;
-pub use snapshot::{readiness_snapshot, refresh_readiness};
+#[cfg(test)]
+pub(crate) use interest::{HOT_THRESHOLD, MAX_WARM_DELAY, WAKE_DELAY_STOPS};
+pub(crate) use job::{PrepareOutcome, PrepareParams, PreparedWake, RunWakeParams, prepare_wake, turn_params};
+#[cfg(test)]
+pub(crate) use job::{WakeOutcome, WakeParams, run_prepared_wake, run_wake, thread_title};
+#[cfg(test)]
+pub(crate) use persist::{load, save_all};
+pub(crate) use readiness::{AgentGates, ProviderGate, WakeReadiness, readiness};
+pub(crate) use settings::WakeSettings;
+pub(crate) use snapshot::readiness_snapshot;
+pub use snapshot::refresh_readiness;
 pub use staged::{AgentWakeStaged, init_wake_staged_emitter};
-pub use watch::WakeToolWatch;
-pub use writer::start;
+#[cfg(test)]
+pub(crate) use watch::WakeToolWatch;
+pub(crate) use writer::start;
 
 /// How coarsely the app quantizes the tap's batch instants before admitting them.
 ///
 /// ⚠️ **The APP quantizes, ❌ never `cmdr-index`**: a 60 s agent policy must not leak into the
 /// index crate. `Inbox::admit` merges on exact `(folder, window_start)` equality, so without
 /// this every ~1 s live batch would become its own inbox row.
-pub const WAKE_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
+pub(crate) const WAKE_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// What kind of change happened. Intent-bearing kinds (a file appearing, a file being renamed)
 /// mean more to the agent than churn (a file written to again), which is what [`interest()`]
@@ -113,7 +119,7 @@ pub enum ChangeKind {
 /// Deliberately NOT the indexer's event type: a value here keeps the pure core free of any
 /// indexer vocabulary, and `route()` does the mapping at the boundary.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FolderEvent {
+pub(crate) struct FolderEvent {
     /// The folder the change happened IN, not the changed path. The pipeline counts per folder.
     pub folder: String,
     pub kind: ChangeKind,

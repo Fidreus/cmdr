@@ -347,7 +347,7 @@ impl From<AgentUsage> for UsageView {
 }
 
 /// Map a runtime event to its wire form.
-pub fn to_wire_event(event: AgentChatEvent) -> AskCmdrStreamEvent {
+pub(crate) fn to_wire_event(event: AgentChatEvent) -> AskCmdrStreamEvent {
     match event {
         AgentChatEvent::Queued => AskCmdrStreamEvent::Queued,
         AgentChatEvent::UserPersisted { opener } => AskCmdrStreamEvent::UserPersisted {

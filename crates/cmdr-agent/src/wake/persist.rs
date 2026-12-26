@@ -19,13 +19,13 @@ use crate::store::{
 use cmdr_main_db::AgentStoreError;
 
 /// Read the whole inbox back, for a launch to reconcile.
-pub fn load(conn: &Connection) -> Result<Inbox, AgentStoreError> {
+pub(crate) fn load(conn: &Connection) -> Result<Inbox, AgentStoreError> {
     Ok(Inbox::from_rows(load_inbox(conn)?.iter().map(to_row).collect()))
 }
 
 /// One bundle the store took in: the row as it now waits, and whether it merged into a row
 /// that was already waiting.
-pub struct Admitted {
+pub(crate) struct Admitted {
     pub row: InboxRow,
     pub was_waiting: bool,
 }
@@ -36,7 +36,7 @@ pub struct Admitted {
 /// the gates refused it, in which case nothing was written.
 ///
 /// This is what keeps the rows out of memory between wakes: see `InboxSummary`.
-pub fn admit(
+pub(crate) fn admit(
     conn: &Connection,
     readiness: WakeReadiness,
     bundle: EventBundle,
@@ -60,13 +60,13 @@ pub fn admit(
 
 /// Write the whole inbox, replacing what was there. What a restart writes back once it has
 /// dropped the stale rows and deferred the overdue ones.
-pub fn save_all(conn: &Connection, inbox: &Inbox) -> Result<(), AgentStoreError> {
+pub(crate) fn save_all(conn: &Connection, inbox: &Inbox) -> Result<(), AgentStoreError> {
     let rows: Vec<StoredInboxRow> = inbox.rows().iter().map(to_stored).collect();
     replace_inbox(conn, &rows)
 }
 
 /// Empty the table, which is what a wake does once it has drained the rows.
-pub fn clear(conn: &Connection) -> Result<(), AgentStoreError> {
+pub(crate) fn clear(conn: &Connection) -> Result<(), AgentStoreError> {
     clear_inbox(conn)
 }
 

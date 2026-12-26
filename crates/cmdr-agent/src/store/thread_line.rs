@@ -23,14 +23,14 @@ use cmdr_main_db::types::{
 
 /// A line written: its `messages` row and that row's place in the thread.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ThreadLine {
+pub(crate) struct ThreadLine {
     pub message_id: i64,
     pub seq: i64,
 }
 
 /// A line that still says "running", found at launch, with what its group became since.
 #[derive(Debug, Clone)]
-pub struct RunningLine {
+pub(crate) struct RunningLine {
     pub group_id: i64,
     pub message_id: i64,
     pub status: ProposalStatus,
@@ -42,7 +42,7 @@ pub struct RunningLine {
 /// `None` when it has no business existing: the group already has a line (its settle got
 /// there first), or it is no longer `approved` (settled, or given back). Either way the
 /// thread already says what's true.
-pub fn open_running_line(
+pub(crate) fn open_running_line(
     conn: &Connection,
     group_id: i64,
     conversation_id: i64,
@@ -65,7 +65,7 @@ pub fn open_running_line(
 ///
 /// A rewrite keeps the row's id and `seq`, so the line stays where the user acted and the
 /// announcement names a row the rail may already show.
-pub fn settle_line(
+pub(crate) fn settle_line(
     conn: &Connection,
     group_id: i64,
     conversation_id: i64,
@@ -87,7 +87,7 @@ pub fn settle_line(
 
 /// Every line still saying "running", with its group's status. At launch nothing is running, so
 /// each one is a line whose settle never landed.
-pub fn running_lines(conn: &Connection) -> Result<Vec<RunningLine>, AgentStoreError> {
+pub(crate) fn running_lines(conn: &Connection) -> Result<Vec<RunningLine>, AgentStoreError> {
     let mut stmt = conn.prepare_cached(
         "SELECT p.id, p.status, m.id, m.content_blocks
          FROM proposals p JOIN messages m ON m.id = p.thread_line_id
@@ -119,7 +119,11 @@ pub fn running_lines(conn: &Connection) -> Result<Vec<RunningLine>, AgentStoreEr
 }
 
 /// Rewrite one line found by [`running_lines`]. No announcement: at launch no rail is showing it.
-pub fn rewrite_line(conn: &Connection, message_id: i64, decision: ProposalDecision) -> Result<(), AgentStoreError> {
+pub(crate) fn rewrite_line(
+    conn: &Connection,
+    message_id: i64,
+    decision: ProposalDecision,
+) -> Result<(), AgentStoreError> {
     rewrite(conn, message_id, decision).map(|_| ())
 }
 
@@ -169,7 +173,7 @@ fn rewrite(conn: &Connection, message_id: i64, decision: ProposalDecision) -> Re
 /// The protocol is read best-effort: a draft that won't read (every reader fails it closed)
 /// still leaves the line saying "the server `<name>`", because a lost word costs the agent less
 /// than a lost lesson.
-pub fn decision_of(
+pub(crate) fn decision_of(
     conn: &Connection,
     group: &ProposalGroup,
     ops: u32,

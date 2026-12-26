@@ -250,7 +250,7 @@ pub fn resolve_call_settings(provider: ProviderTag, model: &str) -> CallSettings
 /// [`resolve_call_settings`] for a WAKE: Recommended, whatever the rail's pick, so a background
 /// sweep never inherits an expensive one, but sized like the rail's Recommended (Claude's
 /// default is high, so it gets High's room rather than thinking inside the base slot).
-pub fn resolve_wake_call_settings(provider: ProviderTag, model: &str) -> CallSettings {
+pub(crate) fn resolve_wake_call_settings(provider: ProviderTag, model: &str) -> CallSettings {
     call_settings_for(provider, model, |_| effort::EffortChoice::Recommended)
 }
 
@@ -387,7 +387,7 @@ pub fn chat_memory_tokens(provider: ProviderTag, model: &str) -> Result<usize, b
 ///
 /// The resolution's source is logged, so a budget that came from a stale family table is
 /// visible in the log rather than silently authoritative.
-pub fn resolve_prompt_budget(provider: ProviderTag, model: &str) -> Result<usize, budget::BudgetRefusal> {
+pub(crate) fn resolve_prompt_budget(provider: ProviderTag, model: &str) -> Result<usize, budget::BudgetRefusal> {
     resolve_prompt_budget_for(provider, model, resolve_call_settings(provider, model))
 }
 
@@ -510,7 +510,7 @@ pub fn local_offset() -> jiff::tz::Offset {
 
 /// What one turn carries of the agent's memory: one entry per file, cut to this turn's share of the
 /// resolved prompt budget (`budget::memory_slice_bytes`), with a note when it was cut.
-pub fn memory_for_turn(prompt_budget: usize) -> Vec<MemoryNote> {
+pub(crate) fn memory_for_turn(prompt_budget: usize) -> Vec<MemoryNote> {
     (from_app().memory)()
         .map(|store| store.read_for_prompt(budget::memory_slice_bytes(prompt_budget)))
         .unwrap_or_default()

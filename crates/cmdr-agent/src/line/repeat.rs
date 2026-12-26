@@ -11,7 +11,7 @@ use cmdr_tools::{AgentToolResult, ToolId};
 /// Whether this answer changed what's around the model, so the same call could now answer differently:
 /// any non-read that came back without a problem. The turn's loop guard, repeat breaker, and repeat
 /// marks all start over from here, or "go up three levels" would end as going in circles.
-pub fn moves_the_turn_on(tool: &ToolId, result: &AgentToolResult) -> bool {
+pub(crate) fn moves_the_turn_on(tool: &ToolId, result: &AgentToolResult) -> bool {
     let read = matches!(
         tool_access(tool.as_wire_name()),
         Some(Access::Read | Access::ReadContents) | None
@@ -20,7 +20,7 @@ pub fn moves_the_turn_on(tool: &ToolId, result: &AgentToolResult) -> bool {
 }
 
 /// One call of a turn, for [`repeat_marks`].
-pub struct TurnCall<'a> {
+pub(crate) struct TurnCall<'a> {
     /// The assistant row that made it.
     pub message_id: i64,
     pub call: &'a AgentToolCall,
@@ -34,7 +34,7 @@ pub struct TurnCall<'a> {
 ///
 /// A row's move on takes effect at the next row, unlike the breaker's, since the rail hears a round's
 /// marks before any of its results, and a reloaded thread has to draw the same line.
-pub fn repeat_marks(calls: &[TurnCall<'_>]) -> HashMap<LineRef, LineRef> {
+pub(crate) fn repeat_marks(calls: &[TurnCall<'_>]) -> HashMap<LineRef, LineRef> {
     let mut first_by_key: HashMap<String, LineRef> = HashMap::new();
     let mut marks = HashMap::new();
     let mut row = None;

@@ -79,7 +79,7 @@ impl MemoryNotes {
 /// `history` is the thread as persisted BEFORE this turn; `current` is what the store reads for
 /// this turn's budget. A thread from before memory rode the transcript has no copy yet, so its
 /// next turn carries every file once.
-pub fn memory_notes_for_turn(history: &[AgentMessage], current: &[MemoryNote]) -> Option<MemoryNotes> {
+pub(crate) fn memory_notes_for_turn(history: &[AgentMessage], current: &[MemoryNote]) -> Option<MemoryNotes> {
     // The newest copy of each file, in the order the thread first carried them, so the emptied
     // entries come out in a stable order.
     let mut carried: Vec<(&str, &str)> = Vec::new();

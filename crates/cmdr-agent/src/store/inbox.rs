@@ -14,7 +14,7 @@ use cmdr_main_db::AgentStoreError;
 
 /// One waiting folder-window, as stored. Times are unix seconds.
 #[derive(Debug, Clone, PartialEq)]
-pub struct StoredInboxRow {
+pub(crate) struct StoredInboxRow {
     pub folder: String,
     pub window_start: i64,
     pub created: u32,
@@ -31,7 +31,7 @@ pub struct StoredInboxRow {
 const COLUMNS: &str = "folder, window_start, created, modified, removed, renamed, last_event_at, interest, deliver_by";
 
 /// Every row waiting, oldest window first.
-pub fn load_inbox(conn: &Connection) -> Result<Vec<StoredInboxRow>, AgentStoreError> {
+pub(crate) fn load_inbox(conn: &Connection) -> Result<Vec<StoredInboxRow>, AgentStoreError> {
     let mut stmt = conn.prepare_cached(&format!(
         "SELECT {COLUMNS} FROM agent_inbox ORDER BY window_start, folder"
     ))?;
@@ -45,7 +45,7 @@ pub fn load_inbox(conn: &Connection) -> Result<Vec<StoredInboxRow>, AgentStoreEr
 
 /// The one row waiting for `folder`'s window starting at `window_start`, if any. A primary-key
 /// lookup: the wake loop reads the row it's about to merge into rather than holding them all.
-pub fn load_inbox_row(
+pub(crate) fn load_inbox_row(
     conn: &Connection,
     folder: &str,
     window_start: i64,
@@ -64,7 +64,7 @@ pub fn load_inbox_row(
 ///
 /// The conflict target is the primary key, which IS the merge key the inbox merges on, so a
 /// second write for the same folder-window can only ever update the first.
-pub fn upsert_inbox_row(conn: &Connection, row: &StoredInboxRow) -> Result<(), AgentStoreError> {
+pub(crate) fn upsert_inbox_row(conn: &Connection, row: &StoredInboxRow) -> Result<(), AgentStoreError> {
     conn.prepare_cached(
         "INSERT INTO agent_inbox (folder, window_start, created, modified, removed, renamed, last_event_at, interest, deliver_by)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
@@ -88,7 +88,7 @@ pub fn upsert_inbox_row(conn: &Connection, row: &StoredInboxRow) -> Result<(), A
 
 /// Swap the whole set in one transaction: what restart reconciliation writes back after it has
 /// dropped the stale rows and deferred the overdue ones.
-pub fn replace_inbox(conn: &Connection, rows: &[StoredInboxRow]) -> Result<(), AgentStoreError> {
+pub(crate) fn replace_inbox(conn: &Connection, rows: &[StoredInboxRow]) -> Result<(), AgentStoreError> {
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
     tx.execute("DELETE FROM agent_inbox", [])?;
     for row in rows {
@@ -99,7 +99,7 @@ pub fn replace_inbox(conn: &Connection, rows: &[StoredInboxRow]) -> Result<(), A
 }
 
 /// Empty the inbox, which is what a wake does once it has drained the rows.
-pub fn clear_inbox(conn: &Connection) -> Result<(), AgentStoreError> {
+pub(crate) fn clear_inbox(conn: &Connection) -> Result<(), AgentStoreError> {
     conn.execute("DELETE FROM agent_inbox", [])?;
     Ok(())
 }
@@ -109,7 +109,7 @@ const REFUSAL_STREAK_KEY: &str = "wake_refused_streak";
 
 /// How many wakes in a row the provider refused, as the last run left it. Absent or unreadable
 /// reads as none, so a garbled row can only ever hide the notice, never raise it.
-pub fn load_wake_refusal_streak(conn: &Connection) -> Result<u32, AgentStoreError> {
+pub(crate) fn load_wake_refusal_streak(conn: &Connection) -> Result<u32, AgentStoreError> {
     let mut stmt = conn.prepare_cached("SELECT value FROM meta WHERE key = ?1")?;
     let mut rows = stmt.query(params![REFUSAL_STREAK_KEY])?;
     match rows.next()? {
@@ -119,7 +119,7 @@ pub fn load_wake_refusal_streak(conn: &Connection) -> Result<u32, AgentStoreErro
 }
 
 /// Store the refusal streak; zero removes the row, so an ended streak leaves nothing behind.
-pub fn save_wake_refusal_streak(conn: &Connection, streak: u32) -> Result<(), AgentStoreError> {
+pub(crate) fn save_wake_refusal_streak(conn: &Connection, streak: u32) -> Result<(), AgentStoreError> {
     if streak == 0 {
         conn.execute("DELETE FROM meta WHERE key = ?1", params![REFUSAL_STREAK_KEY])?;
     } else {

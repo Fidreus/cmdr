@@ -11,14 +11,14 @@ use cmdr_tools::{AgentToolResult, ToolId};
 
 /// How many rows a preview carries. A taste of what the model saw, not a second listing: the
 /// whole result is one Copy away.
-pub const PREVIEW_ROWS: usize = 20;
+pub(crate) const PREVIEW_ROWS: usize = 20;
 
 /// A `problem` sentence is the model's whole instruction, so it gets more room than a name.
 const MAX_PROBLEM_CHARS: usize = 2_000;
 
 /// What the model received from this call, curated. The counts come from [`outcome_of`], so
 /// the line's outcome and its preview can't disagree. Total: an unknown shape gives no rows.
-pub fn preview_of(tool: &ToolId, result: &AgentToolResult) -> ToolPreview {
+pub(crate) fn preview_of(tool: &ToolId, result: &AgentToolResult) -> ToolPreview {
     if result.elided {
         return ToolPreview {
             rows: Vec::new(),

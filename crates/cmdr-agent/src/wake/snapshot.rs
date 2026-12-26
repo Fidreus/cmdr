@@ -55,7 +55,7 @@ fn from_code(code: u8) -> WakeReadiness {
 }
 
 /// What the gates said last. One relaxed load: safe to call per live batch.
-pub fn readiness_snapshot() -> WakeReadiness {
+pub(crate) fn readiness_snapshot() -> WakeReadiness {
     from_code(READINESS.load(Ordering::Relaxed))
 }
 

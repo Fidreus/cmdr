@@ -7,7 +7,7 @@
 //! the merge reads them where they live (`page.rs`). Depth: `DETAILS.md`.
 
 pub mod page;
-pub mod record;
+pub(crate) mod record;
 pub mod wire;
 
 #[cfg(test)]
@@ -26,11 +26,11 @@ use wire::{ActivityChanged, ActivityStore};
 const LOG_TARGET: &str = "agent::activity";
 
 /// How long a row of `agent_activity` lives. The other stores keep their own retention.
-pub const RETENTION_AGE: Duration = Duration::from_secs(90 * 24 * 60 * 60);
+pub(crate) const RETENTION_AGE: Duration = Duration::from_secs(90 * 24 * 60 * 60);
 
 /// The most rows `agent_activity` keeps, whatever their age. A row is a few hundred bytes, so this
 /// caps the table at a few MB even for a wake loop that reads all day.
-pub const RETENTION_ROWS: u64 = 20_000;
+pub(crate) const RETENTION_ROWS: u64 = 20_000;
 
 /// How often the prune runs after the one at launch.
 const PRUNE_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
@@ -52,7 +52,7 @@ pub fn on_suggestions_moved() {
 }
 
 /// Wire the event and start the prune. From `agent::start`, once `main.db` is open.
-pub fn start(app: &AppHandle, db_path: std::path::PathBuf) {
+pub(crate) fn start(app: &AppHandle, db_path: std::path::PathBuf) {
     let _ = APP.set(app.clone());
     // A security event about AI or an outside client is a new entry in the view.
     (from_app().security.on_line)(|| announce(ActivityStore::Security));

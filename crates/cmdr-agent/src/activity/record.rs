@@ -19,7 +19,7 @@ const LOG_TARGET: &str = "agent::activity";
 
 /// What a turn knows about itself that a row records.
 #[derive(Debug, Clone, Copy)]
-pub struct TurnFacts<'a> {
+pub(crate) struct TurnFacts<'a> {
     pub conversation_id: i64,
     pub origin: TurnOrigin,
     pub provider: ProviderTag,
@@ -29,7 +29,7 @@ pub struct TurnFacts<'a> {
 /// Record one of Ask Cmdr's calls when it's one the view keeps: a content read (`ReadContents`) or
 /// a memory write (`Memory`), and only when it answered. Every other call leaves its trail
 /// elsewhere (the operation log, the proposal spine) or none worth keeping. Returns the row id.
-pub fn note_agent_call(
+pub(crate) fn note_agent_call(
     conn: &Connection,
     facts: &TurnFacts<'_>,
     call: &AgentToolCall,
@@ -41,7 +41,12 @@ pub fn note_agent_call(
 }
 
 /// The row a call earns, or `None`. Pure, so the decision tests without a DB.
-pub fn row_for_agent_call(facts: &TurnFacts<'_>, call: &AgentToolCall, ok: bool, now_ms: i64) -> Option<NewActivity> {
+pub(crate) fn row_for_agent_call(
+    facts: &TurnFacts<'_>,
+    call: &AgentToolCall,
+    ok: bool,
+    now_ms: i64,
+) -> Option<NewActivity> {
     if !ok {
         return None;
     }
@@ -86,7 +91,7 @@ fn reach_of(tool: &ToolId, provider: ProviderTag) -> TextReach {
 
 /// Every path a call named, in order: a `path`, a `paths` list, or a list of places (`files`,
 /// `items`) each with a `path`. A call that names none (a `search_photos` query) records none.
-pub fn paths_of(arguments: &Value) -> Vec<String> {
+pub(crate) fn paths_of(arguments: &Value) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(path) = arguments.get("path").and_then(Value::as_str) {
         out.push(path.to_string());
@@ -107,7 +112,13 @@ pub fn paths_of(arguments: &Value) -> Vec<String> {
 
 /// Record a wake that looked and said nothing: which folders it looked at, and the model's own
 /// short reason. The reason lives in this row and nowhere else (`agent/wake/quiet.rs`).
-pub fn note_quiet_wake(conn: &Connection, reason: Option<String>, folders: Vec<String>, model: &str, now_ms: i64) {
+pub(crate) fn note_quiet_wake(
+    conn: &Connection,
+    reason: Option<String>,
+    folders: Vec<String>,
+    model: &str,
+    now_ms: i64,
+) {
     let row = NewActivity {
         at_ms: now_ms,
         kind: ActivityKind::QuietWake,
@@ -140,6 +151,6 @@ fn write(conn: &Connection, row: &NewActivity) -> Option<i64> {
 }
 
 /// The wall clock in unix millis, for a row's `at_ms`.
-pub fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     jiff::Timestamp::now().as_millisecond()
 }

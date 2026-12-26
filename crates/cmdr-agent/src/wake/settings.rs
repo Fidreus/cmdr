@@ -27,7 +27,7 @@ const PROACTIVE_DEFAULT: bool = true;
 /// What the wake loop needs out of the user's settings. Values, so the loop re-reads on a
 /// change rather than holding a live reference to anything.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WakeSettings {
+pub(crate) struct WakeSettings {
     /// The fourth gate the scheduler checks, beside the three in `readiness.rs`. The middle
     /// tier between "no AI" and "AI that starts conversations".
     pub proactive: bool,
@@ -47,7 +47,7 @@ impl Default for WakeSettings {
 
 /// Read the wake loop's settings fresh. Called at launch and on every `SettingsChanged`
 /// control message, so a change applies without a restart.
-pub fn load() -> WakeSettings {
+pub(crate) fn load() -> WakeSettings {
     let settings = &from_app().settings;
     from_parts((settings.proactive)(), (settings.wake_delay_secs)())
 }

@@ -416,7 +416,7 @@ pub enum AgentPart {
 pub mod about_card;
 mod memory_notes;
 pub use about_card::AboutCardPart;
-pub use memory_notes::MemoryNotes;
+pub(crate) use memory_notes::MemoryNotes;
 
 /// A full message: a role, its ordered typed parts, and its timestamp. Every
 /// message carries `at` (unix secs) so the model can reason about gaps ("this

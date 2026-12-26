@@ -68,7 +68,7 @@ impl RejectSource {
 /// The longest reason a rejection keeps, in characters. The review's field stops there too
 /// (`REJECT_REASON_MAX_CHARS` in `suggested-ops-copy.ts`); this is the gate, since the
 /// reason rides every later prompt through the memory ring.
-pub const REJECT_REASON_MAX_CHARS: usize = 200;
+pub(crate) const REJECT_REASON_MAX_CHARS: usize = 200;
 
 /// What the user typed when they turned a group down, made fit to store: whitespace runs
 /// (newlines included) collapsed to one space, trimmed, and cut to [`REJECT_REASON_MAX_CHARS`].
@@ -180,7 +180,7 @@ fn url_host(draft: &ServerDraft) -> Option<String> {
 ///
 /// The group is read BEFORE the transition by the caller, because that is the group the user
 /// was looking at when they said no.
-pub fn record_rejection(
+pub(crate) fn record_rejection(
     conn: &Connection,
     memory: Option<&MemoryStore>,
     source: &RejectSource,
@@ -207,7 +207,7 @@ pub fn record_rejection(
 ///
 /// No follow-up turn: an approval is the agent being right, and there is nothing to ask about.
 /// The memory line is the whole lesson, which is exactly why it has to exist.
-pub fn record_completion(conn: &Connection, memory: Option<&MemoryStore>, group_id: i64, now: i64) {
+pub(crate) fn record_completion(conn: &Connection, memory: Option<&MemoryStore>, group_id: i64, now: i64) {
     let group = match get_group(conn, group_id) {
         Ok(Some(group)) => group,
         Ok(None) => return,
@@ -235,7 +235,7 @@ pub fn record_completion(conn: &Connection, memory: Option<&MemoryStore>, group_
 /// Called by the bridge, whose decorator is what settles the group: both approval paths start
 /// there (`approve_and_execute`, and `start_reviewed_renames` for the rename review). ❌ Never
 /// from a start without that decorator, or the line says "running" until the next launch.
-pub fn record_running(conn: &Connection, group_id: i64, now: i64) {
+pub(crate) fn record_running(conn: &Connection, group_id: i64, now: i64) {
     let group = match get_group(conn, group_id) {
         Ok(Some(group)) => group,
         Ok(None) => return,
@@ -267,7 +267,7 @@ pub fn record_running(conn: &Connection, group_id: i64, now: i64) {
 ///
 /// A group the sweep froze reads `Interrupted`. One that settled but whose line never landed
 /// gets the outcome its op rows hold. No announcement: no rail is open yet.
-pub fn settle_stale_thread_lines(conn: &Connection) {
+pub(crate) fn settle_stale_thread_lines(conn: &Connection) {
     let lines = match running_lines(conn) {
         Ok(lines) => lines,
         Err(e) => {

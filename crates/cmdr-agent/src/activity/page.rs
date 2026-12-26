@@ -23,7 +23,7 @@ use crate::types::{ActivityActor, ActivityKind, ActivityTrigger};
 use cmdr_main_db::types::{ConversationOrigin, ProposalStatus, ProposalVerb};
 
 /// The most a page asks for, whatever the caller says.
-pub const MAX_PAGE: u32 = 200;
+pub(crate) const MAX_PAGE: u32 = 200;
 
 /// What a page reads from. `None` means the store couldn't be opened, which the page reports as
 /// unavailable; an operation log that doesn't exist yet is `Some(None)`, an honest empty.
@@ -38,7 +38,7 @@ pub struct ActivitySources<'a> {
 /// A store's keyset bound: entries with `(at_ms, id) < (at_ms, id)`, where `id: None` ranks below
 /// every id. `None` overall means "from the newest".
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Bound {
+pub(crate) struct Bound {
     pub at_ms: i64,
     pub id: Option<String>,
 }

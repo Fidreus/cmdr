@@ -34,7 +34,7 @@ const LOG_TARGET: &str = "agent::wake";
 
 /// A per-volume, per-folder importance lookup with a short TTL. Owned by the writer thread, so
 /// it needs no lock of its own.
-pub struct ImportanceCache {
+pub(crate) struct ImportanceCache {
     data_dir: PathBuf,
     entries: HashMap<(VolumeId, String), (FolderImportance, Instant)>,
 }

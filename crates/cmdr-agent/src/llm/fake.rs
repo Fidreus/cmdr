@@ -277,7 +277,7 @@ fn tool_call_deltas(
 /// the last user message, since context assembly prepends the envelope to it) and how many
 /// assistant messages follow it (the rounds this turn already played). `None` before any user
 /// message.
-pub fn latest_user_turn(messages: &[AgentMessage]) -> Option<(&str, usize)> {
+pub(crate) fn latest_user_turn(messages: &[AgentMessage]) -> Option<(&str, usize)> {
     let at = messages.iter().rposition(|message| message.role == AgentRole::User)?;
     let text = messages[at].parts.iter().rev().find_map(|part| match part {
         AgentPart::Text(text) => Some(text.as_str()),

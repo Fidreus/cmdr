@@ -159,7 +159,7 @@ const DOTTED_SHORTENINGS: &[&str] = &["t.ex", "p.ex", "p.ej"];
 
 /// A typed reason with its private parts out.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Cleaned {
+pub(crate) struct Cleaned {
     /// What's fit to store, each private part replaced by a marker saying what it was. Empty when
     /// nothing but markers would be left: that teaches nothing.
     pub text: String,
@@ -171,7 +171,7 @@ pub struct Cleaned {
 ///
 /// `known` is what the server's own card holds as its address (host, URL, bucket), which can be a
 /// single plain word no shape would give away.
-pub fn about_a_server(text: &str, known: &[String]) -> Cleaned {
+pub(crate) fn about_a_server(text: &str, known: &[String]) -> Cleaned {
     let known: Vec<String> = known
         .iter()
         .map(|value| value.trim().to_lowercase())
@@ -181,7 +181,7 @@ pub fn about_a_server(text: &str, known: &[String]) -> Cleaned {
 }
 
 /// Clean what a person typed about files: only a sentence that gives a password goes.
-pub fn about_files(text: &str) -> Cleaned {
+pub(crate) fn about_files(text: &str) -> Cleaned {
     clean(text, gives_a_secret, str::to_string)
 }
 

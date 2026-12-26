@@ -217,7 +217,7 @@ pub fn cancel_all() -> usize {
 /// Ask Cmdr's switch moved: unless it's on, trip every turn, rail and wake alike. Off, the rail
 /// shows its gate where the composer was, so a turn left running would have no Stop to press.
 /// Each tripped turn ends with its own `Stopped`, which is what tells the rail.
-pub fn stop_all_unless_on(switch: AskCmdrSwitch) {
+pub(crate) fn stop_all_unless_on(switch: AskCmdrSwitch) {
     if switch == AskCmdrSwitch::On {
         return;
     }

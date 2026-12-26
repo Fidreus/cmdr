@@ -17,7 +17,7 @@ use super::{EventBundle, FolderImportance, Interest, ScoredBundle, WakeReadiness
 /// Launch replays the index journal, and that roll-forward is itself a burst of corrected
 /// events. Waking mid-burst would have the agent report the app's own catch-up as though the
 /// user had just done it, so the first digest after a restart waits for the noise to pass.
-pub const SETTLE_AFTER_LAUNCH: Duration = Duration::from_secs(60);
+pub(crate) const SETTLE_AFTER_LAUNCH: Duration = Duration::from_secs(60);
 
 /// How old a row's newest change may be before a restart drops it.
 ///
@@ -25,7 +25,7 @@ pub const SETTLE_AFTER_LAUNCH: Duration = Duration::from_secs(60);
 /// what the folder holds TODAY is something the agent can look up if it ever cares. Note this
 /// is the inbox, not the proposal spine — a proposal never expires, because it is a decision
 /// the user still owes an answer to. Pre-proposal signal is different.
-pub const STALE_AFTER: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+pub(crate) const STALE_AFTER: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 /// One folder-window waiting for its deadline.
 #[derive(Debug, Clone, PartialEq)]
@@ -58,6 +58,7 @@ impl Inbox {
         self.rows.len()
     }
 
+    #[cfg_attr(not(any(test, feature = "testing")), expect(dead_code, reason = "the cells ask it"))]
     pub fn is_empty(&self) -> bool {
         self.rows.is_empty()
     }
@@ -321,7 +322,7 @@ impl Inbox {
 /// path that changes the rows either folds its row in ([`admitted`](Self::admitted)) or
 /// re-summarizes the inbox it just wrote ([`of`](Self::of)).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct InboxSummary {
+pub(crate) struct InboxSummary {
     len: usize,
     next_deadline: Option<u64>,
 }

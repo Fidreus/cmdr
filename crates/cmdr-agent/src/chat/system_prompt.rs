@@ -88,7 +88,7 @@
 
 /// The identity + rules block, from `agent/prompts/system.md`. Stable across calls; cached as
 /// part of the prefix.
-pub use crate::prompts::system_prompt;
+pub(crate) use crate::prompts::system_prompt;
 
 #[cfg(test)]
 mod tests;

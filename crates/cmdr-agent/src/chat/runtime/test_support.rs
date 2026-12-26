@@ -29,12 +29,16 @@ pub use serde_json::{Value, json};
 pub use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 pub use tokio_util::sync::CancellationToken;
 
+#[cfg(not(test))]
+pub use super::dispatch::AppHandleDispatcher;
+pub use super::turn::run_turn;
+pub use super::types::{TurnParams, TurnResult};
 pub use crate::chat::context::ContextEnvelope;
 pub use crate::llm::types::{
     AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole, AgentStopReason, AgentToolCall, AgentUsage,
     ProviderTag,
 };
-pub use crate::llm::{CacheRefresh, RefreshAsk};
+pub(crate) use crate::llm::{CacheRefresh, RefreshAsk};
 pub use crate::store;
 pub use cmdr_main_db::types::TurnOrigin;
 pub use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};

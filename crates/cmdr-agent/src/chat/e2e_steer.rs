@@ -18,7 +18,7 @@ pub fn set_about_verdict_held(held: bool) {
 }
 
 /// What a paced fake's hold watches.
-pub fn about_verdict_hold() -> tokio::sync::watch::Receiver<bool> {
+pub(crate) fn about_verdict_hold() -> tokio::sync::watch::Receiver<bool> {
     ABOUT_VERDICT_HELD.subscribe()
 }
 
@@ -59,7 +59,7 @@ pub fn set_wake_fake_script(script: WakeFakeScript) {
 /// Which script the wake slot's fake should play. Always [`WakeFakeScript::Reply`] in
 /// production: only the feature-gated force-wake command ever sets it, and the fake itself is
 /// unreachable without `CMDR_E2E_ASK_CMDR_FAKE`.
-pub fn wake_fake_script() -> WakeFakeScript {
+pub(crate) fn wake_fake_script() -> WakeFakeScript {
     match WAKE_FAKE_SCRIPT.load(Ordering::Relaxed) {
         1 => WakeFakeScript::Quiet,
         2 => WakeFakeScript::Propose,

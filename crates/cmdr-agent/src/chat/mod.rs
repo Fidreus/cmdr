@@ -41,4 +41,4 @@ pub mod session;
 pub mod slot_status;
 pub mod spend_pause;
 pub mod stream;
-pub mod system_prompt;
+pub(crate) mod system_prompt;

@@ -5,9 +5,9 @@
 //! `process_live_batch` is `pub(in crate::indexing)` and `cmdr-index` may never name the
 //! agent. It is `crates/cmdr-index/src/indexing/watch/event_loop/tests/activity.rs`.
 
-use cmdr_agent::testing::wake::{WakeMessage, take_receiver};
-use cmdr_agent::wake::{
-    DEFAULT_HOT_DELAY, FolderActivity, FolderImportance, Inbox, MAX_WARM_DELAY, WAKE_WINDOW, WakeReadiness,
+use cmdr_agent::testing::wake::{
+    DEFAULT_HOT_DELAY, FolderActivity, FolderImportance, Inbox, MAX_WARM_DELAY, WAKE_WINDOW, WakeMessage,
+    WakeReadiness, take_receiver,
 };
 use cmdr_fs::testing::test_volume_id;
 use cmdr_index::{FolderChangeRollup, IndexEvent};

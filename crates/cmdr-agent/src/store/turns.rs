@@ -46,7 +46,11 @@ pub fn turn_context(
 
 /// The id of the opener of the turn the row at `seq` belongs to: the latest user-role row at or
 /// before it. `None` before the thread's first user row.
-pub fn turn_opener_at(conn: &Connection, conversation_id: i64, seq: i64) -> Result<Option<i64>, AgentStoreError> {
+pub(crate) fn turn_opener_at(
+    conn: &Connection,
+    conversation_id: i64,
+    seq: i64,
+) -> Result<Option<i64>, AgentStoreError> {
     let mut stmt = conn.prepare_cached(
         "SELECT id FROM messages WHERE conversation_id = ?1 AND role = ?2 AND seq <= ?3 ORDER BY seq DESC LIMIT 1",
     )?;

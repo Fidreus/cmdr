@@ -30,7 +30,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 /// ⚠️ The bound is for rollups ONLY. A pathological burst should drop rather than grow without
 /// limit, and the tap's payload is signal rather than correctness: the folder will change again.
 /// Control messages bypass this entirely — see [`send_control`].
-pub const MAX_QUEUED_ROLLUPS: usize = 4_096;
+pub(crate) const MAX_QUEUED_ROLLUPS: usize = 4_096;
 
 /// One folder's activity in one live batch, as the tap hands it over.
 ///
@@ -250,18 +250,18 @@ pub fn send_control(control: WakeControl) {
 
 /// Take the receiving end. The consumer calls this once, at `agent::start`; a second caller
 /// gets `None` rather than a second consumer racing the first for messages.
-pub fn take_receiver() -> Option<Receiver<WakeMessage>> {
+pub(crate) fn take_receiver() -> Option<Receiver<WakeMessage>> {
     tap_channel().rx.lock_ignore_poison().take()
 }
 
 /// Account for one rollup leaving the queue. The consumer calls this as it pops.
-pub fn note_rollup_consumed() {
+pub(crate) fn note_rollup_consumed() {
     tap_channel().note_rollup_consumed();
 }
 
 /// How many rollups have been dropped for the bound since the last time anyone asked, and reset
 /// the count.
-pub fn take_dropped_rollups() -> u64 {
+pub(crate) fn take_dropped_rollups() -> u64 {
     tap_channel().dropped_rollups.swap(0, Ordering::Relaxed)
 }
 

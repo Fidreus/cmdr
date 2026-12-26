@@ -9,15 +9,16 @@
 //! documented there and in `CLAUDE.md`.
 
 pub mod cache_refresh;
-pub mod fake;
+pub(crate) mod fake;
 pub mod types;
 
 use futures_util::future::{BoxFuture, FutureExt};
 use futures_util::stream::BoxStream;
 use tokio_util::sync::CancellationToken;
 
-pub use cache_refresh::{CacheRefresh, RefreshAsk};
-pub use types::{AgentDelta, AgentLlmError, AgentMessage, AgentUsage, CallSettings, ReasoningEffort};
+pub(crate) use cache_refresh::{CacheRefresh, RefreshAsk};
+pub use types::CallSettings;
+pub(crate) use types::{AgentDelta, AgentLlmError, AgentMessage, AgentUsage, ReasoningEffort};
 
 use cmdr_tools::ToolDeclaration;
 

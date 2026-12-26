@@ -19,7 +19,7 @@
 use crate::llm::types::{AgentUsage, ProviderTag};
 
 mod assumed;
-pub use assumed::assumed_cost;
+pub(crate) use assumed::assumed_cost;
 
 /// The outcome of pricing one completed call.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -254,7 +254,7 @@ fn cost_micros(price: &ModelPrice, usage: AgentUsage) -> i64 {
 
 /// What sending a cached prompt of `prompt_tokens` again would cost with its cache gone: all of
 /// it written anew. `None` for a model without a price. What keeping the cache alive is worth.
-pub fn rewrite_cost(provider: ProviderTag, model: &str, prompt_tokens: u32) -> Option<i64> {
+pub(crate) fn rewrite_cost(provider: ProviderTag, model: &str, prompt_tokens: u32) -> Option<i64> {
     let usage = AgentUsage {
         prompt_tokens,
         cache_write_tokens: prompt_tokens,

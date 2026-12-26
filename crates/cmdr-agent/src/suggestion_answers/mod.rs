@@ -48,7 +48,7 @@ pub fn approve(conn: &Connection, group_id: i64, now: i64) -> Result<ClaimOutcom
 /// pending, so counting it would report an approval nothing came of, and count the same group
 /// again when the user re-approves it. A started group never returns to pending, so this fires
 /// exactly once per group that ran.
-pub fn started(claimed: &ClaimedGroup) {
+pub(crate) fn started(claimed: &ClaimedGroup) {
     (from_app().counts.suggestion_approved)(claimed.group.verb, claimed.binding.op_count);
 }
 
@@ -58,7 +58,7 @@ pub fn started(claimed: &ClaimedGroup) {
 /// Nothing was counted ([`started`] never ran), so re-approving it later counts once. Nothing
 /// reaches the agent either, since nothing settled ([`crate::outcomes`] hears an
 /// approval at SETTLE only).
-pub fn give_back(conn: &Connection, group_id: i64) -> Result<bool, AgentStoreError> {
+pub(crate) fn give_back(conn: &Connection, group_id: i64) -> Result<bool, AgentStoreError> {
     let released = release_claim(conn, group_id)?;
     if released {
         announce(conn, SuggestionChange::GivenBack, Some(group_id));
@@ -73,7 +73,7 @@ pub fn give_back(conn: &Connection, group_id: i64) -> Result<bool, AgentStoreErr
 /// ❌ No analytics and nothing for the agent: nobody answered those groups. The agent already
 /// hears the run that handled the files (`outcomes::record_completion`), and a retired group
 /// is neither an approval nor a rejection.
-pub fn retire_handled(conn: &Connection, group_id: i64, now: i64) -> Result<Retirement, AgentStoreError> {
+pub(crate) fn retire_handled(conn: &Connection, group_id: i64, now: i64) -> Result<Retirement, AgentStoreError> {
     let retirement = retire_handled_elsewhere(conn, group_id, now)?;
     if !retirement.is_empty() {
         announce(conn, SuggestionChange::HandledElsewhere, None);

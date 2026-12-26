@@ -86,7 +86,14 @@ impl<'a> Merger<'a> {
 ///   timing and the agent would report tonight's arrivals as this morning's.
 ///
 /// Sub-second windows floor to [`MIN_WINDOW_SECS`], since [`FolderEvent::at`] is whole seconds.
-pub fn coalesce(events: &[FolderEvent], window: Duration) -> Vec<EventBundle> {
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the cells hold the folding rule with it; the tap hands over rollups"
+    )
+)]
+pub(crate) fn coalesce(events: &[FolderEvent], window: Duration) -> Vec<EventBundle> {
     let mut merger = Merger::new(window);
     for event in events {
         // A stack value of four counters, so a five-million-event batch allocates nothing per
@@ -104,7 +111,14 @@ pub fn coalesce(events: &[FolderEvent], window: Duration) -> Vec<EventBundle> {
 /// straddling a boundary stay two bundles. That is exact as long as one input bundle lies
 /// inside one window, which a per-batch rollup does — a live batch spans milliseconds, a
 /// coalescing window spans at least a second.
-pub fn merge_bundles(bundles: &[EventBundle], window: Duration) -> Vec<EventBundle> {
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the cells hold the folding rule with it; the inbox merges its own rows"
+    )
+)]
+pub(crate) fn merge_bundles(bundles: &[EventBundle], window: Duration) -> Vec<EventBundle> {
     let mut merger = Merger::new(window);
     for bundle in bundles {
         merger.add(

@@ -33,7 +33,7 @@ use cmdr_tools::ToolDeclaration;
 const LOG_TARGET: &str = "agent::wake";
 
 /// What the prepare step needs. Everything here is cheap to gather on the writer thread.
-pub struct PrepareParams {
+pub(crate) struct PrepareParams {
     pub readiness: WakeReadiness,
     /// Unix seconds; the same clock the deadlines were set against.
     pub now_secs: i64,
@@ -50,7 +50,7 @@ pub struct PrepareParams {
 /// A wake that is going to happen: the thread is open, the rows are out of the inbox, and the
 /// table is clear. Everything left is the turn.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PreparedWake {
+pub(crate) struct PreparedWake {
     pub conversation_id: i64,
     /// What the wake found, structured. It becomes the thread's user-role message as DATA:
     /// the English rendering is produced on the way to the provider and never persisted, so
@@ -67,7 +67,7 @@ pub struct PreparedWake {
 
 /// Whether a wake is going to happen, and what it costs if not (nothing, in every case).
 #[derive(Debug)]
-pub enum PrepareOutcome {
+pub(crate) enum PrepareOutcome {
     Ready(PreparedWake),
     /// A gate is closed; the indicator says which.
     NotReady(WakeReadiness),
@@ -79,7 +79,7 @@ pub enum PrepareOutcome {
 }
 
 /// What the run step needs beyond the prepared wake and its seams.
-pub struct RunWakeParams<'a> {
+pub(crate) struct RunWakeParams<'a> {
     /// Unix seconds; stamped on the rows this turn writes.
     pub now_secs: i64,
     pub envelope: &'a ContextEnvelope,
@@ -103,7 +103,7 @@ pub struct RunWakeParams<'a> {
 }
 
 /// What a wake needs that it cannot work out for itself, for the whole job in one call.
-pub struct WakeParams<'a> {
+pub(crate) struct WakeParams<'a> {
     pub readiness: WakeReadiness,
     /// Unix seconds; the same clock the deadlines were set against.
     pub now_secs: i64,
@@ -129,7 +129,8 @@ pub struct WakeParams<'a> {
 
 /// How a wake ended.
 #[derive(Debug)]
-pub enum WakeOutcome {
+#[cfg_attr(not(test), expect(dead_code, reason = "the cells read it off `run_wake`"))]
+pub(crate) enum WakeOutcome {
     /// A turn ran, in the conversation it created. A caller links a sweep to that thread.
     Ran {
         conversation_id: i64,
@@ -173,7 +174,7 @@ pub enum WakeOutcome {
 /// cleared in the same breath. A process that dies mid-turn loses that digest rather than
 /// re-delivering it on restart: the user would otherwise hear about the same activity twice,
 /// and the folder is still there to be looked at again.
-pub fn prepare_wake(conn: &Connection, inbox: &mut Inbox, params: &PrepareParams) -> PrepareOutcome {
+pub(crate) fn prepare_wake(conn: &Connection, inbox: &mut Inbox, params: &PrepareParams) -> PrepareOutcome {
     if !params.readiness.may_wake() {
         return PrepareOutcome::NotReady(params.readiness);
     }
@@ -230,7 +231,12 @@ pub fn prepare_wake(conn: &Connection, inbox: &mut Inbox, params: &PrepareParams
 /// wrote rows the user can read, and maybe staged proposals from this digest; re-reporting it
 /// would tell the user twice. A crash mid-turn still loses the digest (see [`prepare_wake`]):
 /// this is the ordinary failure path, with the app alive to undo it.
-pub fn restore_unreported(conn: &Connection, inbox: &mut Inbox, conversation_id: i64, waiting: Vec<InboxRow>) -> bool {
+pub(crate) fn restore_unreported(
+    conn: &Connection,
+    inbox: &mut Inbox,
+    conversation_id: i64,
+    waiting: Vec<InboxRow>,
+) -> bool {
     match crate::store::discard_conversation_if_empty(conn, conversation_id) {
         Ok(true) => {}
         Ok(false) => return false,
@@ -251,7 +257,7 @@ pub fn restore_unreported(conn: &Connection, inbox: &mut Inbox, conversation_id:
 /// This is the half that reaches a provider, and the only half that may block for minutes.
 /// It runs on the wake thread, under the conversation's single-flight guard, so a user reply
 /// arriving in the same thread queues behind it rather than racing it.
-pub async fn run_prepared_wake(
+pub(crate) async fn run_prepared_wake(
     llm: &dyn AgentLlm,
     dispatcher: &dyn ToolDispatcher,
     conn: &Connection,
@@ -271,7 +277,7 @@ pub async fn run_prepared_wake(
 /// [`run_prepared_wake`] — it hands this to `ChatRuntime::wake`, which owns the write
 /// connection and the single-flight guard. Two places composing a wake's turn independently
 /// is how the two would drift.
-pub fn wake_turn_params<'a>(prepared: &'a PreparedWake, params: &'a RunWakeParams<'a>) -> TurnParams<'a> {
+pub(crate) fn wake_turn_params<'a>(prepared: &'a PreparedWake, params: &'a RunWakeParams<'a>) -> TurnParams<'a> {
     turn_params(
         prepared.conversation_id,
         TurnOrigin::Wake,
@@ -283,7 +289,7 @@ pub fn wake_turn_params<'a>(prepared: &'a PreparedWake, params: &'a RunWakeParam
 /// The shape both background turns share: a wake's digest and a rejection's outcomes differ
 /// only in what opens them and which background `origin` they are, so everything else is
 /// written once.
-pub fn turn_params<'a>(
+pub(crate) fn turn_params<'a>(
     conversation_id: i64,
     origin: TurnOrigin,
     user: UserTurn<'a>,
@@ -316,7 +322,14 @@ pub fn turn_params<'a>(
 /// `LlmLogContext::agent_chat(id)` keys the LLM log the same way. Evidence scope is what stops
 /// a claim in one thread being backed by facts delivered to another; get it wrong and
 /// `ImageFactsLedger` refuses every content-citing proposal.
-pub async fn run_wake(
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the cells drive a whole wake on one thread with it; the app wakes through `runner.rs`"
+    )
+)]
+pub(crate) async fn run_wake(
     llm_for: &dyn Fn(i64) -> Box<dyn AgentLlm>,
     dispatcher_for: &dyn Fn(i64) -> Box<dyn ToolDispatcher>,
     conn: &Connection,
@@ -420,7 +433,7 @@ fn strongest_tier(rows: &[ScoredBundle]) -> WakeTier {
 /// and this thread sits in a list beside ones the user named themselves. A folder name is
 /// data, not voice. The list shows it as "Activity in ~/tmp" while it stays this title
 /// (`store/wake_place.rs` recognizes it through the same `WakeDigest::title_for`).
-pub fn thread_title(digest: &Digest) -> String {
+pub(crate) fn thread_title(digest: &Digest) -> String {
     digest
         .lines
         .first()

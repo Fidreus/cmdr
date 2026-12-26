@@ -41,7 +41,7 @@ use cmdr_tools::budget::MAX_TOOL_RESULT_TOKENS;
 /// The budget for a model we don't recognize, and twice the tool-result ceiling. Conservative on
 /// purpose: it must fit a model with a small window, since guessing high turns into a hard provider
 /// rejection mid-turn.
-pub const DEFAULT_PROMPT_TOKEN_BUDGET: usize = 16_000;
+pub(crate) const DEFAULT_PROMPT_TOKEN_BUDGET: usize = 16_000;
 
 /// The share of what's left of a window, after the reply's room, that the prompt leaves
 /// unclaimed, in percent: the margin for [`CHARS_PER_TOKEN_ESTIMATE`]'s error. `chars/4` is
@@ -49,7 +49,7 @@ pub const DEFAULT_PROMPT_TOKEN_BUDGET: usize = 16_000;
 /// which real tokenizers split finer (about 3.5 characters a token), so a prompt the estimate
 /// puts right at the window would be over it. Overrunning is a hard provider rejection
 /// mid-turn; erring here costs a sliver of a large window.
-pub const ESTIMATE_SAFETY_PERCENT: usize = 15;
+pub(crate) const ESTIMATE_SAFETY_PERCENT: usize = 15;
 
 /// The smallest local context window Ask Cmdr can run a turn in
 /// (`ai.localContextSize`). Below it the numbers don't work: every call pays
@@ -81,30 +81,30 @@ const _: () = assert!(MAX_TOOL_RESULT_TOKENS * 2 == DEFAULT_PROMPT_TOKEN_BUDGET)
 /// whether or not it's used: `propose_suggestions`, the most expensive single declaration, costs
 /// 759 even trimmed, and that's about two files off a 16,000-token rename batch. Keep a new schema
 /// terse, and a new tool deferred.
-pub const FIXED_PROMPT_OVERHEAD_TOKENS: usize = 10_461;
+pub(crate) const FIXED_PROMPT_OVERHEAD_TOKENS: usize = 10_461;
 
 /// What one `image_facts` row costs at the corpus' average OCR length.
-pub const IMAGE_FACTS_TOKENS_PER_FILE: usize = 269;
+pub(crate) const IMAGE_FACTS_TOKENS_PER_FILE: usize = 269;
 
 /// What one plan row costs: source path, proposed name, and evidence. This is also what the
 /// row costs as OUTPUT when the model emits it, which is what [`files_per_batch`] divides the
 /// completion slot by.
-pub const PLAN_ROW_TOKENS_PER_FILE: usize = 59;
+pub(crate) const PLAN_ROW_TOKENS_PER_FILE: usize = 59;
 
 /// What one pane-listing entry costs.
-pub const LISTING_TOKENS_PER_FILE: usize = 21;
+pub(crate) const LISTING_TOKENS_PER_FILE: usize = 21;
 
 /// What one file costs a content-based rename, all in. Summed from the parts rather than
 /// written as a total, so a re-measured part can't leave the total behind. Every part is
 /// pinned against the real shapes in `context/cost_tests.rs`.
-pub const RENAME_TOKENS_PER_FILE: usize =
+pub(crate) const RENAME_TOKENS_PER_FILE: usize =
     IMAGE_FACTS_TOKENS_PER_FILE + PLAN_ROW_TOKENS_PER_FILE + LISTING_TOKENS_PER_FILE;
 
 /// The BASE per-call output room, shared by reasoning tokens, visible text, and tool calls: what a
 /// call gets when the model barely thinks. A higher reasoning effort raises the actual ceiling
 /// (`effort::reply_room`), and the prompt budget leaves that much of the window free
 /// ([`BudgetInputs::reply_tokens`]).
-pub const AGENT_MAX_OUTPUT_TOKENS: u32 = 12_000;
+pub(crate) const AGENT_MAX_OUTPUT_TOKENS: u32 = 12_000;
 
 /// How much of [`AGENT_MAX_OUTPUT_TOKENS`] a batch hint leaves for the model's reasoning and
 /// its accompanying sentence, rather than for plan rows.
@@ -159,7 +159,7 @@ const WAKE_DIGEST_BUDGET_PERCENT: usize = 20;
 /// the highest-interest folders first, so past this a bigger window buys a longer tail of
 /// low-interest folders at the price of every wake. It is what a 60,000-token budget gave the
 /// digest, a size the wake loop was tuned against.
-pub const WAKE_DIGEST_MAX_TOKENS: usize = 10_000;
+pub(crate) const WAKE_DIGEST_MAX_TOKENS: usize = 10_000;
 
 /// What a wake's digest may spend, out of the turn's resolved prompt budget.
 ///
@@ -169,7 +169,7 @@ pub const WAKE_DIGEST_MAX_TOKENS: usize = 10_000;
 /// nobody needs. `0` is a meaningful answer — a budget that cannot hold the prefix cannot
 /// hold a digest either, and the wake then stays quiet rather than opening a thread it can
 /// say nothing in.
-pub fn wake_digest_budget(prompt_tokens: usize) -> usize {
+pub(crate) fn wake_digest_budget(prompt_tokens: usize) -> usize {
     (prompt_tokens.saturating_sub(FIXED_PROMPT_OVERHEAD_TOKENS) * WAKE_DIGEST_BUDGET_PERCENT / 100)
         .min(WAKE_DIGEST_MAX_TOKENS)
 }
@@ -199,7 +199,7 @@ const MEMORY_BUDGET_PERCENT: usize = 10;
 ///
 /// ⚠️ Not to be confused with `agent_memory::MEMORY_DIR_MAX_BYTES`: that one protects DISK and is a
 /// constant; this one protects the PROMPT and moves with the model.
-pub fn memory_slice_bytes(prompt_tokens: usize) -> usize {
+pub(crate) fn memory_slice_bytes(prompt_tokens: usize) -> usize {
     prompt_tokens.saturating_sub(FIXED_PROMPT_OVERHEAD_TOKENS) * MEMORY_BUDGET_PERCENT / 100 * CHARS_PER_TOKEN_ESTIMATE
 }
 
@@ -459,7 +459,7 @@ pub struct KnownWindow {
 /// "160,000 because you asked for it", from "the table's guess", and from "16,000 because
 /// nothing here knows this model".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BudgetSource {
+pub(crate) enum BudgetSource {
     /// The user's explicit "Chat memory size" choice, used as given.
     UserSetting,
     /// The window the provider's own model list reports.
@@ -488,7 +488,7 @@ impl BudgetSource {
 /// Everything a resolution needs, as VALUES: the pure core never reads app state or settings
 /// itself (invariant 2), so the command layer gathers these and passes them in.
 #[derive(Debug, Clone, Copy)]
-pub struct BudgetInputs<'a> {
+pub(crate) struct BudgetInputs<'a> {
     pub provider: ProviderTag,
     pub model: &'a str,
     /// The user's explicit "Chat memory size", or `None` for "Automatic (recommended)".
@@ -507,7 +507,7 @@ pub struct BudgetInputs<'a> {
 
 /// One resolved budget, plus everything needed to tell the user the truth about it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ResolvedBudget {
+pub(crate) struct ResolvedBudget {
     /// What [`context`](super::context) may assemble inside.
     pub prompt_tokens: usize,
     pub source: BudgetSource,
@@ -578,7 +578,7 @@ fn normalized_model_id(model: &str) -> String {
 /// (warned, never blocked). "Automatic" spends the whole known window ([`budget_for`]):
 /// the local server's for a local model, the provider's report or the family table for a cloud
 /// one, and falls back to [`DEFAULT_PROMPT_TOKEN_BUDGET`] for a model nothing here recognizes.
-pub fn resolve_prompt_budget(inputs: BudgetInputs<'_>) -> Result<ResolvedBudget, BudgetRefusal> {
+pub(crate) fn resolve_prompt_budget(inputs: BudgetInputs<'_>) -> Result<ResolvedBudget, BudgetRefusal> {
     if inputs.provider == ProviderTag::Local && inputs.local_context_tokens < MIN_LOCAL_CONTEXT_TOKENS {
         return Err(BudgetRefusal::LocalWindowBelowFloor {
             window_tokens: inputs.local_context_tokens,
@@ -627,7 +627,7 @@ pub fn resolve_prompt_budget(inputs: BudgetInputs<'_>) -> Result<ResolvedBudget,
 /// the base reply slot (an effort only reserves more reply), sized from the family table when
 /// the table knows the model (a provider report arriving mid-thread would otherwise read as a
 /// change nobody made). The actual budget a turn assembles against is [`resolve_prompt_budget`]'s.
-pub fn chat_memory_figure(inputs: BudgetInputs<'_>) -> Result<usize, BudgetRefusal> {
+pub(crate) fn chat_memory_figure(inputs: BudgetInputs<'_>) -> Result<usize, BudgetRefusal> {
     let table_knows = known_window(inputs.provider, inputs.model, inputs.local_context_tokens, None).is_some();
     resolve_prompt_budget(BudgetInputs {
         reply_tokens: AGENT_MAX_OUTPUT_TOKENS as usize,

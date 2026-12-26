@@ -81,7 +81,7 @@ pub struct ConversationSearchHit {
 /// becomes a literal term, `foo:bar`'s column-filter `:` and `report(v2)`'s parentheses
 /// are just token separators inside the literal, and an unbalanced `"` can't break out.
 /// Tokens with no alphanumeric content are dropped so they never produce an empty phrase.
-pub fn sanitize_fts_query(input: &str) -> Option<String> {
+pub(crate) fn sanitize_fts_query(input: &str) -> Option<String> {
     let mut terms = Vec::new();
     for raw in input.split_whitespace() {
         if !raw.chars().any(char::is_alphanumeric) {

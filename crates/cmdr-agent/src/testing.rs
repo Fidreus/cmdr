@@ -30,7 +30,21 @@ pub fn open_main_db(path: &std::path::Path) -> Result<cmdr_main_db::AgentStore, 
 /// Whole scripted turns: a model that says what a cell wrote for it, over a store of its own.
 pub mod turns {
     pub use crate::chat::runtime::test_support::*;
-    pub use crate::chat::runtime::{AppHandleDispatcher, TurnParams, TurnResult, run_turn};
+}
+
+/// The scripted model, for a caller of the seam that isn't a chat.
+pub mod fake {
+    pub use crate::llm::fake::{FakeAgentLlm, Hold, Pace, ScriptedTurn};
+}
+
+/// A chat's system string, as every turn sends it.
+pub fn system_prompt() -> std::borrow::Cow<'static, str> {
+    crate::chat::system_prompt::system_prompt()
+}
+
+/// A tool's answer as the prompt carries it, `None` when it goes out whole.
+pub fn compact(call: &crate::llm::types::AgentToolCall, content: &serde_json::Value) -> Option<serde_json::Value> {
+    crate::compact::compact(call, content)
 }
 
 /// What preflight makes of a group's sources.
@@ -46,11 +60,17 @@ pub mod preflight {
     }
 }
 
-/// The wake loop's channel, where the app's tap ends.
+/// The wake loop's channel, where the app's tap ends, and the inbox behind it.
 pub mod wake {
     use std::sync::mpsc::Receiver;
 
-    pub use crate::wake::channel::WakeMessage;
+    pub use crate::wake::channel::{FolderActivity, WakeMessage};
+    pub use crate::wake::inbox::Inbox;
+    pub use crate::wake::interest::{DEFAULT_HOT_DELAY, FolderImportance, MAX_WARM_DELAY};
+    pub use crate::wake::readiness::WakeReadiness;
+
+    /// How coarsely the app floors the tap's batch instants.
+    pub const WAKE_WINDOW: std::time::Duration = crate::wake::WAKE_WINDOW;
 
     /// The receiving end, handed out once per process.
     pub fn take_receiver() -> Option<Receiver<WakeMessage>> {

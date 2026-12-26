@@ -39,7 +39,7 @@ pub struct CallContext<'a> {
 
 /// The refusal tool-result for a call [`admit`] refuses, or a name outside the table; `None` when
 /// dispatch should run it. Returning `Some` here means `execute_tool` is never reached.
-pub fn refuse_unavailable(call_id: &str, tool: &ToolId, origin: TurnOrigin) -> Option<AgentToolResult> {
+pub(crate) fn refuse_unavailable(call_id: &str, tool: &ToolId, origin: TurnOrigin) -> Option<AgentToolResult> {
     let Some(access) = tool_access(tool.as_wire_name()) else {
         return Some(unknown_tool(call_id, tool));
     };
@@ -173,7 +173,7 @@ fn ensure_review_verdict(tool: &ToolId, result: &mut AgentToolResult) {
 
 /// One call's answer, and the rename proposal it staged if any. A handler error comes back as a typed,
 /// non-fatal tool-result the model can relay.
-pub struct DispatchOutcome {
+pub(crate) struct DispatchOutcome {
     pub result: AgentToolResult,
     pub proposal: Option<RenameProposalSnapshot>,
 }
@@ -187,7 +187,7 @@ pub struct DispatchOutcome {
 /// the same call from an MCP client, already on the host runtime, worked. Hopping here gives
 /// every caller one runtime, so a handler can't behave differently by who called it, and a
 /// task it spawns outlives the turn the way it does for an outside client.
-pub async fn dispatch<R: Runtime>(
+pub(crate) async fn dispatch<R: Runtime>(
     app: &AppHandle<R>,
     host: &Handle,
     scope: EvidenceScope,

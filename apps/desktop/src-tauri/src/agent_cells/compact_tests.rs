@@ -2,8 +2,8 @@
 
 use std::sync::atomic::AtomicBool;
 
-use cmdr_agent::compact::compact;
 use cmdr_agent::llm::types::AgentToolCall;
+use cmdr_agent::testing::compact;
 use cmdr_tools::ToolId;
 use serde_json::{Value, json};
 

@@ -27,19 +27,19 @@
 
 pub mod activity;
 pub mod chat;
-pub mod compact;
+pub(crate) mod compact;
 pub mod fence;
 pub mod from_app;
-pub mod line;
+pub(crate) mod line;
 pub mod llm;
 pub mod outcomes;
 pub mod pricing;
-pub mod private_text;
+pub(crate) mod private_text;
 pub mod prompts;
 pub mod store;
 pub mod suggestion_answers;
-pub mod tool_gate;
-pub mod types;
+pub(crate) mod tool_gate;
+pub(crate) mod types;
 pub mod wake;
 
 #[cfg(test)]

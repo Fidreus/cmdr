@@ -62,7 +62,7 @@ const GEMINI: Maker = Maker {
 
 /// What the spend pause counts for one call of a model with no price: the same tokens at the price
 /// of [`stand_in`]. `None` for a model that has a price, a local one, and one nothing here can place.
-pub fn assumed_cost(provider: ProviderTag, model: &str, usage: AgentUsage) -> Option<i64> {
+pub(crate) fn assumed_cost(provider: ProviderTag, model: &str, usage: AgentUsage) -> Option<i64> {
     if lookup_price(provider, model).is_some() {
         return None;
     }

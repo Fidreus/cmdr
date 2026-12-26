@@ -23,7 +23,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// How much one answer may spend before it asks, in estimated micro-USD: the user's
 /// `askCmdr.spendPause`. `None` is "Never".
-pub type SpendLimit = Option<i64>;
+pub(crate) type SpendLimit = Option<i64>;
 
 /// How a turn the user started pauses on spend: past `limit` (and each further multiple of it), it
 /// waits on `slot`. `None` on [`super::runtime::TurnParams`] is a background turn, which nobody is
@@ -50,7 +50,7 @@ impl SpendPause {
 /// The time since some fixed point, counting while the computer sleeps. ❌ Never an `Instant` or
 /// a tokio timer for a provider's deadline: both stand still during macOS sleep, so a cache that
 /// expired hours ago would look fresh.
-pub type WallClock = Arc<dyn Fn() -> Duration + Send + Sync>;
+pub(crate) type WallClock = Arc<dyn Fn() -> Duration + Send + Sync>;
 
 /// The real [`WallClock`]: the system time. Somebody setting it back costs at worst one late
 /// refresh, which then ends the refreshing.

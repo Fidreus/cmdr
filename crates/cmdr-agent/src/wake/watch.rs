@@ -30,7 +30,7 @@ use cmdr_tools::ToolId;
 use cmdr_tools::quiet::reason_of;
 
 /// A dispatcher wrapper that notices what a wake's turn decided.
-pub struct WakeToolWatch<'a> {
+pub(crate) struct WakeToolWatch<'a> {
     inner: &'a dyn ToolDispatcher,
     seen: Mutex<Seen>,
 }

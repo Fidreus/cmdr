@@ -15,7 +15,7 @@ use cmdr_tools::read::expand_tilde;
 /// path the model named can become a place to go; `None` leaves it plain text.
 ///
 /// Total: arguments of any shape give a subject, falling back to [`ToolSubject::Unparsed`].
-pub fn subject_of(call: &AgentToolCall, result: Option<&Value>, memory_root: Option<&Path>) -> ToolSubject {
+pub(crate) fn subject_of(call: &AgentToolCall, result: Option<&Value>, memory_root: Option<&Path>) -> ToolSubject {
     let parsed = match hand_subject(call, result, memory_root) {
         Arm::Hand(parsed) => parsed,
         Arm::Generic => call

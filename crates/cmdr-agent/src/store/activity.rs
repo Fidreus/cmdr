@@ -13,12 +13,12 @@ use cmdr_main_db::AgentStoreError;
 
 /// The most paths one row keeps. A read of 200 files is one row that names the first 50 and counts
 /// all 200, so a big `inspect_file` can't grow the table by a page of text.
-pub const MAX_STORED_PATHS: usize = 50;
+pub(crate) const MAX_STORED_PATHS: usize = 50;
 
 /// One row to write. `paths` is cut to [`MAX_STORED_PATHS`] on insert; `path_count` stays the real
 /// count.
 #[derive(Debug, Clone, PartialEq)]
-pub struct NewActivity {
+pub(crate) struct NewActivity {
     pub at_ms: i64,
     pub kind: ActivityKind,
     pub actor: ActivityActor,
@@ -35,7 +35,7 @@ pub struct NewActivity {
 
 /// One stored row, tokens parsed.
 #[derive(Debug, Clone, PartialEq)]
-pub struct StoredActivity {
+pub(crate) struct StoredActivity {
     pub id: i64,
     pub at_ms: i64,
     pub kind: ActivityKind,
@@ -52,7 +52,7 @@ pub struct StoredActivity {
 }
 
 /// Write one row and return its id.
-pub fn insert_activity(conn: &Connection, row: &NewActivity) -> Result<i64, AgentStoreError> {
+pub(crate) fn insert_activity(conn: &Connection, row: &NewActivity) -> Result<i64, AgentStoreError> {
     let kept: Vec<&String> = row.paths.iter().take(MAX_STORED_PATHS).collect();
     let paths = serde_json::to_string(&kept).map_err(AgentStoreError::ContentBlocks)?;
     let path_count = i64::try_from(row.path_count.max(row.paths.len() as u64)).unwrap_or(i64::MAX);
@@ -81,7 +81,7 @@ pub fn insert_activity(conn: &Connection, row: &NewActivity) -> Result<i64, Agen
 
 /// Which rows a page wants. Empty lists mean any.
 #[derive(Debug, Clone, Default)]
-pub struct ActivityRowFilter {
+pub(crate) struct ActivityRowFilter {
     pub kinds: Vec<ActivityKind>,
     pub actors: Vec<ActivityActor>,
 }
@@ -89,7 +89,7 @@ pub struct ActivityRowFilter {
 /// Up to `limit` rows strictly before `(at_ms, id)` in newest-first order (`None` = from the
 /// newest), matching `filter`. A row whose token this build doesn't know is skipped: a page is
 /// worth more than one row a newer build wrote.
-pub fn activity_before(
+pub(crate) fn activity_before(
     conn: &Connection,
     before: Option<(i64, i64)>,
     filter: &ActivityRowFilter,
@@ -185,7 +185,7 @@ fn map_row(row: &Row<'_>) -> Result<Option<StoredActivity>, AgentStoreError> {
 
 /// Drop rows older than `older_than_ms`, then all but the newest `keep_rows`. Returns how many went.
 /// The table holds only this view's rows, so pruning it never touches another store's record.
-pub fn prune_activity(conn: &Connection, older_than_ms: i64, keep_rows: u64) -> Result<u64, AgentStoreError> {
+pub(crate) fn prune_activity(conn: &Connection, older_than_ms: i64, keep_rows: u64) -> Result<u64, AgentStoreError> {
     let by_age = conn.execute("DELETE FROM agent_activity WHERE at_ms < ?1", params![older_than_ms])?;
     let keep = i64::try_from(keep_rows).unwrap_or(i64::MAX);
     let by_count = conn.execute(

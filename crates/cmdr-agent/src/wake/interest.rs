@@ -20,15 +20,15 @@ pub const DEFAULT_HOT_DELAY: Duration = Duration::from_secs(5);
 /// `apps/desktop/src/lib/settings/definitions/ai.ts`. The frontend owns which stop the user
 /// picks; this side owns what an arbitrary stored number is pulled back to, so the two lists
 /// have to say the same thing. Nothing enforces that mechanically, so change both together.
-pub const WAKE_DELAY_STOPS: [u64; 10] = [5, 15, 30, 60, 2 * 60, 5 * 60, 15 * 60, 30 * 60, 60 * 60, 2 * 60 * 60];
+pub(crate) const WAKE_DELAY_STOPS: [u64; 10] = [5, 15, 30, 60, 2 * 60, 5 * 60, 15 * 60, 30 * 60, 60 * 60, 2 * 60 * 60];
 
 /// The shortest cadence the slider offers. A stored value below it only arrives from a
 /// hand-edited `settings.json`, and honouring it would have the agent wake on its own noise.
-pub const MIN_HOT_DELAY: Duration = Duration::from_secs(WAKE_DELAY_STOPS[0]);
+pub(crate) const MIN_HOT_DELAY: Duration = Duration::from_secs(WAKE_DELAY_STOPS[0]);
 
 /// The longest cadence the slider offers. Past it the warm tier is pinned to
 /// [`MAX_WARM_DELAY`] anyway, so a larger number buys nothing but a hot tier nobody can reach.
-pub const MAX_HOT_DELAY: Duration = Duration::from_secs(WAKE_DELAY_STOPS[WAKE_DELAY_STOPS.len() - 1]);
+pub(crate) const MAX_HOT_DELAY: Duration = Duration::from_secs(WAKE_DELAY_STOPS[WAKE_DELAY_STOPS.len() - 1]);
 
 /// How much more patience a warm bundle gets than a hot one: a minute for every second.
 ///
@@ -41,9 +41,9 @@ const WARM_MULTIPLE: u32 = 60;
 pub const MAX_WARM_DELAY: Duration = Duration::from_secs(6 * 60 * 60);
 
 /// At or above this, a bundle is worth waking for within seconds.
-pub const HOT_THRESHOLD: f64 = 0.7;
+pub(crate) const HOT_THRESHOLD: f64 = 0.7;
 /// At or above this, a bundle is worth waking for within minutes.
-pub const WARM_THRESHOLD: f64 = 0.3;
+pub(crate) const WARM_THRESHOLD: f64 = 0.3;
 
 /// What an UNKNOWN folder is worth: enough to be noticed, below any folder actually scored as
 /// mattering.
@@ -117,7 +117,7 @@ impl Interest {
 /// (volume). Averaging would let a single high-intent arrival — the flagship "a file just
 /// landed in Downloads" — be diluted to lukewarm by its own low volume, which is the one case
 /// the feature exists for.
-pub fn interest(bundle: &EventBundle, importance: FolderImportance) -> Interest {
+pub(crate) fn interest(bundle: &EventBundle, importance: FolderImportance) -> Interest {
     let total = bundle.counters.total();
     if total == 0 {
         return Interest(0.0);
@@ -139,7 +139,7 @@ fn volume_signal(total: u64) -> f64 {
 ///
 /// Ordered hot-highest, so `max()` over a wake's rows answers "what did this fire for?".
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum WakeTier {
+pub(crate) enum WakeTier {
     /// Below [`WARM_THRESHOLD`]: rides along, never causes a wake of its own.
     Cold,
     /// At or above [`WARM_THRESHOLD`].
@@ -162,7 +162,7 @@ impl WakeTier {
 
 /// Which tier this interest falls in. Shares the thresholds with [`wake_delay`] rather than
 /// re-deriving them, so a tier can never disagree with the delay it was given.
-pub fn tier_of(interest: Interest) -> WakeTier {
+pub(crate) fn tier_of(interest: Interest) -> WakeTier {
     if interest.value() >= HOT_THRESHOLD {
         WakeTier::Hot
     } else if interest.value() >= WARM_THRESHOLD {
@@ -182,7 +182,7 @@ pub fn tier_of(interest: Interest) -> WakeTier {
 /// **A cold bundle gets no deadline**, which is what makes it ride along rather than cause a
 /// wake. Given one, a trickle in a barely-scored folder comes due on its own and spends a whole
 /// model turn reporting that a cache directory changed.
-pub fn wake_delay(interest: Interest, hot_delay: Duration) -> Option<Duration> {
+pub(crate) fn wake_delay(interest: Interest, hot_delay: Duration) -> Option<Duration> {
     if interest.value() >= HOT_THRESHOLD {
         Some(hot_delay)
     } else if interest.value() >= WARM_THRESHOLD {

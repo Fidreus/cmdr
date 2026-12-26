@@ -12,7 +12,7 @@ use tauri::{AppHandle, Runtime};
 
 use super::LOG_TARGET;
 use crate::llm::types::AgentToolCall;
-pub use crate::tool_gate::CallContext;
+pub(crate) use crate::tool_gate::CallContext;
 use cmdr_tools::AgentToolResult;
 use cmdr_tools::propose::evidence::EvidenceScope;
 use cmdr_tools::propose::rename::RenameProposalSnapshot;
@@ -210,7 +210,7 @@ pub mod e2e_hold {
 /// The judgement itself is [`AgentToolResult::reports_a_problem`], on the type, since the tool
 /// gate asks the same question and importing this module from there would point `agent::tool_gate`
 /// back at `agent::chat`.
-pub fn dispatch_ok(result: &AgentToolResult) -> bool {
+pub(crate) fn dispatch_ok(result: &AgentToolResult) -> bool {
     !result.reports_a_problem()
 }
 

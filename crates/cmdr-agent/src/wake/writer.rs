@@ -47,7 +47,7 @@ const LOG_TARGET: &str = "agent::wake";
 ///
 /// Rollups the tap sent before now are already waiting in the channel and get consumed as soon
 /// as the thread comes up.
-pub fn start(app: AppHandle, db_path: PathBuf, data_dir: PathBuf) {
+pub(crate) fn start(app: AppHandle, db_path: PathBuf, data_dir: PathBuf) {
     let Some(receiver) = channel::take_receiver() else {
         log::warn!(target: LOG_TARGET, "the wake loop is already running; not starting a second one");
         return;

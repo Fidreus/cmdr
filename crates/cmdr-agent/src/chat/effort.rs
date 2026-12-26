@@ -91,7 +91,7 @@ impl EffortLevel {
 /// #770), though Cmdr may still send [`ReasoningEffort::Off`] itself for an internal call, where
 /// the model can stop ([`EffortOptions::can_turn_off`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EffortChoice {
+pub(crate) enum EffortChoice {
     /// Send nothing and let the provider decide: the default, and safe on every model.
     Recommended,
     Level(EffortLevel),
@@ -109,7 +109,7 @@ impl EffortChoice {
 /// The user's choice for (`provider_id`, `model`) out of the stored map
 /// (`ai.reasoningEfforts`, a JSON object keyed `"<provider id>/<model>"`). Missing or
 /// unreadable reads as Recommended.
-pub fn choice_for(stored_json: &str, provider_id: &str, model: &str) -> EffortChoice {
+pub(crate) fn choice_for(stored_json: &str, provider_id: &str, model: &str) -> EffortChoice {
     serde_json::from_str::<serde_json::Value>(stored_json)
         .ok()
         .and_then(|map| {
@@ -122,7 +122,7 @@ pub fn choice_for(stored_json: &str, provider_id: &str, model: &str) -> EffortCh
 
 /// The key one model's choice is stored under. Provider-scoped, since one id can name
 /// different models (and different limits) on different hosts.
-pub fn effort_key(provider_id: &str, model: &str) -> String {
+pub(crate) fn effort_key(provider_id: &str, model: &str) -> String {
     format!("{provider_id}/{model}")
 }
 
@@ -352,7 +352,7 @@ pub fn effort_options(provider: ProviderTag, model: &str, reported: Option<&Reas
 /// What one call sends: the level, the reply's ceiling, and, when the choice couldn't be
 /// honored as is, what it became (the caller logs it).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ResolvedEffort {
+pub(crate) struct ResolvedEffort {
     pub effort: ReasoningEffort,
     pub max_output_tokens: u32,
     pub adjusted_to: Option<EffortChoice>,
@@ -362,7 +362,7 @@ pub struct ResolvedEffort {
 /// model barely thinks, more as it thinks harder, since thinking spends the same tokens before
 /// the reply and its tool calls get any. A ceiling, not a charge: the provider bills what the
 /// model actually writes.
-pub fn reply_room(level: Option<EffortLevel>) -> u32 {
+pub(crate) fn reply_room(level: Option<EffortLevel>) -> u32 {
     match level {
         None | Some(EffortLevel::Low) => AGENT_MAX_OUTPUT_TOKENS,
         Some(EffortLevel::Medium) => 16_000,
@@ -373,7 +373,7 @@ pub fn reply_room(level: Option<EffortLevel>) -> u32 {
 
 /// The level to send for `choice` on a model with `options`, and the reply's ceiling, capped at
 /// the model's own `max_output_tokens` where reported.
-pub fn resolve_effort(
+pub(crate) fn resolve_effort(
     options: &EffortOptions,
     choice: EffortChoice,
     reported_max_output: Option<u32>,
@@ -403,11 +403,11 @@ pub fn resolve_effort(
 
 /// The least prompt a cloud call should keep: the fixed prefix plus one paged tool result. The
 /// local path has its own, stricter floor (`budget::MIN_LOCAL_CONTEXT_TOKENS`).
-pub const MIN_CLOUD_PROMPT_TOKENS: usize = FIXED_PROMPT_OVERHEAD_TOKENS + MAX_TOOL_RESULT_TOKENS;
+pub(crate) const MIN_CLOUD_PROMPT_TOKENS: usize = FIXED_PROMPT_OVERHEAD_TOKENS + MAX_TOOL_RESULT_TOKENS;
 
 /// The smallest reply ceiling worth sending: a sentence and a tool call. Under it, a too-small
 /// window overruns honestly rather than asking for a reply it can't hold.
-pub const MIN_REPLY_TOKENS: u32 = 4_096;
+pub(crate) const MIN_REPLY_TOKENS: u32 = 4_096;
 
 /// The reply's ceiling fitted to the model's known window, so a high effort on a small window
 /// can't starve the prompt (the budget leaves the reply's room free) or make prompt plus
@@ -415,7 +415,7 @@ pub const MIN_REPLY_TOKENS: u32 = 4_096;
 /// slot while the window can spare it; then, if the prompt would still fall under
 /// [`MIN_CLOUD_PROMPT_TOKENS`], less, down to [`MIN_REPLY_TOKENS`]. An unknown window changes
 /// nothing.
-pub fn fit_reply_to_window(reply: u32, window_tokens: Option<usize>) -> u32 {
+pub(crate) fn fit_reply_to_window(reply: u32, window_tokens: Option<usize>) -> u32 {
     let Some(window) = window_tokens else {
         return reply;
     };

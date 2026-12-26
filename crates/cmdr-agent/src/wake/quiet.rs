@@ -25,7 +25,7 @@ const LOG_TARGET: &str = "agent::wake";
 /// delete is all-or-nothing (`discard_conversation_keeping_cost` runs both in one
 /// transaction), and a failure leaves the thread standing WITH its cost rather than gone
 /// without them.
-pub fn discard_quiet_thread(conn: &Connection, conversation_id: i64) {
+pub(crate) fn discard_quiet_thread(conn: &Connection, conversation_id: i64) {
     if let Err(e) = crate::store::discard_conversation_keeping_cost(conn, conversation_id) {
         log::warn!(target: LOG_TARGET, "a quiet wake's thread stayed behind: {e}");
     }

@@ -123,7 +123,7 @@ pub(super) const EVENT_ROLE_TOKEN: &str = "event";
 /// Append a UI-facing event row (see [`ConversationEvent`]) to a conversation, returning
 /// `(message_id, seq)`. Events interleave with messages via the shared per-conversation
 /// `seq`, carry no searchable text, and never enter the LLM transcript.
-pub fn append_event(
+pub(crate) fn append_event(
     conn: &Connection,
     conversation_id: i64,
     event: &ConversationEvent,
@@ -149,7 +149,7 @@ pub fn append_event(
 /// Append an event row with arbitrary `content_blocks`, the way a newer build writes a kind
 /// this one doesn't know. Tests only: production writes go through [`append_event`].
 #[cfg(test)]
-pub fn append_raw_event_row(
+pub(crate) fn append_raw_event_row(
     conn: &Connection,
     conversation_id: i64,
     content_blocks: &str,

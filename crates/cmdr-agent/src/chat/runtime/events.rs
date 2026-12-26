@@ -21,7 +21,7 @@ use cmdr_tools::propose::rename::RenameProposalSnapshot;
 /// The sink the runtime emits progress through. A plain unbounded channel; the IPC command forwards
 /// it to a Tauri `Channel`. Send failures (a closed receiver, e.g. the rail was closed)
 /// are ignored — the turn keeps running to persist its state.
-pub type ChatEventSink = UnboundedSender<AgentChatEvent>;
+pub(crate) type ChatEventSink = UnboundedSender<AgentChatEvent>;
 
 /// One typed progress event, mirroring plan §7's stream events minus the IPC specifics.
 /// The frontend gets DISPLAY parts only: no reasoning blob and no provider state ever

@@ -26,7 +26,7 @@ use cmdr_tools::{AgentToolResult, ToolId};
 ///    miss, any tool that takes a place), then the per-tool success shapes.
 ///
 /// Total: a shape it doesn't recognize reads as [`ToolOutcome::Answered`].
-pub fn outcome_of(tool: &ToolId, result: &AgentToolResult) -> ToolOutcome {
+pub(crate) fn outcome_of(tool: &ToolId, result: &AgentToolResult) -> ToolOutcome {
     if result.elided {
         return ToolOutcome::Answered;
     }

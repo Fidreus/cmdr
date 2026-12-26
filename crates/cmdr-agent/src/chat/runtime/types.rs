@@ -121,7 +121,7 @@ pub enum TurnResult {
 
 /// One call as the cost meter recorded it.
 #[derive(Debug, Clone, Copy)]
-pub struct MeteredCall {
+pub(crate) struct MeteredCall {
     pub usage: AgentUsage,
     pub cost: PricedCost,
     /// What the call counts toward the spend pause: its cost, or an assumed ceiling for a model
@@ -132,7 +132,7 @@ pub struct MeteredCall {
 /// What one turn did, counted as it runs so every early return reports the numbers it
 /// actually reached rather than zeros.
 #[derive(Debug, Default, Clone, Copy)]
-pub struct TurnTally {
+pub(crate) struct TurnTally {
     /// How many times the loop went back to the provider carrying tool results.
     pub tool_turns: usize,
     /// How many tool calls got a result row, refusals and repeats included (a round can hold

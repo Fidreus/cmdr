@@ -71,7 +71,7 @@ const READ_FOLDERS: &str = " A path is folder + / + name.";
 const READ_ROUNDED: &str = "exact: true gives exact sizes and times.";
 
 /// `content`, the result of `call`, as the prompt should carry it, or `None` to send it as it is.
-pub fn compact(call: &AgentToolCall, content: &Value) -> Option<Value> {
+pub(crate) fn compact(call: &AgentToolCall, content: &Value) -> Option<Value> {
     let shape = shape_of(&call.tool)?;
     let fields = content.as_object()?;
     fields.get(shape.rows)?.as_array()?;

@@ -47,14 +47,14 @@ const ABOUT_VERDICT_NO_REMOVAL: PromptFile = prompt!("about_verdict_no_removal")
 
 /// Ask Cmdr's system prompt. Call it once per turn and hold the result: in a dev build each
 /// call reads the file again.
-pub fn system_prompt() -> Cow<'static, str> {
+pub(crate) fn system_prompt() -> Cow<'static, str> {
     let more_tools = cmdr_tools::deferred_tool_lines();
     render(&SYSTEM, &[("more_tools", &more_tools)])
 }
 
 /// The follow-up turn's opener, around `decisions` (one rendered decision per line, each
 /// ending in a newline).
-pub fn followup(decisions: &str) -> String {
+pub(crate) fn followup(decisions: &str) -> String {
     render(&FOLLOWUP, &[("decisions", decisions)]).into_owned()
 }
 

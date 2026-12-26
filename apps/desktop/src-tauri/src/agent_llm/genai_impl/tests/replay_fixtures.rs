@@ -25,8 +25,9 @@ use tokio_util::sync::CancellationToken;
 
 use super::super::GenaiAgentLlm;
 use crate::ai::client::AiBackend;
+use cmdr_agent::llm::cache_refresh::RefreshAsk;
 use cmdr_agent::llm::types::{AgentDelta, AgentMessage, AgentPart, AgentRole, ReasoningEffort};
-use cmdr_agent::llm::{AgentLlm, CallSettings, RefreshAsk};
+use cmdr_agent::llm::{AgentLlm, CallSettings};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
 

@@ -35,7 +35,7 @@ pub struct ScoredBundle {
 
 /// One folder that earned its own line.
 #[derive(Debug, Clone, PartialEq)]
-pub struct DigestLine {
+pub(crate) struct DigestLine {
     pub folder: String,
     pub counters: ChangeCounters,
     pub interest: Interest,
@@ -43,7 +43,7 @@ pub struct DigestLine {
 
 /// Folders that did not fit, summarized under a shared ancestor.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Rollup {
+pub(crate) struct Rollup {
     pub ancestor: String,
     pub folders: u32,
     pub counters: ChangeCounters,
@@ -51,7 +51,7 @@ pub struct Rollup {
 
 /// What the agent reads when it wakes.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Digest {
+pub(crate) struct Digest {
     pub lines: Vec<DigestLine>,
     pub rollups: Vec<Rollup>,
 }
@@ -96,7 +96,7 @@ impl Digest {
 }
 
 /// Fit scored bundles into `budget_tokens`, rolling up whatever does not fit.
-pub fn compact(scored: &[ScoredBundle], budget_tokens: usize) -> Digest {
+pub(crate) fn compact(scored: &[ScoredBundle], budget_tokens: usize) -> Digest {
     if scored.is_empty() {
         return Digest::default();
     }

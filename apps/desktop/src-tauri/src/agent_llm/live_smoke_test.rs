@@ -733,7 +733,7 @@ async fn answer_deferred_call(effective: &cmdr_agent::llm::types::AgentToolCall)
 /// pair's schemas fails here.
 async fn run_deferred_tool_turn(backend: AiBackend, request: &str) -> DeferredRun {
     let llm = GenaiAgentLlm::new(backend);
-    let system = cmdr_agent::chat::system_prompt::system_prompt();
+    let system = cmdr_agent::testing::system_prompt();
     let tools = cmdr_tools::agent_tool_declarations();
     // The shape a rail turn opens with: the app's facts, then what the person typed.
     let mut messages = vec![AgentMessage {

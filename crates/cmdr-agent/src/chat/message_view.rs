@@ -172,7 +172,7 @@ struct CallFacts {
 /// opener, and a tool call says only what its arguments do (no outcome, no repeat mark, a memory
 /// path as plain text). For the live stream's opener; a history page goes through
 /// [`thread::project_page`], which knows the turn.
-pub fn to_message_view(message: StoredMessage) -> MessageView {
+pub(crate) fn to_message_view(message: StoredMessage) -> MessageView {
     let mut facts = RowFacts::default();
     if let store::StoredContent::Message { role, parts } = &message.content {
         if *role == AgentRole::User {

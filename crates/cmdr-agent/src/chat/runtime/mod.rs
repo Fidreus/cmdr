@@ -76,10 +76,11 @@ pub use analytics::send_refused;
 pub use cost::day_for;
 #[cfg(feature = "playwright-e2e")]
 pub use dispatch::e2e_hold;
-pub use dispatch::{AppHandleDispatcher, CallContext, ToolDispatchOutcome, ToolDispatcher, dispatch_ok};
-pub use events::{AgentChatEvent, AgentErrorKind, ChatEventSink, ResolvedCall};
-pub use turn::run_turn;
-pub use types::{TurnParams, TurnResult, UserTurn};
+pub(crate) use dispatch::{AppHandleDispatcher, CallContext, ToolDispatchOutcome, ToolDispatcher, dispatch_ok};
+pub use events::AgentChatEvent;
+pub(crate) use events::{AgentErrorKind, ChatEventSink, ResolvedCall};
+pub(crate) use turn::run_turn;
+pub(crate) use types::{TurnParams, TurnResult, UserTurn};
 
 const LOG_TARGET: &str = "agent::chat";
 
@@ -89,7 +90,7 @@ const LOG_TARGET: &str = "agent::chat";
 /// send for the same conversation emits [`AgentChatEvent::Queued`] and then awaits the
 /// lock — it runs once the first finishes (true queuing, not a reject).
 #[derive(Default)]
-pub struct ConversationLocks {
+pub(crate) struct ConversationLocks {
     locks: Mutex<HashMap<i64, Arc<tokio::sync::Mutex<()>>>>,
 }
 
@@ -355,7 +356,7 @@ impl PrefixParts {
 /// What a fresh thread's first call costs before the user has said a word, at this budget: the
 /// prefix plus the memory notes that first turn carries (`context::fresh_thread_tokens`), read
 /// the way a send reads them. The gauge's baseline.
-pub fn baseline_prompt_tokens(prompt_budget: usize) -> usize {
+pub(crate) fn baseline_prompt_tokens(prompt_budget: usize) -> usize {
     let parts = PrefixParts::read(prompt_budget);
     let system_prompt = super::system_prompt::system_prompt();
     let prefix = context::PrefixInputs {
@@ -417,7 +418,7 @@ fn append_slot_event(
 
 /// Register the [`ChatRuntime`] in managed state (called from `agent::start`, after the
 /// store handle is up). The IPC command reads it back with `app.state::<ChatRuntime>()`.
-pub fn register<R: Runtime>(app: &AppHandle<R>, db_path: PathBuf) {
+pub(crate) fn register<R: Runtime>(app: &AppHandle<R>, db_path: PathBuf) {
     app.manage(ChatRuntime::new(db_path));
 }
 

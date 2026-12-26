@@ -49,7 +49,7 @@ mod about_card;
 // The agent's memory part: see the module's own header.
 mod memory_notes;
 
-pub use memory_notes::memory_notes_for_turn;
+pub(crate) use memory_notes::memory_notes_for_turn;
 
 // ── Named constants (§10). Initial values; tune with use. ─────────────────────
 
@@ -59,33 +59,33 @@ pub use memory_notes::memory_notes_for_turn;
 /// ends the turn on the limit. A turn the user started has no round cap: the user watches it,
 /// Stop ends it, and the loop guard and the spend pause bound it. Why 25 and why no cap:
 /// `DETAILS.md` § Constants table.
-pub const BACKGROUND_MAX_TOOL_TURNS: usize = 25;
+pub(crate) const BACKGROUND_MAX_TOOL_TURNS: usize = 25;
 
 /// The loop guard's repeat half: a tool call sent in this many rounds of one turn wraps the turn
 /// up (copies within one round count once). Why 3: `DETAILS.md` § Constants table.
-pub const LOOP_GUARD_REPEATS: usize = 3;
+pub(crate) const LOOP_GUARD_REPEATS: usize = 3;
 
 /// The loop guard's ceiling: one call sent in this many rounds of a turn wraps it up however much the
 /// turn moved on in between. Moving on starts [`LOOP_GUARD_REPEATS`] over, so it can't stop a model
 /// toggling a view forever, and a turn the user started has no round cap. High enough for "go back up
 /// through these folders, looking in each". Why 25: `DETAILS.md` § Constants table.
-pub const LOOP_GUARD_CALL_CAP: usize = 25;
+pub(crate) const LOOP_GUARD_CALL_CAP: usize = 25;
 
 /// The loop guard's progress half: this many rounds in a row that found nothing new (every
 /// call a repeat of one the turn already made, or one that came back with a problem) wrap the
 /// turn up. Why 3: `DETAILS.md` § Constants table.
-pub const LOOP_GUARD_STALE_ROUNDS: usize = 3;
+pub(crate) const LOOP_GUARD_STALE_ROUNDS: usize = 3;
 
 /// How long one model call may go without a single stream item (text, reasoning, a tool call,
 /// or the provider's own keep-alive) before it's ended as stalled. Also bounds the wait for the
 /// call to open. Not a ceiling on a turn's length: an answer that keeps streaming runs as long
 /// as it needs. Why 120 seconds: `DETAILS.md` § Constants table.
-pub const STREAM_STALL_TIMEOUT: Duration = Duration::from_secs(120);
+pub(crate) const STREAM_STALL_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Why a turn's tool loop is being wrapped up: the ONE extra call that answers from what was
 /// found, with no tool allowed to run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WrapUp {
+pub(crate) enum WrapUp {
     /// A background turn used all [`BACKGROUND_MAX_TOOL_TURNS`].
     RoundCap,
     /// The loop guard: the model sent one call [`LOOP_GUARD_REPEATS`] times.
@@ -99,7 +99,7 @@ pub enum WrapUp {
 
 /// What the wrap-up call tells the model, as the call's last user message. Sent on that one
 /// call only and never persisted, so the thread's history stays what was said.
-pub fn wrap_up_note(reason: WrapUp) -> String {
+pub(crate) fn wrap_up_note(reason: WrapUp) -> String {
     let why = match reason {
         WrapUp::RoundCap => {
             let rounds = BACKGROUND_MAX_TOOL_TURNS;
@@ -133,12 +133,12 @@ pub fn wrap_up_note(reason: WrapUp) -> String {
 /// so replacing it with a stub while the user's instruction still stands ("name these files
 /// by their content") leaves invention as the only way to answer. Budget pressure elides
 /// history; it must never reach the turn in flight.
-pub const MIN_ELISION_TURNS_BACK: usize = 1;
+pub(crate) const MIN_ELISION_TURNS_BACK: usize = 1;
 
 /// The most denied names one envelope spells out. A few examples show the user the pattern
 /// they rejected; fifty rows would spend their window on our bookkeeping (intention 8). Past
 /// this the segment says how many more there were, so the cut is visible (invariant 9).
-pub const MAX_RENDERED_DENIED_NAMES: usize = 5;
+pub(crate) const MAX_RENDERED_DENIED_NAMES: usize = 5;
 
 /// Header that introduces the user's `CMDR.md` inside the system prompt when present.
 const CMDR_MD_HEADER: &str = "The user's CMDR.md (their notes for you; read-only):";
@@ -277,7 +277,7 @@ pub struct ContextEnvelope {
 /// is what the USER tells the agent, memory is what the AGENT wrote down and can be steered by
 /// a filename or a photographed sentence, so merging them would launder the second into the
 /// first's voice.
-pub struct PrefixInputs<'a> {
+pub(crate) struct PrefixInputs<'a> {
     pub system_prompt: &'a str,
     /// The user's own standing notes (`CMDR.md`), appended after the rules.
     pub cmdr_md: Option<&'a str>,
@@ -288,7 +288,7 @@ pub struct PrefixInputs<'a> {
 /// `tools`) and the compacted message history with the envelope on the latest user
 /// turn, plus what the compaction cost.
 #[derive(Debug, Clone, PartialEq)]
-pub struct AssembledPrompt {
+pub(crate) struct AssembledPrompt {
     pub system: String,
     pub tools: Vec<ToolDeclaration>,
     pub messages: Vec<AgentMessage>,
@@ -301,7 +301,7 @@ pub struct AssembledPrompt {
 /// logged so [`assemble_prompt`] stays a pure function; a silent context drop is what let
 /// fabricated answers look like a normal reply.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct ElisionFacts {
+pub(crate) struct ElisionFacts {
     /// How many tool results collapsed to a stub in this assembly.
     pub elided_results: usize,
     /// Roughly how many tokens those stubs replaced.
@@ -340,7 +340,7 @@ impl ElisionFacts {
 /// Build the `system` string: the system prompt, plus the user's `CMDR.md` appended
 /// under a header when it carries content. Pure and deterministic, so it is
 /// byte-identical for the same inputs (the prefix-stability guarantee).
-pub fn build_system(system_prompt: &str, cmdr_md: Option<&str>) -> String {
+pub(crate) fn build_system(system_prompt: &str, cmdr_md: Option<&str>) -> String {
     match cmdr_md {
         Some(md) if !md.trim().is_empty() => format!("{system_prompt}\n\n{CMDR_MD_HEADER}\n{}", md.trim_end()),
         _ => system_prompt.to_string(),
@@ -357,7 +357,7 @@ pub fn build_system(system_prompt: &str, cmdr_md: Option<&str>) -> String {
 /// Deterministic: same inputs → identical output (byte-identical prefix; identical
 /// messages). Changing only the envelope changes only the latest user turn, never the
 /// prefix.
-pub fn assemble_prompt(
+pub(crate) fn assemble_prompt(
     prefix: &PrefixInputs<'_>,
     transcript: &[AgentMessage],
     envelope: &ContextEnvelope,
@@ -440,7 +440,7 @@ fn render_denied_names(names: &[String]) -> String {
     format!(" · turned down: {}{more}", shown.join(", "))
 }
 
-pub fn render_envelope(envelope: &ContextEnvelope, offset: Offset) -> String {
+pub(crate) fn render_envelope(envelope: &ContextEnvelope, offset: Offset) -> String {
     let timestamp = format_timestamp(envelope.captured_at, offset);
     let focused = envelope.focused_pane_path.as_deref().unwrap_or(EM_DASH);
     let cursor = envelope.cursor_item.as_deref().unwrap_or(EM_DASH);
@@ -688,14 +688,14 @@ fn calls_by_call_id(transcript: &[AgentMessage]) -> HashMap<&str, Cow<'_, AgentT
 /// What the prefix alone costs: the floor every call of a thread pays before the user has
 /// said a word. The rail's gauge shows it for a chat no turn has measured yet, so it's the
 /// same estimate an assembly with an empty transcript makes, never a second formula.
-pub fn prefix_tokens(prefix: &PrefixInputs<'_>) -> usize {
+pub(crate) fn prefix_tokens(prefix: &PrefixInputs<'_>) -> usize {
     estimate_prompt_tokens(&build_system(prefix.system_prompt, prefix.cmdr_md), prefix.tools, &[])
 }
 
 /// What a fresh thread's first call costs before the user has typed: the prefix plus the
 /// memory notes its first turn will carry. The rail's gauge baseline, built from the same two
 /// estimates a send makes rather than a second formula.
-pub fn fresh_thread_tokens(prefix: &PrefixInputs<'_>, memory: &[MemoryNote]) -> usize {
+pub(crate) fn fresh_thread_tokens(prefix: &PrefixInputs<'_>, memory: &[MemoryNote]) -> usize {
     let notes = memory_notes_for_turn(&[], memory).map_or(0, |notes| estimate_tokens_str(&notes.render()));
     prefix_tokens(prefix) + notes
 }
@@ -703,7 +703,7 @@ pub fn fresh_thread_tokens(prefix: &PrefixInputs<'_>, memory: &[MemoryNote]) -> 
 /// Estimate the assembled prompt's token size: the system string, the serialized tool
 /// declarations, and every message part. A rough heuristic (`super::budget`'s single
 /// chars-per-token divisor), not a real tokenizer — enough to keep assembly in the band.
-pub fn estimate_prompt_tokens(system: &str, tools: &[ToolDeclaration], messages: &[AgentMessage]) -> usize {
+pub(crate) fn estimate_prompt_tokens(system: &str, tools: &[ToolDeclaration], messages: &[AgentMessage]) -> usize {
     let system_tokens = estimate_tokens_str(system);
     let tool_tokens: usize = tools.iter().map(estimate_tokens_of_tool).sum();
     let message_tokens: usize = messages.iter().map(estimate_tokens_of_message).sum();

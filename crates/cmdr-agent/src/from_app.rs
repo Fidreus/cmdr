@@ -23,9 +23,9 @@ use super::llm::AgentLlm;
 /// A question for the app, asked anew at each call.
 pub type Ask<T> = Box<dyn Fn() -> T + Send + Sync>;
 /// The set-up service under a model.
-pub type AskModel = Box<dyn Fn(Option<&str>) -> ModelAnswer + Send + Sync>;
+pub(crate) type AskModel = Box<dyn Fn(Option<&str>) -> ModelAnswer + Send + Sync>;
 /// What the service says about a model.
-pub type AskReport = Box<dyn Fn(&str) -> Option<ModelReport> + Send + Sync>;
+pub(crate) type AskReport = Box<dyn Fn(&str) -> Option<ModelReport> + Send + Sync>;
 
 /// What the app hands the assistant at launch.
 pub struct FromApp {
@@ -170,7 +170,7 @@ pub struct ErrorSite {
 }
 
 /// Raises an error the way the app's own `log_error!` does.
-pub type ReportError = fn(ErrorSite, &str);
+pub(crate) type ReportError = fn(ErrorSite, &str);
 
 /// Logs an error that can raise an error report, from the line it's written on, the way the app's `log_error!` does.
 macro_rules! report_error {

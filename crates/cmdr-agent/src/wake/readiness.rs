@@ -37,7 +37,7 @@
 /// `crate::ai::manager::BackendResolution` models the difference already, so this mirrors it rather
 /// than re-deciding it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProviderGate {
+pub(crate) enum ProviderGate {
     /// `ai.provider = "off"`: the user turned AI off.
     Off,
     /// A cloud provider is picked and the user hasn't allowed cloud AI (`ai::cloud_consent`).
@@ -56,7 +56,7 @@ pub enum ProviderGate {
 /// to its source is the kind of thing that gets read wrongly once and stays wrong. `provider`
 /// follows the same rule against `BackendResolution`, which is why it is not a bool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AgentGates {
+pub(crate) struct AgentGates {
     /// Ask Cmdr's switch (`askCmdr.enabled`, read fresh from `settings.json` through the
     /// organization's locks), keeping the person's own off apart from a managed one.
     pub ask_cmdr: cmdr_main_db::AskCmdrSwitch,
@@ -121,7 +121,7 @@ impl WakeReadiness {
 }
 
 /// Which gap to report, in precedence order.
-pub fn readiness(gates: AgentGates) -> WakeReadiness {
+pub(crate) fn readiness(gates: AgentGates) -> WakeReadiness {
     use cmdr_main_db::AskCmdrSwitch;
     if gates.ask_cmdr == AskCmdrSwitch::Off {
         WakeReadiness::AskCmdrOff

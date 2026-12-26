@@ -17,10 +17,12 @@ mod tests;
 
 use serde::Serialize;
 
-pub use outcome::outcome_of;
-pub use preview::{PREVIEW_ROWS, preview_of};
-pub use repeat::{TurnCall, moves_the_turn_on, repeat_marks};
-pub use subject::subject_of;
+pub(crate) use outcome::outcome_of;
+#[cfg(test)]
+pub(crate) use preview::PREVIEW_ROWS;
+pub(crate) use preview::preview_of;
+pub(crate) use repeat::{TurnCall, moves_the_turn_on, repeat_marks};
+pub(crate) use subject::subject_of;
 
 use cmdr_agent_memory::MemoryRefusalKind;
 use cmdr_agent_tools::place::MissToken;
@@ -380,7 +382,7 @@ pub enum ToolPreviewRowStatus {
 }
 
 /// The longest any untrusted string on a line gets: a path, a name, a query, a snippet.
-pub const MAX_TEXT_CHARS: usize = 512;
+pub(crate) const MAX_TEXT_CHARS: usize = 512;
 
 /// `text` cut to [`MAX_TEXT_CHARS`], with `…` marking the cut.
 fn bounded(text: &str) -> String {

@@ -23,10 +23,10 @@ use crate::about::route::local_gathered;
 use crate::about::session::{AboutSink, Gathered};
 use crate::about::tests::Recorder;
 use crate::test_support::{TestDir, wait_until_async};
-use cmdr_agent::llm::fake::{FakeAgentLlm, Hold, Pace, ScriptedTurn};
 use cmdr_agent::llm::types::{AgentMessage, AgentPart, AgentUsage, CallSettings, ProviderTag};
 use cmdr_agent::llm::{AgentDeltaStream, AgentLlm};
 use cmdr_agent::pricing::PricedCost;
+use cmdr_agent::testing::fake::{FakeAgentLlm, Hold, Pace, ScriptedTurn};
 use cmdr_tools::ToolDeclaration;
 use cmdr_tools::read::inspect::{FileRow, TextAsk};
 

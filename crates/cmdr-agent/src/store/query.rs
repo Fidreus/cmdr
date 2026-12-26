@@ -200,7 +200,7 @@ pub fn list_conversations(
 /// The id of the reserved thread that holds what quiet wakes spent. Created by migration v8,
 /// so it is present on every store this build opens; the `Err` is for a DB somebody edited by
 /// hand, and its callers keep the thread rather than lose its cost record.
-pub fn quiet_wakes_conversation(conn: &Connection) -> Result<i64, AgentStoreError> {
+pub(crate) fn quiet_wakes_conversation(conn: &Connection) -> Result<i64, AgentStoreError> {
     ledger_conversation(conn, ConversationOrigin::QuietWakes)
 }
 
@@ -230,7 +230,11 @@ fn ledger_conversation(conn: &Connection, origin: ConversationOrigin) -> Result<
 /// opened, which the user must never see. Fold the cost first with
 /// [`discard_conversation_keeping_cost`] rather than calling this on a thread that spent
 /// anything.
-pub fn delete_conversation(conn: &Connection, id: i64) -> Result<(), AgentStoreError> {
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the cells delete a thread with it; the app archives one")
+)]
+pub(crate) fn delete_conversation(conn: &Connection, id: i64) -> Result<(), AgentStoreError> {
     conn.execute("DELETE FROM conversations WHERE id = ?1", rusqlite::params![id])?;
     Ok(())
 }
@@ -242,7 +246,7 @@ pub fn delete_conversation(conn: &Connection, id: i64) -> Result<(), AgentStoreE
 /// shape [`record_cost`] uses, and `priced` carries as `priced AND excluded.priced` for the
 /// same reason: a reserved row that absorbed one unpriced turn is a LOWER BOUND, and claiming
 /// a complete price it doesn't have is exactly the silent-$0 the meter exists to prevent.
-pub fn discard_conversation_keeping_cost(conn: &Connection, id: i64) -> Result<(), AgentStoreError> {
+pub(crate) fn discard_conversation_keeping_cost(conn: &Connection, id: i64) -> Result<(), AgentStoreError> {
     let reserved = quiet_wakes_conversation(conn)?;
     let tx = conn.unchecked_transaction()?;
     tx.execute(
@@ -270,7 +274,7 @@ pub fn discard_conversation_keeping_cost(conn: &Connection, id: i64) -> Result<(
 /// wake whose first call failed leaves behind: a titled thread nobody wrote in. A thread with
 /// even one row (a turn that got partway) stays, since that is work the user can read. Any cost
 /// still folds onto the reserved row, as [`discard_conversation_keeping_cost`] does.
-pub fn discard_conversation_if_empty(conn: &Connection, id: i64) -> Result<bool, AgentStoreError> {
+pub(crate) fn discard_conversation_if_empty(conn: &Connection, id: i64) -> Result<bool, AgentStoreError> {
     let messages: i64 = conn.query_row(
         "SELECT COUNT(*) FROM messages WHERE conversation_id = ?1",
         rusqlite::params![id],
@@ -367,7 +371,7 @@ pub(super) fn map_message_row(row: &rusqlite::Row<'_>) -> Result<StoredMessage, 
 }
 
 /// A page of a conversation's messages, seq ascending (chronological).
-pub fn list_messages(
+pub(crate) fn list_messages(
     conn: &Connection,
     conversation_id: i64,
     limit: u32,
@@ -388,7 +392,7 @@ pub fn list_messages(
 
 /// The conversation's highest `seq` so far, or `-1` for a thread with no rows yet, so "rows
 /// after it" is every row either way.
-pub fn last_seq(conn: &Connection, conversation_id: i64) -> Result<i64, AgentStoreError> {
+pub(crate) fn last_seq(conn: &Connection, conversation_id: i64) -> Result<i64, AgentStoreError> {
     Ok(conn.query_row(
         "SELECT COALESCE(MAX(seq), -1) FROM messages WHERE conversation_id = ?1",
         rusqlite::params![conversation_id],
@@ -405,7 +409,7 @@ pub fn last_seq(conn: &Connection, conversation_id: i64) -> Result<i64, AgentSto
     clippy::too_many_arguments,
     reason = "one message's full column set; a params struct would just relocate the arity"
 )]
-pub fn append_message(
+pub(crate) fn append_message(
     conn: &Connection,
     conversation_id: i64,
     role: AgentRole,
@@ -430,7 +434,10 @@ pub fn append_message(
 
 /// The model name the conversation's most recent completed turn (or recorded model-change
 /// event) used. `None` means no turn has run yet.
-pub fn conversation_last_model(conn: &Connection, conversation_id: i64) -> Result<Option<String>, AgentStoreError> {
+pub(crate) fn conversation_last_model(
+    conn: &Connection,
+    conversation_id: i64,
+) -> Result<Option<String>, AgentStoreError> {
     let mut stmt = conn.prepare_cached("SELECT last_model FROM conversations WHERE id = ?1")?;
     let mut rows = stmt.query(rusqlite::params![conversation_id])?;
     match rows.next()? {
@@ -441,7 +448,7 @@ pub fn conversation_last_model(conn: &Connection, conversation_id: i64) -> Resul
 
 /// Record the model a conversation last used (stamped per completed turn, and when a
 /// model-change event is recorded).
-pub fn set_conversation_last_model(
+pub(crate) fn set_conversation_last_model(
     conn: &Connection,
     conversation_id: i64,
     model: &str,
@@ -460,7 +467,7 @@ pub fn set_conversation_last_model(
 /// ⚠️ Not [`conversation_context_usage`]'s budget, which carries the same number for the
 /// gauge: that one is written only beside the prompt size it must be read with, and the live
 /// settings path has no prompt size to record.
-pub fn conversation_last_chat_memory(
+pub(crate) fn conversation_last_chat_memory(
     conn: &Connection,
     conversation_id: i64,
 ) -> Result<Option<usize>, AgentStoreError> {
@@ -475,7 +482,7 @@ pub fn conversation_last_chat_memory(
 
 /// Record the chat-memory size a conversation last used (stamped per completed turn, and
 /// when a chat-memory-change event is recorded).
-pub fn set_conversation_last_chat_memory(
+pub(crate) fn set_conversation_last_chat_memory(
     conn: &Connection,
     conversation_id: i64,
     chat_memory_tokens: usize,
@@ -632,7 +639,7 @@ pub fn conversation_cost(conn: &Connection, conversation_id: i64) -> Result<Conv
 /// [`ConversationOrigin::Notification`] (a wake's thread) and [`ConversationOrigin::QuietWakes`]
 /// (the reserved row a quiet wake's spend is folded onto before its thread is deleted). A
 /// user-started thread has a NULL origin and never counts.
-pub fn proactive_tokens_for_day(conn: &Connection, day: &str) -> Result<u64, AgentStoreError> {
+pub(crate) fn proactive_tokens_for_day(conn: &Connection, day: &str) -> Result<u64, AgentStoreError> {
     let total: i64 = conn.query_row(
         "SELECT COALESCE(SUM(cost_meter.prompt_tokens + cost_meter.completion_tokens), 0)
          FROM cost_meter
