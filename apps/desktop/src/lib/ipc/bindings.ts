@@ -9798,10 +9798,15 @@ export type AddFavoriteError =
  */
 export type AddServerError =
   // The address isn't one this reads (`ParseError`), with why, for the log.
-  | { type: 'invalid_address'; message: string }
+  | {
+      type: 'invalid_address'
+      // What the parser said, in English.
+      message: string
+    }
   // Nothing answered on the address's SMB port within the probe's budget.
   | {
       type: 'unreachable'
+      // What the probe said, in English.
       message: string
       /**
        *  Something besides the server worth checking, when the way the probe
