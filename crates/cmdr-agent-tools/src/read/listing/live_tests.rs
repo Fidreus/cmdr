@@ -3,6 +3,7 @@
 
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35).
 
+use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 use std::os::unix::fs::symlink;
 use std::pin::Pin;
@@ -585,7 +586,7 @@ fn a_missing_archive_part_names_the_part_and_is_not_an_unreachable_volume() {
         }
     );
     let location = Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: "/tmp/test_set.part1.rar".to_string(),
     };
     let result = miss.into_result(&location, "Macintosh HD", false);
@@ -602,7 +603,7 @@ fn an_archive_too_large_to_browse_is_not_called_damaged() {
     let miss = volume_miss(&error, None, answered().as_ref(), true, true);
     assert_eq!(miss, LiveMiss::ArchiveTooLarge);
     let location = Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: "/tmp/release.7z".to_string(),
     };
     let result = miss.into_result(&location, "Macintosh HD", false);
@@ -630,7 +631,7 @@ fn an_unreadable_archive_is_not_a_folder_and_not_an_unreachable_volume() {
         LiveMiss::Unreachable(Stall::Failed)
     );
     let location = Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: "/tmp/release.zip/inner.zip".to_string(),
     };
     let result = LiveMiss::ArchiveUnreadable.into_result(&location, "Macintosh HD", false);

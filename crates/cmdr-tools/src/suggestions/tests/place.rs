@@ -1,6 +1,7 @@
 //! Where a proposal may point: every place resolves onto a live volume, or onto a proven,
 //! signed-in sibling of the one named, or the whole call refuses in the read tools' miss shape.
 
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::ConnectionState;
 use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
@@ -196,7 +197,7 @@ fn a_place_on_a_volume_that_isnt_connected_refuses_the_whole_call() {
     assert_eq!((group, field), (1, PlaceField::Destination));
     assert_eq!(miss.miss, MissToken::VolumeNotConnected);
     let nearby = miss.nearby.as_deref().expect("nearby");
-    assert_eq!(nearby[0].candidate.volume_id, "stranger");
+    assert_eq!(nearby[0].candidate.volume_id, test_volume_id("stranger"));
     assert_eq!(nearby[0].candidate.path, "/Volumes/testshare-1/documents");
     assert_eq!(miss.same_share_as.as_deref(), Some(&[][..]));
 
@@ -354,7 +355,7 @@ fn an_unproven_or_other_account_sibling_is_only_a_hint() {
             "{proof:?} {user}"
         );
         let nearby = miss.nearby.as_deref().expect("nearby");
-        assert_eq!(nearby[0].candidate.volume_id, "lan");
+        assert_eq!(nearby[0].candidate.volume_id, test_volume_id("lan"));
         assert_eq!(nearby[0].candidate.path, "/Volumes/testshare-1/documents");
     }
 }
@@ -409,7 +410,7 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
     else {
         panic!("a selector group");
     };
-    assert_eq!(selector.root.volume_id, "lan");
+    assert_eq!(selector.root.volume_id, test_volume_id("lan"));
     assert_eq!(selector.root.path, "/Volumes/testshare-1/Downloads");
 
     let refusal = super::super::propose::apply_planned_sweep(&conn, &index, planned, None, Initiator::Agent, NOW)
@@ -469,7 +470,7 @@ fn a_selector_resolves_over_a_sleeping_members_index_when_the_sibling_has_none()
     assert_eq!(
         *index.stored_asks.borrow(),
         [Location {
-            volume_id: "ts".to_string(),
+            volume_id: test_volume_id("ts"),
             path: "/Volumes/testshare/Downloads".to_string(),
         }],
         "the sleeping member's index is asked at the member's own path"
@@ -609,7 +610,7 @@ fn conversation_179_files_onto_the_live_lan_share_or_refuses_whole() {
     );
     assert_eq!(miss.same_share_as.as_deref(), Some(&[LAN.to_string()][..]));
     let nearby = miss.nearby.as_deref().expect("nearby");
-    assert_eq!(nearby[0].candidate.volume_id, LAN);
+    assert_eq!(nearby[0].candidate.volume_id, test_volume_id(LAN));
     assert_eq!(nearby[0].candidate.path, format!("/Volumes/testshare-1/{INVOICES}"));
 }
 

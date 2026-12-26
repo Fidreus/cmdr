@@ -532,7 +532,7 @@ pub(super) fn plan_draft(
         }
     }
     let draft = RenameDraft {
-        volume_id: placed.volume_id,
+        volume_id: placed.volume_id.to_string(),
         parent: placed.path,
         rows,
     };

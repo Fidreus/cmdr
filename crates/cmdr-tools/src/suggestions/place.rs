@@ -21,6 +21,7 @@ use cmdr_agent_tools::place::{
     LocationInput, LocationMissResult, ResolvedLocation, Via, VolumeFacts, resolve, volume_not_connected,
 };
 use cmdr_fs::location::Location;
+use cmdr_fs::volume::VolumeId;
 use cmdr_suggested_ops::SleepingIndex;
 
 /// Places one group's locations, remembering what it re-addressed so [`GroupPlacer::finish`]
@@ -68,7 +69,7 @@ impl<'a> GroupPlacer<'a> {
             .into_iter()
             .map(|reader| SleepingIndex {
                 root: Location {
-                    volume_id: reader.index.volume_id,
+                    volume_id: VolumeId::from_wire(reader.index.volume_id),
                     path: reader.location.path,
                 },
                 from_root: reader.root,
@@ -92,7 +93,7 @@ impl<'a> GroupPlacer<'a> {
         };
         let resolved = resolve(self.facts, &input).map_err(|miss| missed(field, miss.into()))?;
         if resolved.live {
-            self.direct.push(resolved.location.volume_id.clone());
+            self.direct.push(resolved.location.volume_id.to_string());
             return Ok((resolved.clone(), resolved));
         }
         let member = self
@@ -103,8 +104,10 @@ impl<'a> GroupPlacer<'a> {
             .find(|reader| reader.live);
         match member {
             Some(member) => {
-                self.readdressed
-                    .push((resolved.location.volume_id.clone(), member.location.volume_id.clone()));
+                self.readdressed.push((
+                    resolved.location.volume_id.to_string(),
+                    member.location.volume_id.to_string(),
+                ));
                 Ok((resolved, member))
             }
             None => Err(missed(field, volume_not_connected(self.facts, &resolved))),
@@ -129,7 +132,7 @@ impl<'a> GroupPlacer<'a> {
                 },
             )?;
             *path = placed.path;
-            if *on.get_or_insert_with(|| placed.volume_id.clone()) != placed.volume_id {
+            if *on.get_or_insert_with(|| placed.volume_id.to_string()) != placed.volume_id.as_str() {
                 return Err(GroupProblem::MixedReaddress);
             }
         }

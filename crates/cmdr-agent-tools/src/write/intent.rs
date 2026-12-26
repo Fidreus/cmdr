@@ -33,7 +33,7 @@ pub(super) async fn plan(
             sources: source_paths,
             destination: destination
                 .as_ref()
-                .map(|place| (place.volume_id.clone(), place.path.clone())),
+                .map(|place| (place.volume_id.to_string(), place.path.clone())),
             policy,
             // An agent's start answers with `StartAnswers::skipping_clashes()`, which skips folder merges.
             skips_folder_merges: true,

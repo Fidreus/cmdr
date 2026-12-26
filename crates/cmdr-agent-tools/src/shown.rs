@@ -56,7 +56,7 @@ pub fn shown_location<S: serde::Serializer>(
     }
     serde::Serialize::serialize(
         &ShownLocation {
-            volume_id: &location.volume_id,
+            volume_id: location.volume_id.as_str(),
             path: &location.path,
             unaddressable: holds_escape(&location.path),
         },

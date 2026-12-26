@@ -2,6 +2,8 @@
 //! over the app's earlier-roots record stays in the app (`location/resolve_tests.rs`).
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 
 const TAILSCALE: &str = "smb-100-64-0-10-445-testshare-test_user_3";
 const LAN: &str = "smb-192-168-50-10-445-testshare-test_user_3";
@@ -66,7 +68,7 @@ fn named(id: &str, path: &str) -> LocationInput {
 #[test]
 fn a_path_on_a_live_share_resolves_to_that_share() {
     let resolved = resolve(&facts(), &bare("/Volumes/testshare-1/documents")).expect("the LAN share holds it");
-    assert_eq!(resolved.location.volume_id, LAN);
+    assert_eq!(resolved.location.volume_id, test_volume_id(LAN));
     assert_eq!(resolved.location.path, "/Volumes/testshare-1/documents");
     assert!(resolved.live);
     assert_eq!(resolved.rebased_from, None);
@@ -84,7 +86,7 @@ fn a_bare_path_under_a_dead_mount_point_is_no_volume_at_path_with_candidates() {
     let ids: Vec<&str> = nearby.iter().map(|n| n.volume_id.as_str()).collect();
     assert_eq!(ids, [LAN, TAILSCALE], "both shares, the live one first");
     let lan = &nearby[0];
-    assert_eq!(lan.candidate.volume_id, LAN);
+    assert_eq!(lan.candidate.volume_id, test_volume_id(LAN));
     assert_eq!(
         lan.candidate.path, "/Volumes/testshare-1/documents",
         "the suffix rides onto its root"
@@ -100,7 +102,7 @@ fn a_bare_path_under_a_dead_mount_point_is_no_volume_at_path_with_candidates() {
 #[test]
 fn a_named_saved_share_resolves_not_live_on_that_share() {
     let resolved = resolve(&facts(), &named(TAILSCALE, "/Volumes/testshare/documents")).expect("named volumes resolve");
-    assert_eq!(resolved.location.volume_id, TAILSCALE);
+    assert_eq!(resolved.location.volume_id, test_volume_id(TAILSCALE));
     assert_eq!(resolved.location.path, "/Volumes/testshare/documents");
     assert!(!resolved.live, "whether it can answer is the tool's call");
 }
@@ -122,7 +124,7 @@ fn a_home_relative_path_resolves_to_root() {
     let mut facts = facts();
     facts.volumes[0].root = boot_root.to_string();
     let resolved = resolve(&facts, &bare("~/Downloads")).expect("the boot disk holds home");
-    assert_eq!(resolved.location.volume_id, "root");
+    assert_eq!(resolved.location.volume_id, root_volume_id());
     assert_eq!(resolved.location.path, cmdr_fs::tilde::expand_tilde("~/Downloads"));
     assert!(resolved.location.path.ends_with("/Downloads") && !resolved.location.path.starts_with('~'));
 }
@@ -147,11 +149,14 @@ fn a_reused_mount_point_resolves_bare_to_the_live_volume_and_named_to_the_saved_
     ));
 
     let bare = resolve(&facts, &bare("/Volumes/testshare/x")).expect("the live mount holds it");
-    assert_eq!(bare.location.volume_id, "smb-10-0-0-9-445-photos-test_user_1");
+    assert_eq!(
+        bare.location.volume_id,
+        test_volume_id("smb-10-0-0-9-445-photos-test_user_1")
+    );
     assert!(bare.live);
 
     let named = resolve(&facts, &named(TAILSCALE, "/Volumes/testshare/x")).expect("named volumes resolve");
-    assert_eq!(named.location.volume_id, TAILSCALE);
+    assert_eq!(named.location.volume_id, test_volume_id(TAILSCALE));
     assert!(!named.live, "never the live volume that took its mount point");
 }
 
@@ -166,7 +171,7 @@ fn the_deepest_live_root_wins() {
         true,
     ));
     let resolved = resolve(&facts, &bare("/Volumes/testshare-1/inner/a")).expect("resolves");
-    assert_eq!(resolved.location.volume_id, "nested");
+    assert_eq!(resolved.location.volume_id, test_volume_id("nested"));
 }
 
 #[test]
@@ -225,7 +230,7 @@ fn a_trailing_slash_and_a_dot_dot_reach_the_volume_as_typed_today() {
         "/Volumes/testshare-1//x",
     ] {
         let resolved = resolve(&facts(), &bare(path)).expect("the LAN share holds it");
-        assert_eq!(resolved.location.volume_id, LAN, "{path}");
+        assert_eq!(resolved.location.volume_id, test_volume_id(LAN), "{path}");
         assert_eq!(resolved.location.path, path, "kept byte for byte: {path}");
         let named = resolve(&facts(), &named(LAN, path)).expect("named, the same");
         assert_eq!(named.location.path, path, "named: {path}");
@@ -234,6 +239,6 @@ fn a_trailing_slash_and_a_dot_dot_reach_the_volume_as_typed_today() {
     // resolves it before a volume is picked.
     let climbing = "/Volumes/testshare-1/../testshare/x";
     let resolved = resolve(&facts(), &bare(climbing)).expect("placed by its text");
-    assert_eq!(resolved.location.volume_id, LAN);
+    assert_eq!(resolved.location.volume_id, test_volume_id(LAN));
     assert_eq!(resolved.location.path, climbing);
 }

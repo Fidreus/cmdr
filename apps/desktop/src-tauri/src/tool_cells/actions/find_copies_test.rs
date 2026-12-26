@@ -2,6 +2,7 @@
 //! read, and which the budgets left unchecked. Over in-memory volumes (the sync cells' rig) and a
 //! real folder for the link rule. The index's half is the search's own, pinned there.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_agent_tools::IndexVolumeFact;
@@ -42,7 +43,7 @@ fn original(disk: &Disk, path: &str, size: u64) -> Original {
 
 fn candidate(disk: &Disk, path: &str) -> Place {
     let location = Location {
-        volume_id: disk.id.clone(),
+        volume_id: test_volume_id(&disk.id.clone()),
         path: path.to_string(),
     };
     Place::new(location, Arc::clone(&disk.volume) as Arc<dyn Volume>, app(path))
@@ -103,7 +104,7 @@ async fn only_the_same_bytes_make_a_copy() {
         tally,
         Tally {
             copies: vec![copy_at(Location {
-                volume_id: nas.id.clone(),
+                volume_id: test_volume_id(&nas.id.clone()),
                 path: "/archive/invoice.pdf".to_string(),
             })],
             same_size_different: 1,
@@ -212,7 +213,7 @@ async fn a_link_to_the_file_is_no_copy() {
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Local", &*dir, crate::volume_host::host()));
     let at = |path: &std::path::Path| {
         let location = Location {
-            volume_id: "local".to_string(),
+            volume_id: test_volume_id("local"),
             path: path.to_string_lossy().into_owned(),
         };
         let path = app(&location.path);
@@ -443,7 +444,7 @@ async fn the_same_share_at_another_address_holds_no_copy() {
         .await
     };
     let row = |path: &str| Location {
-        volume_id: vpn.id.clone(),
+        volume_id: test_volume_id(&vpn.id.clone()),
         path: path.to_string(),
     };
 
@@ -660,7 +661,7 @@ fn the_size_search_asks_for_files_of_exactly_that_size_outside_recycle_folders()
 fn answer_over(nas: Standing, copies: usize) -> Value {
     let place = |n: usize| {
         copy_at(Location {
-            volume_id: "nas".to_string(),
+            volume_id: test_volume_id("nas"),
             path: format!("/Volumes/testshare/{n}.pdf"),
         })
     };

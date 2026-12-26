@@ -97,6 +97,39 @@ pub mod stored_volume_id {
     pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<VolumeId, D::Error> {
         String::deserialize(deserializer).map(VolumeId::from_wire)
     }
+
+    /// The same for an `Option<VolumeId>`: `#[serde(default, with = "…::stored_volume_id::option")]`.
+    /// ❗ The `default` keeps an absent field reading as `None`, which serde does by itself for a
+    /// plain `Option` and stops doing once a field names a codec.
+    pub mod option {
+        use super::*;
+
+        /// Writes the id as its text, or null.
+        pub fn serialize<S: Serializer>(id: &Option<VolumeId>, serializer: S) -> Result<S::Ok, S::Error> {
+            id.serialize(serializer)
+        }
+
+        /// Adopts the stored text, if there is one.
+        pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<VolumeId>, D::Error> {
+            Ok(Option::<String>::deserialize(deserializer)?.map(VolumeId::from_wire))
+        }
+    }
+
+    /// The same for a `Vec<VolumeId>`.
+    pub mod list {
+        use super::*;
+
+        /// Writes each id as its text.
+        pub fn serialize<S: Serializer>(ids: &[VolumeId], serializer: S) -> Result<S::Ok, S::Error> {
+            ids.serialize(serializer)
+        }
+
+        /// Adopts each stored text.
+        pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<VolumeId>, D::Error> {
+            let ids = Vec::<String>::deserialize(deserializer)?;
+            Ok(ids.into_iter().map(VolumeId::from_wire).collect())
+        }
+    }
 }
 
 #[cfg(test)]

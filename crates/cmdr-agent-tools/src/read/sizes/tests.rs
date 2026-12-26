@@ -3,6 +3,7 @@
 //! cell fills; the live stat and the dispatch are pinned by the app's golden cells
 //! (`apps/desktop/src-tauri/src/tool_cells/tests/folder_sizes_golden_tests.rs`).
 
+use cmdr_fs::volume::root_volume_id;
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -328,7 +329,7 @@ fn a_path_no_live_index_holds_waits_on_a_stat() {
     let Pending::Stat { reader, fallback, .. } = from_index(&fresh(), "/data/new") else {
         panic!("waits on a stat");
     };
-    assert_eq!(reader.location.volume_id, "root");
+    assert_eq!(reader.location.volume_id, root_volume_id());
     assert!(fallback.is_none());
 }
 
@@ -483,7 +484,7 @@ fn a_stat_that_couldnt_read_is_a_typed_miss_never_a_zero() {
 fn sized(path: &str, bytes: u64, lower: bool, updating: bool) -> Row {
     Row::Found(Box::new(Found {
         location: Location {
-            volume_id: "root".into(),
+            volume_id: root_volume_id(),
             path: path.into(),
         },
         kind: RowKind::Folder,

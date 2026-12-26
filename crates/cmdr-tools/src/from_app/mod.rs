@@ -585,7 +585,7 @@ pub(crate) fn nothing() -> FromApp {
             unlock: |ask| {
                 async move {
                     Err(UnlockError::VolumeNotFound {
-                        volume_id: ask.volume_id,
+                        volume_id: VolumeId::from_wire(ask.volume_id),
                     })
                 }
                 .boxed()
@@ -594,7 +594,7 @@ pub(crate) fn nothing() -> FromApp {
             eject: |volume_id, _| {
                 async move {
                     Err(EjectError::VolumeNotFound {
-                        volume_id: volume_id.to_string(),
+                        volume_id: VolumeId::from_wire(volume_id),
                     })
                 }
                 .boxed()

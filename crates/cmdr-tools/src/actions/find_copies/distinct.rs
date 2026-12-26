@@ -158,7 +158,7 @@ impl Judge<'_> {
 }
 
 fn key(location: &Location) -> (&str, &str) {
-    (&location.volume_id, &location.path)
+    (location.volume_id.as_str(), &location.path)
 }
 
 fn places(file: &[Place]) -> Vec<Location> {

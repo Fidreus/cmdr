@@ -192,7 +192,7 @@ async fn gated(
         stopped(cancel)?;
         let landing = landing.wire().into_owned();
         check_new_path(&***gate, &landing).await.map_err(Failure::Tool)?;
-        if is_folder(engine, &source.volume_id, &source.path).await {
+        if is_folder(engine, source.volume_id.as_str(), &source.path).await {
             folder_landings.push(landing);
         }
     }

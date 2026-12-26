@@ -1,6 +1,7 @@
 //! Two pending groups naming one file (#1524): a newer suggestion takes the file over, and a
 //! settled run retires every other pending op still naming what it changed.
 
+use cmdr_fs::volume::root_volume_id;
 use rusqlite::Connection;
 
 use super::super::*;
@@ -235,7 +236,7 @@ fn a_settled_copy_leaves_other_groups_alone() {
             intent: GroupIntent::Copy {
                 destination: WritableDestination::new(
                     Location {
-                        volume_id: "root".to_string(),
+                        volume_id: root_volume_id(),
                         path: "/test_root/backup".to_string(),
                     },
                     |_| false,

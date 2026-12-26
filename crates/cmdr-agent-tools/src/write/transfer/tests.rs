@@ -4,6 +4,7 @@
 //! miniature (`FsGate`). Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::volume::root_volume_id;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -512,13 +513,13 @@ async fn a_rename_out_of_credentials_and_a_rename_into_them_are_both_refused() {
     rig.make("docs/a.txt", "a");
     let gate: &dyn ContentGate = &*rig.gate;
     let source = Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: rig.path("home/.aws"),
     };
     // `.aws` isn't in the miniature gate's rules; `.ssh` is. The rule's name is the host's, the
     // shape is what the cell pins: a protected source refuses, and a protected new path refuses.
     let ssh = Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: rig.path("home/.ssh"),
     };
     rig.dir("home/.ssh");
@@ -1018,7 +1019,7 @@ async fn a_source_that_leaves_its_place_is_judged_for_the_ground_under_it_too() 
     rig.make("u/holdscmdr/app/journal.db", "history");
     rig.make("u/Library/Application Support/Chrome/Cookies", "private");
     let place = |rel: &str| Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: rig.path(rel),
     };
     assert!(check_sources(&*rig.gate, &[place("u/holdscmdr")]).await.is_ok());

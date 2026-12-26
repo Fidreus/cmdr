@@ -213,7 +213,7 @@ pub(crate) async fn place_both(params: &Value) -> Result<Result<(Location, Locat
 
 fn sync_location(location: &Location) -> SyncLocation {
     SyncLocation {
-        volume_id: location.volume_id.clone(),
+        volume_id: location.volume_id.to_string(),
         path: location.path.clone(),
     }
 }

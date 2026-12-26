@@ -465,7 +465,7 @@ mod tests {
         let target = row.favorite_target.expect("a favorite row carries its target");
         assert_eq!(target.discovered.on_disk, OnDisk::No);
         assert_eq!(target.reach, FavoriteReach::NotFound);
-        assert_eq!(target.volume_id.as_deref(), Some("root"));
+        assert_eq!(target.volume_id.as_ref(), Some(&root_volume_id()));
     }
 
     /// While the FDA gate is pending, a TCC-protected favorite is taken on trust: even `exists()`
@@ -506,7 +506,7 @@ mod tests {
             .as_ref()
             .expect("a favorite row carries its target");
         assert_eq!(target.reach, FavoriteReach::Ready);
-        assert_eq!(target.volume_id.as_deref(), Some(crate::volumes::DEFAULT_VOLUME_ID));
+        assert_eq!(target.volume_id.as_ref(), Some(&root_volume_id()));
         assert_eq!(claims.len(), 1, "the boot volume claims it");
     }
 

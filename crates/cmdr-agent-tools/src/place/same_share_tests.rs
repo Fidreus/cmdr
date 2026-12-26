@@ -7,6 +7,7 @@ use super::*;
 use crate::place::{
     IndexSources, LocationInput, ServerGuidFact, ShareIdentity, VolumeKind, resolve, volume_not_connected,
 };
+use cmdr_fs::testing::test_volume_id;
 
 const BOX: &str = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 const OTHER_BOX: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
@@ -284,7 +285,7 @@ fn a_read_is_re_addressed_onto_each_same_account_member_with_via() {
     let readers = facts.readers(&asked);
 
     assert_eq!(readers[0], asked, "the volume asked comes first");
-    assert_eq!(readers[1].location.volume_id, "lan");
+    assert_eq!(readers[1].location.volume_id, test_volume_id("lan"));
     assert_eq!(readers[1].location.path, "/Volumes/testshare-1/documents/invoices");
     assert_eq!(readers[1].via.as_deref(), Some("ts"));
     assert!(readers[1].live);

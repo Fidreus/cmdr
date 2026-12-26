@@ -264,7 +264,7 @@ fn refusal(error: MutationError, parent: &Location) -> Failure<CreateRefusal> {
             | VolumeError::DeviceDisconnected(_)
             | VolumeError::DeviceSessionReset(_)
             | VolumeError::ConnectionTimeout(_) => Failure::Tool(CreateRefusal::VolumeUnreachable {
-                volume_id: parent.volume_id.clone(),
+                volume_id: parent.volume_id.to_string(),
             }),
             other => Failure::internal(MutationError::Volume { error: other }),
         },
@@ -320,7 +320,7 @@ async fn plan_one(
     let intent = plan(
         engine,
         kind.planned(),
-        parent_place.volume_id.clone(),
+        parent_place.volume_id.to_string(),
         Vec::new(),
         Vec::new(),
         Some(parent_place.clone()),
@@ -363,7 +363,7 @@ async fn create(
         engine,
         kind,
         operation_id.clone(),
-        parent_place.volume_id.clone(),
+        parent_place.volume_id.to_string(),
         parent_app,
         name.clone(),
         call,

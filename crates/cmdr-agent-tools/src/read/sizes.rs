@@ -426,7 +426,7 @@ async fn finish_with_stats(
     for (slot, wait) in pending.iter().enumerate() {
         if let Pending::Stat { reader, .. } = wait {
             by_volume
-                .entry(reader.location.volume_id.clone())
+                .entry(reader.location.volume_id.to_string())
                 .or_default()
                 .push(slot);
         }
@@ -513,7 +513,7 @@ fn row_from_stat(
             return Row::Missed(Box::new(miss.into_result(
                 location,
                 &reader.name,
-                reconnects(facts, &location.volume_id),
+                reconnects(facts, location.volume_id.as_str()),
             )));
         }
         // Not reached: every waiting path is stat'ed.

@@ -261,7 +261,7 @@ async fn plan_tags(
         };
         match place(&facts, &input, Side::Source) {
             Ok(placed) => groups
-                .entry(placed.location.volume_id.clone())
+                .entry(placed.location.volume_id.to_string())
                 .or_default()
                 .push(placed.location),
             Err(miss) => return Ok(Planned::Miss(miss)),

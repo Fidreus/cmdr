@@ -94,7 +94,7 @@ pub(crate) async fn answer_read(
                 enabled: false,
                 freshness: None,
                 missed: None,
-                block: volume_block(host, call, &reader.location.volume_id),
+                block: volume_block(host, call, reader.location.volume_id.as_str()),
                 walked_roots: Vec::new(),
                 reach: IndexReach::Offline {
                     name: reader.name.clone(),
@@ -136,7 +136,7 @@ fn connected_view(host: &Host, call: &CallCtx, index: &dyn IndexReads, reader: &
         missed: status.missed_on(Some(std::slice::from_ref(&reader.location.path))),
         enabled: status.enabled,
         freshness: status.freshness,
-        block: volume_block(host, call, &reader.location.volume_id),
+        block: volume_block(host, call, reader.location.volume_id.as_str()),
         walked_roots: Vec::new(),
         reach: IndexReach::Connected,
     }

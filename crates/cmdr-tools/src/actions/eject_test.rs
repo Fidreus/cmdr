@@ -1,6 +1,7 @@
 //! What the `eject` tool tells an agent, as values rather than sentences.
 
 use super::*;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::eject::{EjectError, EjectOutcome, EjectStep};
 use cmdr_fs::volume::eject_holders::HolderScan;
 
@@ -9,16 +10,16 @@ fn every_refusal() -> Vec<EjectError> {
     vec![
         EjectError::Busy,
         EjectError::VolumeNotFound {
-            volume_id: "vol-1".to_string(),
+            volume_id: test_volume_id("vol-1"),
         },
         EjectError::NotEjectable {
-            volume_id: "vol-1".to_string(),
+            volume_id: test_volume_id("vol-1"),
         },
         EjectError::NotAnSmbVolume {
-            volume_id: "vol-1".to_string(),
+            volume_id: test_volume_id("vol-1"),
         },
         EjectError::RemoteNotConnected {
-            volume_id: "sftp-1".to_string(),
+            volume_id: test_volume_id("sftp-1"),
         },
         EjectError::DeviceDisconnectRefused {
             provider: "mtp".to_string(),

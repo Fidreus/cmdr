@@ -5,7 +5,7 @@ use super::source::coverage;
 use super::*;
 use crate::test_support::{DAYS, names, shaping};
 use cmdr_fs::byte_size::format_size;
-use cmdr_fs::volume::SpaceInfo;
+use cmdr_fs::volume::{SpaceInfo, root_volume_id};
 use cmdr_search::translate::LocalDays;
 
 fn dir_stats(size: u64, complete: bool, stale: bool, pending: bool) -> DirStats {
@@ -84,7 +84,7 @@ fn fresh_volume() -> VolumeView {
 /// A folder on the boot disk: the location every shaper test lists.
 fn at(path: &str) -> Location {
     Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: path.to_string(),
     }
 }

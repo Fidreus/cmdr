@@ -1,5 +1,6 @@
 //! An approval through the app's own engine, volume registry, and saved shares, from the claim to the files on disk.
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -427,7 +428,7 @@ async fn an_approved_named_move_lands_each_file_under_its_name() {
             intent: GroupIntent::Move {
                 destination: cmdr_main_db::proposals::WritableDestination::new(
                     crate::location::Location {
-                        volume_id: "root".to_string(),
+                        volume_id: root_volume_id(),
                         path: AppPathBuf::from_native(&paid)
                             .expect("a scratch dir is an app path")
                             .wire()

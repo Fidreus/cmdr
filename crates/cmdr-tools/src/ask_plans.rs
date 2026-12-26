@@ -682,7 +682,7 @@ pub async fn ask_about(planned: Result<Option<WriteIntent>, cmdr_agent_tools::To
         Err(failure) => return AskPlan::Refuse(super::hosted::tool_error(failure)),
     };
     let destination_volume = match &intent.destination {
-        Some(place) => Some(volume_name(&place.volume_id).await),
+        Some(place) => Some(volume_name(place.volume_id.as_str()).await),
         None => None,
     };
     match path_write_facts(&intent, destination_volume) {

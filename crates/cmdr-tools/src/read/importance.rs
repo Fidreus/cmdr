@@ -39,7 +39,7 @@ const DEFAULT_TOP_N: usize = 20;
 /// the one root rule, so an offline share answers under its last root).
 fn app_location(volume_id: &str, store_path: &str, root: &str) -> Option<Location> {
     from_store_path(store_path, root).map(|path| Location {
-        volume_id: volume_id.to_string(),
+        volume_id: VolumeId::from_wire(volume_id),
         path,
     })
 }
@@ -249,7 +249,7 @@ fn place_scope(facts: &VolumeFacts, volume_id: Option<&str>, under: Option<&str>
     let volume_id = resolved.location.volume_id.clone();
     Ok(scope_on(
         facts,
-        Some(&volume_id),
+        Some(volume_id.as_str()),
         Some(resolved.location),
         under_in_store,
         placed,

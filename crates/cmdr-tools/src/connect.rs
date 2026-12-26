@@ -29,6 +29,7 @@
 //! token itself so it answers in its own vocabulary.
 
 use crate::from_app::{DialAsk, from_app};
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use cmdr_fs::volume::ConnectionState;
@@ -280,7 +281,7 @@ async fn connect(ports: &impl ConnectPorts, asked: &str) -> ConnectAnswer {
 /// can't leave it out.
 fn with_landing(answer: ConnectAnswer, ports: &impl ConnectPorts) -> ConnectAnswer {
     let opens_at = answer.location.as_ref().and_then(|location| {
-        ports.landing(&location.volume_id).map(|path| Location {
+        ports.landing(location.volume_id.as_str()).map(|path| Location {
             volume_id: location.volume_id.clone(),
             path,
         })
@@ -365,7 +366,7 @@ pub(crate) fn classify(outcome: &ServerConnectOutcome) -> (ConnectOutcome, &'sta
 fn on_volume(outcome: ConnectOutcome, volume_id: &str, via: Option<&str>, root: Option<String>) -> ConnectAnswer {
     ConnectAnswer {
         location: root.map(|path| Location {
-            volume_id: volume_id.to_string(),
+            volume_id: VolumeId::from_wire(volume_id),
             path,
         }),
         via: via.map(via_of),

@@ -423,7 +423,7 @@ pub(super) fn check_own_names(
         };
         let (Some(source_volume), Some(dest_volume)) = (
             volume_for(source_volume_id),
-            volume_for(&destination.location().volume_id),
+            volume_for(destination.location().volume_id.as_str()),
         ) else {
             continue;
         };
@@ -512,7 +512,7 @@ fn plan_group(
             )?;
             // On the PLACED group: names are checked where they will really land.
             let destination = shape.destination().location();
-            let kind = facts.get(&destination.volume_id).map(|volume| volume.kind);
+            let kind = facts.get(destination.volume_id.as_str()).map(|volume| volume.kind);
             check_transfer_names(&mut ops, &destination.path, kind)?;
             PlannedOps::Named {
                 shape,

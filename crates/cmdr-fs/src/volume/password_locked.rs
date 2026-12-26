@@ -6,6 +6,7 @@
 //! ❌ never a downcast list of concrete backends: the next locked kind would
 //! silently fall through it (the same reasoning as `Volume::routes_over_a_parent`).
 
+use crate::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 use std::future::Future;
 use std::pin::Pin;
@@ -38,7 +39,9 @@ pub enum UnlockError {
     /// `volume_id` isn't registered (an unmount race).
     VolumeNotFound {
         /// The id that no longer resolves.
-        volume_id: String,
+        #[serde(with = "crate::volume::stored_volume_id")]
+        #[specta(type = String)]
+        volume_id: VolumeId,
     },
     /// The path leads into nothing password-locked (a since-changed path, or a
     /// programming error).

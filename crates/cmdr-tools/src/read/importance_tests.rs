@@ -2,6 +2,7 @@
 //! injected volume facts: the rows a model gets are locations it can hand straight
 //! to `list_dir`, and a folder's importance is read from ONE volume's store.
 
+use cmdr_fs::volume::root_volume_id;
 use std::path::Path;
 
 use cmdr_fs::testing::test_volume_id;
@@ -309,7 +310,7 @@ fn important_folders_rounds_scores_and_keeps_empty_fields_off_the_wire() {
 #[test]
 fn scored_result_flags_stale_when_score_predates_recompute() {
     let at = Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: "/p".to_string(),
     };
     let FolderImportanceResult::Scored { stale, .. } = scored_result(at.clone(), 0.8, 3, 5, String::new()) else {
@@ -520,7 +521,7 @@ fn an_empty_ranking_says_why() {
 #[test]
 fn floored_and_unscored_carry_honest_reasons() {
     let at = |path: &str| Location {
-        volume_id: "root".to_string(),
+        volume_id: root_volume_id(),
         path: path.to_string(),
     };
     let floored =

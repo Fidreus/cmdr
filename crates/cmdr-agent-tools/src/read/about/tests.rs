@@ -3,6 +3,7 @@
 //! tool result. The app's golden cells (`apps/desktop/src-tauri/src/tool_cells/tests/about_item_golden_tests.rs`) pin the same
 //! answers through its dispatch.
 
+use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -100,7 +101,7 @@ fn name_only_card() -> ModelCard {
 fn lookup(still_out: Vec<FactKind>, refused_in_background: bool) -> AboutLookup {
     AboutLookup {
         location: Location {
-            volume_id: "root".to_string(),
+            volume_id: root_volume_id(),
             path: "/test_dir/notes.txt".to_string(),
         },
         card: name_only_card(),
@@ -480,7 +481,7 @@ fn the_biggest_card_fits_one_tool_result() {
     let rows: Vec<FactKind> = FactKind::ALL.to_vec();
     let answer = view(AboutLookup {
         location: Location {
-            volume_id: "root".to_owned(),
+            volume_id: root_volume_id(),
             path: path.clone(),
         },
         card: for_model(&card, &path, None, &LongWords),

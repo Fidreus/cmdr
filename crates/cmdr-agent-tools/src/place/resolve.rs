@@ -14,8 +14,8 @@
 //!   shares can share one last root, and a reused mount point would resolve to
 //!   the wrong one.
 
-use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::app_paths::{path_is_under, path_under, rebase};
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -312,7 +312,7 @@ fn resolve_bare(facts: &VolumeFacts, requested: &LocationInput) -> Result<Resolv
 fn placed(volume: &VolumeFact, path: String, rebased_from: Option<String>) -> ResolvedLocation {
     ResolvedLocation {
         location: Location {
-            volume_id: volume.id.clone(),
+            volume_id: VolumeId::from_wire(volume.id.clone()),
             path,
         },
         name: volume.name.clone(),
@@ -371,7 +371,7 @@ pub(crate) fn nearby(facts: &VolumeFacts, path: &str, exclude: Option<&str>) -> 
             connection_state: v.connection_state.map(connection_state_token),
             root: v.root.clone(),
             candidate: Location {
-                volume_id: v.id.clone(),
+                volume_id: VolumeId::from_wire(v.id.clone()),
                 path: candidate_on(v),
             },
         })

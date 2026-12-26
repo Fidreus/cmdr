@@ -3,6 +3,7 @@
 //! that a dry run touches nothing. Unix only: the cells place real temp paths under `/`.
 #![cfg(unix)]
 
+use cmdr_fs::volume::root_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
@@ -305,7 +306,7 @@ async fn a_zip_parent_is_known_up_front_to_be_beyond_undo() {
 #[test]
 fn a_zip_create_answers_started_with_the_edits_own_operation() {
     let parent = Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: "/repo/bundle.zip".into(),
     };
     let shaped = <CreateFolderTool as Tool>::shape(
@@ -383,7 +384,7 @@ async fn a_request_with_a_missing_or_unknown_field_refuses_by_field() {
 #[test]
 fn the_engines_refusals_map_onto_our_tokens_and_the_rest_is_the_hosts() {
     let parent = Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: "/here".into(),
     };
     let token = |error: MutationError| match refusal(error, &parent) {

@@ -93,7 +93,7 @@ impl SelectorIndex for FakeIndex {
         self.stored_asks.borrow_mut().push(selector.root.clone());
         self.stored
             .iter()
-            .find(|(volume_id, _)| *volume_id == selector.root.volume_id)
+            .find(|(volume_id, _)| *volume_id == selector.root.volume_id.as_str())
             .map(|(_, files)| files.clone())
             .ok_or_else(|| SelectorRefusal::RootNotFound {
                 path: selector.root.path.clone(),

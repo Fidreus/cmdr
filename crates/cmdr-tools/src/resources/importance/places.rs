@@ -89,7 +89,7 @@ pub(super) fn on_another_disk(data_dir: &Path, facts: &VolumeFacts, app_path: &s
         path: app_path.to_string(),
     };
     let placed = resolve(facts, &input).ok()?;
-    let volume_id = VolumeId::from_wire(placed.location.volume_id);
+    let volume_id = placed.location.volume_id;
     if volume_id.as_str() == ROOT_VOLUME_ID || !scored_volume_ids(data_dir).contains(&volume_id) {
         return None;
     }

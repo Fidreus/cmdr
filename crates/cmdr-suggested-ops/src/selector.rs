@@ -374,9 +374,9 @@ pub(super) fn mount_root_to_join(
     selector: &OpSelector,
     mount_root: Option<String>,
 ) -> Result<Option<String>, SelectorRefusal> {
-    if mount_root.is_none() && selector.root.volume_id != cmdr_index::ROOT_VOLUME_ID {
+    if mount_root.is_none() && selector.root.volume_id.as_str() != cmdr_index::ROOT_VOLUME_ID {
         return Err(SelectorRefusal::NotOnVolume {
-            volume_id: selector.root.volume_id.clone(),
+            volume_id: selector.root.volume_id.to_string(),
             path: selector.root.path.clone(),
         });
     }

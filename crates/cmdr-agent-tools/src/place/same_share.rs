@@ -23,8 +23,8 @@
 //! saved-share store (`serverGuid`, `serverGuidProof`) and the live sessions
 //! (`network::smb_server_guid`).
 
-use cmdr_fs::volume::ConnectionState;
 use cmdr_fs::volume::app_paths::rebase;
+use cmdr_fs::volume::{ConnectionState, VolumeId};
 use serde::Serialize;
 
 use super::Location;
@@ -82,13 +82,13 @@ impl VolumeFacts {
     pub fn readers(&self, resolved: &ResolvedLocation) -> Vec<ResolvedLocation> {
         let asked = &resolved.location.volume_id;
         let mut readers = vec![resolved.clone()];
-        for member in self.redirect_group(asked).into_iter().skip(1) {
+        for member in self.redirect_group(asked.as_str()).into_iter().skip(1) {
             let Some(path) = rebase(&resolved.location.path, &resolved.root, &member.root) else {
                 continue;
             };
             readers.push(ResolvedLocation {
                 location: Location {
-                    volume_id: member.id.clone(),
+                    volume_id: VolumeId::from_wire(member.id.clone()),
                     path,
                 },
                 name: member.name.clone(),
@@ -97,7 +97,7 @@ impl VolumeFacts {
                 live: member.live,
                 index: member.index.clone(),
                 rebased_from: resolved.rebased_from.clone(),
-                via: Some(asked.clone()),
+                via: Some(asked.to_string()),
             });
         }
         readers

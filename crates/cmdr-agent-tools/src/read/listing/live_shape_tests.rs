@@ -3,6 +3,7 @@
 //! reads of real folders and archives are the app's cells (`apps/desktop/src-tauri/src/tool_cells/tests/list_dir_host_tests.rs`).
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::testing::test_volume_id;
 use serde_json::Value;
 
 use super::live::{LIVE_ENTRY_CAP, build_live_list_dir};
@@ -33,7 +34,7 @@ fn unindexed() -> VolumeView {
 
 fn at(path: &str) -> Location {
     Location {
-        volume_id: "lan".to_string(),
+        volume_id: test_volume_id("lan"),
         path: path.to_string(),
     }
 }

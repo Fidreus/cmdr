@@ -439,7 +439,7 @@ pub async fn place_original(facts: &VolumeFacts, input: &LocationInput) -> Resul
     let Ok(path) = cmdr_fs::app_path::app_text::read_on_volume(&resolved.location.path) else {
         return Err(missed(MissToken::NotFound, "That isn't a file path Cmdr can read."));
     };
-    let Some(volume) = reader_of(&resolved.location.volume_id, &path).await else {
+    let Some(volume) = reader_of(resolved.location.volume_id.as_str(), &path).await else {
         return Err(missed(
             MissToken::Unreachable,
             "That volume isn't answering right now. It may have been disconnected.",
@@ -585,7 +585,7 @@ impl Run<'_> {
         let Ok(app_path) = cmdr_fs::app_path::app_text::read_on_volume(&resolved.location.path) else {
             return Placed::Unreadable;
         };
-        match reader_of(&resolved.location.volume_id, &app_path).await {
+        match reader_of(resolved.location.volume_id.as_str(), &app_path).await {
             Some(volume) => Placed::Candidate(Place::new(resolved.location, volume, app_path)),
             None => Placed::Unreadable,
         }

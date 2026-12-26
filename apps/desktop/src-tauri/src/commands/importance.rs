@@ -89,10 +89,11 @@ fn store_path_of_visit(location: &Location, live_root: Option<&str>) -> Option<S
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     fn at(volume_id: &str, path: &str) -> Location {
         Location {
-            volume_id: volume_id.to_string(),
+            volume_id: test_volume_id(volume_id),
             path: path.to_string(),
         }
     }

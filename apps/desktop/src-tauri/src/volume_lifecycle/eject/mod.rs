@@ -217,7 +217,7 @@ async fn eject_now(
     match action {
         EjectAction::DeviceDisconnect { volume_id, .. } => {
             let provider = provider.ok_or_else(|| EjectError::VolumeNotFound {
-                volume_id: volume_id.clone(),
+                volume_id: VolumeId::from_wire(volume_id.clone()),
             })?;
             run_teardown(&volume_id, Teardown::Device(provider)).await?;
             Ok(EjectOutcome::DeviceDisconnected)
@@ -302,11 +302,11 @@ fn is_busy(volume_id: &str) -> bool {
 fn nothing_registered_under(volume_id: &str) -> EjectError {
     if crate::network::server_places::place_root(volume_id).is_some() {
         return EjectError::RemoteNotConnected {
-            volume_id: volume_id.to_string(),
+            volume_id: VolumeId::from_wire(volume_id),
         };
     }
     EjectError::VolumeNotFound {
-        volume_id: volume_id.to_string(),
+        volume_id: VolumeId::from_wire(volume_id),
     }
 }
 
@@ -321,7 +321,7 @@ async fn disconnect_remote_session(volume_id: &str) -> Result<(), EjectError> {
         return Ok(());
     }
     Err(EjectError::RemoteNotConnected {
-        volume_id: volume_id.to_string(),
+        volume_id: VolumeId::from_wire(volume_id),
     })
 }
 
@@ -697,12 +697,12 @@ pub async fn disconnect_smb(volume_id: &str) -> Result<(), EjectError> {
     let volume = get_volume_manager()
         .get(volume_id)
         .ok_or_else(|| EjectError::VolumeNotFound {
-            volume_id: volume_id.to_string(),
+            volume_id: VolumeId::from_wire(volume_id),
         })?;
 
     if volume.backend_kind() != cmdr_fs::volume::BackendKind::Smb {
         return Err(EjectError::NotAnSmbVolume {
-            volume_id: volume_id.to_string(),
+            volume_id: VolumeId::from_wire(volume_id),
         });
     }
 

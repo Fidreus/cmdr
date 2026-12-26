@@ -65,7 +65,7 @@ fn record_proposal(
 ) -> Result<String, ToolError> {
     let root = |place: &cmdr_fs::location::Location| {
         cmdr_fs::app_path::app_text::read_on_volume(&place.path)
-            .map(|root| (place.volume_id.clone(), root))
+            .map(|root| (place.volume_id.to_string(), root))
             .map_err(|_| ToolError::invalid_params("A folder of the proposal isn't a path Cmdr can open."))
     };
     let sync_mode = match mode {

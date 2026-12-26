@@ -15,6 +15,7 @@
 //! collapse (`super::canonical_root`), which has already merged one filesystem
 //! mounted at several paths.
 
+use crate::volume::VolumeId;
 use std::collections::HashSet;
 
 /// A discovered location, as the dedupe sees it.
@@ -23,7 +24,7 @@ use std::collections::HashSet;
 /// than the fields it needs.
 pub trait PublishedLocation {
     /// The row's ID: a volume ID, or `fav-<uuid>` for a favorite.
-    fn location_id(&self) -> &str;
+    fn location_id(&self) -> &VolumeId;
 
     /// The absolute path the row opens.
     fn location_path(&self) -> &str;
@@ -57,18 +58,20 @@ pub fn dedupe_locations<T: PublishedLocation>(locations: impl IntoIterator<Item 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::test_volume_id;
+    use crate::volume::VolumeId;
 
     /// The three fields the dedupe needs, standing in for `LocationInfo`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     struct Row {
-        id: &'static str,
+        id: VolumeId,
         path: &'static str,
         favorite: bool,
     }
 
     impl PublishedLocation for Row {
-        fn location_id(&self) -> &str {
-            self.id
+        fn location_id(&self) -> &VolumeId {
+            &self.id
         }
         fn location_path(&self) -> &str {
             self.path
@@ -80,7 +83,7 @@ mod tests {
 
     fn volume(id: &'static str, path: &'static str) -> Row {
         Row {
-            id,
+            id: test_volume_id(id),
             path,
             favorite: false,
         }
@@ -88,14 +91,14 @@ mod tests {
 
     fn favorite(id: &'static str, path: &'static str) -> Row {
         Row {
-            id,
+            id: test_volume_id(id),
             path,
             favorite: true,
         }
     }
 
     fn ids(rows: &[Row]) -> Vec<&str> {
-        rows.iter().map(|row| row.id).collect()
+        rows.iter().map(|row| row.id.as_str()).collect()
     }
 
     #[test]

@@ -46,7 +46,7 @@ impl LocationMissResult {
         Self {
             miss,
             location: LocationInput {
-                volume_id: Some(location.volume_id.clone()),
+                volume_id: Some(location.volume_id.to_string()),
                 path: location.path.clone(),
             },
             detail,
@@ -125,7 +125,11 @@ impl From<LocationMiss> for LocationMissResult {
 /// The miss a tool answers when its location resolved onto a volume that isn't
 /// connected and none of the tool's sources can answer for it.
 pub fn volume_not_connected(facts: &VolumeFacts, resolved: &ResolvedLocation) -> LocationMissResult {
-    let nearby = nearby(facts, &resolved.location.path, Some(&resolved.location.volume_id));
+    let nearby = nearby(
+        facts,
+        &resolved.location.path,
+        Some(resolved.location.volume_id.as_str()),
+    );
     let detail = if nearby.is_empty() {
         format!(
             "{} isn't connected right now, so nothing can read it. Tell the user it needs connecting first.",
@@ -140,12 +144,12 @@ pub fn volume_not_connected(facts: &VolumeFacts, resolved: &ResolvedLocation) ->
     LocationMissResult {
         miss: MissToken::VolumeNotConnected,
         location: LocationInput {
-            volume_id: Some(resolved.location.volume_id.clone()),
+            volume_id: Some(resolved.location.volume_id.to_string()),
             path: resolved.location.path.clone(),
         },
         detail,
         root: None,
         nearby: Some(nearby),
-        same_share_as: Some(facts.same_share_as(&resolved.location.volume_id)),
+        same_share_as: Some(facts.same_share_as(resolved.location.volume_id.as_str())),
     }
 }

@@ -219,7 +219,7 @@ pub(crate) async fn plan(
         .await
         .map_err(Failure::Tool)?;
     let identity = identity_of(&**gate, &destination).await.map_err(Failure::Tool)?;
-    if is_taken(engine, &destination.volume_id, &destination.path).await {
+    if is_taken(engine, destination.volume_id.as_str(), &destination.path).await {
         return Err(Failure::Tool(TransferRefusal::DestinationExists {
             path: destination.path.clone(),
         }));
@@ -279,7 +279,7 @@ async fn start(
     check_sources(&**gate, &intent.sources).await.map_err(Failure::Tool)?;
     check_new_path(&**gate, &archive.path).await.map_err(Failure::Tool)?;
     // An archive born since reads as taken first (the place's node changed too, but this says why).
-    if is_taken(engine, &archive.volume_id, &archive.path).await {
+    if is_taken(engine, archive.volume_id.as_str(), &archive.path).await {
         return Err(Failure::Tool(TransferRefusal::DestinationExists { path: archive.path }));
     }
     hold_destination(&**gate, &archive, &planned_identity)
@@ -306,7 +306,7 @@ async fn start(
             sink,
             intent.volume_id.clone(),
             source_paths,
-            archive.volume_id.clone(),
+            archive.volume_id.to_string(),
             archive.path.clone(),
             config,
             None,

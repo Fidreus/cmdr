@@ -3,6 +3,8 @@
 //! field names (`crates/cmdr-tools/src/actions/` keeps its structs private, and the memory and propose results
 //! are `json!` in their handlers).
 
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::root_volume_id;
 use serde_json::{Value, json};
 
 use super::{to_json, u};
@@ -17,7 +19,7 @@ use cmdr_tools::read::pane_listing::{PaneListingEntry, PaneListingResult, PaneLi
 
 fn on_root(path: &str) -> Location {
     Location {
-        volume_id: "root".into(),
+        volume_id: root_volume_id(),
         path: path.into(),
     }
 }
@@ -294,7 +296,7 @@ pub(super) fn connect(outcome: ConnectOutcome) -> Value {
     to_json(&ConnectAnswer {
         outcome,
         location: connected.then(|| Location {
-            volume_id: "smb-testshare".into(),
+            volume_id: test_volume_id("smb-testshare"),
             path: "/Volumes/testshare".into(),
         }),
         opens_at: None,

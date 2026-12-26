@@ -135,7 +135,7 @@ pub(super) fn place_source_groups<'a>(
         };
         let placed = place(facts, &input, Side::Source)?;
         groups
-            .entry(placed.location.volume_id.clone())
+            .entry(placed.location.volume_id.to_string())
             .or_default()
             .push(placed.location);
     }
@@ -275,7 +275,12 @@ pub(super) async fn plan_up_to(
         TransferKind::Copy => true,
         TransferKind::Move => {
             engine
-                .move_merges_folders(&volume_id, &source_paths, &destination.volume_id, &destination.path)
+                .move_merges_folders(
+                    &volume_id,
+                    &source_paths,
+                    destination.volume_id.as_str(),
+                    &destination.path,
+                )
                 .await
         }
     };
@@ -289,7 +294,7 @@ pub(super) async fn plan_up_to(
             .protected_a_move_carries(
                 &volume_id,
                 &source_paths,
-                Some((&destination.volume_id, &destination.path)),
+                Some((destination.volume_id.as_str(), &destination.path)),
                 cancel,
             )
             .await
@@ -332,7 +337,7 @@ pub(super) async fn plan_up_to(
             .a_move_leaves_behind(
                 &intent.volume_id,
                 &moving,
-                (&destination.volume_id, &destination.path),
+                (destination.volume_id.as_str(), &destination.path),
                 &answers,
                 cancel,
             )
@@ -428,8 +433,8 @@ async fn cautions_of(
     if folders_merge {
         for (source, leaf) in sources.iter().zip(leaves) {
             let landing = format!("{folder}/{leaf}");
-            if is_folder(engine, &source.volume_id, &source.path).await
-                && is_folder(engine, &destination.volume_id, &landing).await
+            if is_folder(engine, source.volume_id.as_str(), &source.path).await
+                && is_folder(engine, destination.volume_id.as_str(), &landing).await
             {
                 landings.push(landing);
             }
@@ -645,11 +650,11 @@ pub(super) async fn start_up_to(
                 let mut meets = Vec::with_capacity(intent.sources.len());
                 for source in &intent.sources {
                     let landing = format!("{folder}/{}", leaf_of(&source.path));
-                    meets.push(match is_taken(engine, &destination.volume_id, &landing).await {
+                    meets.push(match is_taken(engine, destination.volume_id.as_str(), &landing).await {
                         false => Meets::Nothing,
                         true if intent.folders_merge
-                            && is_folder(engine, &source.volume_id, &source.path).await
-                            && is_folder(engine, &destination.volume_id, &landing).await =>
+                            && is_folder(engine, source.volume_id.as_str(), &source.path).await
+                            && is_folder(engine, destination.volume_id.as_str(), &landing).await =>
                         {
                             Meets::Folder
                         }
@@ -734,7 +739,7 @@ pub(super) async fn start_up_to(
                     sink,
                     intent.volume_id.clone(),
                     source_paths,
-                    destination.volume_id.clone(),
+                    destination.volume_id.to_string(),
                     destination.path.clone(),
                     config,
                     call.initiator,
@@ -748,7 +753,7 @@ pub(super) async fn start_up_to(
                     sink,
                     intent.volume_id.clone(),
                     source_paths,
-                    destination.volume_id.clone(),
+                    destination.volume_id.to_string(),
                     destination.path.clone(),
                     config,
                     call.initiator,

@@ -22,6 +22,8 @@
 //! so collapsing a row out of the switcher never makes a root unfindable and
 //! never moves a pane that already sits on one.
 
+use crate::volume::VolumeId;
+
 /// A discovered mount, as the canonical-root collapse sees it: an identity, and
 /// where that identity is currently reachable.
 ///
@@ -29,7 +31,7 @@
 /// made a row of yet, so the collapse asks for the two fields it needs.
 pub trait MountRootCandidate {
     /// The volume ID this mount derives, minted through `super::ids`.
-    fn volume_id(&self) -> &str;
+    fn volume_id(&self) -> &VolumeId;
 
     /// The mount root this candidate would publish, as an absolute path.
     fn mount_root(&self) -> &str;
@@ -60,17 +62,17 @@ pub trait MountRootCandidate {
 /// Pure and order-independent: which root wins, and which aliases it carries,
 /// can't depend on the order the kernel happened to list the mounts in.
 pub fn collapse_by_volume_id<T: MountRootCandidate>(candidates: Vec<T>) -> Vec<T> {
-    let mut winner_of_id: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-    let mut first_seen: Vec<String> = Vec::new();
+    let mut winner_of_id: std::collections::HashMap<VolumeId, usize> = std::collections::HashMap::new();
+    let mut first_seen: Vec<VolumeId> = Vec::new();
     for (at, candidate) in candidates.iter().enumerate() {
         match winner_of_id.get(candidate.volume_id()) {
             Some(&winner) if !is_more_canonical_root(candidate.mount_root(), candidates[winner].mount_root()) => {}
             Some(_) => {
-                winner_of_id.insert(candidate.volume_id().to_string(), at);
+                winner_of_id.insert(candidate.volume_id().clone(), at);
             }
             None => {
-                winner_of_id.insert(candidate.volume_id().to_string(), at);
-                first_seen.push(candidate.volume_id().to_string());
+                winner_of_id.insert(candidate.volume_id().clone(), at);
+                first_seen.push(candidate.volume_id().clone());
             }
         }
     }
@@ -117,19 +119,21 @@ pub fn is_more_canonical_root(candidate: &str, current: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::test_volume_id;
+    use crate::volume::VolumeId;
 
     /// The two fields the collapse needs, and nothing else. Standing in for
     /// `LocationInfo`, which is the point: the rule is a list
     /// transform, so it needs no mounts, no syscalls, and no platform.
     #[derive(Debug, Clone, PartialEq, Eq)]
     struct Mount {
-        id: &'static str,
+        id: VolumeId,
         root: &'static str,
     }
 
     impl MountRootCandidate for Mount {
-        fn volume_id(&self) -> &str {
-            self.id
+        fn volume_id(&self) -> &VolumeId {
+            &self.id
         }
         fn mount_root(&self) -> &str {
             self.root
@@ -137,7 +141,10 @@ mod tests {
     }
 
     fn mount(id: &'static str, root: &'static str) -> Mount {
-        Mount { id, root }
+        Mount {
+            id: test_volume_id(id),
+            root,
+        }
     }
 
     fn roots(collapsed: &[Mount]) -> Vec<&str> {
@@ -200,15 +207,15 @@ mod tests {
     /// A candidate that knows where its mount sits in its filesystem, and keeps aliases.
     #[derive(Debug)]
     struct Anchored {
-        id: &'static str,
+        id: VolumeId,
         root: &'static str,
         anchor: Option<&'static str>,
         aliases: Vec<String>,
     }
 
     impl MountRootCandidate for Anchored {
-        fn volume_id(&self) -> &str {
-            self.id
+        fn volume_id(&self) -> &VolumeId {
+            &self.id
         }
         fn mount_root(&self) -> &str {
             self.root
@@ -223,7 +230,7 @@ mod tests {
 
     fn anchored(root: &'static str, anchor: Option<&'static str>) -> Anchored {
         Anchored {
-            id: "smb-testshare",
+            id: test_volume_id("smb-testshare"),
             root,
             anchor,
             aliases: Vec::new(),

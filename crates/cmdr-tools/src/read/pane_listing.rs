@@ -136,7 +136,7 @@ pub(crate) fn build_pane_listing(
     Ok(PaneListingResult {
         pane,
         location: Location {
-            volume_id,
+            volume_id: VolumeId::from_wire(volume_id),
             path: state.path.clone(),
         },
         scope,

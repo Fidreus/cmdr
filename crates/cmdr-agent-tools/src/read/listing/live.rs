@@ -323,8 +323,8 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<Lis
     else {
         return Err(Failure::Unavailable("live listing"));
     };
-    let reconnects = reconnects(ask.facts, &location.volume_id);
-    let Some(volume) = listing.volume(&location.volume_id) else {
+    let reconnects = reconnects(ask.facts, location.volume_id.as_str());
+    let Some(volume) = listing.volume(location.volume_id.as_str()) else {
         return Ok(Reading::Missed(LiveMiss::Unreachable(Stall::Failed).into_result(
             location,
             &ask.resolved.name,
@@ -336,9 +336,9 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<Lis
     let (listing, policy, volume_id) = (Arc::clone(listing), Arc::clone(policy), location.volume_id.clone());
     let read = {
         let runtime = runtime.clone();
-        move |stop| read_live(runtime, listing, volume, volume_id, target, policy, stop)
+        move |stop| read_live(runtime, listing, volume, volume_id.to_string(), target, policy, stop)
     };
-    match run_bounded(&runtime, &location.volume_id, ask.cfg, &ask.call.cancel, read).await {
+    match run_bounded(&runtime, location.volume_id.as_str(), ask.cfg, &ask.call.cancel, read).await {
         Ok(rows) => Ok(Reading::Listed(Box::new(build_live_list_dir(
             location,
             without_facts_outside(ask.call, location, rows.entries),
@@ -385,7 +385,7 @@ pub(crate) fn live_target(
         others: facts
             .volumes
             .iter()
-            .filter(|v| v.live && v.id != location.volume_id)
+            .filter(|v| v.live && v.id != location.volume_id.as_str())
             .map(|v| OtherVolume {
                 volume_id: v.id.clone(),
                 name: v.name.clone(),
@@ -394,7 +394,7 @@ pub(crate) fn live_target(
             .collect(),
         skips: {
             let (index, volume_id) = (Arc::clone(index), location.volume_id.clone());
-            Arc::new(move |path: &str| index.scan_skips(&volume_id, path))
+            Arc::new(move |path: &str| index.scan_skips(volume_id.as_str(), path))
         },
     }
 }

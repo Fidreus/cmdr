@@ -125,10 +125,7 @@ async fn resolve_location_inner(path: String, fs_timeout: Duration) -> ResolveLo
     let path = cmdr_fs::tilde::expand_tilde(&path);
     let (volume, timed_out) = resolve_path_to_volume(path.clone(), fs_timeout).await;
     ResolveLocationResult {
-        location: volume.map(|v| Location {
-            volume_id: v.id.into_unswept(),
-            path,
-        }),
+        location: volume.map(|v| Location { volume_id: v.id, path }),
         timed_out,
     }
 }
@@ -137,6 +134,7 @@ async fn resolve_location_inner(path: String, fs_timeout: Duration) -> ResolveLo
 mod tests {
     use super::*;
     use crate::volumes::{LocationCategory, NETWORK_FS_TYPE};
+    use cmdr_fs::volume::root_volume_id;
 
     /// A generous filesystem timeout for the resolve tests: the local mount-table read
     /// completes in well under a millisecond, but the production 2 s `VOLUME_TIMEOUT`
@@ -154,7 +152,7 @@ mod tests {
         assert!(!result.timed_out);
         let location = result.location.expect("local dir should resolve to a volume");
         // A scratch folder on the system drive, which is the boot volume (`root`) on every OS.
-        assert_eq!(location.volume_id, DEFAULT_VOLUME_ID);
+        assert_eq!(location.volume_id, root_volume_id());
         // The resolved path is the input path (the dir the caller wants to land on).
         assert_eq!(location.path, path);
     }
@@ -170,7 +168,7 @@ mod tests {
 
         assert!(!result.timed_out);
         let location = result.location.expect("local file should resolve to a volume");
-        assert_eq!(location.volume_id, DEFAULT_VOLUME_ID);
+        assert_eq!(location.volume_id, root_volume_id());
         assert_eq!(location.path, path);
     }
 
@@ -209,7 +207,7 @@ mod tests {
         let location = result
             .location
             .expect("archive-inner path should resolve to the parent drive");
-        assert_eq!(location.volume_id, DEFAULT_VOLUME_ID);
+        assert_eq!(location.volume_id, root_volume_id());
         // The returned path is the full inner path the caller wants to land on.
         assert_eq!(location.path, path);
     }
@@ -288,10 +286,10 @@ mod tests {
         let location = result.location.expect("a saved server's path resolves to that server");
         assert_eq!(
             location.volume_id,
-            cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1").into_unswept(),
+            cmdr_fs::volume::sftp_volume_id(host, 2222, "test_user_1"),
             "❗ the id a `saved` row carries is the id the dial will register, so a tab survives the dial"
         );
-        assert_ne!(location.volume_id, DEFAULT_VOLUME_ID, "❌ never the boot disk");
+        assert_ne!(location.volume_id.as_str(), DEFAULT_VOLUME_ID, "❌ never the boot disk");
     }
 
     /// A remote path nothing saved matches is `None`, ❌ never the boot disk.
@@ -333,10 +331,7 @@ mod tests {
 
         assert!(!result.timed_out);
         let location = result.location.expect("a listed phone's path resolves to its row");
-        assert_eq!(
-            location.volume_id,
-            cmdr_fs::volume::adb_volume_id(SERIAL).into_unswept()
-        );
+        assert_eq!(location.volume_id, cmdr_fs::volume::adb_volume_id(SERIAL));
         assert!(
             fake.requests().is_empty(),
             "❌ resolution never dials; the server saw {:?}",

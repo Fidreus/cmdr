@@ -70,7 +70,7 @@ pub enum Sameness {
 
 /// How `a`'s and `b`'s volumes are related.
 fn kin(facts: &VolumeFacts, a: &Location, b: &Location) -> Kin {
-    let (Some(on_a), Some(on_b)) = (facts.get(&a.volume_id), facts.get(&b.volume_id)) else {
+    let (Some(on_a), Some(on_b)) = (facts.get(a.volume_id.as_str()), facts.get(b.volume_id.as_str())) else {
         return if a.volume_id == b.volume_id {
             Kin::SameVolume(spelling(&a.path, &b.path))
         } else {

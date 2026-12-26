@@ -18,6 +18,7 @@
 //! dropped: a store write can't be taken back. A Cancel that lands as the unlock
 //! answers still wins, and the container forgets the password.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -94,6 +95,6 @@ pub(crate) async fn resolve(parent_volume_id: &str, path: &str) -> Result<Arc<dy
         manager.resolve(parent_volume_id, &path).await
     };
     resolved.volume.ok_or_else(|| UnlockError::VolumeNotFound {
-        volume_id: parent_volume_id.to_string(),
+        volume_id: VolumeId::from_wire(parent_volume_id),
     })
 }

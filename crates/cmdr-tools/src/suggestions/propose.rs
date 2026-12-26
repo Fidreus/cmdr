@@ -243,7 +243,7 @@ pub(super) struct OfflineIndex {
 impl From<SleepingIndex> for OfflineIndex {
     fn from(sleeper: SleepingIndex) -> Self {
         Self {
-            volume_id: sleeper.root.volume_id,
+            volume_id: sleeper.root.volume_id.to_string(),
             as_of: sleeper.as_of.map(cmdr_agent_tools::zone::format_local_date),
         }
     }

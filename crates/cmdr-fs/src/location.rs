@@ -1,5 +1,6 @@
 //! [`Location`]: a place in Cmdr, a path together with the volume it lives on.
 
+use crate::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 /// A navigable destination: a path together with the volume it lives on.
@@ -7,7 +8,9 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct Location {
     /// The volume the path lives on, as `list_volumes` names it.
-    pub volume_id: String,
+    #[serde(with = "crate::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub volume_id: VolumeId,
     /// The app path on that volume.
     pub path: String,
 }

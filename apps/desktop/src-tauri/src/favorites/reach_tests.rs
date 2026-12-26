@@ -1,5 +1,6 @@
 use super::*;
-use cmdr_fs::volume::{DeviceReadiness, DeviceUnavailableReason, FavoriteTarget, VolumeCapabilities};
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::{DeviceReadiness, DeviceUnavailableReason, FavoriteTarget, VolumeCapabilities, root_volume_id};
 
 const ALL_ON: ReachFacts = ReachFacts {
     mtp_enabled: true,
@@ -102,7 +103,7 @@ fn a_folder_on_a_live_local_volume_is_ready_at_its_root() {
     );
     let target = target(&row);
     assert_eq!(target.reach, FavoriteReach::Ready);
-    assert_eq!(target.volume_id.as_deref(), Some("root"));
+    assert_eq!(target.volume_id.as_ref(), Some(&root_volume_id()));
     assert_eq!(target.volume_root.as_deref(), Some("/"));
     assert_eq!(target.volume_name.as_deref(), Some("root name"), "the row's name wins");
 }
@@ -410,7 +411,7 @@ fn a_legacy_favorite_under_a_saved_share_is_claimed_by_the_share() {
         &ALL_ON,
     );
     assert_eq!(target(&row).reach, FavoriteReach::Connects);
-    assert_eq!(target(&row).volume_id.as_deref(), Some("smb-n"));
+    assert_eq!(target(&row).volume_id.as_ref(), Some(&test_volume_id("smb-n")));
     assert_eq!(
         claims,
         vec![(
