@@ -209,7 +209,6 @@ pub(crate) mod test_support;
 mod themes;
 // The exact timestamp bytes Cmdr writes (RFC 3339, the log stamp) and the one RFC 3339 parser.
 mod timestamps;
-pub mod tools;
 mod ui_state;
 /// Why a volume id has no registered volume: not connected yet, or gone.
 mod unregistered_volumes;
@@ -345,12 +344,12 @@ pub fn run() {
             host_wiring::tools::connect(app.handle());
             // The card lookup the agents' `about_item` reads. Before the engine, so before any
             // tool's host is built (`tools/hosted/mod.rs`).
-            tools::hosted::set_about(std::sync::Arc::new(about::agent_tool::AppAbout));
+            cmdr_tools::hosted::set_about(std::sync::Arc::new(about::agent_tool::AppAbout));
 
             host_wiring::operations::install(
                 app.handle(),
                 operation_log.clone(),
-                tools::hosted::content_gate::protected_entries(),
+                cmdr_tools::hosted::content_gate::protected_entries(),
             );
 
             // Mount the typed `tauri-specta` events onto the app. Required before any
@@ -857,7 +856,7 @@ pub fn run() {
             // The UI state mirror that tools and `cmdr://` resources read.
             app.manage(cmdr_ui_state::PaneStateStore::new());
             app.manage(cmdr_ui_state::SoftDialogTracker::new());
-            app.manage(tools::ask::ToolAskRegistry::default());
+            app.manage(cmdr_tools::ask::ToolAskRegistry::default());
             app.manage(cmdr_ui_state::ArchivePasswordPromptStore::new());
 
             // Start MCP server for AI agent integration
