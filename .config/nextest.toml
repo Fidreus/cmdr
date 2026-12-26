@@ -594,8 +594,15 @@ filter = 'test(transfer::) & test(deep_tree_tests::)'
 slow-timeout = { period = "30s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# The same depth and the same reason, for a drag out of the window: 400 folder levels written
+# on the promise queue's own stack.
+# allowed-unmatched-nextest-filter: macos-only, file promises have no Linux counterpart
+filter = 'test(a_folder_four_hundred_levels_deep_lands_whole_on_the_promise_queues_stack)'
+slow-timeout = { period = "30s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # Tests whose SIZE is the subject, all of it CPU or many small disk calls: every tool from
-# every origin, five million changes, 400 folder levels, every spelling of a path, a damaged
+# every origin, five million changes, every spelling of a path, a damaged
 # byte at every spot, a thousand files, 24 random programs, silences of up to ten minutes on
 # a paused clock, and a copy that is stopped, journaled, and undone over a scripted server.
 # 0.4 to 3.8 s two at a time on an M3 Max (2026-12-26), but under load (CI's macOS job, a full
@@ -606,7 +613,6 @@ slow-timeout = { period = "30s", terminate-after = 1 }
 filter = '''
     test(a_turn_cmdr_started_reaches_nothing_else_either_way)
   + test(five_million_changes_in_one_folder_coalesce_to_one_exact_bundle)
-  + test(a_folder_four_hundred_levels_deep_lands_whole_on_the_promise_queues_stack)
   + test(no_spelling_of_a_place_outside_tells_whether_its_there_)
   + test(no_flipped_byte_panics)
   + test(a_server_is_asked_about_many_files_at_once)
