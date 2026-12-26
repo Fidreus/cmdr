@@ -166,6 +166,75 @@ describe('the source pane has navigated since', () => {
   })
 })
 
+/** A drop from the left pane into a folder of the same pane: both sides are the left one. */
+function samePaneProps(overrides: Partial<TransferProgressPropsData> = {}): TransferProgressPropsData {
+  return { ...moveProps(), sourcePaneSide: 'left', direction: 'left', ...overrides }
+}
+
+function makeEffectsFor(props: TransferProgressPropsData, paths: { left: string; right: string }) {
+  const left = makePaneRef(paths.left, 'listing-left')
+  const right = makePaneRef(paths.right, 'listing-right')
+  const effects = createTransferPaneEffects(
+    { getLeftPaneRef: () => left.ref, getRightPaneRef: () => right.ref },
+    () => props,
+  )
+  return { effects, left, right }
+}
+
+describe('a transfer inside one pane', () => {
+  it('works on the selection of the pane it started from, even when the other shows the same folder', () => {
+    const { effects, left, right } = makeEffectsFor(samePaneProps(), { left: BIRTH_FOLDER, right: BIRTH_FOLDER })
+
+    effects.snapshotSourcePaneSelection()
+    effects.clearSourcePaneAfterTransfer()
+
+    expect(left.spies.snapshotSelectionForOperation).toHaveBeenCalledOnce()
+    expect(left.spies.clearSelection).toHaveBeenCalledOnce()
+    expect(right.spies.snapshotSelectionForOperation).not.toHaveBeenCalled()
+    expect(right.spies.clearSelection).not.toHaveBeenCalled()
+  })
+
+  it('tops up its own pane, and the other one too after a move, which may show the same folder', () => {
+    const { effects } = makeEffectsFor(samePaneProps(), { left: BIRTH_FOLDER, right: BIRTH_FOLDER })
+
+    effects.refreshPanesAfterTransfer()
+
+    expect(vi.mocked(refreshListing).mock.calls).toEqual([
+      ['listing-left', false],
+      ['listing-right', false],
+    ])
+  })
+})
+
+describe('a transfer no pane started (a drop from another app)', () => {
+  const external = () => samePaneProps({ sourcePaneSide: null })
+
+  it.each(['settles', 'is cancelled'])('touches no selection in either pane when it %s', (how) => {
+    // Both panes show the very folder the files came from, so a guessed side would pass the folder check.
+    const { effects, left, right } = makeEffectsFor(external(), { left: BIRTH_FOLDER, right: BIRTH_FOLDER })
+
+    effects.snapshotSourcePaneSelection()
+    effects.dropSelectionAtBackgroundStart()
+    if (how === 'settles') effects.clearSourcePaneAfterTransfer()
+    else effects.adjustSelectionAfterCancel('move')
+
+    for (const { spies } of [left, right]) {
+      expect(spies.snapshotSelectionForOperation).not.toHaveBeenCalled()
+      expect(spies.clearOperationSnapshot).not.toHaveBeenCalled()
+      expect(spies.clearSelection).not.toHaveBeenCalled()
+      expect(spies.selectAll).not.toHaveBeenCalled()
+    }
+  })
+
+  it('still tops up the pane it landed in', () => {
+    const { effects } = makeEffectsFor(external(), { left: '/Users/me/backup', right: BIRTH_FOLDER })
+
+    effects.refreshPanesAfterTransfer()
+
+    expect(refreshListing).toHaveBeenCalledWith('listing-left', false)
+  })
+})
+
 describe('refreshing panes after a transfer', () => {
   it.each([true, false])(
     'refreshes the source of a copy only when it also receives the duplicate: %s',

@@ -6,7 +6,7 @@
  */
 
 import type { ConfirmOrigin } from '../dialogs/dialog-props'
-import type { TransferDialogPropsData } from './transfer-operations'
+import { sourcePaneSideOf, type TransferDialogPropsData } from './transfer-operations'
 import type { FilePaneAPI } from '../types'
 
 /** The two panes, by side. */
@@ -26,8 +26,9 @@ export function renameInSourcePane(
   panes: PaneRefs,
 ): boolean {
   if (props.mcpRequestId !== undefined || props.sourcePaths.length !== 1) return false
-  // `direction` points at the destination pane, so the source is the other one.
-  const sourcePane = props.direction === 'right' ? panes.getLeftPaneRef() : panes.getRightPaneRef()
+  const side = sourcePaneSideOf(props)
+  if (side === null) return false
+  const sourcePane = side === 'left' ? panes.getLeftPaneRef() : panes.getRightPaneRef()
   const trim = (path: string) => path.replace(/\/+$/, '') || '/'
   if (!sourcePane || trim(sourcePane.getCurrentPath()) !== trim(props.sourceFolderPath)) return false
   const isDirectory = props.folderCount === 1 && props.fileCount === 0

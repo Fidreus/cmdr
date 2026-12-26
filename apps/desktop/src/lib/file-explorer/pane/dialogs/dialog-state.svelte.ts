@@ -73,7 +73,7 @@ import { skippedDeleteConfirmation, skippedTransferConfirmation } from './confir
 import { applyTrashPreference } from './trash-preference'
 import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { openRenameOnDuplicate } from '../file-operations/duplicate-rename'
-import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
+import { sourcePaneSideOf, type TransferDialogPropsData } from '../file-operations/transfer-operations'
 import { renameInSourcePane } from '../file-operations/rename-in-place'
 import {
   KEPT_ORIGINALS_TOAST,
@@ -1034,7 +1034,7 @@ export function createDialogState(deps: DialogStateDeps) {
         sourcePaths: transferDialogProps.sourcePaths,
         sourceFolderPath: transferDialogProps.sourceFolderPath,
         sourceDisplay: transferDialogProps.sourceDisplay,
-        sourcePaneSide: transferDialogProps.direction === 'right' ? 'left' : 'right',
+        sourcePaneSide: sourcePaneSideOf(transferDialogProps),
         destinationPath: destination,
         destinationName,
         direction: transferDialogProps.direction,

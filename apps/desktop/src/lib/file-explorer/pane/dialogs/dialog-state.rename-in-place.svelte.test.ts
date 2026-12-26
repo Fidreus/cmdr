@@ -101,6 +101,43 @@ describe('a Move inside its own folder', () => {
     expect(dialogs.showTransferDialog).toBe(false)
   })
 
+  // A drop inside one pane points `direction` at that same pane, so "the other one" is wrong.
+  it('renames in the pane the drop came from when that is also where it lands', () => {
+    const { dialogs, left, right } = setup()
+    right.getCurrentPath.mockReturnValue(FOLDER)
+    dialogs.showTransfer(moveProps({ direction: 'left', sourcePaneSide: 'left' }))
+
+    dialogs.handleTransferConfirm(CONFIRM)
+
+    expect(left.startRename).toHaveBeenCalledOnce()
+    expect(right.startRename).not.toHaveBeenCalled()
+  })
+
+  it('stays a transfer when no pane started it (a drop from another app)', () => {
+    const { dialogs, left, right } = setup()
+    right.getCurrentPath.mockReturnValue(FOLDER)
+    dialogs.showTransfer(moveProps({ sourcePaneSide: null }))
+
+    dialogs.handleTransferConfirm(CONFIRM)
+
+    expect(left.startRename).not.toHaveBeenCalled()
+    expect(right.startRename).not.toHaveBeenCalled()
+    expect(dialogs.showTransferProgressDialog).toBe(true)
+  })
+
+  it.each([
+    ['the pane it names', 'right', 'right'],
+    ['no pane', null, null],
+    ['the pane across from the destination when nothing names one', undefined, 'left'],
+  ] as const)('hands the progress dialog %s as the source', (_, sourcePaneSide, expected) => {
+    const { dialogs } = setup()
+    dialogs.showTransfer(moveProps({ sourcePaneSide }))
+
+    dialogs.handleTransferConfirm({ ...CONFIRM, destination: '/Users/me/elsewhere', renameInPlace: undefined })
+
+    expect(dialogs.transferProgressProps?.sourcePaneSide).toBe(expected)
+  })
+
   it('names a folder as a folder', () => {
     const { dialogs, left } = setup()
     dialogs.showTransfer(moveProps({ sourcePaths: [`${FOLDER}/drafts`], fileCount: 0, folderCount: 1 }))

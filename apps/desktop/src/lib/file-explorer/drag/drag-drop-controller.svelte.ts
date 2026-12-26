@@ -164,10 +164,8 @@ export function createDragDropController(deps: DragDropControllerDeps) {
   // Their files arrive after wry's drop, then take the normal Copy path below.
   const promiseDrops = createPromiseDropController({
     openTransfer: (drop: ReceivedDrop) => {
-      void handleFileDrop(drop.paths, drop.target.pane, drop.target.folderPath, 'copy', undefined, {
-        dropId: drop.dropId,
-        sourceDisplay: drop.sourceDisplay,
-      })
+      const promised = { dropId: drop.dropId, sourceDisplay: drop.sourceDisplay }
+      void handleFileDrop(drop.paths, drop.target.pane, drop.target.folderPath, 'copy', undefined, promised, null)
     },
   })
 
@@ -216,6 +214,8 @@ export function createDragDropController(deps: DragDropControllerDeps) {
    *   and the dialog shows `promised.sourceDisplay` instead of the folder. Every
    *   refusal below lets the folder go; a started copy owns it from there
    *   (`src-tauri/src/drop_in/CLAUDE.md`).
+   *
+   * `sourcePaneSide` (`dragSourcePane`): whose selection the transfer works on, if any pane's.
    */
   async function handleFileDrop(
     paths: string[],
@@ -224,9 +224,19 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     operation: TransferOperationType = 'copy',
     recordedIdentity?: SelfDragIdentity,
     promised?: { dropId: string; sourceDisplay: string },
+    sourcePaneSide?: 'left' | 'right' | null,
   ) {
     const opened = await pendingPressKeys.run({ byPerson: true, opens: 'transfer' }, (waiting) =>
-      openDropTransfer(paths, targetPane, targetFolderPath, operation, recordedIdentity, promised, waiting),
+      openDropTransfer(
+        paths,
+        targetPane,
+        targetFolderPath,
+        operation,
+        recordedIdentity,
+        promised,
+        sourcePaneSide,
+        waiting,
+      ),
     )
     if (!opened && promised) void releasePromiseDrop(promised.dropId)
   }
@@ -253,6 +263,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     operation: TransferOperationType,
     recordedIdentity: SelfDragIdentity | undefined,
     promised: { dropId: string; sourceDisplay: string } | undefined,
+    sourcePaneSide: 'left' | 'right' | null | undefined,
     waiting: WaitingPress,
   ): Promise<boolean> {
     // For a recorded self-drag, the source paths come from app state, never the
@@ -298,6 +309,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
           recordedIdentity.sourceVolumeId,
           undefined,
         ),
+        sourcePaneSide,
         duplicateFollowUp: DROP_DUPLICATE_FOLLOW_UP,
         initiator: 'user',
         ...queuedForTransfer(held),
@@ -334,6 +346,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
         sourceVolumeId,
         isDirectoryFlags,
       ),
+      sourcePaneSide,
       duplicateFollowUp: DROP_DUPLICATE_FOLLOW_UP,
       initiator: 'user',
       ...dropExtras(held, promised),
@@ -465,8 +478,13 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     }
   }
 
+  /** The pane a self-drag started in (pressing a row focuses its pane), or `null` for another app's drag. */
+  function dragSourcePane(): 'left' | 'right' | null {
+    return getIsDraggingFromSelf() ? access.getFocusedPane() : null
+  }
+
   function isSamePaneSelfDrop(resolved: ResolvedDropTarget): boolean {
-    return resolved?.type === 'pane' && getIsDraggingFromSelf() && resolved.paneId === access.getFocusedPane()
+    return resolved?.type === 'pane' && resolved.paneId === dragSourcePane()
   }
 
   /**
@@ -634,9 +652,10 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     }
 
     const folderPath = resolved.type === 'folder' ? resolved.path : undefined
+    const sourcePaneSide = dragSourcePane()
     const transfer = (op: 'move' | 'copy') => {
       reportDropReceived(origin, 'transfer', op, paths.length)
-      void handleFileDrop(paths, targetPane, folderPath, op, recordedIdentity)
+      void handleFileDrop(paths, targetPane, folderPath, op, recordedIdentity, undefined, sourcePaneSide)
     }
     // A right-button drop asks first where the platform does (Explorer's Copy here, Move here,
     // Cancel), offering the keys' and volumes' answer first. The identity is consumed above, so
