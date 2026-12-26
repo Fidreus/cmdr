@@ -307,12 +307,9 @@ mod tests {
     #[test]
     fn a_missing_connect_raises_an_error_report() {
         static EMPTY: OnceLock<FromApp> = OnceLock::new();
-        static HEARD: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
-        connected(
-            &EMPTY,
-            Some(|site, _| HEARD.lock().expect("no poison in a test").push(site.target)),
-        );
-        assert_eq!(*HEARD.lock().expect("no poison in a test"), ["agent"]);
+        static HEARD: OnceLock<&'static str> = OnceLock::new();
+        connected(&EMPTY, Some(|site, _| HEARD.set(site.target).expect("one report")));
+        assert_eq!(HEARD.get(), Some(&"agent"));
     }
 
     /// A launch that forgot [`connect`]: Ask Cmdr is off, no model answers, and nothing is written.

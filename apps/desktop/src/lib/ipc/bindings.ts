@@ -30905,7 +30905,7 @@ export type ToolOutcome =
  *  saw rows it didn't: `rows` is a prefix of what the result carried.
  */
 export type ToolPreview = {
-  // The first [`PREVIEW_ROWS`] rows. Empty for a tool with no list.
+  // The first `PREVIEW_ROWS` rows. Empty for a tool with no list.
   rows: ToolPreviewRow[]
   // How many rows the result handed the model.
   rowsGivenToModel: number | null

@@ -20,7 +20,7 @@ than forcing a rename. `name-internals-after-the-UI` still applies to the surfac
 The backend modules:
 
 - `src/llm/`: the `AgentLlm` trait, the deterministic fake, and the typed message-part model. This is the seam the whole
-  runtime and UI test against. Depth: `src/llm/DETAILS.md`. The genai-backed impl over `crate::ai::AiBackend` is the
+  runtime and UI test against. Depth: `src/llm/DETAILS.md`. The genai-backed impl over the app's `ai::AiBackend` is the
   app's: `apps/desktop/src-tauri/src/agent_llm/DETAILS.md`.
 - `src/from_app.rs`: what the running app hands in. § What the app hands in.
 - `src/store/`: the assistant's own tables in `main.db`: conversations, FTS5 over message text, and a per-day cost

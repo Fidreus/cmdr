@@ -306,7 +306,7 @@ pub enum IndexUnavailableReason {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolPreview {
-    /// The first [`PREVIEW_ROWS`] rows. Empty for a tool with no list.
+    /// The first `PREVIEW_ROWS` rows. Empty for a tool with no list.
     pub rows: Vec<ToolPreviewRow>,
     /// How many rows the result handed the model.
     pub rows_given_to_model: Option<u32>,
