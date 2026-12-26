@@ -4,10 +4,10 @@
 
 use futures_util::future::BoxFuture;
 
-use crate::agent::suggestion_answers::server::{SaveResult, ServerSave, ServerSaver};
 use crate::network::manual_servers::{self, HostEdit};
 use crate::network::ssh_config::ssh_hosts_blocking;
 use crate::saved_servers::{save_place_edit, save_target, smb_hosts};
+use cmdr_agent::suggestion_answers::server::{SaveResult, ServerSave, ServerSaver};
 use cmdr_saved_servers::SshHost;
 use cmdr_suggested_ops::server::SavedServers;
 

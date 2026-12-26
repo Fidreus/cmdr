@@ -41,9 +41,9 @@ system prompt says which to use.
 
 **There are no per-caller lists.** Every tool is reachable by both callers, or its entry carries a reason (`DevOnly`,
 `AskCmdrOnly`, `Load::Meta`), pinned by `every_tool_is_reachable_by_both_callers_or_carries_a_reason`. `execute_tool`
-asks `admit` before the schema check, a question, or a handler; `apps/desktop/src-tauri/src/agent/tool_gate.rs` asks it
-too, to shape a refusal as a tool result and because `propose_rename_plan` goes around `execute_tool`. It's pure, so the
-two can't disagree.
+asks `admit` before the schema check, a question, or a handler; `crates/cmdr-agent/src/tool_gate.rs` asks it too, to
+shape a refusal as a tool result and because `propose_rename_plan` goes around `execute_tool`. It's pure, so the two
+can't disagree.
 
 What the agent is told about (the declarations plus the prompt's one-liners, § Lazy loading) is every tool `admit`
 doesn't refuse on a user-started turn, whatever turn the call serves: a user turn and a follow-up can share a thread,
@@ -142,8 +142,8 @@ tools with a need.
   about tools, for the in-process agent only. § Lazy loading.
 - `brief`: one line, at most 100 characters (test-capped), for a tool a model hasn't loaded in full. It describes what
   the tool does for anyone holding it, so it never names a parameter.
-- `subject`: what the tool line names (`apps/desktop/src-tauri/src/agent/line/DETAILS.md` § The table's subject column).
-  `Custom` is the only value that needs code outside the table.
+- `subject`: what the tool line names (`crates/cmdr-agent/src/line/DETAILS.md` § The table's subject column). `Custom`
+  is the only value that needs code outside the table.
 
 **Directory split (`tools/`).** The table's `json!` schema blocks dominate the line count and serialize identically
 wherever they live, so they're hoisted into `schemas/*.rs` (one `fn <tool>_schema() -> Value` per tool, grouped by
@@ -193,8 +193,8 @@ exists; the agent's one line in the prompt, and `tool_details` and `use_tool` re
 - A new `mcp-*` event (`propose_sync`'s `mcp-sync`): a parser in `mcp-listeners.ts`, its name in `capability_tests.rs`'s
   `FRONTEND_EVENTS`, and the dialog it opens in that file's `play`. A new soft dialog needs no `dialog` tool arm:
   `close` is generic over the registered ids (`actions/DETAILS.md`).
-- A richer rail line: `subject: SubjectSpec::Custom` and hand arms in `apps/desktop/src-tauri/src/agent/line`, held to
-  the table both ways.
+- A richer rail line: `subject: SubjectSpec::Custom` and hand arms in `crates/cmdr-agent/src/line`, held to the table
+  both ways.
 - `Sensitive`: an `ask:` plan, and an `AskFacts` variant if no existing one says it (§ The human gate).
 - `Load::Core`, because a flow or the prompt names it: the whole schema joins the prefix, so raise the core's test cap
   and re-pin `FIXED_PROMPT_OVERHEAD_TOKENS`. A deferred line costs about 15 tokens, inside that test's slack until many
@@ -1223,7 +1223,7 @@ card and the tool can't disagree, and nothing here serializes a fact.
 Turns "the NAS isn't connected" from a dead end into one call, without any power an injected filename would want: the
 schema is `{ volumeId }` and nothing else, so it can't add a host, take a password, or approve a key. The gate admits it
 for the agent only on a turn the user started (§ The dispatch gate), and an outside client counts as one; the promise is
-agent invariant 7 in `apps/desktop/src-tauri/src/agent/DETAILS.md`.
+agent invariant 7 in `crates/cmdr-agent/DETAILS.md`.
 
 **One move per standing, the frontend's own** (`apps/desktop/src/lib/servers/DETAILS.md` § The three arms), because the
 wrong move is silent: re-dialing a registered volume registers a SECOND one, and dialing one the backoff loop owns races
@@ -1449,7 +1449,7 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
     skipped blank row shows in the numbers. A cell's own line breaks and tabs become a space, so no cell can pass for
     another row. Cut at 1,000 characters a cell, 100 columns, and the row's 16,000 characters, whole rows only past the
     first; each cut is named (`cellsCut`, `columnsCut`, `nextRow`). ❗ It's one string, so
-    `apps/desktop/src-tauri/src/agent/compact` carries it untouched.
+    `crates/cmdr-agent/src/compact` carries it untouched.
   - **`find`** searches the whole text of every cell on every sheet (or the one named), hidden sheets included, and each
     hit has its `sheet` and row number.
   - A cell whose shared string can't be looked up reads `[unreadable]` and counts in `unreadableCells`, ❌ never blank.
@@ -2135,7 +2135,7 @@ bare `KB` = 1,000), and every typed or model-written size goes through it: `sear
 search AI's `>50mb` / `>2gib` bounds. The selection AI writes raw bytes, so its prompt teaches the same split.
 
 **`exact` on `list_dir`, `search`, and `operations_list` changes nothing in the JSON**, which always holds both forms.
-The in-app model reads compact rows with the spoken form alone (`apps/desktop/src-tauri/src/agent/compact/mod.rs`), and
+The in-app model reads compact rows with the spoken form alone (`crates/cmdr-agent/src/compact/mod.rs`), and
 `exact: true` keeps the raw numbers in them. ❌ Never let a tool's raw numbers leave the compact rows without the
 parameter: `raw_numbers_leave_only_where_exact_brings_them_back` holds the two together.
 
@@ -2190,8 +2190,8 @@ and the system prompt requires the model to disclose "returned of total" wheneve
 
 ## The dispatch gate
 
-`apps/desktop/src-tauri/src/agent/tool_gate.rs::refuse_unavailable(call_id, tool, origin)` turns `admit`'s answer into a
-tool result the model can read, BEFORE `execute_tool`:
+`crates/cmdr-agent/src/tool_gate.rs::refuse_unavailable(call_id, tool, origin)` turns `admit`'s answer into a tool
+result the model can read, BEFORE `execute_tool`:
 
 - A name outside the table ⇒ `{ available: false, requested, reason }`.
 - A call `admit` refuses ⇒ the same, plus the `refusal` token: `refusedInBackground` for a class that waits for a turn
@@ -2214,20 +2214,19 @@ key, since the action may still be running and a problem would trip the repeat b
 turn's Stop. ❌ Never derive it from the opener: a follow-up rides as `UserTurn::Outcomes` today, and the gate must hold
 if that wrapping ever changes.
 
-Every tool × every origin is tested against `admit` (`apps/desktop/src-tauri/src/agent/tool_gate.rs`), and one scripted
-turn per class runs through the real gate (`apps/desktop/src-tauri/src/agent/chat/runtime/class_smoke_tests.rs`). What
-the agent can do and what it can't finish alone are proven through whole turns with a fake frontend
-(`apps/desktop/src-tauri/src/agent/chat/runtime/capability_tests.rs`), called directly and through `use_tool`, and
-against the real webview (`apps/desktop/test/e2e-playwright/ask-cmdr-capability.spec.ts`).
+Every tool × every origin is tested against `admit` (`crates/cmdr-agent/src/tool_gate.rs`), and one scripted turn per
+class runs through the real gate (`crates/cmdr-agent/src/chat/runtime/class_smoke_tests.rs`). What the agent can do and
+what it can't finish alone are proven through whole turns with a fake frontend
+(`crates/cmdr-agent/src/chat/runtime/capability_tests.rs`), called directly and through `use_tool`, and against the real
+webview (`apps/desktop/test/e2e-playwright/ask-cmdr-capability.spec.ts`).
 
 A refusal's `reason` says what's possible instead. ⚠️ Keep it accurate as the tiers grow: a model told a false limit
 either refuses the question or invents the answer.
 
 ### A propose result always answers `readyForReview`
 
-`true` when it staged, `false` when it didn't. `apps/desktop/src-tauri/src/agent/tool_gate.rs::ensure_review_verdict`
-holds it at `dispatch`'s single exit: `dispatch` is a two-line wrapper over `route_call`, so every branch funnels
-through one stamp.
+`true` when it staged, `false` when it didn't. `crates/cmdr-agent/src/tool_gate.rs::ensure_review_verdict` holds it at
+`dispatch`'s single exit: `dispatch` is a two-line wrapper over `route_call`, so every branch funnels through one stamp.
 
 **It is a choke point rather than a stamp at each refusal site** because four sites already have to agree — the schema
 gate, `execute_tool`'s flattened `ToolError`, `propose_in_thread`'s, and the rename boundary's own typed refusals — and

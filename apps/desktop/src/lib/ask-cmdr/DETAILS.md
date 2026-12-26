@@ -1,7 +1,7 @@
 # Ask Cmdr rail details
 
-Pull-tier docs for `lib/ask-cmdr/`. Must-knows live in `CLAUDE.md`. Backend:
-`apps/desktop/src-tauri/src/agent/CLAUDE.md` and `apps/desktop/src-tauri/src/commands/agent/`.
+Pull-tier docs for `lib/ask-cmdr/`. Must-knows live in `CLAUDE.md`. Backend: `crates/cmdr-agent/CLAUDE.md` and
+`apps/desktop/src-tauri/src/commands/agent/`.
 
 ## The IPC surface
 
@@ -553,8 +553,7 @@ history button opens the same window, with or without a chat.
   restores the list and bumps `searchSeq`, so an answer still in flight lands nowhere. Closing the panel clears the
   search (`closeSessions` → `clearSearch`): a kept query would reopen the panel on old hits, and `noteThreadStarted`
   skips while one is active, so a new thread wouldn't show either. The backend ranks and excerpts
-  (`apps/desktop/src-tauri/src/agent/store/search.rs`: title match, then `bm25`, then recency); the frontend only
-  renders.
+  (`crates/cmdr-agent/src/store/search.rs`: title match, then `bm25`, then recency); the frontend only renders.
 - **A search result is three lines** (`AskCmdrSearchHit.svelte`): the title plus its age (`formatTimeAgo`, from
   `#lib/intl/relative-time-format.ts`, the calendar date in a tooltip), then two lines of the best-matching message with
   the matched words in `<mark>`, then the archived badge when it applies. The excerpt arrives pre-split as
@@ -567,10 +566,10 @@ history button opens the same window, with or without a chat.
   the match count once a search settles.
 - **A wake thread's display title** (`threadDisplayTitle`, `ask-cmdr-thread-title.ts`): a wake stores its thread under
   the busiest folder's basename (`test_user_3`, `tmp`), which said nothing. While that stored title is still the wake's
-  own, the row (list and search) gets `wakePlace` from the backend
-  (`apps/desktop/src-tauri/src/agent/store/wake_place.rs`) and reads "Activity in ~/tmp and 2 other folders". Renaming
-  starts from the display title and an unchanged commit renames nothing, so Enter can't freeze the English sentence into
-  `main.db`; a real rename drops `wakePlace` locally, as the backend does on the next read.
+  own, the row (list and search) gets `wakePlace` from the backend (`crates/cmdr-agent/src/store/wake_place.rs`) and
+  reads "Activity in ~/tmp and 2 other folders". Renaming starts from the display title and an unchanged commit renames
+  nothing, so Enter can't freeze the English sentence into `main.db`; a real rename drops `wakePlace` locally, as the
+  backend does on the next read.
 - **Leaving the panel**: Escape anywhere in it steps back one layer (`escapeSessions`), the house pattern the shortcuts
   filter and the viewer's search bar follow: a typed search clears first, and Escape in an empty box closes the panel.
   The rename field's own Escape claims the key, so that press only cancels the rename. Closing the whole rail closes the
@@ -1089,21 +1088,20 @@ The app has no real AI provider under E2E, so `commands/agent/chat.rs::resolve_a
 scripted `FakeAgentLlm` when `CMDR_E2E_ASK_CMDR_FAKE=1` (set for the whole E2E run by the
 `desktop-svelte-e2e-playwright` check). It streams a fixed "Hi! I'm the test assistant." so `ask-cmdr.spec.ts` can
 assert send-and-render deterministically, zero network. A message starting with `[tools]` plays a three-round
-tool-running turn instead (`apps/desktop/src-tauri/src/agent/chat/e2e_fake.rs`, `rail_fake_turn`: narration plus
-`app_state`, `list_volumes`, and a refused `format_drive`; narration plus `list_volumes` twice, reusing the first
-round's call ids; then the answer), which the spec reads live and again after reopening the thread, and asserts equal:
-the end-to-end half of live-equals-reload. The fake picks each round from the prompt it's handed
-(`FakeAgentLlm::by_prompt`), so a retry or a second thread can't desync it. `app_state` and `list_volumes` read the E2E
-machine's real state, so the spec asserts their shape, never their values, and never token counts (the fake reports
-none). `i18n-capture-ask-cmdr.ts` photographs the same turn (`ask-cmdr-tools`) with its groups open and one line
-expanded. `ask-cmdr-trigger.test.ts` covers the full event model (tool lines, the getting-long nudge, message paging,
-attachments) with mocked events, `ask-cmdr-stop-and-reload.test.ts` a Stop and a reload mid-turn, and
-`ask-cmdr-turn-parity.test.ts` the round reducer and live-equals-reload; `ask-cmdr-sessions.test.ts` covers list
-paging/search/rename/archive. The E2E spec also drives the sessions path end-to-end (create two threads, search finds
-the right one via real FTS over the persisted messages, switch works) — it seeds a per-run nonce into the message text
-so search never matches a thread left by an earlier run. `ask-cmdr-sessions.spec.ts` covers what a result shows and the
-keyboard: the older thread ABOUT the term ranks above a newer passing mention, each row has an age and marked words, and
-↓ then Enter opens the second.
+tool-running turn instead (`crates/cmdr-agent/src/chat/e2e_fake.rs`, `rail_fake_turn`: narration plus `app_state`,
+`list_volumes`, and a refused `format_drive`; narration plus `list_volumes` twice, reusing the first round's call ids;
+then the answer), which the spec reads live and again after reopening the thread, and asserts equal: the end-to-end half
+of live-equals-reload. The fake picks each round from the prompt it's handed (`FakeAgentLlm::by_prompt`), so a retry or
+a second thread can't desync it. `app_state` and `list_volumes` read the E2E machine's real state, so the spec asserts
+their shape, never their values, and never token counts (the fake reports none). `i18n-capture-ask-cmdr.ts` photographs
+the same turn (`ask-cmdr-tools`) with its groups open and one line expanded. `ask-cmdr-trigger.test.ts` covers the full
+event model (tool lines, the getting-long nudge, message paging, attachments) with mocked events,
+`ask-cmdr-stop-and-reload.test.ts` a Stop and a reload mid-turn, and `ask-cmdr-turn-parity.test.ts` the round reducer
+and live-equals-reload; `ask-cmdr-sessions.test.ts` covers list paging/search/rename/archive. The E2E spec also drives
+the sessions path end-to-end (create two threads, search finds the right one via real FTS over the persisted messages,
+switch works) — it seeds a per-run nonce into the message text so search never matches a thread left by an earlier run.
+`ask-cmdr-sessions.spec.ts` covers what a result shows and the keyboard: the older thread ABOUT the term ranks above a
+newer passing mention, each row has an age and marked words, and ↓ then Enter opens the second.
 
 A message `[tool:copy] {"pane":"left"}` calls that one tool through the real gate, then signs off
 (`rail_fake_tool_trigger`), which is how `ask-cmdr-capability.spec.ts` acts as the agent against the real webview. The

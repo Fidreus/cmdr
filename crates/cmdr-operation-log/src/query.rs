@@ -217,7 +217,7 @@ pub fn recent_operations(
 /// Operations one of `initiators` started, newest first by `(started_at, op_id)`, strictly before
 /// `before` when given (keyset paging, so a page doesn't shift when a new op lands). Leaves out
 /// every rollback, like [`recent_operations`]. The app's activity view reads the agents' file
-/// changes through it (`apps/desktop/src-tauri/src/agent/activity/`). An empty `before` id ranks
+/// changes through it (`crates/cmdr-agent/src/activity/`). An empty `before` id ranks
 /// below every op id, so `(t, "")` means "everything started before `t`".
 pub fn operations_started_by(
     conn: &Connection,

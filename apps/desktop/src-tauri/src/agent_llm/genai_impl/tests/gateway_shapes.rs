@@ -19,9 +19,9 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use super::super::GenaiAgentLlm;
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::{AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole};
 use crate::ai::client::AiBackend;
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole};
 
 /// A recorded answer: status, content type, body.
 #[derive(Clone, Copy)]
@@ -87,7 +87,7 @@ async fn run(backend: AiBackend, cancel: CancellationToken) -> Vec<Result<AgentD
             "sys",
             &[],
             std::slice::from_ref(&user),
-            crate::agent::llm::CallSettings::default(),
+            cmdr_agent::llm::CallSettings::default(),
             cancel,
         )
         .await

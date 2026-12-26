@@ -7,13 +7,13 @@ use tokio_util::sync::CancellationToken;
 
 use super::all;
 use crate::about::verdict::limits::LIMITS;
-use crate::agent::chat::cancel::{CancelRegistration, register_cancel, stops_seen};
 use crate::ai::cloud_consent::{CLOUD_AI_CONSENT_VERSION, CloudAiConsentChanged, CloudAiConsentWriteError};
 use crate::ai::cloud_consent::{cloud_consent_from_app, withdraw_for_test};
 use crate::ai::stream_registry::register_stream;
 use crate::managed_policy::ManagedPolicy;
 use crate::managed_policy::testing::{DISABLE_CLOUD_AI, forcing};
 use crate::test_support::{capture_logs, isolate_secrets, place_in_lib_rs as place};
+use cmdr_agent::chat::cancel::{CancelRegistration, register_cancel, stops_seen};
 use cmdr_main_db::{self, AgentDb};
 
 const TIMELINE: &str = "withdrawal_test";

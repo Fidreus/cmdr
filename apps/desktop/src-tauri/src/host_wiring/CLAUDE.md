@@ -29,7 +29,7 @@ each question, builds the host, and hands it to the handle's `install`.
   volume registry's routes ask.
 - `tools/`: what the agents' tools need of the app (`crates/cmdr-tools/src/from_app/mod.rs`), with the seams and writes that are the app's
   own (`live_search.rs`, `disk_access.rs`, `tags/`, `app_names/`, `memory_diagnostics/`).
-- `agent/`: what the assistant needs of the app (`apps/desktop/src-tauri/src/agent/from_app.rs`), with its analytics events and its
+- `agent/`: what the assistant needs of the app (`crates/cmdr-agent/src/from_app.rs`), with its analytics events and its
   reading of the security log.
 - `listing/`: `mod.rs` (`install`, the observers, who hears of a changed directory before the panes, the test engines),
   `backends.rs` (`AppListings`, the backends' `cmdr_fs` `ListingHost`), `events.rs` (`TauriListingEvents` and the wire

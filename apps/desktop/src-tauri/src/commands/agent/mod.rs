@@ -1,13 +1,13 @@
 //! IPC commands for Ask Cmdr, the read-only chat rail.
 //! Thin pass-throughs: the runtime, store, and context assembly all live in
-//! [`crate::agent`]; these commands only bridge the frontend to them.
+//! [`cmdr_agent`]; these commands only bridge the frontend to them.
 //!
 //! One file per command family, plus the wire shapes they share:
 //! - [`views`]: the specta-typed DTOs the commands share, with the pure mappings that build
 //!   them (one row's `MessageView` is `agent::chat::message_view`'s, re-exported).
 //! - [`chat`]: send + cancel — the send gate (Ask Cmdr's switch, then the slot), the envelope
 //!   snapshot, the cancel registry, and the `Channel` bridge.
-//! - [`activity`]: the activity window's merged page (`crate::agent::activity`).
+//! - [`activity`]: the activity window's merged page (`cmdr_agent::activity`).
 //! - [`attachments`]: resolving what the user attached, by reference only.
 //! - [`bulk_rename`]: review and apply a server-owned rename proposal.
 //! - [`conversations`]: thread history (read, list, search, rename, archive).

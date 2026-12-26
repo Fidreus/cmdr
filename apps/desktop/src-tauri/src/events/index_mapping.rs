@@ -612,10 +612,10 @@ pub(crate) fn route(event: IndexEvent, app: Option<&AppHandle>) -> Destination {
             folders,
         } => {
             for rollup in folders {
-                crate::agent::wake::send_rollup(crate::agent::wake::FolderActivity {
+                cmdr_agent::wake::send_rollup(cmdr_agent::wake::FolderActivity {
                     volume_id: volume_id.clone(),
                     folder: rollup.folder,
-                    counters: crate::agent::wake::ChangeCounters {
+                    counters: cmdr_agent::wake::ChangeCounters {
                         created: rollup.created,
                         modified: rollup.modified,
                         removed: rollup.removed,

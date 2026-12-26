@@ -1,5 +1,5 @@
 //! The assistant's model over the AI service the person set up: `ai`'s backend as an
-//! [`AgentLlm`](crate::agent::llm::AgentLlm). It sits above both, since `ai` alone builds a backend (it asks the policy
+//! [`AgentLlm`](cmdr_agent::llm::AgentLlm). It sits above both, since `ai` alone builds a backend (it asks the policy
 //! and the consent there) and `agent` names nothing of the app.
 //!
 //! `host_wiring/agent/` hands it to the assistant. Depth: `DETAILS.md`.
@@ -11,8 +11,8 @@ mod leak_test;
 #[cfg(test)]
 mod live_smoke_test;
 
-use crate::agent::chat::effort::{ModelReport, ReasoningReport};
 use crate::ai::model_capabilities::ModelCapabilities;
+use cmdr_agent::chat::effort::{ModelReport, ReasoningReport};
 
 /// What the service's own list says about a model, in the assistant's words.
 pub(crate) fn report_of(capabilities: ModelCapabilities) -> ModelReport {

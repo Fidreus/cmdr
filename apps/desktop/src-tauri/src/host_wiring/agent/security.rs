@@ -1,13 +1,13 @@
 //! The security log in the activity view's words: which of its events are about AI or an outside client, and whom.
 
-use crate::agent::activity::wire::{
-    ActivityContentTool, ActivityMcpRejection, ActivityMcpSwitchedBy, ActivityProtectedContent, ActivitySource,
-    SecurityActivity,
-};
-use crate::agent::from_app::SecurityLine;
 use crate::security_log::{
     self, ContentTool, Heard, Initiator as SecurityInitiator, LogLine, McpRejection, ProtectedContent, SecurityEvent,
 };
+use cmdr_agent::activity::wire::{
+    ActivityContentTool, ActivityMcpRejection, ActivityMcpSwitchedBy, ActivityProtectedContent, ActivitySource,
+    SecurityActivity,
+};
+use cmdr_agent::from_app::SecurityLine;
 
 /// A stored line about AI or an outside client. `None` for any other, and for one that doesn't read.
 pub(super) fn read_line(line: &str) -> Option<SecurityLine> {

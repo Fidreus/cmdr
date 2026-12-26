@@ -16,8 +16,8 @@ use cmdr_fs::volume::NodeIdentity;
 use tokio_util::sync::CancellationToken;
 
 use super::super::event::VerdictContents;
-use crate::agent::llm::types::ProviderTag;
 use crate::ignore_poison::IgnorePoison;
+use cmdr_agent::llm::types::ProviderTag;
 
 /// The most verdicts that may start in any [`WINDOW`].
 pub(crate) const MAX_STARTS: usize = 12;

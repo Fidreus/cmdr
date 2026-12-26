@@ -39,20 +39,20 @@ use super::{
     ModelWindowView, now_secs,
 };
 use crate::about::handoff::{self, Claimed, Stash};
-use crate::agent::chat::budget;
-use crate::agent::chat::cancel::{self, TurnRun};
-use crate::agent::chat::runtime::{AgentChatEvent, ChatRuntime, RecordedSlotEvent};
-use crate::agent::chat::session::chat_memory_tokens as resolve_chat_memory_tokens;
-use crate::agent::chat::session::{
+use cmdr_agent::chat::budget;
+use cmdr_agent::chat::cancel::{self, TurnRun};
+use cmdr_agent::chat::runtime::{AgentChatEvent, ChatRuntime, RecordedSlotEvent};
+use cmdr_agent::chat::session::chat_memory_tokens as resolve_chat_memory_tokens;
+use cmdr_agent::chat::session::{
     AgentSlot, admit_send, capture_envelope, local_offset, provider_and_model, resolve_agent_llm,
     resolve_call_settings, resolve_prompt_budget_for,
 };
-use crate::agent::chat::slot_status::{SlotStatus, slot_status};
-use crate::agent::chat::spend_pause::{SpendPause, current_limit, refresh_limit, wall_clock};
-use crate::agent::chat::stream::{AgentErrorKindView, AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::{AboutCardPart, ProviderTag};
-use crate::agent::store;
+use cmdr_agent::chat::slot_status::{SlotStatus, slot_status};
+use cmdr_agent::chat::spend_pause::{SpendPause, current_limit, refresh_limit, wall_clock};
+use cmdr_agent::chat::stream::{AgentErrorKindView, AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{AboutCardPart, ProviderTag};
+use cmdr_agent::store;
 use cmdr_main_db::AgentDb;
 
 // ── What a thread's slot would be right now ────────────────────────────────────
@@ -90,7 +90,7 @@ pub fn ask_cmdr_model_window(app: AppHandle) -> ModelWindowView {
         provider,
         &model,
         crate::ai::state::get_local_context_size(),
-        crate::agent::chat::session::reported_window_tokens(provider, &model),
+        cmdr_agent::chat::session::reported_window_tokens(provider, &model),
     )
     .map(|window| window.tokens as u32);
     let reply_tokens = resolve_call_settings(provider, &model).max_output_tokens;
@@ -418,7 +418,7 @@ async fn drive_turn(
     // The chat memory the slot-change timeline names (`session::chat_memory_tokens`).
     chat_memory_tokens: usize,
     // The same, for how hard the model thinks and the reply's ceiling (`session::resolve_call_settings`).
-    call: crate::agent::llm::CallSettings,
+    call: cmdr_agent::llm::CallSettings,
     // Where the turn pauses on spend (`agent::chat::spend_pause`).
     spend_pause: SpendPause,
     conversation_id: i64,
@@ -518,7 +518,7 @@ fn create_conversation_now(
     let conn = cmdr_main_db::open_write_connection(db_path)?;
     store::create_conversation(
         &conn,
-        &crate::agent::chat::runtime::thread_title(about, text),
+        &cmdr_agent::chat::runtime::thread_title(about, text),
         now_secs(),
         None,
     )

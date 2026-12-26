@@ -1,8 +1,8 @@
 //! What a moved setting sets off in the assistant, in one visible list. `settings::store_watch` tells `lib.rs` once the
 //! file holds the new value, whichever window made the change, and `lib.rs` hands the assistant's here.
 
-use crate::agent::{self, chat, wake};
 use crate::settings::store_watch::FreshKeyMove;
+use cmdr_agent::{self, chat, wake};
 
 /// Follows a setting the assistant reads fresh.
 ///
@@ -15,7 +15,7 @@ use crate::settings::store_watch::FreshKeyMove;
 /// - The spend limit: the answer running or paused right now follows it.
 pub(crate) fn settings_move(moved: FreshKeyMove) {
     match moved {
-        FreshKeyMove::AskCmdrSwitch => agent::follow_switch(),
+        FreshKeyMove::AskCmdrSwitch => cmdr_agent::follow_switch(),
         FreshKeyMove::WakeCadence => wake::send_control(wake::WakeControl::SettingsChanged),
         FreshKeyMove::AgentModel => wake::send_control(wake::WakeControl::ProviderChanged),
         FreshKeyMove::SpendPause => chat::spend_pause::refresh_limit(),
@@ -28,8 +28,8 @@ pub(crate) fn settings_move(moved: FreshKeyMove) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::agent::chat::cancel::{register_cancel, stops_seen};
     use crate::test_support::isolate_secrets;
+    use cmdr_agent::chat::cancel::{register_cancel, stops_seen};
 
     /// ⚠️ A turn left running with Ask Cmdr off has no Stop left to press.
     #[test]

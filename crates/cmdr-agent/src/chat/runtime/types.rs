@@ -1,0 +1,203 @@
+//! What one turn IS, as data: the opener, the params, the outcome, and the tally.
+//!
+//! A leaf on purpose. `turn.rs` drives the loop, and `cost.rs` and `analytics.rs` each
+//! report on a turn afterwards; all three need this vocabulary, and only `turn` implements
+//! the driver. Keeping the two in one file made every reporter import the driver's module
+//! and the driver import theirs, which is a circle for no reason: nothing here calls
+//! anything. ❌ Don't move a function that DRIVES a turn in here — this module stays free of
+//! `super` imports, and that is what keeps the arrows pointing one way.
+
+use jiff::tz::Offset;
+
+use super::events::AgentErrorKind;
+use crate::chat::context::ContextEnvelope;
+use crate::chat::spend_pause::{SpendPause, SpendQuestion, TurnSpend};
+use crate::llm::types::{AboutCardPart, AgentPart, AgentUsage, CallSettings, ProviderTag, WakeDigest};
+use crate::pricing::PricedCost;
+use crate::store::{TurnLimit, TurnStats};
+use crate::types::ProposalOutcomes;
+use cmdr_agent_memory::MemoryNote;
+use cmdr_main_db::types::TurnOrigin;
+
+/// What opens a turn: what the person typed, or what a wake noticed.
+///
+/// ⚠️ **A wake's opener is DATA, not prose.** It is persisted as the thread's user-role
+/// message, so a rendered English sentence would freeze one locale's copy in `main.db`
+/// where no later locale pass can reach it. The rail localizes the numbers instead, and
+/// the provider gets [`WakeDigest::render`] on its way out.
+#[derive(Debug, Clone, Copy)]
+pub enum UserTurn<'a> {
+    /// What the person typed into the composer.
+    Text(&'a str),
+    /// The same, on the first message after "Continue in Ask Cmdr": the card rides ahead of it.
+    TextAbout { text: &'a str, card: &'a AboutCardPart },
+    /// What a wake found waiting for it.
+    Wake(&'a WakeDigest),
+    /// What the user did with a sweep the agent proposed. Opens the follow-up turn a rejection
+    /// asks for, and carries the same "data, never prose" contract as a digest.
+    Outcomes(&'a ProposalOutcomes),
+}
+
+impl UserTurn<'_> {
+    /// The part this opener is persisted and replayed as.
+    pub(super) fn part(&self) -> AgentPart {
+        match self {
+            UserTurn::Text(text) | UserTurn::TextAbout { text, .. } => AgentPart::Text((*text).to_string()),
+            UserTurn::Wake(digest) => AgentPart::WakeDigest((*digest).clone()),
+            UserTurn::Outcomes(outcomes) => AgentPart::ProposalOutcomes((*outcomes).clone()),
+        }
+    }
+
+    /// The part that goes before everything else of the turn, its envelope included.
+    pub(super) fn leading_part(&self) -> Option<AgentPart> {
+        match self {
+            UserTurn::TextAbout { card, .. } => Some(AgentPart::AboutCard(Box::new((*card).clone()))),
+            UserTurn::Text(_) | UserTurn::Wake(_) | UserTurn::Outcomes(_) => None,
+        }
+    }
+
+    /// The FTS text for the row. A wake indexes the PATHS it named: they are the user's own
+    /// data, and they are what somebody searching their threads would type.
+    pub(super) fn search_text(&self) -> String {
+        match self {
+            UserTurn::Text(text) => (*text).to_string(),
+            UserTurn::TextAbout { text, card } => format!("{} {text}", card.search_text()),
+            UserTurn::Wake(digest) => digest.paths().join(" "),
+            UserTurn::Outcomes(outcomes) => outcomes.paths().join(" "),
+        }
+    }
+}
+
+/// Everything one turn needs beyond the seams. `user` is `Some` for a new user
+/// message (appended + persisted on the first `End`) and `None` to RESUME a persisted
+/// thread after a crash (fresh `respond` from the persisted transcript — crash case c).
+pub struct TurnParams<'a> {
+    pub conversation_id: i64,
+    /// Who started the turn, stated by the caller rather than read off `user`'s shape: the
+    /// dispatch gate reads it per call (`agent::tool_gate`).
+    pub origin: TurnOrigin,
+    pub user: Option<UserTurn<'a>>,
+    pub cmdr_md: Option<&'a str>,
+    /// What the agent wrote about the user, one entry per memory file, already cut to this
+    /// turn's share of the budget (`chat::session::memory_for_turn`). Read at send; the files
+    /// that changed since the thread last carried them ride the new user turn
+    /// (`context::memory_notes_for_turn`), never the cached prefix.
+    pub memory: &'a [MemoryNote],
+    pub envelope: &'a ContextEnvelope,
+    pub offset: Offset,
+    /// Wall-clock secs stamped on rows written this turn; also the envelope's clock.
+    pub now_secs: i64,
+    /// The resolved interactive-slot provider + model, for cost metering. Real slot
+    /// resolution happens in the command layer; the runtime just records what it was told.
+    pub provider: ProviderTag,
+    pub model: String,
+    /// The resolved model's assembled-prompt token budget (`super::budget`). Resolved in the
+    /// command layer alongside the model, because a local server's window is a user setting.
+    pub prompt_budget: usize,
+    /// The chat memory the slot-change timeline names (`budget::chat_memory_figure`): the budget
+    /// less what an effort or a late provider report moved, so "Chat memory changed" lines mean
+    /// the user changed something.
+    pub chat_memory_tokens: usize,
+    /// How hard the model thinks on every call this turn makes, and the output ceiling that
+    /// thinking shares with the reply (`chat::effort`). Rides each call rather than the slot so
+    /// the picker can change it between turns without rebuilding the LLM.
+    pub call: CallSettings,
+    /// Where the turn pauses on spend and asks to keep going (`chat::spend_pause`). `None` only
+    /// for a background turn, where nobody is there to answer.
+    pub spend_pause: Option<SpendPause>,
+}
+
+/// How a turn ended, for the caller's bookkeeping. The events already told the
+/// frontend everything; this is for logging and the single-flight wrapper.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TurnResult {
+    /// A final answer was produced and persisted.
+    Answered { assistant_message_id: i64 },
+    /// The turn stopped without an answer, for this typed reason.
+    Failed(AgentErrorKind),
+    /// The user cancelled at a tool boundary; nothing further was attempted.
+    Cancelled,
+}
+
+/// One call as the cost meter recorded it.
+#[derive(Debug, Clone, Copy)]
+pub struct MeteredCall {
+    pub usage: AgentUsage,
+    pub cost: PricedCost,
+    /// What the call counts toward the spend pause: its cost, or an assumed ceiling for a model
+    /// with no price. ❌ Never shown or stored.
+    pub counted_micros: i64,
+}
+
+/// What one turn did, counted as it runs so every early return reports the numbers it
+/// actually reached rather than zeros.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct TurnTally {
+    /// How many times the loop went back to the provider carrying tool results.
+    pub tool_turns: usize,
+    /// How many tool calls got a result row, refusals and repeats included (a round can hold
+    /// several, so this is not `tool_turns`).
+    pub tool_calls: u32,
+    /// Summed across the turn's metered calls: its persisted assistant rows, plus the cache
+    /// refreshes a spend pause sent (`keep_warm.rs`), which have no row.
+    pub prompt_tokens: u32,
+    pub completion_tokens: u32,
+    /// Of `prompt_tokens`, what the provider's prompt cache served.
+    pub cache_read_tokens: u32,
+    /// How many tool calls staged a proposal for the user to review. The funnel's join to
+    /// `suggestion_group_proposed`: turns with proposals but no proposal events downstream
+    /// would be a real instrumentation bug, and nothing else could tell us.
+    pub proposals: usize,
+    /// The per-answer limit the turn reached, if any. It rides the stats, so the rail names
+    /// the limit and its value live and after a reload.
+    pub limit: Option<TurnLimit>,
+    /// What the turn's completed calls cost, estimated by `agent::pricing` (micro-USD; an
+    /// unpriced call adds nothing).
+    pub cost_micros: i64,
+    /// What the spend pause compares against its limit: `cost_micros`, plus what an unpriced call is
+    /// assumed to cost at most. ❌ Never shown or stored.
+    pub counted_micros: i64,
+    /// A call had no price, so `cost_micros` isn't the whole cost and no amount may be shown.
+    pub unpriced: bool,
+    /// How many times a model call was sent again because the provider was overloaded
+    /// (`retry.rs`), for the turn's analytics: how busy each provider and model runs.
+    pub busy_retries: u32,
+}
+
+impl TurnTally {
+    /// Count one metered call: what it read, wrote, and cost.
+    pub(super) fn add_call(&mut self, call: MeteredCall) {
+        let usage = call.usage;
+        self.prompt_tokens = self.prompt_tokens.saturating_add(usage.prompt_tokens);
+        self.completion_tokens = self.completion_tokens.saturating_add(usage.completion_tokens);
+        self.cache_read_tokens = self.cache_read_tokens.saturating_add(usage.cache_read_tokens);
+        self.cost_micros = self.cost_micros.saturating_add(call.cost.cost_micros);
+        self.counted_micros = self.counted_micros.saturating_add(call.counted_micros);
+        self.unpriced |= !call.cost.priced;
+    }
+
+    /// What the spend pause holds against the limit, and what it may tell the user.
+    pub(super) fn spend(&self) -> TurnSpend {
+        TurnSpend {
+            counted_micros: self.counted_micros,
+            question: SpendQuestion {
+                cost_micros: (!self.unpriced).then_some(self.cost_micros),
+            },
+        }
+    }
+
+    /// What the turn spent, for its footer and its `TurnFinished` row: `None` for a turn that ran
+    /// no tool, so a tool-less turn looks the same live and reloaded. `stopped` rides along so the
+    /// footer can say a stopped turn was stopped, live and after a reload alike.
+    pub fn stats(&self, wall_ms: u64, stopped: bool) -> Option<TurnStats> {
+        (self.tool_calls > 0).then_some(TurnStats {
+            tool_calls: self.tool_calls,
+            wall_ms: Some(wall_ms),
+            prompt_tokens: self.prompt_tokens,
+            completion_tokens: self.completion_tokens,
+            cache_read_tokens: self.cache_read_tokens,
+            stopped,
+            limit: self.limit,
+        })
+    }
+}

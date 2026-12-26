@@ -30,7 +30,7 @@ use tokio_util::sync::CancellationToken;
 use super::event::{AboutUpdate, VerdictContents, VerdictCost, VerdictEnding, VerdictProblem, VerdictUnavailable};
 use super::model::{GateReach, for_model, gate_within};
 use super::session::{ItemReach, PROBE_BUDGET};
-use crate::agent::llm::types::{AgentDelta, AgentLlmError};
+use cmdr_agent::llm::types::{AgentDelta, AgentLlmError};
 use gate::Ready;
 use limits::{CacheKey, Finished, Limits, StopsSeen};
 use peek::ReadFn;

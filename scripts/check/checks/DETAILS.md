@@ -2951,8 +2951,8 @@ below it. A tracker that only knew the literal form would read six test doubles 
   can neither fake one nor hide one, and so a `target` under `server` or `optimizeDeps` doesn't answer for `build`. It
   deliberately enforces no UPPER bound against the plist: mapping a macOS version to "the WebKit we must assume" is a
   product call, not a fact), knip, type-drift, tests, e2e-linux-typecheck, e2e-linux (slow), e2e-playwright (slow)
-- **Desktop / Docs**: pluralize-noun, prompt-lint (every agent prompt in `apps/desktop/src-tauri/src/agent/prompts/` has
-  complete frontmatter and a template that compiles, and its `render` call in `mod.rs` passes exactly the variables its
+- **Desktop / Docs**: pluralize-noun, prompt-lint (every agent prompt in `crates/cmdr-agent/src/prompts/` has complete
+  frontmatter and a template that compiles, and its `render` call in `mod.rs` passes exactly the variables its
   `variables:` declares and its body uses; a call in any other shape fails closed), third-party-notices
   (regenerate-and-diff `THIRD-PARTY-NOTICES.md` from `Cargo.lock` + `pnpm-lock.yaml` via cargo-about and
   `pnpm licenses list`, plus the hand-kept vendored credits of § "Vendored credits"; the accepted-license list is

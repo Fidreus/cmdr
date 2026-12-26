@@ -16,8 +16,8 @@ use cmdr_about::model::ModelCard;
 use serde::Serialize;
 
 use super::peek::Peek;
-use crate::agent::fence::Fence;
-use crate::agent::llm::types::{AgentMessage, AgentPart, AgentRole, ProviderTag};
+use cmdr_agent::fence::Fence;
+use cmdr_agent::llm::types::{AgentMessage, AgentPart, AgentRole, ProviderTag};
 
 /// Which system prompt a model class gets: whether the model also words what removing
 /// the item would cost, or leaves that to Cmdr's own row. The verdict eval measures each
@@ -57,8 +57,8 @@ impl PromptVariant {
     /// The system prompt, from its Markdown file.
     pub(crate) fn system(self) -> Cow<'static, str> {
         match self {
-            PromptVariant::WithRemoval => crate::agent::prompts::about_verdict(),
-            PromptVariant::WithoutRemoval => crate::agent::prompts::about_verdict_no_removal(),
+            PromptVariant::WithRemoval => cmdr_agent::prompts::about_verdict(),
+            PromptVariant::WithoutRemoval => cmdr_agent::prompts::about_verdict_no_removal(),
         }
     }
 }

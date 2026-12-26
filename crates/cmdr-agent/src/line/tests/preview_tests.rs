@@ -1,0 +1,413 @@
+//! `preview_of`: the rows the expanded line shows, and the truncation note's numbers.
+
+use serde_json::{Value, json};
+
+use super::fixtures;
+use super::{result, u};
+use crate::line::{
+    MAX_TEXT_CHARS, PREVIEW_ROWS, ToolPreview, ToolPreviewRow, ToolPreviewRowKind, ToolPreviewRowStatus, preview_of,
+};
+use cmdr_tools::read::pane_listing::PaneListingScope;
+use cmdr_tools::{AgentToolResult, ToolId};
+
+fn preview(tool: ToolId, content: Value) -> ToolPreview {
+    preview_of(&tool, &result(content))
+}
+
+fn names(preview: &ToolPreview) -> Vec<&str> {
+    preview.rows.iter().map(|row| row.name.as_str()).collect()
+}
+
+#[test]
+fn a_listing_shows_its_rows_with_paths_joined_onto_the_folder() {
+    let shown = preview(ToolId::ListDir, fixtures::list_dir());
+    assert_eq!(
+        shown.rows[0],
+        ToolPreviewRow {
+            name: "big.iso".into(),
+            path: Some(u("/Downloads/big.iso")),
+            kind: ToolPreviewRowKind::File,
+            size_bytes: Some(9_000_000_000),
+            line: None,
+            snippet: None,
+            matches: Vec::new(),
+            status: None,
+        }
+    );
+    assert_eq!(shown.rows[1].kind, ToolPreviewRowKind::Folder);
+    assert_eq!(
+        (shown.rows_given_to_model, shown.total, shown.lower_bound),
+        (Some(2), Some(5), false)
+    );
+    assert_eq!((shown.problem.as_deref(), shown.set_aside), (None, false));
+
+    let pane = preview(
+        ToolId::ListPaneFiles,
+        fixtures::pane_listing(PaneListingScope::Folder, &["a.jpg", "Sub/"], 2),
+    );
+    assert_eq!(pane.rows[0].path.as_deref(), Some(u("/Photos/a.jpg").as_str()));
+    assert_eq!(pane.rows[1].kind, ToolPreviewRowKind::Folder);
+
+    // A thread stored before results carried `location` named its folder as a bare `path`.
+    let mut legacy = fixtures::list_dir();
+    legacy["path"] = legacy["location"]["path"].take();
+    legacy.as_object_mut().expect("an object").remove("location");
+    let old = preview(ToolId::ListDir, legacy);
+    assert_eq!(old.rows[0].path.as_deref(), Some(u("/Downloads/big.iso").as_str()));
+}
+
+#[test]
+fn a_location_miss_shows_no_rows_and_no_counts() {
+    for tool in [
+        ToolId::ListDir,
+        ToolId::ImportantFolders,
+        ToolId::Search,
+        ToolId::InspectFile,
+    ] {
+        let shown = preview(tool.clone(), fixtures::location_miss());
+        assert!(shown.rows.is_empty(), "{tool:?}");
+        assert_eq!((shown.rows_given_to_model, shown.total), (None, None), "{tool:?}");
+        assert_eq!(shown.problem, None, "a miss is an answer, not a refusal: {tool:?}");
+    }
+}
+
+#[test]
+fn the_preview_caps_its_rows_but_reports_what_the_model_got() {
+    let names: Vec<String> = (0..200).map(|i| format!("file-{i}")).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let shown = preview(
+        ToolId::ListPaneFiles,
+        fixtures::pane_listing(PaneListingScope::Folder, &refs, 4_812),
+    );
+    assert_eq!(shown.rows.len(), PREVIEW_ROWS);
+    assert_eq!(shown.rows_given_to_model, Some(200), "showed the model 200…");
+    assert_eq!(shown.total, Some(4_812), "…of 4,812");
+}
+
+#[test]
+fn a_search_reports_its_match_count_and_lower_bound() {
+    let shown = preview(ToolId::Search, fixtures::search(4_812, 30, false, true));
+    assert_eq!(shown.rows.len(), PREVIEW_ROWS);
+    assert_eq!(shown.rows[0].path.as_deref(), Some(u("/Docs/report-0.pdf").as_str()));
+    assert_eq!(shown.rows[0].size_bytes, Some(2_048));
+    assert_eq!(
+        (shown.rows_given_to_model, shown.total, shown.lower_bound),
+        (Some(30), Some(4_812), true)
+    );
+
+    let count_only = preview(ToolId::Search, fixtures::search(75, 0, true, false));
+    assert!(count_only.rows.is_empty(), "countOnly: no rows, real counts");
+    assert_eq!(count_only.total, Some(75));
+
+    let none_yet = preview(ToolId::Search, fixtures::search(0, 0, false, false));
+    assert_eq!((none_yet.total, none_yet.lower_bound), (Some(0), true));
+}
+
+#[test]
+fn inspect_shows_a_row_per_find_hit_and_each_paths_status() {
+    let shown = preview(ToolId::InspectFile, fixtures::inspect_with_find());
+    assert_eq!(
+        names(&shown),
+        vec!["notes.txt", "notes.txt", "gone.txt", "locked.txt", "id_rsa", "tax.pdf"]
+    );
+    assert_eq!(
+        (shown.rows[0].line, shown.rows[0].snippet.as_deref()),
+        (Some(12), Some("invoice 2026"))
+    );
+    assert_eq!(shown.rows[1].line, Some(812));
+    assert_eq!(shown.rows[0].size_bytes, Some(1_234));
+    assert_eq!(shown.rows[2].status, Some(ToolPreviewRowStatus::Missing));
+    assert_eq!(shown.rows[2].path.as_deref(), Some(u("/gone.txt").as_str()));
+    assert_eq!(shown.rows[3].status, Some(ToolPreviewRowStatus::Permission));
+    assert_eq!(shown.rows[4].status, Some(ToolPreviewRowStatus::Protected));
+    assert_eq!(shown.rows[5].status, Some(ToolPreviewRowStatus::NoVolumeAtPath));
+    assert_eq!(
+        shown.rows[5].path.as_deref(),
+        Some(super::on_host("/Volumes/testshare/documents/tax.pdf").as_str())
+    );
+    assert_eq!((shown.rows_given_to_model, shown.total), (Some(5), Some(6)));
+}
+
+/// "Which of these zips?" reads off the preview: one row per archive, its matches beneath it, and
+/// one that was searched in vain says so. The matched paths are untrusted text, ❌ never a link.
+#[test]
+fn inspect_shows_each_archive_once_with_its_matches_or_that_there_were_none() {
+    let content = fixtures::inspect_with_name_matches(&[
+        ("/several.zip", &["README", "docs/README.md"]),
+        ("/one.zip", &["README"]),
+        ("/none.zip", &[]),
+    ]);
+    let shown = preview(ToolId::InspectFile, content);
+    let rows: Vec<_> = shown
+        .rows
+        .iter()
+        .map(|row| (row.name.as_str(), row.matches.clone(), row.status))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![
+            (
+                "several.zip",
+                vec!["README".to_string(), "docs/README.md".to_string()],
+                None
+            ),
+            ("one.zip", vec!["README".to_string()], None),
+            ("none.zip", vec![], Some(ToolPreviewRowStatus::NoMatches)),
+        ]
+    );
+    assert_eq!(shown.rows[0].path.as_deref(), Some(u("/several.zip").as_str()));
+    assert!(shown.rows.iter().all(|row| row.line.is_none() && row.snippet.is_none()));
+    assert_eq!((shown.rows_given_to_model, shown.total), (Some(3), Some(3)));
+}
+
+/// "Nothing matched" is said only of a whole archive: a walk its deadline stopped may have missed
+/// one, and a page past the last match is no answer about the archive.
+#[test]
+fn an_archive_not_searched_to_its_end_never_says_nothing_matched() {
+    let searched = || fixtures::inspect_with_name_matches(&[("/a.zip", &[])]);
+    let mut stopped = searched();
+    stopped["files"][0]["content"]["nameMatches"]["scanIncomplete"] = json!(true);
+    let mut past_the_end = searched();
+    past_the_end["files"][0]["content"]["nameMatches"]["total"] = json!(7);
+    for content in [stopped, past_the_end] {
+        assert_eq!(preview(ToolId::InspectFile, content).rows[0].status, None);
+    }
+
+    // One that was only listed wasn't searched at all.
+    let mut listed = searched();
+    listed["files"][0]["content"]
+        .as_object_mut()
+        .expect("an object")
+        .remove("nameMatches");
+    assert_eq!(preview(ToolId::InspectFile, listed).rows[0].status, None);
+}
+
+/// A file searched in vain says so too, or it reads like one the assistant only opened. ❌ Not
+/// when the search stopped early, nor for a scanned page: there was no text to search.
+#[test]
+fn a_file_says_when_a_search_of_all_its_text_found_nothing() {
+    let shown = preview(ToolId::InspectFile, fixtures::inspect_searched_in_vain());
+    let statuses: Vec<_> = shown.rows.iter().map(|row| (row.name.as_str(), row.status)).collect();
+    assert_eq!(
+        statuses,
+        vec![
+            ("searched.txt", Some(ToolPreviewRowStatus::NoMatches)),
+            ("stopped.txt", None),
+            ("searched.pdf", Some(ToolPreviewRowStatus::NoMatches)),
+            ("scan.pdf", None),
+            ("unparsed.pdf", None),
+        ]
+    );
+}
+
+/// The rows and the matches beneath them share one budget, so one archive full of matches
+/// doesn't make a preview of hundreds of lines.
+#[test]
+fn matches_count_toward_the_preview_rows() {
+    let paths: Vec<String> = (0..PREVIEW_ROWS + 5).map(|index| format!("docs/{index}.md")).collect();
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let content = fixtures::inspect_with_name_matches(&[("/a.zip", &paths[..3]), ("/b.zip", &paths), ("/c.zip", &[])]);
+    let shown = preview(ToolId::InspectFile, content);
+    let counts: Vec<_> = shown
+        .rows
+        .iter()
+        .map(|row| (row.name.as_str(), row.matches.len()))
+        .collect();
+    assert_eq!(counts, vec![("a.zip", 3), ("b.zip", PREVIEW_ROWS - 3)]);
+}
+
+/// Each reason `inspect_file` gives for a file it couldn't read reaches the row, so an archive
+/// that's fine but too large never reads like a damaged one.
+#[test]
+fn inspect_carries_why_a_file_couldnt_be_read() {
+    use cmdr_tools::read::inspect::UnreadableReason;
+    let status = |reason| preview(ToolId::InspectFile, fixtures::inspect_unreadable(reason)).rows[0].status;
+    for (reason, expected) in [
+        (UnreadableReason::Permission, ToolPreviewRowStatus::Permission),
+        (UnreadableReason::Io, ToolPreviewRowStatus::Unreadable),
+        (UnreadableReason::Encrypted, ToolPreviewRowStatus::Encrypted),
+        (UnreadableReason::Corrupt, ToolPreviewRowStatus::Corrupt),
+        (UnreadableReason::Unsupported, ToolPreviewRowStatus::Unsupported),
+        (
+            UnreadableReason::TooLargeToBrowse,
+            ToolPreviewRowStatus::TooLargeToBrowse,
+        ),
+        (
+            UnreadableReason::TooLargeToExtract,
+            ToolPreviewRowStatus::TooLargeToExtract,
+        ),
+    ] {
+        assert_eq!(status(reason), Some(expected), "{reason:?}");
+    }
+
+    // A thread an older or a newer build stored: no reason, or one this build doesn't know.
+    for reason in [Value::Null, json!("somethingNew")] {
+        let content = json!({ "status": "ok", "files": [
+            { "path": u("/a.zip"), "status": "unreadable", "reason": reason },
+        ]});
+        assert_eq!(
+            preview(ToolId::InspectFile, content).rows[0].status,
+            Some(ToolPreviewRowStatus::Unreadable)
+        );
+    }
+}
+
+#[test]
+fn photo_tools_show_their_recognized_text_and_not_indexed_paths() {
+    let hits = preview(ToolId::SearchPhotos, fixtures::search_photos(40, false));
+    assert_eq!(hits.rows[0].name, "IMG_0.jpg");
+    assert_eq!(hits.rows[0].snippet.as_deref(), Some("RECEIPT"));
+    assert_eq!(hits.total, Some(40));
+
+    let facts = preview(ToolId::ImageFacts, fixtures::image_facts());
+    assert_eq!(facts.rows[0].snippet.as_deref(), Some("TOTAL 42.00"));
+    assert_eq!(facts.rows[0].status, None);
+    assert_eq!(facts.rows[1].status, Some(ToolPreviewRowStatus::NotIndexed));
+    assert_eq!(facts.rows[2].status, Some(ToolPreviewRowStatus::Protected));
+}
+
+/// With image indexing off, `image_facts` looks live: an analyzed row reads like an indexed
+/// one, and the rows it couldn't answer say why.
+#[test]
+fn a_live_look_shows_its_text_and_the_rows_it_couldnt_answer() {
+    let content = serde_json::json!({
+        "status": "ok",
+        "facts": [
+            { "path": u("/Pics/a.jpg"), "state": "analyzed", "text": "TOTAL 42.00" },
+            { "path": u("/Pics/b.jpg"), "state": "unreadable" },
+            { "path": u("/Pics/private/c.jpg"), "state": "excluded" },
+        ],
+        "total": 3, "returned": 3, "truncated": false, "coverage": [],
+    });
+    let facts = preview(ToolId::ImageFacts, content);
+    assert_eq!(facts.rows[0].snippet.as_deref(), Some("TOTAL 42.00"));
+    assert_eq!(facts.rows[0].status, None);
+    assert_eq!(facts.rows[1].status, Some(ToolPreviewRowStatus::Unreadable));
+    assert_eq!(facts.rows[2].status, Some(ToolPreviewRowStatus::Protected));
+}
+
+#[test]
+fn the_other_lists_show_their_rows() {
+    assert_eq!(
+        names(&preview(
+            ToolId::ImportantFolders,
+            fixtures::important_folders(&[u("/Code").as_str()], false)
+        )),
+        vec!["Code"]
+    );
+    let drives = preview(ToolId::ListVolumes, fixtures::list_volumes());
+    assert_eq!(names(&drives), vec!["Macintosh HD", "Pixel"]);
+    assert_eq!(drives.rows[0].path.as_deref(), Some(super::host_root()));
+    assert_eq!(drives.rows[1].path, None, "a phone has no mount path");
+    assert_eq!(
+        names(&preview(ToolId::ListSuggestions, fixtures::list_suggestions())),
+        vec!["Old installers"]
+    );
+    assert_eq!(
+        names(&preview(ToolId::GetSuggestionGroup, fixtures::suggestion_group())),
+        vec!["setup.dmg"]
+    );
+    let operations = preview(ToolId::OperationsList, fixtures::operations_list());
+    assert!(operations.rows.is_empty(), "an operation row has no name to show");
+    assert_eq!((operations.rows_given_to_model, operations.total), (Some(1), Some(3)));
+}
+
+#[test]
+fn a_tool_with_no_list_shows_no_rows_and_no_counts() {
+    for (tool, content) in [
+        (ToolId::AppState, json!({ "focusedPane": "left" })),
+        (ToolId::MemoryWrite, fixtures::memory_saved()),
+        (ToolId::ProposeRenamePlan, json!({ "readyForReview": true, "count": 3 })),
+        (
+            ToolId::ConnectVolume,
+            fixtures::connect(cmdr_tools::connect::ConnectOutcome::Connected),
+        ),
+    ] {
+        let shown = preview(tool.clone(), content);
+        assert!(shown.rows.is_empty(), "{tool:?}");
+        assert_eq!((shown.rows_given_to_model, shown.total), (None, None), "{tool:?}");
+    }
+}
+
+#[test]
+fn a_refusal_shows_its_problem_verbatim() {
+    let shown = preview(ToolId::ListDir, fixtures::problem());
+    assert_eq!(
+        shown.problem.as_deref(),
+        Some("list_dir needs path. It takes limit and path.")
+    );
+    assert!(shown.rows.is_empty());
+    let staged_nothing = preview(
+        ToolId::ProposeRenamePlan,
+        json!({ "readyForReview": false, "problem": "renames needs at least one row." }),
+    );
+    assert_eq!(
+        staged_nothing.problem.as_deref(),
+        Some("renames needs at least one row.")
+    );
+}
+
+#[test]
+fn a_set_aside_row_says_so_and_shows_nothing_of_its_stub() {
+    let stub = AgentToolResult {
+        call_id: "call-1".into(),
+        content: json!({ "elided_tool_result": true, "children": [{ "name": "stub" }] }),
+        elided: true,
+    };
+    let shown = preview_of(&ToolId::ListDir, &stub);
+    assert!(shown.set_aside);
+    assert!(shown.rows.is_empty());
+    assert_eq!(shown.rows_given_to_model, None);
+}
+
+#[test]
+fn rows_are_bounded_and_odd_shapes_never_panic() {
+    let long = "n".repeat(MAX_TEXT_CHARS * 3);
+    let shown = preview(
+        ToolId::Search,
+        json!({ "matchCount": 1, "returned": 1, "coverage": { "complete": true },
+                "entries": [{ "name": long, "path": 7 }, "not an object", { "path": "/no-name" }] }),
+    );
+    assert_eq!(shown.rows.len(), 1, "rows missing their name are skipped");
+    assert!(shown.rows[0].name.chars().count() <= MAX_TEXT_CHARS + 1);
+    assert_eq!(shown.rows[0].path, None);
+
+    for tool in ToolId::KNOWN {
+        for content in [json!(null), json!([]), json!({ "files": "x", "children": 3 })] {
+            let _ = preview(tool.clone(), content);
+        }
+    }
+}
+
+#[test]
+fn a_multi_rename_dry_run_shows_each_old_name_with_its_new_one() {
+    let shown = preview(
+        ToolId::MultiRename,
+        json!({ "dryRun": true, "rows": [
+            { "oldName": "a.txt", "newName": "b.txt", "status": "ok", "isDirectory": false },
+            { "oldName": "dir", "newName": "Dir", "status": "ok", "isDirectory": true },
+            { "newName": "no old name" },
+        ] }),
+    );
+    let rows: Vec<(&str, Option<&str>, ToolPreviewRowKind)> = shown
+        .rows
+        .iter()
+        .map(|row| (row.name.as_str(), row.snippet.as_deref(), row.kind))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("a.txt", Some("b.txt"), ToolPreviewRowKind::File),
+            ("dir", Some("Dir"), ToolPreviewRowKind::Folder),
+        ]
+    );
+}
+
+#[test]
+fn a_tool_with_no_hand_arm_shows_no_rows() {
+    let shown = preview(
+        ToolId::Sort,
+        json!({ "entries": [{ "name": "a" }], "rows": [{ "oldName": "a" }] }),
+    );
+    assert!(shown.rows.is_empty());
+}

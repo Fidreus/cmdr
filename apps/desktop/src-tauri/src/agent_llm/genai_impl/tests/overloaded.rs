@@ -11,9 +11,9 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use super::super::GenaiAgentLlm;
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::{AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole};
 use crate::ai::client::AiBackend;
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole};
 
 /// What Gemini answers under "high demand" (verified live on `gemini-3.8-flash`, 2026-11-03),
 /// plus a `Retry-After`.
@@ -48,7 +48,7 @@ async fn a_503_reaches_the_seam_as_overloaded_with_its_retry_after() {
             "sys",
             &[],
             std::slice::from_ref(&user),
-            crate::agent::llm::CallSettings::default(),
+            cmdr_agent::llm::CallSettings::default(),
             CancellationToken::new(),
         )
         .await

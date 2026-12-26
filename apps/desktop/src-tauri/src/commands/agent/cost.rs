@@ -3,7 +3,7 @@
 use tauri::AppHandle;
 
 use super::with_read_connection;
-use crate::agent::store;
+use cmdr_agent::store;
 
 /// One conversation's cumulative token + cost total (all days, all models), for the
 /// per-thread footer. Zeroed for a thread with no metered turn yet. Empty store ⇒ zeroed.

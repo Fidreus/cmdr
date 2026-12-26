@@ -49,7 +49,7 @@ func TestDocsOnly(t *testing.T) {
 		{"nothing changed proves nothing", nil, nil, false},
 		{"a doc and a source file", []change{modified("docs/tooling/ci.md"), modified("crates/cmdr-fs/src/lib.rs")}, nil, false},
 		{"a doc outside the allowlist", []change{modified("docs/i18n/hu/style.md")}, nil, false},
-		{"an embedded prompt", []change{modified("apps/desktop/src-tauri/src/agent/prompts/system.md")}, nil, false},
+		{"an embedded prompt", []change{modified("crates/cmdr-agent/src/prompts/system.md")}, nil, false},
 		{"the workflow that defines the class", []change{modified(".github/workflows/ci.yml")}, nil, false},
 		{"an allowlisted doc another lane's filter reads", []change{modified("apps/desktop/src/lib/DETAILS.md")}, nil, false},
 		{"an allowlisted doc a check outside the docs step reads", []change{modified("apps/desktop/src-tauri/src/analytics/DETAILS.md")}, nil, false},

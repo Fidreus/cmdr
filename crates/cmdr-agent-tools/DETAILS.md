@@ -609,7 +609,7 @@ with when its index was last walked.
   sibling field carries is a flag the model sheds the moment it restates the number. It is `≥` whenever ground went
   uncovered or the cap was hit, and `~` when missed changes are all that's in doubt, since they put a count off either
   way. `groundCovered`, present only beside `missedChanges`, tells the two apart for a reader that counts (the rail's
-  line, `apps/desktop/src-tauri/src/agent/line/outcome.rs`).
+  line, `crates/cmdr-agent/src/line/outcome.rs`).
 - **`sizeHuman` / `modifiedHuman` come from `cmdr_search::query::format_size` and the host's calendar**, the dialog's
   own pair. ❌ Never a second formatter. `iconId` is dropped: a model can't render an icon. An absent size stays absent,
   ❌ never `0` (a NULL logical size is a hardlink-deduped row).

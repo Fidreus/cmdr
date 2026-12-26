@@ -16,13 +16,13 @@ use tokio_util::sync::CancellationToken;
 use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
 use super::genai_impl::GenaiAgentLlm;
-use crate::agent::llm::types::{AgentMessage, AgentPart, AgentRole};
-use crate::agent::llm::{AgentLlm, CallSettings};
 use crate::ai::client::{AiBackend, chat_completion, chat_completion_stream};
 use crate::ai::connection_check::{ModelListProtocol, probe_ai_endpoint_with};
 use crate::ai::custom_headers::CloudCredentials;
 use crate::ai::llm_log::{self, LlmLogContext};
 use crate::test_support::capture_logs;
+use cmdr_agent::llm::types::{AgentMessage, AgentPart, AgentRole};
+use cmdr_agent::llm::{AgentLlm, CallSettings};
 
 const KEY_MARKER: &str = "sk-LEAKMARKER-key";
 const HEADER_MARKER: &str = "LEAKMARKER-header-value";

@@ -3,9 +3,9 @@
 Must-knows live in `CLAUDE.md`; the persistence layer is `crates/cmdr-main-db/src/proposals/DETAILS.md`; the app's half
 (the metric, the event, reading the saved servers, what the review reads) is
 `apps/desktop/src-tauri/src/suggested_ops/DETAILS.md`; what the user's answer does is
-`apps/desktop/src-tauri/src/agent/suggestion_answers/DETAILS.md`; the review surface is
+`crates/cmdr-agent/src/suggestion_answers/DETAILS.md`; the review surface is
 `apps/desktop/src/lib/suggested-ops/DETAILS.md`; what wakes the agent to propose at all is
-`apps/desktop/src-tauri/src/agent/wake/DETAILS.md`.
+`crates/cmdr-agent/src/wake/DETAILS.md`.
 
 ## The boundary
 
@@ -39,9 +39,9 @@ it proposes from then on. Two things depend on that freeze:
 - Re-resolving at approval would silently widen a group between the review and the click. A file that landed in
   `~/Downloads` while the user was reading would get trashed without ever having been shown.
 
-`apps/desktop/src-tauri/src/agent/suggestion_answers/tests.rs` pins it with a fake index that counts how often it's
-asked: after the group exists, the fake grows two more matching files, and the approval still runs the original two ops
-with the resolver asked exactly once.
+`crates/cmdr-agent/src/suggestion_answers/tests.rs` pins it with a fake index that counts how often it's asked: after
+the group exists, the fake grows two more matching files, and the approval still runs the original two ops with the
+resolver asked exactly once.
 
 ## Why the drive index and not the search module
 

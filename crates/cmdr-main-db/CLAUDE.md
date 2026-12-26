@@ -3,7 +3,7 @@
 `main.db`: the durable database `agent/`, `tools/`, and `ai/` share, a peer to `operation-log.db` in the app data dir
 (agent decisions D1/D3). This crate holds what more than one of them needs, and can name none of the three
 (`index-crate-isolation`). SQL only the assistant runs (conversations, search, spend, the wake inbox) is
-`apps/desktop/src-tauri/src/agent/store/CLAUDE.md`'s.
+`crates/cmdr-agent/src/store/CLAUDE.md`'s.
 
 ## Module map
 

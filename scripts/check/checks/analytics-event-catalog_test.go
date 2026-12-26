@@ -63,7 +63,7 @@ func TestRunAnalyticsEventCatalog_EverySentEventIsDocumented(t *testing.T) {
 
 func TestRunAnalyticsEventCatalog_UndocumentedEventFails(t *testing.T) {
 	tmp := t.TempDir()
-	writeEventCatalogFile(t, tmp, "apps/desktop/src-tauri/src/agent/wake/runner.rs",
+	writeEventCatalogFile(t, tmp, "crates/cmdr-agent/src/wake/runner.rs",
 		"crate::analytics::events::capture(\n    \"agent_wake\",\n    json!({}),\n);")
 	writeCatalog(t, tmp, "`app_launched` (backend): no props.")
 	writeEventCatalogFile(t, tmp, "apps/desktop/src-tauri/src/lib.rs",
@@ -109,7 +109,7 @@ func TestRunAnalyticsEventCatalog_TestFilesDontCount(t *testing.T) {
 		`analytics::events::capture("app_launched", json!({}));`)
 	writeEventCatalogFile(t, tmp, "crates/cmdr-fs/src/volume/host/host_test.rs",
 		`host.analytics().record("something_happened", &[]);`)
-	writeEventCatalogFile(t, tmp, "apps/desktop/src-tauri/src/agent/wake/tests/inbox.rs",
+	writeEventCatalogFile(t, tmp, "crates/cmdr-agent/src/wake/tests/inbox.rs",
 		`crate::analytics::events::capture("staged_in_a_test", json!({}));`)
 	writeEventCatalogFile(t, tmp, "apps/desktop/src/lib/search/search.test.ts",
 		`void trackEvent('search_used_in_a_test', {})`)

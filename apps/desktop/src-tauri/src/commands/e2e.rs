@@ -184,11 +184,11 @@ pub fn listing_watch_armed(listing_id: String) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn force_agent_wake(folder: Option<String>, script: Option<String>) -> Result<(), String> {
-    use crate::agent::chat::e2e_steer::WakeFakeScript;
-    use crate::agent::wake::{ForcedWake, WakeControl, send_control};
+    use cmdr_agent::chat::e2e_steer::WakeFakeScript;
+    use cmdr_agent::wake::{ForcedWake, WakeControl, send_control};
 
     if let Some(script) = script {
-        crate::agent::chat::e2e_steer::set_wake_fake_script(match script.as_str() {
+        cmdr_agent::chat::e2e_steer::set_wake_fake_script(match script.as_str() {
             "quiet" => WakeFakeScript::Quiet,
             "propose" => WakeFakeScript::Propose,
             _ => WakeFakeScript::Reply,
@@ -210,7 +210,7 @@ pub fn force_agent_wake(folder: Option<String>, script: Option<String>) -> Resul
 #[tauri::command]
 #[specta::specta]
 pub fn hold_about_verdict(held: bool) {
-    crate::agent::chat::e2e_steer::set_about_verdict_held(held);
+    cmdr_agent::chat::e2e_steer::set_about_verdict_held(held);
 }
 
 /// Holds (`true`) or releases (`false`) Ask Cmdr's tool calls before they run, so the i18n
@@ -220,7 +220,7 @@ pub fn hold_about_verdict(held: bool) {
 #[tauri::command]
 #[specta::specta]
 pub fn hold_tool_calls(held: bool) {
-    crate::agent::chat::runtime::e2e_hold::set_held(held);
+    cmdr_agent::chat::runtime::e2e_hold::set_held(held);
 }
 
 /// Stages one folder's activity for the proactive agent WITHOUT waking it.
@@ -300,7 +300,7 @@ pub fn e2e_open_settings_link(app: tauri::AppHandle, raw: String) -> Result<(), 
 /// `send_rollup`, so the writer thread does the importance lookup and the admit.
 #[cfg(feature = "playwright-e2e")]
 fn stage_rollup(folder: &str) {
-    use crate::agent::wake::{ChangeCounters, FolderActivity, send_rollup};
+    use cmdr_agent::wake::{ChangeCounters, FolderActivity, send_rollup};
 
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

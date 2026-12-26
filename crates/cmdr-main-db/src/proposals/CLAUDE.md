@@ -45,4 +45,4 @@ executor call, an **op** (`proposal_ops`) is one path that may be a whole direct
   `NotAServerGroup`). `DETAILS.md` § A server group.
 
 Service layers above this: `crates/cmdr-suggested-ops/CLAUDE.md` (proposing),
-`apps/desktop/src-tauri/src/agent/suggestion_answers/CLAUDE.md`.
+`crates/cmdr-agent/src/suggestion_answers/CLAUDE.md`.

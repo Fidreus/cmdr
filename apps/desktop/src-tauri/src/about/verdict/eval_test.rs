@@ -255,7 +255,7 @@ async fn verdict_eval() {
                     "{} isn't served",
                     class.model()
                 );
-                let call = crate::agent::chat::session::verdict_call_settings_for(
+                let call = cmdr_agent::chat::session::verdict_call_settings_for(
                     class.provider(),
                     class.model(),
                     reported.as_ref(),
@@ -267,7 +267,7 @@ async fn verdict_eval() {
         }
         if classes.contains(&Class::Local) {
             let server = local_test::LocalServer::start().await;
-            let call = crate::agent::chat::session::verdict_call_settings_for(
+            let call = cmdr_agent::chat::session::verdict_call_settings_for(
                 Class::Local.provider(),
                 "local",
                 None,

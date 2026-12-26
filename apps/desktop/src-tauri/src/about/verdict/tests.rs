@@ -22,11 +22,11 @@ use crate::about::probe::probe;
 use crate::about::route::local_gathered;
 use crate::about::session::{AboutSink, Gathered};
 use crate::about::tests::Recorder;
-use crate::agent::llm::fake::{FakeAgentLlm, Hold, Pace, ScriptedTurn};
-use crate::agent::llm::types::{AgentMessage, AgentPart, AgentUsage, CallSettings, ProviderTag};
-use crate::agent::llm::{AgentDeltaStream, AgentLlm};
-use crate::agent::pricing::PricedCost;
 use crate::test_support::{TestDir, wait_until_async};
+use cmdr_agent::llm::fake::{FakeAgentLlm, Hold, Pace, ScriptedTurn};
+use cmdr_agent::llm::types::{AgentMessage, AgentPart, AgentUsage, CallSettings, ProviderTag};
+use cmdr_agent::llm::{AgentDeltaStream, AgentLlm};
+use cmdr_agent::pricing::PricedCost;
 use cmdr_tools::ToolDeclaration;
 use cmdr_tools::read::inspect::{FileRow, TextAsk};
 
@@ -95,7 +95,7 @@ impl World {
             trust: ModelTrust::OftenWrong,
             meter: Arc::new(move |usage: AgentUsage| {
                 metered.fetch_add(1, Ordering::SeqCst);
-                crate::agent::pricing::price_call(ProviderTag::Anthropic, "claude-haiku-5-5", usage)
+                cmdr_agent::pricing::price_call(ProviderTag::Anthropic, "claude-haiku-5-5", usage)
             }),
         }
     }
@@ -860,7 +860,7 @@ fn the_stop_command_stops_only_that_cards_verdict() {
 /// An unpriced model's cost reads unknown, never $0.
 #[test]
 fn an_unpriced_model_reads_unknown() {
-    let priced: PricedCost = crate::agent::pricing::price_call(
+    let priced: PricedCost = cmdr_agent::pricing::price_call(
         ProviderTag::Anthropic,
         "claude-from-the-future",
         AgentUsage {

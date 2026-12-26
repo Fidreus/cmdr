@@ -25,12 +25,12 @@ use tokio_util::sync::CancellationToken;
 
 use crate::ai::client::{AiBackend, AiError, map_genai_error};
 
-use crate::agent::llm::cache_refresh::{CacheRefresh, RefreshAsk, documented_refresh};
-use crate::agent::llm::types::{
+use cmdr_agent::llm::cache_refresh::{CacheRefresh, RefreshAsk, documented_refresh};
+use cmdr_agent::llm::types::{
     AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole, AgentStopReason, AgentToolCall, AgentUsage,
     CallSettings, ProviderTag, ReasoningEffort, ReasoningState,
 };
-use crate::agent::llm::{AgentDeltaStream, AgentLlm};
+use cmdr_agent::llm::{AgentDeltaStream, AgentLlm};
 use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
 
 mod cache;

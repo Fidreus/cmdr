@@ -12,8 +12,8 @@ import (
 
 // promptsDir holds the agent's prompt files (`<name>.md`, YAML frontmatter plus a
 // `{{variable}}` body) and `mod.rs`, the one module that renders them. How the two halves
-// work: `apps/desktop/src-tauri/src/agent/prompts/CLAUDE.md`.
-const promptsDir = "apps/desktop/src-tauri/src/agent/prompts"
+// work: `crates/cmdr-agent/src/prompts/CLAUDE.md`.
+const promptsDir = "crates/cmdr-agent/src/prompts"
 
 // promptFrontmatterKeys is every key a prompt's frontmatter carries, each required. The
 // first four describe the prompt for its next editor; `variables` is the contract with the

@@ -4,8 +4,8 @@
 //! ❗ The two stops are a security promise: after "Allow cloud AI" goes off, or the organization's policy
 //! narrows AI, nothing already running goes on. `ai_effects_test.rs` runs a withdrawal through this list.
 
-use crate::agent::{chat, wake};
 use crate::ai::effects::{AiEffects, ProviderPush};
+use cmdr_agent::{chat, wake};
 
 /// The effects, for `ai::effects::connect`.
 pub(crate) fn all() -> AiEffects {

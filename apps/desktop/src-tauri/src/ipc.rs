@@ -47,8 +47,6 @@ use std::collections::HashMap;
 
 use tauri_specta::{Builder, collect_events};
 
-use crate::agent::chat::stream::AskCmdrTurn;
-use crate::agent::wake::{AgentWakeStaged, AgentWakeStatus};
 use crate::clipboard::ClipboardPasteSettled;
 use crate::commands::search::SearchIndexReadyEvent;
 use crate::events::index_mapping::{
@@ -90,6 +88,8 @@ use crate::volume_broadcast::{
     VolumesChanged,
 };
 use crate::volume_lifecycle::eject::VolumesEjectingChanged;
+use cmdr_agent::chat::stream::AskCmdrTurn;
+use cmdr_agent::wake::{AgentWakeStaged, AgentWakeStatus};
 use cmdr_tools::propose::rename::BulkRenameCheckProgress;
 // Window-management events: emit_to-targeted window lifecycle.
 use crate::window_events::{
@@ -1312,7 +1312,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             wire::OperationsChanged,
             SuggestionsChanged,
             // The activity view's history moved (agent/activity/).
-            crate::agent::activity::wire::ActivityChanged,
+            cmdr_agent::activity::wire::ActivityChanged,
             // How far a rename review's check has got (crates/cmdr-tools/src/propose/rename/check.rs).
             BulkRenameCheckProgress,
             // Every Ask Cmdr turn's progress, keyed by conversation: rail sends and wakes

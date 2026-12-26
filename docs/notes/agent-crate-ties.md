@@ -1,9 +1,9 @@
 # What `agent` needs from the app
 
-The map for turning `apps/desktop/src-tauri/src/agent/` into a crate (#2051, step 4): every app module that production
-code in `agent` names, how often, and the way out. Counted with the graph behind `module-pairs` (`buildAppModuleGraph`,
-tests and comments left out). `tools` (69 references at the start) isn't in the count: it becomes a crate's name when it
-moves (`tools-crate-ties.md`).
+The map for turning `crates/cmdr-agent/src/` into a crate (#2051, step 4): every app module that production code in
+`agent` names, how often, and the way out. Counted with the graph behind `module-pairs` (`buildAppModuleGraph`, tests
+and comments left out). `tools` (69 references at the start) isn't in the count: it becomes a crate's name when it moves
+(`tools-crate-ties.md`).
 
 **102 references to 23 modules at the start (2026-12-26), 0 now.** `agent` names `tools` 68 times, and nothing else of
 the app.

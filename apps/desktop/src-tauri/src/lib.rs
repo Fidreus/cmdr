@@ -33,7 +33,6 @@ mod logging;
 /// "Tell me about this": gathers a file or folder's fact card. See its `CLAUDE.md`.
 mod about;
 mod adb;
-pub mod agent;
 mod agent_follows;
 mod agent_llm;
 mod agent_memory;
@@ -563,14 +562,14 @@ pub fn run() {
             volume_lifecycle::eject::init_ejecting_volume_emitter(app.handle());
 
             // The status-corner indicator subscribes to this rather than polling `main.db`.
-            suggested_ops::connect(app.handle(), agent::activity::on_suggestions_moved);
+            suggested_ops::connect(app.handle(), cmdr_agent::activity::on_suggestions_moved);
             // Every Ask Cmdr turn — a rail send or a wake — streams over this one event, keyed
             // by conversation. Before the agent starts, since a wake can fire from launch replay.
-            agent::chat::stream::init_turn_event_emitter(app.handle());
+            cmdr_agent::chat::stream::init_turn_event_emitter(app.handle());
             // Same, for the status corner's wake indicator and the one thing a wake says out
             // loud: it staged something to review (agent/wake/{indicator,staged}.rs).
-            agent::wake::init_wake_status_emitter(app.handle());
-            agent::wake::init_wake_staged_emitter(app.handle());
+            cmdr_agent::wake::init_wake_status_emitter(app.handle());
+            cmdr_agent::wake::init_wake_staged_emitter(app.handle());
 
             // Restricted-paths tracker (TCC-gated paths the user has been
             // denied access to). Installs an NSApplicationDidBecomeActive
@@ -967,7 +966,7 @@ pub fn run() {
             // register its handle. The chat runtime and the Ask Cmdr IPC commands are its
             // consumers; opening here runs the migration ladder at startup and keeps the
             // DB current.
-            agent::start(app.handle());
+            cmdr_agent::start(app.handle());
 
             // The backend's gates read `settings.json` fresh, and each window's disk save is
             // debounced, so a fresh-read key saves the moment it reaches the shared store, then

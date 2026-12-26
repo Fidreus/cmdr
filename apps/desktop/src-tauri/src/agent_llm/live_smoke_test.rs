@@ -32,8 +32,8 @@ use tokio_util::sync::CancellationToken;
 use crate::ai::client::AiBackend;
 
 use super::genai_impl::GenaiAgentLlm;
-use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::{
+use cmdr_agent::llm::AgentLlm;
+use cmdr_agent::llm::types::{
     AgentDelta, AgentMessage, AgentPart, AgentRole, AgentStopReason, AgentUsage, ProviderTag, ReasoningEffort,
 };
 use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
@@ -63,7 +63,7 @@ async fn run_one(backend: AiBackend, prompt: &str) -> String {
             "You are a terse assistant. Answer in one short sentence.",
             &[],
             &messages,
-            crate::agent::llm::CallSettings::default(),
+            cmdr_agent::llm::CallSettings::default(),
             CancellationToken::new(),
         )
         .await
@@ -166,9 +166,9 @@ async fn run_tool_loop_with(backend: AiBackend, effort: ReasoningEffort, system:
                 system,
                 &tools,
                 &messages,
-                crate::agent::llm::CallSettings {
+                cmdr_agent::llm::CallSettings {
                     effort,
-                    ..crate::agent::llm::CallSettings::default()
+                    ..cmdr_agent::llm::CallSettings::default()
                 },
                 CancellationToken::new(),
             )
@@ -441,8 +441,8 @@ async fn assert_cache_reads(label: &str, backend: AiBackend, provider: ProviderT
     let outcome = run_tool_loop_with(backend, ReasoningEffort::ProviderDefault, &cache_padded_system()).await;
     assert!(outcome.calls.len() >= 2, "{label}: expected 2+ calls");
     for (index, usage) in outcome.calls.iter().enumerate() {
-        let priced = crate::agent::pricing::price_call(provider, model, *usage);
-        let uncached = crate::agent::pricing::price_call(
+        let priced = cmdr_agent::pricing::price_call(provider, model, *usage);
+        let uncached = cmdr_agent::pricing::price_call(
             provider,
             model,
             AgentUsage {
@@ -499,9 +499,9 @@ async fn assert_refresh_reads_the_cache(label: &str, backend: AiBackend, effort:
     // Unique per run, so the first call can't read what an earlier run left behind.
     let system = format!("Run {}. {}", uuid::Uuid::new_v4(), cache_padded_system());
     let messages = user_turn("Say OK.");
-    let call = crate::agent::llm::CallSettings {
+    let call = cmdr_agent::llm::CallSettings {
         effort,
-        ..crate::agent::llm::CallSettings::default()
+        ..cmdr_agent::llm::CallSettings::default()
     };
     let respond = async || -> AgentUsage {
         let stream = llm
@@ -659,7 +659,7 @@ struct DeferredRun {
 
 /// The answer a tool-search call gets for real, through the pair's own handlers and the schema gate, and
 /// a canned yes for the tool it reaches. Nothing touches an app, so nothing here moves a pane.
-async fn answer_deferred_call(effective: &crate::agent::llm::types::AgentToolCall) -> serde_json::Value {
+async fn answer_deferred_call(effective: &cmdr_agent::llm::types::AgentToolCall) -> serde_json::Value {
     let refused = |error: cmdr_tools::ToolError| serde_json::json!({ "problem": error.message, "data": error.data });
     let name = effective.tool.as_wire_name();
     if cmdr_tools::tool_access(name).is_none() {
@@ -733,7 +733,7 @@ async fn answer_deferred_call(effective: &crate::agent::llm::types::AgentToolCal
 /// pair's schemas fails here.
 async fn run_deferred_tool_turn(backend: AiBackend, request: &str) -> DeferredRun {
     let llm = GenaiAgentLlm::new(backend);
-    let system = crate::agent::chat::system_prompt::system_prompt();
+    let system = cmdr_agent::chat::system_prompt::system_prompt();
     let tools = cmdr_tools::agent_tool_declarations();
     // The shape a rail turn opens with: the app's facts, then what the person typed.
     let mut messages = vec![AgentMessage {
@@ -758,7 +758,7 @@ async fn run_deferred_tool_turn(backend: AiBackend, request: &str) -> DeferredRu
                 &system,
                 &tools,
                 &messages,
-                crate::agent::llm::CallSettings::default(),
+                cmdr_agent::llm::CallSettings::default(),
                 CancellationToken::new(),
             )
             .await

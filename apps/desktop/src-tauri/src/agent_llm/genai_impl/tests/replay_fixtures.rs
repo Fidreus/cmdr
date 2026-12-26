@@ -24,9 +24,9 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use super::super::GenaiAgentLlm;
-use crate::agent::llm::types::{AgentDelta, AgentMessage, AgentPart, AgentRole, ReasoningEffort};
-use crate::agent::llm::{AgentLlm, CallSettings, RefreshAsk};
 use crate::ai::client::AiBackend;
+use cmdr_agent::llm::types::{AgentDelta, AgentMessage, AgentPart, AgentRole, ReasoningEffort};
+use cmdr_agent::llm::{AgentLlm, CallSettings, RefreshAsk};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
 

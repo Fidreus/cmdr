@@ -506,7 +506,7 @@ A reopen on the same item gets `verdictPlanned` then `verdictFromEarlier { conte
    `for_provider`. The user message
    is the language line, a header saying everything below is data written by whoever made the item, and ONE fence
    holding the projection (`model::for_model`), the rows still out, and the peek; every marker inside is defanged, so
-   the content can't close the fence. The fence is `apps/desktop/src-tauri/src/agent/fence.rs`, shared with Ask Cmdr's
+   the content can't close the fence. The fence is `crates/cmdr-agent/src/fence.rs`, shared with Ask Cmdr's
    blocks; it repeats until no marker is left, since two markers sharing their dashes come out of one pass as a whole one.
    No eval card needs a second pass (`every_card_builds_through_the_shipped_projection` counts the markers), so the
    eval's results hold for it.
@@ -584,7 +584,7 @@ prompt.
    (`take_left_out`, and the block says one was left out): it was written from what the gate now holds back. Only a take
    whose `contents` is `Protected` still goes, since the same gate had already cut it to name-level facts. The rail and
    the row keep it either way. Past 16,000 bytes whole rows go, biggest first, and `rowsLeftOut` names them.
-4. **The part** (`AgentPart::AboutCard`, `apps/desktop/src-tauri/src/agent/llm/types/about_card.rs`) opens the person's first message. From there
+4. **The part** (`AgentPart::AboutCard`, `crates/cmdr-agent/src/llm/types/about_card.rs`) opens the person's first message. From there
    it's the chat's: `agent/chat/DETAILS.md` § The handed-over card.
 
 **The stash is in memory**, four entries, oldest out: an abandoned handoff stores nothing and leaves no thread.
@@ -598,7 +598,7 @@ in `llm-logs/` with the rest of that chat's prompt; the card's own call never do
 needs both, and `agent` may not depend on `about` (`about` depends on `agent`).
 
 Tests: `handoff_tests.rs` (every moment of a card's life, a refused and an accepted send, the bounds, visits, a protected
-item), `apps/desktop/src-tauri/src/agent/chat/runtime/about_card_tests.rs`, and `apps/desktop/src-tauri/src/agent/chat/context/about_card_tests.rs`.
+item), `crates/cmdr-agent/src/chat/runtime/about_card_tests.rs`, and `crates/cmdr-agent/src/chat/context/about_card_tests.rs`.
 
 ## Tests
 

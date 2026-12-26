@@ -1,13 +1,13 @@
 //! The activity window's one read: a merged page over `main.db`, the operation log, and the security
-//! log (`crate::agent::activity::page`). This opens the three and hands them over; a store that
+//! log (`cmdr_agent::activity::page`). This opens the three and hands them over; a store that
 //! won't open comes back named in `unavailable`, never as a failed page.
 
 use std::path::Path;
 
 use tauri::AppHandle;
 
-use crate::agent::activity::page::{ActivitySources, read_page};
-use crate::agent::activity::wire::{ActivityCursor, ActivityFilter, ActivityPage};
+use cmdr_agent::activity::page::{ActivitySources, read_page};
+use cmdr_agent::activity::wire::{ActivityCursor, ActivityFilter, ActivityPage};
 
 /// One page of the activity view, newest first, strictly after `before` (`None` = from the newest).
 #[tauri::command]

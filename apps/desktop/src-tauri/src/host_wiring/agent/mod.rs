@@ -5,17 +5,17 @@ mod security;
 
 use tauri::{AppHandle, Runtime};
 
-use crate::agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS;
-use crate::agent::chat::slot_status::{ProviderFacts, ProviderReadiness, provider_readiness};
-use crate::agent::from_app::{
-    self, Ai, Ask, CallLog, Counts, FromApp, ModelAnswer, ReadyModel, Security, Settings, Writes,
-};
 use crate::agent_llm::genai_impl::GenaiAgentLlm;
 use crate::ai::client::AiBackend;
 use crate::ai::llm_log::LlmLogContext;
 use crate::ai::manager::BackendResolution;
 use crate::settings;
 use crate::state_recovery::{self, StateFile};
+use cmdr_agent::chat::budget::MIN_LOCAL_CONTEXT_TOKENS;
+use cmdr_agent::chat::slot_status::{ProviderFacts, ProviderReadiness, provider_readiness};
+use cmdr_agent::from_app::{
+    self, Ai, Ask, CallLog, Counts, FromApp, ModelAnswer, ReadyModel, Security, Settings, Writes,
+};
 
 /// A local server starts at the floor, so Ask Cmdr runs on it before any setting arrives.
 const _: () = assert!(crate::ai::state::DEFAULT_CONTEXT_SIZE == MIN_LOCAL_CONTEXT_TOKENS);

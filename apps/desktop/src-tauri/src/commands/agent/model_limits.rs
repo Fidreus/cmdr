@@ -4,11 +4,11 @@
 
 use tauri::AppHandle;
 
-use crate::agent::chat::budget::{WindowSource, known_window};
-use crate::agent::chat::effort::{EffortLevel, KnowledgeSource, ModelReport, effort_options};
-use crate::agent::chat::session::cloud_provider_tag;
-use crate::agent::llm::types::ProviderTag;
 use crate::ai::model_capabilities;
+use cmdr_agent::chat::budget::{WindowSource, known_window};
+use cmdr_agent::chat::effort::{EffortLevel, KnowledgeSource, ModelReport, effort_options};
+use cmdr_agent::chat::session::cloud_provider_tag;
+use cmdr_agent::llm::types::ProviderTag;
 
 /// Where the window Settings › AI shows came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]

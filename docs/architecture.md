@@ -363,8 +363,8 @@ All under `apps/desktop/src-tauri/src/`.
   with each proposal on the two channels that reach them and the agent. Its `agent/tool_gate.rs` dispatches
   `cmdr-tools`' toolset, where its `policy::admit` alone decides (`crates/cmdr-tools/DETAILS.md` § The rule), and
   `agent/line/` says what the rail shows of each call. Its `agent/activity/` is the activity view's merged history over
-  the agent's stores, the operation log, and the security log. The promise is in
-  `apps/desktop/src-tauri/src/agent/DETAILS.md` § The promise. See its `apps/desktop/src-tauri/src/agent/CLAUDE.md`
+  the agent's stores, the operation log, and the security log. The promise is in `crates/cmdr-agent/DETAILS.md` § The
+  promise. See its `crates/cmdr-agent/CLAUDE.md`
 - `suggested_ops/`: the app's half of `cmdr-suggested-ops`: the index and volumes it reads, the acceptance-rate metric,
   the `suggestions-changed` event, and reading the saved servers a card is checked against. See its
   `apps/desktop/src-tauri/src/suggested_ops/CLAUDE.md`
