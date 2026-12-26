@@ -12,7 +12,7 @@ use super::*;
 use crate::file::{all_visits, path_of};
 
 /// `visits-root.db` as 0.66.0 wrote it: made by running that build's own importance
-/// writer over an empty folder, closed cleanly.
+/// writer over an empty folder on a Mac, closed cleanly.
 const FROM_0_66_0: &[u8] = include_bytes!("../testdata/visits-0.66.0.db");
 
 const PROJECTS: &str = "/Users/test_user_1/projects";
@@ -34,8 +34,30 @@ fn root() -> VolumeId {
 /// A data dir holding the file 0.66.0 left.
 fn data_dir_from_0_66_0() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("temp dir");
-    std::fs::write(path_of(dir.path(), &root()), FROM_0_66_0).expect("0.66.0's file");
+    let db = path_of(dir.path(), &root());
+    std::fs::write(&db, FROM_0_66_0).expect("0.66.0's file");
+    key_as_this_platform_does(&db);
     dir
+}
+
+/// Gives every row the key an older build would have written on the platform the test
+/// runs on. The fixtures come from a Mac, whose keys ignore case, and a visits file
+/// never changes platforms: on Linux, a Mac's keys would make every visit a second row.
+fn key_as_this_platform_does(db: &Path) {
+    let conn = sqlite_util::open(db).expect("open");
+    let mut stmt = conn.prepare("SELECT path FROM visits").expect("prepare");
+    let paths: Vec<String> = stmt
+        .query_map([], |row| row.get(0))
+        .expect("query")
+        .collect::<Result<_, _>>()
+        .expect("paths");
+    for path in paths {
+        conn.execute(
+            "UPDATE visits SET path_folded = ?1 WHERE path = ?2",
+            [&normalize_for_comparison(&path), &path],
+        )
+        .expect("key");
+    }
 }
 
 /// The schema a file holds: every table's SQL, and the version it's stamped with.
@@ -198,6 +220,9 @@ fn write_combined(dir: &Path, schema: &str) {
         .expect("collation");
     conn.execute_batch("PRAGMA journal_mode = WAL;").expect("wal");
     conn.execute_batch(schema).expect("an older build's store");
+    if schema == SCHEMA_3 {
+        key_as_this_platform_does(&dir.join("importance-root.db"));
+    }
 }
 
 /// Each shipped combined schema moves, onto nothing and onto a file 0.66.0 already
