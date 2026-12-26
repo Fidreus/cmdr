@@ -277,7 +277,7 @@ pub(crate) fn run_if_loaded(query: &SearchQuery, volume_id: &str) -> Option<Resu
 /// as "nothing found". Synchronous, like [`run_blocking`].
 pub(crate) fn run_blocking_on(query: &SearchQuery, volume_id: &str) -> Option<Result<SearchResult, String>> {
     volumes::touch_activity();
-    let loaded = match volumes::ensure_volume(volume_id) {
+    let loaded = match coverage::arena_for_index_only(&target_on(query, volume_id)) {
         VolumeLoad::Loaded(v) => v,
         VolumeLoad::NotIndexed => return None,
         VolumeLoad::Failed(e) => {

@@ -571,8 +571,9 @@ Two mechanisms, both load-bearing:
   (`ground/tests/gaps.rs::a_search_elsewhere_doesnt_cost_the_next_one_its_rows`).
 
 **Decision: a search limited to a folder catches up whatever the mark says** (`Target::from_scope`; David, 2026-12-25,
-#2481). Otherwise a file made since the arena was read stayed missing for up to 30 s, with no word about it. Typing
-asks through `coverage::arena_for_index_only`, a live or granted run through `arena_for_coverage`, and an arena whose token is the index's own skips it. A search of a whole drive answers
+#2481). Otherwise a file made since the arena was read stayed missing for up to 30 s, with no word about it. Typing and an
+agent's look at one index (`run_blocking_on`) ask through `coverage::arena_for_index_only`, a live or granted run
+through `arena_for_coverage`, and an arena whose token is the index's own skips it. A search of a whole drive answers
 from the arena it finds unless a marked folder has been listed since, and that includes a scope naming the drive's own
 root (`LoadedVolume::is_whole`): the dialog's "This volume" and a volume an agent names without a folder
 come as that path. What's left is the watcher's own delay, about a second, and a file that was renamed or moved, which
