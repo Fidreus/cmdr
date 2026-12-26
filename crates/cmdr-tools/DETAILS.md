@@ -880,6 +880,9 @@ events, and wait for the window's answers. So the crate isn't on `index-crate-is
 refuse `tauri`. Cutting it means an emit, a round trip, and the three stores in `FromApp`; until then, nothing here may
 name the app, which cargo holds, and a type a core-only binary needs belongs in `crates/cmdr-agent-tools/`.
 
+On Windows, a program that links `tauri` starts only with a manifest that asks for Common Controls v6, so `build.rs`
+embeds `windows/test.manifest` in this crate's test programs. Any other crate that comes to link `tauri` needs the same.
+
 ## The public surface is capped
 
 `index-crate-isolation` holds the crate to 41 root promises, 24 public modules, and 283 public items in them: what the
