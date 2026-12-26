@@ -351,7 +351,7 @@ impl Volume for LocalWindowsVolume {
     /// [`entry_kind`](Volume::entry_kind) settles it by itself.
     fn undecided_folder<'a>(
         &'a self,
-        _picked: &'a [cmdr_fs::app_path::AppPathBuf],
+        _picked: &'a [AppPathBuf],
         _go: FoldersGo,
     ) -> Answering<'a, Result<Option<FolderTwins>, VolumeError>> {
         Box::pin(async { Ok(None) })
