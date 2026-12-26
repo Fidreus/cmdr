@@ -449,6 +449,8 @@ pub fn run() {
             // Every `log_error!` from here on reaches Flow B. One before this is in the log all the
             // same, and had nothing to open: the state provider and the opt-in both come later.
             logging::listen_for_errors(error_reporter::auto_dispatcher::on_error_logged);
+            // Apart from the tools' connect, so a launch that forgot that one still reports it.
+            cmdr_tools::from_app::report_a_missing_connect_with(host_wiring::tools::report_error);
             // What a report says about the panes, volumes, and running work. An error before this
             // still gets its report, without that part.
             error_reporter::set_state_provider(report_state::for_app(app.handle()));

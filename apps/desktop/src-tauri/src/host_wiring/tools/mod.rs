@@ -27,8 +27,8 @@ use crate::volume_registry::get_volume_manager;
 use crate::window_events::{CommandRoad, ExecuteCommand};
 use cmdr_fs::volume::{UnlockError, UnlockOutcome};
 use cmdr_tools::from_app::{
-    self, Apps, Automation, BackgroundStatus, Download, Engines, FromApp, Logs, NoDownload, Previews, Search,
-    Suggestions, Tags, UnlockAsk, Volumes, Window,
+    self, Apps, Automation, BackgroundStatus, Download, Engines, ErrorSite, FromApp, Logs, NoDownload, Previews,
+    Search, Suggestions, Tags, UnlockAsk, Volumes, Window,
 };
 
 /// Connects the tools. Call once in `setup()`, before anything can call one.
@@ -39,6 +39,19 @@ pub(crate) fn connect(app: &AppHandle) {
         Box::new(move || crate::config::resolved_app_data_dir(&data_of)),
         move || crate::agent_memory::store_for(&notes_of),
     ));
+}
+
+/// An error of the tools', logged the way the app's own `log_error!` does it.
+pub(crate) fn report_error(site: ErrorSite, message: &str) {
+    crate::logging::report_error(
+        site.target,
+        crate::logging::LogSite {
+            module: site.module,
+            line: site.line,
+        },
+        message,
+        &std::backtrace::Backtrace::force_capture(),
+    );
 }
 
 /// The app's own answers for a test binary, which runs no launch: the data folder is the one a store without an
@@ -146,17 +159,7 @@ fn answers<R: Runtime>(
             redact_line: crate::redact::redact_line,
             note_content_read: |tool| security_log::record(SecurityEvent::McpContentRead { tool }),
             note_content_refusal: security_log::note_content_refusal,
-            report_error: |site, message| {
-                crate::logging::report_error(
-                    site.target,
-                    crate::logging::LogSite {
-                        module: site.module,
-                        line: site.line,
-                    },
-                    message,
-                    &std::backtrace::Backtrace::force_capture(),
-                );
-            },
+            report_error,
             contain_panics: |f| crate::crash_reporter::contain_panics(f).is_some(),
         },
         suggestions: Suggestions {
@@ -236,15 +239,24 @@ mod tests {
     #[test]
     fn the_app_connects_the_tools_before_anything_can_call_one() {
         use crate::test_support::place_in_lib_rs as place;
-        let connected = place("host_wiring::tools::connect(app.handle()");
-        for later in [
-            "host_wiring::operations::install(",
-            "agent::start(",
-            "mcp::start_mcp_server_background(",
+        // `place` fails when `lib.rs` has no such call, which nothing else notices: both are `pub` in a crate.
+        for connected in [
+            "host_wiring::tools::connect(app.handle()",
+            "cmdr_tools::hosted::set_about(",
+            "cmdr_tools::from_app::report_a_missing_connect_with(",
         ] {
+            for later in ["agent::start(", "mcp::start_mcp_server_background("] {
+                assert!(place(connected) < place(later), "`{later}` comes before `{connected}`");
+            }
+        }
+        for connected in [
+            "host_wiring::tools::connect(app.handle()",
+            "cmdr_tools::hosted::set_about(",
+        ] {
+            let engine = "host_wiring::operations::install(";
             assert!(
-                connected < place(later),
-                "`{later}` comes before the tools are connected"
+                place(connected) < place(engine),
+                "`{engine}` comes before `{connected}`"
             );
         }
     }

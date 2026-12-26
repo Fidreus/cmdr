@@ -377,7 +377,7 @@ pub struct Logs {
     /// This tool was refused file contents.
     pub note_content_refusal: fn(ContentTool, ProtectedContent),
     /// Logs an error the way the app's own `log_error!` does, so it can raise an error report.
-    pub report_error: fn(ErrorSite, &str),
+    pub report_error: ReportError,
     /// Runs a foreign parser, keeping a panic in it out of the crash reports. `false` when it panicked.
     pub contain_panics: fn(&mut dyn FnMut()) -> bool,
 }
@@ -485,13 +485,35 @@ pub fn from_app() -> &'static FromApp {
     if let Some(answers) = crate::testing::answers() {
         let _ = FROM_APP.get_or_init(answers);
     }
-    connected(&FROM_APP)
+    connected(&FROM_APP, REPORT_MISSING.get().copied())
+}
+
+/// Raises an error the way the app's own `log_error!` does.
+pub type ReportError = fn(ErrorSite, &str);
+
+static REPORT_MISSING: OnceLock<ReportError> = OnceLock::new();
+
+/// How a missing [`connect`] raises an error report. Handed over on its own, at launch: the connect that would
+/// bring it is what's missing then.
+pub fn report_a_missing_connect_with(report: ReportError) {
+    let _ = REPORT_MISSING.set(report);
 }
 
 /// [`from_app`] over a given slot, so a test can hand an empty one in.
-fn connected(slot: &'static OnceLock<FromApp>) -> &'static FromApp {
+fn connected(slot: &'static OnceLock<FromApp>, report: Option<ReportError>) -> &'static FromApp {
     slot.get().unwrap_or_else(|| {
-        log::error!(target: "agent::tools", "nothing connected the tools to the app at launch, so they see nothing and start nothing");
+        let missing = "nothing connected the tools to the app at launch, so they see nothing and start nothing";
+        match report {
+            Some(report) => report(
+                ErrorSite {
+                    target: "agent::tools",
+                    module: module_path!(),
+                    line: line!(),
+                },
+                missing,
+            ),
+            None => log::error!(target: "agent::tools", "{missing}"),
+        }
         unconnected()
     })
 }
@@ -658,12 +680,24 @@ pub(crate) fn nothing() -> FromApp {
 mod tests {
     use super::*;
 
+    /// The person's automatic error report still goes out: it's the app that has to hear of a launch that forgot.
+    #[test]
+    fn a_missing_connect_raises_an_error_report() {
+        static EMPTY: OnceLock<FromApp> = OnceLock::new();
+        static HEARD: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+        connected(
+            &EMPTY,
+            Some(|site, _| HEARD.lock().expect("no poison in a test").push(site.target)),
+        );
+        assert_eq!(*HEARD.lock().expect("no poison in a test"), ["agent::tools"]);
+    }
+
     /// A launch that forgot [`connect`]: the tools see nothing, and the content gate's protected folder is the
     /// whole disk, so it refuses rather than reading Cmdr's own data as any other file.
     #[test]
     fn a_missing_connect_is_an_error_in_the_log_and_reads_nothing() {
         static EMPTY: OnceLock<FromApp> = OnceLock::new();
-        let (app, logged) = crate::test_support::capture_logs(|| connected(&EMPTY));
+        let (app, logged) = crate::test_support::capture_logs(|| connected(&EMPTY, None));
 
         assert!(
             logged
