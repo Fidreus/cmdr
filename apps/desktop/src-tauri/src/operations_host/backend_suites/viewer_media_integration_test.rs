@@ -191,7 +191,7 @@ fn mtp_pictures_and_a_pdf_render_through_the_volume() {
         let remote: Arc<dyn Volume> = Arc::new(volume_for(&device, None).await);
         (guard, device, remote)
     });
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), Arc::clone(&remote));
+    get_volume_manager().register(&test_volume_id(id), Arc::clone(&remote));
     for (name, bytes, kind, mime) in &files {
         renders(id, &Path::new("/").join(name), bytes, *kind, mime);
     }
