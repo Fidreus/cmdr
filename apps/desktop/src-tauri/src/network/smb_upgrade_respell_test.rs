@@ -27,6 +27,8 @@ const PAYLOAD: &[u8] = b"a photo the upgrade must not strand";
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
 async fn smb_integration_a_pane_in_an_accented_folder_survives_the_upgrade_to_a_direct_connection() {
+    // The respelled listing asks the file tools for its rows' tags and badges.
+    crate::host_wiring::file_tools::connect();
     let own = OwnNetwork::new();
     use crate::test_support::wait_until_async;
 
