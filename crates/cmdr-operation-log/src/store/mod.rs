@@ -349,7 +349,7 @@ pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow,
         NotRollbackableReason::from_token,
         "not_rollbackable_reason",
     )?;
-    let rolls_back_op_id: Option<String> = row.get(7)?;
+    let undoes_another = row.get_ref(7)? != rusqlite::types::ValueRef::Null;
     let ended_at: Option<i64> = row.get(11)?;
     Ok(OperationRow {
         op_id: row.get(0)?,
@@ -362,9 +362,9 @@ pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow,
             stored_reason,
             rollback_state,
             ended_at.is_some(),
-            rolls_back_op_id.is_some(),
+            undoes_another,
         ),
-        rolls_back_op_id,
+        rolls_back_op_id: row.get(7)?,
         // Resolved by `fill_beside_the_row` once the query has drained: the mapper
         // holds a `Row`, not the connection it came from.
         inverse_op_id: None,
