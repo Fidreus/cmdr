@@ -164,23 +164,17 @@ mod tests {
 
         let listing = foreground::lease_foreground_on(&listed);
         assert!(
-            volume_idle_for(&AppUserActivity, &test_volume_id(listed.as_str()), decayed),
+            volume_idle_for(&AppUserActivity, &listed, decayed),
             "the timestamp half is idle at a zero window, which is what isolates the lease"
         );
-        assert_eq!(
-            AppUserActivity.volume_foreground_leases(&test_volume_id(listed.as_str())),
-            1
-        );
+        assert_eq!(AppUserActivity.volume_foreground_leases(&listed), 1);
         assert!(
             !AppHostPolicy.clearance(&listed, decayed).volume_idle,
             "the index must narrow for the listing's whole duration"
         );
 
         drop(listing);
-        assert_eq!(
-            AppUserActivity.volume_foreground_leases(&test_volume_id(listed.as_str())),
-            0
-        );
+        assert_eq!(AppUserActivity.volume_foreground_leases(&listed), 0);
         assert!(
             !AppHostPolicy.clearance(&listed, Duration::from_secs(30)).volume_idle,
             "the listing stamped the volume, so the debounce keeps the index narrowed after it"
@@ -220,14 +214,7 @@ mod tests {
         let quiet = test_volume_id("test://host_policy/untouched");
         let _listing = foreground::lease_foreground_on(&test_volume_id(listed));
         assert!(AppHostPolicy.clearance(&quiet, Duration::ZERO).volume_idle);
-        assert!(volume_idle_for(
-            &AppUserActivity,
-            &test_volume_id(quiet.as_str()),
-            Duration::ZERO
-        ));
-        assert_eq!(
-            AppUserActivity.volume_foreground_leases(&test_volume_id(quiet.as_str())),
-            0
-        );
+        assert!(volume_idle_for(&AppUserActivity, &quiet, Duration::ZERO));
+        assert_eq!(AppUserActivity.volume_foreground_leases(&quiet), 0);
     }
 }

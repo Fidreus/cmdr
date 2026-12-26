@@ -395,7 +395,7 @@ async fn stop_ends_a_reconnect_wait_and_answers_cancelled() {
 
 fn news(volume_id: &VolumeId, connection: VolumeConnection) -> ConnectionNews {
     ConnectionNews {
-        volume_id: test_volume_id(volume_id.as_str()),
+        volume_id: volume_id.clone(),
         connection,
     }
 }

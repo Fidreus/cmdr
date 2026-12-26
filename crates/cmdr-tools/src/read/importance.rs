@@ -537,7 +537,7 @@ pub(crate) fn folder_importance_on(
         Ok(resolved) => resolved,
         Err(miss) => return to_value(&LocationMissResult::from(miss)),
     };
-    let volume_id = &VolumeId::from_wire(resolved.location.volume_id.as_str());
+    let volume_id = &resolved.location.volume_id;
     let in_store = to_store_path(&resolved.location.path, &resolved.root)
         .ok_or_else(|| ToolError::internal("the resolver placed a path outside its volume's root"))?;
 

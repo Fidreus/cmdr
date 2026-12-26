@@ -60,7 +60,7 @@ pub(super) async fn execute_named<R: Runtime>(
     ctx.refuse_if_the_pane_moved(&state.path, &paths)?;
 
     let written = (from_app().tags.write)(TagWriteAsk {
-        volume_id: state.volume_id.as_ref().cloned(),
+        volume_id: state.volume_id.clone(),
         paths: paths.clone(),
         edits: TagEdits::Named(edits),
         initiator: ctx.caller().initiator(),

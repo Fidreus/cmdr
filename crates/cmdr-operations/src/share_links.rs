@@ -488,7 +488,7 @@ async fn one_share(
         }
         last_parent = parent;
         let share = host.volumes().share_at(volume_id, path);
-        if *found.get_or_insert_with(|| share.as_ref().cloned()) != share {
+        if *found.get_or_insert_with(|| share.clone()) != share {
             return Err(WriteOperationError::SourcesSpanVolumes {
                 path: failed_path_text(path),
             });

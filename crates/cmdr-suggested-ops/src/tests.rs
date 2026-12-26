@@ -287,7 +287,7 @@ fn a_root_off_the_disk_or_misspelled_never_answers_with_the_disks_files() {
 fn a_volume_with_no_root_refuses_rather_than_naming_the_boot_disks_files() {
     let on = |volume_id: &VolumeId| OpSelector {
         root: Location {
-            volume_id: test_volume_id(volume_id.as_str()),
+            volume_id: volume_id.clone(),
             path: "/Volumes/backup/Downloads".to_string(),
         },
         ..downloads_dmgs()

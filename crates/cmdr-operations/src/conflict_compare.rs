@@ -117,8 +117,8 @@ impl ClashCompare {
         };
         Self {
             volumes: Some(CompareVolumes {
-                source: source.volume_id.to_owned().to_string(),
-                destination: destination.volume_id.to_owned().to_string(),
+                source: source.volume_id.to_string(),
+                destination: destination.volume_id.to_string(),
             }),
             files: size.map(|size| ClashFiles {
                 source: source.file,

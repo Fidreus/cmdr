@@ -246,7 +246,7 @@ mod tests {
         let volume_id = test_volume_id("smb://rescan-test-throttled-quiet");
         let (writer, _dir, instance) = spawn_probe_writer_for(&volume_id);
         let mut reconciler = EventReconciler::new_for(
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             IndexPathSpace::root(),
             VolumeWork::for_test(&test_volume_id("rescan-hold-test")),
         );
@@ -283,7 +283,7 @@ mod tests {
         let volume_id = test_volume_id("smb://rescan-test-settling-quiet");
         let (writer, _dir, instance) = spawn_probe_writer_for(&volume_id);
         let mut reconciler = EventReconciler::new_for(
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             IndexPathSpace::root(),
             VolumeWork::for_test(&test_volume_id("rescan-hold-test")),
         );
@@ -320,7 +320,7 @@ mod tests {
         let volume_id = test_volume_id("smb://rescan-test-established-holds");
         let (writer, _dir, instance) = spawn_probe_writer_for(&volume_id);
         let mut reconciler = EventReconciler::new_for(
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             IndexPathSpace::root(),
             VolumeWork::for_test(&test_volume_id("rescan-hold-test")),
         );
@@ -351,7 +351,7 @@ mod tests {
         let volume_id = test_volume_id("smb://rescan-test-no-birthtime");
         let (writer, _dir, instance) = spawn_probe_writer_for(&volume_id);
         let mut reconciler = EventReconciler::new_for(
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             IndexPathSpace::root(),
             VolumeWork::for_test(&test_volume_id("rescan-hold-test")),
         );
@@ -403,7 +403,7 @@ mod tests {
         let volume_id = test_volume_id("smb://rescan-test-eligible-holds");
         let (writer, _dir, instance) = spawn_probe_writer_for(&volume_id);
         let mut reconciler = EventReconciler::new_for(
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             IndexPathSpace::root(),
             VolumeWork::for_test(&test_volume_id("rescan-hold-test")),
         );
@@ -430,7 +430,7 @@ mod tests {
         let volume_id = test_volume_id("smb://rescan-test-sweep-drops");
         let (writer, _dir, instance) = spawn_probe_writer_for(&volume_id);
         let mut reconciler = EventReconciler::new_for(
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             IndexPathSpace::root(),
             VolumeWork::for_test(&test_volume_id("rescan-hold-test")),
         );
@@ -467,7 +467,7 @@ mod tests {
         let volume_id = test_volume_id("smb://rescan-test-sweep-active");
         let (writer, _dir, instance) = spawn_probe_writer_for(&volume_id);
         let mut reconciler = EventReconciler::new_for(
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             IndexPathSpace::root(),
             VolumeWork::for_test(&test_volume_id("rescan-hold-test")),
         );

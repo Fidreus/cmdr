@@ -73,7 +73,7 @@ async fn preview(
             Arc::clone(&sink) as Arc<dyn ScanPreviewEventSink>,
             uuid::Uuid::new_v4().to_string(),
             sources,
-            test_volume_id(volume_id.as_str()),
+            volume_id.clone(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,

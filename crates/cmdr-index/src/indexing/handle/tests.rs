@@ -258,9 +258,7 @@ async fn a_handle_scans_an_in_memory_volume_and_reports_to_its_own_sink() {
     let volume_id = test_volume_id("smb-acceptance-test");
 
     let volumes = FakeVolumeProvider::shared();
-    volumes
-        .register(&test_volume_id(volume_id.as_str()), in_memory_share(root))
-        .mark_network(root);
+    volumes.register(&volume_id, in_memory_share(root)).mark_network(root);
 
     let events = Arc::new(RecordingSink::new());
     let (index, _installed) = Index::builder()

@@ -390,7 +390,7 @@ async fn start_for(
                     events,
                     group.source_volume_id.clone(),
                     sources,
-                    VolumeId::from_wire(volume),
+                    volume,
                     path,
                     config,
                     group.proposer,
@@ -409,7 +409,7 @@ async fn start_for(
                     events,
                     group.source_volume_id.clone(),
                     sources,
-                    VolumeId::from_wire(volume),
+                    volume,
                     path,
                     config,
                     group.proposer,
@@ -425,7 +425,7 @@ async fn start_for(
                     events,
                     group.source_volume_id.clone(),
                     sources,
-                    VolumeId::from_wire(volume),
+                    volume,
                     path,
                     VolumeCopyConfig::default(),
                     // An agent's suggestion never encrypts: a password is the person's to type.
@@ -629,10 +629,10 @@ pub(crate) async fn capture_expected_sources(volume: &dyn Volume, sources: &[App
 }
 
 /// The target a destination-binding verb stored, as the routed entry points take it.
-fn target_of(group: &ProposalGroup) -> Result<(String, String), ApprovalRefusal> {
+fn target_of(group: &ProposalGroup) -> Result<(String, VolumeId), ApprovalRefusal> {
     match (group.destination.clone(), group.destination_volume_id.clone()) {
         // The routed entry points take the app path's text, as a click's call sends it.
-        (Some(path), Some(volume)) => Ok((path.wire().into_owned(), volume.to_string())),
+        (Some(path), Some(volume)) => Ok((path.wire().into_owned(), volume)),
         _ => Err(ApprovalRefusal::TargetMissing { verb: group.verb }),
     }
 }

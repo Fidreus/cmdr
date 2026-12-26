@@ -455,7 +455,7 @@ fn a_walk_over_ground_an_earlier_walk_touched_keeps_its_rows() {
 #[test]
 fn a_truncating_rescan_of_a_share_refuses_while_a_cover_walk_is_live() {
     let volume_id = test_volume_id("cover-share-truncate-guard-test");
-    let share = Share::new(test_volume_id(volume_id.as_str()), |t| {
+    let share = Share::new(volume_id.clone(), |t| {
         vec![t.dir("scope"), t.file("scope/found.txt", 2)]
     });
     share.cover(&share.path("scope"));
@@ -492,7 +492,7 @@ fn a_share_turned_off_and_on_during_its_first_scan_gets_a_new_scan() {
 
     let volume_id = test_volume_id("cover-share-off-on-test");
     let (share, volume) = Share::instrumented(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         |t| vec![t.dir("scope"), t.file("scope/found.txt", 2)],
         Some("scope"),
     );
@@ -538,7 +538,7 @@ fn a_share_turned_off_and_on_during_its_first_scan_gets_a_new_scan() {
 #[test]
 fn a_rescan_of_a_share_refuses_while_the_phase_machine_still_owes_it_work() {
     let volume_id = test_volume_id("cover-share-phases-guard-test");
-    let share = Share::new(test_volume_id(volume_id.as_str()), |t| {
+    let share = Share::new(volume_id.clone(), |t| {
         vec![t.dir("scope"), t.file("scope/found.txt", 2)]
     });
     share.cover(&share.path("scope"));
@@ -773,7 +773,7 @@ fn a_walk_over_a_phone_covers_the_folder_it_was_pointed_at() {
     let tree = Tree(root.to_string());
     let volumes = crate::indexing::host::volumes::FakeVolumeProvider::shared();
     volumes.register(
-        &test_volume_id(volume_id.as_str()),
+        &volume_id,
         Arc::new(
             InMemoryVolume::with_entries(
                 "Phone",
@@ -861,7 +861,7 @@ fn a_walk_over_a_phone_covers_the_folder_it_was_pointed_at() {
 fn a_walk_somebody_waits_on_takes_ground_off_a_background_walk() {
     let volume_id = test_volume_id("cover-share-preempt-test");
     let (share, backend) = Share::instrumented(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         |t| {
             vec![
                 t.dir("scope"),

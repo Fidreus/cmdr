@@ -23,7 +23,7 @@ async fn the_live_loop_holds_its_volume_until_it_ends() {
     let (watcher, watched) = tokio::sync::mpsc::unbounded_channel();
     let volume = VolumeWork::for_test(&volume_id);
     let reconciler = EventReconciler::new_for(
-        test_volume_id(volume_id.as_str()),
+        volume_id.clone(),
         IndexPathSpace::root(),
         volume.child(HoldKind::LiveLoop),
     );
@@ -34,7 +34,7 @@ async fn the_live_loop_holds_its_volume_until_it_ends() {
         writer.clone(),
         crate::NoopEventSink::shared(),
         LiveConfig {
-            volume_id: test_volume_id(volume_id.as_str()),
+            volume_id: volume_id.clone(),
             space: IndexPathSpace::root(),
             watcher_overflow: None,
             watch_ended: None,

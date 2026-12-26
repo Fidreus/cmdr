@@ -19,8 +19,6 @@
 //! and the one root rule): `/Volumes/testshare-1/documents` is stored as `/documents`, and a
 //! cloud drive's folder relative to the drive's own root.
 
-use cmdr_fs::volume::VolumeId;
-
 use crate::location::Location;
 use crate::location::resolve::{RootSources, volume_root};
 use cmdr_agent_tools::place::to_store_path;
@@ -39,7 +37,7 @@ use cmdr_index::importance::is_background_scored;
 pub async fn record_visit(location: Location) -> Result<(), String> {
     // Gate on the registered volume's typed kind: record for a background-scored
     // volume (Local/SMB), skip an unregistered or on-demand-only (MTP) one.
-    let volume_id = VolumeId::from_wire(location.volume_id.as_str());
+    let volume_id = location.volume_id.clone();
     match crate::index_host::index().volume_kind(&volume_id) {
         Some(kind) if is_background_scored(kind) => {}
         _ => return Ok(()),

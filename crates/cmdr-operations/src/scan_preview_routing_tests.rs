@@ -141,7 +141,7 @@ async fn a_routed_pick_that_never_answers_falls_back_to_the_parent_after_its_bou
     struct Wedged(Arc<FakeVolumes>);
     impl VolumeLookup for Wedged {
         fn get(&self, id: &VolumeId) -> Option<Arc<dyn Volume>> {
-            self.0.get(&test_volume_id(id.as_str()))
+            self.0.get(id)
         }
     }
     impl OperationVolumes for Wedged {

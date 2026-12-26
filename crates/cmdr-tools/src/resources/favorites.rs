@@ -117,7 +117,7 @@ mod tests {
 
     fn target(volume_id: &VolumeId, reach: FavoriteReach) -> FavoriteTarget {
         FavoriteTarget {
-            volume_id: Some(test_volume_id(volume_id.as_str())),
+            volume_id: Some(volume_id.clone()),
             volume_name: Some("testshare on testnas.local".to_string()),
             volume_root: None,
             reach,

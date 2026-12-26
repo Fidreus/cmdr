@@ -299,7 +299,7 @@ async fn plan_one(
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let facts = volume_facts(host).await?;
     let input = LocationInput {
-        volume_id: volume_id_of(volume_id.map(|id| id.to_string())),
+        volume_id,
         path: parent,
     };
     let placed = match place(&facts, &input, Side::Destination) {
@@ -437,7 +437,7 @@ impl Tool for CreateFolderTool {
             call,
             NewEntry::Folder,
             request.parent.0,
-            request.volume_id.map(VolumeId::from_wire),
+            volume_id_of(request.volume_id),
             request.name,
             request.dry_run.unwrap_or(false),
         )
@@ -467,7 +467,7 @@ impl Tool for CreateFileTool {
             call,
             NewEntry::File,
             request.parent.0,
-            request.volume_id.map(VolumeId::from_wire),
+            volume_id_of(request.volume_id),
             request.name,
             request.dry_run.unwrap_or(false),
         )
@@ -498,7 +498,7 @@ pub(super) async fn plan_create(host: &Host, params: &Value, file: bool) -> Resu
             host,
             NewEntry::File,
             request.parent.0,
-            request.volume_id.map(VolumeId::from_wire),
+            volume_id_of(request.volume_id),
             &request.name,
         )
         .await
@@ -509,7 +509,7 @@ pub(super) async fn plan_create(host: &Host, params: &Value, file: bool) -> Resu
             host,
             NewEntry::Folder,
             request.parent.0,
-            request.volume_id.map(VolumeId::from_wire),
+            volume_id_of(request.volume_id),
             &request.name,
         )
         .await

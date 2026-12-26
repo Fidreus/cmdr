@@ -591,7 +591,7 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
         })
         .collect::<Result<_, _>>()?;
     let siblings = (from_app().engines.listings)()
-        .cached_entries(&VolumeId::from_wire(volume_id.as_str()), &folder)
+        .cached_entries(&volume_id, &folder)
         .ok_or_else(|| ToolError::internal("The pane's listing isn't available yet"))?;
     let siblings = match ctx.reads_through_links() {
         true => siblings,
