@@ -166,7 +166,7 @@ fn shuttle_racing_copies_and_a_quit_flush_leave_a_log_that_replays_to_the_ledger
 fn shuttle_each_waiting_record_is_claimed_by_exactly_one_arrival() {
     explore(|| {
         let ledger = Ledger::for_test();
-        let home = VolumeHome::new("nas");
+        let home = VolumeHome::new(&cmdr_fs::testing::test_volume_id("nas"));
         let waiting: Vec<Record> = (0..4)
             .map(|i| {
                 super::volume_record(
@@ -186,7 +186,7 @@ fn shuttle_each_waiting_record_is_claimed_by_exactly_one_arrival() {
         let arrivals: Vec<_> = (0..2)
             .map(|_| {
                 let ledger = ledger.clone();
-                thread::spawn(move || ledger.claim_pending("nas"))
+                thread::spawn(move || ledger.claim_pending(&cmdr_fs::testing::test_volume_id("nas")))
             })
             .collect();
         let stopped_copy = {
