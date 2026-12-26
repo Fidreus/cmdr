@@ -125,7 +125,7 @@ impl VolumeReadStream for FailsOnCue {
 }
 
 impl Volume for GatedUploadSource {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -380,7 +380,7 @@ impl Volume for GatedReads {
         scan_for_copy_batch,
         scan_for_conflicts,
         write_from_stream,
-        write_is_single_shot, delete_directory,
+        write_is_single_shot, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

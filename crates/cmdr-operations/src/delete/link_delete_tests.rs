@@ -183,7 +183,7 @@ struct Watched {
 }
 
 impl Volume for Watched {
-    crate::forward_volume_methods!(inner => name, root, local_path, list_directory, get_metadata, exists, is_directory, delete, delete_directory);
+    crate::forward_volume_methods!(inner => name, root, local_path, list_directory, get_metadata, exists, is_directory, delete, delete_directory, resolved_path);
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }

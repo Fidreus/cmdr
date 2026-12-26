@@ -99,7 +99,7 @@ impl VolumeReadStream for FailingReadStream {
 struct MidStreamFailVolume;
 
 impl Volume for MidStreamFailVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "Failing"
     }
@@ -268,7 +268,7 @@ struct BlockingVolume {
 }
 
 impl Volume for BlockingVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "Blocking"
     }
@@ -374,7 +374,7 @@ struct PartialFailFolderVolume {
 }
 
 impl Volume for PartialFailFolderVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "PartialFail"
     }

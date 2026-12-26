@@ -5,6 +5,7 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
@@ -313,6 +314,11 @@ impl Volume for WebdavVolume {
 
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.delete_impl(path)).await })
+    }
+
+    /// The protocol has no links: a folder a link on the server leads to reads as one of its own.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     /// One request, which can't be cut short, so there's nothing to cancel.

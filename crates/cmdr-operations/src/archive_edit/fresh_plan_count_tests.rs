@@ -60,7 +60,7 @@ impl SlowListing {
 
 impl Volume for SlowListing {
     cmdr_fs::plain_volume_answers!(delete_directory);
-    forward_volume_methods!(inner => name, root, exists, is_directory, get_metadata, get_space_info);
+    forward_volume_methods!(inner => name, root, exists, is_directory, get_metadata, get_space_info, resolved_path);
 
     fn as_any(&self) -> &dyn std::any::Any {
         self

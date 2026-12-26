@@ -404,6 +404,14 @@ impl Volume for SmbServerVolume {
         &self.root
     }
 
+    /// Never asked of the server from here.
+    fn resolved_path<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = cmdr_fs::volume::RealPath> + Send + 'a>> {
+        Box::pin(async { cmdr_fs::volume::RealPath::CantSay })
+    }
+
     /// Nothing here can be deleted.
     fn delete_directory<'a>(
         &'a self,

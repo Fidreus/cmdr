@@ -14,7 +14,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer, PathArithmetic as _, RelativeAppPath, respelled_text};
-use cmdr_fs::volume::{Volume, WriteAccess};
+use cmdr_fs::file_identity::FileId;
+use cmdr_fs::volume::{EntryKind, RealPath, Volume, VolumeError, WriteAccess};
 use cmdr_operation_log::types::Initiator;
 
 use super::super::event_sinks::OperationEventSink;
@@ -383,9 +384,15 @@ async fn refuse_overlapping_roots(
     if run.left_volume_id != run.right_volume_id && !share_one_namespace(left, right) {
         return Ok(());
     }
-    let real_left = where_it_really_is(&**left, &run.left_root).await;
-    let real_right = where_it_really_is(&**right, &run.right_root).await;
-    if roots_overlap(&run.left_root, &run.right_root) || roots_overlap(&real_left, &real_right) {
+    let ends = [(&**left, &*run.left_root), (&**right, &*run.right_root)];
+    let [real_left, real_right] = [where_it_really_is(ends[0]).await, where_it_really_is(ends[1]).await];
+    let unsure = real_left.is_none() || real_right.is_none();
+    let real_left = real_left.as_deref().unwrap_or(&run.left_root);
+    let real_right = real_right.as_deref().unwrap_or(&run.right_root);
+    if roots_overlap(&run.left_root, &run.right_root)
+        || roots_overlap(real_left, real_right)
+        || (unsure && may_overlap_unseen(ends, removes_anything(run)).await)
+    {
         return Err(WriteOperationError::DestinationInsideSource {
             source: failed_path_text(&run.left_root),
             destination: failed_path_text(&run.right_root),
@@ -394,17 +401,82 @@ async fn refuse_overlapping_roots(
     Ok(())
 }
 
-/// `root` with its links resolved, as far up as the drive can say: a folder inside an archive is
-/// nothing to the drive, while the archive's own path is.
-async fn where_it_really_is(drive: &dyn Volume, root: &AppPath) -> AppPathBuf {
+/// A run's root, and the drive it's on.
+type End<'a> = (&'a dyn Volume, &'a AppPath);
+
+/// The root with its links resolved, as far up as there's something to ask about: a folder inside an
+/// archive is nothing to the drive, while the archive's own path is. `None` where the drive can't
+/// say where a path leads.
+async fn where_it_really_is((drive, root): End<'_>) -> Option<AppPathBuf> {
     let mut above = Some(root);
     while let Some(at) = above {
-        if let Some(real) = drive.resolved_path(at).await {
-            return root.rebase(at, &real).unwrap_or_else(|| root.to_owned());
+        match drive.resolved_path(at).await {
+            RealPath::At(real) => return Some(root.rebase(at, &real).unwrap_or_else(|| root.to_owned())),
+            RealPath::NotThere => above = at.parent(),
+            RealPath::CantSay => return None,
         }
-        above = at.parent();
     }
-    root.to_owned()
+    Some(root.to_owned())
+}
+
+/// Whether the roots may be one folder, or one inside the other, on a drive that names no place for a
+/// link's end (SMB, NFS).
+///
+/// - No link on the way to either: they're where they say. The nodes aren't asked, since a share
+///   spanning filesystems repeats the numbers.
+/// - One root's node on the way to the other: they overlap.
+/// - Otherwise a root behind a link may still sit deep in the other one, and nothing here says
+///   whether it does. A run that `removes` something is refused for it, since what it removes may
+///   be the other side's only copy; one that only copies goes on.
+async fn may_overlap_unseen([left, right]: [End<'_>; 2], removes: bool) -> bool {
+    let (by_left, by_right) = (link_on_the_way(left).await, link_on_the_way(right).await);
+    if by_left == LinkOnTheWay::No && by_right == LinkOnTheWay::No {
+        return false;
+    }
+    let (left, right) = (nodes_up_from(left).await, nodes_up_from(right).await);
+    let reaches = |root: &[Option<FileId>], chain: &[Option<FileId>]| {
+        root.first().is_some_and(|node| node.is_some() && chain.contains(node))
+    };
+    reaches(&left, &right)
+        || reaches(&right, &left)
+        || (removes && (by_left == LinkOnTheWay::Yes || by_right == LinkOnTheWay::Yes))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LinkOnTheWay {
+    Yes,
+    No,
+    /// The drive can't tell a link from a folder, or didn't answer.
+    Untold,
+}
+
+/// Whether the root, or a folder on the way to it, is a link.
+async fn link_on_the_way((drive, root): End<'_>) -> LinkOnTheWay {
+    let mut answer = match drive.tells_links_apart().await {
+        Ok(true) => LinkOnTheWay::No,
+        Ok(false) | Err(_) => LinkOnTheWay::Untold,
+    };
+    for at in std::iter::successors(Some(root), |at| at.parent()) {
+        match drive.entry_kind(at).await {
+            Ok(EntryKind::Symlink) => return LinkOnTheWay::Yes,
+            Ok(EntryKind::File | EntryKind::Directory) | Err(VolumeError::NotFound(_)) => {}
+            Err(_) => answer = LinkOnTheWay::Untold,
+        }
+    }
+    answer
+}
+
+/// The node the root reaches, then each folder's above it.
+async fn nodes_up_from((drive, root): End<'_>) -> Vec<Option<FileId>> {
+    let mut nodes = Vec::new();
+    for at in std::iter::successors(Some(root), |at| at.parent()) {
+        nodes.push(drive.reached_node(at).await);
+    }
+    nodes
+}
+
+fn removes_anything(run: &SyncRun) -> bool {
+    run.steps.iter().any(|step| matches!(step, SyncStep::Delete { .. }))
 }
 
 /// Whether the run copies or deletes anything on `side`.

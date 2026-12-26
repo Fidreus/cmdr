@@ -260,7 +260,7 @@ pub(crate) async fn replacing_on_one_volume(
 async fn volume_answer(volume: &dyn Volume, link: &AppPath, place: &AppPath) -> Result<Replacing, VolumeError> {
     let place_kind = volume.entry_kind(place).await?;
     let (real_place, place_is_real) = real_app_entry(volume, place).await?;
-    let end = volume.resolved_path(link).await;
+    let end = volume.resolved_path(link).await.known();
     if let Some(end) = &end {
         // A real path says nothing about one that may go through a link.
         if !place_is_real {
@@ -425,7 +425,7 @@ async fn real_app_entry(volume: &dyn Volume, path: &AppPath) -> Result<(AppPathB
     let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
         return Err(VolumeError::NotSupported);
     };
-    let real = volume.resolved_path(folder).await;
+    let real = volume.resolved_path(folder).await.known();
     let folder: &AppPath = real.as_deref().unwrap_or(folder);
     let entry = folder.join(name).map_err(|_| VolumeError::NotSupported)?;
     Ok((entry, real.is_some()))

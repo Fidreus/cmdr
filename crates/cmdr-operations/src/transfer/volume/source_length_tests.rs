@@ -56,7 +56,7 @@ impl Volume for MisdeclaringSource {
         create_directory_errors_on_existing_dir,
         scan_for_copy,
         scan_for_copy_batch,
-        scan_for_conflicts, delete_directory,
+        scan_for_conflicts, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

@@ -5,6 +5,7 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::time::Duration;
@@ -213,6 +214,12 @@ impl Volume for NfsVolume {
 
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.delete_impl(path)).await })
+    }
+
+    /// Links are followed here, one LOOKUP at a time, and only the node at the end is
+    /// kept ([`reached_node`](Volume::reached_node)).
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     /// One request, which can't be cut short, so there's nothing to cancel.

@@ -1103,7 +1103,7 @@ that's gone, that no disk could hold, or that goes round in circles leads nowher
 
 - **On this machine**, entries compare by file id, so capitals, Unicode forms, and a second mount are whatever the drive
   says. Without ids, equal paths prove the loss, and nothing proves the difference: `CantTell`.
-- **On a server**, `Volume::resolved_path` answers first (SFTP), then the links the volume reads out, then
+- **On a server**, `Volume::resolved_path` answers first (SFTP and ADB), then the links the volume reads out, then
   `Volume::reached_node` (NFS). Names compare folded, as a mirror's do (`volume/link_carry.rs::goes_with`): a look-alike
   held back costs a skip. A node can't say that a link leads INTO a folder, so a link meeting a folder there is
   `CantTell`.

@@ -23,6 +23,7 @@ use crate::tree::{entry_of, folder_tree, listed_entry_of, modified_secs, node_at
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, NotAnAppPath, PathArithmetic};
 use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::metadata::MetadataCaps;
+use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::scan_walk::{self, ScanSource, Walking};
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, PasswordForgotten,
@@ -389,6 +390,11 @@ impl Volume for ResticVolume {
 
     fn root(&self) -> &AppPath {
         &self.root
+    }
+
+    /// A snapshot's links are leaves, which nothing here follows.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     /// Nothing here can be deleted.

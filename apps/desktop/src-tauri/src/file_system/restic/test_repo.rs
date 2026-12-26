@@ -213,7 +213,7 @@ impl Volume for GatedDrive {
         exists,
         is_directory,
         get_space_info,
-        supports_streaming,
+        supports_streaming, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

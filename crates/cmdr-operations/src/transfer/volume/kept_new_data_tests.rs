@@ -239,7 +239,7 @@ impl Volume for CancelsAtTheFirstWrite {
         get_space_info,
         supports_streaming,
         open_read_stream,
-        create_directory_errors_on_existing_dir, delete_directory,
+        create_directory_errors_on_existing_dir, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

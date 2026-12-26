@@ -85,7 +85,7 @@ fn dead_session(name: &str, root: &str, hangs: bool) -> Arc<dyn Volume> {
 }
 
 impl Volume for DeadSession {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         &self.name
     }

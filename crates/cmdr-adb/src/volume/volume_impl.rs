@@ -8,6 +8,7 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
@@ -288,6 +289,11 @@ impl Volume for AdbVolume {
             }
             self.delete_impl(path).await
         }))
+    }
+
+    /// The device's own `readlink -f`. Not `noting`-wrapped, as `presence` isn't.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(self.resolved_path_impl(path))
     }
 
     /// `rmdir` alone, which refuses a file and a link (`writes.rs`).

@@ -2,6 +2,7 @@
 //! that reads its links out, one that only says where a path really is, one that only names nodes,
 //! and the local disk behind a volume.
 
+use cmdr_fs::volume::RealPath;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
 
@@ -193,11 +194,11 @@ crate::forward_volume_methods!(impl Volume for Server, inner => every_other_meth
             _ => Box::pin(async { Err(VolumeError::NotSupported) }),
         }
     }
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
         match self.says {
             Says::Where => self.inner.resolved_path(path),
             Says::WhereForTheLink if path.names().any(|name| name == "photo.jpg") => self.inner.resolved_path(path),
-            _ => Box::pin(async { None }),
+            _ => Box::pin(async { RealPath::CantSay }),
         }
     }
     fn reached_node<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {
@@ -242,7 +243,7 @@ async fn each_server_is_asked_what_it_can_say() {
         let what = format!("{name} to {target}, a server that says {says:?}");
         // At its real path, as a server's root is: macOS reaches its temp folder through a link.
         let (reached, _dir) = local_volume();
-        let real = reached.resolved_path(reached.root()).await.expect("it's there");
+        let real = reached.resolved_path(reached.root()).await.known().expect("it's there");
         let root = &real.to_native().expect("a local path");
         let inner = local_volume_at(root);
         write_file(root, "backup/Album/photo.jpg", THE_ONLY_COPY);

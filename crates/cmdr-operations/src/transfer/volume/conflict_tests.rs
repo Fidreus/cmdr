@@ -423,7 +423,7 @@ struct StatCounting {
 
 impl Volume for StatCounting {
     super::super::forward_volume_methods!(inner =>
-        name, root, list_directory, exists, is_directory, create_file, delete, rename, delete_directory,
+        name, root, list_directory, exists, is_directory, create_file, delete, rename, delete_directory, resolved_path,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

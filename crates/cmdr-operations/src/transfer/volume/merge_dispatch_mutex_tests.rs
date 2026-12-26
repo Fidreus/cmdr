@@ -68,7 +68,7 @@ impl Volume for HeldReadSource {
     forward_volume_methods!(inner =>
         name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
         create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
-        operations_are_local, scan_for_copy, supports_unknown_length_writes, write_from_stream, delete_directory,
+        operations_are_local, scan_for_copy, supports_unknown_length_writes, write_from_stream, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

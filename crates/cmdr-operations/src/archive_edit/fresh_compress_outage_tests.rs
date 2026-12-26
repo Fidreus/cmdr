@@ -71,7 +71,7 @@ impl Volume for CompressNas {
         name, root, lane_key, connection_state, connection_generation, attempt_reconnect,
         list_directory, get_metadata, exists, is_directory, create_file, create_directory,
         create_directory_all, delete, rename, get_space_info, open_read_stream,
-        create_directory_errors_on_existing_dir, apply_metadata, delete_directory,
+        create_directory_errors_on_existing_dir, apply_metadata, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

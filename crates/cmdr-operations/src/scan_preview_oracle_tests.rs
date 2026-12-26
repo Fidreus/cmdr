@@ -52,7 +52,7 @@ impl CountingWatchedVolume {
 }
 
 impl Volume for CountingWatchedVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -554,7 +554,7 @@ struct ScansAnyPath {
 }
 
 impl Volume for ScansAnyPath {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "scans-any-path"
     }

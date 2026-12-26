@@ -84,7 +84,7 @@ impl Volume for Shared {
         supports_streaming, supports_unknown_length_writes, supports_export, supports_local_fs_access,
         operations_are_local, max_concurrent_ops, create_directory_errors_on_existing_dir, scan_for_copy,
         scan_for_copy_batch, scan_for_conflicts, write_from_stream, write_is_single_shot, publishes_writes_whole,
-        supports_atomic_replace_rename, delete_directory,
+        supports_atomic_replace_rename, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

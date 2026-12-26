@@ -175,7 +175,7 @@ fn volume_facts() -> VolumeFacts<'static> {
 struct TrashKeeping(cmdr_fs::volume::InMemoryVolume);
 
 impl Volume for TrashKeeping {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.0.name()
     }
@@ -520,7 +520,7 @@ struct NeverAnswers {
 }
 
 impl Volume for NeverAnswers {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }

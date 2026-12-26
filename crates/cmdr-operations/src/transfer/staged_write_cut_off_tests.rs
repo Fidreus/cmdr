@@ -13,7 +13,7 @@ struct RenamesThenLosesTheReply {
 }
 
 impl Volume for RenamesThenLosesTheReply {
-    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, delete_directory);
+    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, delete_directory, resolved_path);
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -73,7 +73,7 @@ struct RenamesLate {
 }
 
 impl Volume for RenamesLate {
-    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, delete_directory);
+    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, delete_directory, resolved_path);
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -128,7 +128,7 @@ struct RenamesAsYouLook {
 }
 
 impl Volume for RenamesAsYouLook {
-    forward_volume_methods!(inner => name, root, exists, delete, list_directory, open_read_stream, delete_directory);
+    forward_volume_methods!(inner => name, root, exists, delete, list_directory, open_read_stream, delete_directory, resolved_path);
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -235,7 +235,7 @@ impl cmdr_fs::volume::VolumeReadStream for NeverAnswers {
 
 impl Volume for ReadsForever {
     cmdr_fs::plain_volume_answers!(delete_directory);
-    forward_volume_methods!(inner => name, root, get_metadata, exists, list_directory);
+    forward_volume_methods!(inner => name, root, get_metadata, exists, list_directory, resolved_path);
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }
@@ -334,7 +334,7 @@ struct DropsAtTheQuestion {
 }
 
 impl Volume for DropsAtTheQuestion {
-    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, rename, delete_directory);
+    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, rename, delete_directory, resolved_path);
 
     fn as_any(&self) -> &dyn std::any::Any {
         self

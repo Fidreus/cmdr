@@ -421,7 +421,7 @@ impl Volume for StatFailsAfterCleanup {
         name, root, list_directory, get_metadata, is_directory, create_file, create_directory,
         create_directory_all, rename, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, supports_unknown_length_writes,
-        write_from_stream, open_read_stream,
+        write_from_stream, open_read_stream, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

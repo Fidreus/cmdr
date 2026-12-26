@@ -85,7 +85,7 @@ impl Volume for FatOnLinux {
     forward_volume_methods!(
         inner => name, root, is_writable, lane_key, get_space_info, supports_streaming, supports_export,
         operations_are_local, create_directory_errors_on_existing_dir, metadata_caps, max_concurrent_ops,
-        supports_unknown_length_writes, supports_atomic_replace_rename, flush_writes,
+        supports_unknown_length_writes, supports_atomic_replace_rename, flush_writes, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

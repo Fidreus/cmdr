@@ -35,6 +35,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, NativeRefusal, PathArithmetic};
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -465,6 +466,11 @@ impl Volume for ArchiveVolume {
 
     fn root(&self) -> &AppPath {
         &self.archive_path
+    }
+
+    /// An archive's links are leaves, which nothing here follows.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     /// Nothing here can be deleted.

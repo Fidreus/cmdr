@@ -259,7 +259,7 @@ impl Volume for HostileTempListing {
         supports_streaming, supports_unknown_length_writes, supports_export, supports_local_fs_access,
         operations_are_local, max_concurrent_ops, create_directory_errors_on_existing_dir, scan_for_copy,
         scan_for_copy_batch, scan_for_conflicts, open_read_stream, write_from_stream, write_is_single_shot,
-        publishes_writes_whole,
+        publishes_writes_whole, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -1061,7 +1061,7 @@ impl Volume for GoesSilentAfter {
         create_directory_errors_on_existing_dir,
         supports_unknown_length_writes,
         write_is_single_shot,
-        publishes_writes_whole,
+        publishes_writes_whole, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -1186,7 +1186,7 @@ impl Volume for RenameLandsButErrs {
         create_directory_errors_on_existing_dir,
         supports_unknown_length_writes,
         write_is_single_shot,
-        publishes_writes_whole, delete_directory,
+        publishes_writes_whole, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -1267,7 +1267,7 @@ impl Volume for ClearsThenDiesOnAForcedRename {
         create_directory_errors_on_existing_dir,
         supports_unknown_length_writes,
         write_is_single_shot,
-        publishes_writes_whole,
+        publishes_writes_whole, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

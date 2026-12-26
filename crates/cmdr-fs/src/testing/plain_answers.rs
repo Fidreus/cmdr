@@ -33,4 +33,12 @@ macro_rules! plain_volume_answers {
             $crate::volume::Volume::delete_with_cancel(self, path, cancel)
         }
     };
+    (@one resolved_path) => {
+        fn resolved_path<'a>(
+            &'a self,
+            _path: &'a $crate::app_path::AppPath,
+        ) -> ::std::pin::Pin<Box<dyn ::std::future::Future<Output = $crate::volume::RealPath> + Send + 'a>> {
+            Box::pin(async { $crate::volume::RealPath::CantSay })
+        }
+    };
 }

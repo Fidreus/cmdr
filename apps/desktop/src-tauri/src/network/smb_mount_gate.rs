@@ -261,6 +261,14 @@ impl Volume for UnverifiedSmbMount {
         Box::pin(async move { Err(self.refusal()) })
     }
 
+    /// Never asked of the server from here.
+    fn resolved_path<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = cmdr_fs::volume::RealPath> + Send + 'a>> {
+        Box::pin(async { cmdr_fs::volume::RealPath::CantSay })
+    }
+
     fn delete_directory<'a>(
         &'a self,
         _path: &'a AppPath,

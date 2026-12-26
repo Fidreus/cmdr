@@ -4,6 +4,7 @@
 use super::LocalPosixVolume;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::filesystem_kind::FilesystemKind;
+use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::VolumeError;
 use cmdr_fs::volume::dot_dot::{LinkFuture, LinkReader, parent_across_links};
 use std::os::unix::ffi::OsStrExt as _;
@@ -25,12 +26,14 @@ impl LocalPosixVolume {
 
     /// `realpath(3)`, less the Data volume's own prefix: a link through
     /// `/System/Volumes/Data` names the same folder as one without it.
-    pub(super) async fn resolved_path_impl(&self, path: &AppPath) -> Option<AppPathBuf> {
-        let native = self.os_path(path).ok()?;
-        let real = spawn_blocking(move || cmdr_fs::disk::canonicalize(&native).ok())
+    pub(super) async fn resolved_path_impl(&self, path: &AppPath) -> RealPath {
+        let Ok(native) = self.os_path(path) else {
+            return RealPath::CantSay;
+        };
+        let real = spawn_blocking(move || cmdr_fs::disk::canonicalize(&native))
             .await
-            .expect("spawn_blocking canonicalize closure doesn't panic and the task is uncancelable")?;
-        app_path_at(&cmdr_fs::name_fold::without_data_volume(&real))
+            .expect("spawn_blocking canonicalize closure doesn't panic and the task is uncancelable");
+        RealPath::of_native(real, |real| app_path_at(&cmdr_fs::name_fold::without_data_volume(real)))
     }
 
     /// `symlink(2)`: refuses an occupied name by itself, and stores the target

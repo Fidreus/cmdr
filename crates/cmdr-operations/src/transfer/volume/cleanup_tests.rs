@@ -1135,7 +1135,7 @@ struct HostileTempListing {
 
 impl Volume for HostileTempListing {
     cmdr_fs::plain_volume_answers!(delete_directory);
-    crate::forward_volume_methods!(inner => name, root, get_metadata, exists, is_directory);
+    crate::forward_volume_methods!(inner => name, root, get_metadata, exists, is_directory, resolved_path);
 
     fn as_any(&self) -> &dyn std::any::Any {
         self

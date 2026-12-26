@@ -1,5 +1,6 @@
 //! The link policy's backstop for a repeated node the server calls a folder.
 
+use crate::volume::RealPath;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -17,7 +18,7 @@ use crate::volume::{BackendKind, EntryKind, ListingProgress, Volume, VolumeError
 struct RepeatingNodeShare;
 
 impl Volume for RepeatingNodeShare {
-    crate::plain_volume_answers!(delete_directory);
+    crate::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "Share"
     }
@@ -95,7 +96,7 @@ struct CountingShare {
 }
 
 impl Volume for CountingShare {
-    crate::plain_volume_answers!(delete_directory);
+    crate::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "Share"
     }
@@ -231,14 +232,14 @@ impl Volume for PathsOnlyServer {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move { Ok(FileEntry::test_row("d", path.as_str(), true, false)) })
     }
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
         self.resolved.fetch_add(1, Ordering::Relaxed);
         let real = match path.as_str() {
             "/top/d/up" => at("/top"),
             "/top/d/aside" => at("/top/elsewhere"),
             _ => path.to_owned(),
         };
-        Box::pin(async move { Some(real) })
+        Box::pin(async move { RealPath::At(real) })
     }
 }
 

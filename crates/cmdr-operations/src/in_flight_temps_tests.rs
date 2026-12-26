@@ -1005,7 +1005,7 @@ struct CountingRenames {
 impl Volume for CountingRenames {
     crate::transfer::volume::forward_volume_methods!(inner =>
         name, root, list_directory, get_metadata, exists, is_directory, create_file,
-        create_directory, delete, get_space_info, delete_directory,
+        create_directory, delete, get_space_info, delete_directory, resolved_path,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

@@ -105,7 +105,7 @@ struct RefusingVolume {
 }
 
 impl Volume for RefusingVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "refusing"
     }

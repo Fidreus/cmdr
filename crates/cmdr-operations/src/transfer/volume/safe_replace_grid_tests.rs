@@ -737,7 +737,7 @@ impl Volume for HoldsTheSwapRename {
         create_directory, create_directory_all, delete, get_space_info, supports_streaming,
         supports_export, operations_are_local, max_concurrent_ops, scan_for_copy, scan_for_copy_batch,
         scan_for_conflicts, open_read_stream, supports_unknown_length_writes, write_from_stream,
-        write_is_single_shot, apply_metadata, metadata_caps, folder_metadata, delete_directory,
+        write_is_single_shot, apply_metadata, metadata_caps, folder_metadata, delete_directory, resolved_path,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self
@@ -778,7 +778,7 @@ impl Volume for FailsOnceTheSwapIsHeld {
     forward_volume_methods!(inner =>
         name, root, lane_key, list_directory, get_metadata, exists, is_directory, get_space_info,
         supports_streaming, supports_export, operations_are_local, max_concurrent_ops, scan_for_copy,
-        scan_for_copy_batch, metadata_caps,
+        scan_for_copy_batch, metadata_caps, resolved_path,
     );
     fn as_any(&self) -> &dyn std::any::Any {
         self

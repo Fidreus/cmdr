@@ -28,6 +28,7 @@
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::RealPath;
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -149,6 +150,11 @@ impl Volume for GitPortalVolume {
 
     fn root(&self) -> &AppPath {
         &self.dot_git
+    }
+
+    /// A commit's links are leaves, which nothing here follows.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     /// Nothing here can be deleted.

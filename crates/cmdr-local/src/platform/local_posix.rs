@@ -38,6 +38,7 @@ use cmdr_fs::metadata::{
 use cmdr_fs::volume::CancellationToken;
 use cmdr_fs::volume::MountClass;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{
     CopyScanResult, ScanConflict, SourceItemInfo, SpaceInfo, Volume, VolumeError, VolumeId, VolumeReadStream,
@@ -722,7 +723,7 @@ impl Volume for LocalPosixVolume {
         })
     }
 
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
         Box::pin(self.resolved_path_impl(path))
     }
 

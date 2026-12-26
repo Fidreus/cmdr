@@ -325,7 +325,7 @@ impl Instrumented {
 type Fut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 impl Volume for Instrumented {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -384,7 +384,7 @@ pub(super) struct SameNameSiblings {
 }
 
 impl Volume for SameNameSiblings {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -462,7 +462,7 @@ impl RefusesToList {
 }
 
 impl Volume for RefusesToList {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -569,7 +569,7 @@ struct GoesAway {
 }
 
 impl Volume for GoesAway {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }
@@ -684,7 +684,7 @@ impl StopsAnswering {
 }
 
 impl Volume for StopsAnswering {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.inner.name()
     }

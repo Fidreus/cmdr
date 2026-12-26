@@ -3499,10 +3499,13 @@ files, and starts over with each (`Endings::start_over`).
 volume; roots where one is or holds the other on the same storage (the same volume, or two whose paths are both this
 machine's own), compared by root and folded names, as given and where they really are (`Volume::resolved_path`: a root
 can be reached through a link) (`DestinationInsideSource`: a mirror would delete what it just copied, or the archive it
-copies from); a side the run writes to in a root a route serves (`ReadOnlyDevice`: a zip, a repo's `.git`, a restic
-snapshot) or that takes no writes (`DestinationNotWritable`); a step or set-aside path that isn't plain names under its
-root (`InvalidName`, so no delete reaches outside its root); a trash on a side with no trash (`TrashNotSupported`); and
-the home folder or a folder holding it (`HomeFolder`). Each refuses the whole run before anything is queued.
+copies from; a drive that names no place for a link's end, `RealPath::CantSay`, is asked for nodes instead, and where a
+root lies behind a link and they don't settle it, a run that removes anything is refused:
+`start.rs::may_overlap_unseen`); a side the run writes to in a root a route serves (`ReadOnlyDevice`: a zip, a repo's
+`.git`, a restic snapshot) or that takes no writes (`DestinationNotWritable`); a step or set-aside path that isn't plain
+names under its root (`InvalidName`, so no delete reaches outside its root); a trash on a side with no trash
+(`TrashNotSupported`); and the home folder or a folder holding it (`HomeFolder`). Each refuses the whole run before
+anything is queued.
 
 **A side the run only reads may be in a route**, and the run reads it through the volume that serves it
 (`serving_volume` in `src/synchronize/start.rs`), as the comparison did. The drive underneath finds no entry of an

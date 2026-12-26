@@ -71,7 +71,12 @@ async fn a_path_through_a_link_resolves_to_where_it_really_is() {
     let up = app_at(&volume, &format!("{dir}/real/dir/up"));
     volume.create_symlink(&up, Path::new("..")).await.expect(FIXTURE);
 
-    let resolved = async |path: &str| volume.resolved_path(&app_at(&volume, &format!("{dir}{path}"))).await;
+    let resolved = async |path: &str| {
+        volume
+            .resolved_path(&app_at(&volume, &format!("{dir}{path}")))
+            .await
+            .known()
+    };
     let real = resolved("/real").await;
     assert!(real.is_some());
     assert_eq!(

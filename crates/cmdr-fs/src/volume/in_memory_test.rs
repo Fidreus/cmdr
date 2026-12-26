@@ -862,7 +862,7 @@ async fn test_concurrent_create_delete() {
 struct ClaimsCreationDates(InMemoryVolume);
 
 impl Volume for ClaimsCreationDates {
-    crate::plain_volume_answers!(delete_directory);
+    crate::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         self.0.name()
     }

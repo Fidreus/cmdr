@@ -314,7 +314,7 @@ macro_rules! forward_volume_methods {
         $crate::forward_volume_methods!(@async $i $w, 'a, reached_node(path: &'a ::cmdr_fs::app_path::AppPath) -> Option<::cmdr_fs::file_identity::FileId>);
     };
     (@one $i:ident $w:tt, resolved_path) => {
-        $crate::forward_volume_methods!(@async $i $w, 'a, resolved_path(path: &'a ::cmdr_fs::app_path::AppPath) -> Option<::cmdr_fs::app_path::AppPathBuf>);
+        $crate::forward_volume_methods!(@async $i $w, 'a, resolved_path(path: &'a ::cmdr_fs::app_path::AppPath) -> ::cmdr_fs::volume::RealPath);
     };
 
     // Writes, metadata, deletes, renames.

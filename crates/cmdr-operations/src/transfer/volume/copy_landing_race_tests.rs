@@ -77,7 +77,7 @@ impl Volume for TakenAtLanding {
         open_read_stream,
         supports_unknown_length_writes,
         write_from_stream,
-        write_is_single_shot, delete_directory,
+        write_is_single_shot, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -416,7 +416,7 @@ impl Volume for SavedOverOurClearedName {
         open_read_stream,
         supports_unknown_length_writes,
         write_from_stream,
-        write_is_single_shot,
+        write_is_single_shot, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -681,7 +681,7 @@ impl Volume for WrittenIntoOurPlaceholder {
         open_read_stream,
         supports_unknown_length_writes,
         write_from_stream,
-        write_is_single_shot, delete_directory,
+        write_is_single_shot, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

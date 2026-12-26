@@ -68,7 +68,7 @@ impl Volume for SlowVolume {
         self
     }
 
-    crate::plain_volume_answers!(delete_directory);
+    crate::plain_volume_answers!(delete_directory, resolved_path);
 
     fn connection_state(&self) -> Option<crate::volume::ConnectionState> {
         self.inner.connection_state()

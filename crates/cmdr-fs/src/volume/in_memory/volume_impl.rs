@@ -15,6 +15,7 @@ use crate::metadata::{
     AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataCaps,
     MetadataClasses, MetadataReport,
 };
+use crate::volume::RealPath;
 use crate::volume::{
     BackendKind, ConnectionState, CopyScanResult, IndexWalk, LaneKey, NodeIdentity, Presence, RenameWork, ScanConflict,
     SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, SupportedDates, UnicodeForms, Volume,
@@ -500,6 +501,11 @@ impl Volume for InMemoryVolume {
 
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         self.delete_node(path, false)
+    }
+
+    /// Its links are leaves, which nothing here follows.
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     fn delete_directory<'a>(

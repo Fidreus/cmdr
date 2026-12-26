@@ -21,6 +21,7 @@ use cmdr_fs::metadata::{
     AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
     MetadataReport, Unblock, UserFlags,
 };
+use cmdr_fs::volume::RealPath;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{
@@ -500,6 +501,12 @@ impl Volume for SmbVolume {
 
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         self.guarded(async move { self.delete_impl(path).await })
+    }
+
+    /// The server follows its own links and names no place for one, only the node
+    /// ([`reached_node`](Volume::reached_node)).
+    fn resolved_path<'a>(&'a self, _path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async { RealPath::CantSay })
     }
 
     /// One request, which can't be cut short, so there's nothing to cancel.

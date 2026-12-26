@@ -15,6 +15,7 @@ pub(crate) mod rename;
 mod scan;
 mod write_access;
 
+use cmdr_fs::volume::RealPath;
 use std::borrow::Cow;
 use std::future::Future;
 use std::io;
@@ -391,10 +392,11 @@ impl Volume for LocalWindowsVolume {
     }
 
     /// The path the OS gives back for a handle that follows every link and junction.
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
         let at = self.locate(path).ok();
-        Box::pin(blocking("resolved_path", move || {
-            app_of(&cmdr_fs::disk::canonicalize(&at?.os).ok()?).ok()
+        Box::pin(blocking("resolved_path", move || match at {
+            Some(at) => RealPath::of_native(cmdr_fs::disk::canonicalize(&at.os), |real| app_of(real).ok()),
+            None => RealPath::CantSay,
         }))
     }
 

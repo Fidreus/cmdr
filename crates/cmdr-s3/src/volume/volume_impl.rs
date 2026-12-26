@@ -8,6 +8,7 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::time::Duration;
@@ -332,6 +333,11 @@ impl Volume for S3Volume {
     /// ❗ One node: a folder still holding anything is refused (`mutation.rs`).
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.noting(self.delete_impl(path)).await })
+    }
+
+    /// An object store has no links, so a path is where it says.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+        Box::pin(async move { RealPath::At(path.to_owned()) })
     }
 
     /// ❗ The folder only, never the object of its name (`mutation.rs`). One

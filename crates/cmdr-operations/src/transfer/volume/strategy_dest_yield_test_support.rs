@@ -101,7 +101,7 @@ impl ForegroundBusyDest {
 }
 
 impl Volume for ForegroundBusyDest {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "foreground-busy-dest"
     }
@@ -234,7 +234,7 @@ pub(super) struct PanicIfProbedDest {
 }
 
 impl Volume for PanicIfProbedDest {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "panic-if-probed-dest"
     }

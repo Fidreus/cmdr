@@ -591,19 +591,15 @@ pub trait Volume: Send + Sync {
     }
 
     /// Where `path` really is: every link on the way followed, the last name's
-    /// included, as this volume spells it. `None` when the backend can't say, or
-    /// nothing is there.
+    /// included, as this volume spells it.
     ///
     /// Asked before something is removed or left out because of where a link leads:
     /// by [`link_walk::descend_into`] where [`reached_node`](Self::reached_node) has no
     /// answer, and by a synchronize run, which must not remove the very thing a link
     /// leads to. A place above the volume's root answers the root, which it holds.
-    fn resolved_path<'a>(
-        &'a self,
-        _path: &'a AppPath,
-    ) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
-        Box::pin(async { None })
-    }
+    ///
+    /// No default: [`RealPath::CantSay`] is an answer a backend gives on purpose.
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>>;
 
     // ========================================
     // E2E test support (feature-gated)
@@ -3033,6 +3029,7 @@ pub mod path_grammar;
 mod presence;
 mod read_stream;
 pub mod read_window;
+mod real_path;
 pub mod remote_paths;
 mod retirement;
 mod root_echo;
@@ -3097,6 +3094,7 @@ pub use favorite_target::{
 pub use folder_twins::{FolderTwins, FoldersGo};
 pub use ids::*;
 pub use presence::Presence;
+pub use real_path::RealPath;
 pub use server_side::{RenameWork, ServerCopyProgress, SubtreeTally};
 pub use share_link::{ShareLink, ShareLinkExpiry};
 pub use source_version::{HttpEntityVersion, SourceVersion};

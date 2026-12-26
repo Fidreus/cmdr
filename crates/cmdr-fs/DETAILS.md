@@ -2426,10 +2426,13 @@ disagree. Decision/Why:
 
 ## A guarding answer has no default
 
-A `Volume` method that a delete, a replace, or an overwrite rests on is REQUIRED: `delete_directory` so far. A default
-"no" reads like an answer, and a backend that never thought about the question then lets the engine go on.
+A `Volume` method that a delete, a replace, or an overwrite rests on is REQUIRED: `delete_directory` and `resolved_path`
+so far. A default "no" reads like an answer, and a backend that never thought about the question then lets the engine go
+on.
 
 - **A real drive answers from its own code or protocol**, with the reason beside it. ❌ Never copy a neighbor's "no".
+- **"Can't say" is a value of its own** (`RealPath::CantSay`), ❌ never folded into "nothing there": the caller owes it
+  the careful case.
 - **A test double lists the ones it doesn't care about** in `plain_volume_answers!` (`testing/plain_answers.rs`), or
   forwards them when it wraps a volume, so a new guarding method stops it from building until somebody has read it.
 

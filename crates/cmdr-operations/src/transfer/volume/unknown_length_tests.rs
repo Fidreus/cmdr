@@ -102,7 +102,7 @@ impl Volume for RecordingDest {
         scan_for_copy,
         scan_for_copy_batch,
         scan_for_conflicts,
-        open_read_stream, delete_directory,
+        open_read_stream, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -511,7 +511,7 @@ impl Volume for UnsizedSource {
         supports_streaming,
         supports_export,
         max_concurrent_ops,
-        operations_are_local,
+        operations_are_local, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

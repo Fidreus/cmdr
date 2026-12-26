@@ -57,6 +57,13 @@ impl Volume for WedgedVolume {
         self
     }
 
+    fn resolved_path<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = crate::volume::RealPath> + Send + 'a>> {
+        never_answers!()
+    }
+
     fn delete_directory<'a>(
         &'a self,
         _path: &'a AppPath,

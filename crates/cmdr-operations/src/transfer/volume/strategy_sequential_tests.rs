@@ -405,7 +405,7 @@ impl Volume for StopAfterFirstWrite {
         write_is_single_shot,
         create_directory_errors_on_existing_dir,
         apply_metadata,
-        metadata_caps, delete_directory,
+        metadata_caps, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -675,7 +675,7 @@ impl Volume for DropsAMember {
         name, root, list_directory, get_metadata, exists, is_directory, create_file, create_directory,
         create_directory_all, delete, rename, get_space_info, supports_streaming, supports_export,
         operations_are_local, max_concurrent_ops, scan_for_copy, open_read_stream, supports_unknown_length_writes,
-        write_is_single_shot, metadata_caps, folder_metadata, delete_directory,
+        write_is_single_shot, metadata_caps, folder_metadata, delete_directory, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

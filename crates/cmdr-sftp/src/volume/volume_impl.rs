@@ -13,6 +13,7 @@ use cmdr_fs::metadata::{
     AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataReport,
 };
 use cmdr_fs::volume::Presence;
+use cmdr_fs::volume::RealPath;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -162,7 +163,7 @@ impl Volume for SftpVolume {
     }
 
     /// Not `noting`-wrapped, as `presence` isn't: "can't say" is an answer here.
-    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<AppPathBuf>> + Send + 'a>> {
+    fn resolved_path<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
         Box::pin(self.resolved_path_impl(path))
     }
 

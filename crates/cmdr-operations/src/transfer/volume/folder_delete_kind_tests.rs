@@ -87,7 +87,7 @@ impl Volume for FolderDeleteSpy {
         exists,
         is_directory,
         scan_for_copy,
-        scan_for_copy_batch,
+        scan_for_copy_batch, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

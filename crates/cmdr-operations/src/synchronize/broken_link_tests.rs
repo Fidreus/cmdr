@@ -728,6 +728,74 @@ async fn a_root_that_is_a_link_into_the_other_side_is_refused() {
     }
 }
 
+mod names_no_place {
+    //! A server that follows its links and names only the node at the end (SMB, NFS).
+    use std::sync::Arc;
+
+    use cmdr_fs::app_path::AppPath;
+    use cmdr_fs::volume::{RealPath, Volume};
+
+    pub(super) struct NamesNoPlace {
+        pub(super) inner: Arc<dyn Volume>,
+    }
+
+    crate::forward_volume_methods!(impl Volume for NamesNoPlace, inner => every_other_method {
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+        fn resolved_path<'a>(
+            &'a self,
+            _path: &'a AppPath,
+        ) -> std::pin::Pin<Box<dyn Future<Output = RealPath> + Send + 'a>> {
+            Box::pin(async { RealPath::CantSay })
+        }
+    });
+}
+
+/// The same on a drive that can't say where a link leads, only which node it reaches. A link to the
+/// other root is told by its node, and one that may lead deeper stops a run that removes anything.
+/// Two plain folders, or a run that only copies, still start.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_root_through_a_link_is_told_by_its_node_where_no_place_is_named() {
+    for (left, target, removes, stopped) in [
+        ("way-in", "", false, true),
+        ("way-in", "", true, true),
+        ("way-in", "sub", true, true),
+        ("way-in/deep", "sub", true, true),
+        ("way-in", "sub", false, false),
+        ("plain", "sub", true, false),
+    ] {
+        let mut rig = both_on_this_machine(false).await;
+        rig.file(Right, "sub/deep/a.txt", b"the only copy").await;
+        rig.mkdir(Left, "plain").await;
+        symlink(rig.native(Right, target), rig.native(Left, "way-in")).expect("a link to the other side");
+        let drive: std::sync::Arc<dyn Volume> = std::sync::Arc::new(names_no_place::NamesNoPlace {
+            inner: std::sync::Arc::clone(&rig.left),
+        });
+        rig.engine.volumes().register("root", drive);
+        let steps = vec![match removes {
+            true => rig.delete(Right, "sub/deep/a.txt", SyncDeleteHow::Permanent).await,
+            false => rig.copy(Right, "sub/deep/a.txt", false).await,
+        }];
+        rig.left_root = rig.path(Left, left);
+
+        let started = rig
+            .engine
+            .start_sync(
+                std::sync::Arc::new(CollectorEventSink::new()),
+                rig.plan(steps),
+                cmdr_operation_log::types::Initiator::User,
+            )
+            .await;
+
+        let refused = matches!(started, Err(WriteOperationError::DestinationInsideSource { .. }));
+        assert_eq!(
+            refused, stopped,
+            "{left}, a link to {target:?}, removes: {removes}: {started:?}"
+        );
+    }
+}
+
 /// A stick, which claims links through its backend and refuses each one.
 async fn onto_a_stick() -> Rig {
     Rig::local_mem_with(super::test_support::in_memory("Stick").with_links_refused()).await

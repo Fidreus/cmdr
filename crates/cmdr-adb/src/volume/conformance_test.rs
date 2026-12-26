@@ -4,6 +4,7 @@
 //! No `#[ignore]`: the fake is in-process, so these run in every lane.
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+use cmdr_fs::volume::RealPath;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -242,6 +243,29 @@ async fn create_directory_all_goes_through_a_link_to_a_folder() {
         &fixture_app_path("/sdcard/album"),
     )
     .await;
+}
+
+/// A phone's shared storage goes by three names (`/sdcard`, `/storage/self/primary`,
+/// `/storage/emulated/0`), so only the device can say that two of them are one folder.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_path_through_a_link_resolves_to_where_it_really_is() {
+    let mut tree = seeded_tree();
+    tree.add_symlink("/sdcard/link", "/sdcard/album");
+    tree.add_symlink("/sdcard/broken", "/sdcard/gone");
+    let server = FakeAdbServer::start(tree).await;
+    let (volume, _) = connect_fake(&server, FIXTURE_SERIAL).await;
+    let resolved = async |path: &str| volume.resolved_path(&fixture_app_path(path)).await;
+
+    let album = resolved("/sdcard/album").await;
+    assert!(matches!(album, RealPath::At(_)), "got {album:?}");
+    assert_eq!(resolved("/sdcard/link").await, album);
+    assert_eq!(
+        resolved("/sdcard/link/keep.txt").await,
+        resolved("/sdcard/album/keep.txt").await
+    );
+    assert_eq!(resolved("/sdcard/gone").await, RealPath::NotThere);
+    // `readlink` refuses it, and doesn't say why.
+    assert_eq!(resolved("/sdcard/broken").await, RealPath::CantSay);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

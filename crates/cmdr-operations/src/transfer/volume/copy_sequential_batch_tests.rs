@@ -63,7 +63,7 @@ impl Volume for Counting {
     forward_volume_methods!(inner =>
         name, root, list_directory, get_metadata, exists, is_directory, get_space_info, supports_streaming,
         max_concurrent_ops, scan_for_copy, scan_for_copy_batch, metadata_caps, folder_metadata, entry_kind,
-        links_land_last, read_link_target,
+        links_land_last, read_link_target, resolved_path,
     );
 
     fn as_any(&self) -> &dyn std::any::Any {

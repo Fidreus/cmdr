@@ -121,7 +121,7 @@ fn entry(i: usize) -> FileEntry {
 }
 
 impl Volume for SilentServerVolume {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "Silent server"
     }
@@ -541,7 +541,7 @@ impl SlowButSteady {
 }
 
 impl Volume for SlowButSteady {
-    cmdr_fs::plain_volume_answers!(delete_directory);
+    cmdr_fs::plain_volume_answers!(delete_directory, resolved_path);
     fn name(&self) -> &str {
         "Slow but steady"
     }
