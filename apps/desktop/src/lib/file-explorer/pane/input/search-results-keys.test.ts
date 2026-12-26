@@ -194,6 +194,17 @@ describe('computeSearchPaneKeyAction', () => {
       eventMatchesCommandSpy.mockImplementation((_event: unknown, command: string) => command === 'file.viewInApp')
       expect(computeSearchPaneKeyAction(key('F3', { alt: true }), ctx)).toBeNull()
     })
+
+    // Matching nothing here: ⌥F3 with View in app on another key, ⇧F3 (Compare by content), ⇧F4 (New file).
+    it.each([
+      ['F3', { alt: true }],
+      ['F4', { alt: true }],
+      ['F3', { shift: true }],
+      ['F4', { shift: true }],
+    ])('never reads a modified %s (%o) as the plain key', (name, modifiers) => {
+      eventMatchesCommandSpy.mockReturnValue(false)
+      expect(computeSearchPaneKeyAction(key(name, modifiers), ctx)).toBeNull()
+    })
   })
 
   describe('Cmd / Ctrl combos defer to the unified dispatcher', () => {

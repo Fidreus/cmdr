@@ -60,9 +60,11 @@ function pageStep(visibleItems: number): number {
 }
 
 /**
- * Discrete actions (Enter, F3, F4, Insert) that don't depend on counts or modifiers. Split out from the main dispatch to keep cyclomatic complexity in check.
+ * Discrete actions (Enter, F3, F4, Insert) that don't depend on counts. Split out from the main dispatch to keep
+ * cyclomatic complexity in check. A modified F3 or F4 is another command's key (⇧F3, ⇧F4, ⌥F3) or nobody's.
  */
-function discreteAction(key: string): SearchPaneKeyAction | null {
+function discreteAction(key: string, modified: boolean): SearchPaneKeyAction | null {
+  if (modified && (key === 'F3' || key === 'F4')) return null
   switch (key) {
     case 'Enter':
       return { kind: 'open-cursor' }
@@ -154,7 +156,7 @@ export function computeSearchPaneKeyAction(
   if (eventMatchesCommand(event, 'nav.parent')) return { kind: 'reveal-cursor' }
 
   // Browse inside, Open in app, and View in app belong to the unified dispatch layer, which acts
-  // on this pane's cursor row: ⇧⏎ must not read as a plain Enter below, nor ⌥F3 as a plain F3.
+  // on this pane's cursor row: ⇧⏎ must not read as a plain Enter below.
   if (LEFT_TO_DISPATCH.some((commandId) => eventMatchesCommand(event, commandId))) return null
 
   // Cmd / Ctrl combos belong to the unified dispatch layer. Don't shadow them here.
@@ -165,5 +167,5 @@ export function computeSearchPaneKeyAction(
     return { kind: 'toggle-selection-at-cursor' }
   }
 
-  return discreteAction(key) ?? moveAction(key, altKey, shiftKey, ctx)
+  return discreteAction(key, altKey || shiftKey) ?? moveAction(key, altKey, shiftKey, ctx)
 }
