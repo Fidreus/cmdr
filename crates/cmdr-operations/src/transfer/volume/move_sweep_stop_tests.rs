@@ -217,10 +217,9 @@ fn everything() -> BTreeMap<String, Vec<u8>> {
 /// Stopped after every possible removal in turn, one file at a time and in an object store's
 /// batches: nothing goes after the stop, the history lists what went and nothing else, and the
 /// undo brings exactly that home.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_cancel_anywhere_in_the_sweep_stops_there_and_undoes() {
+async fn a_cancel_anywhere_in_the_sweep_stops_there_and_undoes(part: usize) {
     for batch in [None, Some(1_000)] {
-        for nth in 1.. {
+        for nth in (1 + part..).step_by(3) {
             let what = format!("batches of {batch:?}, stopped after removal {nth}");
             let run = MoveRun::of(batch).await;
 
@@ -300,6 +299,23 @@ async fn a_cancel_anywhere_in_the_sweep_stops_there_and_undoes() {
             assert_eq!(MoveRun::files_on(&run.memory).await, everything(), "{what}: all home");
         }
     }
+}
+
+/// In three parts, each every third removal: a move and its undo per removal is a lot for a slow
+/// Windows machine in one test.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_anywhere_in_the_sweep_part_0() {
+    a_cancel_anywhere_in_the_sweep_stops_there_and_undoes(0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_anywhere_in_the_sweep_part_1() {
+    a_cancel_anywhere_in_the_sweep_stops_there_and_undoes(1).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_anywhere_in_the_sweep_part_2() {
+    a_cancel_anywhere_in_the_sweep_stops_there_and_undoes(2).await;
 }
 
 /// Stopped while the source is asked about an original, for each such ask in turn: the answer

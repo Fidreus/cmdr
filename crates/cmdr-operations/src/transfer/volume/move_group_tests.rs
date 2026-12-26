@@ -137,10 +137,9 @@ async fn a_server_that_is_busy_with_one_delete_keeps_none_of_the_others() {
 
 /// Cancelled at every step of every request in turn: no delete is sent after it, the ones that were
 /// out are in the history like the rest, nothing else is, and the undo brings exactly those home.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_cancel_at_any_step_of_a_group_sends_no_more_and_undoes() {
+async fn a_cancel_at_any_step_of_a_group_sends_no_more_and_undoes(part: usize) {
     let mut with_others_out = 0;
-    for after in 0.. {
+    for after in (part..).step_by(PARTS) {
         let (run, server, before) = run_from(MANY, |inner| RoundTrips::to(inner, 4)).await;
         // Counted from the first original on its way, after every copy.
         let first = Arc::new(std::sync::OnceLock::new());
@@ -192,7 +191,7 @@ async fn a_cancel_at_any_step_of_a_group_sends_no_more_and_undoes() {
         assert_eq!(MoveRun::files_on(&run.memory).await, before, "{what}: all home");
     }
     assert!(
-        with_others_out > 0,
+        part != 1 || with_others_out > 0,
         "precondition: some of the cancels came with several deletes out"
     );
 }
@@ -200,13 +199,12 @@ async fn a_cancel_at_any_step_of_a_group_sends_no_more_and_undoes() {
 /// Paused at every step of every request in turn, with a save over an original whose delete isn't out
 /// yet: the saved one stays, each other goes once, and the undo brings those home without touching the
 /// save. On one thread, so turns count for time.
-#[tokio::test]
-async fn a_pause_at_any_step_of_a_group_is_no_answer_about_what_waits() {
+async fn a_pause_at_any_step_of_a_group_is_no_answer_about_what_waits(part: usize) {
     use futures_util::FutureExt;
 
     const SAVED: &[u8] = b"saved while it was paused";
     let mut with_others_out = 0;
-    for after in 0.. {
+    for after in (part..).step_by(PARTS) {
         let (run, server, before) = run_from(MANY, |inner| RoundTrips::to(inner, 4)).await;
         let state = Arc::new(std::sync::OnceLock::new());
         // The step it was paused at, and the file saved over meanwhile.
@@ -288,7 +286,7 @@ async fn a_pause_at_any_step_of_a_group_is_no_answer_about_what_waits() {
         );
     }
     assert!(
-        with_others_out > 0,
+        part != 1 || with_others_out > 0,
         "precondition: some of the pauses came with several deletes out and a file waiting"
     );
 }
@@ -321,3 +319,31 @@ async fn a_drop_with_several_deletes_out_is_waited_out() {
         assert_eq!(run.journaled_files(), gone_of(&before, &BTreeMap::new()));
     }
 }
+
+/// The tests that go through every step are cut in parts, each a test of its own that takes every
+/// `PARTS`th step: a whole move and its undo per step is more than a slow Windows machine does in one
+/// test's 8 seconds.
+/// The steps come in the same order each time, so part 1 alone shows that some stops come with
+/// several deletes out.
+const PARTS: usize = 5;
+
+macro_rules! parts {
+    ($($part:ident = $number:literal),+ $(,)?) => {
+        mod every_step {
+            $(mod $part {
+                #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+                async fn a_cancel_at_any_step_of_a_group() {
+                    super::super::a_cancel_at_any_step_of_a_group_sends_no_more_and_undoes($number).await;
+                }
+
+                #[tokio::test]
+                async fn a_pause_at_any_step_of_a_group() {
+                    super::super::a_pause_at_any_step_of_a_group_is_no_answer_about_what_waits($number).await;
+                }
+            })+
+        }
+        const _: () = assert!([$($number),+].len() == PARTS);
+    };
+}
+
+parts!(part_0 = 0, part_1 = 1, part_2 = 2, part_3 = 3, part_4 = 4);
