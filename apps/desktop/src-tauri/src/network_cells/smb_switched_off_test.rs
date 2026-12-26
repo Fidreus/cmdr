@@ -178,7 +178,9 @@ impl Share {
             }
         }
         // What a test reads off the server from here on holds still: the server notices each
-        // hang-up on its own time, and finishes a frame it already has.
+        // hang-up on its own time, and finishes a frame it already has. ❗ This is a wait for the
+        // test's server, ❌ not for Cmdr, whose switch is done by now: it once stood still here
+        // because macOS never told the server (#2586, `memory_server::ask_if_still_there`).
         self.server.all_connections_closed().await;
     }
 

@@ -2376,9 +2376,10 @@ Which side each one lives on, and why: § "Which side a test lives on" above.
 - `src/volume/testing/memory_server.rs`: `MemorySmbServer`, real SMB 2.1 frames on a loopback port over files in memory,
   for what no container can do: stop at a chosen request, before or after performing it, for as long as a test needs
   (`hold`), say how many connections are open, and say whether a file's bytes were flushed (`on_its_disk`). No sleeps,
-  no Docker. ❌ It decides nothing a real server decides (signing, encryption, DFS, xattrs, whether it copies for
-  itself, change events), so a promise about those stays in the Docker suites. Behind the `testing` feature, so the
-  app's `apps/desktop/src-tauri/src/network_cells/smb_switched_off_test.rs` drives it too.
+  no Docker. It keeps TCP keepalive on, since macOS can lose a client's hang-up (`ask_if_still_there`). ❌ It decides
+  nothing a real server decides (signing, encryption, DFS, xattrs, whether it copies for itself, change events), so a
+  promise about those stays in the Docker suites. Behind the `testing` feature, so the app's
+  `apps/desktop/src-tauri/src/network_cells/smb_switched_off_test.rs` drives it too.
 - `frame_proxy.rs`: a test-only SMB-aware TCP proxy that hands each message to a rewriter, for playing a server no
   fixture is (unsigned guest traffic only).
 - `credit_cap_proxy.rs`: a `frame_proxy.rs` that rewrites credit grants so a connection's credit window (unspent plus in

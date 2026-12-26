@@ -25,10 +25,10 @@ workspace = true
 #    ones that drive the transfer pipeline and belong on that side of the seam —
 #    share one set of fixtures with this crate's own instead of growing a second,
 #    drifting copy. `blake3` comes along for the hashers, and tokio's `io-util` for
-#    the in-memory server (`volume/testing/memory_server.rs`).
+#    the in-memory server (`volume/testing/memory_server.rs`), whose keepalive is `socket2`'s.
 #
 # Never enable in a production build.
-testing = ["smb2/testing", "dep:blake3", "tokio/io-util"]
+testing = ["smb2/testing", "dep:blake3", "dep:socket2", "tokio/io-util"]
 
 [dependencies]
 # The `Volume` trait, every type it exchanges, and the host seams this backend
@@ -68,6 +68,9 @@ unicode-normalization = "0.1"
 # `testing` feature, so this crate's own shipped build doesn't link it. (The app
 # binary carries blake3 regardless, through `cmdr-fs`'s volume IDs.)
 blake3 = { version = "1.8.8", optional = true }
+# TCP keepalive for the in-memory server in `volume::testing`, which tokio can't set. Optional
+# like `blake3`. No new package: tokio carries it.
+socket2 = { version = "0.6.7", optional = true }
 
 [dev-dependencies]
 # Depending on ourselves turns the `testing` feature on for every DEV target and

@@ -19,10 +19,11 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use smb2::pack::FileTime;
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 
 mod client;
@@ -169,6 +170,7 @@ impl MemorySmbServer {
         let accepting = Arc::clone(&shared);
         let listener = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
+                ask_if_still_there(&stream);
                 accepting.connections_opened.fetch_add(1, Ordering::SeqCst);
                 accepting.open.send_modify(|open| *open += 1);
                 let shared = Arc::clone(&accepting);
@@ -276,7 +278,8 @@ impl MemorySmbServer {
         *self.shared.open.borrow()
     }
 
-    /// Returns once no connection is open.
+    /// Returns once no connection is open. ❗ That's the server's side of it: the client let go
+    /// earlier, up to a second or two when the system lost its hang-up ([`ask_if_still_there`]).
     pub async fn all_connections_closed(&self) {
         let mut open = self.shared.open.subscribe();
         let _ = open.wait_for(|open| *open == 0).await;
@@ -319,6 +322,23 @@ impl Shared {
     }
 }
 
+/// Has the system ask the client of a connection that went quiet whether it's still there, as
+/// real servers do.
+///
+/// ❗ Without it, a client that's gone can count as connected for good (#2586). When one closes
+/// its socket with an answer unread and a frame still on its way, which is what switching a
+/// share off does to a running copy, macOS now and then never tells the other end: the
+/// client's socket is gone, and this one stays ESTABLISHED (verified on macOS 27.0.1 with two
+/// plain sockets, 13 of 400 closes, 2026-12-27). The question then gets a reset for an answer.
+fn ask_if_still_there(client: &TcpStream) {
+    let often = socket2::TcpKeepalive::new()
+        .with_time(Duration::from_secs(1))
+        .with_interval(Duration::from_secs(1));
+    // A client that's gone already can refuse the option (macOS answers EINVAL), and its
+    // connection ends by itself.
+    let _ = socket2::SockRef::from(client).set_tcp_keepalive(&often);
+}
+
 fn parent_of(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(parent, _)| parent)
 }
@@ -335,6 +355,7 @@ mod tests {
     use cmdr_fs::app_path::PathFlavor;
     use cmdr_fs::volume::host::VolumeHost;
     use cmdr_fs::volume::{Volume, VolumeError};
+    use tokio::io::AsyncWriteExt;
 
     async fn connected(server: &MemorySmbServer) -> SmbVolume {
         connect_smb_volume(
@@ -413,6 +434,55 @@ mod tests {
             renaming.abort();
             let _ = renaming.await;
             assert_eq!(server.file("docs", "b.txt").is_some(), renamed);
+        }
+    }
+
+    /// A client that drops a connection with an answer unread and a frame half sent is gone,
+    /// and the server says so even when macOS never tells it (#2586, [`ask_if_still_there`]).
+    /// Which hang-ups get lost is chance, so this makes 800; without the keepalive it goes red
+    /// about every other time it runs alone, and nearly always beside a second copy.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_client_that_hangs_up_mid_frame_never_counts_as_connected() {
+        let server = MemorySmbServer::start(&["docs"]).await;
+        let port = server.port();
+        for _ in 0..50 {
+            let hang_ups: Vec<_> = (0..16).map(|_| tokio::spawn(hang_up_mid_frame(port))).collect();
+            for hang_up in hang_ups {
+                hang_up.await.expect("it connects, asks, and drops");
+            }
+        }
+        assert_eq!(server.connections_opened(), 800);
+        let closed = tokio::time::timeout(Duration::from_secs(5), server.all_connections_closed()).await;
+        assert!(closed.is_ok(), "{} still count as open", server.open_connections());
+    }
+
+    /// Asks for one answer, leaves it unread, and drops the connection halfway into a WRITE's
+    /// worth of bytes, as a switched-off copy does.
+    async fn hang_up_mid_frame(port: u16) {
+        use smb2::msg::header::Header;
+        use smb2::pack::{Pack, WriteCursor};
+        use std::io::Write;
+
+        let mut echo = WriteCursor::new();
+        Header::new_request(smb2::types::Command::Echo).pack(&mut echo);
+        echo.write_u16_le(4);
+        echo.write_u16_le(0);
+        let echo = echo.into_inner();
+        let mut bytes = u32::try_from(echo.len()).expect("short").to_be_bytes().to_vec();
+        bytes.extend_from_slice(&echo);
+
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("connects");
+        stream.write_all(&bytes).await.expect("asks");
+        stream.readable().await.expect("the answer is there");
+        // As much of one big frame as the socket takes, so the rest is still on its way at the
+        // drop. That's what makes the hang-up one macOS can lose.
+        let mut stream = stream.into_std().expect("still nonblocking");
+        let _ = stream.write(&0x00ff_ffff_u32.to_be_bytes());
+        let chunk = vec![0; 512 * 1024];
+        for _ in 0..8 {
+            if stream.write(&chunk).is_err() {
+                break;
+            }
         }
     }
 }

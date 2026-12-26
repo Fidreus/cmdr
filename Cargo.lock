@@ -2389,6 +2389,7 @@ dependencies = [
  "log",
  "serde",
  "smb2",
+ "socket2",
  "specta",
  "tokio",
  "tokio-util",
