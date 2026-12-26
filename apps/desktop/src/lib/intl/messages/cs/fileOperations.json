@@ -737,7 +737,7 @@
   "@fileOperations.transferProgress.canceledAlertMessage": {
     "sourceHash": "79a6700"
   },
-  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {Mazání je zrušené. Žádný soubor se nesmazal.} one {Mazání je zrušené. {countText} soubor je už smazaný a zbytek je pořád na místě.} few {Mazání je zrušené. {countText} soubory jsou už smazané a zbytek je pořád na místě.} many {Mazání je zrušené. {countText} souboru je už smazáno a zbytek je pořád na místě.} other {Mazání je zrušené. {countText} souborů je už smazaných a zbytek je pořád na místě.}}",
+  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {Mazání je zrušené. Žádný soubor se nesmazal.} one {Mazání je zrušené. {countText} soubor je už smazaný a zbytek je pořád na místě.} few {Mazání je zrušené. {countText} soubory jsou už smazané a zbytek je pořád na místě.} many {Mazání je zrušené. {countText} souboru je už smazáno a zbytek je pořád na místě.} other {Mazání je zrušené. {countText} souborů je už smazáno a zbytek je pořád na místě.}}",
   "@fileOperations.transferProgress.canceledDeleteMessage": {
     "sourceHash": "fa42075"
   },

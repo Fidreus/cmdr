@@ -740,7 +740,7 @@
   "@fileOperations.transferProgress.canceledAlertMessage": {
     "sourceHash": "79a6700"
   },
-  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {Vous avez annulé cette suppression. Aucun fichier n’a été supprimé.} one {Vous avez annulé cette suppression. {countText} fichier a déjà disparu et les autres sont toujours là.} many {Vous avez annulé cette suppression. {countText} fichiers ont déjà disparu et les autres sont toujours là.} other {Vous avez annulé cette suppression. {countText} fichiers ont déjà disparu et les autres sont toujours là.}}",
+  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {Vous avez annulé cette suppression. Aucun fichier n’a été supprimé.} one {Vous avez annulé cette suppression. {countText} fichier a déjà été supprimé et les autres sont toujours là.} many {Vous avez annulé cette suppression. {countText} fichiers ont déjà été supprimés et les autres sont toujours là.} other {Vous avez annulé cette suppression. {countText} fichiers ont déjà été supprimés et les autres sont toujours là.}}",
   "@fileOperations.transferProgress.canceledDeleteMessage": {
     "sourceHash": "fa42075"
   },

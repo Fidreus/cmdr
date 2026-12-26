@@ -107,9 +107,9 @@
   "@transfer.skipReason.linkNotHeld": {
     "sourceHash": "3e35ef2"
   },
-  "transfer.skipReason.protected": "{count, plural, one {Se omitió {countText} elemento reservado, al que los agentes no tienen acceso.} many {Se omitieron {countText} elementos reservados, a los que los agentes no tienen acceso.} other {Se omitieron {countText} elementos reservados, a los que los agentes no tienen acceso.}}",
+  "transfer.skipReason.protected": "{count, plural, one {Se omitió {countText} elemento al que los agentes no tienen acceso.} many {Se omitieron {countText} elementos a los que los agentes no tienen acceso.} other {Se omitieron {countText} elementos a los que los agentes no tienen acceso.}}",
   "@transfer.skipReason.protected": {
-    "sourceHash": "7d5e346"
+    "sourceHash": "2c60c39"
   },
   "transfer.skipReason.linkNotFollowed": "{count, plural, one {Se omitió {countText} enlace simbólico que un agente no puede seguir.} many {Se omitieron {countText} enlaces simbólicos que un agente no puede seguir.} other {Se omitieron {countText} enlaces simbólicos que un agente no puede seguir.}}",
   "@transfer.skipReason.linkNotFollowed": {

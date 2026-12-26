@@ -737,7 +737,7 @@
   "@fileOperations.transferProgress.canceledAlertMessage": {
     "sourceHash": "79a6700"
   },
-  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {Você cancelou esta operação de apagar. Nenhum arquivo foi apagado.} one {Você cancelou esta operação de apagar. {countText} arquivo já não existe mais e o resto continua onde estava.} many {Você cancelou esta operação de apagar. {countText} arquivos já não existem mais e o resto continua onde estava.} other {Você cancelou esta operação de apagar. {countText} arquivos já não existem mais e o resto continua onde estava.}}",
+  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {Você cancelou esta operação de apagar. Nenhum arquivo foi apagado.} one {Você cancelou esta operação de apagar. {countText} arquivo já foi apagado e o resto continua onde estava.} many {Você cancelou esta operação de apagar. {countText} arquivos já foram apagados e o resto continua onde estava.} other {Você cancelou esta operação de apagar. {countText} arquivos já foram apagados e o resto continua onde estava.}}",
   "@fileOperations.transferProgress.canceledDeleteMessage": {
     "sourceHash": "fa42075"
   },

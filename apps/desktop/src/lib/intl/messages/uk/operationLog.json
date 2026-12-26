@@ -256,7 +256,7 @@
   "@operationLog.skipReason.linkLoop": {
     "sourceHash": "dfe0538"
   },
-  "operationLog.skipReason.sourceGone": "Цього елемента вже не було на початок операції.",
+  "operationLog.skipReason.sourceGone": "Цього елемента вже не було, коли операція почалася.",
   "@operationLog.skipReason.sourceGone": {
     "sourceHash": "b95e28e"
   },

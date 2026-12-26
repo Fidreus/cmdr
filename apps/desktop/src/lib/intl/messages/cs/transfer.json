@@ -127,7 +127,7 @@
   "@transfer.skipReason.changed": {
     "sourceHash": "098dbdb"
   },
-  "transfer.skipReason.sourceGone": "{count, plural, one {Než tohle začalo, {countText} položka už neexistovala.} few {Než tohle začalo, {countText} položky už neexistovaly.} many {Než tohle začalo, {countText} položky už neexistovalo.} other {Než tohle začalo, {countText} položek už neexistovalo.}}",
+  "transfer.skipReason.sourceGone": "{count, plural, one {Když operace začala, {countText} položka už neexistovala.} few {Když operace začala, {countText} položky už neexistovaly.} many {Když operace začala, {countText} položky už neexistovalo.} other {Když operace začala, {countText} položek už neexistovalo.}}",
   "@transfer.skipReason.sourceGone": {
     "sourceHash": "d1b03a6"
   },
@@ -175,7 +175,7 @@
   "@transfer.skipReason.protected": {
     "sourceHash": "56889d9"
   },
-  "transfer.skipReason.linkNotFollowed": "{count, plural, one {Cmdr přeskočil {countText} symbolický odkaz, který agent nemůže následovat.} few {Cmdr přeskočil {countText} symbolické odkazy, které agent nemůže následovat.} many {Cmdr přeskočil {countText} symbolického odkazu, které agent nemůže následovat.} other {Cmdr přeskočil {countText} symbolických odkazů, které agent nemůže následovat.}}",
+  "transfer.skipReason.linkNotFollowed": "{count, plural, one {Cmdr přeskočil {countText} symbolický odkaz, který agent nemůže následovat.} few {Cmdr přeskočil {countText} symbolické odkazy, které agent nemůže následovat.} many {Cmdr přeskočil {countText} symbolického odkazu, který agent nemůže následovat.} other {Cmdr přeskočil {countText} symbolických odkazů, které agent nemůže následovat.}}",
   "@transfer.skipReason.linkNotFollowed": {
     "sourceHash": "eca035e"
   },

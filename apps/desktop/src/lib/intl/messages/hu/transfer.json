@@ -127,7 +127,7 @@
   "@transfer.skipReason.changed": {
     "sourceHash": "098dbdb"
   },
-  "transfer.skipReason.sourceGone": "{count, plural, one {{countText} elem már nem volt meg, amikor ez elindult.} other {{countText} elem már nem volt meg, amikor ez elindult.}}",
+  "transfer.skipReason.sourceGone": "{count, plural, one {{countText} elem már nem volt meg, amikor a művelet elindult.} other {{countText} elem már nem volt meg, amikor a művelet elindult.}}",
   "@transfer.skipReason.sourceGone": {
     "sourceHash": "d1b03a6"
   },

@@ -127,7 +127,7 @@
   "@transfer.skipReason.changed": {
     "sourceHash": "098dbdb"
   },
-  "transfer.skipReason.sourceGone": "{count, plural, one {На початок операції вже не було {countText} елемента.} few {На початок операції вже не було {countText} елементів.} many {На початок операції вже не було {countText} елементів.} other {На початок операції вже не було {countText} елемента.}}",
+  "transfer.skipReason.sourceGone": "{count, plural, one {Коли операція почалася, {countText} елемента вже не було.} few {Коли операція почалася, {countText} елементів уже не було.} many {Коли операція почалася, {countText} елементів уже не було.} other {Коли операція почалася, {countText} елемента вже не було.}}",
   "@transfer.skipReason.sourceGone": {
     "sourceHash": "d1b03a6"
   },

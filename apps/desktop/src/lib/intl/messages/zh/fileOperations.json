@@ -735,7 +735,7 @@
   "@fileOperations.transferProgress.canceledAlertMessage": {
     "sourceHash": "79a6700"
   },
-  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {你已取消这次删除。没有删除任何文件。} other {你已取消这次删除。{countText} 个文件已经没有了，其余文件仍在原处。}}",
+  "fileOperations.transferProgress.canceledDeleteMessage": "{count, plural, =0 {你已取消这次删除。没有删除任何文件。} other {你已取消这次删除。{countText} 个文件已经删除，其余文件仍在原处。}}",
   "@fileOperations.transferProgress.canceledDeleteMessage": {
     "sourceHash": "fa42075"
   },
