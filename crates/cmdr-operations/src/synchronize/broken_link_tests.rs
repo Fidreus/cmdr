@@ -779,6 +779,12 @@ async fn a_root_through_a_link_is_told_by_its_node_where_no_place_is_named() {
         ("plain", "sub", true, false),
     ] {
         let mut rig = both_on_this_machine(false).await;
+        // Where the roots really are: macOS's temp folder is under `/var`, a link of its own.
+        for root in [&mut rig.left_root, &mut rig.right_root] {
+            if let cmdr_fs::volume::RealPath::At(real) = rig.left.resolved_path(root).await {
+                *root = real;
+            }
+        }
         rig.file(Right, "sub/deep/a.txt", b"the only copy").await;
         rig.mkdir(Left, "plain").await;
         symlink(rig.native(Right, target), rig.native(Left, "way-in")).expect("a link to the other side");
@@ -786,7 +792,7 @@ async fn a_root_through_a_link_is_told_by_its_node_where_no_place_is_named() {
             inner: std::sync::Arc::clone(&rig.left),
             drops: false,
         });
-        rig.engine.volumes().register("root", drive);
+        rig.engine.volumes().register(&test_volume_id("root"), drive);
         let steps = vec![match removes {
             true => rig.delete(Right, "sub/deep/a.txt", SyncDeleteHow::Permanent).await,
             false => rig.copy(Right, "sub/deep/a.txt", false).await,
@@ -822,7 +828,7 @@ async fn a_connection_lost_while_looking_for_links_starts_nothing() {
         inner: std::sync::Arc::clone(&rig.left),
         drops: true,
     });
-    rig.engine.volumes().register("root", drive);
+    rig.engine.volumes().register(&test_volume_id("root"), drive);
     rig.left_root = rig.path(Left, "way-in");
 
     let started = rig
