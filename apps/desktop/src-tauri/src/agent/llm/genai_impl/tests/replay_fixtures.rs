@@ -27,7 +27,7 @@ use super::super::GenaiAgentLlm;
 use crate::agent::llm::types::{AgentDelta, AgentMessage, AgentPart, AgentRole, ReasoningEffort};
 use crate::agent::llm::{AgentLlm, CallSettings, RefreshAsk};
 use crate::ai::client::AiBackend;
-use crate::ignore_poison::IgnorePoison;
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_tools::{AgentToolResult, ToolDeclaration, ToolId};
 
 const WIRE: &str = "app_state";

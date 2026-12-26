@@ -24,7 +24,7 @@ use serde_json::Value;
 
 use crate::agent::chat::runtime::{CallContext, ToolDispatchOutcome, ToolDispatcher, dispatch_ok};
 use crate::agent::llm::types::AgentToolCall;
-use crate::ignore_poison::IgnorePoison;
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_tools::Access;
 use cmdr_tools::ToolId;
 use cmdr_tools::quiet::reason_of;

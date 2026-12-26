@@ -24,3 +24,9 @@ sign-in flow, the servers facade, and the agents' `connect_volume` branch on. Th
 own outcome into it (`apps/desktop/src-tauri/src/network/server_connect_outcome.rs`). It names `cmdr-sftp`'s host key
 prompt and sign-in reason, which is why this crate links that one. `ssh_host.rs` is a host from `~/.ssh/config`; the app
 reads the file (`network/ssh_config/`).
+
+## What a save takes and answers
+
+`save.rs` holds what an approved server card speaks: the fields an edit sets (`PlaceEdit`) and why an SMB add was
+refused (`AddServerError`). The app saves (`apps/desktop/src-tauri/src/saved_servers/saves.rs`) and probes
+(`network/manual_servers_reachability.rs`).

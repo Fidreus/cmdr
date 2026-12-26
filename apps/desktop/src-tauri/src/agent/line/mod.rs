@@ -22,8 +22,8 @@ pub use preview::{PREVIEW_ROWS, preview_of};
 pub use repeat::{TurnCall, moves_the_turn_on, repeat_marks};
 pub use subject::subject_of;
 
-use crate::location::miss::MissToken;
 use cmdr_agent_memory::MemoryRefusalKind;
+use cmdr_agent_tools::place::MissToken;
 use cmdr_tools::connect::ConnectOutcome;
 
 /// A line's identity: the assistant row that made the call, plus the call's id. ❌ Never the
@@ -53,7 +53,8 @@ impl LinePath {
         let text = bounded(path);
         // A place this host can go to: an absolute app path in its own flavor, not a server's URL.
         let linkable = text == path
-            && crate::app_text::parse(path).is_ok_and(|place| place.kind() != cmdr_fs::app_path::PathKind::Scheme);
+            && cmdr_fs::app_path::app_text::parse(path)
+                .is_ok_and(|place| place.kind() != cmdr_fs::app_path::PathKind::Scheme);
         Self { text, linkable }
     }
 
