@@ -334,7 +334,9 @@ impl Volume for GitPortalVolume {
         })
     }
 
-    /// A commit's links are copied as the walk meets them.
+    /// A commit's links have bytes here: each lands as a small file holding the target's text,
+    /// so nothing can be written through one. ❗ `true` the day `read_link_target` answers here,
+    /// since a commit is as much a stranger's as an archive.
     fn links_land_last(&self) -> bool {
         false
     }
