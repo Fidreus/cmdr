@@ -2,7 +2,8 @@
 //! one per backend row, each reaching the route that row's personality picks,
 //! a few that run every step kind, one per interrupt kind, one per zip step
 //! kind, one per phase of a remote zip edit with a fault or a pause in it,
-//! the inputs two of the target's mutant records need, and the fixed
+//! the inputs three of the target's mutant records need, moves interrupted while
+//! their originals go side by side, and the fixed
 //! findings (#1695, #1696, the oracle's archive held in an archive, the S3
 //! move out that left its original at an aside, the move in whose dest-only
 //! entries rode that aside, the cross-type Overwrite whose folder aside the
@@ -219,6 +220,33 @@ const WIDEST_WINDOW: u16 = 0b11 << 3;
 /// SMB, behind the outage double: a share whose session can drop.
 pub(crate) fn smb_with_outage() -> u16 {
     Personality::normalize(bare(Backend::Smb) | OUTAGE_BIT).encode()
+}
+
+/// A move of `/album`, which holds two files, between two servers that take several
+/// requests at a time, `kind` at call `k`. Its originals go side by side: a look at each, then a delete
+/// of each.
+pub(crate) fn move_off_a_wide_share(kind: InterruptKind, k: u8) -> Program {
+    let mut moved = step(StepKind::Move, Side::A, 0b100, 0, ConflictResolution::Rename);
+    moved.interrupt = Interrupt { kind, k };
+    let share = Personality::normalize(smb_with_outage() | WIDEST_WINDOW).encode();
+    let server = Personality::normalize(bare(Backend::Sftp) | WIDEST_WINDOW).encode();
+    Program {
+        world: world(Layout::Nested, Pair::normalize(share, server, false), 6, 23),
+        steps: vec![moved],
+    }
+}
+
+/// [`move_off_a_wide_share`] with the connection lost at a delete while the one beside it is still to go,
+/// then the folder's move back, cancelled at the third delete of four.
+pub(crate) fn there_and_back_between_wide_servers() -> Program {
+    let mut program = move_off_a_wide_share(InterruptKind::SessionBlip, 29);
+    let mut back = step(StepKind::Move, Side::B, 0b100, 0, ConflictResolution::Rename);
+    back.interrupt = Interrupt {
+        kind: InterruptKind::Cancel,
+        k: 37,
+    };
+    program.steps.push(back);
+    program
 }
 
 /// Every listed seed.
@@ -584,6 +612,18 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::OneStepReplace],
+        refused_at: None,
+    },
+    Seed {
+        name: "a move off a wide share keeps the original it got no answer for while the one beside it goes",
+        program: || move_off_a_wide_share(InterruptKind::Fail(Fault::Io), 28),
+        routes: &[Route::SideBySideSweep],
+        refused_at: None,
+    },
+    Seed {
+        name: "a move between wide servers dropped among its deletes, then its way back cancelled among them",
+        program: there_and_back_between_wide_servers,
+        routes: &[Route::SideBySideSweep, Route::Reconnect],
         refused_at: None,
     },
     // Past findings, as `judge_tests.rs` pins them.
