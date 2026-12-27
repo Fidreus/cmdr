@@ -1264,7 +1264,7 @@ var surfaceGuardedCrates = []struct {
 		Ceilings: surfaceCeilings{
 			RootPromises:   21,
 			PublicModules:  28,
-			SubsystemItems: 93,
+			SubsystemItems: 94,
 		},
 	},
 	{

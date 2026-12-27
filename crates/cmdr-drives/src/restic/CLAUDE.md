@@ -1,4 +1,4 @@
-# File system › restic
+# Restic browser
 
 The app's side of restic browsing: the two seams that reach `crates/cmdr-restic` and the one hub every view shares.
 Everything that reads a repository lives in that crate; read its `CLAUDE.md` before touching a listing, the index, or
@@ -10,7 +10,7 @@ unlock.
 - `wiring.rs`: the parked hub (`repos()`), and the two confirmed "is this inside a view?" checks for seams that bypass
   `resolve`.
 - `snapshot_watch.rs`: the `ListingObserver` that watches a repo's real `snapshots/` while a pane shows its view root,
-  and re-lists that pane when a backup lands (#626).
+  and re-lists that pane when a backup lands (#626). What it remembers: `watched_repos.rs`.
 - The route is `crates/cmdr-volumes/src/registry/restic_routing.rs`, ordered against git and archives in `routing.rs`.
 
 ## Must-knows
