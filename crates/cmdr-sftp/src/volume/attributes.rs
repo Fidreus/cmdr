@@ -89,7 +89,7 @@ impl SftpVolume {
             match session.sftp().fs().set_metadata(&remote, attrs).await {
                 Ok(()) => {}
                 Err(e) => {
-                    let error = map_sftp_error(&e, &remote);
+                    let error = map_sftp_error(&e, remote.spelled());
                     if error.transport_fault().is_some() {
                         return Err(error);
                     }
