@@ -1,7 +1,7 @@
 # cmdr-git
 
 Everything Cmdr knows about a git repository, with no app around it: repo info and per-entry status for the breadcrumb
-chip, and the read-only `Volume` that turns `.git/branches/`, `tags/`, `commits/`, `stash/`, `worktrees/`, and
+chip, and the read-only `Volume` turning `.git/branches/`, `tags/`, `commits/`, `stash/`, `worktrees/`, and
 `submodules/` into browsable trees. The app half (the route, the `.git/` listing overlay, the toggle, and the
 `git-state-changed` event) is `crates/cmdr-drives/src/git/wiring.rs`.
 
@@ -33,7 +33,7 @@ chip, and the read-only `Volume` that turns `.git/branches/`, `tags/`, `commits/
 - **The `.git/` landing listing is the HOST's, through `GitPortal::category_rows`.** ❌ Never serve those six rows from
   a `Volume`: a copy scan or delete walker seeing a row with no inode stops a repo delete half-way.
 - **A repo's own commands never run**: its `filter.<driver>` sections are stripped on open. ❌ Never open a repo around
-  the cache. `DETAILS.md` § "A repo's own commands never run".
+  the cache or call `status()` without `submodule_status`. `DETAILS.md` § "A repo's own commands never run".
 - **Every `gix` call runs on `VolumeHost::runtime().spawn_blocking`**, ❌ never on the caller's async worker.
 - **A new entry point reading through `gix` takes a `GuardedRead`** (`over` its handle, or `begin` before discovery): a
   recovered page or a leaving volume answers `VolumeGone`; ❌ no memo stores what one refused. `DETAILS.md` § "A disk

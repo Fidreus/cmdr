@@ -34,7 +34,8 @@ stops everything and exits inside a hard budget.
 - **`Phase::Quitting` is load-bearing.** The teardown ends in `AppHandle::exit(0)`, which comes straight back as
   `ExitRequested`; without the phase the gate would prompt again over the operations it just aborted, forever.
 - **Restart is `relaunch.rs`'s `relaunch_app`, through the gate like ⌘Q.** Clippy bans `AppHandle::restart` and
-  `request_restart`, whose `open -n` doubles the Dock icon (#1037). A Tauri restart (`RESTART_EXIT_CODE`, the dev and
+  `request_restart`, whose `open -n` doubles the Dock icon (#1037). It can't tell a wrong `tauri::process::restart`:
+  ❌ only in `RunEvent::Exit`, past the gate. A Tauri restart (`RESTART_EXIT_CODE`, the dev and
   non-macOS fallback) skips the gate, since Tauri ignores `prevent_exit` there.
   ❌ Never pass `std::env::args_os()` on: `app.env()` holds what a restart may repeat (`../shell_open/restart_args.rs`). `DETAILS.md` § Relaunch.
 - **Classify by TYPED variant, never a string**. Both matches in `blocks_quit`
