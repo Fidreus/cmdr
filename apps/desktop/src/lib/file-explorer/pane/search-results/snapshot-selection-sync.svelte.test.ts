@@ -67,6 +67,19 @@ describe('remapSnapshotSelection', () => {
     ).toEqual({ cursorIndex: 0, selectedIndices: [0, 1] })
   })
 
+  it('leaves the cursor and the selection on their own rows when a file is listed twice and no row moved', () => {
+    // A tag change replaces the rows without moving any (`snapshot-tags.ts`).
+    const paths = ['/a', '/b', '/a', '/c']
+    expect(
+      remapSnapshotSelection({
+        previousPaths: paths,
+        currentPaths: [...paths],
+        cursorIndex: 2,
+        selectedIndices: [0, 2],
+      }),
+    ).toEqual({ cursorIndex: 2, selectedIndices: [0, 2] })
+  })
+
   it('drops the rows that are gone, which empties a selection the delete took whole', () => {
     expect(
       remapSnapshotSelection({

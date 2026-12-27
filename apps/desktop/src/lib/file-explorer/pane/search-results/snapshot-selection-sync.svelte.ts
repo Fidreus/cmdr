@@ -67,17 +67,21 @@ export function remapSnapshotSelection(input: {
     if (!indexByPath.has(currentPaths[i])) indexByPath.set(currentPaths[i], i)
   }
 
+  // A row that didn't move keeps its index: a file listed twice has two, and the map knows the first.
+  const indexNow = (index: number, path: string): number | undefined =>
+    currentPaths[index] === path ? index : indexByPath.get(path)
+
   const remappedSelection: number[] = []
   for (const index of selectedIndices) {
     const path = previousPaths[index] as string | undefined
     if (path === undefined) continue
-    const next = indexByPath.get(path)
+    const next = indexNow(index, path)
     if (next !== undefined) remappedSelection.push(next)
   }
   remappedSelection.sort((a, b) => a - b)
 
   const cursorPath = previousPaths[cursorIndex] as string | undefined
-  const followed = cursorPath === undefined ? undefined : indexByPath.get(cursorPath)
+  const followed = cursorPath === undefined ? undefined : indexNow(cursorIndex, cursorPath)
   const remappedCursor = followed ?? Math.max(0, Math.min(cursorIndex, currentPaths.length - 1))
 
   return { cursorIndex: remappedCursor, selectedIndices: remappedSelection }
