@@ -78,6 +78,8 @@ pub struct RollbackPlan {
     /// Which archive edit it was, for the one-line summary a question words (`None` for any
     /// other kind, or an edit the journal recorded no subkind for).
     pub archive_subkind: Option<ArchiveSubkind>,
+    /// The file it's about, for an edit alone (`OperationRow::edited_file`).
+    pub edited_file: Option<String>,
     /// Who started it, as the journal credits it.
     pub started_by: Initiator,
     /// Part of it was taken back before: this run picks up the rest.
@@ -299,6 +301,7 @@ async fn plan_for(
         operation_id: operation_id.clone(),
         kind: row.kind,
         archive_subkind: row.archive_subkind,
+        edited_file: row.edited_file,
         started_by: row.initiator,
         rest: row.rollback_state == RollbackState::PartiallyRolledBack && !row.nothing_rolled_back,
         item_count: row.item_count,

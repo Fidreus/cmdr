@@ -9815,6 +9815,8 @@ export type ActivityDetail =
       executionStatus: ExecutionStatus
       rollbackState: RollbackState
       nothingRolledBack: boolean
+      // `OperationRow::edited_file`.
+      editedFile: string | null
       itemCount: number
       itemsDone: number
       itemsSkipped: number | null
@@ -11140,6 +11142,8 @@ export type AskFacts =
       // What it did. Not `kind`: that is the tag.
       opKind: OpKind
       archiveSubkind: ArchiveSubkind | null
+      // The file it's about, for an edit alone.
+      editedFile: string | null
       // Who the journal credits with starting it.
       startedBy: Initiator
       // How many items it planned, or did once it finished.
@@ -22403,6 +22407,11 @@ export type OperationRow = {
    *  [`Self::inverse_op_id`], not a column.
    */
   nothingRolledBack: boolean
+  /**
+   *  The file an [`OpKind::Edit`] is about, as a pane draws its name, so its summary can say it. `None` for
+   *  every other kind. Resolved like [`Self::inverse_op_id`], not a column.
+   */
+  editedFile: string | null
   sourceVolumeId: string | null
   destVolumeId: string | null
   startedAt: number

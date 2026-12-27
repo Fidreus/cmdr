@@ -240,6 +240,7 @@ function fileChangeWords(detail: FileChangeDetail): Omit<ActivityRowView, 'sourc
     title: operationSummary({
       kind: detail.opKind,
       archiveSubkind: detail.archiveSubkind,
+      editedFile: detail.editedFile,
       itemCount: detail.itemCount,
       itemsDone: detail.itemsDone,
       itemsSkipped: detail.itemsSkipped,

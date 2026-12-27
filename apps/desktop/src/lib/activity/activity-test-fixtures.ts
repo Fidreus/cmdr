@@ -70,6 +70,7 @@ export const FILE_CHANGE: ActivityDetail = {
   opId: 'op-1',
   opKind: 'move',
   archiveSubkind: null,
+  editedFile: null,
   executionStatus: 'done',
   rollbackState: 'rollbackable',
   nothingRolledBack: false,

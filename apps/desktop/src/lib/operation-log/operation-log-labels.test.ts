@@ -98,6 +98,19 @@ describe('operationSummary', () => {
     expect(summary).toBe('Moved 1 item, then stopped (1,200 planned)')
   })
 
+  it('names the file that was edited in another app', () => {
+    const edit = {
+      kind: 'edit',
+      archiveSubkind: null,
+      itemCount: 1,
+      itemsDone: 1,
+      itemsSkipped: 0,
+      executionStatus: 'done',
+    } as const
+    expect(operationSummary({ ...edit, editedFile: 'site.conf' })).toBe('Edited site.conf')
+    expect(operationSummary({ ...edit, editedFile: null })).toBe('Edited a file in another app')
+  })
+
   it('never says an archive was edited by an edit that ended early', () => {
     // An edit rewrites the zip in one go at its end, so a delete canceled inside one changed nothing.
     // It read "Edited an archive, then canceled (0 planned)".

@@ -142,6 +142,7 @@ function journalDetail(executionStatus: ExecutionStatus): Awaited<ReturnType<typ
       opId: 'op-1',
       kind: 'delete',
       archiveSubkind: null,
+      editedFile: null,
       initiator: 'user',
       executionStatus,
       rollbackState: 'notRollbackable',

@@ -175,6 +175,8 @@ pub enum ActivityDetail {
         execution_status: ExecutionStatus,
         rollback_state: RollbackState,
         nothing_rolled_back: bool,
+        /// `OperationRow::edited_file`.
+        edited_file: Option<String>,
         item_count: u64,
         items_done: u64,
         items_skipped: Option<u64>,

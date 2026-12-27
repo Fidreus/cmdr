@@ -317,6 +317,7 @@ describe('askSentence', () => {
         operationId: 'op-1',
         opKind: 'copy',
         archiveSubkind: null,
+        editedFile: null,
         startedBy: 'aiClient',
         itemCount: 3,
         itemsDone: 3,

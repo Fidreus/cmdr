@@ -687,9 +687,16 @@
   },
   "operationLog.summary.edit": "Edited a file in another app",
   "@operationLog.summary.edit": {
-    "description": "One-line summary of one editing session, in the operation log's list: the person opened a file that sits on a server, on a phone, or in a zip in their own app (a text editor, for example), and each version they saved went back there. One session is one line, however many times they saved, and it is always about exactly one file, whose name shows in the item tree.",
+    "description": "One-line summary of one editing session, in the operation log's list: the person opened a file that sits on a server, on a phone, or in a zip in their own app (a text editor, for example), and each version they saved went back there. One session is one line, however many times they saved, and it is always about exactly one file. Shown only where the file's name isn't known; else operationLog.summary.editNamed.",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
+  "operationLog.summary.editNamed": "Edited {fileName}",
+  "@operationLog.summary.editNamed": {
+    "description": "One-line summary of one editing session in the operation log's list, as the title of its details, in Ask Cmdr's activity list, and inside the question whether to undo it: the person opened a file that sits on a server, on a phone, or in a zip in their own app, and each version they saved went back there. Past tense, like the other summaries (operationLog.summary.copy: Copied 3 items). {fileName} is the file's name, for example site.conf.",
+    "placeholders": {
+      "fileName": {}
+    }
   },
   "operationLog.summary.archiveEdit": "Edited an archive",
   "@operationLog.summary.archiveEdit": {

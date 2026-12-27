@@ -388,6 +388,7 @@ fn read_operations(
                     execution_status: op.execution_status,
                     rollback_state: op.rollback_state,
                     nothing_rolled_back: op.nothing_rolled_back,
+                    edited_file: op.edited_file,
                     item_count: op.item_count,
                     items_done: op.items_done,
                     items_skipped: op.items_skipped,

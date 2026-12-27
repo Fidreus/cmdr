@@ -5193,6 +5193,7 @@ export type MessageKey =
   | 'operationLog.summary.createFolder'
   | 'operationLog.summary.delete'
   | 'operationLog.summary.edit'
+  | 'operationLog.summary.editNamed'
   | 'operationLog.summary.move'
   | 'operationLog.summary.rename'
   | 'operationLog.summary.stopped'

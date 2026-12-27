@@ -233,6 +233,7 @@ function rollbackSentence(facts: Extract<AskFacts, { kind: 'rollback' }>): AskSe
   const summary = operationSummary({
     kind: facts.opKind,
     archiveSubkind: facts.archiveSubkind,
+    editedFile: facts.editedFile,
     itemCount: facts.itemCount,
     itemsDone: facts.itemsDone,
     itemsSkipped: facts.itemsSkipped,

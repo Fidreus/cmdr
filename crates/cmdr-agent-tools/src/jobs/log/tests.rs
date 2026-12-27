@@ -151,6 +151,7 @@ fn logged_row() -> OperationRow {
         rolls_back_op_id: None,
         inverse_op_id: None,
         nothing_rolled_back: false,
+        edited_file: None,
         source_volume_id: None,
         dest_volume_id: None,
         started_at: 0,

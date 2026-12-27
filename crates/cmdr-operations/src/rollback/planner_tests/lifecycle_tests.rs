@@ -47,6 +47,7 @@ fn check_rollbackable_gates_state_and_connectivity() {
         rolls_back_op_id: None,
         inverse_op_id: None,
         nothing_rolled_back: false,
+        edited_file: None,
         source_volume_id: Some(test_volume_id("src")),
         dest_volume_id: dst.map(test_volume_id),
         started_at: 1,

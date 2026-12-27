@@ -161,6 +161,8 @@ pub enum AskFacts {
         /// What it did. Not `kind`: that is the tag.
         op_kind: OpKind,
         archive_subkind: Option<ArchiveSubkind>,
+        /// The file it's about, for an edit alone.
+        edited_file: Option<String>,
         /// Who the journal credits with starting it.
         started_by: Initiator,
         /// How many items it planned, or did once it finished.

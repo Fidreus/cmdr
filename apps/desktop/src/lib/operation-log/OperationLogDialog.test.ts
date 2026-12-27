@@ -70,6 +70,7 @@ function opRow(overrides: Partial<OperationRow>): OperationRow {
     opId: 'op-1',
     kind: 'copy',
     archiveSubkind: null,
+    editedFile: null,
     initiator: 'user',
     executionStatus: 'done',
     rollbackState: 'rollbackable',
@@ -583,8 +584,10 @@ describe('rolling back', () => {
 describe('undoing an edit of a server’s file', () => {
   it('asks the put-back question, which looks at the server, never the plain rollback', async () => {
     ipc.getOperationLogTree.mockResolvedValue(treeView([fileRow(1, { label: 'site.conf' })]))
-    setEntries([opRow({ opId: 'op-edit', kind: 'edit', itemCount: 1 })])
+    setEntries([opRow({ opId: 'op-edit', kind: 'edit', itemCount: 1, editedFile: 'site.conf' })])
     const target = await mountDialog()
+    // The list's row and the details' title.
+    expect(target.textContent.split('Edited site.conf')).toHaveLength(3)
     await vi.waitFor(() => {
       const button = [...target.querySelectorAll('button')].find((one) => one.textContent.includes('Roll back'))
       expect(button?.disabled).toBe(false)

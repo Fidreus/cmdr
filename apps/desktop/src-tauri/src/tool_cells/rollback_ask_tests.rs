@@ -186,6 +186,7 @@ async fn the_question_names_the_operation_and_who_started_it_and_a_yes_takes_it_
         operation_id,
         op_kind,
         archive_subkind,
+        edited_file,
         started_by,
         item_count,
         items_done,
@@ -201,6 +202,7 @@ async fn the_question_names_the_operation_and_who_started_it_and_a_yes_takes_it_
     assert_eq!(operation_id, &id);
     assert_eq!(*op_kind, OpKind::Copy);
     assert!(archive_subkind.is_none());
+    assert_eq!(edited_file.as_deref(), None, "only an edit names its file");
     assert_eq!(*started_by, Initiator::AiClient, "the question says who started it");
     assert_eq!(
         (*item_count, *items_done, *items_skipped, *rest),
@@ -293,6 +295,7 @@ fn the_wire_carries_the_facts_a_dialog_words_and_nothing_to_run_from() {
         operation_id: "op-1".into(),
         op_kind: OpKind::Copy,
         archive_subkind: None,
+        edited_file: None,
         started_by: Initiator::Agent,
         item_count: 3,
         items_done: 2,

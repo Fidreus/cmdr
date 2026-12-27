@@ -20,6 +20,7 @@ mod brought_back;
 pub(crate) mod came_home;
 mod connection;
 mod dirs;
+mod edited_file;
 mod escape_mark;
 mod migrations;
 pub(crate) mod originals;
@@ -156,6 +157,9 @@ pub struct OperationRow {
     /// would be untrue. `false` in every other state. Resolved like
     /// [`Self::inverse_op_id`], not a column.
     pub nothing_rolled_back: bool,
+    /// The file an [`OpKind::Edit`] is about, as a pane draws its name, so its summary can say it. `None` for
+    /// every other kind. Resolved like [`Self::inverse_op_id`], not a column.
+    pub edited_file: Option<String>,
     pub source_volume_id: Option<VolumeId>,
     pub dest_volume_id: Option<VolumeId>,
     pub started_at: i64,
@@ -378,6 +382,7 @@ pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow,
         // holds a `Row`, not the connection it came from.
         inverse_op_id: None,
         nothing_rolled_back: false,
+        edited_file: None,
         source_volume_id: row.get::<_, Option<String>>(8)?.map(filed_source_drive),
         dest_volume_id: row.get::<_, Option<String>>(9)?.map(VolumeId::from_wire),
         started_at: row.get(10)?,
@@ -393,10 +398,10 @@ pub(super) fn map_operation_row(row: &rusqlite::Row<'_>) -> Result<OperationRow,
     })
 }
 
-/// Fill [`OperationRow::inverse_op_id`], [`OperationRow::nothing_rolled_back`], and
-/// [`OperationRow::agent`] on rows that have already been mapped.
+/// Fill [`OperationRow::inverse_op_id`], [`OperationRow::nothing_rolled_back`],
+/// [`OperationRow::edited_file`], and [`OperationRow::agent`] on rows that have already been mapped.
 ///
-/// **Call this from every reader that hands an `OperationRow` out.** The three are the
+/// **Call this from every reader that hands an `OperationRow` out.** The four are the
 /// only fields the mapper can't populate (they need the connection, and the
 /// query it belongs to is still draining the one statement cache at that point),
 /// so leaving it out is how a caller would learn "nothing reverses this" from a
@@ -420,6 +425,9 @@ pub(super) fn fill_beside_the_row(conn: &Connection, rows: &mut [OperationRow]) 
             .optional()?;
         row.nothing_rolled_back = row.rollback_state == RollbackState::PartiallyRolledBack
             && !brought_back::anything(conn, &row.operation_id())?;
+        if row.kind == OpKind::Edit {
+            row.edited_file = edited_file::of(conn, &row.operation_id())?;
+        }
     }
     agents::fill(conn, rows);
     Ok(())

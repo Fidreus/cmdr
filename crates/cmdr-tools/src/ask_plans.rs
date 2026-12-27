@@ -609,6 +609,7 @@ pub async fn rollback_plan(host: &cmdr_agent_tools::Host, params: &Value, cancel
             operation_id: plan.operation_id.to_string(),
             op_kind: plan.kind,
             archive_subkind: plan.archive_subkind,
+            edited_file: plan.edited_file,
             started_by: plan.started_by,
             item_count: plan.item_count,
             items_done: plan.items,

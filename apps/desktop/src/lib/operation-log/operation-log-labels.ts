@@ -59,7 +59,10 @@ function summaryKey(kind: OpKind, subkind: ArchiveSubkind | null): MessageKey {
 export type SummaryFacts = Pick<
   OperationRow,
   'kind' | 'archiveSubkind' | 'itemCount' | 'itemsDone' | 'itemsSkipped' | 'executionStatus'
->
+> & {
+  /** The file an `edit` is about (`OperationRow.editedFile`). Every other kind can leave it out. */
+  editedFile?: string | null
+}
 
 /**
  * The one-line summary of an operation ("Moved 214 items"), formatted from the
@@ -76,10 +79,16 @@ export type SummaryFacts = Pick<
  * log kept it, and its count may hold the skipped ones), so it says `itemCount` and no more.
  * ❌ Never guess the difference: an old row's `itemsDone` isn't reliable either.
  *
+ * A file edited in another app is named, since the count is always one.
+ *
  * An edit inside an archive that ended early says only that it was canceled or didn't finish,
  * ❌ never "Edited an archive, then canceled".
  */
 export function operationSummary(op: SummaryFacts): string {
+  // One session is one file, however it ended.
+  if (op.kind === 'edit' && op.editedFile != null) {
+    return tString('operationLog.summary.editNamed', { fileName: op.editedFile })
+  }
   const counted = (count: number) =>
     tString(summaryKey(op.kind, op.archiveSubkind), { count, countText: formatInteger(count) })
   switch (op.executionStatus) {

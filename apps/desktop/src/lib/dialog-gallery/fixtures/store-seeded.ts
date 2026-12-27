@@ -517,6 +517,7 @@ export const whatsNewFixtures: Record<string, Patch<typeof whatsNewState>> = {
 function operation(row: Partial<OperationRow> & Pick<OperationRow, 'opId' | 'kind' | 'itemCount'>): OperationRow {
   return {
     archiveSubkind: null,
+    editedFile: null,
     initiator: 'user',
     executionStatus: 'done',
     rollbackState: 'rollbackable',
