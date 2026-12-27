@@ -78,6 +78,16 @@
     }: Props = $props()
     const resolvedAriaLabel = $derived(ariaLabel ?? tString('ui.popover.defaultAriaLabel'))
 
+    /**
+     * The anchor as a plain value. A host's `onClose` may clear the very state `anchor` is read from
+     * (`editor.anchor`), and the prop is a getter, so reading it once the host has closed throws. Every
+     * reader outside an effect takes this one.
+     */
+    let anchorEl = untrack(() => anchor)
+    $effect.pre(() => {
+        anchorEl = anchor
+    })
+
     let popoverEl: HTMLDivElement | undefined = $state()
     let position = $state<{ left: number; top: number; maxHeight: number | undefined; flipped: boolean }>({
         left: 0,
@@ -91,10 +101,9 @@
      * roomier side with a height cap it scrolls inside. Same rule as the menu (`placeOffAnchor`).
      */
     function reposition(side: 'below' | 'above' = prefer): void {
-        // anchor is a required prop (HTMLElement), so no anchor-null check.
         if (!popoverEl) return
         const placed = placeOffAnchor({
-            anchor: anchor.getBoundingClientRect(),
+            anchor: anchorEl.getBoundingClientRect(),
             // `scrollHeight`: the natural height even once a cap from the last pass applies.
             size: { width: popoverEl.offsetWidth, height: popoverEl.scrollHeight },
             viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -139,7 +148,7 @@
     function closeAndReturnFocus(): void {
         onClose()
         // Focus returns to the anchor so the user keeps their place.
-        anchor.focus()
+        anchorEl.focus()
     }
 
     function handleDocumentMouseDown(e: MouseEvent): void {
@@ -147,7 +156,7 @@
         const target = e.target as Node | null
         if (!target) return
         if (popoverEl.contains(target)) return
-        if (anchor.contains(target)) return
+        if (anchorEl.contains(target)) return
         if (alsoInside?.contains(target)) return
         onClose()
     }

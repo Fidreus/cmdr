@@ -1313,7 +1313,9 @@ parent owns `open`.
 
 Props:
 
-- `anchor: HTMLElement` (required): trigger element for positioning + focus return.
+- `anchor: HTMLElement` (required): trigger element for positioning + focus return. A host may clear the state it reads
+  the anchor from inside `onClose` (the tag editor and tag filter do): `Popover` keeps its own copy (`anchorEl`), ❌
+  never reads the prop outside an effect.
 - `open: boolean` (required): controlled visibility.
 - `onClose: () => void` (required): fired on Esc / click-outside.
 - `ariaLabel?: string`: region label (default "Options").

@@ -8,6 +8,9 @@ import { clearAllToasts, getToasts } from '#lib/ui/toast/index.js'
 import { RollbackRefusalFailure } from '#lib/operation-log/rollback-refusal.js'
 import TagEditToast from './TagEditToast.svelte'
 import TagEditorHost from './TagEditorHost.svelte'
+import TagFilterHost from './TagFilterHost.svelte'
+import { createTagEditorSlots } from '../pane/dialogs/tag-editor-slots.svelte'
+import { createTagFilterSlot, type TagFilterOpening } from '../pane/dialogs/tag-filter-slot.svelte'
 
 const rollbackOperation = vi.fn((..._args: unknown[]) => Promise.resolve({ inverseOpId: 'op-2' }))
 
@@ -197,5 +200,97 @@ describe('TagEditorHost', () => {
     expect(document.querySelector('[data-testid="tag-editor"]')).toBeNull()
     expect(document.body.textContent).toContain('Red')
     expect(document.querySelector('input')).not.toBeNull()
+  })
+})
+
+/** The real slots clear their opening inside `onClose`, and the popover's `anchor` is read from it. */
+describe('Escape with the real slots', () => {
+  let target: HTMLElement
+  let anchor: HTMLElement
+  let component: ReturnType<typeof mount> | null = null
+  const uncaught = vi.fn((event: ErrorEvent) => {
+    event.preventDefault()
+  })
+
+  beforeEach(() => {
+    uncaught.mockClear()
+    window.addEventListener('error', uncaught)
+    target = document.createElement('div')
+    anchor = document.createElement('div')
+    document.body.append(target, anchor)
+  })
+
+  afterEach(async () => {
+    window.removeEventListener('error', uncaught)
+    if (component) await unmount(component)
+    component = null
+    target.remove()
+    anchor.remove()
+  })
+
+  async function pressEscape(): Promise<void> {
+    await settle()
+    const popover = document.querySelector('.ui-popover')
+    expect(popover).not.toBeNull()
+    popover?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await settle()
+  }
+
+  it('closes the tag editor without throwing', async () => {
+    const onRefocus = vi.fn()
+    const slots = createTagEditorSlots({ onRefocus, startBirthOperation: () => 'started' })
+    slots.showEditor({
+      anchor,
+      listingId: 'l1',
+      paths: ['/a'],
+      itemName: 'a',
+      volumeId: 'root',
+      folderPath: '/',
+      sourcePaneSide: 'left',
+    })
+    component = mount(TagEditorHost, {
+      target,
+      props: {
+        get editor() {
+          return slots.editor
+        },
+        get rename() {
+          return slots.rename
+        },
+        onEditorClose: slots.closeEditor,
+        onRename: slots.showRename,
+        onRenameConfirm: vi.fn(),
+        onRenameCancel: vi.fn(),
+      },
+    })
+    await pressEscape()
+    expect(uncaught).not.toHaveBeenCalled()
+    expect(onRefocus).toHaveBeenCalledOnce()
+    expect(document.querySelector('.ui-popover')).toBeNull()
+  })
+
+  it('closes the tag filter without throwing', async () => {
+    const onRefocus = vi.fn()
+    const slot = createTagFilterSlot({ onRefocus })
+    slot.show({
+      anchor,
+      listingId: 'l1',
+      folderName: 'Work',
+      filter: { rows: [], isOpenOn: () => true, setPopoverOpen: vi.fn(), toggle: vi.fn() },
+    } as unknown as TagFilterOpening)
+    component = mount(TagFilterHost, {
+      target,
+      props: {
+        get opening() {
+          return slot.opening
+        },
+        onClose: slot.closeAndRefocus,
+        onEditTags: vi.fn(),
+      },
+    })
+    await pressEscape()
+    expect(uncaught).not.toHaveBeenCalled()
+    expect(onRefocus).toHaveBeenCalledOnce()
+    expect(document.querySelector('.ui-popover')).toBeNull()
   })
 })
