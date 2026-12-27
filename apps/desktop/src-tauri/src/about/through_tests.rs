@@ -116,7 +116,7 @@ impl Volume for Silent {
 fn asked(volume: Arc<dyn Volume>, stuck_id: &str) -> Asked {
     Asked {
         volume,
-        stuck_id: stuck_id.to_string(),
+        stuck_id: test_volume_id(stuck_id),
         runtime: tokio::runtime::Handle::current(),
     }
 }
@@ -281,13 +281,15 @@ async fn a_share_that_stopped_answering_gets_its_card_at_once_and_says_so_once()
     // once and the note says it stopped.
     assert_eq!(MAX_STUCK_PER_VOLUME, 2);
     wait_until(LONG, "the card's calls are out", || {
-        STUCK.calls_out(stuck_id) >= calls_sent
+        STUCK.calls_out(&test_volume_id(stuck_id)) >= calls_sent
     });
-    while !STUCK.is_full(stuck_id) {
+    while !STUCK.is_full(&test_volume_id(stuck_id)) {
         let another = card();
         calls_sent += calls_of(&another);
         gather(another, on_milliseconds()).await;
-        wait_until(LONG, "its calls are out", || STUCK.calls_out(stuck_id) >= calls_sent);
+        wait_until(LONG, "its calls are out", || {
+            STUCK.calls_out(&test_volume_id(stuck_id)) >= calls_sent
+        });
     }
     let again = card();
     assert!(
@@ -304,7 +306,9 @@ async fn a_share_that_stopped_answering_gets_its_card_at_once_and_says_so_once()
     assert_well_formed(&recorder.updates());
 
     silent.wake();
-    wait_until(LONG, "the share's calls return", || !STUCK.is_full(stuck_id));
+    wait_until(LONG, "the share's calls return", || {
+        !STUCK.is_full(&test_volume_id(stuck_id))
+    });
 }
 
 /// A picture on a share that stopped answering still says what it shows: the row
@@ -322,8 +326,8 @@ async fn a_silent_shares_picture_says_what_it_shows_from_the_index_alone() {
     let via = asked(Arc::clone(&silent) as Arc<dyn Volume>, "smb-test-image-share-calls");
     let image = super::image::ImagePlace::new(
         data.as_ref().to_path_buf(),
-        "smb-test-image-share",
-        "smb-test-image-share",
+        &test_volume_id("smb-test-image-share"),
+        &test_volume_id("smb-test-image-share"),
         path,
     );
     let caps = cmdr_about::card::VolumeCaps {
@@ -367,7 +371,12 @@ async fn the_image_row_follows_the_formats_the_image_index_covers() {
     };
     let has_row = |name: &str| {
         let path = format!("/Volumes/naspi/Photos/{name}");
-        let image = super::image::ImagePlace::new(data.as_ref().to_path_buf(), "smb-test", "smb-test", &path);
+        let image = super::image::ImagePlace::new(
+            data.as_ref().to_path_buf(),
+            &test_volume_id("smb-test"),
+            &test_volume_id("smb-test"),
+            &path,
+        );
         let via = asked(
             Arc::new(InMemoryVolume::new("Naspolya")) as Arc<dyn Volume>,
             "smb-test-formats",

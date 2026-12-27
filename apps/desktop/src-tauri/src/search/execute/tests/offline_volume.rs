@@ -25,7 +25,7 @@ const ANSWER_BUDGET: Duration = Duration::from_secs(6);
 
 /// `index-{volume_id}.db` holding `/documents/invoices/hetzner.pdf`, last walked
 /// at `volume_path`.
-fn a_stopped_share_index(data: &Path, volume_id: &str, volume_path: &str) {
+fn a_stopped_share_index(data: &Path, volume_id: &VolumeId, volume_path: &str) {
     let db_path = data.join(format!("index-{volume_id}.db"));
     let _store = IndexStore::open(&db_path).expect("open store");
     let conn = IndexStore::open_write_connection(&db_path).expect("write conn");
@@ -58,11 +58,11 @@ fn a_search_on_a_share_that_isnt_connected_answers_from_its_index_on_disk() {
     let _search_data = volumes::install_data_dir_for_test(data.path());
     let volume_id = "smb-offline-testshare-test";
     let root = "/Volumes/cmdr-offline-testshare";
-    a_stopped_share_index(data.path(), volume_id, root);
+    a_stopped_share_index(data.path(), &test_volume_id(volume_id), root);
 
     let query = pattern_query_for(root, "hetzner");
-    let answer = run_live_collected(query, Some(volume_id), ANSWER_BUDGET).expect("the search runs");
-    volumes::forget_volume_for_test(volume_id);
+    let answer = run_live_collected(query, Some(&test_volume_id(volume_id)), ANSWER_BUDGET).expect("the search runs");
+    volumes::forget_volume_for_test(&test_volume_id(volume_id));
 
     assert_eq!(
         answer.target_volume_id,

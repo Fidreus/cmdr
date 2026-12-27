@@ -182,7 +182,7 @@ struct Bench {
 
 impl Drop for Bench {
     fn drop(&mut self) {
-        volumes::forget_volume_for_test(VOLUME_ID);
+        volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
         let _ = self.index.forget_volume(&test_volume_id(VOLUME_ID));
         manager().unregister(VOLUME_ID);
         BOUND_FOR_TEST.store(0, Ordering::Relaxed);
@@ -193,7 +193,7 @@ impl Bench {
     fn with(files: &BTreeMap<String, u64>) -> Self {
         let serialized = test_lock();
         let one_run_at_a_time = live::test_registry_lock();
-        volumes::forget_volume_for_test(VOLUME_ID);
+        volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
         let data = tempfile::tempdir().expect("index data dir");
         let search_data = volumes::install_data_dir_for_test(data.path());
         let drive = Drive::holding(files);
@@ -291,7 +291,7 @@ fn query(folder: &str, pattern: &str) -> SearchQuery {
 
 /// What Enter answers.
 fn enter(folder: &str, pattern: &str) -> Ran {
-    run_live(query(folder, pattern), VOLUME_ID)
+    run_live(query(folder, pattern), &test_volume_id(VOLUME_ID))
 }
 
 /// What typing answers.
@@ -343,7 +343,7 @@ fn typing_and_show_all_answer_from_folders_a_search_read() {
 
     let mut first_page = query("photos", "img");
     first_page.limit = 30;
-    let ran = run_live(first_page.clone(), VOLUME_ID);
+    let ran = run_live(first_page.clone(), &test_volume_id(VOLUME_ID));
     assert_eq!((ran.paths.len(), ran.match_count), (30, 10_050));
     bench.drive.listed();
 
@@ -427,8 +427,15 @@ fn a_search_of_the_folder_above_shows_what_was_read_below_it_at_once() {
     bench.drive.hold("");
     let sink = Arc::new(live::events::CollectorSearchEventSink::default());
     let watched = Arc::clone(&sink);
-    let searching =
-        std::thread::spawn(move || run_live_into("above", RunOrigin::Agent, query("", "txt"), VOLUME_ID, &watched));
+    let searching = std::thread::spawn(move || {
+        run_live_into(
+            "above",
+            RunOrigin::Agent,
+            query("", "txt"),
+            &test_volume_id(VOLUME_ID),
+            &watched,
+        )
+    });
     bench.drive.wait_until_held();
     cmdr_fs::testing::wait_until(PATIENCE, "the first rows", || sink.rows().len() == 1);
     bench.drive.let_go();
@@ -449,8 +456,14 @@ fn a_search_carries_on_from_where_a_stopped_one_got_to() {
     ]));
     // Escape, with one folder's listing still out. The rest of that level has arrived.
     bench.drive.hold("s/b");
-    let searching =
-        std::thread::spawn(|| run_live_as("stopped", RunOrigin::Dialog { order: 1 }, query("s", "txt"), VOLUME_ID));
+    let searching = std::thread::spawn(|| {
+        run_live_as(
+            "stopped",
+            RunOrigin::Dialog { order: 1 },
+            query("s", "txt"),
+            &test_volume_id(VOLUME_ID),
+        )
+    });
     bench.drive.wait_until_held();
     cmdr_fs::testing::wait_until(PATIENCE, "the other folders to arrive", || {
         typed(query("s", "txt")).total_count == 2
@@ -459,7 +472,9 @@ fn a_search_carries_on_from_where_a_stopped_one_got_to() {
     assert_eq!(searching.join().expect("it ends").walk, WalkEnding::Cancelled);
     // It stops without that listing. Let go of earlier, the listing could still make it in.
     cmdr_fs::testing::wait_until(PATIENCE, "the read to stop", || {
-        grounds_of(VOLUME_ID).iter().all(|ground| ground.is_over())
+        grounds_of(&test_volume_id(VOLUME_ID))
+            .iter()
+            .all(|ground| ground.is_over())
     });
     bench.drive.let_go();
     bench.drive.listed();
@@ -494,7 +509,7 @@ fn a_count_that_reads_counts_nothing_twice() {
     let counted = |folder: &str, pattern: &str| {
         let mut counting = query(folder, pattern);
         counting.count_only = true;
-        run_live(counting, VOLUME_ID).match_count
+        run_live(counting, &test_volume_id(VOLUME_ID)).match_count
     };
     let bench = Bench::with(&drive_of(&[
         ("s/a/one.txt", 1),
@@ -506,13 +521,21 @@ fn a_count_that_reads_counts_nothing_twice() {
 
     volumes::drop_all_indices();
     bench.drive.hold("s/b");
-    let searching =
-        std::thread::spawn(|| run_live_as("stopped", RunOrigin::Dialog { order: 1 }, query("s", "txt"), VOLUME_ID));
+    let searching = std::thread::spawn(|| {
+        run_live_as(
+            "stopped",
+            RunOrigin::Dialog { order: 1 },
+            query("s", "txt"),
+            &test_volume_id(VOLUME_ID),
+        )
+    });
     bench.drive.wait_until_held();
     live::cancel_live_run("stopped");
     assert_eq!(searching.join().expect("it ends").walk, WalkEnding::Cancelled);
     cmdr_fs::testing::wait_until(PATIENCE, "the read to stop", || {
-        grounds_of(VOLUME_ID).iter().all(|ground| ground.is_over())
+        grounds_of(&test_volume_id(VOLUME_ID))
+            .iter()
+            .all(|ground| ground.is_over())
     });
     bench.drive.let_go();
     assert_eq!(
@@ -530,8 +553,14 @@ fn what_the_index_and_half_a_read_both_have_counts_once() {
     bench.index_folder("s/a/in");
     let everything = ["s", "s/a", "s/a/in", "s/a/in/one.txt", "s/b", "s/b/two.txt"];
     bench.drive.hold("s/b");
-    let searching =
-        std::thread::spawn(|| run_live_as("stopped", RunOrigin::Dialog { order: 1 }, query("s", "*"), VOLUME_ID));
+    let searching = std::thread::spawn(|| {
+        run_live_as(
+            "stopped",
+            RunOrigin::Dialog { order: 1 },
+            query("s", "*"),
+            &test_volume_id(VOLUME_ID),
+        )
+    });
     bench.drive.wait_until_held();
     cmdr_fs::testing::wait_until(PATIENCE, "what's in `a` to arrive", || {
         typed(query("s", "*")).total_count == 5
@@ -543,7 +572,7 @@ fn what_the_index_and_half_a_read_both_have_counts_once() {
 
     let mut counting = query("s", "*");
     counting.count_only = true;
-    assert_eq!(run_live(counting, VOLUME_ID).match_count, 6);
+    assert_eq!(run_live(counting, &test_volume_id(VOLUME_ID)).match_count, 6);
     assert_eq!(found(&typed(query("s", "*"))), everything);
 }
 
@@ -553,8 +582,14 @@ fn what_the_index_and_half_a_read_both_have_counts_once() {
 fn a_folder_one_read_named_and_another_is_about_to_is_answered_for() {
     let bench = Bench::with(&drive_of(&[("s/a/one.txt", 1), ("s/b/two.txt", 2)]));
     bench.drive.hold("s/b");
-    let searching =
-        std::thread::spawn(|| run_live_as("stopped", RunOrigin::Dialog { order: 1 }, query("s", "*"), VOLUME_ID));
+    let searching = std::thread::spawn(|| {
+        run_live_as(
+            "stopped",
+            RunOrigin::Dialog { order: 1 },
+            query("s", "*"),
+            &test_volume_id(VOLUME_ID),
+        )
+    });
     bench.drive.wait_until_held();
     cmdr_fs::testing::wait_until(PATIENCE, "the rest to arrive", || {
         typed(query("s", "one")).total_count == 1
@@ -562,10 +597,14 @@ fn a_folder_one_read_named_and_another_is_about_to_is_answered_for() {
     live::cancel_live_run("stopped");
     assert_eq!(searching.join().expect("it ends").walk, WalkEnding::Cancelled);
     cmdr_fs::testing::wait_until(PATIENCE, "the read to stop", || {
-        grounds_of(VOLUME_ID).iter().all(|ground| ground.is_over())
+        grounds_of(&test_volume_id(VOLUME_ID))
+            .iter()
+            .all(|ground| ground.is_over())
     });
 
-    let plan = with_reads(VOLUME_ID, Some(ROOT.to_string()), &[at("s")], |_| false);
+    let plan = with_reads(&test_volume_id(VOLUME_ID), Some(ROOT.to_string()), &[at("s")], |_| {
+        false
+    });
     let followed: Vec<&String> = plan.followed.iter().flat_map(|followed| &followed.roots).collect();
     assert_eq!(followed, [&at("s/b")]);
     let weights = crate::search::ranking::ImportanceWeights::empty();
@@ -583,12 +622,13 @@ fn a_folder_one_read_named_and_another_is_about_to_is_answered_for() {
 fn a_read_stops_when_the_last_search_on_it_does_and_not_before() {
     let bench = Bench::with(&drive_of(&[("s/a/one.txt", 1), ("s/b/two.txt", 2)]));
     bench.drive.hold("s/b");
-    let run =
-        |id: &'static str| std::thread::spawn(move || run_live_as(id, RunOrigin::Agent, query("s", "txt"), VOLUME_ID));
+    let run = |id: &'static str| {
+        std::thread::spawn(move || run_live_as(id, RunOrigin::Agent, query("s", "txt"), &test_volume_id(VOLUME_ID)))
+    };
     let first = run("first");
     bench.drive.wait_until_held();
     let second = run("second");
-    let read = || grounds_of(VOLUME_ID).pop().expect("one read");
+    let read = || grounds_of(&test_volume_id(VOLUME_ID)).pop().expect("one read");
     cmdr_fs::testing::wait_until(PATIENCE, "both to be on it", || {
         read().state.lock_ignore_poison().followers.len() == 2
     });
@@ -608,7 +648,9 @@ fn an_agent_that_stops_waiting_does_not_stop_the_read() {
     let bench = Bench::with(&drive_of(&[("s/a/one.txt", 1), ("s/b/two.txt", 2)]));
     // Held, so no machine is fast or slow enough for the read to be over by then.
     bench.drive.hold("s/b");
-    let agent = |budget| run_live_collected(query("s", "txt"), Some(VOLUME_ID), budget).expect("the search starts");
+    let agent = |budget| {
+        run_live_collected(query("s", "txt"), Some(&test_volume_id(VOLUME_ID)), budget).expect("the search starts")
+    };
     let cut_short = agent(Duration::from_millis(1));
     assert!(
         matches!(cut_short.ending, AnswerEnding::StillWalking),
@@ -618,7 +660,9 @@ fn an_agent_that_stops_waiting_does_not_stop_the_read() {
     bench.drive.wait_until_held();
     bench.drive.let_go();
     cmdr_fs::testing::wait_until(PATIENCE, "the read to get to the end by itself", || {
-        grounds_of(VOLUME_ID).iter().all(|ground| ground.is_over())
+        grounds_of(&test_volume_id(VOLUME_ID))
+            .iter()
+            .all(|ground| ground.is_over())
     });
 
     bench.drive.listed();
@@ -666,7 +710,7 @@ fn what_the_index_remembers_of_a_folder_gives_way_to_what_was_read_there() {
     // While the folder is being read, both answer, and a file both have is one file.
     let mut counting = query("s", "txt");
     counting.count_only = true;
-    let ran = run_live(counting.clone(), VOLUME_ID);
+    let ran = run_live(counting.clone(), &test_volume_id(VOLUME_ID));
     assert_eq!(ran.match_count, 4, "`gone` is the index's word until the read is over");
     // Then what was read is the truth.
     let after = typed(query("s", "txt"));
@@ -696,7 +740,7 @@ fn a_read_too_big_to_keep_is_answered_whole_and_read_again() {
         let ran = enter("s", "f-");
         assert_eq!((ran.paths.len(), ran.match_count), (500, 500));
         assert_eq!(bench.drive.listed().len(), 51, "every folder, each time");
-        assert!(!has_any(VOLUME_ID));
+        assert!(!has_any(&test_volume_id(VOLUME_ID)));
     }
 }
 
@@ -724,7 +768,7 @@ fn it_goes_with_the_arenas_once_nobody_is_reading() {
     bench.drive.wait_until_held();
     volumes::drop_all_indices();
     let kept = || {
-        grounds_of(VOLUME_ID)
+        grounds_of(&test_volume_id(VOLUME_ID))
             .iter()
             .map(|ground| ground.roots.all().to_vec())
             .collect::<Vec<_>>()
@@ -747,15 +791,15 @@ fn an_index_that_is_forgotten_takes_even_a_running_read_out_of_the_store() {
     bench.drive.hold("s/b");
     let searching = std::thread::spawn(|| enter("s", "txt"));
     bench.drive.wait_until_held();
-    volumes::forget_volume_for_test(VOLUME_ID);
-    assert!(!has_any(VOLUME_ID));
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
+    assert!(!has_any(&test_volume_id(VOLUME_ID)));
     bench.drive.let_go();
     assert_eq!(
         searching.join().expect("it ends").match_count,
         2,
         "with the answer under way still whole"
     );
-    assert!(!has_any(VOLUME_ID));
+    assert!(!has_any(&test_volume_id(VOLUME_ID)));
 }
 
 #[test]
@@ -765,12 +809,15 @@ fn a_drive_that_left_takes_what_was_read_of_it_along() {
     assert_eq!(typed(query("s", "txt")).total_count, 1);
 
     manager().unregister(VOLUME_ID);
-    assert!(!has_any(VOLUME_ID), "a drive that isn't there has nothing to show");
+    assert!(
+        !has_any(&test_volume_id(VOLUME_ID)),
+        "a drive that isn't there has nothing to show"
+    );
     plug_in(&bench.drive);
     enter("s", "txt");
     // Pulled, and plugged in again with who knows what on it.
     bench.now_holds(&drive_of(&[("s/two.txt", 2)]));
-    assert!(!has_any(VOLUME_ID), "nor has it from its life before");
+    assert!(!has_any(&test_volume_id(VOLUME_ID)), "nor has it from its life before");
     assert_eq!(below_root(&enter("s", "txt").paths), ["s/two.txt"]);
 }
 
@@ -935,14 +982,14 @@ mod proptests {
                     Step::Count(scope) if has(scope) && !was_refused => {
                         let mut counting = query(scope, "a");
                         counting.count_only = true;
-                        let counted = run_live(counting, VOLUME_ID).match_count as usize;
+                        let counted = run_live(counting, &test_volume_id(VOLUME_ID)).match_count as usize;
                         prop_assert_eq!(counted, expected(&files, scope).len(), "{:?} of {:?}", step, steps);
                     }
                     Step::Stopped { scope, at: held } if has(scope) && has(held) => {
                         bench.drive.hold(held);
                         let searching = {
                             let query = query(scope, "a");
-                            std::thread::spawn(move || run_live_as("stopped", RunOrigin::Dialog { order: 1 }, query, VOLUME_ID))
+                            std::thread::spawn(move || run_live_as("stopped", RunOrigin::Dialog { order: 1 }, query, &test_volume_id(VOLUME_ID)))
                         };
                         // It reaches the folder, or has no need to.
                         cmdr_fs::testing::wait_until(PATIENCE, "the search to get somewhere", || {
@@ -992,9 +1039,15 @@ fn tags_answer_the_same_from_a_read_and_from_memory() {
         paths
     };
 
-    assert_eq!(sorted(run_live(asking(None), VOLUME_ID).paths), expected);
+    assert_eq!(
+        sorted(run_live(asking(None), &test_volume_id(VOLUME_ID)).paths),
+        expected
+    );
     assert!(!bench.drive.listed().is_empty(), "the first search read the folder");
-    assert_eq!(sorted(run_live(asking(None), VOLUME_ID).paths), expected);
+    assert_eq!(
+        sorted(run_live(asking(None), &test_volume_id(VOLUME_ID)).paths),
+        expected
+    );
     let from_memory = typed(asking(Some("*.pdf")));
     assert_eq!(bench.drive.listed(), [""; 0], "and nobody did again");
     assert_eq!(from_memory.entries.len(), 1);

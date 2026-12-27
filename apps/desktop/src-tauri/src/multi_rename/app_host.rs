@@ -88,7 +88,7 @@ const READ_BUDGET: Duration = Duration::from_secs(10);
 /// Reads files on the volume `volume_id` (resolved per file, so a reconnect's
 /// new volume is the one read) and reports through `emit`, its byte reads on
 /// `runtime`. The MCP tool builds its own over its ambient runtime.
-pub(crate) fn volume_loader(volume_id: String, emit: ProgressEmit, runtime: &Runtime) -> Loader {
+pub(crate) fn volume_loader(volume_id: VolumeId, emit: ProgressEmit, runtime: &Runtime) -> Loader {
     loader_through(None, volume_id, emit, runtime)
 }
 
@@ -96,7 +96,7 @@ pub(crate) fn volume_loader(volume_id: String, emit: ProgressEmit, runtime: &Run
 /// (`crates/cmdr-tools/src/read/inspect/held.rs`).
 pub(crate) fn loader_through(
     disk: Option<Arc<dyn Volume>>,
-    volume_id: String,
+    volume_id: VolumeId,
     emit: ProgressEmit,
     runtime: &Runtime,
 ) -> Loader {
@@ -115,7 +115,7 @@ pub(crate) fn loader_through(
 /// The real [`FileReader`]: `read_media_from` over the file's bytes through
 /// `Volume::read_range` (64 KiB blocks, cover art never fetched), within one
 /// file's budget, on `runtime`.
-fn volume_reader(disk: Option<Arc<dyn Volume>>, volume_id: String, runtime: Runtime) -> FileReader {
+fn volume_reader(disk: Option<Arc<dyn Volume>>, volume_id: VolumeId, runtime: Runtime) -> FileReader {
     Arc::new(move |job: &FileJob| {
         let volume = disk
             .clone()
@@ -150,7 +150,7 @@ struct AppHost;
 
 impl MultiRenameHost for AppHost {
     fn media_loader(&self, volume_id: &VolumeId, emit: ProgressEmit, runtime: &Runtime) -> Loader {
-        volume_loader(volume_id.to_string(), emit, runtime)
+        volume_loader(volume_id.clone(), emit, runtime)
     }
 
     fn results_path(&self, session_id: &str) -> Option<PathBuf> {
@@ -168,7 +168,7 @@ impl MultiRenameHost for AppHost {
         ready: &'a [PreviewRow],
     ) -> BoxFuture<'a, RenamePlace> {
         Box::pin(async move {
-            let resolved = get_volume_manager().resolve(volume_id.as_str(), dir).await;
+            let resolved = get_volume_manager().resolve(volume_id, dir).await;
             let routed = resolved.routed.map(ReadOnlyPlace::from).or_else(|| {
                 ready.iter().find_map(|row| {
                     [&row.old_name, &row.new_name].into_iter().find_map(|name| {
@@ -189,7 +189,7 @@ impl MultiRenameHost for AppHost {
     }
 
     fn io_budget(&self, volume_id: &VolumeId, base: Duration) -> Duration {
-        io_budget_for_volume(volume_id.as_str(), base)
+        io_budget_for_volume(volume_id, base)
     }
 
     fn operations(&self) -> Result<Operations, MultiRenameError> {

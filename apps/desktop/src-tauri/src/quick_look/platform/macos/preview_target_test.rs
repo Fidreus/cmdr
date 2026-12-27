@@ -1,5 +1,6 @@
 //! Tests for what Quick Look previews (`preview_target`).
 
+use cmdr_fs::volume::VolumeId;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::Arc;
@@ -53,7 +54,7 @@ fn a_file_of_its_own_previews_as_itself() {
 
     let got = resolve_preview_target_in(
         &app_path_of_native(&plain),
-        "root",
+        &test_volume_id("root"),
         extract.path(),
         1_000,
         &tickets.begin(),
@@ -75,7 +76,7 @@ fn an_entry_inside_a_zip_previews_as_a_temp_copy_that_goes_with_the_preview() {
 
     let got = resolve_preview_target_in(
         &app_path_of_native(&zip.join("photo.txt")),
-        "root",
+        &test_volume_id("root"),
         extract.path(),
         1_000,
         &tickets.begin(),
@@ -104,7 +105,7 @@ fn an_entry_over_the_limit_is_refused_with_its_size_before_anything_is_copied() 
 
     let got = resolve_preview_target_in(
         &app_path_of_native(&zip.join("big.bin")),
-        "root",
+        &test_volume_id("root"),
         extract.path(),
         1_000,
         &tickets.begin(),
@@ -137,7 +138,7 @@ fn a_request_a_newer_one_took_over_copies_nothing() {
 
     let got = resolve_preview_target_in(
         &app_path_of_native(&zip.join("a.txt")),
-        "root",
+        &test_volume_id("root"),
         extract.path(),
         1_000,
         &stale,
@@ -182,7 +183,7 @@ fn a_file_on_a_phone_or_server_previews_as_a_temp_copy_that_goes_with_the_previe
 
     let got = resolve_preview_target_in(
         &path,
-        "ql-phone-copy",
+        &test_volume_id("ql-phone-copy"),
         extract.path(),
         1_000,
         &tickets.begin(),
@@ -208,7 +209,7 @@ fn a_file_on_a_phone_or_server_over_the_limit_is_refused_with_its_size_before_an
 
     let got = resolve_preview_target_in(
         &path,
-        "ql-phone-big",
+        &test_volume_id("ql-phone-big"),
         extract.path(),
         1_000,
         &tickets.begin(),
@@ -238,7 +239,7 @@ fn a_pull_from_a_phone_or_server_a_newer_request_took_over_copies_nothing() {
 
     let got = resolve_preview_target_in(
         &path,
-        "ql-phone-stale",
+        &test_volume_id("ql-phone-stale"),
         extract.path(),
         1_000,
         &stale,
@@ -291,7 +292,7 @@ fn a_refused_row_stands_in_by_its_name_at_a_path_that_never_exists() {
 /// Previews `path` and lets the panel move off it, answering where its copy was.
 fn preview_then_leave(
     path: &AppPathBuf,
-    volume_id: &str,
+    volume_id: &VolumeId,
     extract: &Path,
     limit: u64,
     copies: &'static SharedCopies,
@@ -313,8 +314,8 @@ fn going_back_to_an_entry_inside_a_zip_reuses_its_copy() {
     let copies = SharedCopies::leaked();
     let entry = app_path_of_native(&zip.join("photo.txt"));
 
-    let first = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
-    let again = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
+    let first = preview_then_leave(&entry, &test_volume_id("root"), extract.path(), 1_000, copies);
+    let again = preview_then_leave(&entry, &test_volume_id("root"), extract.path(), 1_000, copies);
 
     assert_eq!(first, again, "the same copy, no second pull");
     assert_eq!(entries_in(extract.path()), 1);
@@ -329,7 +330,7 @@ fn a_rewritten_archive_is_pulled_again() {
     let extract = tempfile::tempdir().expect("extract dir");
     let copies = SharedCopies::leaked();
     let entry = app_path_of_native(&zip.join("photo.txt"));
-    let first = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
+    let first = preview_then_leave(&entry, &test_volume_id("root"), extract.path(), 1_000, copies);
 
     // Same entry name and size, new bytes, and the archive's date moves.
     build_zip(&zip, &[("photo.txt", b"HELLO")]);
@@ -339,7 +340,7 @@ fn a_rewritten_archive_is_pulled_again() {
         .open(&zip)
         .and_then(|file| file.set_modified(later))
         .expect("move the archive's date");
-    let again = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
+    let again = preview_then_leave(&entry, &test_volume_id("root"), extract.path(), 1_000, copies);
 
     assert_ne!(first, again, "a fresh copy");
     assert_eq!(std::fs::read(&again).expect("on disk"), b"HELLO");
@@ -350,10 +351,17 @@ fn a_kept_copy_still_answers_too_large_once_the_limit_drops_below_it() {
     let path = a_file_on_a_volume_macos_cant_open("ql-phone-limit", "photo.txt", &[7u8; 500]);
     let extract = tempfile::tempdir().expect("extract dir");
     let copies = SharedCopies::leaked();
-    preview_then_leave(&path, "ql-phone-limit", extract.path(), 1_000, copies);
+    preview_then_leave(&path, &test_volume_id("ql-phone-limit"), extract.path(), 1_000, copies);
 
     let tickets = PullTickets::new();
-    let got = resolve_preview_target_in(&path, "ql-phone-limit", extract.path(), 100, &tickets.begin(), copies);
+    let got = resolve_preview_target_in(
+        &path,
+        &test_volume_id("ql-phone-limit"),
+        extract.path(),
+        100,
+        &tickets.begin(),
+        copies,
+    );
 
     assert!(
         matches!(
@@ -373,8 +381,8 @@ fn going_back_to_a_file_on_a_phone_reuses_its_copy_and_a_changed_one_is_pulled_a
     let extract = tempfile::tempdir().expect("extract dir");
     let copies = SharedCopies::leaked();
 
-    let first = preview_then_leave(&path, "ql-phone-reuse", extract.path(), 1_000, copies);
-    let again = preview_then_leave(&path, "ql-phone-reuse", extract.path(), 1_000, copies);
+    let first = preview_then_leave(&path, &test_volume_id("ql-phone-reuse"), extract.path(), 1_000, copies);
+    let again = preview_then_leave(&path, &test_volume_id("ql-phone-reuse"), extract.path(), 1_000, copies);
     assert_eq!(first, again, "the same copy, no second pull");
 
     let volume = get_volume_manager().get("ql-phone-reuse").expect("registered");
@@ -382,7 +390,7 @@ fn going_back_to_a_file_on_a_phone_reuses_its_copy_and_a_changed_one_is_pulled_a
     let at = AppPath::from_normalized(&wire).expect("a canonical app path");
     tauri::async_runtime::block_on(volume.delete(at)).expect("remove the old one");
     tauri::async_runtime::block_on(volume.create_file(at, b"a longer photo")).expect("write a new one");
-    let changed = preview_then_leave(&path, "ql-phone-reuse", extract.path(), 1_000, copies);
+    let changed = preview_then_leave(&path, &test_volume_id("ql-phone-reuse"), extract.path(), 1_000, copies);
 
     assert_ne!(first, changed, "a fresh copy");
     assert_eq!(std::fs::read(&changed).expect("on disk"), b"a longer photo");
@@ -393,12 +401,25 @@ fn a_request_a_newer_one_took_over_answers_superseded_even_with_a_kept_copy() {
     let path = a_file_on_a_volume_macos_cant_open("ql-phone-kept-stale", "a.txt", b"a");
     let extract = tempfile::tempdir().expect("extract dir");
     let copies = SharedCopies::leaked();
-    preview_then_leave(&path, "ql-phone-kept-stale", extract.path(), 1_000, copies);
+    preview_then_leave(
+        &path,
+        &test_volume_id("ql-phone-kept-stale"),
+        extract.path(),
+        1_000,
+        copies,
+    );
 
     let tickets = PullTickets::new();
     let stale = tickets.begin();
     let _newer = tickets.begin();
-    let got = resolve_preview_target_in(&path, "ql-phone-kept-stale", extract.path(), 1_000, &stale, copies);
+    let got = resolve_preview_target_in(
+        &path,
+        &test_volume_id("ql-phone-kept-stale"),
+        extract.path(),
+        1_000,
+        &stale,
+        copies,
+    );
 
     assert!(
         matches!(got, PreviewTarget::Refused(QuickLookOutcome::Superseded)),
@@ -415,7 +436,7 @@ fn f3_opens_the_copy_quick_look_kept_without_pulling() {
     let path = a_file_on_a_volume_macos_cant_open("ql-then-f3", "notes.txt", b"from the phone\n");
     let extract = crate::test_support::TestDir::new("ql_then_f3");
     crate::file_viewer::init_materialize_dir(extract.to_path_buf());
-    let shown = preview_then_leave(&path, "ql-then-f3", &extract, 1_000, &COPIES);
+    let shown = preview_then_leave(&path, &test_volume_id("ql-then-f3"), &extract, 1_000, &COPIES);
 
     let opened = crate::file_viewer::app_viewer()
         .open_session(&path, &test_volume_id("ql-then-f3"))
@@ -444,7 +465,7 @@ fn quick_look_shows_the_copy_f3_kept_without_pulling() {
         .close_session(&opened.session_id)
         .expect("close");
 
-    let shown = preview_then_leave(&path, "f3-then-ql", &extract, 1_000, &COPIES);
+    let shown = preview_then_leave(&path, &test_volume_id("f3-then-ql"), &extract, 1_000, &COPIES);
 
     assert_eq!(std::fs::read(&shown).expect("on disk"), b"from the phone\n");
     assert_eq!(entries_in(&extract), 1, "Quick Look pulled nothing of its own");
@@ -461,7 +482,14 @@ fn quick_looks_lower_limit_still_refuses_a_file_f3_kept() {
         .expect("F3 opens under its own cap");
 
     let tickets = PullTickets::new();
-    let got = resolve_preview_target_in(&path, "f3-then-ql-limit", &extract, 100, &tickets.begin(), &COPIES);
+    let got = resolve_preview_target_in(
+        &path,
+        &test_volume_id("f3-then-ql-limit"),
+        &extract,
+        100,
+        &tickets.begin(),
+        &COPIES,
+    );
 
     assert!(
         matches!(

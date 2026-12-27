@@ -42,10 +42,10 @@ impl Journal {
         }
     }
 
-    fn history(&self, volume_id: &str) -> History {
+    fn history(&self, volume_id: &VolumeId) -> History {
         History {
             db: operation_log_db_path(&self.dir),
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         }
     }
 
@@ -132,8 +132,8 @@ impl Journal {
     }
 }
 
-fn names(volume_id: &str) -> Option<String> {
-    (volume_id == "nas").then(|| "Naspolya".to_string())
+fn names(volume_id: &VolumeId) -> Option<String> {
+    (volume_id.as_str() == "nas").then(|| "Naspolya".to_string())
 }
 
 fn ask(history: &History, path: &str, node: Option<NodeIdentity>) -> Fact<CmdrOperation> {
@@ -161,7 +161,7 @@ fn a_copy_off_another_volume_names_where_it_came_from() {
     );
 
     assert_eq!(
-        ask(&journal.history("root"), LANDED, Some(node(7))),
+        ask(&journal.history(&test_volume_id("root")), LANDED, Some(node(7))),
         Fact::Known(CmdrOperation {
             kind: LandedBy::Copy,
             at: 110,
@@ -192,7 +192,7 @@ fn a_copy_whose_dates_were_backdated_is_still_the_copy() {
         birth_nanos: node(7).birth_nanos - 1_000_000_000,
     };
 
-    let Fact::Known(operation) = ask(&journal.history("root"), LANDED, Some(backdated)) else {
+    let Fact::Known(operation) = ask(&journal.history(&test_volume_id("root")), LANDED, Some(backdated)) else {
         panic!("the backdated file is still the copy's");
     };
     assert!(operation.dates_changed);
@@ -212,7 +212,7 @@ fn a_move_on_the_same_volume_names_no_volume() {
         Some(node(7)),
     );
 
-    let Fact::Known(operation) = ask(&journal.history("root"), LANDED, Some(node(7))) else {
+    let Fact::Known(operation) = ask(&journal.history(&test_volume_id("root")), LANDED, Some(node(7))) else {
         panic!("the move landed this node");
     };
     assert_eq!(operation.kind, LandedBy::Move);
@@ -239,7 +239,7 @@ fn a_source_volume_that_is_not_connected_goes_unnamed() {
         Some(node(7)),
     );
 
-    let Fact::Known(operation) = ask(&journal.history("root"), LANDED, Some(node(7))) else {
+    let Fact::Known(operation) = ask(&journal.history(&test_volume_id("root")), LANDED, Some(node(7))) else {
         panic!("the copy landed this node");
     };
     assert_eq!(operation.source_volume, None);
@@ -271,7 +271,7 @@ fn a_copy_out_of_an_archive_is_an_extract() {
         Some(node(8)),
     );
 
-    let history = journal.history("root");
+    let history = journal.history(&test_volume_id("root"));
     let kind = |path: &str, node: NodeIdentity| match ask(&history, path, Some(node)) {
         Fact::Known(operation) => operation.kind,
         other => panic!("landed: {other:?}"),
@@ -293,7 +293,11 @@ fn an_item_in_the_trash_says_where_it_was_trashed_from() {
         Some(node(7)),
     );
 
-    let Fact::Known(operation) = ask(&journal.history("root"), "/Users/me/.Trash/report.pdf", Some(node(7))) else {
+    let Fact::Known(operation) = ask(
+        &journal.history(&test_volume_id("root")),
+        "/Users/me/.Trash/report.pdf",
+        Some(node(7)),
+    ) else {
         panic!("the trash landed this node");
     };
     assert_eq!(operation.kind, LandedBy::Trash);
@@ -321,7 +325,7 @@ fn every_way_of_not_knowing_has_its_reason() {
         ("root", "/Users/me/Documents/old.pdf"),
         None,
     );
-    let history = journal.history("root");
+    let history = journal.history(&test_volume_id("root"));
 
     // Replaced since: the honest answer, and a notable one.
     let replaced = ask(&history, LANDED, Some(node(8)));
@@ -349,7 +353,7 @@ fn a_missing_log_is_no_record_and_a_broken_one_is_unreadable() {
     let dir = TestDir::new("about-history-no-db");
     let missing = History {
         db: operation_log_db_path(&dir),
-        volume_id: "root".to_string(),
+        volume_id: test_volume_id("root"),
     };
     assert_eq!(why(&ask(&missing, LANDED, Some(node(7)))), Some(UnknownWhy::NoRecord));
 
@@ -376,7 +380,7 @@ fn an_item_on_another_local_volume_is_found_under_either_id() {
         ("root", on_the_disk),
         Some(node(7)),
     );
-    let history = journal.history("disk-photos");
+    let history = journal.history(&test_volume_id("disk-photos"));
     let Fact::Known(found) = ask(&history, on_the_disk, Some(node(7))) else {
         panic!("found under the local disk's id");
     };

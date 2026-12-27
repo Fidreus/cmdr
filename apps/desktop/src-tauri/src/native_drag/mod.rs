@@ -45,6 +45,7 @@ pub mod source;
 pub mod type_plan;
 pub mod uti;
 
+use cmdr_fs::volume::VolumeId;
 pub use promises::set_app_handle;
 pub use type_plan::DragSessionLocality;
 use type_plan::{PasteboardItemPlan, plan_pasteboard_items, promised_leaf};
@@ -122,7 +123,7 @@ pub fn start_drag(
     window: &tauri::WebviewWindow,
     rows: DragRows,
     icon_path: &Path,
-    source_volume_id: Option<&str>,
+    source_volume_id: Option<&VolumeId>,
 ) -> Result<(), String> {
     if rows.is_empty() {
         return Err("No paths to drag".into());
@@ -151,7 +152,7 @@ pub fn start_drag(
     let (session_key, promise_providers) = match &rows {
         DragRows::Virtual(items) => {
             let key = next_session_key();
-            let volume_id = source_volume_id.unwrap_or_default().to_string();
+            let volume_id = source_volume_id.cloned().unwrap_or_else(|| VolumeId::from_wire(""));
             let items: Vec<promises::PromiseItem> = items
                 .iter()
                 .map(|path| {

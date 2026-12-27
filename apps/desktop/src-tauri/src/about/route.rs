@@ -19,7 +19,7 @@ use cmdr_about::owner::OwnerQuestion;
 use cmdr_about::text::ItemText;
 use cmdr_agent_tools::place::VolumeKind;
 use cmdr_fs::file_extension::is_listed_package;
-use cmdr_fs::volume::{RoutedKind, Volume, VolumeId};
+use cmdr_fs::volume::{RoutedKind, Volume};
 
 use super::event::{AboutRequest, AboutUnavailable};
 use super::history::History;
@@ -222,8 +222,7 @@ pub(crate) async fn gather_for(request: &AboutRequest, started: Started) -> Resu
         volume_id: request
             .volume_id
             .clone()
-            .filter(|id| id != SEARCH_RESULTS_VOLUME)
-            .map(VolumeId::from_wire),
+            .filter(|id| id.as_str() != SEARCH_RESULTS_VOLUME),
         path: request.path.clone(),
     };
     let resolved = resolve(&facts, &input).map_err(NoCard::unplaced)?;
@@ -243,7 +242,7 @@ pub(crate) async fn gather_for(request: &AboutRequest, started: Started) -> Resu
     let runtime = tokio::runtime::Handle::current();
     let asked_drive = Asked {
         volume: Arc::clone(&drive),
-        stuck_id: location.volume_id.to_string(),
+        stuck_id: location.volume_id.clone(),
         runtime,
     };
     // The gate follows links only from a local disk, and ❌ never into a mount that
@@ -426,7 +425,7 @@ async fn local_card(resolved: &ResolvedLocation, path: String) -> Result<Gathere
     let home = home_folder();
     let probed = probe_on_pool(path.clone(), home.clone()).await?;
     let sources = Sources {
-        history: History::of_the_app(resolved.location.volume_id.as_str()),
+        history: History::of_the_app(&resolved.location.volume_id),
         index: Some(index_place(resolved, &path)),
         image: image_place(resolved, &path),
         owner: probed.owner.clone(),
@@ -458,8 +457,8 @@ fn index_place(resolved: &ResolvedLocation, path: &str) -> IndexPlace {
 fn image_place(resolved: &ResolvedLocation, path: &str) -> Option<ImagePlace> {
     Some(ImagePlace::new(
         crate::config::standalone_app_data_dir()?,
-        resolved.location.volume_id.as_str(),
-        resolved.index.volume_id.as_str(),
+        &resolved.location.volume_id,
+        &resolved.index.volume_id,
         path,
     ))
 }

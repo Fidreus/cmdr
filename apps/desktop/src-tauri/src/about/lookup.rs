@@ -33,7 +33,7 @@ pub(crate) const LOOKUP_DEADLINE: Duration = Duration::from_secs(5);
 /// trips. A place that can't be described answers the location contract's miss.
 pub(crate) async fn look_up(
     path: String,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     started: Started,
     cancel: &CancellationToken,
 ) -> Result<AboutLookup, Box<LocationMissResult>> {
@@ -43,7 +43,7 @@ pub(crate) async fn look_up(
 
 async fn look_up_with(
     path: String,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     started: Started,
     cancel: &CancellationToken,
     submit: Submit,
@@ -128,7 +128,7 @@ fn stopped(request: &AboutRequest) -> Box<LocationMissResult> {
     Box::new(LocationMissResult {
         miss: MissToken::Cancelled,
         location: crate::location::resolve::LocationInput {
-            volume_id: request.volume_id.clone().map(VolumeId::from_wire),
+            volume_id: request.volume_id.clone(),
             path: request.path.clone(),
         },
         detail: STOPPED.to_string(),

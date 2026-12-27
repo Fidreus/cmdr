@@ -1,6 +1,7 @@
 //! Tests for Quick Look's resolve (`platform/macos/mod.rs`): the stall rule on a copy-out
 //! and the slot it frees, driven with a short stall limit instead of the real 45 s.
 
+use cmdr_fs::testing::test_volume_id;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -137,7 +138,7 @@ async fn a_phone(
         Some((gate, waiting)) => Arc::new(StuckPhone { inner, gate, waiting }),
         None => Arc::new(inner),
     };
-    get_volume_manager().register(&cmdr_fs::testing::test_volume_id(id), volume);
+    get_volume_manager().register(&test_volume_id(id), volume);
     paths
 }
 
@@ -165,7 +166,7 @@ async fn copy_outs_stuck_on_a_phone_give_up_and_free_their_slots() {
         let ticket = PULLS.begin();
         stalled.push(tokio::spawn(resolve_within(
             path.clone(),
-            "ql-stuck-phone".to_string(),
+            test_volume_id("ql-stuck-phone"),
             ticket,
             STALL,
         )));
@@ -185,7 +186,7 @@ async fn copy_outs_stuck_on_a_phone_give_up_and_free_their_slots() {
 
     let answer = tokio::time::timeout(
         Duration::from_secs(5),
-        resolve_within(ready[0].clone(), "ql-ready-phone".to_string(), PULLS.begin(), STALL),
+        resolve_within(ready[0].clone(), test_volume_id("ql-ready-phone"), PULLS.begin(), STALL),
     )
     .await
     .expect("the stuck pulls gave their slots back");

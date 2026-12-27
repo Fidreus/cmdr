@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use cmdr_fs::volume::NodeIdentity;
+use cmdr_fs::volume::{NodeIdentity, VolumeId};
 use tokio_util::sync::CancellationToken;
 
 use super::super::event::VerdictContents;
@@ -30,7 +30,7 @@ pub(crate) const CACHE_ENTRIES: usize = 32;
 /// the answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CacheKey {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     pub(crate) path: String,
     pub(crate) node: Option<NodeIdentity>,
     pub(crate) modified: Option<i64>,
@@ -192,10 +192,11 @@ pub(crate) static LIMITS: LazyLock<Limits> = LazyLock::new(Limits::default);
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cmdr_fs::testing::test_volume_id;
 
     fn key(path: &str) -> CacheKey {
         CacheKey {
-            volume_id: "root".to_string(),
+            volume_id: test_volume_id("root"),
             path: path.to_string(),
             node: None,
             modified: Some(1),

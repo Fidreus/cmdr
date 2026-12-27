@@ -11,6 +11,7 @@ mod preview_target;
 // The biggest file Quick Look copies out (`advanced.quickLookSizeLimitMb`).
 mod size_limit;
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -45,7 +46,7 @@ pub(crate) fn release_shown_copy(app: &AppHandle) {
 }
 
 /// Opens the panel on `path`, or answers why it didn't.
-pub(crate) async fn open(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
+pub(crate) async fn open(app: AppHandle, path: String, volume_id: VolumeId) -> Result<QuickLookOutcome, String> {
     show(
         app,
         path,
@@ -57,7 +58,7 @@ pub(crate) async fn open(app: AppHandle, path: String, volume_id: String) -> Res
 }
 
 /// Re-targets the open panel, or answers why it didn't.
-pub(crate) async fn set_path(app: AppHandle, path: String, volume_id: String) -> Result<QuickLookOutcome, String> {
+pub(crate) async fn set_path(app: AppHandle, path: String, volume_id: VolumeId) -> Result<QuickLookOutcome, String> {
     show(
         app,
         path,
@@ -85,7 +86,7 @@ enum OnRefusal {
 async fn show(
     app: AppHandle,
     path: String,
-    volume_id: String,
+    volume_id: VolumeId,
     on_refusal: OnRefusal,
     apply: fn(&mut QuickLookController, &AppHandle, PathBuf) -> bool,
 ) -> Result<QuickLookOutcome, String> {
@@ -143,7 +144,7 @@ struct Resolved {
 /// What the panel shows for `path`, or the refusal.
 async fn resolve(
     path: String,
-    volume_id: String,
+    volume_id: VolumeId,
     ticket: PullTicket,
 ) -> Result<Result<Resolved, QuickLookOutcome>, String> {
     resolve_within(path, volume_id, ticket, PULL_STALL_LIMIT).await
@@ -154,7 +155,7 @@ async fn resolve(
 /// `RESOLVES` slot, and the pull, detached rather than dropped, stops at its next chunk.
 async fn resolve_within(
     path: String,
-    volume_id: String,
+    volume_id: VolumeId,
     ticket: PullTicket,
     stall_limit: Duration,
 ) -> Result<Result<Resolved, QuickLookOutcome>, String> {
@@ -184,7 +185,7 @@ async fn resolve_within(
 /// [`resolve`]'s blocking half: what to show for `path`, pulling it if it must.
 fn resolve_now(
     path: &str,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: u64,
     open: &PendingOpen,
     ticket: PullTicket,

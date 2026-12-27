@@ -10,6 +10,7 @@
 //!
 //! Findings: `docs/notes/search-fresh-files-2026-12-25.md`.
 
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -147,9 +148,9 @@ impl Held {
 }
 
 /// What [`get_loaded`] does for a stale boot disk, which the bench volume isn't.
-fn refresh_when_due(volume_id: &str) {
+fn refresh_when_due(volume_id: &VolumeId) {
     if claim_load_slot(volume_id, REFRESH_MIN_INTERVAL) {
-        let volume_id = volume_id.to_string();
+        let volume_id = volume_id.clone();
         std::thread::spawn(move || refresh_volume(&volume_id));
     }
 }
@@ -200,9 +201,9 @@ fn bench_catching_up_for_folder_searches() {
 
     eprintln!("\n{}", db.display());
     for run in 1..=3 {
-        forget_volume(volume_id);
+        forget_volume(&test_volume_id(volume_id));
         let started = Instant::now();
-        let volume = loaded(ensure_volume(volume_id));
+        let volume = loaded(ensure_volume(&test_volume_id(volume_id)));
         eprintln!("  load {run}: {} rows in {:.2?}", volume.index.len(), started.elapsed());
     }
 
@@ -210,13 +211,13 @@ fn bench_catching_up_for_folder_searches() {
     for new_rows in [0, 1, 1_000, 10_000] {
         for shared in [false, true] {
             write_rows(&writer, new_rows);
-            let warm = loaded(ensure_volume(volume_id));
+            let warm = loaded(ensure_volume(&test_volume_id(volume_id)));
             let was_at = warm.index.rows_address();
             // Another search still reading the arena.
             let reader = shared.then(|| Arc::clone(&warm));
             drop(warm);
             let started = Instant::now();
-            let caught_up = loaded(catch_up_volume(volume_id, started));
+            let caught_up = loaded(catch_up_volume(&test_volume_id(volume_id), started));
             let took = started.elapsed();
             let how = if caught_up.index.rows_address() == was_at {
                 "in place"
@@ -253,8 +254,8 @@ fn bench_catching_up_for_folder_searches() {
     .into_iter()
     .filter(|(label, ..)| label.starts_with(&only))
     {
-        forget_volume(volume_id);
-        drop(loaded(ensure_volume(volume_id)));
+        forget_volume(&test_volume_id(volume_id));
+        drop(loaded(ensure_volume(&test_volume_id(volume_id))));
         LAST_LOAD_STARTED.lock_ignore_poison().remove(volume_id);
         let stop = AtomicBool::new(false);
         let waits = Mutex::new(Vec::new());
@@ -270,11 +271,11 @@ fn bench_catching_up_for_folder_searches() {
             });
             let one_search = || {
                 let started = Instant::now();
-                let warm = loaded(ensure_volume(volume_id));
-                refresh_when_due(volume_id);
+                let warm = loaded(ensure_volume(&test_volume_id(volume_id)));
+                refresh_when_due(&test_volume_id(volume_id));
                 let (was_at, was_rows) = (warm.index.rows_address(), warm.index.len());
                 drop(warm);
-                let volume = loaded(catch_up_volume(volume_id, started));
+                let volume = loaded(catch_up_volume(&test_volume_id(volume_id), started));
                 waits.lock_ignore_poison().push(started.elapsed());
                 if volume.index.rows_address() != was_at && volume.index.len() > was_rows {
                     copies.fetch_add(1, Ordering::Relaxed);
@@ -311,5 +312,5 @@ fn bench_catching_up_for_folder_searches() {
             held.most.load(Ordering::Relaxed)
         );
     }
-    forget_volume(volume_id);
+    forget_volume(&test_volume_id(volume_id));
 }

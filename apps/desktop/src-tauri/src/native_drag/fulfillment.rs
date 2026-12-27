@@ -119,14 +119,14 @@ pub trait VolumeResolver: Send + Sync {
     /// named: inside a `.zip`, or inside a repo's virtual `.git` trees. Resolving
     /// by id alone hands back the parent drive, whose `open_read_stream` then
     /// meets a path with no inode and the promise fails on the drop.
-    fn resolve(&self, volume_id: &str, source_path: &AppPath) -> Option<std::sync::Arc<dyn Volume>>;
+    fn resolve(&self, volume_id: &VolumeId, source_path: &AppPath) -> Option<std::sync::Arc<dyn Volume>>;
 }
 
 /// Production resolver: the global `VolumeManager`.
 pub struct RegistryResolver;
 
 impl VolumeResolver for RegistryResolver {
-    fn resolve(&self, volume_id: &str, source_path: &AppPath) -> Option<std::sync::Arc<dyn Volume>> {
+    fn resolve(&self, volume_id: &VolumeId, source_path: &AppPath) -> Option<std::sync::Arc<dyn Volume>> {
         let manager = crate::volume_registry::get_volume_manager();
         // `resolve_local_only` is the SYNC sibling that routes a local `.zip` and a
         // repo's `.git` snapshots; the async `resolve` would need this trait to be
@@ -162,7 +162,7 @@ pub struct FulfillOutcome {
 /// partial/created destination and returns a [`FulfillError`] carrying friendly
 /// copy.
 pub async fn fulfill(
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     source_path: &AppPath,
     dest_path: &Path,
 ) -> Result<FulfillOutcome, FulfillError> {
@@ -177,12 +177,12 @@ struct BusyGuard {
 }
 
 impl BusyGuard {
-    fn new(volume_id: &str) -> Self {
+    fn new(volume_id: &VolumeId) -> Self {
         let op_id = OperationId::from_wire(format!("drag-out-{}", uuid::Uuid::new_v4()));
         // Before `install` nothing can be ejected mid-transfer either, so there's
         // nothing to guard.
         if let Ok(engine) = crate::operations_host::operations() {
-            engine.register_external_volume_op(&op_id, vec![VolumeId::from_wire(volume_id)]);
+            engine.register_external_volume_op(&op_id, vec![volume_id.clone()]);
         }
         Self { op_id }
     }
@@ -199,7 +199,7 @@ impl Drop for BusyGuard {
 /// Testable core of [`fulfill`] with an injectable volume resolver.
 pub(crate) async fn fulfill_with_resolver(
     resolver: &dyn VolumeResolver,
-    source_volume_id: &str,
+    source_volume_id: &VolumeId,
     source: &AppPath,
     dest_path: &Path,
 ) -> Result<FulfillOutcome, FulfillError> {

@@ -101,7 +101,7 @@ impl ViewerPulls for AppPulls {
         // opens with no pull, and this one stays for them.
         COPIES.copy_out(
             requested,
-            volume_id.as_str(),
+            volume_id,
             &materialize::materialize_dir(),
             materialize::PREVIEW_CAP_BYTES,
             open,
@@ -114,7 +114,7 @@ struct AppImages;
 
 impl DocumentImages for AppImages {
     fn on_volume(&self, path: AppPathBuf, volume_id: VolumeId, closed: Arc<AtomicBool>) -> MediaSource {
-        MediaSource::Deferred(Arc::new(VolumeImage::new(path, volume_id.to_string(), closed)))
+        MediaSource::Deferred(Arc::new(VolumeImage::new(path, volume_id.clone(), closed)))
     }
 
     fn on_the_web(&self, url: String, allowed: Arc<AtomicBool>, closed: Arc<AtomicBool>) -> MediaSource {

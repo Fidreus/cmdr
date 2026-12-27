@@ -7,8 +7,7 @@
 
 use cmdr_fs::entry::TagRef;
 use cmdr_fs::finder_tags::{self, HOST_HAS_FINDER_TAGS};
-use cmdr_fs::volume::VolumeId;
-use cmdr_index::ROOT_VOLUME_ID;
+use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 use cmdr_index::store::IndexStore;
 
 use super::live::CoverageKind;
@@ -24,15 +23,15 @@ const READ_INLINE: usize = 64;
 
 /// Whether files on this volume carry Finder tags Cmdr can read off the disk: a real filesystem on
 /// a Mac. A share or a phone goes through a client that has none.
-pub(super) fn has_tags_on_disk(volume_id: &str) -> bool {
+pub(super) fn has_tags_on_disk(volume_id: &VolumeId) -> bool {
     HOST_HAS_FINDER_TAGS && is_local(volume_id).unwrap_or(false)
 }
 
 /// Whether the volume is a real filesystem here, or `None` when it isn't connected.
-fn is_local(volume_id: &str) -> Option<bool> {
+fn is_local(volume_id: &VolumeId) -> Option<bool> {
     match crate::volume_registry::get_volume_manager().get(volume_id) {
         Some(volume) => Some(volume.backend_kind() == cmdr_fs::volume::BackendKind::Local),
-        None => (volume_id == ROOT_VOLUME_ID).then_some(true),
+        None => (volume_id == root_volume_id_ref()).then_some(true),
     }
 }
 
@@ -75,7 +74,7 @@ pub(super) fn read_all(paths: &[String]) -> Vec<Vec<TagRef>> {
 }
 
 /// Whether the tags of the volume could answer `query`. `loaded` is its index, if it has one.
-pub(super) fn coverage(query: &SearchQuery, volume_id: &str, loaded: Option<&LoadedVolume>) -> TagCoverage {
+pub(super) fn coverage(query: &SearchQuery, volume_id: &VolumeId, loaded: Option<&LoadedVolume>) -> TagCoverage {
     if query.tags.is_empty() {
         return TagCoverage::AllRead;
     }
@@ -90,7 +89,7 @@ pub(super) fn coverage(query: &SearchQuery, volume_id: &str, loaded: Option<&Loa
             false
         }
     });
-    let is_live = index().read_pool(&VolumeId::from_wire(volume_id)).is_some();
+    let is_live = index().read_pool(volume_id).is_some();
     judge(HOST_HAS_FINDER_TAGS, is_local(volume_id), all_read, is_live)
 }
 

@@ -1,6 +1,7 @@
 //! macOS: NSPasteboard (or the E2E mock behind the same fns), read and written on the AppKit
 //! main thread, since NSPasteboard isn't thread-safe.
 
+use cmdr_fs::volume::{VolumeId, root_volume_id_ref};
 use std::path::PathBuf;
 
 use cmdr_operations::MutationError;
@@ -100,7 +101,7 @@ pub(crate) fn write_text<R: Runtime>(_app: &AppHandle<R>, text: String) -> Resul
 /// TIFF→PNG off it, and writes the file.
 pub(crate) async fn paste_as_file(
     app: AppHandle,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     directory: String,
 ) -> Result<PasteClipboardReply, MutationError> {
     // 1. Read the RAW flavors on the main thread (NSPasteboard requires it). This
@@ -129,7 +130,7 @@ pub(crate) async fn paste_as_file(
         })?;
 
     // Tilde-expand for the local `root` volume only; volume paths are volume-relative.
-    let expanded = if volume_id.as_deref().unwrap_or("root") == "root" {
+    let expanded = if volume_id.as_ref().is_none_or(|id| id == root_volume_id_ref()) {
         cmdr_fs::tilde::expand_tilde(&directory)
     } else {
         directory

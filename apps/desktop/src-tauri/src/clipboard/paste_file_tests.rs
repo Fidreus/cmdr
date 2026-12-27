@@ -10,6 +10,8 @@
 use super::{write_content_on, write_payload_replying, write_payload_to_dir};
 use crate::clipboard::{ClipboardPasteOutcome, ClipboardPayload, PasteClipboardReply, PastedKind};
 use cmdr_fs::app_path;
+use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 
 use std::fs;
 use std::path::Path;
@@ -28,7 +30,7 @@ fn ensure_root_volume() {
     use cmdr_local::LocalPosixVolume;
     use std::sync::Arc;
     get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(LocalPosixVolume::local_folder(
             "Test root",
             "/",
@@ -213,7 +215,7 @@ async fn read_only_directory_fails_closed_without_writing() {
 
 /// A share that holds new files for `delay`, with an empty `/docs`, registered
 /// under `volume_id`.
-async fn register_slowly_creating_volume(volume_id: &str, delay: std::time::Duration) {
+async fn register_slowly_creating_volume(volume_id: &VolumeId, delay: std::time::Duration) {
     use crate::test_support::SlowVolume;
     use crate::volume_registry::get_volume_manager;
     use cmdr_fs::volume::{InMemoryVolume, Volume};
@@ -221,10 +223,7 @@ async fn register_slowly_creating_volume(volume_id: &str, delay: std::time::Dura
 
     let inner = InMemoryVolume::new("Slow NAS");
     inner.create_directory(app_path!("/docs")).await.unwrap();
-    get_volume_manager().register_if_absent(
-        &cmdr_fs::testing::test_volume_id(volume_id),
-        Arc::new(SlowVolume::creating_slowly(inner, delay)),
-    );
+    get_volume_manager().register_if_absent(volume_id, Arc::new(SlowVolume::creating_slowly(inner, delay)));
 }
 
 /// A paste onto a busy share sat under a bare timeout that DROPPED the write
@@ -233,11 +232,11 @@ async fn register_slowly_creating_volume(volume_id: &str, delay: std::time::Dura
 #[tokio::test(start_paused = true)]
 async fn a_slow_paste_replies_still_running_then_settles_with_the_file() {
     let volume_id = "smb-slow-paste-test";
-    register_slowly_creating_volume(volume_id, std::time::Duration::from_secs(40)).await;
+    register_slowly_creating_volume(&test_volume_id(volume_id), std::time::Duration::from_secs(40)).await;
     let (tx, rx) = tokio::sync::oneshot::channel();
 
     let reply = write_payload_replying(
-        Some(volume_id.to_string()),
+        Some(test_volume_id(volume_id)),
         app_path!("/docs").to_owned(),
         ClipboardPayload::Text("hello".to_string()),
         move |settled| {
@@ -261,10 +260,10 @@ async fn a_slow_paste_replies_still_running_then_settles_with_the_file() {
 #[tokio::test(start_paused = true)]
 async fn a_quick_paste_replies_done_with_the_file() {
     let volume_id = "smb-quick-paste-test";
-    register_slowly_creating_volume(volume_id, std::time::Duration::from_millis(200)).await;
+    register_slowly_creating_volume(&test_volume_id(volume_id), std::time::Duration::from_millis(200)).await;
 
     let reply = write_payload_replying(
-        Some(volume_id.to_string()),
+        Some(test_volume_id(volume_id)),
         app_path!("/docs").to_owned(),
         ClipboardPayload::Text("hi".to_string()),
         |_| {},

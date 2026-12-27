@@ -6,6 +6,7 @@ use super::*;
 use crate::file_system::volume::{InMemoryVolume, ListingProgress};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::file_identity::FileId;
+use cmdr_fs::testing::test_volume_id;
 use cmdr_fs::volume::BackendKind;
 use cmdr_fs::volume::EntryKind;
 use std::future::Future;
@@ -15,7 +16,7 @@ use std::sync::Arc;
 struct FixedResolver(Arc<dyn Volume>);
 
 impl VolumeResolver for FixedResolver {
-    fn resolve(&self, _volume_id: &str, _source_path: &AppPath) -> Option<Arc<dyn Volume>> {
+    fn resolve(&self, _volume_id: &VolumeId, _source_path: &AppPath) -> Option<Arc<dyn Volume>> {
         Some(Arc::clone(&self.0))
     }
 }
@@ -42,7 +43,7 @@ fn fulfill_on_the_promise_queue(
         .spawn(move || {
             handle.block_on(fulfill_with_resolver(
                 &FixedResolver(volume),
-                "phone",
+                &test_volume_id("phone"),
                 AppPath::from_normalized(source).expect("a canonical app path"),
                 &dest,
             ))

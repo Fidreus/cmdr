@@ -261,7 +261,7 @@ fn files_under(place: &IndexPlace, modified_before: Option<u64>, limit: u32) -> 
         tags: Vec::new(),
         count_only: false,
     };
-    run_if_loaded(&query, place.index_id.as_str())
+    run_if_loaded(&query, &place.index_id)
 }
 
 /// What a search answered, or why the card can't say: no arena in memory or the

@@ -8,7 +8,6 @@
 //! an index up for the volume it walks, and that is building server indexing by
 //! the back door.
 
-use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
@@ -29,7 +28,7 @@ const ANSWER_BUDGET: std::time::Duration = std::time::Duration::from_secs(6);
 /// An SFTP account registered the way a connected server is, with one file on
 /// it. Unregistered on drop.
 struct Server {
-    volume_id: String,
+    volume_id: VolumeId,
     /// `sftp://test_user_1@testnas.local:22/srv/data`, the spelling a server pane holds.
     root: String,
 }
@@ -57,20 +56,14 @@ fn a_connected_sftp_server(username: &str) -> Server {
                 .with_backend_kind(BackendKind::Sftp),
         ),
     );
-    Server {
-        volume_id: volume_id.into_unswept(),
-        root,
-    }
+    Server { volume_id, root }
 }
 
 #[test]
 fn a_server_scope_routes_to_the_server_never_the_boot_disk() {
     let root = format!("{}/srv/data", sftp_app_root("testnas.local", 22, "test_user_1"));
     let target = resolve_target(&pattern_query_for(&root, "report")).expect("one volume");
-    assert_eq!(
-        target.volume_id,
-        sftp_volume_id("testnas.local", 22, "test_user_1").into_unswept()
-    );
+    assert_eq!(target.volume_id, sftp_volume_id("testnas.local", 22, "test_user_1"));
     assert!(target.from_scope);
 }
 
@@ -89,7 +82,7 @@ fn the_index_only_answer_for_a_server_is_not_covered() {
 
     let result = run_blocking(pattern_query_for(&server.root, "report")).expect("the search");
 
-    assert_eq!(result.target_volume_id, test_volume_id(&server.volume_id));
+    assert_eq!(result.target_volume_id, server.volume_id.clone());
     assert!(result.entries.is_empty(), "nothing from the Mac, and nothing invented");
     assert_eq!(result.uncovered_scopes, vec![server.root.clone()]);
 }
@@ -112,7 +105,7 @@ fn a_live_search_on_a_server_walks_nothing_and_says_it_is_not_covered() {
     let answer =
         run_live_collected(pattern_query_for(&server.root, "report"), None, ANSWER_BUDGET).expect("the live search");
 
-    assert_eq!(answer.target_volume_id, test_volume_id(&server.volume_id));
+    assert_eq!(answer.target_volume_id, server.volume_id.clone());
     assert!(
         answer.entries.is_empty(),
         "a server is never walked: {:?}",

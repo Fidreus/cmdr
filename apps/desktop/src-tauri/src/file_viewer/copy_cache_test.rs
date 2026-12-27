@@ -1,6 +1,7 @@
 //! Tests for the kept copies (`copy_cache.rs`): the core on a clock the test moves, and the one
 //! entry point the viewer and Quick Look share.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -47,7 +48,11 @@ fn a_copy() -> (PreviewTemp, TestCopy) {
 }
 
 fn key(path: &str) -> CopyKey {
-    CopyKey::new("mtp-1", path, SourceStamp::of(10, Some(1_700_000_000), None))
+    CopyKey::new(
+        &test_volume_id("mtp-1"),
+        path,
+        SourceStamp::of(10, Some(1_700_000_000), None),
+    )
 }
 
 const ROOMY: u64 = 1_000_000;
@@ -145,15 +150,19 @@ fn a_changed_source_misses() {
     let a = key("/DCIM/a.jpg");
     let _probe = shown_then_left(&mut cache, &a, 10, Instant::now());
 
-    let rewritten = CopyKey::new("mtp-1", "/DCIM/a.jpg", SourceStamp::of(10, Some(1_700_000_999), None));
+    let rewritten = CopyKey::new(
+        &test_volume_id("mtp-1"),
+        "/DCIM/a.jpg",
+        SourceStamp::of(10, Some(1_700_000_999), None),
+    );
     assert!(cache.take(&rewritten).is_none(), "a new modified time is a new file");
     let archive_changed = CopyKey::new(
-        "root",
+        &test_volume_id("root"),
         "/x/photos.zip/a.jpg",
         SourceStamp::of(10, Some(1), Some((500, 1_700_000_999))),
     );
     let archive_was = CopyKey::new(
-        "root",
+        &test_volume_id("root"),
         "/x/photos.zip/a.jpg",
         SourceStamp::of(10, Some(1), Some((500, 1))),
     );
@@ -275,7 +284,7 @@ fn a_phone(id: &str) -> (Arc<InMemoryVolume>, AppPathBuf) {
 fn copy_out(
     copies: &'static SharedCopies,
     path: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &Path,
     limit: u64,
 ) -> Result<Option<PreviewTemp>, ViewerError> {
@@ -294,14 +303,20 @@ fn either_caller_reuses_the_copy_the_other_made_without_a_pull() {
     let copies = SharedCopies::leaked();
 
     // Quick Look first (its limit is the file's size here), then F3 on the same file.
-    let quick_look = copy_out(copies, &path, "kept-copy-shared", extract.path(), 500)
+    let quick_look = copy_out(copies, &path, &test_volume_id("kept-copy-shared"), extract.path(), 500)
         .expect("copies")
         .expect("a copy");
     let shown = quick_look.temp_file.clone();
     drop(quick_look);
-    let viewer = copy_out(copies, &path, "kept-copy-shared", extract.path(), VIEWER_LIMIT)
-        .expect("copies")
-        .expect("a copy");
+    let viewer = copy_out(
+        copies,
+        &path,
+        &test_volume_id("kept-copy-shared"),
+        extract.path(),
+        VIEWER_LIMIT,
+    )
+    .expect("copies")
+    .expect("a copy");
     assert_eq!(viewer.temp_file, shown, "F3 opens Quick Look's copy");
     assert!(
         viewer.is_copy_of(&path, &test_volume_id("kept-copy-shared")),
@@ -309,7 +324,7 @@ fn either_caller_reuses_the_copy_the_other_made_without_a_pull() {
     );
 
     // And back: Quick Look on the copy F3 holds.
-    let again = copy_out(copies, &path, "kept-copy-shared", extract.path(), 500)
+    let again = copy_out(copies, &path, &test_volume_id("kept-copy-shared"), extract.path(), 500)
         .expect("copies")
         .expect("a copy");
     assert_eq!(again.temp_file, shown, "Quick Look shows F3's copy");
@@ -324,9 +339,15 @@ fn a_viewer_sessions_drop_starts_the_copys_two_minutes() {
 
     // A view switch holds the copy from two sessions through an `Arc`, as the viewer does.
     let first = Arc::new(
-        copy_out(copies, &path, "kept-copy-session-drop", extract.path(), VIEWER_LIMIT)
-            .expect("copies")
-            .expect("a copy"),
+        copy_out(
+            copies,
+            &path,
+            &test_volume_id("kept-copy-session-drop"),
+            extract.path(),
+            VIEWER_LIMIT,
+        )
+        .expect("copies")
+        .expect("a copy"),
     );
     let second = Arc::clone(&first);
     let file = first.temp_file.clone();
@@ -351,17 +372,29 @@ fn a_changed_source_pulls_fresh() {
     let (volume, path) = a_phone("kept-copy-changed");
     let extract = tempfile::tempdir().expect("extract dir");
     let copies = SharedCopies::leaked();
-    let first = copy_out(copies, &path, "kept-copy-changed", extract.path(), VIEWER_LIMIT)
-        .expect("copies")
-        .expect("a copy");
+    let first = copy_out(
+        copies,
+        &path,
+        &test_volume_id("kept-copy-changed"),
+        extract.path(),
+        VIEWER_LIMIT,
+    )
+    .expect("copies")
+    .expect("a copy");
     let first_file = first.temp_file.clone();
     drop(first);
 
     // Same size, a new modified time: what a re-saved file on a phone looks like.
     volume.set_modified_at(&*path, Some(1_800_000_000));
-    let again = copy_out(copies, &path, "kept-copy-changed", extract.path(), VIEWER_LIMIT)
-        .expect("copies")
-        .expect("a copy");
+    let again = copy_out(
+        copies,
+        &path,
+        &test_volume_id("kept-copy-changed"),
+        extract.path(),
+        VIEWER_LIMIT,
+    )
+    .expect("copies")
+    .expect("a copy");
 
     assert_ne!(again.temp_file, first_file, "a fresh pull");
     assert_eq!(pulls_in(extract.path()), 2);
@@ -372,11 +405,23 @@ fn a_lower_limit_still_refuses_a_file_the_higher_one_kept() {
     let (_volume, path) = a_phone("kept-copy-limit");
     let extract = tempfile::tempdir().expect("extract dir");
     let copies = SharedCopies::leaked();
-    let viewer = copy_out(copies, &path, "kept-copy-limit", extract.path(), VIEWER_LIMIT)
-        .expect("copies")
-        .expect("a copy");
+    let viewer = copy_out(
+        copies,
+        &path,
+        &test_volume_id("kept-copy-limit"),
+        extract.path(),
+        VIEWER_LIMIT,
+    )
+    .expect("copies")
+    .expect("a copy");
 
-    let quick_look = copy_out(copies, &path, "kept-copy-limit", extract.path(), LOW_LIMIT);
+    let quick_look = copy_out(
+        copies,
+        &path,
+        &test_volume_id("kept-copy-limit"),
+        extract.path(),
+        LOW_LIMIT,
+    );
 
     assert!(
         matches!(
@@ -396,12 +441,18 @@ fn a_stale_request_answers_cancelled_even_with_a_kept_copy() {
     let (_volume, path) = a_phone("kept-copy-stale");
     let extract = tempfile::tempdir().expect("extract dir");
     let copies = SharedCopies::leaked();
-    drop(copy_out(copies, &path, "kept-copy-stale", extract.path(), VIEWER_LIMIT));
+    drop(copy_out(
+        copies,
+        &path,
+        &test_volume_id("kept-copy-stale"),
+        extract.path(),
+        VIEWER_LIMIT,
+    ));
 
     let cancelled = AtomicBool::new(true);
     let got = copies.copy_out(
         &path,
-        "kept-copy-stale",
+        &test_volume_id("kept-copy-stale"),
         extract.path(),
         VIEWER_LIMIT,
         &PendingOpen::new(),

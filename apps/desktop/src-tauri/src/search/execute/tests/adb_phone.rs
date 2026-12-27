@@ -44,7 +44,7 @@ fn a_phone_with_photos() -> FakeTree {
 struct Phone {
     _fake: FakeAdbServer,
     serial: &'static str,
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 impl Drop for Phone {
@@ -60,7 +60,7 @@ async fn dialed_phone(serial: &'static str) -> Phone {
     Phone {
         _fake: fake,
         serial,
-        volume_id,
+        volume_id: test_volume_id(&volume_id),
     }
 }
 
@@ -98,14 +98,11 @@ async fn a_search_scoped_to_an_indexed_phone_finds_its_files_as_phone_paths() {
     let phone = dialed_phone(serial).await;
 
     assert_eq!(
-        index
-            .start_volume(&test_volume_id(&phone.volume_id))
-            .await
-            .expect("the enable"),
+        index.start_volume(&phone.volume_id).await.expect("the enable"),
         StartOutcome::Started
     );
     wait_until_async(WALK_BUDGET, "the phone's first walk to finish", || {
-        let status = index.volume_status(&test_volume_id(&phone.volume_id));
+        let status = index.volume_status(&phone.volume_id);
         status.scan_completed_at.is_some() && status.freshness == Some(Freshness::Stale)
     })
     .await;
@@ -120,7 +117,7 @@ async fn a_search_scoped_to_an_indexed_phone_finds_its_files_as_phone_paths() {
         .expect("the search");
     assert_eq!(
         result.target_volume_id,
-        test_volume_id(&phone.volume_id),
+        phone.volume_id.clone(),
         "the phone's own index answers"
     );
     assert!(result.uncovered_scopes.is_empty(), "an indexed phone is covered");
@@ -135,7 +132,7 @@ async fn a_search_scoped_to_an_indexed_phone_finds_its_files_as_phone_paths() {
         .await
         .expect("the search thread")
         .expect("the live search");
-    assert_eq!(answer.target_volume_id, test_volume_id(&phone.volume_id));
+    assert_eq!(answer.target_volume_id, phone.volume_id.clone());
     assert_eq!(
         paths_of(&answer.entries),
         expected,
@@ -143,7 +140,7 @@ async fn a_search_scoped_to_an_indexed_phone_finds_its_files_as_phone_paths() {
     );
 
     volumes::forget_volume_for_test(&phone.volume_id);
-    let _ = index.forget_volume(&test_volume_id(&phone.volume_id));
+    let _ = index.forget_volume(&phone.volume_id);
 }
 
 /// A phone nobody indexed is walked live from a phone pane's scope, exactly as an
@@ -170,7 +167,7 @@ async fn a_live_search_over_a_phone_nobody_indexed_walks_it() {
 
     assert_eq!(
         answer.target_volume_id,
-        test_volume_id(&phone.volume_id),
+        phone.volume_id.clone(),
         "the phone is the one volume searched"
     );
     assert_eq!(
@@ -180,5 +177,5 @@ async fn a_live_search_over_a_phone_nobody_indexed_walks_it() {
     );
 
     volumes::forget_volume_for_test(&phone.volume_id);
-    let _ = index.forget_volume(&test_volume_id(&phone.volume_id));
+    let _ = index.forget_volume(&phone.volume_id);
 }

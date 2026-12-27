@@ -2,6 +2,7 @@
 //! reused only while its source is unchanged.
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::volume::VolumeId;
 
 use super::materialize::StatedPull;
 use crate::volume_registry::{app_path_routes_over_its_parent, get_volume_manager};
@@ -37,7 +38,7 @@ impl SourceStamp {
 /// `.git` trees and a file in a restic snapshot answer `None`: neither route promises a stamp
 /// that moves when the content does (a branch tip moves under the same path), so they're
 /// pulled every time. Blocking.
-pub(crate) fn stamp_of(stated: &StatedPull, requested: &AppPath, volume_id: &str) -> Option<SourceStamp> {
+pub(crate) fn stamp_of(stated: &StatedPull, requested: &AppPath, volume_id: &VolumeId) -> Option<SourceStamp> {
     let size = stated.entry.size?;
     match stated.source.routed {
         None => Some(SourceStamp {
@@ -56,7 +57,7 @@ pub(crate) fn stamp_of(stated: &StatedPull, requested: &AppPath, volume_id: &str
 
 /// The size and modified time of the archive file `requested` sits in: the leftmost archive in
 /// the path, which an edit anywhere inside it (a nested archive's included) rewrites.
-fn archive_stamp(requested: &AppPath, volume_id: &str) -> Option<(u64, u64)> {
+fn archive_stamp(requested: &AppPath, volume_id: &VolumeId) -> Option<(u64, u64)> {
     let (archive, _inner) = cmdr_fs::archive_format::archive_boundary_candidate_at(requested)?;
     // The archive FILE: its own volume's, unless a route serves it too (an archive inside a
     // restic snapshot). `resolve` on a plain archive's path would answer its root folder.

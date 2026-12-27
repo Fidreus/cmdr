@@ -4,6 +4,7 @@ use cmdr_about::actions::Actions;
 use cmdr_about::card::{AboutFact, AboutPlan};
 use cmdr_about::headline::Headline;
 use cmdr_about::removal::Removal;
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 pub use cmdr_agent::llm::types::about_card::{ModelTrust, VerdictContents};
@@ -18,7 +19,8 @@ pub(crate) struct AboutRequest {
     /// The item's path, as the pane holds it.
     pub path: String,
     /// The pane's volume. `None`: the resolver places the bare path.
-    pub volume_id: Option<String>,
+    #[serde(default, with = "cmdr_fs::volume::stored_volume_id::option")]
+    pub volume_id: Option<VolumeId>,
     /// Whether the pane listed it as a folder. ❗ Only the plan of an item Cmdr
     /// reaches through its volume reads this (a share, a server, a phone, an
     /// archive, git's history): that plan goes out before the volume answers, so a

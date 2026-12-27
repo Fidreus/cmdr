@@ -28,7 +28,7 @@ use super::{
 /// with the real end handed to `on_settled` as a `ClipboardPasteSettled`. The
 /// write is never dropped mid-flight (`crates/cmdr-operations/src/mutation_reply.rs`).
 pub(crate) async fn write_payload_replying(
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     dir: AppPathBuf,
     payload: ClipboardPayload,
     on_settled: impl FnOnce(ClipboardPasteSettled) + Send + 'static,
@@ -57,7 +57,7 @@ pub(crate) async fn write_payload_replying(
 /// as the app path its volume takes (`wire_path::on_volume`). Paste is always
 /// user-initiated (no MCP path), so it journals as `User`.
 pub(crate) async fn write_payload_to_dir(
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     dir: &AppPath,
     payload: ClipboardPayload,
 ) -> Result<Option<PastedClipboardFile>, MutationError> {
@@ -72,20 +72,13 @@ pub(crate) async fn write_payload_to_dir(
 /// past its pick, on the engine the caller names.
 pub(crate) async fn write_content_on(
     engine: &Operations,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     dir: &AppPath,
 
     content: PastedContent,
 ) -> Result<PastedClipboardFile, MutationError> {
     let name = engine
-        .create_numbered_file(
-            volume_id.map(VolumeId::from_wire),
-            dir,
-            "pasted",
-            content.ext,
-            &content.bytes,
-            Initiator::User,
-        )
+        .create_numbered_file(volume_id, dir, "pasted", content.ext, &content.bytes, Initiator::User)
         .await?;
     Ok(PastedClipboardFile {
         name,

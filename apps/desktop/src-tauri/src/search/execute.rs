@@ -32,8 +32,7 @@
 //! settles which half reports those.
 
 use crate::index_host::index;
-use cmdr_fs::volume::VolumeId;
-use cmdr_index::ROOT_VOLUME_ID;
+use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 
 use super::NameRules;
 use super::context::SearchContext;
@@ -59,7 +58,7 @@ pub(crate) use live_run::{CollectedSearchError, LiveSearchStart, run_live_collec
 /// the scope is the volume's own root.
 #[cfg_attr(test, derive(Debug))]
 struct Target {
-    volume_id: String,
+    volume_id: VolumeId,
     include_paths: Vec<String>,
     from_scope: bool,
     /// Whether any drive index can serve this volume (`BackendKind::can_be_indexed`).
@@ -90,7 +89,7 @@ pub(crate) enum ScopeError {
     /// The include paths live on more than one volume. Carries the volume ids in
     /// first-seen order.
     #[error("A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.")]
-    SpansMultipleVolumes { volume_ids: Vec<String> },
+    SpansMultipleVolumes { volume_ids: Vec<VolumeId> },
 }
 
 /// Resolve a query's scope into the ONE volume to search.
@@ -103,17 +102,17 @@ pub(crate) enum ScopeError {
 fn resolve_target(query: &SearchQuery) -> Result<Target, ScopeError> {
     let Some(paths) = query.include_paths.as_ref().filter(|p| !p.is_empty()) else {
         return Ok(Target {
-            volume_id: ROOT_VOLUME_ID.to_string(),
+            volume_id: root_volume_id(),
             include_paths: Vec::new(),
             from_scope: false,
             can_be_indexed: true,
-            namespace: crate::search::index_source::path_namespace(ROOT_VOLUME_ID),
+            namespace: crate::search::index_source::path_namespace(root_volume_id_ref()),
         });
     };
 
-    let mut volume_ids: Vec<String> = Vec::new();
+    let mut volume_ids: Vec<VolumeId> = Vec::new();
     for path in paths {
-        let volume_id = index().volume_id_for_path(path).into_unswept();
+        let volume_id = index().volume_id_for_path(path);
         if !volume_ids.contains(&volume_id) {
             volume_ids.push(volume_id);
         }
@@ -133,9 +132,9 @@ fn resolve_target(query: &SearchQuery) -> Result<Target, ScopeError> {
 
 /// The volume a [`run_live_collected`] of `query` covers, routed the way it routes; `None` for a
 /// scope that spans volumes, which that run refuses.
-pub(crate) fn volume_searched(query: &SearchQuery, on_volume: Option<&str>) -> Option<String> {
+pub(crate) fn volume_searched(query: &SearchQuery, on_volume: Option<&VolumeId>) -> Option<VolumeId> {
     match on_volume {
-        Some(volume_id) => Some(volume_id.to_string()),
+        Some(volume_id) => Some(volume_id.clone()),
         None => resolve_target(query).ok().map(|target| target.volume_id),
     }
 }
@@ -162,12 +161,12 @@ fn one_of_each(paths: &[String]) -> Vec<String> {
 /// locations sit under its last root (`/Volumes/testshare`), which routes to the boot
 /// disk once nothing is mounted there, so only the caller's resolution reaches the
 /// share's index on disk. Empty include paths are the whole volume, as unscoped is.
-fn target_on(query: &SearchQuery, volume_id: &str) -> Target {
+fn target_on(query: &SearchQuery, volume_id: &VolumeId) -> Target {
     let include_paths = query.include_paths.as_deref().map(one_of_each).unwrap_or_default();
     Target {
         can_be_indexed: volume_can_be_indexed(volume_id, include_paths.first().map_or("", String::as_str)),
         namespace: crate::search::index_source::path_namespace(volume_id),
-        volume_id: volume_id.to_string(),
+        volume_id: volume_id.clone(),
         from_scope: !include_paths.is_empty(),
         include_paths,
     }
@@ -180,7 +179,7 @@ fn target_on(query: &SearchQuery, volume_id: &str) -> Target {
 /// nobody has connected isn't registered, but its path still names its kind, so
 /// that answers instead. Any other unregistered volume (an unplugged phone, an
 /// ejected drive) may well have an index on disk, so it gets its chance.
-fn volume_can_be_indexed(volume_id: &str, scope_path: &str) -> bool {
+fn volume_can_be_indexed(volume_id: &VolumeId, scope_path: &str) -> bool {
     match crate::volume_registry::get_volume_manager().get(volume_id) {
         Some(volume) => volume.capabilities().can_be_indexed,
         None => cmdr_fs::volume::server_of_path(scope_path).is_none_or(|server| server.kind.can_be_indexed()),
@@ -251,7 +250,7 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
                 .collect(),
         },
         unresolved_scopes: half.unresolved_scopes,
-        target_volume_id: VolumeId::from_wire(target.volume_id),
+        target_volume_id: target.volume_id,
         tag_coverage,
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
@@ -266,7 +265,7 @@ pub(crate) fn run_blocking(query: SearchQuery) -> Result<SearchResult, String> {
 ///
 /// Unlike [`run_blocking`] it doesn't touch activity: a card's read shouldn't keep
 /// an arena nobody else uses in memory.
-pub(crate) fn run_if_loaded(query: &SearchQuery, volume_id: &str) -> Option<Result<SearchResult, String>> {
+pub(crate) fn run_if_loaded(query: &SearchQuery, volume_id: &VolumeId) -> Option<Result<SearchResult, String>> {
     let loaded = volumes::get_loaded(volume_id)?;
     Some(run_on_loaded(query, volume_id, &loaded))
 }
@@ -276,7 +275,7 @@ pub(crate) fn run_if_loaded(query: &SearchQuery, volume_id: &str) -> Option<Resu
 /// Index only: nothing is walked. `None`: no searchable index there (not indexed, or
 /// a database that wouldn't open, logged), which the caller reports as such, ❌ never
 /// as "nothing found". Synchronous, like [`run_blocking`].
-pub(crate) fn run_blocking_on(query: &SearchQuery, volume_id: &str) -> Option<Result<SearchResult, String>> {
+pub(crate) fn run_blocking_on(query: &SearchQuery, volume_id: &VolumeId) -> Option<Result<SearchResult, String>> {
     volumes::touch_activity();
     let loaded = match coverage::arena_for_index_only(&target_on(query, volume_id)) {
         VolumeLoad::Loaded(v) => v,
@@ -290,7 +289,7 @@ pub(crate) fn run_blocking_on(query: &SearchQuery, volume_id: &str) -> Option<Re
 }
 
 /// The covered half on an arena already in hand, as a whole result.
-fn run_on_loaded(query: &SearchQuery, volume_id: &str, loaded: &LoadedVolume) -> Result<SearchResult, String> {
+fn run_on_loaded(query: &SearchQuery, volume_id: &VolumeId, loaded: &LoadedVolume) -> Result<SearchResult, String> {
     let target = target_on(query, volume_id);
     let weights = volumes::weights_for(volume_id);
     let home_dir = super::host_home_dir();
@@ -301,7 +300,7 @@ fn run_on_loaded(query: &SearchQuery, volume_id: &str, loaded: &LoadedVolume) ->
         total_count: half.total,
         uncovered_scopes: Vec::new(),
         unresolved_scopes: half.unresolved_scopes,
-        target_volume_id: VolumeId::from_wire(target.volume_id),
+        target_volume_id: target.volume_id,
         tag_coverage: disk_tags::coverage(query, volume_id, Some(loaded)),
         hidden_by_excludes: half.hidden.by_excludes,
         hidden_in_system_dirs: half.hidden.in_system_dirs,
@@ -346,7 +345,7 @@ fn uncovered_result(target: Target, tag_coverage: TagCoverage) -> SearchResult {
             Vec::new()
         },
         unresolved_scopes: Vec::new(),
-        target_volume_id: VolumeId::from_wire(target.volume_id),
+        target_volume_id: target.volume_id,
         tag_coverage,
         hidden_by_excludes: 0,
         hidden_in_system_dirs: 0,
@@ -362,6 +361,7 @@ pub(super) mod testing {
     use crate::search::live::events::CollectorSearchEventSink;
     use crate::search::live::{self, RunOrigin, WalkEnding};
     use crate::search::types::SearchQuery;
+    use cmdr_fs::volume::VolumeId;
 
     /// What one live search said, start to end.
     pub(in crate::search) struct Ran {
@@ -371,12 +371,17 @@ pub(super) mod testing {
     }
 
     /// Enter: one live search in the dialog.
-    pub(in crate::search) fn run_live(query: SearchQuery, volume_id: &str) -> Ran {
+    pub(in crate::search) fn run_live(query: SearchQuery, volume_id: &VolumeId) -> Ran {
         run_live_as("run-live", RunOrigin::Dialog { order: 1 }, query, volume_id)
     }
 
     /// The same, for a chosen asker.
-    pub(in crate::search) fn run_live_as(run_id: &str, origin: RunOrigin, query: SearchQuery, volume_id: &str) -> Ran {
+    pub(in crate::search) fn run_live_as(
+        run_id: &str,
+        origin: RunOrigin,
+        query: SearchQuery,
+        volume_id: &VolumeId,
+    ) -> Ran {
         run_live_into(run_id, origin, query, volume_id, &CollectorSearchEventSink::default())
     }
 
@@ -385,11 +390,15 @@ pub(super) mod testing {
         run_id: &str,
         origin: RunOrigin,
         query: SearchQuery,
-        volume_id: &str,
+        volume_id: &VolumeId,
         sink: &CollectorSearchEventSink,
     ) -> Ran {
         let target = resolve_target(&query).expect("one volume");
-        assert_eq!(target.volume_id, volume_id, "the scope routes to the volume under test");
+        assert_eq!(
+            target.volume_id,
+            volume_id.clone(),
+            "the scope routes to the volume under test"
+        );
         let run = live::register(run_id, volume_id, origin);
         run_live_blocking(query, target, &run, sink);
         live::deregister(run_id);

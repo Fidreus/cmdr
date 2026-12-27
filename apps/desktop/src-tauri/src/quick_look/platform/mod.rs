@@ -1,6 +1,7 @@
 //! How each OS previews a file in a Quick Look panel. A platform seam
 //! (`docs/guides/platform-seams.md`).
 
+use cmdr_fs::volume::root_volume_id;
 use std::future::Future;
 
 use tauri::AppHandle;
@@ -25,8 +26,8 @@ fn _signatures() {
     // output its future resolves to.
     let _: fn(AppHandle) = |app| {
         fn resolves_to<T, F: Future<Output = T>>(_: F) {}
-        resolves_to::<Result<QuickLookOutcome, String>, _>(open(app.clone(), String::new(), String::new()));
-        resolves_to::<Result<QuickLookOutcome, String>, _>(set_path(app.clone(), String::new(), String::new()));
+        resolves_to::<Result<QuickLookOutcome, String>, _>(open(app.clone(), String::new(), root_volume_id()));
+        resolves_to::<Result<QuickLookOutcome, String>, _>(set_path(app.clone(), String::new(), root_volume_id()));
         resolves_to::<Result<(), String>, _>(close(app));
     };
 }

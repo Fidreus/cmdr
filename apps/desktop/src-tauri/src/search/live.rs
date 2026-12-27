@@ -57,8 +57,8 @@ static RUNS: LazyLock<SearchRuns> = LazyLock::new(SearchRuns::new);
 
 /// Register a run, superseding the dialog runs it speaks over
 /// ([`SearchRuns::register`]).
-pub(crate) fn register(run_id: &str, volume_id: &str, origin: RunOrigin) -> Arc<LiveRun> {
-    RUNS.register(run_id, &VolumeId::from_wire(volume_id), origin)
+pub(crate) fn register(run_id: &str, volume_id: &VolumeId, origin: RunOrigin) -> Arc<LiveRun> {
+    RUNS.register(run_id, volume_id, origin)
 }
 
 /// Forget a run that has reached its terminal state.

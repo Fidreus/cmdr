@@ -50,16 +50,16 @@ fn a_cold_arena_is_built_once_even_though_the_index_moved_while_it_loaded() {
     let (index, _installed, root) = drive_with_a_covered(data.path());
 
     // Nothing warm, and the answer is taken before anything loads it.
-    volumes::forget_volume_for_test(VOLUME_ID);
-    let question = coverage_of(VOLUME_ID, std::slice::from_ref(&root));
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
+    let question = coverage_of(&test_volume_id(VOLUME_ID), std::slice::from_ref(&root));
 
     // Then a walk writes rows and moves the token, exactly as a first index does
     // while the arena underneath it is still loading.
     cover_to_completion(&index, &format!("{root}/b"));
-    volumes::mark_shown_beyond(VOLUME_ID, &[format!("{root}/b")]);
+    volumes::mark_shown_beyond(&test_volume_id(VOLUME_ID), &[format!("{root}/b")]);
 
     let before = volumes::arenas_built_for_test();
-    let load = arena_for_coverage(VOLUME_ID, false, &question);
+    let load = arena_for_coverage(&test_volume_id(VOLUME_ID), false, &question);
     assert_eq!(
         volumes::arenas_built_for_test() - before,
         1,
@@ -75,7 +75,7 @@ fn a_cold_arena_is_built_once_even_though_the_index_moved_while_it_loaded() {
         "and it is the current state of the index, so nothing the answer calls covered is missing from it"
     );
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
     let _ = index.forget_volume(&test_volume_id(VOLUME_ID));
 }
 
@@ -98,8 +98,8 @@ fn a_warm_arena_a_walk_wrote_behind_catches_up_in_place_before_it_answers() {
     let _search_data = volumes::install_data_dir_for_test(data.path());
     let (index, _installed, root) = drive_with_a_covered(data.path());
 
-    volumes::forget_volume_for_test(VOLUME_ID);
-    let VolumeLoad::Loaded(warm) = volumes::ensure_volume(VOLUME_ID) else {
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
+    let VolumeLoad::Loaded(warm) = volumes::ensure_volume(&test_volume_id(VOLUME_ID)) else {
         panic!("the volume has an index to load");
     };
     let warm_token = warm.coverage_token;
@@ -110,11 +110,11 @@ fn a_warm_arena_a_walk_wrote_behind_catches_up_in_place_before_it_answers() {
 
     // A walk writes behind that arena, and only THEN is the answer taken.
     cover_to_completion(&index, &format!("{root}/b"));
-    volumes::mark_shown_beyond(VOLUME_ID, &[format!("{root}/b")]);
-    let question = coverage_of(VOLUME_ID, &[format!("{root}/b")]);
+    volumes::mark_shown_beyond(&test_volume_id(VOLUME_ID), &[format!("{root}/b")]);
+    let question = coverage_of(&test_volume_id(VOLUME_ID), &[format!("{root}/b")]);
 
     let before = volumes::arenas_built_for_test();
-    let load = arena_for_coverage(VOLUME_ID, false, &question);
+    let load = arena_for_coverage(&test_volume_id(VOLUME_ID), false, &question);
     assert_eq!(
         volumes::arenas_built_for_test() - before,
         0,
@@ -149,7 +149,7 @@ fn a_warm_arena_a_walk_wrote_behind_catches_up_in_place_before_it_answers() {
         "it is the state the answer describes"
     );
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
     let _ = index.forget_volume(&test_volume_id(VOLUME_ID));
 }
 
@@ -177,7 +177,7 @@ fn a_search_in_a_folder_has_the_rows_written_since_the_arena_was_read() {
         ("a granted agent", &|scope| {
             let budget = std::time::Duration::from_secs(30);
             // A grant of everything: nothing is outside, so no folder's importance speaks of it.
-            let (inside, holding_outside) = (Arc::new(|_: &str| true), Arc::new(|_: &str| Vec::new()));
+            let (inside, holding_outside) = (Arc::new(|_: &str| true), Arc::new(|_: &VolumeId| Vec::new()));
             let (answer, _) = run_granted_collected(query_for(scope), None, budget, inside, holding_outside)
                 .expect("routing resolves to the one fake volume");
             answer.entries.into_iter().map(|entry| entry.path).collect()
@@ -188,14 +188,18 @@ fn a_search_in_a_folder_has_the_rows_written_since_the_arena_was_read() {
             include_paths: None,
             ..query_for(&folder)
         };
-        let answer = run_live_collected(query, Some(VOLUME_ID), std::time::Duration::from_secs(30))
-            .expect("placed on the one fake volume");
+        let answer = run_live_collected(
+            query,
+            Some(&test_volume_id(VOLUME_ID)),
+            std::time::Duration::from_secs(30),
+        )
+        .expect("placed on the one fake volume");
         answer.entries.into_iter().map(|entry| entry.path).collect::<Vec<_>>()
     };
 
     // An arena from before the new folder was listed, for each of them to find.
-    volumes::forget_volume_for_test(VOLUME_ID);
-    let VolumeLoad::Loaded(old) = volumes::ensure_volume(VOLUME_ID) else {
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
+    let VolumeLoad::Loaded(old) = volumes::ensure_volume(&test_volume_id(VOLUME_ID)) else {
         panic!("the volume has an index to load");
     };
     // The root as well, so a search of it finds nothing left to read off the disk.
@@ -203,8 +207,8 @@ fn a_search_in_a_folder_has_the_rows_written_since_the_arena_was_read() {
 
     // Each finds the old arena, and no trace of the search before it.
     let start_over = || {
-        volumes::forget_volume_for_test(VOLUME_ID);
-        volumes::put_back_for_test(VOLUME_ID, Arc::clone(&old));
+        volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
+        volumes::put_back_for_test(&test_volume_id(VOLUME_ID), Arc::clone(&old));
     };
     for (way, run) in ways {
         start_over();
@@ -227,7 +231,7 @@ fn a_search_in_a_folder_has_the_rows_written_since_the_arena_was_read() {
         "a search of the whole drive answers from the arena it finds"
     );
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
     let _ = index.forget_volume(&test_volume_id(VOLUME_ID));
 }
 
@@ -242,9 +246,12 @@ fn forgetting_a_drive_index_also_forgets_its_warm_search_arena() {
     let _search_data = volumes::install_data_dir_for_test(data.path());
     let (_index, _installed, _root) = drive_with_a_covered(data.path());
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
     assert!(
-        matches!(volumes::ensure_volume(VOLUME_ID), VolumeLoad::Loaded(_)),
+        matches!(
+            volumes::ensure_volume(&test_volume_id(VOLUME_ID)),
+            VolumeLoad::Loaded(_)
+        ),
         "the arena is warm before the destructive forget"
     );
 
@@ -252,7 +259,7 @@ fn forgetting_a_drive_index_also_forgets_its_warm_search_arena() {
         .expect("forget the drive index");
 
     assert!(
-        volumes::get_loaded(VOLUME_ID).is_none(),
+        volumes::get_loaded(&test_volume_id(VOLUME_ID)).is_none(),
         "the deleted database cannot leave its old arena warm"
     );
 }
@@ -313,7 +320,7 @@ fn an_agent_search_walks_the_same_ground_and_gets_the_same_union() {
     assert_eq!(again.paths, whole.paths);
     assert_eq!(again.dirs_found, 0, "an index-served answer walked nothing");
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
     let _ = index.forget_volume(&test_volume_id(VOLUME_ID));
 }
 
@@ -357,7 +364,7 @@ fn a_scoped_search_answers_with_its_own_folder_whether_or_not_the_drive_is_index
 
     // 2. Unindexed. The drive forgets everything it learned, so the same search
     //    runs over ground nothing has ever listed.
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
     index.forget_volume(&volume_id).expect("the drive forgets its index");
     let unindexed = search_for("scope-root-unindexed", &scope, "nested");
     assert_eq!(unindexed.walk, WalkEnding::Completed, "and it walked to the end");
@@ -375,7 +382,7 @@ fn a_scoped_search_answers_with_its_own_folder_whether_or_not_the_drive_is_index
     assert_eq!(converged.paths, indexed.paths, "and it stays the same answer");
     assert_eq!(converged.match_count, indexed.match_count);
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
     let _ = index.forget_volume(&volume_id);
 }
 
@@ -430,7 +437,7 @@ fn a_second_search_joins_the_read_the_first_one_is_in() {
     assert_eq!(second.match_count, 2, "and counted once each");
     assert_eq!(gated.times_reached(), 1, "the folder was listed once");
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
 }
 
 #[test]
@@ -555,5 +562,5 @@ fn a_drive_with_no_index_is_read_live_then_answered_from_memory_and_never_indexe
         "it's as uncovered as before the first one"
     );
 
-    volumes::forget_volume_for_test(VOLUME_ID);
+    volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
 }

@@ -6,13 +6,14 @@ use crate::file_system::volume::InMemoryVolume;
 use cmdr_archive::test_fixtures::{LinkItem, LinksFormat, links_archive};
 use cmdr_archive::{ArchiveVolume, format_for_name};
 use cmdr_fs::app_path::PathArithmetic as _;
+use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 
 struct ArchiveResolver(Arc<dyn Volume>);
 
 impl VolumeResolver for ArchiveResolver {
-    fn resolve(&self, _volume_id: &str, _source_path: &AppPath) -> Option<Arc<dyn Volume>> {
+    fn resolve(&self, _volume_id: &VolumeId, _source_path: &AppPath) -> Option<Arc<dyn Volume>> {
         Some(Arc::clone(&self.0))
     }
 }
@@ -45,7 +46,13 @@ impl Drag {
                 .join(&cmdr_fs::app_path::AppName::from_listed_text(name).expect("a plain name"))
                 .expect("joins");
         }
-        fulfill_with_resolver(&ArchiveResolver(volume), "zip", &source, &self.dropped(leaf)).await
+        fulfill_with_resolver(
+            &ArchiveResolver(volume),
+            &test_volume_id("zip"),
+            &source,
+            &self.dropped(leaf),
+        )
+        .await
     }
 
     fn dropped(&self, path: &str) -> PathBuf {

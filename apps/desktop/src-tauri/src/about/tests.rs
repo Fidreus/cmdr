@@ -799,7 +799,7 @@ fn with_history(path: &std::path::Path, log: &cmdr_operations::testing::TestOper
         Sources {
             history: Some(super::history::History {
                 db: log.db().to_path_buf(),
-                volume_id: HISTORY_DISK.to_string(),
+                volume_id: cmdr_fs::testing::test_volume_id(HISTORY_DISK),
             }),
             ..Sources::none()
         },

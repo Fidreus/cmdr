@@ -27,7 +27,7 @@ use crate::index_host::index;
 ///
 /// ❌ Nor right after the last one ([`REST`]). A folder's walk beside live changes saves rows out of order
 /// too, with no scan running, and a build on a big boot disk keeps doing it.
-pub(crate) fn owes_a_whole_read(volume_id: &str, arena: &LoadedVolume, tokens: &[CoverageToken]) -> bool {
+pub(crate) fn owes_a_whole_read(volume_id: &VolumeId, arena: &LoadedVolume, tokens: &[CoverageToken]) -> bool {
     if arena.rests_until.is_some_and(|until| Instant::now() < until) {
         return false;
     }
@@ -38,28 +38,26 @@ pub(crate) fn owes_a_whole_read(volume_id: &str, arena: &LoadedVolume, tokens: &
 }
 
 /// Whether the index is scanning the volume, the pauses between the pieces of a first scan included.
-fn scan_is_running(volume_id: &str) -> bool {
+fn scan_is_running(volume_id: &VolumeId) -> bool {
     #[cfg(test)]
     if SCANNING_FOR_TEST.lock_ignore_poison().contains(volume_id) {
         return true;
     }
-    index()
-        .status(&VolumeId::from_wire(volume_id))
-        .is_ok_and(|status| status.scanning)
+    index().status(volume_id).is_ok_and(|status| status.scanning)
 }
 
 #[cfg(test)]
-static SCANNING_FOR_TEST: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
+static SCANNING_FOR_TEST: LazyLock<Mutex<HashSet<VolumeId>>> = LazyLock::new(Mutex::default);
 
 /// Have the volume read as being scanned until the guard goes.
 #[cfg(test)]
-pub(crate) fn scan_running_for_test(volume_id: &str) -> ScanForTest {
-    SCANNING_FOR_TEST.lock_ignore_poison().insert(volume_id.to_string());
-    ScanForTest(volume_id.to_string())
+pub(crate) fn scan_running_for_test(volume_id: &VolumeId) -> ScanForTest {
+    SCANNING_FOR_TEST.lock_ignore_poison().insert(volume_id.clone());
+    ScanForTest(volume_id.clone())
 }
 
 #[cfg(test)]
-pub(crate) struct ScanForTest(String);
+pub(crate) struct ScanForTest(VolumeId);
 
 #[cfg(test)]
 impl Drop for ScanForTest {
@@ -74,7 +72,7 @@ const REST: u32 = 10;
 
 /// Have the volume's warm arena be one that took this long to read again whole, just now.
 #[cfg(test)]
-pub(crate) fn whole_read_took_for_test(volume_id: &str, took: Duration) {
+pub(crate) fn whole_read_took_for_test(volume_id: &VolumeId, took: Duration) {
     let mut arenas = SEARCH_INDICES.lock_ignore_poison();
     let slot = arenas.get_mut(volume_id).expect("a warm arena");
     let mut volume = LoadedVolume::clone(slot);
@@ -84,11 +82,9 @@ pub(crate) fn whole_read_took_for_test(volume_id: &str, took: Duration) {
 
 /// Load a warm volume again and put it in the place of the arena there is, unless that was dropped
 /// meanwhile. ❗ Under the volume's load gate, with room for one more arena.
-pub(super) fn read_whole_again(volume_id: &str, dirs: &SearchDirs) -> VolumeLoad {
+pub(super) fn read_whole_again(volume_id: &VolumeId, dirs: &SearchDirs) -> VolumeLoad {
     let cancel = Arc::new(AtomicBool::new(false));
-    LOADING
-        .lock_ignore_poison()
-        .insert(volume_id.to_string(), cancel.clone());
+    LOADING.lock_ignore_poison().insert(volume_id.clone(), cancel.clone());
     let started = Instant::now();
     let mut outcome = load_volume_blocking(volume_id, dirs, &cancel);
     if let VolumeLoad::Loaded(volume) = &mut outcome

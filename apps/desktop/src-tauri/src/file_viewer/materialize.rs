@@ -47,6 +47,7 @@
 //!   temps). The startup reaper removes any `.cmdr-viewer-*` subdir left by a crash.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::volume::VolumeId;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, RwLock};
@@ -195,7 +196,7 @@ pub(super) struct RoutedPullFailure {
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 pub(super) fn extract_routed_into(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     spot: TempSpot<'_>,
     cap: u64,
 ) -> Result<Option<MaterializedFile>, RoutedPullFailure> {
@@ -224,7 +225,7 @@ pub(super) fn extract_routed_into(
 /// by `volume_id`'s own volume, and `resolve` may confirm a route with I/O.
 ///
 /// `requested` is the path the frontend sent, read at the command edge.
-pub(crate) fn open_may_materialize(requested: &AppPath, volume_id: &str) -> bool {
+pub(crate) fn open_may_materialize(requested: &AppPath, volume_id: &VolumeId) -> bool {
     app_path_routes_over_its_parent(requested)
         || get_volume_manager()
             .get(volume_id)
@@ -238,7 +239,7 @@ pub(crate) fn open_may_materialize(requested: &AppPath, volume_id: &str) -> bool
 /// document's session closes.
 pub(super) fn materialize_markdown_image(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     cap: u64,
     open: &PendingOpen,
     cancel: &AtomicBool,
@@ -291,7 +292,7 @@ pub(crate) fn temp_copy_of(file: std::fs::File, name: &str) -> Result<Materializ
 #[cfg(test)]
 pub(crate) fn materialize_for_viewer_with(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &Path,
     cap: u64,
     open: &PendingOpen,
@@ -303,7 +304,7 @@ pub(crate) fn materialize_for_viewer_with(
 /// with the inspector's per-path deadline stopping a pull at its next chunk boundary.
 pub(crate) fn materialize_for_inspect(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     cancel: &AtomicBool,
 ) -> Result<Option<MaterializedFile>, ViewerError> {
     materialize_cancellable(requested, volume_id, PREVIEW_CAP_BYTES, &PendingOpen::new(), cancel)
@@ -316,7 +317,7 @@ pub(crate) fn materialize_for_inspect(
 /// `inspect_file`'s read (at the preview cap, under its per-path deadline).
 pub(crate) fn materialize_cancellable(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     cap: u64,
     open: &PendingOpen,
     cancel: &AtomicBool,
@@ -327,7 +328,7 @@ pub(crate) fn materialize_cancellable(
 /// [`materialize_cancellable`] into `dir`, for tests.
 pub(crate) fn materialize_cancellable_in(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &Path,
     cap: u64,
     open: &PendingOpen,
@@ -338,7 +339,7 @@ pub(crate) fn materialize_cancellable_in(
 
 fn materialize_with(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &Path,
     cap: u64,
     open: &PendingOpen,
@@ -353,7 +354,7 @@ fn materialize_with(
 /// Where a pull of `requested` reads from: the route serving it, or its own volume when that
 /// volume's paths aren't OS-visible. `None` when the OS opens it where it is, or when its
 /// volume isn't registered (an eject or unmount race: the caller's existence check answers).
-fn locate_pull(requested: &AppPath, volume_id: &str) -> Option<PullSource> {
+fn locate_pull(requested: &AppPath, volume_id: &VolumeId) -> Option<PullSource> {
     if let Some(route) = resolve_route(requested, volume_id) {
         return Some(PullSource {
             volume: route.volume,
@@ -390,7 +391,7 @@ pub(crate) struct StatedPull {
 /// is. Refuses a folder; stops early when `cancel` flips or `open` is abandoned. Blocking.
 pub(crate) fn stat_for_pull(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     open: &PendingOpen,
     cancel: Option<&AtomicBool>,
 ) -> Result<Option<StatedPull>, ViewerError> {
@@ -426,7 +427,7 @@ impl StatedPull {
 /// Uses the shared volume-manager routing, including archives on remote parents.
 pub(crate) fn extract_if_routed_for_inspect(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     cancel: &AtomicBool,
 ) -> Result<Option<MaterializedFile>, ViewerError> {
     extract_routed_cancellable(requested, volume_id, PREVIEW_CAP_BYTES, cancel)
@@ -455,7 +456,7 @@ pub(crate) fn extract_from_archive_for_inspect(
 /// flips: `inspect_file`'s look inside. `Ok(None)` for a path with a file of its own.
 fn extract_routed_cancellable(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     cap: u64,
     cancel: &AtomicBool,
 ) -> Result<Option<MaterializedFile>, ViewerError> {
@@ -473,7 +474,7 @@ fn extract_routed_cancellable(
 #[cfg(test)]
 pub(crate) fn extract_if_routed_with(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &Path,
     cap: u64,
 ) -> Result<Option<MaterializedFile>, ViewerError> {
@@ -490,7 +491,7 @@ pub(crate) fn extract_if_routed_with(
 /// The route half of a pull, watched by `open`.
 fn extract_routed(
     requested: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     spot: TempSpot<'_>,
     cap: u64,
     open: &PendingOpen,
@@ -520,7 +521,7 @@ struct Route {
 }
 
 /// The route serving `requested`, or `None` when it has a file of its own.
-fn resolve_route(requested: &AppPath, volume_id: &str) -> Option<Route> {
+fn resolve_route(requested: &AppPath, volume_id: &VolumeId) -> Option<Route> {
     // Only a path with no file of its own is materialized. The `.zip` file ITSELF
     // is a regular file: viewing it shows its raw bytes like any binary file
     // (extracting inner "" would address the archive ROOT — a directory — and

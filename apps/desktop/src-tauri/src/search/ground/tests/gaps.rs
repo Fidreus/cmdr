@@ -13,7 +13,13 @@ pub(super) fn enter_and_hear(folders: &[&str], pattern: &str) -> (Vec<String>, S
     let mut query = query("", pattern);
     query.include_paths = Some(folders.iter().map(|folder| at(folder)).collect());
     let sink = CollectorSearchEventSink::default();
-    let ran = run_live_into("heard", RunOrigin::Dialog { order: 1 }, query, VOLUME_ID, &sink);
+    let ran = run_live_into(
+        "heard",
+        RunOrigin::Dialog { order: 1 },
+        query,
+        &test_volume_id(VOLUME_ID),
+        &sink,
+    );
     let coverage = sink.complete.lock_ignore_poison()[0].coverage.clone();
     assert_eq!(ran.paths.len(), ran.match_count as usize, "it counts what it shows");
     (below_root(&ran.paths), coverage)
@@ -180,14 +186,14 @@ fn a_file_saved_below_the_newest_one_is_found_right_after_the_scan() {
     let count = || typed(query("", "late-*")).total_count;
     assert_eq!(count(), 0);
 
-    let scan = volumes::scan_running_for_test(VOLUME_ID);
+    let scan = volumes::scan_running_for_test(&test_volume_id(VOLUME_ID));
     save_files(&bench, 1_010..1_020);
     // A folder the arena may lack is what makes a typed search of the whole drive catch up.
-    volumes::mark_shown_beyond(VOLUME_ID, &[at("t")]);
+    volumes::mark_shown_beyond(&test_volume_id(VOLUME_ID), &[at("t")]);
     assert_eq!(count(), 10);
     save_files(&bench, 1_000..1_010);
     let arenas = volumes::arenas_built_for_test();
-    volumes::mark_shown_beyond(VOLUME_ID, &[at("t")]);
+    volumes::mark_shown_beyond(&test_volume_id(VOLUME_ID), &[at("t")]);
     count();
     assert_eq!(
         volumes::arenas_built_for_test(),
@@ -202,7 +208,7 @@ fn a_file_saved_below_the_newest_one_is_found_right_after_the_scan() {
 
     // Outside a scan, new rows are topped up as ever.
     save_files(&bench, 1_020..1_030);
-    volumes::mark_shown_beyond(VOLUME_ID, &[at("t")]);
+    volumes::mark_shown_beyond(&test_volume_id(VOLUME_ID), &[at("t")]);
     assert_eq!(typed(query("t", "late-*")).total_count, 0);
     assert_eq!(count(), 30);
     assert_eq!(volumes::arenas_built_for_test(), arenas + 1);
@@ -221,7 +227,7 @@ fn rows_that_keep_landing_out_of_order_dont_read_the_drive_whole_each_time() {
     save_files(&bench, 1_000..1_010);
     assert_eq!(count(), 20, "the first time, at once");
 
-    volumes::whole_read_took_for_test(VOLUME_ID, Duration::from_secs(60));
+    volumes::whole_read_took_for_test(&test_volume_id(VOLUME_ID), Duration::from_secs(60));
     let arenas = volumes::arenas_built_for_test();
     for low in [1_010, 1_020, 1_030] {
         save_files(&bench, low..low + 10);
@@ -229,7 +235,7 @@ fn rows_that_keep_landing_out_of_order_dont_read_the_drive_whole_each_time() {
     }
     assert_eq!(volumes::arenas_built_for_test(), arenas, "it rests");
 
-    volumes::whole_read_took_for_test(VOLUME_ID, Duration::ZERO);
+    volumes::whole_read_took_for_test(&test_volume_id(VOLUME_ID), Duration::ZERO);
     assert_eq!(count(), 50, "and then finds them all");
     assert_eq!(volumes::arenas_built_for_test(), arenas + 1);
 }
@@ -256,7 +262,7 @@ fn a_look_at_one_index_finds_what_was_listed_since() {
         bench.index_folder("b");
         assert_eq!(enter("b", "fa").match_count, 1);
         bench.index_folder("");
-        let answer = run_blocking_on(&query, VOLUME_ID)
+        let answer = run_blocking_on(&query, &test_volume_id(VOLUME_ID))
             .expect("indexed")
             .expect("the search runs");
         assert!(
@@ -299,7 +305,8 @@ fn typing_in_the_middle_of_a_long_walk_finds_what_is_listed() {
 fn a_folder_nobody_may_read_is_missing_even_beside_one_being_read() {
     let bench = Bench::with(&drive_of(&[("s/one.txt", 1), ("t/two.txt", 2)]));
     bench.drive.hold("s");
-    let first = std::thread::spawn(|| run_live_as("first", RunOrigin::Agent, query("s", "txt"), VOLUME_ID));
+    let first =
+        std::thread::spawn(|| run_live_as("first", RunOrigin::Agent, query("s", "txt"), &test_volume_id(VOLUME_ID)));
     bench.drive.wait_until_held();
     let server = Drive {
         is_server: true,
@@ -310,7 +317,7 @@ fn a_folder_nobody_may_read_is_missing_even_beside_one_being_read() {
         .register(&test_volume_id(VOLUME_ID), Arc::new(server) as Arc<dyn Volume>);
     let both = std::thread::spawn(|| enter_and_hear(&["s", "t"], "txt"));
     cmdr_fs::testing::wait_until(PATIENCE, "both to be on the read", || {
-        grounds_of(VOLUME_ID)
+        grounds_of(&test_volume_id(VOLUME_ID))
             .iter()
             .any(|ground| ground.state.lock_ignore_poison().followers.len() == 2)
     });

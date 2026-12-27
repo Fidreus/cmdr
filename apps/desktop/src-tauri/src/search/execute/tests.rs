@@ -12,6 +12,7 @@ use crate::search::index::{ArenaBuilder, SearchIndex};
 use crate::search::live::CoverageKind;
 use crate::search::ranking::ImportanceWeights;
 use crate::search::types::{PatternType, SearchResultEntry};
+use cmdr_fs::testing::test_volume_id;
 use cmdr_index::ROOT_VOLUME_ID;
 
 mod adb_phone;
@@ -133,10 +134,7 @@ fn a_scope_spanning_two_volumes_cannot_be_expressed() {
     };
     let err = resolve_target(&query).expect_err("a two-volume scope must be refused");
     let ScopeError::SpansMultipleVolumes { volume_ids } = err;
-    assert_eq!(
-        volume_ids,
-        vec![ROOT_VOLUME_ID.to_string(), "device-1:65537".to_string()]
-    );
+    assert_eq!(volume_ids, vec![root_volume_id(), test_volume_id("device-1:65537")]);
 }
 
 #[test]
@@ -148,7 +146,7 @@ fn scoped_local_paths_collapse_into_one_root_target() {
         ..plain_query("report")
     };
     let target = resolve_target(&query).expect("both local paths route to the one root volume");
-    assert_eq!(target.volume_id, ROOT_VOLUME_ID);
+    assert_eq!(target.volume_id, test_volume_id(ROOT_VOLUME_ID));
     assert_eq!(target.include_paths.len(), 2);
     assert!(target.from_scope);
 }
@@ -172,7 +170,7 @@ fn a_scope_naming_one_folder_twice_targets_it_once() {
     let routed = resolve_target(&query).expect("local paths route to the one root volume");
     assert_eq!(routed.include_paths, expected);
 
-    let placed = target_on(&query, ROOT_VOLUME_ID);
+    let placed = target_on(&query, &test_volume_id(ROOT_VOLUME_ID));
     assert_eq!(placed.include_paths, expected);
 }
 
@@ -182,7 +180,7 @@ fn an_unscoped_query_targets_the_boot_volume() {
     // every indexed volume, and it's never `from_scope` (nobody asked for it, so an
     // unindexed boot volume isn't a coverage gap to report).
     let target = resolve_target(&plain_query("report")).expect("an unscoped query always has a target");
-    assert_eq!(target.volume_id, ROOT_VOLUME_ID);
+    assert_eq!(target.volume_id, test_volume_id(ROOT_VOLUME_ID));
     assert!(target.include_paths.is_empty());
     assert!(!target.from_scope);
 }

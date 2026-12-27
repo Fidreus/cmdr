@@ -9,6 +9,7 @@
 //!
 //! The folder's own row is the index's either way, when it has one.
 
+use cmdr_fs::volume::root_volume_id_ref;
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -32,7 +33,6 @@ use crate::search::index_source::IndexSource;
 use crate::search::seam::{CoveredHalf, DirSizeSource, SearchError, SearchRows, SourceError, search_covered};
 use crate::search::types::SearchQuery;
 use crate::search::volumes::LoadedVolume;
-use cmdr_index::ROOT_VOLUME_ID;
 
 /// Everything that can be said for a query without reading a folder.
 pub(in crate::search) struct Answer {
@@ -255,7 +255,7 @@ impl Part {
             part: self,
         };
         let mut half = search_covered(&source, &source, query, &folders, ctx)?;
-        if self.ground.volume_id == ROOT_VOLUME_ID {
+        if self.ground.volume_id == *root_volume_id_ref() {
             leave_out_what_went(&mut half);
         }
         for entry in &mut half.entries {

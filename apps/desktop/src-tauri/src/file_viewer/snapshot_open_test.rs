@@ -88,7 +88,7 @@ fn a_picture_in_a_restic_snapshot_renders_from_its_temp() {
 
     let file = drive.backed_up.join("photo.heic");
     let opened = viewer()
-        .open_session(&app_path_of_native(&file), &test_volume_id(&drive.volume_id))
+        .open_session(&app_path_of_native(&file), &drive.volume_id)
         .expect("the backed-up file opens");
     assert_eq!(opened.kind, ViewerContentKind::Image);
     assert!(!opened.media_from_volume, "a temp is a local file");
@@ -121,7 +121,7 @@ fn opens_a_file_out_of_a_restic_snapshot_and_reads_its_lines() {
 
     let file = drive.backed_up.join("notes.txt");
     let opened = viewer()
-        .open_session(&app_path_of_native(&file), &test_volume_id(&drive.volume_id))
+        .open_session(&app_path_of_native(&file), &drive.volume_id)
         .expect("the backed-up file opens");
     assert_eq!(opened.initial_lines.rows[0].text, "first line");
     assert_eq!(opened.initial_lines.rows[1].text, "second line");
@@ -129,14 +129,11 @@ fn opens_a_file_out_of_a_restic_snapshot_and_reads_its_lines() {
     viewer().close_session(&opened.session_id).expect("close");
 
     assert!(matches!(
-        viewer().open_session(&app_path_of_native(&drive.backed_up), &test_volume_id(&drive.volume_id)),
+        viewer().open_session(&app_path_of_native(&drive.backed_up), &drive.volume_id),
         Err(ViewerError::IsDirectory)
     ));
     assert!(matches!(
-        viewer().open_session(
-            &app_path_of_native(&drive.backed_up.join("nope.txt")),
-            &test_volume_id(&drive.volume_id)
-        ),
+        viewer().open_session(&app_path_of_native(&drive.backed_up.join("nope.txt")), &drive.volume_id),
         Err(ViewerError::NotFound { .. })
     ));
 }

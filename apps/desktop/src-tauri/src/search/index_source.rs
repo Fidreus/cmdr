@@ -2,6 +2,7 @@
 //! index database. The seam it fills is `seam.rs`; the path work only the host can
 //! do (`realpath`) is here too.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::{HashMap, HashSet};
 
 use cmdr_fs::entry::TagRef;
@@ -127,7 +128,7 @@ pub(crate) enum PathNamespace {
 /// boot disk before the registry fills, an ejected drive) is `Os`: `realpath`
 /// either answers in the namespace it'll be read in or fails and keeps the
 /// literal.
-pub(crate) fn path_namespace(volume_id: &str) -> PathNamespace {
+pub(crate) fn path_namespace(volume_id: &VolumeId) -> PathNamespace {
     match crate::volume_registry::get_volume_manager().get(volume_id) {
         Some(volume) if volume.backend_kind() != cmdr_fs::volume::BackendKind::Local => PathNamespace::Backend,
         _ => PathNamespace::Os,

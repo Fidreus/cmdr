@@ -40,7 +40,7 @@ pub struct LiveSearchStart {
     pub run_id: String,
     /// The ONE volume routing picked, known before the search has read anything,
     /// so the UI can name the drive it's about to search.
-    pub target_volume_id: String,
+    pub target_volume_id: VolumeId,
 }
 
 /// Start a live search: register the run, and drive it on a thread of its own.
@@ -107,7 +107,7 @@ pub(crate) enum CollectedSearchError {
 /// dialog does.
 pub(crate) fn run_live_collected(
     query: SearchQuery,
-    on_volume: Option<&str>,
+    on_volume: Option<&VolumeId>,
     budget: std::time::Duration,
 ) -> Result<LiveAnswer, CollectedSearchError> {
     collected(query, on_volume, budget, run_live_blocking)
@@ -116,7 +116,7 @@ pub(crate) fn run_live_collected(
 /// `body`'s run, registered as an agent's and folded into the one answer `budget` leaves time for.
 pub(super) fn collected(
     query: SearchQuery,
-    on_volume: Option<&str>,
+    on_volume: Option<&VolumeId>,
     budget: std::time::Duration,
     body: impl FnOnce(SearchQuery, Target, &LiveRun, &dyn RunSink) + Send + 'static,
 ) -> Result<LiveAnswer, CollectedSearchError> {
@@ -161,11 +161,7 @@ pub(super) fn run_live_blocking(query: SearchQuery, target: Target, run: &LiveRu
     if !target.can_be_indexed {
         stream.finish(CoverageFacts {
             uncovered_scopes: target.include_paths.clone(),
-            ..CoverageFacts::new(
-                WalkEnding::NothingToWalk,
-                CoverageKind::Live,
-                VolumeId::from_wire(target.volume_id.clone()),
-            )
+            ..CoverageFacts::new(WalkEnding::NothingToWalk, CoverageKind::Live, target.volume_id.clone())
         });
         return;
     }
@@ -203,7 +199,7 @@ pub(super) fn run_live_blocking(query: SearchQuery, target: Target, run: &LiveRu
     let facts = |walk: WalkEnding| CoverageFacts {
         unresolved_scopes: unresolved_scopes.clone(),
         tag_coverage,
-        ..CoverageFacts::new(walk, kind, VolumeId::from_wire(target.volume_id.clone()))
+        ..CoverageFacts::new(walk, kind, target.volume_id.clone())
     };
 
     // Nothing left to read, or nobody left waiting for it, or a volume that wouldn't
@@ -420,7 +416,7 @@ fn groundwork(
 /// everything.
 fn plan_for(
     query: &SearchQuery,
-    volume_id: &str,
+    volume_id: &VolumeId,
     frontier: &[String],
     mount_root: Option<String>,
     is_known: impl Fn(&str) -> bool,
@@ -447,7 +443,7 @@ pub(super) const INDEX_UNREADABLE: &str = "Cmdr can’t read this drive’s inde
 /// Why the first half has no answer, classified the way the run's error event reports
 /// it. A query the engine refuses is the user's to fix; a read the index couldn't make
 /// is the drive's, said in the words a person can act on, with the detail in the log.
-pub(super) fn refused_by(error: SearchError, volume_id: &str) -> (SearchRunError, String) {
+pub(super) fn refused_by(error: SearchError, volume_id: &VolumeId) -> (SearchRunError, String) {
     match error {
         SearchError::Query(error) => (SearchRunError::Query, error.to_string()),
         SearchError::SourceUnreadable(error) => {

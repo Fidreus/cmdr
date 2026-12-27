@@ -12,7 +12,7 @@ use super::session::{FIRST_PAGE, PreviewFilter};
 use super::transform::CaseChange;
 use crate::ignore_poison::IgnorePoison;
 use crate::test_support::{TestDir, wait_until_async};
-use cmdr_fs::volume::DirectoryChange;
+use cmdr_fs::volume::{DirectoryChange, VolumeId};
 use cmdr_listing::testing::{TestListing, TestListingGuard, test_listing_id};
 use cmdr_local::reading::list_directory_core;
 use cmdr_operations::testing::CollectorEventSink;
@@ -444,9 +444,9 @@ async fn a_batch_holding_a_dot_git_category_row_is_refused_as_read_only() {
 }
 
 /// A cached listing of `dir` on `volume_id`, showing every row.
-fn listing_on(volume_id: &str, dir: &Path, tag: &str) -> TestListingGuard {
+fn listing_on(volume_id: &VolumeId, dir: &Path, tag: &str) -> TestListingGuard {
     TestListing::new()
-        .volume(volume_id)
+        .volume(volume_id.as_str())
         .path(&*crate::test_support::native_app_path(dir).wire())
         .entries(list_directory_core(dir, &crate::host_wiring::listing::backends::AppListings).expect("the dir lists"))
         .insert(crate::listing_host::listings(), tag)
@@ -486,7 +486,7 @@ async fn a_row_renamed_onto_a_portal_name_is_refused_as_read_only() {
     let dot_git = repo.join(".git");
     std::fs::create_dir_all(&dot_git).expect("the .git folder");
     std::fs::write(dot_git.join("description"), b"x").expect("a real file in it");
-    let listing = listing_on("root", &dot_git, "multi-rename-onto-portal");
+    let listing = listing_on(&test_volume_id("root"), &dot_git, "multi-rename-onto-portal");
     crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let outcome = apply_mask(&listing, "branches").await;
@@ -512,7 +512,7 @@ async fn read_only_answers_before_not_connected() {
     let repo = TestDir::new("multi-rename-unplugged-portal");
     let dot_git = repo.join(".git");
     std::fs::create_dir_all(dot_git.join("worktrees")).expect("the worktree admin folder");
-    let portal = listing_on(volume_id, &dot_git, "multi-rename-unplugged-portal");
+    let portal = listing_on(&test_volume_id(volume_id), &dot_git, "multi-rename-unplugged-portal");
     crate::drives_host::git().set_virtual_portal_enabled(true);
 
     let outcome = apply_mask(&portal, "[N]-old").await;
@@ -528,7 +528,7 @@ async fn read_only_answers_before_not_connected() {
 
     let plain = TestDir::new("multi-rename-unplugged-plain");
     std::fs::write(plain.join("a.txt"), b"x").expect("scratch dir is writable");
-    let listing = listing_on(volume_id, &plain, "multi-rename-unplugged-plain");
+    let listing = listing_on(&test_volume_id(volume_id), &plain, "multi-rename-unplugged-plain");
     let outcome = apply_mask(&listing, "[N]-old").await;
     assert!(
         matches!(&outcome, Err(MultiRenameError::NotConnected { volume_id: id }) if id.as_str() == volume_id),

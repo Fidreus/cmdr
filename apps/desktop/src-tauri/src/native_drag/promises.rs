@@ -72,6 +72,7 @@
 //!   is documented thread-safe), so returning it from the queue thread needs no
 //!   main-thread hop.
 
+use cmdr_fs::volume::VolumeId;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::panic::AssertUnwindSafe;
@@ -339,7 +340,7 @@ pub(super) struct DelegateIvars {
     /// with zero I/O. This is the leaf we already know at drag-start.
     leaf: String,
     /// The source volume id to resolve at fulfillment time.
-    source_volume_id: String,
+    source_volume_id: VolumeId,
     /// The source path on that volume.
     source_path: AppPathBuf,
     /// The drag sequence number, so a finishing fulfillment can decrement the
@@ -438,7 +439,7 @@ impl PromiseDelegate {
     /// Builds a delegate for one dragged item.
     fn new(
         leaf: String,
-        source_volume_id: String,
+        source_volume_id: VolumeId,
         source_path: AppPathBuf,
         session_key: isize,
         queue: Retained<NSOperationQueue>,
@@ -475,7 +476,7 @@ pub(super) struct PromiseItem {
     /// The UTI describing the file type (from [`super::uti`]).
     pub uti: &'static str,
     /// Source volume id to resolve at fulfillment time.
-    pub source_volume_id: String,
+    pub source_volume_id: VolumeId,
     /// Source path on that volume.
     pub source_path: AppPathBuf,
 }
@@ -612,6 +613,7 @@ mod tests {
     use super::*;
     use crate::file_system::volume::VolumeError;
     use crate::file_system::volume::friendly_error::listing_error_from_volume_error;
+    use cmdr_fs::testing::test_volume_id;
 
     /// Builds a `FulfillError` of the given category for the NSError-mapping tests.
     /// The exact title is category-keyed in `FulfillError::nserror_title`.
@@ -633,7 +635,7 @@ mod tests {
         let queue = fresh_serial_queue();
         let delegate = PromiseDelegate::new(
             "sunset 2.jpg".to_string(),
-            "phone".to_string(),
+            test_volume_id("phone"),
             cmdr_fs::app_path!("/DCIM/photo-001.jpg").to_owned(),
             4242,
             queue,
@@ -662,7 +664,7 @@ mod tests {
     fn a_file_type_appkit_rejects_falls_back_instead_of_aborting() {
         let delegate = PromiseDelegate::new(
             "photo.jpg".to_string(),
-            "phone".to_string(),
+            test_volume_id("phone"),
             cmdr_fs::app_path!("/DCIM/photo.jpg").to_owned(),
             4243,
             fresh_serial_queue(),

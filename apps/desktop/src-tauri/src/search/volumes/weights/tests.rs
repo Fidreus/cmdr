@@ -18,12 +18,12 @@ fn a_full_pass_notice_makes_the_next_reload_see_new_weights() {
     let vid = "smb-recompute";
 
     // First pass: an early weight, loaded into the snapshot.
-    make_importance_db(dir.path(), vid, &[("/proj", 0.4)]);
-    store_weights(vid, load_weights(dir.path(), vid));
-    assert_eq!(weights_for(vid).weight_for("/proj"), 0.4);
+    make_importance_db(dir.path(), &test_volume_id(vid), &[("/proj", 0.4)]);
+    store_weights(&test_volume_id(vid), load_weights(dir.path(), &test_volume_id(vid)));
+    assert_eq!(weights_for(&test_volume_id(vid)).weight_for("/proj"), 0.4);
 
     let mut rx = cmdr_index::importance::read::subscribe(&test_volume_id(vid));
-    make_importance_db(dir.path(), vid, &[("/proj", 0.95)]);
+    make_importance_db(dir.path(), &test_volume_id(vid), &[("/proj", 0.95)]);
     cmdr_index::importance::testing::notify_recompute_completed_for_test(
         &test_volume_id(vid),
         WeightsChanged::ReloadAll { generation: 2 },
@@ -34,9 +34,9 @@ fn a_full_pass_notice_makes_the_next_reload_see_new_weights() {
         matches!(weight_refresh_for(Ok(notice)), WeightRefresh::Reload),
         "a full pass tells the consumer to rebuild"
     );
-    store_weights(vid, load_weights(dir.path(), vid));
+    store_weights(&test_volume_id(vid), load_weights(dir.path(), &test_volume_id(vid)));
     assert_eq!(
-        weights_for(vid).weight_for("/proj"),
+        weights_for(&test_volume_id(vid)).weight_for("/proj"),
         0.95,
         "the reload after a full pass sees the new weights"
     );
@@ -49,17 +49,21 @@ fn a_full_pass_notice_makes_the_next_reload_see_new_weights() {
 fn a_delta_patches_the_map_and_leaves_untouched_weights_alone() {
     let dir = tempfile::tempdir().expect("temp dir");
     let vid = "smb-delta";
-    make_importance_db(dir.path(), vid, &[("/proj", 0.4), ("/gone", 0.6), ("/elsewhere", 0.8)]);
-    store_weights(vid, load_weights(dir.path(), vid));
+    make_importance_db(
+        dir.path(),
+        &test_volume_id(vid),
+        &[("/proj", 0.4), ("/gone", 0.6), ("/elsewhere", 0.8)],
+    );
+    store_weights(&test_volume_id(vid), load_weights(dir.path(), &test_volume_id(vid)));
 
     let upserted = [("/proj".to_string(), 0.95), ("/fresh".to_string(), 0.3)];
     let removed = ["/gone".to_string()];
     assert!(
-        apply_weight_delta(vid, &upserted, &removed),
+        apply_weight_delta(&test_volume_id(vid), &upserted, &removed),
         "the volume has a map to patch"
     );
 
-    let weights = weights_for(vid);
+    let weights = weights_for(&test_volume_id(vid));
     assert_eq!(weights.weight_for("/proj"), 0.95, "an upsert overwrites in place");
     assert_eq!(weights.weight_for("/fresh"), 0.3, "a newly scored folder lands");
     assert_eq!(weights.weight_for("/gone"), 0.0, "a removal drops out of the map");
@@ -86,24 +90,28 @@ fn a_patched_map_matches_one_rebuilt_from_the_store() {
     // BEFORE: a subtree of three, plus an unrelated folder.
     make_importance_db(
         dir.path(),
-        vid,
+        &test_volume_id(vid),
         &[("/a", 0.2), ("/a/keep", 0.4), ("/a/drop", 0.6), ("/b", 0.8)],
     );
-    store_weights(vid, load_weights(dir.path(), vid));
+    store_weights(&test_volume_id(vid), load_weights(dir.path(), &test_volume_id(vid)));
 
     // AFTER an incremental over `/a`: the subtree was cleared, then `/a` and `/a/keep`
     // came back rescored while `/a/drop` didn't — it was deleted or became floored.
-    make_importance_db(dir.path(), vid, &[("/a", 0.25), ("/a/keep", 0.45), ("/b", 0.8)]);
+    make_importance_db(
+        dir.path(),
+        &test_volume_id(vid),
+        &[("/a", 0.25), ("/a/keep", 0.45), ("/b", 0.8)],
+    );
     let upserted = [("/a".to_string(), 0.25), ("/a/keep".to_string(), 0.45)];
     let removed = ["/a/drop".to_string()];
 
     assert!(
-        apply_weight_delta(vid, &upserted, &removed),
+        apply_weight_delta(&test_volume_id(vid), &upserted, &removed),
         "the volume has a map to patch"
     );
     assert_eq!(
-        *weights_for(vid),
-        load_weights(dir.path(), vid),
+        *weights_for(&test_volume_id(vid)),
+        load_weights(dir.path(), &test_volume_id(vid)),
         "patching the delta lands on exactly the map a full reload would build"
     );
 }
@@ -114,7 +122,7 @@ fn a_patched_map_matches_one_rebuilt_from_the_store() {
 #[test]
 fn a_delta_for_an_unloaded_volume_asks_for_a_full_load() {
     assert!(
-        !apply_weight_delta("smb-never-loaded", &[("/proj".to_string(), 0.9)], &[]),
+        !apply_weight_delta(&test_volume_id("smb-never-loaded"), &[("/proj".to_string(), 0.9)], &[]),
         "no cached map ⇒ the caller reloads rather than building a partial one"
     );
 }

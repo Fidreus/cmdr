@@ -1,6 +1,7 @@
 //! The answers of an OS with no clipboard to reach yet: Linux's file clipboard says it isn't
 //! supported here, and paste-content-as-file on Linux and Windows finds nothing to paste.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_operations::MutationError;
 use tauri::{AppHandle, Runtime};
 
@@ -46,7 +47,7 @@ pub(crate) fn drop_cut_mark(_paths: Vec<std::path::PathBuf>) -> Result<(), Clipb
 /// state, and a refusal reads as a red "couldn't create a file" toast (#1477).
 pub(crate) async fn paste_as_file<R: Runtime>(
     _app: AppHandle<R>,
-    _volume_id: Option<String>,
+    _volume_id: Option<VolumeId>,
     _directory: String,
 ) -> Result<PasteClipboardReply, MutationError> {
     Ok(PasteClipboardReply::Done { file: None })

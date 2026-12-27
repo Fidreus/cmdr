@@ -21,6 +21,7 @@ mod eval_test;
 #[cfg(test)]
 mod tests;
 
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use cmdr_about::fact::Fact;
@@ -68,7 +69,7 @@ pub(crate) type Decision = Result<Ready, VerdictUnavailable>;
 /// One card's verdict, ready to run beside its facts.
 pub(crate) struct VerdictRun<'a> {
     pub(crate) request_id: String,
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     /// The resolver's path for the item.
     pub(crate) path: String,
     /// How far the sensitive gate may follow the path: only as far as the card reaches.

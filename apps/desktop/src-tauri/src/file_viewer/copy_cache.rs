@@ -46,16 +46,16 @@ pub(crate) const TTL: Duration = Duration::from_secs(120);
 /// What a copy is a copy of.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct CopyKey {
-    volume_id: String,
+    volume_id: VolumeId,
     path: String,
     stamp: SourceStamp,
 }
 
 impl CopyKey {
     /// The key for `path` (wire form) on `volume_id` at `stamp`.
-    pub(crate) fn new(volume_id: &str, path: &str, stamp: SourceStamp) -> Self {
+    pub(crate) fn new(volume_id: &VolumeId, path: &str, stamp: SourceStamp) -> Self {
         Self {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             path: path.to_string(),
             stamp,
         }
@@ -277,7 +277,7 @@ impl SharedCopies {
     pub(crate) fn copy_out(
         &'static self,
         requested: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
         dir: &Path,
         limit: u64,
         open: &PendingOpen,
@@ -300,7 +300,7 @@ impl SharedCopies {
     }
 
     /// The kept copy for `key`, leased to the caller as a copy of `requested`, or `None`.
-    fn take(&'static self, key: &CopyKey, requested: &AppPath, volume_id: &str) -> Option<PreviewTemp> {
+    fn take(&'static self, key: &CopyKey, requested: &AppPath, volume_id: &VolumeId) -> Option<PreviewTemp> {
         let held = self.cache.lock_ignore_poison().take(key)?;
         // Held now, so it no longer has a deadline.
         self.reschedule();
@@ -315,7 +315,7 @@ impl SharedCopies {
         key: Option<CopyKey>,
         file: MaterializedFile,
         requested: &AppPath,
-        volume_id: &str,
+        volume_id: &VolumeId,
     ) -> PreviewTemp {
         let owner = unkeyed_preview_temp(file);
         let Some(key) = key else {
@@ -335,18 +335,13 @@ impl SharedCopies {
 
     /// A temp of `held`'s file whose last drop starts the copy's [`TTL`]. Keyed by the source,
     /// so a viewer window's view switch shares it.
-    fn lease(&'static self, key: CopyKey, held: Held, requested: &AppPath, volume_id: &str) -> PreviewTemp {
+    fn lease(&'static self, key: CopyKey, held: Held, requested: &AppPath, volume_id: &VolumeId) -> PreviewTemp {
         let lease = Lease {
             copies: self,
             key,
             id: held.id,
         };
-        PreviewTemp::new(
-            held.temp_file,
-            requested.to_owned(),
-            &VolumeId::from_wire(volume_id),
-            Box::new(lease),
-        )
+        PreviewTemp::new(held.temp_file, requested.to_owned(), volume_id, Box::new(lease))
     }
 
     fn release(&'static self, key: &CopyKey, id: u64) {
@@ -441,12 +436,12 @@ struct Owned {
 impl TempRemoval for Owned {}
 
 /// `owner` handed to the caller as a copy of `requested`, so a view switch shares it.
-fn owned(owner: PreviewTemp, requested: &AppPath, volume_id: &str) -> PreviewTemp {
+fn owned(owner: PreviewTemp, requested: &AppPath, volume_id: &VolumeId) -> PreviewTemp {
     let temp_file = owner.temp_file.clone();
     PreviewTemp::new(
         temp_file,
         requested.to_owned(),
-        &VolumeId::from_wire(volume_id),
+        volume_id,
         Box::new(Owned { _owner: owner }),
     )
 }

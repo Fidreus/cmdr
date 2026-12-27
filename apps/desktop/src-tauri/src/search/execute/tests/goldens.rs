@@ -348,7 +348,7 @@ fn golden_live_trace(
         home_dir: None,
         weights,
     };
-    let run = LiveRun::detached("golden-run", &test_volume_id(&target.volume_id));
+    let run = LiveRun::detached("golden-run", &target.volume_id);
     let sink = CollectorSearchEventSink::default();
     let mut stream = ResultStream::new(&run, &sink, query);
     stream.announce(SearchPhase::ResolvingCoverage);
@@ -365,7 +365,7 @@ fn golden_live_trace(
                 ..CoverageFacts::new(
                     WalkEnding::NothingToWalk,
                     CoverageKind::Covered,
-                    test_volume_id(&target.volume_id),
+                    target.volume_id.clone(),
                 )
             });
         }
@@ -722,8 +722,8 @@ fn target_on(volume: Volume, query: &SearchQuery, boot_disk_is_ours: bool) -> Ta
     let include_paths = query.include_paths.clone().unwrap_or_default();
     Target {
         volume_id: match volume {
-            Volume::Root => ROOT_VOLUME_ID.to_string(),
-            Volume::Share => SHARE_VOLUME_ID.to_string(),
+            Volume::Root => test_volume_id(ROOT_VOLUME_ID),
+            Volume::Share => test_volume_id(SHARE_VOLUME_ID),
         },
         from_scope: !include_paths.is_empty(),
         include_paths,

@@ -4,6 +4,7 @@
 //! into a new one ([`catch_up_volume`](super::catch_up_volume)). On a big drive each is hundreds
 //! of MB, so a volume has [`MOST`] at a time and the next one waits for a search to finish.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
@@ -18,7 +19,7 @@ const MOST: usize = 2;
 pub(super) const PATIENCE: Duration = Duration::from_secs(10);
 
 /// By volume, the arenas in memory.
-static LIVE: LazyLock<Mutex<HashMap<String, usize>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static LIVE: LazyLock<Mutex<HashMap<VolumeId, usize>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Woken each time one goes.
 static ONE_WENT: Condvar = Condvar::new();
@@ -27,14 +28,14 @@ static ONE_WENT: Condvar = Condvar::new();
 /// [`LoadedVolume`](super::LoadedVolume), and after it: fields drop in order, so by the time
 /// this says the arena is gone its memory is.
 pub(super) struct LiveArena {
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 impl LiveArena {
-    pub(super) fn new(volume_id: &str) -> Arc<Self> {
-        *LIVE.lock_ignore_poison().entry(volume_id.to_string()).or_default() += 1;
+    pub(super) fn new(volume_id: &VolumeId) -> Arc<Self> {
+        *LIVE.lock_ignore_poison().entry(volume_id.clone()).or_default() += 1;
         Arc::new(Self {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         })
     }
 }
@@ -54,20 +55,20 @@ impl Drop for LiveArena {
 }
 
 /// How many arenas of the volume are in memory.
-pub(super) fn count(volume_id: &str) -> usize {
+pub(super) fn count(volume_id: &VolumeId) -> usize {
     LIVE.lock_ignore_poison().get(volume_id).copied().unwrap_or(0)
 }
 
 /// Whether the volume may have one more. Asked under its load gate, which every new arena is
 /// made under, so the place is still there when it's taken.
-pub(super) fn has_room(volume_id: &str) -> bool {
+pub(super) fn has_room(volume_id: &VolumeId) -> bool {
     count(volume_id) < MOST
 }
 
 /// Wait until [`has_room`], `patience` at most. Whether it has. ❗ The caller holds no arena of
 /// the volume itself.
-pub(super) fn wait_for_room(volume_id: &str, patience: Duration) -> bool {
-    let full = |live: &mut HashMap<String, usize>| live.get(volume_id).is_some_and(|count| *count >= MOST);
+pub(super) fn wait_for_room(volume_id: &VolumeId, patience: Duration) -> bool {
+    let full = |live: &mut HashMap<VolumeId, usize>| live.get(volume_id).is_some_and(|count| *count >= MOST);
     let (_live, waited) = ONE_WENT
         .wait_timeout_while(LIVE.lock_ignore_poison(), patience, full)
         .unwrap_or_else(PoisonError::into_inner);

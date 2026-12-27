@@ -1,6 +1,7 @@
 //! The handoff over a card played by hand: what it keeps at each moment of a card's life, who
 //! gets it, and what of it reaches the model.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 
 use cmdr_about::actions::ActionCaps;
@@ -31,7 +32,7 @@ impl Desk {
     fn planned_at(path: &str) -> Self {
         let desk = Self::opened();
         desk.card.set_place(CardPlace {
-            volume_id: "cam".to_string(),
+            volume_id: test_volume_id("cam"),
             path: path.to_string(),
             gate_reach: GateReach::NamesOnly,
         });

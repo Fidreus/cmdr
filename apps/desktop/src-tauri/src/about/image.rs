@@ -31,10 +31,10 @@ pub(crate) struct ImagePlace {
 
 impl ImagePlace {
     /// `volume_id`, then `index_id` when it's another volume.
-    pub(crate) fn new(data_dir: PathBuf, volume_id: &str, index_id: &str, path: &str) -> Self {
-        let mut volume_ids = vec![VolumeId::from_wire(volume_id)];
+    pub(crate) fn new(data_dir: PathBuf, volume_id: &VolumeId, index_id: &VolumeId, path: &str) -> Self {
+        let mut volume_ids = vec![volume_id.clone()];
         if index_id != volume_id {
-            volume_ids.push(VolumeId::from_wire(index_id));
+            volume_ids.push(index_id.clone());
         }
         Self {
             data_dir,
@@ -90,7 +90,12 @@ mod tests {
     use crate::test_support::TestDir;
 
     fn place(dir: &TestDir, path: &str) -> ImagePlace {
-        ImagePlace::new(dir.as_ref().to_path_buf(), "root", "root", path)
+        ImagePlace::new(
+            dir.as_ref().to_path_buf(),
+            &test_volume_id("root"),
+            &test_volume_id("root"),
+            path,
+        )
     }
 
     #[test]
@@ -135,7 +140,12 @@ mod tests {
         let dir = TestDir::new("about-image-index-volume");
         let path = "/Users/someone/Library/CloudStorage/Drive/scan.png";
         seed_ocr_row(&dir, &test_volume_id("root"), path, "Lease agreement");
-        let place = ImagePlace::new(dir.as_ref().to_path_buf(), "cloud-drive", "root", path);
+        let place = ImagePlace::new(
+            dir.as_ref().to_path_buf(),
+            &test_volume_id("cloud-drive"),
+            &test_volume_id("root"),
+            path,
+        );
         assert!(matches!(image_contents_fact(&place, true), Fact::Known(_)));
     }
 

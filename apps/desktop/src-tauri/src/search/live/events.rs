@@ -12,6 +12,7 @@
 //! cancellation: a superseded run's WALK keeps going, because walking is coverage
 //! work and matching is query work.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 use tauri_specta::Event;
 
@@ -32,7 +33,9 @@ pub struct SearchProgressEvent {
     /// WITH the rows so a caller acting on one (F3, a copy, a drag) never has to
     /// wait for the start reply or the terminal event to know where it is, and
     /// never re-derives it from a path.
-    pub target_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub target_volume_id: VolumeId,
     /// Rows found since the last event, in arrival order. Empty on a
     /// progress-only event (a walk grinding through folders that match nothing,
     /// or a count-only search).
@@ -109,7 +112,7 @@ impl From<RunProgress> for SearchProgressEvent {
         Self {
             run_id,
             phase,
-            target_volume_id: target_volume_id.to_string(),
+            target_volume_id: target_volume_id.clone(),
             entries,
             match_count,
             dirs_found,

@@ -4,6 +4,7 @@
 //! shows, facts and take, for "Continue in Ask Cmdr" (`../handoff.rs`), in memory for as long as
 //! the card is open.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use cmdr_about::card::{AboutCard, AboutFact, AboutPlan, VolumeLimit};
@@ -33,7 +34,7 @@ pub(crate) enum Phase {
 /// Where a card's item is, and how far the sensitive gate may follow its path.
 #[derive(Debug, Clone)]
 pub(crate) struct CardPlace {
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
     pub(crate) path: String,
     pub(crate) gate_reach: GateReach,
 }

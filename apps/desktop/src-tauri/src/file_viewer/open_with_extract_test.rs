@@ -1,5 +1,6 @@
 //! Tests for "Open with" on a file only a route serves (`open_with_extract`).
 
+use cmdr_fs::testing::test_volume_id;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -228,7 +229,8 @@ fn a_file_in_a_locked_archive_is_refused_as_needing_its_password() {
 
     assert_eq!(refused.reason, needs_password(false));
     assert_eq!(
-        refused.parent_volume_id, "root",
+        refused.parent_volume_id,
+        test_volume_id("root"),
         "what an unlock names the container by"
     );
 }
@@ -295,7 +297,7 @@ fn refused_in_bundle(reason: OpenWithCopyRefusal) -> RefusedCopy {
         path: on_disk("/Users/test_user_1/bundle.zip/docs/report.pdf"),
         reason,
         source: OpenWithCopySource::Archive,
-        parent_volume_id: "root".to_string(),
+        parent_volume_id: test_volume_id("root"),
         error: ViewerError::IsDirectory,
     }
 }
@@ -326,7 +328,7 @@ fn a_password_refusal_carries_its_retry() {
         notice.unlock,
         Some(OpenWithUnlock {
             retry_id: "retry-1".to_string(),
-            parent_volume_id: "root".to_string(),
+            parent_volume_id: test_volume_id("root"),
             path: if cfg!(windows) {
                 "C:/Users/test_user_1/bundle.zip/docs/report.pdf"
             } else {

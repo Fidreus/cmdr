@@ -62,18 +62,18 @@ fn live(root: &str, pattern: &str, limit: u32) -> (Duration, Duration, u32) {
     let mut query = pattern_query_for(root, pattern);
     query.limit = limit;
     let target = Target {
-        volume_id: VOLUME_ID.to_string(),
+        volume_id: test_volume_id(VOLUME_ID),
         include_paths: vec![root.to_string()],
         from_scope: true,
         can_be_indexed: true,
-        namespace: crate::search::index_source::path_namespace(VOLUME_ID),
+        namespace: crate::search::index_source::path_namespace(&test_volume_id(VOLUME_ID)),
     };
     let sink = Timed {
         started: Instant::now(),
         first: std::sync::Mutex::new(None),
         inner: CollectorSearchEventSink::default(),
     };
-    let run = live::register("walk-bench", VOLUME_ID, RunOrigin::Dialog { order: 1 });
+    let run = live::register("walk-bench", &test_volume_id(VOLUME_ID), RunOrigin::Dialog { order: 1 });
     run_live_blocking(query, target, &run, &sink);
     let ended = sink.started.elapsed();
     live::deregister("walk-bench");
@@ -154,7 +154,7 @@ fn bench_a_walked_drive() {
         let (time, _, _) = typed(&root, "m-19", 30);
         typing.push(time);
         seen = vec![matched, matched_again, rows as u32, total, all_rows as u32];
-        volumes::forget_volume_for_test(VOLUME_ID);
+        volumes::forget_volume_for_test(&test_volume_id(VOLUME_ID));
         let _ = index.forget_volume(&test_volume_id(VOLUME_ID));
     }
     println!("  files: {files}, passes: {PASSES}; matched, matched again, page rows, page total, all rows: {seen:?}");

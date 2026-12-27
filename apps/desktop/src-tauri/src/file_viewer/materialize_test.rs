@@ -91,8 +91,13 @@ fn non_archive_path_returns_none() {
     std::fs::write(&plain, b"hi").expect("seed");
     let extract = tempfile::tempdir().expect("extract dir");
 
-    let got = extract_if_routed_with(&app_path_of_native(&plain), "root", extract.path(), PREVIEW_CAP_BYTES)
-        .expect("resolve");
+    let got = extract_if_routed_with(
+        &app_path_of_native(&plain),
+        &test_volume_id("root"),
+        extract.path(),
+        PREVIEW_CAP_BYTES,
+    )
+    .expect("resolve");
     assert!(got.is_none(), "a non-archive path must not extract");
 }
 
@@ -107,14 +112,24 @@ fn the_zip_file_itself_returns_none_so_it_views_as_raw_bytes() {
     // The `.zip` FILE itself is NOT temp-extracted — it views as raw bytes like any
     // binary file. (Extracting inner "" would address the archive ROOT, a directory,
     // and error — so pre-fix this would panic here.)
-    let got = extract_if_routed_with(&app_path_of_native(&zip), "root", extract.path(), PREVIEW_CAP_BYTES)
-        .expect("resolve the .zip file");
+    let got = extract_if_routed_with(
+        &app_path_of_native(&zip),
+        &test_volume_id("root"),
+        extract.path(),
+        PREVIEW_CAP_BYTES,
+    )
+    .expect("resolve the .zip file");
     assert!(got.is_none(), "the .zip file itself must not extract (raw-bytes view)");
 
     // A path INSIDE the archive DOES extract to a temp.
     let inner = zip.join("inner.txt");
-    let extracted = extract_if_routed_with(&app_path_of_native(&inner), "root", extract.path(), PREVIEW_CAP_BYTES)
-        .expect("resolve inner entry");
+    let extracted = extract_if_routed_with(
+        &app_path_of_native(&inner),
+        &test_volume_id("root"),
+        extract.path(),
+        PREVIEW_CAP_BYTES,
+    )
+    .expect("resolve inner entry");
     assert!(extracted.is_some(), "an inner path extracts to a temp");
 }
 
@@ -133,7 +148,7 @@ fn refuses_oversize_entry_before_extracting() {
     build_zip(&zip, &[("data.bin", &vec![0u8; entry_len])]);
 
     let inner = zip.join("data.bin");
-    let err = extract_if_routed_with(&app_path_of_native(&inner), "root", extract.path(), 10)
+    let err = extract_if_routed_with(&app_path_of_native(&inner), &test_volume_id("root"), extract.path(), 10)
         .expect_err("oversize must be refused");
     assert!(
         matches!(err, ViewerError::TooLargeToPreview { size, cap: 10 } if size == entry_len as u64),
@@ -160,8 +175,13 @@ fn directory_entry_in_zip_is_rejected() {
     build_zip(&zip, &[("sub/", b""), ("sub/f.txt", b"x")]);
 
     let inner = zip.join("sub");
-    let err = extract_if_routed_with(&app_path_of_native(&inner), "root", extract.path(), PREVIEW_CAP_BYTES)
-        .expect_err("a directory entry can't be previewed");
+    let err = extract_if_routed_with(
+        &app_path_of_native(&inner),
+        &test_volume_id("root"),
+        extract.path(),
+        PREVIEW_CAP_BYTES,
+    )
+    .expect_err("a directory entry can't be previewed");
     assert!(
         matches!(err, ViewerError::IsDirectory),
         "expected IsDirectory, got {err:?}"
@@ -311,7 +331,7 @@ fn a_file_past_the_cap_on_a_volume_the_os_cant_open_is_refused_before_a_temp_exi
 
     let outcome = materialize_for_viewer_with(
         &app_path_of_wire(&path),
-        "viewer-pull-cap-cell",
+        &test_volume_id("viewer-pull-cap-cell"),
         &extract,
         10,
         &super::PendingOpen::new(),
@@ -485,7 +505,7 @@ fn an_inspection_cancel_stops_the_pull_and_removes_its_partial_temp() {
         std::thread::spawn(move || {
             materialize_cancellable_in(
                 &app_path_of_wire(&path),
-                "inspect-pull-cancel-cell",
+                &test_volume_id("inspect-pull-cancel-cell"),
                 &dir,
                 EXTRACT_CAP_FOR_TESTS,
                 &super::PendingOpen::new(),
@@ -658,7 +678,7 @@ fn a_pull_reports_its_progress_against_the_declared_size() {
         std::thread::spawn(move || {
             materialize_for_viewer_with(
                 &app_path_of_wire(&path),
-                "viewer-pull-progress-cell",
+                &test_volume_id("viewer-pull-progress-cell"),
                 &dir,
                 EXTRACT_CAP_FOR_TESTS,
                 &open,

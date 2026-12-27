@@ -58,14 +58,14 @@ impl CollectingSink {
     ///
     /// TAKES the rows, so call it once per run: a second call would report the
     /// ones that arrived since, not the answer.
-    pub(crate) fn answer_within(&self, budget: Duration, target_volume_id: String) -> LiveAnswer {
+    pub(crate) fn answer_within(&self, budget: Duration, target_volume_id: VolumeId) -> LiveAnswer {
         let fold = self.fold.lock_ignore_poison();
         let (mut fold, _) = self
             .settled
             .wait_timeout_while(fold, budget, |fold| fold.ending.is_none())
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         LiveAnswer {
-            target_volume_id: VolumeId::from_wire(target_volume_id),
+            target_volume_id,
             entries: std::mem::take(&mut fold.entries),
             match_count: fold.match_count,
             dirs_found: fold.dirs_found,

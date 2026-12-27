@@ -25,7 +25,7 @@ use cmdr_about::provenance::{Download, MAX_XATTR_BYTES};
 use cmdr_about::sniff::RealType;
 use cmdr_about::text::ItemText;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{Volume, VolumeError, XattrReadMode};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId, XattrReadMode};
 
 use super::digest::folder_digest_fact;
 use super::image::{ImagePlace, image_contents_fact};
@@ -42,35 +42,35 @@ pub(crate) const MAX_STUCK_PER_VOLUME: usize = 2;
 
 /// Calls out per volume id, counted from their start to their real end.
 #[derive(Default)]
-pub(crate) struct Stuck(Mutex<HashMap<String, usize>>);
+pub(crate) struct Stuck(Mutex<HashMap<VolumeId, usize>>);
 
 pub(crate) static STUCK: LazyLock<Stuck> = LazyLock::new(Stuck::default);
 
 impl Stuck {
     /// Whether `volume_id` already holds as many calls as a card may leave out.
-    pub(crate) fn is_full(&self, volume_id: &str) -> bool {
+    pub(crate) fn is_full(&self, volume_id: &VolumeId) -> bool {
         self.calls_out(volume_id) >= MAX_STUCK_PER_VOLUME
     }
 
     /// How many calls `volume_id` holds right now.
-    pub(crate) fn calls_out(&self, volume_id: &str) -> usize {
+    pub(crate) fn calls_out(&self, volume_id: &VolumeId) -> usize {
         self.0.lock_ignore_poison().get(volume_id).copied().unwrap_or(0)
     }
 
     /// Counts one call on `volume_id` until the guard drops, which is when the
     /// call really returned.
-    fn hold(&'static self, volume_id: &str) -> StuckGuard {
-        *self.0.lock_ignore_poison().entry(volume_id.to_string()).or_insert(0) += 1;
+    fn hold(&'static self, volume_id: &VolumeId) -> StuckGuard {
+        *self.0.lock_ignore_poison().entry(volume_id.clone()).or_insert(0) += 1;
         StuckGuard {
             stuck: self,
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         }
     }
 }
 
 struct StuckGuard {
     stuck: &'static Stuck,
-    volume_id: String,
+    volume_id: VolumeId,
 }
 
 impl Drop for StuckGuard {
@@ -92,7 +92,7 @@ pub(crate) struct Asked {
     /// swapped one in).
     pub(crate) volume: Arc<dyn Volume>,
     /// Which volume's calls [`Stuck`] counts: the drive under any view.
-    pub(crate) stuck_id: String,
+    pub(crate) stuck_id: VolumeId,
     pub(crate) runtime: tokio::runtime::Handle,
 }
 

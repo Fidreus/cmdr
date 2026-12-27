@@ -1,5 +1,6 @@
 //! Where the answer for each uncovered folder comes from.
 
+use cmdr_fs::volume::VolumeId;
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -120,18 +121,14 @@ pub(in crate::search) fn add_unread(ground: &mut UnreadableGround, more: Unreada
 
 /// One search at a time may decide what to read of a volume, or two that ask together would each start
 /// the same read. The table's own lock is too short for it: starting a read can ask a slow mount first.
-fn one_at_a_time(volume_id: &str) -> Arc<Mutex<()>> {
-    static GATES: LazyLock<Mutex<HashMap<String, Arc<Mutex<()>>>>> = LazyLock::new(Default::default);
-    GATES
-        .lock_ignore_poison()
-        .entry(volume_id.to_string())
-        .or_default()
-        .clone()
+fn one_at_a_time(volume_id: &VolumeId) -> Arc<Mutex<()>> {
+    static GATES: LazyLock<Mutex<HashMap<VolumeId, Arc<Mutex<()>>>>> = LazyLock::new(Default::default);
+    GATES.lock_ignore_poison().entry(volume_id.clone()).or_default().clone()
 }
 
 /// What memory has for `frontier`, the folders a volume's index doesn't cover. Nothing is read, and a
 /// read that's going on is taken as far as it has come.
-pub(in crate::search) fn from_memory(volume_id: &str, frontier: &[String]) -> Plan {
+pub(in crate::search) fn from_memory(volume_id: &VolumeId, frontier: &[String]) -> Plan {
     let grounds = grounds_of(volume_id);
     let mut plan = Plan::default();
     if grounds.is_empty() {
@@ -164,7 +161,7 @@ pub(in crate::search) fn from_memory(volume_id: &str, frontier: &[String]) -> Pl
 /// The same, with a read for whatever memory hasn't got: joined where one is on it already, and started
 /// for the rest. `is_known` says which folders the index has a row for.
 pub(in crate::search) fn with_reads(
-    volume_id: &str,
+    volume_id: &VolumeId,
     mount_root: Option<String>,
     frontier: &[String],
     is_known: impl Fn(&str) -> bool,

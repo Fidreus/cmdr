@@ -50,12 +50,12 @@ pub(super) struct CoverageQuestion {
 const FOLDERS_WHILE_TYPING: usize = 10_000;
 
 /// Ask the index what it can't answer for, over every scope path in turn.
-pub(super) fn coverage_of(volume_id: &str, scopes: &[String]) -> CoverageQuestion {
+pub(super) fn coverage_of(volume_id: &VolumeId, scopes: &[String]) -> CoverageQuestion {
     coverage_within(volume_id, scopes, usize::MAX).expect("no index has that many folders")
 }
 
 /// The same, or `None` where one scope takes looking at more than `most_folders`.
-fn coverage_within(volume_id: &str, scopes: &[String], most_folders: usize) -> Option<CoverageQuestion> {
+fn coverage_within(volume_id: &VolumeId, scopes: &[String], most_folders: usize) -> Option<CoverageQuestion> {
     let mut question = CoverageQuestion {
         scopes: scopes.to_vec(),
         frontier: Vec::new(),
@@ -63,7 +63,6 @@ fn coverage_within(volume_id: &str, scopes: &[String], most_folders: usize) -> O
         tokens: Vec::new(),
         answered_at: std::time::Instant::now(),
     };
-    let volume_id = &VolumeId::from_wire(volume_id);
     for scope in scopes {
         match index().coverage(volume_id, scope, CoverageDimension::Listing, most_folders) {
             Ok(None) => return None,
@@ -139,7 +138,7 @@ pub(super) fn coverage_kind(frontier: &[String], scopes: &[String]) -> CoverageK
 /// every such query would pay a catch-up. An arena that [`volumes::owes_a_whole_read`] never serves. A search of a whole drive leaves the rest to
 /// ordinary index lag: a boot disk's background indexer moves the token several times a
 /// second, so it would catch up in front of nearly every search.
-pub(super) fn arena_for_coverage(volume_id: &str, from_scope: bool, question: &CoverageQuestion) -> VolumeLoad {
+pub(super) fn arena_for_coverage(volume_id: &VolumeId, from_scope: bool, question: &CoverageQuestion) -> VolumeLoad {
     let load = volumes::ensure_volume(volume_id);
     let VolumeLoad::Loaded(ref loaded) = load else {
         return load;
@@ -178,9 +177,9 @@ pub(super) fn arena_for_coverage(volume_id: &str, from_scope: bool, question: &C
 /// save, so past [`FOLDERS_WHILE_TYPING`] the arena catches up without asking. The marks stay then, for the
 /// first search after the walk to settle.
 pub(super) fn arena_for_index_only(target: &Target) -> VolumeLoad {
-    let volume_id = target.volume_id.as_str();
+    let volume_id = &target.volume_id;
     let asked_at = std::time::Instant::now();
-    let token = index().coverage_token(&VolumeId::from_wire(volume_id));
+    let token = index().coverage_token(volume_id);
     let load = volumes::ensure_volume(volume_id);
     let VolumeLoad::Loaded(ref loaded) = load else {
         return load;

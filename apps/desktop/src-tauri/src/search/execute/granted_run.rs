@@ -49,7 +49,7 @@ use crate::search::volumes::{self, LoadedVolume, VolumeLoad};
 pub(crate) type Inside = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 /// The folders of a volume, by its id, whose importance speaks of ground outside.
-pub(crate) type HoldingOutside = Arc<dyn Fn(&str) -> Vec<String> + Send + Sync>;
+pub(crate) type HoldingOutside = Arc<dyn Fn(&VolumeId) -> Vec<String> + Send + Sync>;
 
 /// Rows a judging task takes, as the engine's own scan chunks.
 const CHUNK_ROWS: usize = 32_768;
@@ -58,7 +58,7 @@ const CHUNK_ROWS: usize = 32_768;
 /// inside that the index doesn't cover, whose files the answer can't have.
 pub(crate) fn run_granted_collected(
     query: SearchQuery,
-    on_volume: Option<&str>,
+    on_volume: Option<&VolumeId>,
     budget: std::time::Duration,
     inside: Inside,
     holding_outside: HoldingOutside,
@@ -95,7 +95,7 @@ fn run_granted(
             ..CoverageFacts::new(
                 WalkEnding::NothingToWalk,
                 crate::search::live::CoverageKind::Live,
-                VolumeId::from_wire(volume_id.clone()),
+                volume_id.clone(),
             )
         });
         return;
@@ -152,7 +152,7 @@ fn run_granted(
             .map(|path| UnresolvedScope { path, walked: false })
             .collect(),
         tag_coverage,
-        ..CoverageFacts::new(WalkEnding::NothingToWalk, kind, VolumeId::from_wire(volume_id.clone()))
+        ..CoverageFacts::new(WalkEnding::NothingToWalk, kind, volume_id.clone())
     });
 }
 
@@ -183,7 +183,11 @@ fn answer(
 
 /// The volume's importance weights without the ones that speak of ground outside: a folder with none ranks as one
 /// nobody scored.
-fn weights_inside(volume_id: &str, mount_root: Option<&str>, holding_outside: &HoldingOutside) -> ImportanceWeights {
+fn weights_inside(
+    volume_id: &VolumeId,
+    mount_root: Option<&str>,
+    holding_outside: &HoldingOutside,
+) -> ImportanceWeights {
     let mut weights = (*volumes::weights_for(volume_id)).clone();
     for folder in holding_outside(volume_id) {
         // The weights are keyed by the index's own paths, which start at the volume's root.

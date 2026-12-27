@@ -1,6 +1,7 @@
 //! The verdict end to end over a recorded channel, with the fake LLM and a counting
 //! reader: what goes out, in what order, and what every refusal, stop, and reuse does.
 
+use cmdr_fs::testing::test_volume_id;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -162,7 +163,7 @@ fn derived(card: &AboutCard) -> Derived {
 fn verdict_for<'a>(card: &Card, token: &CancellationToken, limits: &'a Limits, world: &World) -> VerdictRun<'a> {
     VerdictRun {
         request_id: "card-1".to_string(),
-        volume_id: "root".to_string(),
+        volume_id: test_volume_id("root"),
         path: card.path.clone(),
         gate_reach: GateReach::FollowLocalLinks,
         item: card.gathered.item,
@@ -647,8 +648,8 @@ fn picture(shows: cmdr_about::payload::ImageContents) -> (Card, AboutFact) {
     let sources = Sources {
         image: Some(crate::about::image::ImagePlace::new(
             dir.as_ref().to_path_buf(),
-            "root",
-            "root",
+            &test_volume_id("root"),
+            &test_volume_id("root"),
             &path,
         )),
         ..Sources::none()

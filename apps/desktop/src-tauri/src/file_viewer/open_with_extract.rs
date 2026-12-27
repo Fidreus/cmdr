@@ -54,7 +54,7 @@ use crate::volume_registry::{app_path_routes_over_its_parent, get_volume_manager
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::LockedContainer;
+use cmdr_fs::volume::{LockedContainer, VolumeId};
 
 /// Prefix on each launch's subdir, and on the stand-in dir: what the startup reaper
 /// matches. A different family from the viewer's `.cmdr-viewer-`.
@@ -209,7 +209,9 @@ pub struct OpenWithUnlock {
     /// The parked launch `retry_open_with` re-runs. Good for one retry.
     pub retry_id: String,
     /// The volume the locked container lives on, as `unlock_container` takes it.
-    pub parent_volume_id: String,
+    #[serde(with = "cmdr_fs::volume::stored_volume_id")]
+    #[specta(type = String)]
+    pub parent_volume_id: VolumeId,
     /// The locked row, inside its container, as app text.
     pub path: String,
 }
@@ -374,7 +376,7 @@ pub(crate) struct RefusedCopy {
     pub(crate) reason: OpenWithCopyRefusal,
     pub(crate) source: OpenWithCopySource,
     /// The volume physically holding `path`, which an unlock names the container by.
-    pub(crate) parent_volume_id: String,
+    pub(crate) parent_volume_id: VolumeId,
     /// The pull's own failure, for the log.
     pub(crate) error: ViewerError,
 }
@@ -433,16 +435,15 @@ fn launch_path(path: &Path, spot: TempSpot<'_>, cap: u64) -> Result<Option<Mater
     // `None`: the route didn't confirm (a real folder named `foo.zip`), so the path is a
     // real file and opens as it is.
     let volume_id = parent_volume_id(path);
-    let copy =
-        extract_routed_into(&app, volume_id.as_str(), spot, cap).map_err(|RoutedPullFailure { routed, error }| {
-            RefusedCopy {
-                path: path.to_path_buf(),
-                reason: OpenWithCopyRefusal::from(&error),
-                source: OpenWithCopySource::from(routed),
-                parent_volume_id: volume_id.to_string(),
-                error,
-            }
-        })?;
+    let copy = extract_routed_into(&app, &volume_id, spot, cap).map_err(|RoutedPullFailure { routed, error }| {
+        RefusedCopy {
+            path: path.to_path_buf(),
+            reason: OpenWithCopyRefusal::from(&error),
+            source: OpenWithCopySource::from(routed),
+            parent_volume_id: volume_id.clone(),
+            error,
+        }
+    })?;
     if let Some(copy) = &copy {
         make_read_only(&copy.temp_file);
         // After the mode change, which touches ctime only: the record's mtime holds.
@@ -455,7 +456,7 @@ fn launch_path(path: &Path, spot: TempSpot<'_>, cap: u64) -> Result<Option<Mater
 /// the default (boot) volume. The menu carries paths only, and a route rides on its
 /// parent drive's volume (`VolumeManager::mount_id_for_path` skips routed volumes).
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
-fn parent_volume_id(path: &Path) -> cmdr_fs::volume::VolumeId {
+fn parent_volume_id(path: &Path) -> VolumeId {
     let manager = get_volume_manager();
     manager
         .mount_id_for_path(&path.to_string_lossy())

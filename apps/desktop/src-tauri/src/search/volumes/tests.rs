@@ -16,7 +16,7 @@ use super::*;
 /// Write a small index DB at `data_dir/index-{volume_id}.db` with a couple of
 /// entries under a mount root, stamping the `volume_path` meta the loader reads.
 /// Returns nothing; the file is what the loader consumes.
-fn make_index_db(data_dir: &Path, volume_id: &str, volume_path: &str) {
+fn make_index_db(data_dir: &Path, volume_id: &VolumeId, volume_path: &str) {
     let db_path = data_dir.join(format!("index-{volume_id}.db"));
     let _store = IndexStore::open(&db_path).expect("open store");
     let conn = IndexStore::open_write_connection(&db_path).expect("write conn");
@@ -37,10 +37,10 @@ fn make_index_db(data_dir: &Path, volume_id: &str, volume_path: &str) {
 }
 
 /// Write a populated `importance-{volume_id}.db` via the real writer.
-pub(crate) fn make_importance_db(data_dir: &Path, volume_id: &str, rows: &[(&str, f64)]) {
+pub(crate) fn make_importance_db(data_dir: &Path, volume_id: &VolumeId, rows: &[(&str, f64)]) {
     use cmdr_index::importance::testing::importance_db_path;
     use cmdr_index::importance::testing::{ImportanceWriter, WeightRow};
-    let db_path = importance_db_path(data_dir, &test_volume_id(volume_id));
+    let db_path = importance_db_path(data_dir, volume_id);
     let writer = ImportanceWriter::spawn(&db_path).expect("spawn writer");
     let weight_rows: Vec<WeightRow> = rows
         .iter()
@@ -60,10 +60,10 @@ pub(crate) fn make_importance_db(data_dir: &Path, volume_id: &str, rows: &[(&str
 #[test]
 fn loads_non_root_volume_with_mount_root_from_meta() {
     let dir = tempfile::tempdir().expect("temp dir");
-    make_index_db(dir.path(), "smb-nas", "/Volumes/nas");
+    make_index_db(dir.path(), &test_volume_id("smb-nas"), "/Volumes/nas");
 
     let cancel = AtomicBool::new(false);
-    let loaded = match load_volume_blocking("smb-nas", &SearchDirs::single(dir.path()), &cancel) {
+    let loaded = match load_volume_blocking(&test_volume_id("smb-nas"), &SearchDirs::single(dir.path()), &cancel) {
         VolumeLoad::Loaded(v) => v,
         other => panic!("expected Loaded, got {}", describe(&other)),
     };
@@ -81,7 +81,7 @@ fn missing_index_db_is_not_indexed() {
     // No index-smb-ghost.db on disk ⇒ the honest "not covered" signal, not a
     // silent empty success.
     assert!(matches!(
-        load_volume_blocking("smb-ghost", &SearchDirs::single(dir.path()), &cancel),
+        load_volume_blocking(&test_volume_id("smb-ghost"), &SearchDirs::single(dir.path()), &cancel),
         VolumeLoad::NotIndexed
     ));
 }
@@ -91,15 +91,23 @@ fn missing_index_db_is_not_indexed() {
 #[test]
 fn loads_per_volume_importance_weights() {
     let dir = tempfile::tempdir().expect("temp dir");
-    make_index_db(dir.path(), "smb-weighted", "/Volumes/w");
-    make_importance_db(dir.path(), "smb-weighted", &[("/proj", 0.9), ("/node_modules", 0.0)]);
+    make_index_db(dir.path(), &test_volume_id("smb-weighted"), "/Volumes/w");
+    make_importance_db(
+        dir.path(),
+        &test_volume_id("smb-weighted"),
+        &[("/proj", 0.9), ("/node_modules", 0.0)],
+    );
 
     let cancel = AtomicBool::new(false);
     assert!(matches!(
-        load_volume_blocking("smb-weighted", &SearchDirs::single(dir.path()), &cancel),
+        load_volume_blocking(
+            &test_volume_id("smb-weighted"),
+            &SearchDirs::single(dir.path()),
+            &cancel
+        ),
         VolumeLoad::Loaded(_)
     ));
-    let weights = weights_for("smb-weighted");
+    let weights = weights_for(&test_volume_id("smb-weighted"));
     assert_eq!(weights.weight_for("/proj"), 0.9);
     assert_eq!(weights.weight_for("/node_modules"), 0.0, "floored folder unscored");
     assert_eq!(weights.weight_for("/unknown"), 0.0, "unknown path ⇒ neutral");
@@ -108,15 +116,19 @@ fn loads_per_volume_importance_weights() {
 #[test]
 fn volume_without_importance_db_degrades_to_empty_weights() {
     let dir = tempfile::tempdir().expect("temp dir");
-    make_index_db(dir.path(), "smb-noweights", "/Volumes/nw");
+    make_index_db(dir.path(), &test_volume_id("smb-noweights"), "/Volumes/nw");
 
     let cancel = AtomicBool::new(false);
     assert!(matches!(
-        load_volume_blocking("smb-noweights", &SearchDirs::single(dir.path()), &cancel),
+        load_volume_blocking(
+            &test_volume_id("smb-noweights"),
+            &SearchDirs::single(dir.path()),
+            &cancel
+        ),
         VolumeLoad::Loaded(_)
     ));
     assert!(
-        weights_for("smb-noweights").is_empty(),
+        weights_for(&test_volume_id("smb-noweights")).is_empty(),
         "no importance.db ⇒ empty weights"
     );
 }
@@ -127,7 +139,7 @@ fn volume_without_importance_db_degrades_to_empty_weights() {
 /// real SMB index has (older DBs never wrote it). Mount root must then come from the
 /// live volume registry.
 #[cfg(unix)]
-fn make_index_db_without_volume_path(data_dir: &Path, volume_id: &str) {
+fn make_index_db_without_volume_path(data_dir: &Path, volume_id: &VolumeId) {
     let db_path = data_dir.join(format!("index-{volume_id}.db"));
     let _store = IndexStore::open(&db_path).expect("open store");
     let conn = IndexStore::open_write_connection(&db_path).expect("write conn");
@@ -148,7 +160,7 @@ fn mount_root_falls_back_to_the_volume_registry() {
     let dir = tempfile::tempdir().expect("temp dir");
     let vid = "smb-fallback-test";
     let root = "/Volumes/cmdr-fallback-nas";
-    make_index_db_without_volume_path(dir.path(), vid);
+    make_index_db_without_volume_path(dir.path(), &test_volume_id(vid));
 
     let manager = get_volume_manager();
     manager.register(
@@ -157,7 +169,7 @@ fn mount_root_falls_back_to_the_volume_registry() {
     );
 
     let cancel = AtomicBool::new(false);
-    let loaded = match load_volume_blocking(vid, &SearchDirs::single(dir.path()), &cancel) {
+    let loaded = match load_volume_blocking(&test_volume_id(vid), &SearchDirs::single(dir.path()), &cancel) {
         VolumeLoad::Loaded(v) => v,
         other => {
             manager.unregister(vid);
@@ -186,7 +198,7 @@ fn a_live_volumes_root_beats_the_root_its_last_scan_recorded() {
     let dir = tempfile::tempdir().expect("temp dir");
     let vid = "smb-remounted-test";
     let live_root = "/Volumes/cmdr-remounted-nas-1";
-    make_index_db(dir.path(), vid, "/Volumes/cmdr-remounted-nas");
+    make_index_db(dir.path(), &test_volume_id(vid), "/Volumes/cmdr-remounted-nas");
 
     let manager = get_volume_manager();
     manager.register(
@@ -198,7 +210,7 @@ fn a_live_volumes_root_beats_the_root_its_last_scan_recorded() {
         )),
     );
     let cancel = AtomicBool::new(false);
-    let loaded = load_volume_blocking(vid, &SearchDirs::single(dir.path()), &cancel);
+    let loaded = load_volume_blocking(&test_volume_id(vid), &SearchDirs::single(dir.path()), &cancel);
     manager.unregister(vid);
 
     match loaded {
@@ -216,16 +228,23 @@ fn a_live_volumes_root_beats_the_root_its_last_scan_recorded() {
 #[test]
 fn only_root_goes_stale_against_the_writer_generation() {
     let dir = tempfile::tempdir().expect("temp dir");
-    make_index_db(dir.path(), "smb-staleness", "/Volumes/s");
+    make_index_db(dir.path(), &test_volume_id("smb-staleness"), "/Volumes/s");
     let cancel = AtomicBool::new(false);
-    let loaded = match load_volume_blocking("smb-staleness", &SearchDirs::single(dir.path()), &cancel) {
+    let loaded = match load_volume_blocking(
+        &test_volume_id("smb-staleness"),
+        &SearchDirs::single(dir.path()),
+        &cancel,
+    ) {
         VolumeLoad::Loaded(v) => v,
         other => panic!("expected Loaded, got {}", describe(&other)),
     };
 
-    assert!(!is_stale("smb-staleness", &loaded), "a non-root volume is never stale");
     assert!(
-        is_stale(ROOT_VOLUME_ID, &loaded),
+        !is_stale(&test_volume_id("smb-staleness"), &loaded),
+        "a non-root volume is never stale"
+    );
+    assert!(
+        is_stale(root_volume_id_ref(), &loaded),
         "a root arena stamped behind the writer generation is stale (it stamped 0 here)"
     );
 }
@@ -238,22 +257,25 @@ fn refresh_pacing_allows_one_claim_per_interval() {
     let vid = "test-pacing-volume";
     let interval = std::time::Duration::from_secs(3600);
 
-    assert!(claim_load_slot(vid, interval), "the first claim goes through");
     assert!(
-        !claim_load_slot(vid, interval),
+        claim_load_slot(&test_volume_id(vid), interval),
+        "the first claim goes through"
+    );
+    assert!(
+        !claim_load_slot(&test_volume_id(vid), interval),
         "a second claim inside the interval is declined"
     );
     assert!(
-        claim_load_slot(vid, std::time::Duration::ZERO),
+        claim_load_slot(&test_volume_id(vid), std::time::Duration::ZERO),
         "a zero interval always allows a claim"
     );
 
     // A load already in flight declines regardless of the interval.
     LOADING
         .lock_ignore_poison()
-        .insert(vid.to_string(), Arc::new(AtomicBool::new(false)));
+        .insert(test_volume_id(vid), Arc::new(AtomicBool::new(false)));
     assert!(
-        !claim_load_slot(vid, std::time::Duration::ZERO),
+        !claim_load_slot(&test_volume_id(vid), std::time::Duration::ZERO),
         "no second load while one is in flight"
     );
     LOADING.lock_ignore_poison().remove(vid);
@@ -269,15 +291,18 @@ fn refresh_pacing_allows_one_claim_per_interval() {
 /// contract lives in `ensure_volume`'s doc comment and `DETAILS.md`.)
 #[test]
 fn load_gates_are_per_volume() {
-    let a = load_gate("smb-gate-a");
-    let b = load_gate("smb-gate-b");
+    let a = load_gate(&test_volume_id("smb-gate-a"));
+    let b = load_gate(&test_volume_id("smb-gate-b"));
     let held = a.lock_ignore_poison();
     assert!(
         b.try_lock().is_ok(),
         "another volume's gate is free while this one loads"
     );
     drop(held);
-    assert!(Arc::ptr_eq(&a, &load_gate("smb-gate-a")), "one gate per volume id");
+    assert!(
+        Arc::ptr_eq(&a, &load_gate(&test_volume_id("smb-gate-a"))),
+        "one gate per volume id"
+    );
 }
 
 // ── Catching up ──────────────────────────────────────────────────────
@@ -290,17 +315,18 @@ fn load_gates_are_per_volume() {
 fn a_catch_up_takes_the_arena_somebody_caught_up_since_it_asked() {
     let dir = tempfile::tempdir().expect("temp dir");
     let vid = "smb-caught-up-meanwhile";
-    make_index_db(dir.path(), vid, "/Volumes/cm");
+    make_index_db(dir.path(), &test_volume_id(vid), "/Volumes/cm");
     let cancel = AtomicBool::new(false);
-    let VolumeLoad::Loaded(warm) = load_volume_blocking(vid, &SearchDirs::single(dir.path()), &cancel) else {
+    let VolumeLoad::Loaded(warm) = load_volume_blocking(&test_volume_id(vid), &SearchDirs::single(dir.path()), &cancel)
+    else {
         panic!("the volume has an index to load");
     };
     let before_the_read = warm.read_started_at;
-    put_back_for_test(vid, Arc::clone(&warm));
+    put_back_for_test(&test_volume_id(vid), Arc::clone(&warm));
     let conn = IndexStore::open_write_connection(&dir.path().join(format!("index-{vid}.db"))).unwrap();
     IndexStore::insert_entry_v2(&conn, ROOT_ID, "new.txt", false, false, Some(1), Some(1), None, None).unwrap();
 
-    let VolumeLoad::Loaded(served) = catch_up_volume(vid, before_the_read) else {
+    let VolumeLoad::Loaded(served) = catch_up_volume(&test_volume_id(vid), before_the_read) else {
         panic!("the arena is warm");
     };
     assert!(
@@ -308,7 +334,7 @@ fn a_catch_up_takes_the_arena_somebody_caught_up_since_it_asked() {
         "read no earlier than the search asked, so served as it is"
     );
 
-    let VolumeLoad::Loaded(caught_up) = catch_up_volume(vid, std::time::Instant::now()) else {
+    let VolumeLoad::Loaded(caught_up) = catch_up_volume(&test_volume_id(vid), std::time::Instant::now()) else {
         panic!("the arena is warm");
     };
     assert_eq!(
@@ -316,7 +342,7 @@ fn a_catch_up_takes_the_arena_somebody_caught_up_since_it_asked() {
         warm.index.len() + 1,
         "a search asking later gets the new row"
     );
-    forget_volume(vid);
+    forget_volume(&test_volume_id(vid));
 }
 
 /// Searches that overlap, each finding the index moved on, must not hold a copy of the arena
@@ -326,21 +352,21 @@ fn a_catch_up_takes_the_arena_somebody_caught_up_since_it_asked() {
 fn overlapping_searches_hold_one_extra_arena_between_them() {
     let dir = tempfile::tempdir().expect("temp dir");
     let vid = "smb-overlapping";
-    let conn = warm_volume(dir.path(), vid);
-    let ask = |patience| match catch_up_within(vid, std::time::Instant::now(), patience) {
+    let conn = warm_volume(dir.path(), &test_volume_id(vid));
+    let ask = |patience| match catch_up_within(&test_volume_id(vid), std::time::Instant::now(), patience) {
         VolumeLoad::Loaded(volume) => volume,
         other => panic!("the arena is warm: {}", describe(&other)),
     };
     let now = std::time::Duration::ZERO;
 
-    let first = get_loaded_raw(vid).expect("warm");
+    let first = get_loaded_raw(&test_volume_id(vid)).expect("warm");
     insert_file(&conn, "one.txt");
     let second = ask(now);
     assert!(
         holds(&second, "one.txt") && !holds(&first, "one.txt"),
         "a copy, and the reader keeps its own"
     );
-    assert_eq!(live_arenas::count(vid), 2);
+    assert_eq!(live_arenas::count(&test_volume_id(vid)), 2);
 
     insert_file(&conn, "two.txt");
     let third = ask(now);
@@ -356,7 +382,7 @@ fn overlapping_searches_hold_one_extra_arena_between_them() {
         holds(&fourth, "two.txt"),
         "one of them went, so there's room for a copy"
     );
-    assert_eq!(live_arenas::count(vid), 2);
+    assert_eq!(live_arenas::count(&test_volume_id(vid)), 2);
 
     // Nobody reads the newest one: it grows where it stands, whoever has the old one.
     let was_at = fourth.index.rows_address();
@@ -367,9 +393,13 @@ fn overlapping_searches_hold_one_extra_arena_between_them() {
     assert_eq!(fifth.index.rows_address(), was_at, "in place needs no room");
 
     drop((second, fifth));
-    assert_eq!(live_arenas::count(vid), 1, "the readers' arenas go with them");
-    forget_volume(vid);
-    assert_eq!(live_arenas::count(vid), 0);
+    assert_eq!(
+        live_arenas::count(&test_volume_id(vid)),
+        1,
+        "the readers' arenas go with them"
+    );
+    forget_volume(&test_volume_id(vid));
+    assert_eq!(live_arenas::count(&test_volume_id(vid)), 0);
 }
 
 /// A search that meets two arenas gets its rows as soon as one is let go of.
@@ -377,24 +407,29 @@ fn overlapping_searches_hold_one_extra_arena_between_them() {
 fn a_catch_up_goes_on_once_a_reader_is_done() {
     let dir = tempfile::tempdir().expect("temp dir");
     let vid = "smb-waits-for-a-reader";
-    let conn = warm_volume(dir.path(), vid);
-    let first = get_loaded_raw(vid).expect("warm");
+    let conn = warm_volume(dir.path(), &test_volume_id(vid));
+    let first = get_loaded_raw(&test_volume_id(vid)).expect("warm");
     insert_file(&conn, "one.txt");
-    let VolumeLoad::Loaded(second) = catch_up_volume(vid, std::time::Instant::now()) else {
+    let VolumeLoad::Loaded(second) = catch_up_volume(&test_volume_id(vid), std::time::Instant::now()) else {
         panic!("the arena is warm");
     };
     insert_file(&conn, "two.txt");
 
-    let asking =
-        std::thread::spawn(move || catch_up_within(vid, std::time::Instant::now(), std::time::Duration::from_secs(60)));
+    let asking = std::thread::spawn(move || {
+        catch_up_within(
+            &test_volume_id(vid),
+            std::time::Instant::now(),
+            std::time::Duration::from_secs(60),
+        )
+    });
     drop(first);
     let VolumeLoad::Loaded(third) = asking.join().expect("the search runs") else {
         panic!("the arena is warm");
     };
     assert!(holds(&third, "two.txt"));
-    assert_eq!(live_arenas::count(vid), 2);
+    assert_eq!(live_arenas::count(&test_volume_id(vid)), 2);
     drop((second, third));
-    forget_volume(vid);
+    forget_volume(&test_volume_id(vid));
 }
 
 /// A search of the whole drive goes on with the arena there is when a folder search can't read
@@ -403,19 +438,19 @@ fn a_catch_up_goes_on_once_a_reader_is_done() {
 fn a_catch_up_that_cant_read_leaves_the_arena_to_the_others() {
     let dir = tempfile::tempdir().expect("temp dir");
     let vid = "smb-unreadable";
-    let conn = warm_volume(dir.path(), vid);
+    let conn = warm_volume(dir.path(), &test_volume_id(vid));
     conn.execute_batch("ALTER TABLE entries RENAME TO gone")
         .expect("rename the table");
     assert!(matches!(
-        catch_up_volume(vid, std::time::Instant::now()),
+        catch_up_volume(&test_volume_id(vid), std::time::Instant::now()),
         VolumeLoad::Failed(_)
     ));
-    assert!(get_loaded_raw(vid).is_some());
-    forget_volume(vid);
+    assert!(get_loaded_raw(&test_volume_id(vid)).is_some());
+    forget_volume(&test_volume_id(vid));
 }
 
 /// `volume_id`'s arena in the cache, and a connection to write rows behind it.
-fn warm_volume(dir: &Path, volume_id: &str) -> rusqlite::Connection {
+fn warm_volume(dir: &Path, volume_id: &VolumeId) -> rusqlite::Connection {
     make_index_db(dir, volume_id, "/Volumes/cm");
     let VolumeLoad::Loaded(warm) = load_volume_blocking(volume_id, &SearchDirs::single(dir), &AtomicBool::new(false))
     else {

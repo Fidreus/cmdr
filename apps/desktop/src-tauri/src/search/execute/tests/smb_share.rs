@@ -32,7 +32,6 @@
 //! `cargo nextest run -E 'test(smb_integration_a_live_search)' --run-ignored only`.
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
-use cmdr_fs::testing::test_volume_id;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -66,7 +65,7 @@ const WALK_BUDGET: Duration = Duration::from_secs(20);
 /// Unregistered on drop; the scratch folder goes in [`Share::clean_up`].
 struct Share {
     volume: Arc<SmbVolume>,
-    volume_id: String,
+    volume_id: VolumeId,
     /// Where the share is "mounted". Nothing is: smb2 only strips the prefix.
     /// Under an external-mount prefix, because that's what routes a scope to a
     /// per-mount index.
@@ -98,7 +97,7 @@ impl Share {
         ensure_clean(&volume, &top).await;
         let share = Self {
             volume,
-            volume_id: volume_id.into_unswept(),
+            volume_id,
             mount_root,
             top,
         };
@@ -182,12 +181,12 @@ async fn smb_integration_a_live_search_scoped_to_an_accented_folder_finds_its_fi
         "a share's scope never goes through realpath"
     );
     let answer = search(scope.clone(), "faktura").await;
-    let indexed = index.volume_ids().contains(&test_volume_id(&share.volume_id));
+    let indexed = index.volume_ids().contains(&share.volume_id);
     share.clean_up().await;
 
     assert_eq!(
         answer.target_volume_id,
-        test_volume_id(&share.volume_id),
+        share.volume_id.clone(),
         "the scope routes to the share"
     );
     let paths: Vec<&str> = answer.entries.iter().map(|e| e.path.as_str()).collect();
@@ -207,7 +206,7 @@ async fn smb_integration_a_live_search_scoped_to_an_accented_folder_finds_its_fi
     assert!(!indexed, "a search reads the share and leaves the drive index alone");
 
     volumes::forget_volume_for_test(&share.volume_id);
-    let _ = index.forget_volume(&test_volume_id(&share.volume_id));
+    let _ = index.forget_volume(&share.volume_id);
 }
 
 /// The NFD spelling smbfs used to hand over names a folder this Samba doesn't
@@ -239,7 +238,7 @@ async fn smb_integration_a_live_search_scoped_to_the_nfd_spelling_names_the_fold
     assert!(!nfd_exists, "Samba doesn't fold NFD onto the stored NFC name");
     assert_eq!(
         answer.target_volume_id,
-        test_volume_id(&share.volume_id),
+        share.volume_id.clone(),
         "the scope routes to the share"
     );
     assert!(answer.entries.is_empty(), "nothing was read: {:?}", answer.entries);
@@ -261,5 +260,5 @@ async fn smb_integration_a_live_search_scoped_to_the_nfd_spelling_names_the_fold
     );
 
     volumes::forget_volume_for_test(&share.volume_id);
-    let _ = index.forget_volume(&test_volume_id(&share.volume_id));
+    let _ = index.forget_volume(&share.volume_id);
 }

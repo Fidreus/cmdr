@@ -224,13 +224,13 @@ pub(super) fn search_watched_as(
 ) -> Answer {
     let query = pattern_query_for(scope, pattern);
     let target = Target {
-        volume_id: VOLUME_ID.to_string(),
+        volume_id: test_volume_id(VOLUME_ID),
         include_paths: vec![scope.to_string()],
         from_scope: true,
         can_be_indexed: true,
-        namespace: crate::search::index_source::path_namespace(VOLUME_ID),
+        namespace: crate::search::index_source::path_namespace(&test_volume_id(VOLUME_ID)),
     };
-    let run = live::register(run_id, VOLUME_ID, origin);
+    let run = live::register(run_id, &test_volume_id(VOLUME_ID), origin);
     run_live_blocking(query, target, &run, sink);
     live::deregister(run_id);
 

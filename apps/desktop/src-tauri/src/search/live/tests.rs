@@ -23,8 +23,8 @@ use crate::search::types::{PatternType, SearchQuery};
 /// A run built without the registry, so a test never supersedes another's.
 /// Registry behavior has its own tests (`cmdr_search::run`'s, over a fresh
 /// `SearchRuns`); a test here that registers takes [`test_registry_lock`].
-fn run_for_test(volume_id: &str) -> Arc<LiveRun> {
-    LiveRun::detached(&format!("run-{volume_id}"), &test_volume_id(volume_id))
+fn run_for_test(volume_id: &VolumeId) -> Arc<LiveRun> {
+    LiveRun::detached(&format!("run-{volume_id}"), volume_id)
 }
 
 /// A plain substring query for `stem`, with the system-directory tier off unless
@@ -216,7 +216,7 @@ fn the_two_halves_make_one_answer_with_nothing_shown_twice() {
     // indexed between the frontier query and the walk reaching it — would show
     // the same file twice and count it twice, which is what the bounded seen-set
     // insures against.
-    let run = run_for_test("union");
+    let run = run_for_test(&test_volume_id("union"));
     let q = query("report");
     let driven = drive(&run, &q, vec![indexed_row("/covered/report-1.pdf")], 1, |tx| {
         tx.send(found(vec![
@@ -253,7 +253,7 @@ fn a_walked_entry_is_judged_by_the_matcher_and_the_exclusions_alike() {
     // exclusions (`excludes.rs`), so a drive being unindexed can't turn a filter
     // off. Here the system-directory tier is on, so the match inside
     // `node_modules` is out and the one beside it is in.
-    let run = run_for_test("judged");
+    let run = run_for_test(&test_volume_id("judged"));
     let q = SearchQuery {
         exclude_system_dirs: Some(true),
         ..query("report")
@@ -276,7 +276,7 @@ fn a_walked_entry_is_judged_by_the_matcher_and_the_exclusions_alike() {
 fn a_walked_match_only_the_system_tier_hides_is_counted_apart() {
     // The dialog's "N matches hidden in boring folders" counts what turning the
     // tier off brings back. A match the user's `!vendor` also hides isn't one.
-    let run = run_for_test("hidden-tier");
+    let run = run_for_test(&test_volume_id("hidden-tier"));
     let q = SearchQuery {
         exclude_system_dirs: Some(true),
         exclude_dir_names: Some(vec!["vendor".to_string()]),
@@ -310,7 +310,11 @@ fn a_query_refined_mid_walk_drops_the_batches_and_keeps_the_walk() {
     // Draining after the supersede is not politeness: the channel is bounded, so a
     // run that stopped taking news would park a read others may follow.
     let _serialized = test_registry_lock();
-    let first = register("run-1", "supersede-volume", RunOrigin::Dialog { order: 1 });
+    let first = register(
+        "run-1",
+        &test_volume_id("supersede-volume"),
+        RunOrigin::Dialog { order: 1 },
+    );
     let q = SearchQuery {
         limit: 1000,
         ..query("report")
@@ -334,7 +338,11 @@ fn a_query_refined_mid_walk_drops_the_batches_and_keeps_the_walk() {
         });
 
         // The user types. A new run registers, superseding this one.
-        let _second = register("run-2", "supersede-volume", RunOrigin::Dialog { order: 2 });
+        let _second = register(
+            "run-2",
+            &test_volume_id("supersede-volume"),
+            RunOrigin::Dialog { order: 2 },
+        );
         assert!(!refined.wants_events(), "the newer run supersedes the older one");
         assert!(!refined.is_cancelled(), "❌ and does NOT stop its walk");
 
@@ -371,7 +379,7 @@ fn a_query_refined_mid_walk_drops_the_batches_and_keeps_the_walk() {
 #[test]
 fn a_read_that_is_on_more_than_the_run_asked_for_shows_only_what_it_asked() {
     // Two searches of two folders can be on one read, and neither may see the other's.
-    let run = run_for_test("narrower");
+    let run = run_for_test(&test_volume_id("narrower"));
     let q = query("report");
     let sink = CollectorSearchEventSink::default();
     let judged = Judged::new(&q);
@@ -434,7 +442,7 @@ fn a_read_that_is_on_more_than_the_run_asked_for_shows_only_what_it_asked() {
 #[test]
 fn what_the_index_answered_for_is_not_reported_again() {
     // Counted either, which a run past its cap, or one that only counts, couldn't tell from its own rows.
-    let run = run_for_test("answered");
+    let run = run_for_test(&test_volume_id("answered"));
     let q = SearchQuery {
         count_only: true,
         ..query("report")
@@ -456,7 +464,7 @@ fn what_the_index_answered_for_is_not_reported_again() {
 
 #[test]
 fn rows_go_out_in_batches_of_at_most_a_hundred() {
-    let run = run_for_test("batching");
+    let run = run_for_test(&test_volume_id("batching"));
     let q = SearchQuery {
         limit: 1000,
         ..query("f")
@@ -481,7 +489,7 @@ fn the_index_half_goes_out_in_batches_too() {
     // Same rule on the other half: an arena that answered with 250 rows sends
     // three events, not 250. The frontend appends per event, so a row-per-event
     // stream is 250 renders of a growing list.
-    let run = run_for_test("indexed-batching");
+    let run = run_for_test(&test_volume_id("indexed-batching"));
     let q = SearchQuery {
         limit: 1000,
         ..query("f")
@@ -503,7 +511,7 @@ fn a_lone_row_does_not_wait_for_company() {
     // A walk grinding through folders that match nothing must not hold the one
     // match it did find until the next batch happens to arrive — that's the 100 ms
     // half of "100 rows or 100 ms, whichever comes first".
-    let run = run_for_test("interval");
+    let run = run_for_test(&test_volume_id("interval"));
     let q = query("report");
     let started = Instant::now();
     let driven = drive(&run, &q, Vec::new(), 0, |tx| {
@@ -537,7 +545,7 @@ fn the_cap_stops_the_rows_and_never_the_walk() {
     // it hadn't reached uncovered forever, and freeze "N so far" at a number that
     // never becomes true. So the rows stop, the count doesn't, and the walk runs
     // to the end.
-    let run = run_for_test("capped");
+    let run = run_for_test(&test_volume_id("capped"));
     let q = SearchQuery { limit: 2, ..query("f") };
     let driven = drive(&run, &q, Vec::new(), 0, |tx| {
         for i in 0..6 {
@@ -560,7 +568,7 @@ fn the_cap_covers_the_index_half_too() {
     // production — which is exactly why it's asserted here. `add_indexed` is what
     // the covered half arrives through, and a stream that trusted its caller's
     // length would emit past the cap the moment one changed.
-    let run = run_for_test("indexed-cap");
+    let run = run_for_test(&test_volume_id("indexed-cap"));
     let q = SearchQuery { limit: 2, ..query("f") };
     let sink = CollectorSearchEventSink::default();
     let mut stream = ResultStream::new(&run, &sink, &q);
@@ -579,7 +587,7 @@ fn the_cap_covers_the_index_half_too() {
 
 #[test]
 fn a_count_only_run_counts_without_building_a_single_row() {
-    let run = run_for_test("count-only");
+    let run = run_for_test(&test_volume_id("count-only"));
     let q = SearchQuery {
         count_only: true,
         ..query("f")
@@ -605,7 +613,7 @@ fn progress_follows_the_walk_rather_than_the_batches_it_emits() {
     // lasted, which reads as frozen. Here NOT ONE batch arrives, and the run still
     // reports where the walk is. No percentage and no ETA either way: the total is
     // unknown by definition (Decision 14).
-    let run = run_for_test("progress");
+    let run = run_for_test(&test_volume_id("progress"));
     let q = query("report");
     let sink = Arc::new(CollectorSearchEventSink::default());
     let judged = Judged::new(&q);
@@ -637,7 +645,7 @@ fn progress_follows_the_walk_rather_than_the_batches_it_emits() {
 
 #[test]
 fn a_completed_walk_that_covered_its_ground_reads_as_complete() {
-    let run = run_for_test("complete");
+    let run = run_for_test(&test_volume_id("complete"));
     let q = query("report");
     let driven = drive(&run, &q, Vec::new(), 0, |tx| {
         tx.send(ended(to_the_end())).expect("send");
@@ -651,7 +659,7 @@ fn a_completed_walk_that_covered_its_ground_reads_as_complete() {
 fn cancelling_stops_the_run_promptly_and_ends_it_as_cancelled() {
     // Escape, or the dialog closing. The run must not wait for a walk that may be
     // parked on a slow network read, so the wait is bounded by the flush interval.
-    let run = run_for_test("cancel");
+    let run = run_for_test(&test_volume_id("cancel"));
     let q = query("report");
     let sink = Arc::new(CollectorSearchEventSink::default());
     let judged = Judged::new(&q);
@@ -692,7 +700,7 @@ fn a_walk_that_stopped_without_being_asked_reads_as_interrupted() {
     // The drive went away mid-walk. `GroundOutcome::finished` says the read
     // stopped early; that we did NOT ask is what makes it a disconnect rather than
     // a cancel, and the two are different sentences in the UI.
-    let run = run_for_test("disconnect");
+    let run = run_for_test(&test_volume_id("disconnect"));
     let q = query("report");
     let driven = drive(&run, &q, Vec::new(), 0, |tx| {
         tx.send(found(vec![covered_file("/w/report.pdf")])).expect("send");
@@ -712,7 +720,7 @@ fn a_walk_that_finished_having_given_up_on_ground_says_so_on_its_own_field() {
     // `completed` — and the list is still a lower bound. Folding this into
     // `interrupted` would tell the user the drive went away, which isn't what
     // happened: those directories stay unlisted and the next search retries them.
-    let run = run_for_test("gave-up");
+    let run = run_for_test(&test_volume_id("gave-up"));
     let q = query("report");
     let driven = drive(&run, &q, Vec::new(), 0, |tx| {
         tx.send(found(vec![covered_file("/w/report.pdf")])).expect("send");
@@ -733,7 +741,7 @@ fn one_read_cut_short_makes_the_whole_run_short() {
     // Two reads followed, and one lost its ground. The other finishing doesn't get to make the list
     // look complete, whichever ends first.
     for cut_short in [0, 1] {
-        let run = run_for_test("partial");
+        let run = run_for_test(&test_volume_id("partial"));
         let q = query("report");
         let sink = CollectorSearchEventSink::default();
         let judged = Judged::new(&q);
@@ -755,7 +763,7 @@ fn one_read_cut_short_makes_the_whole_run_short() {
 fn a_walk_that_never_reported_at_all_reads_as_interrupted() {
     // The reader thread died, or the process is coming down. Nothing may claim the
     // frontier was covered.
-    let run = run_for_test("silent");
+    let run = run_for_test(&test_volume_id("silent"));
     let q = query("report");
     let driven = drive(&run, &q, Vec::new(), 0, |_tx| {});
     assert_eq!(driven.ending, WalkEnding::Interrupted);
@@ -765,7 +773,7 @@ fn a_walk_that_never_reported_at_all_reads_as_interrupted() {
 fn our_own_cancel_comes_ahead_of_what_the_reads_say() {
     // They stopped because we did, so the order IS the difference between "you stopped it" and "the drive
     // went away".
-    let run = run_for_test("cancelled-first");
+    let run = run_for_test(&test_volume_id("cancelled-first"));
     let q = query("report");
     let sink = CollectorSearchEventSink::default();
     let judged = Judged::new(&q);
@@ -782,7 +790,7 @@ fn our_own_cancel_comes_ahead_of_what_the_reads_say() {
 /// the dialog say the drive had gone, over a share that was fine.
 #[test]
 fn a_failed_root_completes_the_walk_and_is_named() {
-    let run = run_for_test("failed-root");
+    let run = run_for_test(&test_volume_id("failed-root"));
     let q = query("report");
     let sink = CollectorSearchEventSink::default();
     let judged = Judged::new(&q);
@@ -809,7 +817,7 @@ fn a_stopped_run_stops_counting_as_well_as_showing() {
     // cover the COUNT, not just the rows: a walk winding down still hands over
     // whatever batch it was mid-way through, and counting those would leave the
     // number on screen creeping up after the user pressed Escape.
-    let run = run_for_test("stopped");
+    let run = run_for_test(&test_volume_id("stopped"));
     run.cancel_token().cancel();
     let q = query("report");
     let sink = CollectorSearchEventSink::default();
@@ -882,12 +890,18 @@ fn a_walked_entry_is_judged_by_its_tags_and_shown_with_them() {
         exclude_dir_names: Some(vec!["skipped".to_string()]),
         ..query("")
     };
-    let driven = drive(&run_for_test("tags"), &asking, Vec::new(), 0, feed);
+    let driven = drive(&run_for_test(&test_volume_id("tags")), &asking, Vec::new(), 0, feed);
     assert_eq!(shown(&driven), [("red.pdf".to_string(), vec!["Red".to_string()])]);
     let hidden = driven.sink.complete.lock_ignore_poison()[0].coverage.hidden_by_excludes;
     assert_eq!(hidden, 1, "the tagged one alone: the other isn't a match");
 
     // Asked without tags, a row still shows its own.
-    let driven = drive(&run_for_test("dots"), &query("blue"), Vec::new(), 0, feed);
+    let driven = drive(
+        &run_for_test(&test_volume_id("dots")),
+        &query("blue"),
+        Vec::new(),
+        0,
+        feed,
+    );
     assert_eq!(shown(&driven), [("blue.pdf".to_string(), vec!["Blue".to_string()])]);
 }

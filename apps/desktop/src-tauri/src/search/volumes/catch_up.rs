@@ -40,11 +40,11 @@ use crate::search::query::to_index_relative;
 /// **One copy at a time**: while a search still reads the arena before this one, the next copy
 /// waits for it ([`live_arenas`]). Whoever queued meanwhile is then served by one catch-up.
 /// After [`PATIENCE`] the arena is served as it is, and `honors` says it's behind.
-pub(crate) fn catch_up_volume(volume_id: &str, asked_at: Instant) -> VolumeLoad {
+pub(crate) fn catch_up_volume(volume_id: &VolumeId, asked_at: Instant) -> VolumeLoad {
     catch_up_within(volume_id, asked_at, PATIENCE)
 }
 
-pub(super) fn catch_up_within(volume_id: &str, asked_at: Instant, patience: Duration) -> VolumeLoad {
+pub(super) fn catch_up_within(volume_id: &VolumeId, asked_at: Instant, patience: Duration) -> VolumeLoad {
     let gate = load_gate(volume_id);
     let gate_held = gate.lock_ignore_poison();
     loop {
@@ -58,7 +58,7 @@ pub(super) fn catch_up_within(volume_id: &str, asked_at: Instant, patience: Dura
 
         // Both taken BEFORE the rows, as a load's are (see `load_volume_blocking`).
         let read_started_at = Instant::now();
-        let coverage_token = index().coverage_token(&VolumeId::from_wire(volume_id));
+        let coverage_token = index().coverage_token(volume_id);
         if owes_a_whole_read(volume_id, &warm, &[coverage_token]) {
             drop(warm);
             if live_arenas::wait_for_room(volume_id, patience.saturating_sub(asked_at.elapsed())) {

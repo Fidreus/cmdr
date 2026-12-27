@@ -7,6 +7,7 @@
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -78,14 +79,14 @@ impl Fetch {
 /// any other file.
 pub(super) struct VolumeImage {
     path: AppPathBuf,
-    volume_id: String,
+    volume_id: VolumeId,
     /// The document's session closed: stop pulling.
     closed: Arc<AtomicBool>,
     fetch: Fetch,
 }
 
 impl VolumeImage {
-    pub(super) fn new(path: AppPathBuf, volume_id: String, closed: Arc<AtomicBool>) -> Self {
+    pub(super) fn new(path: AppPathBuf, volume_id: VolumeId, closed: Arc<AtomicBool>) -> Self {
         Self {
             path,
             volume_id,

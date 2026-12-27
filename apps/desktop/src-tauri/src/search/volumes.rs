@@ -15,6 +15,8 @@
 //! the timers are global here, keyed off `DIALOG_OPEN` + `LAST_SEARCH_ACTIVITY`,
 //! exactly as the single-volume design was.
 
+#[cfg(test)]
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 #[cfg(test)]
 use std::path::Path;
@@ -24,9 +26,9 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use crate::ignore_poison::IgnorePoison;
 use crate::index_host::index;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
+use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 use cmdr_index::store::IndexStore;
-use cmdr_index::{CoverageToken, ROOT_VOLUME_ID, ReadPool};
+use cmdr_index::{CoverageToken, ReadPool};
 
 use super::index::{SearchIndex, load_search_index};
 
@@ -102,7 +104,7 @@ impl SearchDirs {
     }
 
     /// A volume's drive-index database, whether or not it exists.
-    fn index_db(&self, volume_id: &str) -> PathBuf {
+    fn index_db(&self, volume_id: &VolumeId) -> PathBuf {
         self.drive_index.join(format!("index-{volume_id}.db"))
     }
 }
@@ -141,7 +143,7 @@ impl Drop for TestDataDirGuard {
 /// before this takes the map entry, rather than resurrecting stale rows after the
 /// destructive operation returns. Recreating a database restarts its row ids, so
 /// its old arena cannot be caught up against the replacement.
-pub(crate) fn forget_volume(volume_id: &str) {
+pub(crate) fn forget_volume(volume_id: &VolumeId) {
     let gate = load_gate(volume_id);
     let _gate_held = gate.lock_ignore_poison();
     SEARCH_INDICES.lock_ignore_poison().remove(volume_id);
@@ -152,16 +154,14 @@ pub(crate) fn forget_volume(volume_id: &str) {
 
 /// Keep test cleanup on the same lifecycle operation production uses.
 #[cfg(test)]
-pub(crate) fn forget_volume_for_test(volume_id: &str) {
+pub(crate) fn forget_volume_for_test(volume_id: &VolumeId) {
     forget_volume(volume_id);
 }
 
 /// Put `volume` in the cache as it is, in the place of whatever is there.
 #[cfg(test)]
-pub(crate) fn put_back_for_test(volume_id: &str, volume: Arc<LoadedVolume>) {
-    SEARCH_INDICES
-        .lock_ignore_poison()
-        .insert(volume_id.to_string(), volume);
+pub(crate) fn put_back_for_test(volume_id: &VolumeId, volume: Arc<LoadedVolume>) {
+    SEARCH_INDICES.lock_ignore_poison().insert(volume_id.clone(), volume);
 }
 
 /// Every arena this process has built, so a test can pin how many one search pays
@@ -230,7 +230,7 @@ impl LoadedVolume {
     pub(crate) fn for_test(index: SearchIndex, pool: ReadPool, mount_root: Option<String>) -> Self {
         Self {
             index: Arc::new(index),
-            live: LiveArena::new("outside-the-cache"),
+            live: LiveArena::new(&test_volume_id("outside-the-cache")),
             pool: Arc::new(pool),
             mount_root,
             generation: 0,
@@ -277,42 +277,42 @@ pub(crate) enum VolumeLoad {
 
 /// Every loaded volume's search state, keyed by volume id. Cleared wholesale when
 /// the dialog goes idle.
-static SEARCH_INDICES: LazyLock<Mutex<HashMap<String, Arc<LoadedVolume>>>> =
+static SEARCH_INDICES: LazyLock<Mutex<HashMap<VolumeId, Arc<LoadedVolume>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// In-flight load cancel flags, keyed by volume id, so `release_search_index` can
 /// abort a long root pre-load the moment the dialog closes.
-static LOADING: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static LOADING: LazyLock<Mutex<HashMap<VolumeId, Arc<AtomicBool>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Per-volume load gates: whoever holds one is loading that volume, and everyone
 /// else waits for its result instead of starting a second pass over the same DB.
 /// Keyed per volume, so different volumes still load concurrently.
-static LOAD_GATES: LazyLock<Mutex<HashMap<String, Arc<Mutex<()>>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static LOAD_GATES: LazyLock<Mutex<HashMap<VolumeId, Arc<Mutex<()>>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Bumped by [`cancel_active_loads`]. A thread that WAITED on someone else's load
 /// re-reads this before starting its own: without it, cancelling (dialog closed
 /// mid-load) would just hand the multi-second load to the next thread in line.
 static CANCEL_EPOCH: AtomicU64 = AtomicU64::new(0);
 
-fn load_gate(volume_id: &str) -> Arc<Mutex<()>> {
+fn load_gate(volume_id: &VolumeId) -> Arc<Mutex<()>> {
     LOAD_GATES
         .lock_ignore_poison()
-        .entry(volume_id.to_string())
+        .entry(volume_id.clone())
         .or_default()
         .clone()
 }
 
 // ── Loading ──────────────────────────────────────────────────────────
 
-fn get_loaded_raw(volume_id: &str) -> Option<Arc<LoadedVolume>> {
+fn get_loaded_raw(volume_id: &VolumeId) -> Option<Arc<LoadedVolume>> {
     SEARCH_INDICES.lock_ignore_poison().get(volume_id).cloned()
 }
 
 /// Whether a volume's arena has fallen behind its DB. Only root can: the global
 /// writer generation moves on every root mutation, while a non-root volume stamps
 /// `0` and simply reloads next dialog session.
-fn is_stale(volume_id: &str, v: &LoadedVolume) -> bool {
-    volume_id == ROOT_VOLUME_ID && v.generation != index().search_generation()
+fn is_stale(volume_id: &VolumeId, v: &LoadedVolume) -> bool {
+    volume_id == root_volume_id_ref() && v.generation != index().search_generation()
 }
 
 /// A cheap handle to a volume's warm arena, refreshing it in the BACKGROUND when it
@@ -327,7 +327,7 @@ fn is_stale(volume_id: &str, v: &LoadedVolume) -> bool {
 /// [`REFRESH_MIN_INTERVAL`] of extra staleness — on top of the seconds the indexer
 /// itself lags disk — for an instant answer, and bounds the rebuild cost to one pass
 /// per interval instead of one per search.
-pub(crate) fn get_loaded(volume_id: &str) -> Option<Arc<LoadedVolume>> {
+pub(crate) fn get_loaded(volume_id: &VolumeId) -> Option<Arc<LoadedVolume>> {
     let v = get_loaded_raw(volume_id)?;
     if is_stale(volume_id, &v) {
         spawn_background_refresh(volume_id);
@@ -343,12 +343,12 @@ const REFRESH_MIN_INTERVAL: std::time::Duration = std::time::Duration::from_secs
 
 /// When each volume's arena last STARTED a (re)load, for the [`REFRESH_MIN_INTERVAL`]
 /// floor.
-static LAST_LOAD_STARTED: LazyLock<Mutex<HashMap<String, std::time::Instant>>> =
+static LAST_LOAD_STARTED: LazyLock<Mutex<HashMap<VolumeId, std::time::Instant>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Whether a fresh (re)load may start now, recording the attempt when it may. Also
 /// declines while a load for this volume is already in flight.
-fn claim_load_slot(volume_id: &str, min_interval: std::time::Duration) -> bool {
+fn claim_load_slot(volume_id: &VolumeId, min_interval: std::time::Duration) -> bool {
     if LOADING.lock_ignore_poison().contains_key(volume_id) {
         return false;
     }
@@ -356,7 +356,7 @@ fn claim_load_slot(volume_id: &str, min_interval: std::time::Duration) -> bool {
     match last.get(volume_id) {
         Some(at) if at.elapsed() < min_interval => false,
         _ => {
-            last.insert(volume_id.to_string(), std::time::Instant::now());
+            last.insert(volume_id.clone(), std::time::Instant::now());
             true
         }
     }
@@ -366,16 +366,16 @@ fn claim_load_slot(volume_id: &str, min_interval: std::time::Duration) -> bool {
 ///
 /// Skips the swap when the arena was dropped meanwhile (idle timeout, dialog closed):
 /// re-inserting there would resurrect hundreds of MB nobody asked for.
-fn spawn_background_refresh(volume_id: &str) {
+fn spawn_background_refresh(volume_id: &VolumeId) {
     if !claim_load_slot(volume_id, REFRESH_MIN_INTERVAL) {
         return;
     }
-    let volume_id = volume_id.to_string();
+    let volume_id = volume_id.clone();
     tauri::async_runtime::spawn_blocking(move || refresh_volume(&volume_id));
 }
 
 /// The rebuild itself, on the calling thread.
-fn refresh_volume(volume_id: &str) {
+fn refresh_volume(volume_id: &VolumeId) {
     let Some(dirs) = SearchDirs::current() else { return };
     // Same gate `ensure_volume` uses, so a refresh and a cold load can't read the
     // same DB at once (a cold `ensure_volume` waiting here gets this arena).
@@ -400,11 +400,11 @@ fn refresh_volume(volume_id: &str) {
 /// The dialog asks this so it can tell "an arena is on its way, wait for the
 /// `search-index-ready` event" from "there is nothing to wait for". Without the
 /// distinction a machine that declined indexing waits forever and never searches.
-pub(crate) fn has_searchable_index(volume_id: &str) -> bool {
+pub(crate) fn has_searchable_index(volume_id: &VolumeId) -> bool {
     if get_loaded_raw(volume_id).is_some() {
         return true;
     }
-    if volume_id == ROOT_VOLUME_ID {
+    if volume_id == root_volume_id_ref() {
         return index().read_pool(&root_volume_id()).is_some();
     }
     SearchDirs::current().is_some_and(|dirs| dirs.index_db(volume_id).exists())
@@ -426,7 +426,7 @@ pub(crate) fn has_searchable_index(volume_id: &str) -> bool {
 /// The meta comes off this load's own pool, ❌ not `Index::status`: the arena,
 /// its pool, and this read must all describe the one file this load opened, and
 /// the loader finds that file through its own `SearchDirs`.
-fn read_mount_root(pool: &ReadPool, volume_id: &str) -> Option<String> {
+fn read_mount_root(pool: &ReadPool, volume_id: &VolumeId) -> Option<String> {
     let recorded = pool
         .with_conn(|conn| IndexStore::get_meta(conn, "volume_path").ok().flatten())
         .ok()
@@ -445,7 +445,7 @@ fn read_mount_root(pool: &ReadPool, volume_id: &str) -> Option<String> {
 /// The fallback half of [`read_mount_root`], and the only source a live search
 /// has when the volume has no arena to read the meta from — a drive nobody ever
 /// indexed still has a mount root, and the walk reports paths under it.
-pub(crate) fn registry_mount_root(volume_id: &str) -> Option<String> {
+pub(crate) fn registry_mount_root(volume_id: &VolumeId) -> Option<String> {
     crate::volume_registry::get_volume_manager()
         .get(volume_id)
         .and_then(|v| crate::volumes::mount_text_of(v.root()))
@@ -466,10 +466,10 @@ pub(crate) fn boot_mount_root() -> Option<String> {
 
 /// Where a volume's paths hang off, whatever its index says: a loaded arena's own root, else the boot
 /// volume's or the live registry's.
-pub(crate) fn mount_root_of(volume_id: &str, loaded: Option<&LoadedVolume>) -> Option<String> {
+pub(crate) fn mount_root_of(volume_id: &VolumeId, loaded: Option<&LoadedVolume>) -> Option<String> {
     match loaded {
         Some(loaded) => loaded.mount_root.clone(),
-        None if volume_id == ROOT_VOLUME_ID => boot_mount_root(),
+        None if volume_id == root_volume_id_ref() => boot_mount_root(),
         None => registry_mount_root(volume_id),
     }
 }
@@ -478,7 +478,7 @@ pub(crate) fn mount_root_of(volume_id: &str, loaded: Option<&LoadedVolume>) -> O
 /// read pool (root's from the live registry; a non-root volume's read-only straight
 /// from `index-{volume_id}.db` on disk), loads the arena, reads the mount root, and
 /// loads the volume's importance weights into `WEIGHTS`.
-fn load_volume_blocking(volume_id: &str, dirs: &SearchDirs, cancel: &AtomicBool) -> VolumeLoad {
+fn load_volume_blocking(volume_id: &VolumeId, dirs: &SearchDirs, cancel: &AtomicBool) -> VolumeLoad {
     #[cfg(test)]
     ARENAS_BUILT.fetch_add(1, Ordering::Relaxed);
 
@@ -486,9 +486,9 @@ fn load_volume_blocking(volume_id: &str, dirs: &SearchDirs, cancel: &AtomicBool)
     // older than it is rather than newer. Under-claiming costs a catch-up; the
     // other way round would serve a coverage answer the arena can't back.
     let read_started_at = std::time::Instant::now();
-    let coverage_token = index().coverage_token(&VolumeId::from_wire(volume_id));
+    let coverage_token = index().coverage_token(volume_id);
 
-    let (pool, mount_root, generation) = if volume_id == ROOT_VOLUME_ID {
+    let (pool, mount_root, generation) = if volume_id == root_volume_id_ref() {
         // Root's pool is the live registry's; absent means the root scan hasn't
         // produced a searchable index yet (indexing off / first scan running).
         match index().read_pool(&root_volume_id()) {
@@ -548,7 +548,7 @@ fn load_volume_blocking(volume_id: &str, dirs: &SearchDirs, cancel: &AtomicBool)
 /// the second one waits for the first's arena instead of reading the same multi-GB DB
 /// a second time (which cost a duplicate load AND a transient second copy of the
 /// arena whenever a search arrived while the dialog's pre-load was still running).
-pub(crate) fn ensure_volume(volume_id: &str) -> VolumeLoad {
+pub(crate) fn ensure_volume(volume_id: &VolumeId) -> VolumeLoad {
     if let Some(v) = get_loaded(volume_id) {
         return VolumeLoad::Loaded(v);
     }
@@ -573,20 +573,16 @@ pub(crate) fn ensure_volume(volume_id: &str) -> VolumeLoad {
 
     LAST_LOAD_STARTED
         .lock_ignore_poison()
-        .insert(volume_id.to_string(), std::time::Instant::now());
+        .insert(volume_id.clone(), std::time::Instant::now());
     let cancel = Arc::new(AtomicBool::new(false));
-    LOADING
-        .lock_ignore_poison()
-        .insert(volume_id.to_string(), cancel.clone());
+    LOADING.lock_ignore_poison().insert(volume_id.clone(), cancel.clone());
 
     let outcome = load_volume_blocking(volume_id, &dirs, &cancel);
 
     LOADING.lock_ignore_poison().remove(volume_id);
 
     if let VolumeLoad::Loaded(ref v) = outcome {
-        SEARCH_INDICES
-            .lock_ignore_poison()
-            .insert(volume_id.to_string(), v.clone());
+        SEARCH_INDICES.lock_ignore_poison().insert(volume_id.clone(), v.clone());
         ensure_backstop_running();
     }
     outcome

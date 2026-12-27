@@ -164,11 +164,11 @@ fn bench_typing_during_a_first_scan() {
             for _ in 0..SEARCHES {
                 // allowed-test-sleep: the pause between two typed searches.
                 std::thread::sleep(BETWEEN_SEARCHES);
-                let marks = volumes::take_marks_for_test(VOLUME_ID);
+                let marks = volumes::take_marks_for_test(&test_volume_id(VOLUME_ID));
                 let started = Instant::now();
                 whole();
                 without.push(started.elapsed());
-                volumes::mark_shown_beyond(VOLUME_ID, &marks);
+                volumes::mark_shown_beyond(&test_volume_id(VOLUME_ID), &marks);
 
                 let started = Instant::now();
                 whole();

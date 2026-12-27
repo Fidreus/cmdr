@@ -11,7 +11,7 @@ use cmdr_about::fact::{Fact, UnknownWhy};
 use cmdr_about::provenance::{CmdrOperation, LandedBy, StartedBy};
 use cmdr_about::text::ItemText;
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{DEFAULT_VOLUME_ID, NodeIdentity, VolumeId};
+use cmdr_fs::volume::{NodeIdentity, VolumeId, root_volume_id_ref};
 use cmdr_operation_log::query::{LandedAt, landed_at};
 use cmdr_operation_log::store::{OperationLogStoreError, open_read_connection};
 use cmdr_operation_log::types::{Initiator, OpKind};
@@ -22,16 +22,16 @@ pub(crate) struct History {
     /// `operation-log.db`.
     pub(crate) db: PathBuf,
     /// The item's volume, as the resolver named it.
-    pub(crate) volume_id: String,
+    pub(crate) volume_id: VolumeId,
 }
 
 impl History {
     /// The app's open log, for an item on `volume_id`. `None` when the log
     /// isn't open: the card then has no history row.
-    pub(crate) fn of_the_app(volume_id: &str) -> Option<Self> {
+    pub(crate) fn of_the_app(volume_id: &VolumeId) -> Option<Self> {
         Some(Self {
             db: crate::operation_log_host::db_path()?,
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
         })
     }
 }
@@ -43,7 +43,7 @@ pub(crate) fn cmdr_operation(history: &History, path: &str, node: Option<NodeIde
 
 /// A registered volume's display name. A lookup in the registry, which never
 /// dials or touches the volume.
-fn registered_volume_name(volume_id: &str) -> Option<String> {
+fn registered_volume_name(volume_id: &VolumeId) -> Option<String> {
     crate::volume_registry::get_volume_manager()
         .get(volume_id)
         .map(|volume| volume.name().to_string())
@@ -54,7 +54,7 @@ pub(crate) fn cmdr_operation_naming(
     history: &History,
     path: &str,
     node: Option<NodeIdentity>,
-    volume_name: &dyn Fn(&str) -> Option<String>,
+    volume_name: &dyn Fn(&VolumeId) -> Option<String>,
 ) -> Fact<CmdrOperation> {
     // No node to ask about (a filesystem with no birth time: exFAT, FAT): the log
     // records none there either, so nothing it holds can be tied to this item, even
@@ -72,7 +72,7 @@ pub(crate) fn cmdr_operation_naming(
         return Fact::unknown(UnknownWhy::NoRecord);
     };
     match read(history, &path, node) {
-        Ok(Some((landed_on, landed))) => fact_of(landed, &landed_on, volume_name),
+        Ok(Some((landed_on, landed))) => fact_of(landed, landed_on.as_str(), volume_name),
         Ok(None) => Fact::unknown(UnknownWhy::NoRecord),
         Err(error) => {
             // The kind of failure, ❌ never the path: logs ride error reports.
@@ -93,25 +93,22 @@ fn read(
     history: &History,
     path: &AppPath,
     node: NodeIdentity,
-) -> Result<Option<(String, LandedAt)>, OperationLogStoreError> {
+) -> Result<Option<(VolumeId, LandedAt)>, OperationLogStoreError> {
     let conn = open_read_connection(&history.db)?;
-    let mut volume_ids = vec![DEFAULT_VOLUME_ID];
-    if history.volume_id != DEFAULT_VOLUME_ID {
+    let mut volume_ids = vec![root_volume_id_ref()];
+    if history.volume_id != *root_volume_id_ref() {
         volume_ids.push(&history.volume_id);
     }
     let mut answers = Vec::with_capacity(volume_ids.len());
     for volume_id in volume_ids {
-        answers.push((
-            volume_id.to_string(),
-            landed_at(&conn, &VolumeId::from_wire(volume_id), path, node)?,
-        ));
+        answers.push((volume_id.clone(), landed_at(&conn, volume_id, path, node)?));
     }
     Ok(strongest(answers))
 }
 
 /// The answer that says most: the newest operation that landed the node, else
 /// that the node was replaced since, else nothing.
-fn strongest(answers: Vec<(String, LandedAt)>) -> Option<(String, LandedAt)> {
+fn strongest(answers: Vec<(VolumeId, LandedAt)>) -> Option<(VolumeId, LandedAt)> {
     let when = |landed: &LandedAt| match landed {
         LandedAt::ByOperation { at, .. } => Some(*at),
         LandedAt::NodeChangedSince | LandedAt::NoRecord => None,
@@ -130,7 +127,11 @@ fn strongest(answers: Vec<(String, LandedAt)>) -> Option<(String, LandedAt)> {
 
 /// The card's fact for what the log answered. `landed_on` is the volume id the
 /// row was found under.
-fn fact_of(landed: LandedAt, landed_on: &str, volume_name: &dyn Fn(&str) -> Option<String>) -> Fact<CmdrOperation> {
+fn fact_of(
+    landed: LandedAt,
+    landed_on: &str,
+    volume_name: &dyn Fn(&VolumeId) -> Option<String>,
+) -> Fact<CmdrOperation> {
     let (kind, initiator, at, source_volume_id, source_path, dates_changed) = match landed {
         LandedAt::ByOperation {
             kind,
@@ -155,7 +156,7 @@ fn fact_of(landed: LandedAt, landed_on: &str, volume_name: &dyn Fn(&str) -> Opti
         initiator: started_by(initiator),
         source_path: (!made_new).then(|| ItemText::new(&source_path)),
         source_volume: (!made_new && source_volume_id.as_str() != landed_on)
-            .then(|| volume_name(source_volume_id.as_str()))
+            .then(|| volume_name(&source_volume_id))
             .flatten()
             .map(|name| ItemText::new(&name)),
         dates_changed,

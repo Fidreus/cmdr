@@ -16,6 +16,7 @@
 //! (or F3 on it) skips the pull; a crash leaves it to the viewer's startup reaper, since
 //! it's the same `.cmdr-viewer-*` family.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -59,7 +60,7 @@ impl PreviewTarget {
 /// cancel does.
 pub(crate) fn resolve_preview_target(
     path: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     limit: u64,
     open: &PendingOpen,
     ticket: &PullTicket,
@@ -72,7 +73,7 @@ pub(crate) fn resolve_preview_target(
 #[cfg(test)]
 fn resolve_preview_target_in(
     path: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &std::path::Path,
     limit: u64,
     ticket: &PullTicket,
@@ -87,7 +88,7 @@ fn resolve_preview_target_in(
 /// only while its ticket is current (the show checks that, hit or not).
 fn resolve_with(
     path: &AppPath,
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &std::path::Path,
     limit: u64,
     open: &PendingOpen,
@@ -104,7 +105,7 @@ fn resolve_with(
 /// A path the pull doesn't copy: the panel opens the file where it is, the one crossing to
 /// its native form. An app path with none (a scheme path on a volume assumed visible) has no
 /// file to show.
-fn show_in_place(path: &AppPath, volume_id: &str, os_visible: impl FnOnce() -> bool) -> PreviewTarget {
+fn show_in_place(path: &AppPath, volume_id: &VolumeId, os_visible: impl FnOnce() -> bool) -> PreviewTarget {
     if !os_visible() {
         // The pull copies every file the OS can't open, so this is only a race: the
         // volume went from OS-visible to not between the pull's read and this one.
@@ -178,7 +179,7 @@ pub(crate) fn no_preview_stand_in(path: &str) -> PathBuf {
 /// ❌ Not `supports_local_fs_access()`: that asks whether CMDR reads through `std::fs`, and
 /// direct SMB answers `false` while its `/Volumes/…` paths are exactly the NSURL the panel
 /// needs. Keying on it made Quick Look a silent no-op on a direct-SMB pane.
-fn paths_are_os_visible(volume_id: &str) -> bool {
+fn paths_are_os_visible(volume_id: &VolumeId) -> bool {
     match crate::volume_registry::get_volume_manager().get(volume_id) {
         Some(volume) => volume.paths_are_os_visible(),
         None => {

@@ -18,8 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 
 use crate::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{VolumeId, root_volume_id};
-use cmdr_index::ROOT_VOLUME_ID;
+use cmdr_fs::volume::{VolumeId, root_volume_id, root_volume_id_ref};
 
 use super::set_data_dir;
 use crate::search::ranking::ImportanceWeights;
@@ -30,11 +29,12 @@ use crate::search::ranking::ImportanceWeights;
 /// A missing/empty entry degrades ranking to match-quality + recency — today's
 /// behavior. Held as `Arc` so a search clones a cheap handle and ranks against a
 /// stable snapshot even if a reload swaps it mid-search.
-static WEIGHTS: LazyLock<Mutex<HashMap<String, Arc<ImportanceWeights>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static WEIGHTS: LazyLock<Mutex<HashMap<VolumeId, Arc<ImportanceWeights>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// A cheap clone of a volume's importance weight snapshot, for the engine to rank
 /// against. Empty when none loaded (degrades to match-quality + recency).
-pub(crate) fn weights_for(volume_id: &str) -> Arc<ImportanceWeights> {
+pub(crate) fn weights_for(volume_id: &VolumeId) -> Arc<ImportanceWeights> {
     WEIGHTS
         .lock_ignore_poison()
         .get(volume_id)
@@ -43,10 +43,10 @@ pub(crate) fn weights_for(volume_id: &str) -> Arc<ImportanceWeights> {
 }
 
 /// Install a freshly built map for a volume, replacing whatever it had.
-pub(super) fn store_weights(volume_id: &str, weights: ImportanceWeights) {
+pub(super) fn store_weights(volume_id: &VolumeId, weights: ImportanceWeights) {
     WEIGHTS
         .lock_ignore_poison()
-        .insert(volume_id.to_string(), Arc::new(weights));
+        .insert(volume_id.clone(), Arc::new(weights));
 }
 
 /// Patch a volume's cached weight map with one incremental pass's edits, in place.
@@ -69,7 +69,7 @@ pub(super) fn store_weights(volume_id: &str, weights: ImportanceWeights) {
 /// Removals go FIRST, matching the order the store's transaction applied them, so a
 /// path-hash collision between a removal and an upsert resolves in favor of the
 /// upsert (the fresher fact).
-fn apply_weight_delta(volume_id: &str, upserted: &[(String, f64)], removed: &[String]) -> bool {
+fn apply_weight_delta(volume_id: &VolumeId, upserted: &[(String, f64)], removed: &[String]) -> bool {
     let mut weights_by_volume = WEIGHTS.lock_ignore_poison();
     let Some(entry) = weights_by_volume.get_mut(volume_id) else {
         return false;
@@ -100,11 +100,11 @@ fn apply_weight_delta(volume_id: &str, upserted: &[(String, f64)], removed: &[St
 /// tens of MB and one that only ever holds what it keeps. It matters most for root,
 /// whose map reloads on EVERY recompute (the subscriber below) while the old one is
 /// still live.
-pub(super) fn load_weights(data_dir: &Path, volume_id: &str) -> ImportanceWeights {
+pub(super) fn load_weights(data_dir: &Path, volume_id: &VolumeId) -> ImportanceWeights {
     use cmdr_index::importance::{ImportanceIndex, SignalSet};
     // `SignalSet::all()` matters only for `explain`, which the bulk weight read
     // ignores; it's the correct default regardless.
-    let index = ImportanceIndex::open(data_dir, &VolumeId::from_wire(volume_id), SignalSet::all());
+    let index = ImportanceIndex::open(data_dir, volume_id, SignalSet::all());
     let mut weights = ImportanceWeights::empty();
     match index.for_each_nonzero_weight(|path, score| weights.insert(path, score)) {
         Ok(()) => {
@@ -145,7 +145,7 @@ pub(crate) fn start_importance_weight_subscriber(data_dir: PathBuf) {
     tauri::async_runtime::spawn(async move {
         let reload = {
             let dir = data_dir.clone();
-            move || store_weights(ROOT_VOLUME_ID, load_weights(&dir, ROOT_VOLUME_ID))
+            move || store_weights(root_volume_id_ref(), load_weights(&dir, root_volume_id_ref()))
         };
         let r = reload.clone();
         let _ = tauri::async_runtime::spawn_blocking(r).await;
@@ -154,7 +154,9 @@ pub(crate) fn start_importance_weight_subscriber(data_dir: PathBuf) {
                 // A delta is pure in-memory work (microseconds), so it stays on this
                 // task rather than paying for a blocking hop. A volume with no map
                 // yet has nothing to patch, so it falls back to the full load.
-                WeightRefresh::Patch { upserted, removed } => !apply_weight_delta(ROOT_VOLUME_ID, &upserted, &removed),
+                WeightRefresh::Patch { upserted, removed } => {
+                    !apply_weight_delta(root_volume_id_ref(), &upserted, &removed)
+                }
                 WeightRefresh::Reload => true,
                 WeightRefresh::Stop => break,
             };

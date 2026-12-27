@@ -1,6 +1,7 @@
 //! The answers of an OS with no Quick Look panel: nothing to preview in, and the rest are
 //! no-ops. Shared by the Linux and Windows arms.
 
+use cmdr_fs::volume::VolumeId;
 use std::sync::Mutex;
 
 use tauri::AppHandle;
@@ -16,12 +17,12 @@ pub(crate) fn init_state() -> QuickLookState {
 }
 
 /// No panel opened.
-pub(crate) async fn open(_app: AppHandle, _path: String, _volume_id: String) -> Result<QuickLookOutcome, String> {
+pub(crate) async fn open(_app: AppHandle, _path: String, _volume_id: VolumeId) -> Result<QuickLookOutcome, String> {
     Ok(QuickLookOutcome::NotPreviewable)
 }
 
 /// No panel to re-target.
-pub(crate) async fn set_path(_app: AppHandle, _path: String, _volume_id: String) -> Result<QuickLookOutcome, String> {
+pub(crate) async fn set_path(_app: AppHandle, _path: String, _volume_id: VolumeId) -> Result<QuickLookOutcome, String> {
     Ok(QuickLookOutcome::NotPreviewable)
 }
 
