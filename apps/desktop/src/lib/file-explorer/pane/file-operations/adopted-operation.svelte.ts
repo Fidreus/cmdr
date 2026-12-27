@@ -110,7 +110,7 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
      * birth context alive with the progress dialog unmounted — which is why
      * `anyDialogOpen()` is only half the test.
      */
-    foregroundOperation(operation: AdoptedOperationData): ForegroundOperationVerdict {
+    foregroundOperation: (operation: AdoptedOperationData): ForegroundOperationVerdict => {
       if (adoptedProps?.operationId === operation.operationId) {
         // Pressing Show on the operation already up. Deliberately not a
         // re-adoption: replacing the props remounts the dialog, which disposes
@@ -153,7 +153,7 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
      *  there: what a pane should do about a transfer belongs to the view that
      *  started it. `view.keptOpen`: the dialog stays up on its done state until
      *  `handleDoneClosed`, and says the counts itself. */
-    handleComplete(
+    handleComplete: (
       {
         filesProcessed,
         filesSkipped,
@@ -176,7 +176,7 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
         nothingLeft,
       }: TransferCompletePayload,
       view: CompletionView = { keptOpen: false },
-    ): void {
+    ): void => {
       const op = adoptedProps?.operationType ?? 'copy'
       log.info(
         '{op} complete (adopted): {filesProcessed} {filesNoun} ({filesSkipped} skipped, {refusedCount} refused, {bytes})',
@@ -229,14 +229,14 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
     },
 
     /** The person closed a finished adopted operation's done state. */
-    handleDoneClosed(): void {
+    handleDoneClosed: (): void => {
       settle()
       deps.onRefocus()
     },
 
     /** An adopted operation was cancelled. No pane work, for the same reason
      *  completion has none: the selection to adjust was never taken here. */
-    handleCancelled(filesProcessed: number): void {
+    handleCancelled: (filesProcessed: number): void => {
       const op = adoptedProps?.operationType ?? 'copy'
       log.info('{op} cancelled (adopted) after {filesProcessed} {filesNoun}', {
         op: transferOpLabel(op),
@@ -252,7 +252,7 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
      *  as it is for an operation this window started; only the pane tail is
      *  missing. The failure handover is the same too, so the corner chip and the
      *  toast stay quiet about what the user is already reading. */
-    handleError(error: WriteOperationError, progressAtStop: ProgressAtStop | null): void {
+    handleError: (error: WriteOperationError, progressAtStop: ProgressAtStop | null): void => {
       const op = adoptedProps?.operationType ?? 'copy'
       const failedOperationId = getForegroundOperationId()
       // No log line here: the adopted progress dialog already logged this failure,
@@ -264,7 +264,7 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
 
     /** The user sent an adopted operation back to the queue window (Background,
      *  F2, or a close). Stop showing it; it keeps running. */
-    handleQueue(): void {
+    handleQueue: (): void => {
       if (!adoptedProps) return
       log.info('{op} handed back to the queue window', { op: transferOpLabel(adoptedProps.operationType) })
 

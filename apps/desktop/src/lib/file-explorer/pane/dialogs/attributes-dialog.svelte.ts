@@ -24,12 +24,12 @@ export function createAttributesDialog(deps: AttributesDialogDeps) {
       return props
     },
 
-    show(opening: AttributesDialogPropsData) {
+    show: (opening: AttributesDialogPropsData) => {
       props = opening
     },
 
     /** The person confirmed: only what they touched goes, on the paths read at open. */
-    confirm(change: AttributeChangeRequest) {
+    confirm: (change: AttributeChangeRequest) => {
       const opened = props
       if (!opened) return
       props = null
@@ -49,7 +49,7 @@ export function createAttributesDialog(deps: AttributesDialogDeps) {
       })
     },
 
-    cancel() {
+    cancel: () => {
       props = null
       deps.onRefocus()
     },

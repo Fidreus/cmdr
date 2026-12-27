@@ -263,7 +263,7 @@ export function createUnlockFlow(deps: UnlockFlowDeps) {
     /** Raises the browse-time prompt: a listing failed because it needs the
      *  password (a header-encrypted archive, a repo's snapshots). No operation
      *  is involved; on unlock `retry` re-lists the same directory. */
-    promptForBrowse(info: BrowseUnlockRequest): void {
+    promptForBrowse: (info: BrowseUnlockRequest): void => {
       log.info('Directory listing needs a password ({state}): {path}', {
         state: info.wrongAttempt ? 'rejected' : 'first prompt',
         path: info.path,
@@ -284,7 +284,7 @@ export function createUnlockFlow(deps: UnlockFlowDeps) {
     /** A person entered a password. An archive stores it and retries at once
      *  (a wrong one re-raises the prompt); a repo checks it first, with the
      *  prompt still up. `remember` is the Keychain checkbox, a repo's only. */
-    handleSubmit(answer: { password: string; remember: boolean }): void {
+    handleSubmit: (answer: { password: string; remember: boolean }): void => {
       const pw = promptProps
       if (!pw || pw.checking) return
 
@@ -347,7 +347,7 @@ export function createUnlockFlow(deps: UnlockFlowDeps) {
      *  settled it), so the user simply doesn't get in. Transfer mode settles the
      *  operation exactly as a dismissed transfer error would, so nothing looks
      *  stuck. */
-    handleCancel(): void {
+    handleCancel: (): void => {
       const pw = promptProps
       const unlockId = pendingUnlockId
       if (pw) {

@@ -56,18 +56,18 @@ export function createTagEditorSlots(deps: TagEditorSlotsDeps) {
       return editor !== null || rename !== null
     },
 
-    showEditor(opening: TagEditorOpening) {
+    showEditor: (opening: TagEditorOpening) => {
       editor = opening
     },
 
     /** The popover closed (Esc, a click outside, or its apply landed). */
-    closeEditor() {
+    closeEditor: () => {
       editor = null
       deps.onRefocus()
     },
 
     /** ⌘R in the popover: the rename dialog takes its place. */
-    showRename(tag: { name: string; color: number }) {
+    showRename: (tag: { name: string; color: number }) => {
       const opened = editor
       if (!opened) return
       editor = null
@@ -75,7 +75,7 @@ export function createTagEditorSlots(deps: TagEditorSlotsDeps) {
     },
 
     /** The person confirmed: the rename starts as an operation, counted by the dialog. */
-    confirmRename(request: TagRenameRequest, itemCount: number) {
+    confirmRename: (request: TagRenameRequest, itemCount: number) => {
       const opened = rename
       if (!opened) return
       rename = null
@@ -95,7 +95,7 @@ export function createTagEditorSlots(deps: TagEditorSlotsDeps) {
       })
     },
 
-    cancelRename() {
+    cancelRename: () => {
       rename = null
       deps.onRefocus()
     },
