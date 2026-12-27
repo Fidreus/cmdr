@@ -2,11 +2,13 @@
     // The status corner's word on files being edited in other apps: the most urgent state of any of
     // them, and the way into the list. Nothing while no file is listed. A plain inline box: the
     // corner owns placement (`status-corner/CLAUDE.md`). What it says: `edit-words.ts::editChip`.
+    import { tick } from 'svelte'
     import Icon from '#lib/ui/Icon.svelte'
     import Popover from '#lib/ui/Popover.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatKeyCombo } from '#lib/shortcuts/key-capture.js'
-    import { chipWords, editChip } from './edit-words'
+    import { afterList } from './edit-focus'
+    import { chipSpeaksOf, chipWords, editChip } from './edit-words'
     import RemoteEditList from './RemoteEditList.svelte'
     import { closeRemoteEditList, listedEdits, openRemoteEditList, remoteEditState } from './remote-edit-state.svelte'
 
@@ -39,8 +41,17 @@
 
     function toggle(): void {
         if (remoteEditState.listOpen) closeRemoteEditList()
-        else openRemoteEditList()
+        else openRemoteEditList(chipSpeaksOf(listed))
     }
+
+    $effect(() => {
+        if (!remoteEditState.listOpen) return
+        return () => {
+            void tick().then(() => {
+                afterList(button)
+            })
+        }
+    })
 
     /** The keys a focused control here answers itself, which must not reach the panes behind. */
     const OWN_KEYS = new Set(['Enter', 'Space', 'Tab', '⇧Tab', '↑', '↓', '←', '→', 'Home', 'End', 'Escape'])

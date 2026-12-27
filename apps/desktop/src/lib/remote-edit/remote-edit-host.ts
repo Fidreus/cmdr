@@ -17,7 +17,7 @@ import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import type { ExplorerAPI } from '../../routes/(main)/explorer-api'
 import { announceEdit } from './announcer'
 import { editNews } from './edit-news'
-import { editStateWords, notificationWords } from './edit-words'
+import { chipSpeaksOf, editStateWords, notificationWords } from './edit-words'
 import {
   keptAreGone,
   openingIsOver,
@@ -137,7 +137,7 @@ function takeOpenEnded(ended: RemoteEditOpenEnded): void {
 
 /** “Show files being edited”, whatever there is to show. */
 export function showRemoteEditList(): void {
-  if (listedEdits().length > 0) openRemoteEditList()
+  if (listedEdits().length > 0) openRemoteEditList(chipSpeaksOf(listedEdits()))
   // Leftovers have no row: their toast is where they're dealt with.
   else if (remoteEditState.orphans.length > 0) syncOrphanToast(remoteEditState.orphans)
   else sayNothingEdited()

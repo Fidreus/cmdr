@@ -25,7 +25,7 @@ import type { EditWish } from './edit-news'
 import { asActionFailure } from './failures'
 import { sayActionRefused, sayAskingAgain } from './plain-toasts'
 import { askPutBack } from './put-back.svelte'
-import { closeRemoteEditList, remoteEditState } from './remote-edit-state.svelte'
+import { closeRemoteEditList, leaveListFor, remoteEditState } from './remote-edit-state.svelte'
 import { dropWish, wishFor } from './wishes'
 
 const log = getAppLogger('remote-edit')
@@ -152,11 +152,11 @@ export function runEditAction(action: EditAction, edit: RemoteEdit): void {
       void cancelOpening(edit.sessionId)
       return
     case 'resolve':
-      closeRemoteEditList()
+      leaveListFor(edit.sessionId)
       remoteEditState.dialog = { kind: 'conflict', sessionId: edit.sessionId }
       return
     case 'putBack':
-      closeRemoteEditList()
+      leaveListFor(edit.sessionId)
       askPutBack({ type: 'session', sessionId: edit.sessionId })
       return
     case 'show':
@@ -164,7 +164,7 @@ export function runEditAction(action: EditAction, edit: RemoteEdit): void {
       void showInPane(edit)
       return
     case 'stop':
-      if (edit.hasUnsent) closeRemoteEditList()
+      if (edit.hasUnsent) leaveListFor(edit.sessionId)
       askToStop(edit)
   }
 }

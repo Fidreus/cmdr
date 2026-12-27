@@ -30,6 +30,7 @@ import RemoteEditList from './RemoteEditList.svelte'
 import RemoteEditRow from './RemoteEditRow.svelte'
 import RemoteEditToastContent from './RemoteEditToastContent.svelte'
 import StopEditDialog from './StopEditDialog.svelte'
+import { registerFocusHome } from '#lib/ui/focus-restore.js'
 import { editFixture, editFixtures } from './edit-fixtures'
 import { adoptEdits, openRemoteEditList, remoteEditState, resetRemoteEdits } from './remote-edit-state.svelte'
 
@@ -159,6 +160,115 @@ describe('the list', () => {
     target.querySelector<HTMLInputElement>('input[role="switch"]')?.click()
     await settle()
     expect(m.setAuto).toHaveBeenCalledExactlyOnceWith('a', false)
+  })
+
+  const conflict = editFixture({
+    sessionId: 'c',
+    hasUnsent: true,
+    status: { type: 'conflict', conflict: 1, server: { size: 1, modifiedAt: 1 }, about: 'edit' },
+  })
+  const rows = (): (string | null)[] =>
+    [...target.querySelectorAll('[data-edit-row]')].map((row) => row.getAttribute('data-edit-row'))
+
+  it('puts trouble first, and moves no row while it’s open', async () => {
+    const fine = editFixture({ sessionId: 'fine' })
+    const waiting = editFixture({ sessionId: 'w', status: { type: 'waiting' } })
+    await openWith([fine, unsent, waiting, conflict])
+    expect(rows()).toEqual(['c', 'w', 'a', 'fine'])
+    list([{ ...conflict, sessionId: 'fine' }, uploading, waiting, { ...conflict, status: { type: 'clean' } }])
+    expect(rows()).toEqual(['c', 'w', 'a', 'fine'])
+    list([{ ...conflict, sessionId: 'new' }, uploading, waiting])
+    expect(rows()).toEqual(['w', 'a', 'new'])
+  })
+
+  it('opens on the file the corner spoke of', async () => {
+    show(RemoteEditIndicator)
+    // “Edits not saved back” is about the unsent one, though the waiting one stands above it.
+    list([editFixture({ sessionId: 'w', status: { type: 'waiting' } }), unsent])
+    target.querySelector('button')?.click()
+    flushSync()
+    await settle()
+    expect(document.activeElement?.closest('[data-edit-row]')?.getAttribute('data-edit-row')).toBe('a')
+  })
+
+  describe('gives the keyboard back', () => {
+    let pane: HTMLDivElement
+    let leaveHome: () => void
+    beforeEach(() => {
+      pane = document.createElement('div')
+      pane.tabIndex = 0
+      document.body.append(pane)
+      leaveHome = registerFocusHome({
+        root: () => pane,
+        refocus: () => {
+          pane.focus()
+        },
+      })
+    })
+    afterEach(() => {
+      leaveHome()
+      pane.remove()
+    })
+    const escapeFrom = (element: Element | null): void => {
+      element?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      flushSync()
+    }
+
+    it('to the pane on Escape, however the list was opened', async () => {
+      await openWith([unsent])
+      escapeFrom(document.activeElement)
+      await settle()
+      expect(document.activeElement).toBe(pane)
+      target.querySelector('button')?.click()
+      flushSync()
+      await settle()
+      expect(pane.contains(document.activeElement)).toBe(false)
+      escapeFrom(document.activeElement)
+      await settle()
+      expect(document.activeElement).toBe(pane)
+    })
+
+    it('to the file’s row after a question that came from it', async () => {
+      show(RemoteEditDialogs)
+      await openWith([unsent, conflict])
+      buttonNamed('Choose what to do').click()
+      flushSync()
+      await settle()
+      expect(remoteEditState.listOpen).toBe(false)
+      escapeFrom(target.querySelector('.modal-overlay'))
+      await settle()
+      expect(remoteEditState.listOpen).toBe(true)
+      expect(document.activeElement?.closest('[data-edit-row]')?.getAttribute('data-edit-row')).toBe('c')
+    })
+
+    it('to the pane after a question that came from elsewhere, or whose file is gone', async () => {
+      show(RemoteEditDialogs)
+      list([conflict])
+      remoteEditState.dialog = { kind: 'conflict', sessionId: 'c' }
+      flushSync()
+      await settle()
+      escapeFrom(target.querySelector('.modal-overlay'))
+      await settle()
+      expect(document.activeElement).toBe(pane)
+
+      show(RemoteEditIndicator)
+      openRemoteEditList()
+      flushSync()
+      buttonNamed('Choose what to do').click()
+      flushSync()
+      await settle()
+      list([])
+      await settle()
+      expect(document.activeElement).toBe(pane)
+    })
+  })
+
+  it('says why a file is on manual when Cmdr did it', async () => {
+    const manual = { ...unsent, autoUpload: false }
+    await openWith([manual])
+    expect(target.textContent).not.toContain('stopped sending them by itself')
+    list([{ ...manual, turnedManual: true }])
+    expect(target.textContent).toContain('Your saves come faster than they can upload')
   })
 
   it('closes on Escape', async () => {

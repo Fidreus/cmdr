@@ -292,6 +292,42 @@ export function editChip(listed: readonly RemoteEdit[]): EditChip | null {
   return { kind, attention: kind !== 'editing' && kind !== 'uploading' }
 }
 
+/** The file the corner's words are about, `null` where they're about all of them. */
+export function chipSpeaksOf(listed: readonly RemoteEdit[]): string | null {
+  const chip = editChip(listed)
+  if (chip === null || chip.kind === 'editing') return null
+  return troubleFirst(listed).find((edit) => chipKind(edit) === chip.kind)?.sessionId ?? null
+}
+
+/** Where a file stands in the list: what needs the person, then what waits, then the rest. */
+function listRank({ status }: RemoteEdit): number {
+  switch (status.type) {
+    case 'conflict':
+      return 0
+    case 'refused':
+      return 1
+    case 'unrecognized':
+      return 2
+    case 'waiting':
+      return 3
+    case 'unsent':
+      return 4
+    case 'opening':
+    case 'clean':
+    case 'settling':
+    case 'uploading':
+    case 'saved':
+    case 'reloading':
+    case 'ending':
+      return 5
+  }
+}
+
+/** The list's order as it opens. Files of one kind stay in the order they were opened. */
+export function troubleFirst(listed: readonly RemoteEdit[]): RemoteEdit[] {
+  return [...listed].sort((a, b) => listRank(a) - listRank(b))
+}
+
 const CHIP_KEYS: Record<EditChip['kind'], MessageKey> = {
   editing: 'remoteEdit.chip.editing',
   uploading: 'remoteEdit.chip.uploading',

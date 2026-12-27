@@ -29,6 +29,7 @@ questions, and the toasts (#2577). Rust owns the sessions, the watching, and eve
 - **No sentence outside `edit-words.ts` and the toasts**, and ❌ no `default` arm there: a new state must not compile
   until it has words.
 - **Screen readers hear problems only** (`announcer.ts`), ❌ never an upload: an editor may save every few seconds.
+- **A closing list or question leaves focus in a pane or the list** (`edit-focus.ts`), ❌ never on `<body>`.
 - **No component subscribes** (the corner's suites mount it bare), and the corner item keeps Enter from the panes.
 - **The generic operation surfaces stay quiet about a save**: `status-corner/operation-chip.ts::isFollowedElsewhere`.
 

@@ -3,11 +3,15 @@
      * The files being edited, one row each. It follows the live list, so a button can go under the
      * person's finger (“Upload now” once the upload starts): focus then moves within the same file's
      * row, else to the list's first control, ❌ never to nowhere.
+     *
+     * What needs the person comes first as it opens. ❗ The order then stays while it's open, or a row
+     * would move under somebody's pointer; a file that joins goes last.
      */
     import { onMount, tick, untrack } from 'svelte'
     import type { RemoteEdit } from '#lib/ipc/bindings.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { dependOn } from '#lib/utils/reactivity.js'
+    import { troubleFirst } from './edit-words'
     import RemoteEditRow from './RemoteEditRow.svelte'
 
     interface Props {
@@ -17,6 +21,13 @@
     }
 
     const { edits, focus }: Props = $props()
+
+    const order = untrack(() => troubleFirst(edits).map((edit) => edit.sessionId))
+    const placeOf = ({ sessionId }: RemoteEdit): number => {
+        const place = order.indexOf(sessionId)
+        return place === -1 ? order.length : place
+    }
+    const rows = $derived([...edits].sort((a, b) => placeOf(a) - placeOf(b)))
 
     let list = $state<HTMLUListElement>()
     /** The row focus was last in. */
@@ -36,8 +47,14 @@
     onMount(() => {
         if (focus === null) return
         const row = rowOf(focus)
-        row?.scrollIntoView({ block: 'nearest' })
         focusFirstIn(row)
+        // Once the popover is placed: before that it's as tall as its rows, and nothing scrolls.
+        const timer = setTimeout(() => {
+            row?.scrollIntoView({ block: 'nearest' })
+        }, 0)
+        return () => {
+            clearTimeout(timer)
+        }
     })
 
     function noteFocus(event: FocusEvent): void {
@@ -61,7 +78,7 @@
 <div class="panel">
     <h2 class="type-group-heading">{tString('remoteEdit.list.title')}</h2>
     <ul bind:this={list} onfocusin={noteFocus}>
-        {#each edits as edit (edit.sessionId)}
+        {#each rows as edit (edit.sessionId)}
             <li data-edit-row={edit.sessionId}><RemoteEditRow {edit} /></li>
         {/each}
     </ul>

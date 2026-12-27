@@ -74,8 +74,14 @@ Both files have the same name, so `compareVersions` tells the compare window who
   every save.
 - **The list is a `Popover`**, whose trap and Escape are the primitive's. While it's open, `+page.svelte` counts it as
   an overlay, so the dialog gate refuses commands behind it.
-- **Focus**: the rows are keyed by session and the buttons by action, so a live update keeps both. When the focused
-  button itself goes, the list moves focus within that row, else to the first control.
+- **Order**: what needs the person first (`troubleFirst`: conflict, refused, unrecognized, waiting, unsent, the rest),
+  settled as the list opens. ❗ It stays while the list is open, or a row would move under somebody's pointer.
+- **It opens on the file the corner spoke of** (`chipSpeaksOf`), scrolled into view.
+- **Where focus goes after** (`edit-focus.ts`): the list gives it back to the pane, ❌ not to the corner item, which
+  answers no pane key. A question that came from a row (`askedFrom`) brings the list back on that row; any other gives
+  it to the pane. Over the operation log, the dialog's own restore has done it already.
+- **Focus in the list**: the rows are keyed by session and the buttons by action, so a live update keeps both. When the
+  focused button itself goes, the list moves focus within that row, else to the first control.
 - **`remoteEdits.show`** (palette) is the keyboard's way in, since `Tab` is the pane switch. With nothing listed it says
   so, or brings the leftovers' toast back.
 - **Leftovers** (`orphans`) have no server to name, so no row: a lasting toast, one at a time, since a stack full of

@@ -14,6 +14,7 @@ import {
   clickButtonByText,
   dismissAllToasts,
   ensureExplorerFocused,
+  escapeOverlayUntilGone,
   getOpenedPaths,
   moveCursorToFile,
 } from './helpers.js'
@@ -75,7 +76,27 @@ export async function answerConflict(tauriPage: PageLike, answer: string): Promi
   await expect.poll(async () => tauriPage.isVisible(CONFLICT), { timeout: waitBudget(5000) }).toBeTruthy()
   await tauriPage.click(`${CONFLICT} [data-answer="${answer}"]`)
   await expect.poll(async () => tauriPage.isVisible(CONFLICT), { timeout: waitBudget(5000) }).toBeFalsy()
+  await leaveList(tauriPage)
 }
+
+/** After a question that came from the list: it's back, and Escape gives the keyboard to the pane. */
+export async function leaveList(tauriPage: PageLike): Promise<void> {
+  await expect.poll(async () => tauriPage.isVisible(LIST), { timeout: waitBudget(5000) }).toBeTruthy()
+  await escapeOverlayUntilGone(tauriPage, LIST)
+  const isInExplorer = `document.querySelector('.dual-pane-explorer')?.contains(document.activeElement) ?? false`
+  await expect.poll(() => tauriPage.evaluate<boolean>(isInExplorer), { timeout: waitBudget(5000) }).toBe(true)
+}
+
+/** The file the focused pane's cursor is on, and how many are selected there. */
+export const cursorAndSelection = (tauriPage: PageLike): Promise<{ cursor: string | null; selected: number }> =>
+  tauriPage.evaluate(`(function () {
+    var pane = document.querySelector('.file-pane.is-focused');
+    var cursor = pane && pane.querySelector('.file-entry.is-under-cursor');
+    return {
+      cursor: cursor && cursor.getAttribute('data-filename'),
+      selected: pane ? pane.querySelectorAll('.file-entry.is-selected').length : 0,
+    };
+  })()`)
 
 /** Stops everything that's being edited, whatever state a test left it in. */
 export async function stopEditing(tauriPage: PageLike): Promise<void> {

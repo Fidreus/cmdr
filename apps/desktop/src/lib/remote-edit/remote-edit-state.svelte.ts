@@ -39,6 +39,8 @@ interface RemoteEditState {
   /** The file whose row the list opens on, `null` for the first. */
   listFocus: string | null
   dialog: EditDialog | null
+  /** The file whose row the open question came from, so the list comes back after it. */
+  askedFrom: string | null
   putBack: PutBackFlow | null
 }
 
@@ -48,6 +50,7 @@ const EMPTY: RemoteEditState = {
   listOpen: false,
   listFocus: null,
   dialog: null,
+  askedFrom: null,
   putBack: null,
 }
 
@@ -124,6 +127,12 @@ export function openRemoteEditList(focus: string | null = null): void {
 export function closeRemoteEditList(): void {
   remoteEditState.listOpen = false
   remoteEditState.listFocus = null
+}
+
+/** Hands over from the list, which would cover it, to a question about one of its files. */
+export function leaveListFor(sessionId: string): void {
+  closeRemoteEditList()
+  remoteEditState.askedFrom = sessionId
 }
 
 /** For the host's teardown and for tests. */

@@ -36,7 +36,9 @@ import {
 import {
   answerConflict,
   CHIP,
+  cursorAndSelection,
   edit,
+  leaveList,
   LIST,
   openIn,
   openList,
@@ -150,6 +152,25 @@ test.describe('Editing files on an SFTP server in another app', () => {
     expect(direct.list(dir)).toEqual(['notes.txt', 'site.conf'])
   })
 
+  test('saves leave the cursor and the selection on the file', async ({ tauriPage }) => {
+    // The one with a file below it, which the cursor used to jump to.
+    const copy = await edit(tauriPage, 'notes.txt')
+    await mcpCall('select', { pane: 'left', names: ['notes.txt', 'site.conf'] })
+    const before = { cursor: 'notes.txt', selected: 2 }
+    await expect.poll(() => cursorAndSelection(tauriPage), { timeout: waitBudget(5000) }).toEqual(before)
+    for (const content of ['once\n', 'twice, and longer\n']) {
+      fs.writeFileSync(copy, content)
+      await serverHolds('notes.txt', content)
+      // The pane has heard of the save once it shows the new size.
+      const size = `(function () {
+        var row = document.querySelector('.file-pane.is-focused .file-entry[data-filename="notes.txt"]');
+        return row !== null && row.textContent.includes('${String(content.length)} bytes');
+      })()`
+      await expect.poll(() => tauriPage.evaluate<boolean>(size), { timeout: waitBudget(10_000) }).toBe(true)
+      expect(await cursorAndSelection(tauriPage)).toEqual(before)
+    }
+  })
+
   test('Enter shows nothing until the first save, and opens every selected file', async ({ tauriPage }) => {
     const copy = await openIn(tauriPage, 'site.conf', 'Enter')
     expect(await tauriPage.isVisible(CHIP)).toBe(false)
@@ -200,6 +221,7 @@ test.describe('Editing files on an SFTP server in another app', () => {
     await serverHolds('site.conf', 'a mistake\n')
     await pressInList(tauriPage, 'Put back the original')
     await putBack()
+    await leaveList(tauriPage)
     await serverHolds('site.conf', ORIGINAL)
     await expect.poll(() => fs.readFileSync(copy, 'utf-8'), { timeout: waitBudget(10_000) }).toBe(ORIGINAL)
 

@@ -4,10 +4,11 @@
      * `routes/(main)/+layout.svelte`, after the page: the operation log raises the put-back question
      * over itself. What's open is `remote-edit-state.svelte.ts`'s; each dialog reads its file live.
      */
-    import { onMount } from 'svelte'
+    import { onMount, tick } from 'svelte'
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import type { PutBackCheck, RemoteEditConflictAnswer } from '#lib/ipc/bindings.js'
     import { registerEditAnnouncer } from './announcer'
+    import { afterQuestion } from './edit-focus'
     import ConflictDialog from './ConflictDialog.svelte'
     import PutBackDialog from './PutBackDialog.svelte'
     import StopEditDialog from './StopEditDialog.svelte'
@@ -17,6 +18,15 @@
 
     const dialog = $derived(remoteEditState.dialog)
     const edit = $derived(dialog === null ? undefined : editById(dialog.sessionId))
+
+    /** One question can lead to the next (Stop to the conflict), so only the last one's end counts. */
+    const isAsking = $derived(dialog !== null || remoteEditState.putBack !== null)
+    $effect(() => {
+        if (!isAsking) return
+        return () => {
+            void tick().then(afterQuestion)
+        }
+    })
 
     let announcer = $state<{ announce: (message: string) => void }>()
     onMount(() => registerEditAnnouncer((message) => announcer?.announce(message)))
