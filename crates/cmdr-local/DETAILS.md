@@ -408,7 +408,8 @@ so nothing a test can set up fails one without failing the other, and only a tra
 `LocalWindowsVolume` (`src/platform/local_windows.rs`) is the local disk on Windows, a SIBLING of `LocalPosixVolume`,
 and `src/platform/mod.rs` picks one per OS family (`cfg(unix)` / `cfg(target_os = "windows")`) as the alias
 `LocalVolume`. `rename_local_exclusive` and the shared constructors (`local_folder`, `on_mount`, `with_listing_hook`)
-are pinned to one signature across both.
+are pinned to one signature across both. The bodies that create, remove, rename, and re-date are in
+`src/platform/local_windows/mutations.rs`; what each promises is on the `Volume` method in `local_windows.rs`.
 
 **Decision**: a caller that means "this machine's local disk" names `LocalVolume`; one that depends on the OS family
 (modes, xattrs, inodes, errnos, `std::os::unix`, or the POSIX-only `barriers_issued`, `barriers`,
