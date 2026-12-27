@@ -427,6 +427,15 @@ fn share_relative_paths_in_fields() {
             r"tree: watch path=trips\2021, recursive=false, tree_id=5",
             r"tree: watch path=<dir>\<dir>, recursive=false, tree_id=5",
         ),
+        // Quoted, as `smb2` prints them since 0.32.1: what saving an edited file over SMB logs.
+        (
+            r#"security: set the DACL path="salaries.conf.cmdr-tmp-66381a4a-7bff""#,
+            r#"security: set the DACL path="<file>.conf.cmdr-tmp-66381a4a-7bff""#,
+        ),
+        (
+            r#"tree: renamed from="www\\salaries.conf.cmdr-tmp-66381a4a-7bff" to="www\\salaries.conf""#,
+            r#"tree: renamed from="<dir>\<file>.conf.cmdr-tmp-66381a4a-7bff" to="<dir>\<file>.conf""#,
+        ),
         // The `{path}: {message}` seam and a closing paren end an unquoted value too.
         (
             "SmbVolume::download(share=media, path=trips/a b.jpg): cancelled after 5 bytes",
