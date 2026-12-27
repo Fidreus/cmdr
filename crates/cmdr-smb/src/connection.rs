@@ -275,14 +275,26 @@ pub async fn try_open_share(
     Ok(rows)
 }
 
-/// The first batch of the share's top folder: an open, one query, and a close.
+/// The first batch of the share's top folder, `.` included: an open, one query, and a close.
+///
+/// ❗ A share of a whole Windows drive lists no `.`: the top of a volume has none (MS-FSA
+/// § 2.1.5.6.3). Its number takes one more round trip there, and only there.
 pub(crate) async fn first_rows(tree: &Arc<Tree>, conn: Connection) -> Result<Vec<smb2::DirectoryEntry>, smb2::Error> {
     let mut reader = tree
-        .open_directory_reader_with(conn, "", ListOptions::new().index_numbers(true))
+        .open_directory_reader_with(conn.clone(), "", ListOptions::new().index_numbers(true))
         .await?;
-    let rows = reader.next_batch().await?.unwrap_or_default();
-    // The answer is in. The session ends right after, and the handle with it.
+    let mut rows = reader.next_batch().await?.unwrap_or_default();
+    // The answer is in, so a close that doesn't go through changes nothing.
     let _ = reader.close().await;
+    if !rows.iter().any(|row| row.name == ".") {
+        let mut conn = conn;
+        let (_, identity) = tree.stat_with_identity(&mut conn, "").await?;
+        let mut own = smb2::DirectoryEntry::default();
+        own.name = ".".to_string();
+        own.is_directory = true;
+        own.index_number = identity.map(|identity| identity.index_number);
+        rows.push(own);
+    }
     Ok(rows)
 }
 

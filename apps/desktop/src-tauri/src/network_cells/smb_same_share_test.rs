@@ -202,9 +202,9 @@ async fn a_cancel_ends_the_wait_with_every_original_in_place() {
     assert_eq!(events.cancelled.lock_ignore_poison().len(), 1);
     assert_eq!(local.read("b.bin").as_deref(), Some(whole.as_slice()));
     assert_eq!(share.server.paths(DOCS), Vec::<String>::new());
-    share
-        .direct
-        .attempt_reconnect()
-        .await
-        .expect("nobody needs it to be the same any more");
+    // Nobody needs it to be the same any more, and the pane gave up trying long ago.
+    wait_until_async(WAIT, "the pane's connection to come back", || {
+        share.direct.connection_state() == Some(ConnectionState::Direct)
+    })
+    .await;
 }

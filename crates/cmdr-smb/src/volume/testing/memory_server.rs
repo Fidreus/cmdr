@@ -142,6 +142,7 @@ struct Shared {
     /// Taken by a restart, so nobody new gets in before it's over.
     door: tokio::sync::Mutex<()>,
     top_listings: AtomicUsize,
+    whole_drives: AtomicBool,
 }
 
 /// What a share serves: a disk with files on it, or the empty folder it'd be mounted on
@@ -181,6 +182,7 @@ impl MemorySmbServer {
             running: Mutex::default(),
             door: tokio::sync::Mutex::default(),
             top_listings: AtomicUsize::new(0),
+            whole_drives: AtomicBool::new(false),
         });
         for share in shares {
             let root = shared.node(None);
@@ -292,6 +294,12 @@ impl MemorySmbServer {
     /// Restarts with everything as it was.
     pub async fn restart(&self) {
         drop(self.end_every_connection().await);
+    }
+
+    /// Lists a share's top folder without `.` from now on, as Windows does where the share is a
+    /// whole drive.
+    pub fn share_whole_drives(&self) {
+        self.shared.whole_drives.store(true, Ordering::SeqCst);
     }
 
     /// How many times a client listed the top folder of any share.

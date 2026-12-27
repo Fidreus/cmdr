@@ -334,24 +334,31 @@ through its own reconnect).
   answers is installed, and the next look starts from there. The pane on a held share stays disconnected too, because
   it's the same session.
 - **What's compared**: the server's GUID, the top folder's own file number, and the numbers behind its first names. The
-  app judges (the `SamePlace` seam; rules: `apps/desktop/src-tauri/src/network/DETAILS.md` § "Opening a dropped share
-  again"). A detached host proves nothing, so a held share there never reconnects.
+  app judges (the `SamePlace` seam; rules: `crates/cmdr-network/DETAILS.md` § "Opening a dropped share again"). A
+  detached host proves nothing, so a held share there never reconnects. ❗ A share of a whole Windows drive lists no `.`
+  (MS-FSA § 2.1.5.6.3), so its own number is asked for (`connection.rs::first_rows`).
 - **What it's compared to** is the last look, taken in the background over the main session: after the connect, when an
   operation takes hold, and after a reconnect that compared nothing (❗ only once the share reads `Direct`, or the look
   gets no session and the share stays unknown).
 - **The operation's own work must never make it another share.** A name it makes or replaces in the top folder leaves
   the known look (`changed_on_share`), and while fewer than eight lasting names are known, each one asks for a new look.
   So an empty share becomes tellable by what the operation puts there.
+- **Nor other people's.** What the watcher hears came, went, or was renamed counts the same (`heard_of_a_change`), or a
+  folder everybody empties and fills (scans, an inbox) would have none of its first names left after an hour. ❗ Not
+  "modified": a folder reads so with every file that lands in it, and it may be the only name known.
+- **Once the last operation lets go, a share turned away for its sake comes back by itself** (`turned_away`). The pane's
+  own tries end after a minute, so nobody else would ask.
 - **Can't be proven, so the operation waits** until it's canceled or its wait runs out: a top folder that won't list, a
-  server that numbers nothing, a share that dropped before its first look landed, and an empty share whose server has no
-  GUID it minted.
+  server that numbers nothing, a share that dropped before its first look landed, an empty share whose server has no
+  GUID it minted, and a file system that hands out new numbers at each mount.
 - **The transfer session** isn't compared, but while the share is held it only opens beside a main session that was up
-  before the dial and still answers after it (`TransferSession::dial`), and a reconnect closes the one there was. ❗ A
-  small file rides it in one frame straight to its final name.
+  before the dial and still answers after it (`TransferSession::dial`), and every reconnect, held or not, closes the one
+  there was: opened before the disks were up, it leads to the empty folder for as long as it lives. ❗ A small file
+  rides it in one frame straight to its final name.
 - **Cost**: held, one open, query, and close per main reconnect, and one round trip per transfer session opened. Not
   held, nothing before the share is back.
 - Pinned by `same_share_test.rs` on the in-memory server, and end to end, a move included, by the app's
-  `apps/desktop/src-tauri/src/network/smb_same_share_test.rs`.
+  `apps/desktop/src-tauri/src/network_cells/smb_same_share_test.rs`.
 
 ### Which session a loss is about
 

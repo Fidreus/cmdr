@@ -1,6 +1,6 @@
 //! A share that answers again with another folder behind it, against the in-memory server. What
-//! that means for a move is the app's `network/smb_same_share_test.rs`, and what counts as the
-//! same is its `network/smb_same_share.rs`; the judge here goes by the numbers alone.
+//! that means for a move is the app's `network_cells/smb_same_share_test.rs`, and what counts as
+//! the same is `cmdr-network`'s `smb_same_share.rs`; the judge here goes by the numbers alone.
 
 use super::super::test_support::*;
 use super::super::testing::memory_server::MemorySmbServer;
@@ -17,9 +17,8 @@ struct ByNumbers;
 
 impl SamePlace for ByNumbers {
     fn is_the_same(&self, was: &PlaceLook, now: &PlaceLook) -> bool {
-        was.entries
-            .iter()
-            .any(|(name, number)| now.entries.get(name) == Some(number))
+        let kept = |(name, number)| now.entries.get(name) == Some(number);
+        was.own.is_some() && was.own == now.own && was.entries.iter().any(kept)
     }
 }
 
@@ -28,7 +27,10 @@ fn at(path: &str) -> AppPathBuf {
 }
 
 async fn docs_with(folders: &[&str]) -> (MemorySmbServer, SmbVolume) {
-    let server = MemorySmbServer::start(&[DOCS]).await;
+    docs_on(MemorySmbServer::start(&[DOCS]).await, folders).await
+}
+
+async fn docs_on(server: MemorySmbServer, folders: &[&str]) -> (MemorySmbServer, SmbVolume) {
     for folder in folders {
         server.put_folder(DOCS, folder);
     }
@@ -138,4 +140,110 @@ async fn what_the_operation_replaces_never_makes_it_another_share() {
     server.restart().await;
     finds_out(&share).await;
     share.attempt_reconnect().await.expect("it's the same share");
+}
+
+/// The pane gave up long before the operation did, so nobody else would try again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_share_turned_away_for_an_operation_comes_back_once_the_last_one_lets_go() {
+    let (server, share) = docs_with(&["reports"]).await;
+    let (first, second) = (share.hold_same_place(), share.hold_same_place());
+    server.restart_serving(DOCS, server.empty_disk()).await;
+    finds_out(&share).await;
+    assert!(share.attempt_reconnect().await.is_err(), "it's another folder");
+    drop(first);
+    assert!(share.attempt_reconnect().await.is_err(), "one still needs it");
+    drop(second);
+    wait_until_async(WAIT, "the share to come back", || {
+        share.connection_state() == Some(Seen::Direct)
+    })
+    .await;
+}
+
+/// Windows lists no `.` at the top of a volume, and that's where the share's own number comes from.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_share_of_a_whole_windows_drive_comes_back_as_itself() {
+    let server = MemorySmbServer::start(&[DOCS]).await;
+    server.share_whole_drives();
+    let (server, share) = docs_on(server, &["reports"]).await;
+    let _held = share.hold_same_place();
+    server.restart().await;
+    finds_out(&share).await;
+    share.attempt_reconnect().await.expect("it's the same share");
+}
+
+/// People go on working in a share during a long operation. Here everything it had at the start
+/// is moved on, and new files came.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_whose_files_all_changed_meanwhile_is_still_the_same_share() {
+    use smb2::{FileNotifyAction, FileNotifyEvent};
+    let (server, share) = docs_with(&["scan-1", "scan-2"]).await;
+    let _held = share.hold_same_place();
+    knows(&share, &["scan-1", "scan-2"]).await;
+
+    let colleague = connect_smb_volume(
+        DOCS,
+        MountAnchor::at_share_root("/Volumes/docs"),
+        &cmdr_fs::testing::test_volume_id("same-share-colleague"),
+        SmbConnectionParams::new("127.0.0.1", DOCS, server.port(), None, None),
+        VolumeHost::detached(),
+    )
+    .await
+    .expect("a guest gets in");
+    for scan in ["scan-1", "scan-2"] {
+        colleague.delete(&at(scan)).await.expect("deletes");
+    }
+    server.put_folder(DOCS, "scan-3");
+    // What the watcher hears, which the in-memory server doesn't tell.
+    let events = [
+        (FileNotifyAction::Removed, "scan-1"),
+        (FileNotifyAction::Removed, "scan-2"),
+        (FileNotifyAction::Added, "scan-3"),
+    ]
+    .map(|(action, name)| FileNotifyEvent {
+        action,
+        filename: name.to_string(),
+    });
+    let handle = share.inner.self_handle();
+    let feed = super::super::watcher::EventFeed {
+        host: &share.inner.host,
+        volume_id: &share.inner.volume_id,
+        share: &handle,
+        mount_path: &share.inner.active_mount_path,
+        root: "",
+        label: DOCS,
+    };
+    feed.collect(&events, &feed.anchor(), &mut std::collections::HashMap::new());
+
+    knows(&share, &["scan-3"]).await;
+    server.restart().await;
+    finds_out(&share).await;
+    share.attempt_reconnect().await.expect("it's the same share");
+}
+
+/// A folder reads as modified with every file that lands in it, and it may be the one name there
+/// is to tell the share by.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_modified_folder_stays_known() {
+    let (server, share) = docs_with(&["reports"]).await;
+    let _held = share.hold_same_place();
+    knows(&share, &["reports"]).await;
+    let looks = server.top_listings();
+    share
+        .inner
+        .heard_of_a_change(smb2::FileNotifyAction::Modified, "reports");
+    assert_eq!(share.inner.known_names_for_test(), Some(vec!["reports".to_string()]));
+    assert_eq!(server.top_listings(), looks);
+}
+
+/// One opened before the disks were up leads to the empty folder for as long as it lives, and an
+/// operation that starts meanwhile would write there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_reconnect_nobody_held_closes_the_transfer_session_too() {
+    let (server, share) = docs_with(&["reports"]).await;
+    drop(share.transfer_lease().await.expect("opens one"));
+    assert!(share.inner.transfer.is_up());
+    server.restart().await;
+    finds_out(&share).await;
+    share.attempt_reconnect().await.expect("nobody asked");
+    assert!(!share.inner.transfer.is_up());
 }

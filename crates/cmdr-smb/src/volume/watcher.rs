@@ -580,7 +580,7 @@ impl EventFeed<'_> {
 
     /// Files each event under the display path of its parent, its name readdressed
     /// to the share path ([`Self::root`] in front).
-    fn collect(
+    pub(super) fn collect(
         &self,
         events: &[smb2::FileNotifyEvent],
         anchor: &MountAnchor,
@@ -595,6 +595,9 @@ impl EventFeed<'_> {
             let share_path = readdress(self.root, filename);
             let parent = share_parent(&share_path);
             forget_spellings_in(self.share, parent);
+            if let Some(share) = self.share.live() {
+                share.heard_of_a_change(action, &share_path);
+            }
             let Some(parent_display) = to_display_path(anchor, parent) else {
                 continue;
             };

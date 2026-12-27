@@ -522,6 +522,7 @@ impl Client<'_> {
         let tree = &shares[&handle.share];
         let rows: Vec<_> = tree
             .get(&handle.path)
+            .filter(|_| !(handle.path.is_empty() && self.shared.whole_drives.load(Ordering::SeqCst)))
             .map(|node| row(".", node))
             .into_iter()
             .chain(

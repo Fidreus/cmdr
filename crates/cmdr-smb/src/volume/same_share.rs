@@ -13,13 +13,15 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::TransferHold;
 use cmdr_fs::volume::host::same_place::PlaceLook;
-use log::info;
+use log::{debug, info};
+use smb2::FileNotifyAction;
 use smb2::client::Connection;
 use smb2::client::tree::Tree;
 
@@ -34,7 +36,9 @@ const ENOUGH_NAMES: usize = 8;
 #[derive(Default)]
 pub(super) struct SameShare {
     /// Operations naming this share, running or waiting their turn.
-    holders: Arc<AtomicUsize>,
+    holders: AtomicUsize,
+    /// Whether a session was turned away for them, so the share is down only because of them.
+    turned_away: AtomicBool,
     /// The last look, over a session that was the share's.
     last: Mutex<Option<PlaceLook>>,
     /// One look at a time; whoever asks during one gets another after it.
@@ -54,13 +58,17 @@ pub(super) enum LeadsTo {
 
 impl SameShare {
     pub(super) fn is_held(&self) -> bool {
-        self.holders.load(Ordering::Acquire) > 0
+        self.holders.load(Ordering::SeqCst) > 0
     }
 
     /// Forgets what's known of `name`, whose number is another by now, and answers whether
     /// enough is left to tell the share by. A staged write's temp doesn't count: it's gone soon.
     fn knows_enough_without(&self, name: &str) -> bool {
         self.last.lock_ignore_poison().as_mut().is_some_and(|look| {
+            // A server that numbers nothing proves nothing, however often it's looked at.
+            if look.own.is_none() {
+                return true;
+            }
             look.entries.remove(name);
             let lasting = |name: &&String| !cmdr_fs::staging::is_staging_temp_name(name);
             look.entries.keys().filter(lasting).take(ENOUGH_NAMES).count() == ENOUGH_NAMES
@@ -68,10 +76,24 @@ impl SameShare {
     }
 }
 
+/// One operation's hold on the share.
+struct Held(Weak<SmbVolumeInner>);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        if let Some(share) = self.0.upgrade()
+            && share.same_share.holders.fetch_sub(1, Ordering::SeqCst) == 1
+        {
+            share.come_back_for_the_pane();
+        }
+    }
+}
+
 impl SmbVolume {
     /// Keeps a reconnect from coming back to another share for as long as the answer lives.
     pub(super) fn hold_same_share(&self) -> TransferHold {
-        let hold = TransferHold::counted(&self.inner.same_share.holders);
+        self.inner.same_share.holders.fetch_add(1, Ordering::SeqCst);
+        let hold = TransferHold::new(Held(Arc::downgrade(&self.inner)));
         // The last look can be hours old, and people went on working in the share since.
         self.inner.look_at_the_share();
         hold
@@ -81,14 +103,53 @@ impl SmbVolume {
     /// must never make the share look like another one, and an empty share can only be told by
     /// what the operation itself puts there.
     pub(super) fn changed_on_share(&self, smb_path: &str) {
-        let same_share = &self.inner.same_share;
-        if same_share.is_held() && !smb_path.contains('/') && !same_share.knows_enough_without(smb_path) {
-            self.inner.look_at_the_share();
-        }
+        self.inner.changed_on_share(smb_path);
     }
 }
 
 impl SmbVolumeInner {
+    fn changed_on_share(&self, smb_path: &str) {
+        let same_share = &self.same_share;
+        if same_share.is_held() && !smb_path.contains('/') && !same_share.knows_enough_without(smb_path) {
+            self.look_at_the_share();
+        }
+    }
+
+    /// The watcher heard that an entry came, went, or was renamed. Other people work in the
+    /// share during a long operation, and what's known has to keep up: in a folder where every
+    /// file is soon moved on, none of the first ones is left to tell it by.
+    ///
+    /// ❗ Not for an entry that was only modified: it keeps its number, and a folder reads as
+    /// modified with every file that lands in it.
+    pub(super) fn heard_of_a_change(&self, action: FileNotifyAction, smb_path: &str) {
+        if action != FileNotifyAction::Modified && !cmdr_fs::staging::is_staging_temp_name(smb_path) {
+            self.changed_on_share(smb_path);
+        }
+    }
+
+    /// The last operation let go. A session turned away for its sake is welcome now, and the
+    /// pane gave up trying long ago.
+    fn come_back_for_the_pane(&self) {
+        if !self.same_share.turned_away.swap(false, Ordering::SeqCst)
+            || self.is_retired()
+            || self.unmounted.load(Ordering::Relaxed)
+        {
+            return;
+        }
+        let Some(share) = self.me.upgrade() else {
+            return;
+        };
+        self.host.runtime().spawn(async move {
+            if let Err(e) = share.do_attempt_reconnect().await {
+                debug!(
+                    "share={:?} isn't back yet after the operation on it let go: {}",
+                    LogPrivate::volume(&share.share_name),
+                    LogError(&e)
+                );
+            }
+        });
+    }
+
     /// Looks at the share's top folder in the background, over the main session.
     pub(super) fn look_at_the_share(&self) {
         self.same_share.wanted.store(true, Ordering::Release);
@@ -136,24 +197,31 @@ impl SmbVolumeInner {
         if !self.same_share.is_held() {
             return LeadsTo::Whatever;
         }
-        let Some(now) = look(tree, conn).await else {
-            return LeadsTo::NotProven;
-        };
-        let last = self.same_share.last.lock_ignore_poison();
-        match last.as_ref() {
-            Some(was) if self.host.same_place().is_the_same(was, &now) => LeadsTo::TheSame(now),
-            _ => {
-                info!(
-                    "What the share {:?} has on it now isn't provably what it had, so the operation on it goes on waiting",
-                    LogPrivate::volume(&self.share_name)
-                );
-                LeadsTo::NotProven
+        if let Some(now) = look(tree, conn).await {
+            let last = self.same_share.last.lock_ignore_poison();
+            if last
+                .as_ref()
+                .is_some_and(|was| self.host.same_place().is_the_same(was, &now))
+            {
+                return LeadsTo::TheSame(now);
             }
         }
+        self.same_share.turned_away.store(true, Ordering::SeqCst);
+        // ❗ In this order: an operation that let go during the look either sees the flag, or is
+        // seen gone here.
+        if !self.same_share.is_held() {
+            return LeadsTo::Whatever;
+        }
+        info!(
+            "What the share {:?} has on it now isn't provably what it had, so the operation on it goes on waiting",
+            LogPrivate::volume(&self.share_name)
+        );
+        LeadsTo::NotProven
     }
 
     /// A rebuilt session that `led` here is installed.
     pub(super) fn installed_a_session_to(&self, led: LeadsTo) {
+        self.same_share.turned_away.store(false, Ordering::SeqCst);
         *self.same_share.last.lock_ignore_poison() = match led {
             LeadsTo::TheSame(look) => Some(look),
             LeadsTo::Whatever | LeadsTo::NotProven => None,
