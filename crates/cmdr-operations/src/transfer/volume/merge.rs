@@ -31,6 +31,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use super::super::super::state::WriteOperationState;
 use super::super::super::transfer_tree::{NodeId, TreeLevel, TreeOrder};
@@ -61,7 +62,7 @@ use super::unreached_rows::take_out_unreached;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{DirectoryCreation, EntryKind, Volume, VolumeError};
+use cmdr_fs::volume::{DirectoryCreation, EntryKind, ScanBoundary, ScanStop, ScanStopSignal, Volume, VolumeError};
 use cmdr_operation_log::types::SkipReason;
 
 /// Copies (merges) a directory tree from source to destination, streaming each
@@ -1223,9 +1224,15 @@ fn leave_out(
     progress.skip_leaf(skipped_bytes, node, why);
 }
 
+/// How long the count of a folder left out may take: it's for the numbers alone, so ❌ never what
+/// holds up the rest of the transfer.
+const COUNT_FOR: Duration = Duration::from_secs(20);
+
 /// [`leave_out`] for a protected folder, which stays with everything in it: every file under it
-/// counts as left out (one `scan_for_copy`, paid only here), so the counts add up to what the scan
-/// planned. One entry for a whole folder once hid most of what a move had left behind (#2594).
+/// counts as left out (one scan, paid only here), so the counts add up to what was planned. One
+/// entry for a whole folder once hid most of what a move had left behind (#2594).
+///
+/// The count stops at a Cancel, mid-listing too, and after [`COUNT_FOR`].
 async fn leave_folder_out(
     pool: &mut LeafPool<'_>,
     state: &Arc<WriteOperationState>,
@@ -1236,12 +1243,28 @@ async fn leave_folder_out(
     node: Option<NodeId>,
 ) {
     let why = NotLanded::because(SkipReason::Protected);
-    let volumes = [source_volume];
-    let counted = through_outages(state, &volumes, || source_volume.scan_for_copy(folder));
+    // As the transfer's own scan counted it, OS junk included or not.
+    let boundary = ScanBoundary::silent()
+        .stopping_at(ScanStop::new(Arc::clone(state) as Arc<dyn ScanStopSignal>))
+        .leaving_out(state.os_junk);
+    let (volumes, folders) = ([source_volume], [folder.to_owned()]);
+    let counting = through_outages(state, &volumes, || {
+        source_volume.scan_for_copy_batch_with_boundary(&folders, &boundary)
+    });
+    let counted = async {
+        tokio::select! {
+            biased;
+            () = state.stop_work.cancelled() => None,
+            counted = crate::rt::time::timeout(COUNT_FOR, counting) => counted.ok(),
+        }
+    };
     let (files, bytes, held) = match pool.drive(counted).await {
-        Ok(scan) => (scan.file_count, scan.total_bytes, Some(scan.file_count as u64)),
+        Some(Ok(scan)) => {
+            let found = scan.aggregate;
+            (found.file_count, found.total_bytes, Some(found.file_count as u64))
+        }
         // It stays either way; only its count is missing, which the list says.
-        Err(e) => {
+        Some(Err(e)) => {
             log::warn!(
                 "merge: couldn't count the folder left out {}: {}",
                 LogPrivate::path(folder),
@@ -1249,6 +1272,7 @@ async fn leave_folder_out(
             );
             (0, 0, None)
         }
+        None => (0, 0, None),
     };
     state
         .skips

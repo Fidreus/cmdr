@@ -1,6 +1,6 @@
-//! An agent's move whose DESTINATION share drops while the walk asks whether an entry may land
+//! An agent's move or copy whose DESTINATION share drops while the walk asks whether an entry may land
 //! there (#2594). The check looks at the share, so it can't be made while the share is out: the
-//! move waits for it like for any other step, and carries on only with an answer. ❗ No entry
+//! transfer waits for it like for any other step, and carries on only with an answer. ❗ No entry
 //! lands on a check nobody could make, however the wait ends.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -9,7 +9,7 @@ use std::time::Duration;
 use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{ConnectionState, InMemoryVolume, Volume};
+use cmdr_fs::volume::{BatchScanResult, ConnectionState, CopyScanResult, InMemoryVolume, ScanBoundary, Volume};
 
 use super::*;
 use crate::event_sinks::CollectorEventSink;
@@ -17,6 +17,7 @@ use crate::host::{Grounds, ProtectedEntries};
 use crate::outage_slot::OutagePolicy;
 use crate::testing::{TestOperations, app_path_buf};
 use crate::transfer::outage_volume_test_support::OutageVolume;
+use crate::transfer::volume::{copy_volumes_with_progress, forward_volume_methods};
 use crate::types::{StartAnswers, WriteOperationError, WriteOperationType};
 
 const WAIT: Duration = Duration::from_secs(10);
@@ -132,6 +133,21 @@ async fn rig_where(name: &'static str, set: impl FnOnce(&mut NeedsTheShare)) -> 
 }
 
 impl Rig {
+    async fn copy(&self) -> Result<(), WriteFailure> {
+        let op = self.engine.register_state(self.name, Arc::clone(&self.state));
+        copy_volumes_with_progress(
+            Arc::clone(&self.events) as Arc<dyn OperationEventSink>,
+            op.id(),
+            &self.state,
+            Arc::clone(&self.source) as Arc<dyn Volume>,
+            &[app_path_buf("/trip")],
+            Arc::clone(&self.share) as Arc<dyn Volume>,
+            app_path!("/"),
+            &VolumeCopyConfig::default(),
+        )
+        .await
+    }
+
     async fn run(&self) -> Result<(), WriteFailure> {
         let op = self.engine.register_state(self.name, Arc::clone(&self.state));
         move_volumes_with_progress(
@@ -308,4 +324,130 @@ async fn a_protected_folder_left_out_counts_every_file_in_it() {
     let completes = rig.events.complete.lock_ignore_poison();
     assert_eq!((completes[0].files_processed, completes[0].files_skipped), (FILES, 4));
     assert_eq!(rig.state.endings.not_done(WriteOperationType::Move), Some(4));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_whose_share_drops_at_the_landing_check_waits_and_copies_everything() {
+    let rig = rig("agent-copy-comes-back").await;
+    let share = Arc::clone(&rig.share);
+    rig.once_it_waits(move || share.become_reachable());
+
+    rig.copy().await.expect("the share came back within the budget");
+
+    assert!(rig.check.asked_while_out.load(Ordering::SeqCst) >= 1);
+    assert_eq!(rig.state.skips.snapshot().total, 0, "nothing was private");
+    assert_eq!(Rig::files_in(&rig.dest).await, FILES);
+    assert_eq!(rig.state.endings.not_done(WriteOperationType::Copy), Some(0));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_whose_share_never_comes_back_stops_and_counts_what_it_did_not_copy() {
+    for while_out in [Grounds::NO_ANSWER, Grounds::REFUSED, Grounds::NONE] {
+        let rig = rig_where("agent-copy-gives-up", |check| {
+            check.gives_up_at_once = true;
+            check.while_out = while_out;
+        })
+        .await;
+
+        let failure = rig.copy().await.expect_err("the share stayed away");
+
+        assert!(
+            matches!(failure.error, WriteOperationError::ServerConnectionLost { .. }),
+            "{while_out:?}: {:?}",
+            failure.error
+        );
+        assert!(!rig.dest.exists(app_path!("/trip/b")).await, "nothing landed unchecked");
+        assert_eq!(rig.state.skips.snapshot().total, 0, "no file is called private");
+        assert_eq!(
+            rig.state.endings.not_done(WriteOperationType::Copy),
+            Some((FILES - rig.state.endings.landed()) as u64)
+        );
+    }
+}
+
+type Fut<'a, T> = std::pin::Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// A server that answers every scan but one of `/trip/c`, the folder left out.
+struct NeverCounts {
+    inner: Arc<InMemoryVolume>,
+    counting: AtomicBool,
+}
+
+impl Volume for NeverCounts {
+    forward_volume_methods!(
+        inner => name, root, backend_kind, lane_key, connection_state, connection_generation, attempt_reconnect, list_directory,
+        get_metadata, exists, is_directory, create_file, create_directory, create_directory_all, delete, rename,
+        get_space_info, open_read_stream, create_directory_errors_on_existing_dir, apply_metadata, delete_directory,
+        resolved_path, links_land_last, listings_end_early, node_identity, reached_node, tells_links_apart,
+        undecided_folder, unlisted_files, flush_writes, unknown_length_files,
+    );
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn supports_streaming(&self) -> bool {
+        true
+    }
+    fn supports_local_fs_access(&self) -> bool {
+        false
+    }
+    fn scan_for_copy_batch_with_boundary<'a>(
+        &'a self,
+        paths: &'a [AppPathBuf],
+        boundary: &'a ScanBoundary<'a>,
+    ) -> Fut<'a, Result<BatchScanResult, VolumeError>> {
+        if paths.iter().all(|path| path.wire() != "/trip/c") {
+            return self.inner.scan_for_copy_batch_with_boundary(paths, boundary);
+        }
+        self.counting.store(true, Ordering::SeqCst);
+        Box::pin(std::future::pending())
+    }
+    fn scan_for_copy<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<CopyScanResult, VolumeError>> {
+        if path.wire() != "/trip/c" {
+            return self.inner.scan_for_copy(path);
+        }
+        self.counting.store(true, Ordering::SeqCst);
+        Box::pin(std::future::pending())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_ends_the_count_of_a_folder_left_out() {
+    let rig = rig_where("agent-count-cancelled", |check| {
+        check.private = Some("/trip/c");
+        check.drops_at = "nowhere";
+    })
+    .await;
+    let slow = Arc::new(NeverCounts {
+        inner: Arc::clone(&rig.source),
+        counting: AtomicBool::new(false),
+    });
+    let op = rig.engine.register_state(rig.name, Arc::clone(&rig.state));
+    // The Cancel a person's click takes, which fires the token a hanging call is raced against.
+    let cancel = async {
+        wait_until_async(WAIT, "the count to start", || slow.counting.load(Ordering::SeqCst)).await;
+        rig.engine.cancel_write_operation(op.id(), false);
+    };
+    let (sources, config) = ([app_path_buf("/trip")], VolumeCopyConfig::default());
+    let moving = move_volumes_with_progress(
+        Arc::clone(&rig.events) as Arc<dyn OperationEventSink>,
+        op.id(),
+        &rig.state,
+        Arc::clone(&slow) as Arc<dyn Volume>,
+        &sources,
+        Arc::clone(&rig.share) as Arc<dyn Volume>,
+        app_path!("/"),
+        &config,
+    );
+    let (ended, ()) = tokio::join!(tokio::time::timeout(Duration::from_secs(5), moving), cancel);
+    let failure = ended.expect("a Cancel ends it").expect_err("it was canceled");
+
+    assert!(matches!(failure.error, WriteOperationError::Cancelled { .. }));
+    let left = rig.state.skips.snapshot();
+    assert_eq!((left.items[0].whole_folder, left.items[0].files_inside), (true, None));
+    assert_eq!(
+        rig.state.endings.not_done(WriteOperationType::Move),
+        Some(Rig::files_in(&rig.source).await as u64),
+        "the folder's files count as not moved, counted or not"
+    );
 }
