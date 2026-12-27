@@ -87,7 +87,7 @@ impl Share {
         )
         .await
         .expect("a guest gets in");
-        register_session_unless_switched_off(&own.live, &volume_id, session, AskedBy::Cmdr, &[HOST], DOCS)
+        register_session_unless_switched_off(&own, &volume_id, session, AskedBy::Cmdr, &[HOST], DOCS)
             .await
             .expect("both switches are on");
         let direct = crate::network_host::network()

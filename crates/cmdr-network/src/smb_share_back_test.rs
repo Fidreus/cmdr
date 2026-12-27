@@ -42,7 +42,7 @@ impl Fixture {
         .await
         .expect("a guest gets in");
         crate::smb_server_guid::record_session_guid(&volume, &volume_id, DOCS, None).await;
-        register_session_unless_switched_off(&own.live, &volume_id, volume, AskedBy::Cmdr, &[HOST], DOCS)
+        register_session_unless_switched_off(&own, &volume_id, volume, AskedBy::Cmdr, &[HOST], DOCS)
             .await
             .expect("both switches are on");
         let volume = own.live.registry.get(&volume_id).expect("it's registered");
@@ -159,6 +159,102 @@ async fn a_look_the_drop_cut_off_keeps_what_was_known() {
             .get(&share.volume_id)
             .is_some_and(|(_, marks)| marks.top.is_some())
     );
+}
+
+/// Two looks can cross. The one asked for last wins, whichever answers last, and one from before
+/// the share was mounted again says nothing about what's there now.
+#[test]
+fn the_look_asked_for_last_is_the_one_kept() {
+    let volume_id = cmdr_fs::volume::smb_volume_id(HOST, 61_213, DOCS);
+    let saw = |own: u64| {
+        Some(TopFolder::of_look(&cmdr_fs::volume::host::same_place::PlaceLook {
+            own: Some(own),
+            ..Default::default()
+        }))
+    };
+    let known = || {
+        let mounted = MOUNTED.lock_ignore_poison();
+        mounted[&volume_id].1.top.clone().map(|top| {
+            let is = |own| top.compare(&saw(own).expect("a look")) == Likeness::Same;
+            [5_001, 5_002, 5_003].into_iter().find(|own| is(*own))
+        })
+    };
+
+    let before_the_mount = next_look();
+    file_mount(&volume_id, PATH, info(61_213));
+    keep_look(&volume_id, before_the_mount, saw(5_001));
+    assert!(known().is_none(), "another mount's look");
+
+    let (older, newer) = (next_look(), next_look());
+    keep_look(&volume_id, newer, saw(5_003));
+    keep_look(&volume_id, older, saw(5_002));
+    assert_eq!(known(), Some(Some(5_003)));
+
+    // Cut off: it says nothing, however new. A whole one after it still counts.
+    keep_look(&volume_id, next_look(), Some(TopFolder::default()));
+    assert_eq!(known(), Some(Some(5_003)));
+    keep_look(&volume_id, next_look(), saw(5_002));
+    assert_eq!(known(), Some(Some(5_002)));
+
+    MOUNTED.lock_ignore_poison().remove(&volume_id);
+}
+
+/// An Ask Cmdr turn can connect a share, on a runtime that ends with the turn. The look at its top
+/// folder goes on after that.
+#[test]
+fn a_look_outlives_the_turn_that_connected_the_share() {
+    let build = || tokio::runtime::Runtime::new().expect("a runtime builds");
+    let app = build();
+    let live = crate::live_volumes::LiveVolumes {
+        registry: Box::leak(Box::new(cmdr_volumes::testing::test_registry())),
+        news: Arc::new(crate::testing::RecordedNews::default()),
+    };
+    let host = cmdr_fs::volume::host::VolumeHost::builder().runtime(app.handle().clone());
+    let own = OwnNetwork::over(live, host.build());
+    let server = app.block_on(MemorySmbServer::start(&[DOCS]));
+    let volume_id = cmdr_fs::volume::smb_volume_id(HOST, server.port(), DOCS);
+    let session = app.block_on(async {
+        let volume = connect_smb_volume(
+            DOCS,
+            MountAnchor::at_share_root(PATH),
+            &volume_id,
+            SmbConnectionParams::new(HOST, DOCS, server.port(), None, None),
+            own.host.clone(),
+        )
+        .await
+        .expect("a guest gets in");
+        file_mount(&volume_id, PATH, info(server.port()));
+        volume
+    });
+
+    let turn = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime builds");
+    turn.block_on(register_session_unless_switched_off(
+        &own,
+        &volume_id,
+        session,
+        AskedBy::Cmdr,
+        &[HOST],
+        DOCS,
+    ))
+    .expect("both switches are on");
+    drop(turn);
+
+    let learned = || {
+        MOUNTED
+            .lock_ignore_poison()
+            .get(&volume_id)
+            .is_some_and(|(_, marks)| marks.top.is_some())
+    };
+    app.block_on(cmdr_fs::testing::wait_until_async(
+        Duration::from_secs(5),
+        "the look to come back",
+        learned,
+    ));
+    own.live.registry.unregister(&volume_id);
+    MOUNTED.lock_ignore_poison().remove(&volume_id);
 }
 
 /// The person's ask stands there too.

@@ -235,7 +235,7 @@ pub async fn register_replacing_predecessor(
 /// connections off for it while the dial was out: then the session is closed, nothing is
 /// registered, and the switch that did it is the answer.
 pub async fn register_session_unless_switched_off(
-    live: &LiveVolumes,
+    app: &FromApp,
     volume_id: &VolumeId,
     volume: cmdr_smb::volume::SmbVolume,
     asked_by: AskedBy,
@@ -254,10 +254,11 @@ pub async fn register_session_unless_switched_off(
         return Err(off);
     }
     crate::smb_share_back::note_mount(volume_id, &volume.root().wire());
-    register_replacing_predecessor(live, volume_id, std::sync::Arc::new(volume)).await;
-    // On its own task: the pane doesn't wait for it, and a slow server may take its time.
-    tokio::spawn(crate::smb_share_back::learn_top_folder(
-        live.registry,
+    register_replacing_predecessor(&app.live, volume_id, std::sync::Arc::new(volume)).await;
+    // On its own task: the pane doesn't wait for it, and a slow server may take its time. ❗ The
+    // app's runtime: an Ask Cmdr turn that connected the share ends before the look does.
+    app.host.runtime().spawn(crate::smb_share_back::learn_top_folder(
+        app.live.registry,
         volume_id.clone(),
     ));
     Ok(())
@@ -424,7 +425,7 @@ pub async fn register_smb_volume(app: &FromApp, mount: MountToUpgrade<'_>, notic
             // window, and any prior SmbVolume is retired (not torn down) before
             // we replace it.
             let servers = [server, resolved_server.as_str()];
-            if register_session_unless_switched_off(&app.live, &volume_id, volume, AskedBy::Cmdr, &servers, share)
+            if register_session_unless_switched_off(app, &volume_id, volume, AskedBy::Cmdr, &servers, share)
                 .await
                 .is_err()
             {
@@ -671,7 +672,7 @@ pub async fn try_smb_upgrade(
         Ok(volume) => {
             crate::smb_server_guid::record_session_guid(&volume, volume_id, share, username).await;
             let servers = [server, resolved_server.as_str()];
-            register_session_unless_switched_off(&app.live, volume_id, volume, asked_by, &servers, share)
+            register_session_unless_switched_off(app, volume_id, volume, asked_by, &servers, share)
                 .await
                 .map_err(|_| UpgradeError::SwitchedOff)?;
             log::info!(target: "cmdr_lib::network::smb_upgrade", "Registered SmbVolume for {} (id={})",

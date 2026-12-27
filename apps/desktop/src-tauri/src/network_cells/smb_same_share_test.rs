@@ -182,7 +182,7 @@ async fn opened_by_hand(share: &Share) -> usize {
     )
     .await
     .expect("a guest gets in");
-    register_session_unless_switched_off(&share.own.live, &volume_id, session, AskedBy::Cmdr, &[HOST], DOCS)
+    register_session_unless_switched_off(&share.own, &volume_id, session, AskedBy::Cmdr, &[HOST], DOCS)
         .await
         .expect("both switches are on");
     wait_until_async(WAIT, "the new watcher to connect", || {

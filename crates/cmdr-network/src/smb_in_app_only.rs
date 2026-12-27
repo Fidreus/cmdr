@@ -242,7 +242,7 @@ pub async fn register_smb_volume_in_app_only(
             crate::smb_server_guid::record_session_guid(&volume, &volume_id, share, username).await;
             let served_root = volume.root().wire().into_owned();
             crate::smb_upgrade::register_session_unless_switched_off(
-                &app.live,
+                app,
                 &volume_id,
                 volume,
                 AskedBy::Cmdr,

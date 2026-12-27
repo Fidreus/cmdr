@@ -71,6 +71,10 @@ struct Marks {
     server: Option<ServerGuid>,
     /// `None` until the session has listed it ([`learn_top_folder`]).
     top: Option<TopFolder>,
+    /// The turn ([`LOOKS`]) this mount was noted in. A look asked for before it saw the last one.
+    noted: u64,
+    /// The turn `top` was asked for in.
+    top_asked: u64,
 }
 
 /// A share that left by itself.
@@ -102,6 +106,10 @@ static MOUNTED: LazyLock<Mutex<HashMap<VolumeId, (SystemMount, Marks)>>> = LazyL
 /// again takes it out.
 static DROPPED: LazyLock<Mutex<HashMap<VolumeId, DroppedShare>>> = LazyLock::new(Mutex::default);
 
+/// Puts looks at top folders and the mounts they're for in the order they were asked for, since
+/// their answers come in any order.
+static LOOKS: AtomicU64 = AtomicU64::new(0);
+
 /// One attempt per share, however many files of however many operations wait for it. Called off
 /// when the last of them stops waiting.
 static ATTEMPTS: LazyLock<DialFlights<ShareReopening>> = LazyLock::new(DialFlights::new);
@@ -131,13 +139,21 @@ fn file_mount(volume_id: &VolumeId, root: &str, info: SmbMountInfo) {
     let marks = Marks {
         server: crate::smb_server_guid::live_share(volume_id).map(|live| live.server_guid),
         top: None,
+        noted: next_look(),
+        top_asked: 0,
     };
     MOUNTED.lock_ignore_poison().insert(volume_id.clone(), (mount, marks));
+}
+
+fn next_look() -> u64 {
+    LOOKS.fetch_add(1, Ordering::Relaxed) + 1
 }
 
 /// Has the session that serves `volume_id` list the share's top folder once, for telling the share
 /// from another one after a drop. Nothing to do for a share `note_mount` didn't keep.
 pub(crate) async fn learn_top_folder(volumes: &VolumeManager, volume_id: VolumeId) {
+    // ❗ Before the session is picked, so a look over the last one can't pass for this mount's.
+    let asked = next_look();
     if !MOUNTED.lock_ignore_poison().contains_key(&volume_id) {
         return;
     }
@@ -147,13 +163,27 @@ pub(crate) async fn learn_top_folder(volumes: &VolumeManager, volume_id: VolumeI
     let Some(share) = volume.as_any().downcast_ref::<SmbVolume>() else {
         return;
     };
-    let look = TopFolder::of(share).await;
-    if let Some((_, marks)) = MOUNTED.lock_ignore_poison().get_mut(&volume_id)
-        // ❗ A look the drop cut off, before or after the listing, never replaces a whole one:
-        // the share could never prove to be itself again. The next mount starts with none.
-        && (marks.top.is_none() || look.as_ref().is_some_and(TopFolder::is_whole))
-    {
+    keep_look(&volume_id, asked, TopFolder::of(share).await);
+}
+
+/// Keeps what the look asked for in turn `asked` saw, if it says more than what's known.
+///
+/// ❗ A look the drop cut off, before or after the listing, never replaces a whole one: the share
+/// could never prove to be itself again. An older one that took longer never replaces a newer one,
+/// and one from before this mount says nothing about it: the share there now may be another.
+fn keep_look(volume_id: &VolumeId, asked: u64, look: Option<TopFolder>) {
+    let mut mounted = MOUNTED.lock_ignore_poison();
+    let Some((_, marks)) = mounted.get_mut(volume_id).filter(|(_, marks)| marks.noted < asked) else {
+        return;
+    };
+    let is_whole = |top: &Option<TopFolder>| top.as_ref().is_some_and(TopFolder::is_whole);
+    let says_more = match is_whole(&marks.top) {
+        true => is_whole(&look) && marks.top_asked < asked,
+        false => look.is_some(),
+    };
+    if says_more {
         marks.top = look;
+        marks.top_asked = asked;
     }
 }
 
