@@ -84,8 +84,9 @@ async fn a_held_share_comes_back_only_as_itself_and_is_tried_again() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_share_nobody_holds_comes_back_as_whatever_it_is() {
     let (server, share) = docs_with(&["reports"]).await;
+    let looks = server.top_listings() + 1;
     drop(share.hold_same_place());
-    let looks = server.top_listings();
+    wait_until_async(WAIT, "the hold's own look", || server.top_listings() == looks).await;
     server.restart_serving(DOCS, server.empty_disk()).await;
     finds_out(&share).await;
     share.attempt_reconnect().await.expect("nobody asked");
@@ -225,9 +226,10 @@ async fn a_folder_whose_files_all_changed_meanwhile_is_still_the_same_share() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_modified_folder_stays_known() {
     let (server, share) = docs_with(&["reports"]).await;
+    let looks = server.top_listings() + 1;
     let _held = share.hold_same_place();
+    wait_until_async(WAIT, "the hold's own look", || server.top_listings() == looks).await;
     knows(&share, &["reports"]).await;
-    let looks = server.top_listings();
     share
         .inner
         .heard_of_a_change(smb2::FileNotifyAction::Modified, "reports");
