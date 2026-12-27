@@ -40,9 +40,8 @@
 //!
 //! **Not covered.** The reads before the call (a rename target's look-alike
 //! listing, a new entry's placement) when no pane answers them, and Paste as
-//! file (`create_numbered.rs`): it claims a numbered name by the create's own
-//! refusal, with no free-name check first, so a file of its size at the name
-//! after a drop proves nothing.
+//! file (`create_numbered.rs`): a drop fails it at once, with nothing under the
+//! name it was after.
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_operation_log::types::OperationId;

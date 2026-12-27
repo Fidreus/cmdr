@@ -187,6 +187,11 @@ impl Volume for AdbVolume {
 
     // ── The byte path ────────────────────────────────────────────────
 
+    /// `true`: every write here stages (`writes.rs`).
+    fn create_file_stages_itself(&self) -> bool {
+        true
+    }
+
     fn supports_streaming(&self) -> bool {
         true
     }

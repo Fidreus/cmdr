@@ -3,20 +3,28 @@
 //! content as a file" (the clipboard half is `clipboard/paste_file.rs`).
 //!
 //! Naming/dedup reuses the ONE ` (N)` convention via `cmdr_fs::numbered_names`
-//! (the same helper `hold_unique_name` uses), and writes atomically through
-//! `Volume::create_file` (`O_CREAT|O_EXCL`): the loop tries `<stem>.<ext>`,
-//! `<stem> (1).<ext>`, … retrying on the TYPED `VolumeError::AlreadyExists`, so
-//! there's no pre-scan-then-write TOCTOU window and it works on any writable
-//! volume (local or network).
+//! (the same helper `hold_unique_name` uses): the loop tries `<stem>.<ext>`,
+//! `<stem> (1).<ext>`, … moving on at the TYPED `VolumeError::AlreadyExists`,
+//! which the landing itself answers with, so a name taken meanwhile is never
+//! replaced. It works on any writable volume (local or network).
+//!
+//! ❗ The bytes stage on a `.cmdr-tmp-*` sibling first ([`place`]): a phone unplugged
+//! or a share dropped mid-upload takes the clean-up down with it, and half a
+//! screenshot stayed there as `pasted.png`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::numbered_names::numbered_name;
 
-use cmdr_fs::volume::{VolumeError, VolumeId, root_volume_id};
+use cmdr_fs::volume::{Volume, VolumeError, VolumeId, root_volume_id};
 use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
+use std::sync::Arc;
 
+use super::host::AnnouncedOnVolume;
 use super::mutation_error::MutationError;
 use super::routed_writes::route_serving;
+use super::state::WriteOperationState;
+use super::transfer::staged_write::{LandingError, StagedWrite};
+use super::transfer::volume::failed_path_text;
 use super::types::WriteOperationType;
 
 impl super::Operations {
@@ -26,9 +34,8 @@ impl super::Operations {
     /// `Path::join` put a `\` between a POSIX volume's folder and the name (`/share\pasted.png`,
     /// one name in `/`).
     ///
-    /// The write loops candidate names from `cmdr_fs::numbered_names`, calling
-    /// `Volume::create_file` (atomic O_EXCL create+write) and retrying on the typed
-    /// `AlreadyExists`. Emits the create synthetic listing diff on success so the
+    /// The write loops candidate names from `cmdr_fs::numbered_names`, trying the next on the
+    /// typed `AlreadyExists` ([`place`]). Emits the create synthetic listing diff on success so the
     /// new file lands in the pane and the cursor-land plumbing works like mkfile.
     pub async fn create_numbered_file(
         &self,
@@ -55,7 +62,7 @@ impl super::Operations {
             return Err(super::mutation_error::unregistered_volume_refusal(
                 self.host().volumes(),
                 volume_id_str,
-                crate::transfer::volume::failed_path_text(dir),
+                failed_path_text(dir),
             )
             .await);
         };
@@ -79,8 +86,9 @@ impl super::Operations {
         let scope = self.op_scope();
         super::journal::open_volume_op(&scope, &op_id, OpKind::CreateFile, initiator, &volume_id_str, None, 1);
 
-        // Atomic O_EXCL create+write, retrying the shared `<stem> (N).<ext>` names on
-        // the typed AlreadyExists (no pre-scan TOCTOU; works on any writable volume).
+        // Its state waits for nothing: a drop fails the paste at once (`instant_outage.rs`,
+        // "Not covered").
+        let state = self.instant_state();
         // The whole write runs INSIDE the managed op so its `Running` record brackets
         // the retries.
         let write = async {
@@ -93,8 +101,8 @@ impl super::Operations {
                 // Register the destination with the downloads watcher's ignore set
                 // before the syscall (no-op outside ~/Downloads, and for a volume with no
                 // local twin).
-                let _announced = self.host().announce_app_on(volume.as_ref(), &path_app);
-                match volume.create_file(&path_app, bytes).await {
+                let announced = self.host().announce_app_on(volume.as_ref(), &path_app);
+                match place(&state, (&volume, &volume_id_str), announced, bytes).await {
                     Ok(()) => break Ok::<(AppPathBuf, String), MutationError>((path_app, name)),
                     Err(VolumeError::AlreadyExists(_)) => {
                         counter = counter
@@ -123,11 +131,9 @@ impl super::Operations {
             );
             result
         };
-        // Its state waits for nothing: a paste claims its numbered name by the create's own
-        // refusal, so a drop fails it at once (`instant_outage.rs`, "Not covered").
         let result = self
             .manager()
-            .run_instant(descriptor, self.instant_state(), write_and_journal)
+            .run_instant(descriptor, Arc::clone(&state), write_and_journal)
             .await;
         let (new_path_app, final_name) = result?;
 
@@ -145,3 +151,42 @@ impl super::Operations {
         Ok(final_name)
     }
 }
+
+/// Puts `bytes` at `at`, whole or not at all, and answers `AlreadyExists` where something holds
+/// the name.
+async fn place(
+    state: &Arc<WriteOperationState>,
+    (volume, volume_id): (&Arc<dyn Volume>, &VolumeId),
+    at: AnnouncedOnVolume<'_>,
+    bytes: &[u8],
+) -> Result<(), VolumeError> {
+    let path = at.path();
+    if volume.create_file_stages_itself() {
+        return volume.create_file(path, bytes).await;
+    }
+    // Before the bytes go up, so the second paste into a folder costs no second upload. The
+    // landing asks again, for good.
+    match volume.get_metadata(path).await {
+        Err(VolumeError::NotFound(_)) => {}
+        Ok(_) => return Err(VolumeError::AlreadyExists(failed_path_text(path))),
+        Err(error) => return Err(error),
+    }
+    let staged = StagedWrite::begin_generated(state, &**volume, at, false, Some(volume_id));
+    if let Err(error) = volume.create_file(staged.target_app(), bytes).await {
+        staged.abandon(volume).await;
+        return Err(error);
+    }
+    match staged.commit(volume, bytes.len() as u64).await {
+        Ok(()) => Ok(()),
+        Err(LandingError::CutOff(cut_off)) => cut_off.give_up(volume).await.map_err(|failure| failure.error),
+        // It can't rename, so nothing can be staged there. The landing took the temp away.
+        Err(LandingError::Failed(failure)) if matches!(failure.error, VolumeError::NotSupported) => {
+            volume.create_file(path, bytes).await
+        }
+        Err(LandingError::Failed(failure)) => Err(failure.error),
+    }
+}
+
+#[cfg(test)]
+#[path = "create_numbered_tests.rs"]
+mod tests;

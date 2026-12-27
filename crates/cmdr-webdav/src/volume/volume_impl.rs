@@ -172,6 +172,11 @@ impl Volume for WebdavVolume {
         true
     }
 
+    /// `true`: `new_file.rs` stages wherever a MOVE is to be had, and knows where it isn't.
+    fn create_file_stages_itself(&self) -> bool {
+        true
+    }
+
     /// `true`: a cancelled PUT is dropped mid-body, and the server reads it on
     /// its own schedule. `mod_dav_fs` then stores the truncated body, after the
     /// delete `put_streaming` sent at once had already answered 404 (verified

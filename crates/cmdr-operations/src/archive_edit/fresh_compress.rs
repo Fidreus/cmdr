@@ -758,7 +758,7 @@ fn begin_stage(
     replace_existing: bool,
 ) -> StagedWrite {
     let archive = announce_app_on(state.scope().host(), dest_volume, archive_path);
-    StagedWrite::begin_generated(state, dest_volume, archive, replace_existing)
+    StagedWrite::begin_generated(state, dest_volume, archive, replace_existing, state.dest_volume_id())
 }
 
 fn volume_read_error(path: &AppPath, error: VolumeError) -> EditError {

@@ -2623,6 +2623,14 @@ pub trait Volume: Send + Sync {
         false
     }
 
+    /// Whether [`create_file`](Self::create_file) itself keeps a file that isn't whole yet off
+    /// the name it was given, as far as the server allows: by protocol, or by staging it. `false`
+    /// has the caller stage content that matters
+    /// (`crates/cmdr-operations/src/create_numbered.rs`).
+    fn create_file_stages_itself(&self) -> bool {
+        self.publishes_writes_whole()
+    }
+
     /// Whether an upload cut off mid-body may still LAND after the client gave
     /// up on it: the server reads the request on its own schedule and stores
     /// what arrived, so a delete sent right after the cut can come before the

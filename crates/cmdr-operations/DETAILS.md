@@ -522,14 +522,12 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   the write mid-flight. Its reply and settle carry the created file (`PasteClipboardReply`, `clipboard-paste-settled`),
   which is why it uses `reply_or_hand_off`, the value-carrying core of `reply_within`. The app half takes an
   already-read `ClipboardPayload` + a `&Path`, decoupled from NSPasteboard and the IPC edge, so it's `TempDir`-testable;
-  the engine's retry loop writes via `Volume::create_file` (O_EXCL) and bumps the counter on the TYPED
-  `VolumeError::AlreadyExists`, so there's no pre-scan-then-write TOCTOU and it works on any writable volume.
-  **Partial-file-on-timeout edge (accepted):** past 30 s the write future is dropped and a partial `pasted.<ext>` may
-  remain (the user sees a timeout and can retry or delete). It's bounded and rare (local writes never approach 30 s, and
-  on a local FS `create_file`'s `spawn_blocking` isn't even cancellable, so the file actually completes), and only
-  affects slow network volumes. If it ever matters, route paste-as-file through the managed transfer engine for
-  cancellation + no-partial guarantees. Pasteboard read + flavor precedence:
-  `apps/desktop/src-tauri/src/clipboard/DETAILS.md` § Paste clipboard content as a file.
+  the engine's loop bumps the counter on the TYPED `VolumeError::AlreadyExists`, which the landing answers with too, so
+  a name taken meanwhile keeps its file. ❗ The bytes stage on a `.cmdr-tmp-*` first (`create_numbered.rs::place`),
+  unless `Volume::create_file_stages_itself`: a connection that drops mid-upload takes the backend's own clean-up down
+  with it, and left half a screenshot as `pasted.png`. A volume that can't rename gets the plain create. Pinned by
+  `create_numbered_tests.rs`. Pasteboard read + flavor precedence: `apps/desktop/src-tauri/src/clipboard/DETAILS.md` §
+  Paste clipboard content as a file.
 
 ## Why `types` imports nothing
 

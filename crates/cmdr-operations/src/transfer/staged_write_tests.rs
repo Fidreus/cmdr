@@ -838,6 +838,7 @@ async fn a_refused_displacement_preserves_the_original_and_cleans_the_generated_
         dest.as_ref(),
         AnnouncedOnVolume::assumed(app_path!("/notes.txt")),
         true,
+        state.dest_volume_id(),
     );
     let temp_app = staged.target_app().to_owned();
     inner.create_file(&temp_app, b"NEW").await.unwrap();

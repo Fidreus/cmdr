@@ -193,19 +193,23 @@ pub(crate) struct StagedWrite {
 impl StagedWrite {
     /// Begins a tracked sibling stage for validated generated output. A target
     /// observed absent stays `ExpectedFree`, so a racing file is never cleared.
-    /// Announces like [`Self::begin`].
+    /// Announces like [`Self::begin`]. The temp is recorded in `home_volume`'s path space: the
+    /// state's own destination, or, for an instant op, whose state names none, the volume it writes to.
     pub(crate) fn begin_generated(
         state: &Arc<WriteOperationState>,
         dest_volume: &dyn Volume,
         final_path: AnnouncedOnVolume<'_>,
         replace_existing: bool,
+        home_volume: Option<&VolumeId>,
     ) -> Self {
         let staging = if replace_existing {
             WriteStaging::StageOntoClaimedName
         } else {
             WriteStaging::Stage
         };
-        Self::begin(state, dest_volume, final_path, staging)
+        let staged = Self::begin_recorded_in(state, final_path.path(), staging, home_volume.cloned());
+        state.scope().host().announce_app_on(dest_volume, staged.target_app());
+        staged
     }
 
     /// Picks the staging path and, when we own it, records it as an in-flight

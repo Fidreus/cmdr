@@ -124,7 +124,7 @@ macro_rules! forward_volume_methods {
             reads_need_a_local_copy, read_range, open_random_reader, pause_releases_read_stream, hold_for_transfer,
             hold_same_place, place_now, supports_foreground_yield, supports_foreground_yield_as_destination,
             connection_liveness, connection_bytes_received, foreground_pending, wait_until_foreground_idle,
-            write_is_single_shot, publishes_writes_whole, cut_off_write_may_land_late, write_from_stream,
+            write_is_single_shot, publishes_writes_whole, create_file_stages_itself, cut_off_write_may_land_late, write_from_stream,
             write_and_land, write_giving_access, renew_access, publish_whole, continues_writes,
             continue_write_from_stream, flush_writes, copy_within, copy_on_server, supports_copy_within,
             may_copy_on_server_from, supports_write_at_offset, write_at_offset
@@ -648,6 +648,7 @@ macro_rules! forward_volume_methods {
         $crate::forward_volume_methods!(@async $i $w, 'a, write_is_single_shot(length: ::cmdr_fs::volume::StreamLength) -> bool);
     };
     (@one $i:ident $w:tt, publishes_writes_whole) => { $crate::forward_volume_methods!(@sync $i $w, publishes_writes_whole() -> bool); };
+    (@one $i:ident $w:tt, create_file_stages_itself) => { $crate::forward_volume_methods!(@sync $i $w, create_file_stages_itself() -> bool); };
     (@one $i:ident $w:tt, cut_off_write_may_land_late) => { $crate::forward_volume_methods!(@sync $i $w, cut_off_write_may_land_late() -> bool); };
     (@one $i:ident $w:tt, write_and_land) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, write_and_land(
