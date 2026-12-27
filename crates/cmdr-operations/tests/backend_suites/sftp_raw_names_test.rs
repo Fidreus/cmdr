@@ -10,9 +10,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use cmdr_fs::app_path::app_text::read_on_volume;
 use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::{test_volume_id, wait_until_async};
+use cmdr_fs::testing::{TestDir, test_volume_id, wait_until_async};
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume};
 use cmdr_operation_log::rollback::{execute_rollback, rollback_operation};
 use cmdr_operation_log::types::{Initiator, OperationId};
@@ -20,7 +21,8 @@ use cmdr_operations::testing::{
     CollectorEventSink, Reversal, TestOperationLog, delete_volume_files_for_test, new_operation_state,
 };
 use cmdr_operations::{
-    BulkRenameRow, ConflictResolution, Operations, SourceFingerprint, VolumeCopyConfig, WriteOperationConfig,
+    BulkRenameRow, ConflictResolution, Operations, OriginalLook, SaveBack, SaveOutcome, SourceFingerprint,
+    VolumeCopyConfig, WriteOperationConfig,
 };
 
 use super::network_transfer_test_support::budget;
@@ -505,4 +507,48 @@ async fn a_mac_disk_refuses_a_name_that_isnt_utf8_and_says_so() {
     assert_eq!(landed, ["plain.txt"]);
     volumes().unregister(&here);
     volumes().unregister(&there);
+}
+
+/// A save of a file edited in the person's own app, and "save mine as a copy" (#2577).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
+async fn sftp_integration_an_edit_of_a_name_that_isnt_utf8_lands_on_that_file_alone() {
+    let (remote, dir) = server(SftpFixture::Stock, "raw-names-edit").await;
+    let folder = seed(remote.as_ref(), &dir).await;
+    let rig = Rig::new("raw-names-edit");
+    let id = rig.register("server", &remote);
+    let local = TestDir::new("raw-names-edit");
+    let snapshot = local.join("snapshot");
+    std::fs::write(&snapshot, b"edited").expect("a snapshot");
+    // By the text a session keeps in its record.
+    let kept = under(&folder, E_ACUTE).wire().into_owned();
+    let file = read_on_volume(&kept).expect("reads back");
+    let look = OriginalLook::of(&remote.fresh_metadata(&file).await.expect("there"));
+    let quiet = || Arc::new(|_| {});
+
+    let save = SaveBack {
+        volume_id: test_volume_id(&id),
+        path: file.clone(),
+        snapshot: snapshot.clone(),
+        over: look,
+        place: None,
+        entry: None,
+    };
+    let saved = rig.engine.save_back(save, quiet()).ended().await;
+    let beside = rig
+        .engine
+        .save_beside(test_volume_id(&id), file, Some(look), None, snapshot, quiet());
+    let beside = beside.ended().await;
+
+    assert!(matches!(saved, Some(SaveOutcome::Landed(_))), "{saved:?}");
+    assert!(matches!(beside, Some(SaveOutcome::Landed(_))), "{beside:?}");
+    let expected = vec![
+        (E_GRAVE.to_vec(), b"grave".to_vec()),
+        (E_ACUTE.to_vec(), b"edited".to_vec()),
+        (b"caf\xE9 (my edit).txt".to_vec(), b"edited".to_vec()),
+        (LOSSY.to_vec(), b"literal".to_vec()),
+    ];
+    assert_eq!(holds(remote.as_ref(), &folder).await, sorted(expected));
+    empty_out(remote.as_ref(), &dir).await;
+    volumes().unregister(&id);
 }
