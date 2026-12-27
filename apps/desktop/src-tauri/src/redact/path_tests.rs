@@ -436,6 +436,11 @@ fn share_relative_paths_in_fields() {
             r#"tree: renamed from="www\\salaries.conf.cmdr-tmp-66381a4a-7bff" to="www\\salaries.conf""#,
             r#"tree: renamed from="<dir>\<file>.conf.cmdr-tmp-66381a4a-7bff" to="<dir>\<file>.conf""#,
         ),
+        // A small upload, written and renamed in one go (`smb2` 0.46.0).
+        (
+            r#"tree: wrote 120 bytes and renamed temp="www\\salaries.conf.cmdr-tmp-66381a4a-7bff" to="www\\salaries.conf""#,
+            r#"tree: wrote 120 bytes and renamed temp="<dir>\<file>.conf.cmdr-tmp-66381a4a-7bff" to="<dir>\<file>.conf""#,
+        ),
         // The `{path}: {message}` seam and a closing paren end an unquoted value too.
         (
             "SmbVolume::download(share=media, path=trips/a b.jpg): cancelled after 5 bytes",

@@ -375,7 +375,7 @@ fn redactor_regex() -> &'static Regex {
             | (?P<path_field>
                 \b (?P<pf_key>
                     smb_path | path | input | from | to | file | directory | dir | parent
-                  | src | dest | dst | destination | selectName | new_name | old_name
+                  | src | dest | dst | destination | temp | selectName | new_name | old_name
                 )
                 (?P<pf_sep> = | :\x20 )
                 (?P<pf_value>
