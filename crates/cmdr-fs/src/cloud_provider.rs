@@ -206,6 +206,8 @@ pub struct CloudDrive {
     pub provider: CloudProvider,
     /// The `CloudStorage` folder's name (`OneDrive-Personal`), `None` for iCloud Drive.
     folder: Option<String>,
+    /// An older folder beside it has the provider's own ID ([`tell_twins_apart`]).
+    is_later_twin: bool,
 }
 
 impl CloudDrive {
@@ -214,6 +216,7 @@ impl CloudDrive {
         Self {
             provider: CloudProvider::ICloudDrive,
             folder: None,
+            is_later_twin: false,
         }
     }
 
@@ -223,6 +226,7 @@ impl CloudDrive {
         Some(Self {
             provider: CloudProvider::from_cloud_storage_dir(dir_name)?,
             folder: Some(dir_name.to_string()),
+            is_later_twin: false,
         })
     }
 
@@ -235,9 +239,13 @@ impl CloudDrive {
     }
 
     /// Whether this drive answers to its provider's literal ID: one that names no
-    /// account, and OneDrive's personal one. Saved state (shortcuts, last paths)
-    /// keys on those IDs from before drives were told apart by account.
+    /// account, and OneDrive's personal one, unless an older folder has it. Saved state
+    /// (shortcuts, last paths) keys on those IDs from before drives were told apart by account.
     fn keeps_provider_id(&self) -> bool {
+        !self.is_later_twin && self.names_only_its_provider()
+    }
+
+    fn names_only_its_provider(&self) -> bool {
         match self.account() {
             None => true,
             Some(account) => matches!(
@@ -251,6 +259,9 @@ impl CloudDrive {
     /// literal ID ([`CloudProvider::volume_id`]), or one per account
     /// ([`cloud_account_volume_id`]), so two
     /// accounts never share a row. Persisted in user state.
+    ///
+    /// ❗ Only a drive read from the disk ([`drives_in`], [`cloud_storage_drives`], [`locate_on_disk`])
+    /// knows of a folder beside it that has the provider's ID.
     pub fn volume_id(&self) -> VolumeId {
         let provider_id = self.provider.volume_id();
         match (&self.folder, self.keeps_provider_id()) {
@@ -261,8 +272,16 @@ impl CloudDrive {
 
     /// The name the switcher shows: the provider's, with the account in parentheses
     /// when it has one (`OneDrive (Test Org AB)`, `Google Drive (test_user_1@example.com)`).
-    /// A work OneDrive's SharePoint libraries read as `SharePoint (<organization>)`.
+    /// A work OneDrive's SharePoint libraries read as `SharePoint (<organization>)`, and a folder
+    /// whose provider's ID an older one has, by its own name.
     pub fn name(&self) -> String {
+        if let (true, Some(folder)) = (self.is_later_twin, &self.folder) {
+            let provider = self.provider.display_name();
+            return match folder.strip_prefix(provider) {
+                Some(rest) if !rest.is_empty() => folder.clone(),
+                _ => format!("{provider} ({folder})"),
+            };
+        }
         let Some(account) = self.account().filter(|_| !self.keeps_provider_id()) else {
             return self.provider.display_name().to_string();
         };
@@ -286,6 +305,8 @@ pub struct CloudLocation {
 }
 
 /// Resolves `path` to the cloud drive containing it, if any.
+///
+/// ❌ Not for the drive's ID, which another folder of the provider may have: [`locate_on_disk`].
 ///
 /// Pure (compares paths, touches no disk) so it's cheap enough to call on every
 /// navigation and unit-testable without a real cloud folder. `home` is passed in
@@ -311,6 +332,23 @@ pub fn locate(home: &Path, path: &Path) -> Option<CloudLocation> {
         drive: CloudDrive::from_cloud_storage_dir(provider_dir)?,
         root: cloud_storage_root.join(provider_dir),
     })
+}
+
+/// [`locate`], with the drive told from another folder of its provider that would answer to the same
+/// ID: for whoever needs [`CloudDrive::volume_id`]. Reads `~/Library/CloudStorage` for a drive whose
+/// name leaves that open, and answers as [`locate`] when it can't. Blocking.
+pub fn locate_on_disk(home: &Path, path: &Path) -> Option<CloudLocation> {
+    let found = locate(home, path)?;
+    if found.drive.folder.is_none() || !found.drive.names_only_its_provider() {
+        return Some(found);
+    }
+    let (drives, _failed) = read_storage(&home.join(CLOUD_STORAGE_SUBPATH));
+    Some(
+        drives
+            .into_iter()
+            .find(|drive| drive.root == found.root)
+            .unwrap_or(found),
+    )
 }
 
 /// Every cloud drive in the home folder `home`: iCloud Drive, then each account's folder
@@ -349,10 +387,14 @@ fn read_storage(storage: &Path) -> (Vec<CloudLocation>, Option<io::Error>) {
         Ok(entries) => entries,
         Err(error) => return (drives, Some(error)),
     };
+    let mut failed = None;
     for entry in entries {
         let root = match entry {
             Ok(entry) => entry.path(),
-            Err(error) => return (drives, Some(error)),
+            Err(error) => {
+                failed = Some(error);
+                break;
+            }
         };
         if !root.is_dir() {
             continue;
@@ -363,7 +405,40 @@ fn read_storage(storage: &Path) -> (Vec<CloudLocation>, Option<io::Error>) {
             drives.push(CloudLocation { drive, root });
         }
     }
-    (drives, None)
+    tell_twins_apart(&mut drives);
+    (drives, failed)
+}
+
+/// Of the folders that would answer to one provider's own ID (`OneDrive` beside `OneDrive-Personal`,
+/// two `Dropbox…` folders), the oldest keeps it, so what's saved under it stays valid, and each other
+/// one gets an ID of its own (#2521). ❗ On one ID, a write meant for the second lands in the first.
+fn tell_twins_apart(drives: &mut [CloudLocation]) {
+    let made = |drive: &CloudLocation| std::fs::metadata(&drive.root).and_then(|folder| folder.created()).ok();
+    for at in 0..drives.len() {
+        if !drives[at].drive.names_only_its_provider() {
+            continue;
+        }
+        let id = drives[at].drive.provider.volume_id();
+        let is_twin = |other: &CloudLocation| {
+            other.root != drives[at].root
+                && other.drive.names_only_its_provider()
+                && other.drive.provider.volume_id() == id
+        };
+        if !drives.iter().any(is_twin) {
+            continue;
+        }
+        // One that can't be dated comes last, and the name settles a tie.
+        let age = |drive: &CloudLocation| {
+            let made = made(drive);
+            (made.is_none(), made, drive.root.clone())
+        };
+        let own = age(&drives[at]);
+        let is_later_twin = drives
+            .iter()
+            .filter(|other| is_twin(other))
+            .any(|other| age(other) < own);
+        drives[at].drive.is_later_twin = is_later_twin;
+    }
 }
 
 #[cfg(test)]
@@ -392,6 +467,42 @@ mod tests {
                 .any(|drive| drive.root == storage.join("OneDrive-Personal"))
         );
         assert_eq!(ids(found), ["cloud-icloud", "cloud-onedrive"], "a file is no drive");
+    }
+
+    /// #2521: the older folder keeps the ID saved state names, however the listing orders them, and
+    /// the later one has its own, by path too.
+    #[test]
+    fn two_folders_that_name_only_their_provider_have_two_ids() {
+        for (older, later, name) in [
+            ("OneDrive", "OneDrive-Personal", "OneDrive-Personal"),
+            ("OneDrive-Personal", "OneDrive", "OneDrive (OneDrive)"),
+            ("Dropbox", "Dropbox (Old)", "Dropbox (Old)"),
+            ("Dropbox (Old)", "Dropbox", "Dropbox (Dropbox)"),
+        ] {
+            let home = TestDir::new("cloud-twins");
+            let storage = home.join(CLOUD_STORAGE_SUBPATH);
+            std::fs::create_dir_all(storage.join(older)).expect("the first folder");
+            let alone = locate_on_disk(&home, &storage.join(older)).expect("a drive").drive;
+            let made = std::fs::metadata(storage.join(older)).and_then(|folder| folder.created());
+            let Ok(made) = made else { return };
+            // Its own moment, on a disk with coarse dates too.
+            crate::testing::wait_until(std::time::Duration::from_secs(5), "a later folder", || {
+                drop(std::fs::remove_dir(storage.join(later)));
+                std::fs::create_dir(storage.join(later)).expect("the second folder");
+                let later = std::fs::metadata(storage.join(later)).and_then(|folder| folder.created());
+                later.is_ok_and(|later| later > made)
+            });
+
+            let at = |folder: &str| locate_on_disk(&home, &storage.join(folder).join("x")).expect("a drive");
+            let (first, second) = (at(older).drive, at(later).drive);
+            assert_eq!(first, alone, "{older} keeps what it had");
+            assert_ne!(second.volume_id(), first.volume_id(), "{older}, {later}");
+            assert_eq!(second.name(), name);
+            let mut listed = drives_in(&home);
+            listed.sort_by_key(|found| found.root != storage.join(older));
+            let listed: Vec<_> = listed.into_iter().map(|found| found.drive).collect();
+            assert_eq!(listed, [first, second], "a listing says the same");
+        }
     }
 
     /// "No provider ever ran" and "couldn't read" aren't "no drives".

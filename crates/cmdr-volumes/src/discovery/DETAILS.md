@@ -306,12 +306,19 @@ icons, which without it raises macOS's prompts one after another.
 fails or the Full Disk Access question is open, and retiring would take a live drive from under a running copy. A drive
 that did leave keeps an entry whose root is gone, so opening it says the folder isn't there.
 
-**An ID follows its folder** (`register`). Two folder names can answer to one ID (`OneDrive` and `OneDrive-Personal`),
-so a client that renames its folder keeps the ID. When a discovery lists a folder for an ID whose registered root is
-provably gone (`NotFound`, ❌ no other failed read), the ID moves there through `replace_root_in_place`. **Why**:
-`LocalVolume` anchors a path off its root UNDER the root, so with the old root still serving, the drive read as gone and
-a write that makes its missing folders landed in `<old root>/Users/…`. While both folders exist, the first registered
-one keeps the ID, and the other can't be reached through it.
+**Two folders of one provider that name no account are two drives** (`OneDrive` beside `OneDrive-Personal`, `Dropbox`
+beside `Dropbox (Old)`: an old client's leftover beside the new one). Both would answer to the provider's own ID, so the
+older folder keeps it, with the tabs and shortcuts saved under it, and each other one gets an ID named for its folder
+(`cmdr_fs::cloud_provider::tell_twins_apart`, #2521). **Why**: on one ID the second folder's paths were read under the
+first one's root, so its listing said "not found" and a copy into it landed in the first. It takes a look at the disk,
+so an ID for a path comes from `locate_on_disk`, ❌ never from `locate`. Pinned by
+`crates/cmdr-operations/src/cloud_twin_folders_tests.rs`.
+
+**An ID follows its folder** (`register`). On its own, either folder name answers to one ID (`OneDrive` and
+`OneDrive-Personal`), so a client that renames its folder keeps the ID. When a discovery lists a folder for an ID whose
+registered root is provably gone (`NotFound`, ❌ no other failed read), the ID moves there through
+`replace_root_in_place`. **Why**: `LocalVolume` anchors a path off its root UNDER the root, so with the old root still
+serving, the drive read as gone and a write that makes its missing folders landed in `<old root>/Users/…`.
 
 **Adoption** is the net under that, for a drive somebody reaches before a discovery does (an agent's tool, a restored
 tab, a start on a stale ID). `adopt_serving` answers the listing (`host_wiring/listing/volumes.rs`: the ID and the path

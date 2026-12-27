@@ -186,6 +186,9 @@ mod adopted_volumes_tests;
 mod agent_landing_tests;
 #[cfg(test)]
 mod agent_trash_tests;
+/// Two cloud folders one provider ID used to name (#2521).
+#[cfg(all(test, unix))]
+mod cloud_twin_folders_tests;
 #[cfg(target_os = "macos")]
 mod create_numbered;
 #[cfg(test)]

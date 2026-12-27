@@ -84,7 +84,7 @@ fn cloud_volume_info(id: VolumeId, name: String, root: &Path, sources: RowSource
 /// switcher's checkmark (matched by `id`) lands on it.
 pub(crate) fn resolve_cloud_drive_for_path(path: &str, sources: RowSources) -> Option<VolumeInfo> {
     let home = dirs::home_dir()?;
-    let (id, name, root) = match_cloud_drive_root(&home, path)?;
+    let (id, name, root) = match_cloud_drive_root(&home, path, sources.fda_pending)?;
     Some(cloud_volume_info(id, name, &root, sources))
 }
 
@@ -96,10 +96,17 @@ pub(crate) fn resolve_cloud_drive_for_path(path: &str, sources: RowSources) -> O
 /// this match, the volume switcher would highlight "Macintosh HD" instead of
 /// the cloud drive whenever the user is anywhere inside one.
 ///
-/// Pure (no I/O, matches by path prefix only) so it's unit-testable and cheap
-/// to call on every navigation. The I/O wrapper is [`resolve_cloud_drive_for_path`].
-fn match_cloud_drive_root(home: &Path, path: &str) -> Option<(VolumeId, String, PathBuf)> {
-    let found = cmdr_fs::cloud_provider::locate(home, crate::discovery::os_mount_path(path))?;
+/// Cheap enough to call on every navigation: by path prefix, and for a folder that names only its
+/// provider one small listing, since another may have the provider's ID (`locate_on_disk`). ❌ No
+/// listing while the Full Disk Access question is open (`fda_pending`), when no drive is registered.
+fn match_cloud_drive_root(home: &Path, path: &str, fda_pending: bool) -> Option<(VolumeId, String, PathBuf)> {
+    use cmdr_fs::cloud_provider::{locate, locate_on_disk};
+    let path = crate::discovery::os_mount_path(path);
+    let found = if fda_pending {
+        locate(home, path)
+    } else {
+        locate_on_disk(home, path)
+    }?;
     Some((found.drive.volume_id(), found.drive.name(), found.root))
 }
 
@@ -123,7 +130,7 @@ mod tests {
             "GoogleDrive-test_user_1@example.com",
         ] {
             let path = format!("/Users/test/Library/CloudStorage/{folder}/Documents/x.txt");
-            let (id, name, _root) = match_cloud_drive_root(home, &path).expect("a cloud path");
+            let (id, name, _root) = match_cloud_drive_root(home, &path, false).expect("a cloud path");
             assert_eq!((id, name), row_of(folder), "{folder}");
         }
         assert_ne!(row_of("OneDrive-Personal").0, row_of("OneDrive-Test Org AB").0);
@@ -132,7 +139,7 @@ mod tests {
     #[test]
     fn test_match_cloud_drive_root() {
         let home = Path::new("/Users/test");
-        let id = |p: &str| match_cloud_drive_root(home, p).map(|(id, ..)| id.to_string());
+        let id = |p: &str| match_cloud_drive_root(home, p, false).map(|(id, ..)| id.to_string());
 
         // iCloud Drive: root and any descendant resolve to the iCloud volume.
         let icloud = "/Users/test/Library/Mobile Documents/com~apple~CloudDocs";
@@ -168,7 +175,7 @@ mod tests {
         );
 
         // The full tuple carries name and the cloud root (not the navigated subpath).
-        let (id, name, root) = match_cloud_drive_root(home, &format!("{dropbox}/Work")).expect("Dropbox match");
+        let (id, name, root) = match_cloud_drive_root(home, &format!("{dropbox}/Work"), false).expect("Dropbox match");
         assert_eq!(id.as_str(), "cloud-dropbox");
         assert_eq!(name, "Dropbox");
         assert_eq!(root, PathBuf::from(dropbox));
