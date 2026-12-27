@@ -112,9 +112,11 @@ pub(super) fn weigh(was: &SecurityDescriptor, now: &SecurityDescriptor) -> Verdi
     }
 }
 
-/// Whether the two files belong to different accounts. `false` where either doesn't say.
+/// Whether the two files belong to different accounts, or to different groups. `false` where either
+/// doesn't say.
 pub(super) fn changed_hands(was: &SecurityDescriptor, now: &SecurityDescriptor) -> bool {
-    matches!((owner_of(was), owner_of(now)), (Some(was), Some(now)) if was != now)
+    let differ = |was, now| matches!((was, now), (Some(was), Some(now)) if was != now);
+    differ(owner_of(was), owner_of(now)) || differ(sid_from(was, 8), sid_from(now, 8))
 }
 
 /// ❗ A domain's group can't be told from a domain's user by its SID, so one that owns a file passes
@@ -125,8 +127,13 @@ fn is_one_account(who: &[u8]) -> bool {
 
 /// The owner's SID (MS-DTYP § 2.4.6). smb2 checked that it's whole.
 pub(super) fn owner_of(descriptor: &SecurityDescriptor) -> Option<&[u8]> {
+    sid_from(descriptor, 4)
+}
+
+/// The SID whose offset the header has at `field`: the owner's at 4, the group's at 8.
+fn sid_from(descriptor: &SecurityDescriptor, field: usize) -> Option<&[u8]> {
     let bytes = descriptor.as_bytes();
-    let at = usize::try_from(u32_at(bytes, 4)?).ok().filter(|at| *at != 0)?;
+    let at = usize::try_from(u32_at(bytes, field)?).ok().filter(|at| *at != 0)?;
     sid_at(bytes, at)
 }
 

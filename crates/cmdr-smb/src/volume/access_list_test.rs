@@ -63,6 +63,24 @@ fn allowing(owner: &[u8], entries: &[(u32, &[u8])]) -> SecurityDescriptor {
     file(owner, 0, Some(&entries))
 }
 
+/// A new file wears its maker's main group, whatever the old one had, so `ls` shows other group bits too.
+#[test]
+fn another_group_is_said_too() {
+    let of = |group: &[u8]| {
+        let mut bytes = file(ANN, 0, None).as_bytes().to_vec();
+        let at = u32::try_from(bytes.len()).expect("a short descriptor");
+        bytes[8..12].copy_from_slice(&at.to_le_bytes());
+        bytes.extend(group);
+        SecurityDescriptor::from_bytes(bytes).expect("a whole descriptor")
+    };
+    assert!(changed_hands(&of(ANNS_GROUP), &of(BOBS_GROUP)));
+    assert!(!changed_hands(&of(ANNS_GROUP), &of(ANNS_GROUP)));
+    assert!(
+        !changed_hands(&file(ANN, 0, None), &of(BOBS_GROUP)),
+        "one that doesn't say"
+    );
+}
+
 /// What a Samba without an ACL module makes of Ann's list on Bob's file: hers, plus entries for the
 /// file's own owner and group. ❗ The commonest save there is on a shared NAS, so no note.
 #[test]

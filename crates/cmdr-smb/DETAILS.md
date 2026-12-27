@@ -1386,6 +1386,8 @@ one's DACL while it's empty, then the bytes.
   domain's user (both `S-1-5-21-…`, and only the domain knows which), so one that owns a file passes for one account,
   and what it gains goes unsaid. That takes a server that makes a group the owner of what its members create. Without
   these rules every save by a colleague raised the alarm, which would make it worth nothing.
+- **Another owner or another group is said** (`changed_hands`, off the same two descriptors, so it costs nothing): a new
+  file gets its maker's main group, and on a share of plain Unix modes `ls` then shows other group bits as well.
 - **No list at all** (`nt acl support = no`, a filesystem without permissions): nothing to keep, nothing said.
 - ❗ **Only the server's own answer counts as one** (`SmbVolume::refusal`). A session that broke or went silent at any
   step fails the write as the transport fault it is, ❌ never as "it has no permissions".
