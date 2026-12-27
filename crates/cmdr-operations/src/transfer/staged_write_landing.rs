@@ -14,7 +14,7 @@ use std::sync::atomic::Ordering;
 use super::super::super::in_flight_temps::{self, TrackedRecord};
 use super::super::super::journal;
 use super::super::super::state::WriteOperationState;
-use super::super::interrupted_landing::{NameHeld, unless_cut_off};
+use super::super::interrupted_landing::{NameHeld, rename_onto_a_free_name, unless_cut_off};
 use super::super::original_look::OriginalLook;
 use super::super::recovered_name::{
     AfterARefusedDelete, Discarded, FinalizeFailure, LandingAftermath, discard_unplaced_temp, rescue_out_of_temp_space,
@@ -215,11 +215,22 @@ impl Landing {
         self.settled();
     }
 
-    /// Renames the temp onto its final name. ❗ Every landing's rename goes through here: until its
-    /// answer comes, the landing is [in doubt](Self::in_doubt).
+    /// Renames the temp onto its final name. ❗ Every landing's rename goes through here, or through
+    /// [`Self::take_the_free_name`]: until its answer comes, the landing is [in doubt](Self::in_doubt).
     async fn take_the_name(&mut self, dest_volume: &Arc<dyn Volume>, force: bool) -> Result<(), VolumeError> {
         self.in_doubt = true;
         let renamed = dest_volume.rename(self.temp.app(), &self.final_path, force).await;
+        if renamed.is_ok() {
+            self.in_doubt = false;
+        }
+        renamed
+    }
+
+    /// [`Self::take_the_name`] of a name that has to be free, asked again while a lost session still
+    /// holds the temp of a [resumed](Self::resumed) landing open.
+    async fn take_the_free_name(&mut self, dest_volume: &Arc<dyn Volume>) -> Result<(), VolumeError> {
+        self.in_doubt = true;
+        let renamed = rename_onto_a_free_name(dest_volume, self.temp.app(), &self.final_path, self.resumed).await;
         if renamed.is_ok() {
             self.in_doubt = false;
         }
@@ -540,11 +551,11 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
         }
         return Box::pin(swap_through_an_aside(dest_volume, landing)).await;
     }
-    let Err(first) = landing.take_the_name(dest_volume, false).await else {
-        landing.settled();
-        return Ok(());
-    };
-    after_the_first_rename(dest_volume, landing, first).await
+    match landing.take_the_free_name(dest_volume).await {
+        Ok(()) => landing.settled(),
+        Err(first) => return after_the_first_rename(dest_volume, landing, first).await,
+    }
+    Ok(())
 }
 
 /// [`land`] from the answer `first` to its first rename, which a write that asked
