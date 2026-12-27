@@ -402,25 +402,39 @@ mod tests {
         assert!(!routes(app_path!("/device/notes.txt")));
     }
 
-    #[tokio::test]
-    async fn a_cancelled_probe_answers_cancelled_and_a_non_exe_is_not_probed_at_all() {
-        let exe = app_path!("/device/setup.exe");
-        let (parent, manager) = remote_with(exe, &fake_sfx().0).await;
-        let cancel = tokio_util::sync::CancellationToken::new();
-        cancel.cancel();
-        assert_eq!(
-            manager.probe_sfx_archive(&test_volume_id("root"), exe, &cancel).await,
-            SfxProbeVerdict::Cancelled
-        );
+    /// The scan runs in `spawn_blocking`, which goes on after its future is dropped, so a cancelled
+    /// probe that started one reads the file behind everyone's back (#2037). One blocking thread takes
+    /// its work in order: once a job queued last has run, every scan a probe started has too.
+    #[test]
+    fn a_cancelled_probe_answers_cancelled_and_never_starts_the_scan() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .max_blocking_threads(1)
+            .build()
+            .expect("a test runtime");
+        runtime.block_on(async {
+            let exe = app_path!("/device/setup.exe");
+            let (parent, manager) = remote_with(exe, &fake_sfx().0).await;
+            let cancel = tokio_util::sync::CancellationToken::new();
+            cancel.cancel();
+            // Many, because a `select!` without `biased` picks its first arm at random.
+            for _ in 0..32 {
+                assert_eq!(
+                    manager.probe_sfx_archive(&test_volume_id("root"), exe, &cancel).await,
+                    SfxProbeVerdict::Cancelled
+                );
+            }
+            tokio::task::spawn_blocking(|| {}).await.expect("the last blocking job");
+            assert_eq!(parent.read_range_log(), [], "a cancelled probe reads nothing");
+        });
+    }
 
-        let before = parent.read_range_log().len();
+    #[tokio::test]
+    async fn a_name_that_is_no_exe_is_not_probed_at_all() {
         let zip = app_path!("/device/bundle.zip");
+        let (parent, manager) = remote_with(zip, &fake_sfx().0).await;
         assert_eq!(probe(&manager, zip).await, SfxProbeVerdict::NotAnArchive);
-        assert_eq!(
-            parent.read_range_log().len(),
-            before,
-            "a name that is no .exe costs no read"
-        );
+        assert_eq!(parent.read_range_log(), [], "a name that is no .exe costs no read");
     }
 
     #[test]
