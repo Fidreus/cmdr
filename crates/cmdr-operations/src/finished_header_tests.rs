@@ -371,3 +371,58 @@ async fn an_instant_operation_counts_its_one_item() {
         assert_eq!(done_of(op_id), (1, done), "{what}");
     }
 }
+
+/// An item in the trash can't be trashed again: macOS answers that move as done and moves nothing. So
+/// neither road says "done", and the history gets no row an undo would act on.
+#[cfg(target_os = "macos")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_trash_of_an_item_in_the_trash_journals_no_item() {
+    use super::mutation_error::MutationError;
+    use super::types::{TrashRefusalKind, WriteOperationError};
+
+    let log = TestOperationLog::new("finished-trash-in-trash");
+    let engine = TestOperations::journaling_into(&log);
+    let (_dir, _root, file) = one_file("finished-trash-in-trash");
+    let _cleanup = crate::testing::TrashCleanup::of(&[&file]);
+    let in_trash = crate::move_to_trash_sync(&file)
+        .expect("the first trash")
+        .expect("macOS says where");
+
+    let events = Arc::new(CollectorEventSink::new());
+    let batch = engine
+        .trash_files_start(
+            Arc::clone(&events) as Arc<dyn OperationEventSink>,
+            vec![crate::testing::app_path_of(&in_trash)],
+            None,
+            WriteOperationConfig::default(),
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("the trash starts");
+    settled(&events).await;
+    let single = engine.trash_single_journaled(&in_trash, Initiator::User);
+
+    assert!(events.complete.lock_ignore_poison().is_empty(), "no \"Trash complete\"");
+    let errors = events.errors.lock_ignore_poison();
+    let already = TrashRefusalKind::AlreadyInTrash;
+    assert!(
+        matches!(errors.as_slice(), [event] if matches!(event.error, WriteOperationError::TrashRefused { reason, .. } if reason == already)),
+        "{errors:?}"
+    );
+    assert!(
+        matches!(single, Err(MutationError::TrashRefused { reason, .. }) if reason == already),
+        "{single:?}"
+    );
+    assert_eq!(std::fs::read(&in_trash).expect("still in the trash"), b"data");
+
+    let header = read_header(&log, &batch.operation_id);
+    assert_eq!(header.items_done, 0, "{header:?}");
+    let conn = open_read_connection(log.db()).expect("read conn");
+    let rows: i64 = conn
+        .query_row("SELECT count(*) FROM operation_items WHERE outcome = 'done'", [], |r| {
+            r.get(0)
+        })
+        .expect("the item rows");
+    assert_eq!(rows, 0);
+}

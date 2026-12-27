@@ -12,6 +12,7 @@ use super::PersonWait;
 use super::routes::{
     DriveTrash, RefusalFacts, TrashRoute, fallback_routes, first_that_lands, trash_folder_refuses_writes,
 };
+use crate::local_disk::{RemovalProbe, is_on_own_disk, removal_probe};
 use crate::trash_landing::TrashLanding;
 
 /// `trashItemAtURL` reports where each item landed (`reversibility.rs`).
@@ -271,6 +272,7 @@ fn error_codes(error: &objc2_foundation::NSError) -> String {
 /// both of the latter with the same 513, so it's no fallback.)
 fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind, in_cloud_drive: bool) -> TrashRefusalKind {
     use crate::error_classification::is_locked_item;
+    use crate::local_disk::folder_removal_probe;
     use crate::validation::folder_write_refusal;
 
     let cloud_shaped = in_cloud_drive && reason == TrashRefusalKind::NoTrashForVolume;
@@ -281,7 +283,9 @@ fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind, in_cloud_dri
         return TrashRefusalKind::Locked;
     }
     if let Some(folder) = path.parent() {
-        if folder_write_refusal(folder).is_some() {
+        // Both: an entry can deny taking items out of a folder that takes new ones.
+        let keeps_its_items = matches!(folder_removal_probe(folder), RemovalProbe::Refused(_));
+        if folder_write_refusal(folder).is_some() || keeps_its_items {
             return TrashRefusalKind::FolderNotWritable;
         }
         if sticky_folder_keeps_it(path, folder) {
@@ -318,29 +322,16 @@ fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind, in_cloud_dri
     reason
 }
 
-/// Whether an access control entry denies us deleting the item, asked as `access(2)`'s own question
-/// about it: macOS puts one on its standard folders (`~/Public/Drop Box`, `~/Documents`). ❗ Only
-/// `EACCES`: a lock answers `EPERM`.
+/// Whether an access control entry ON THE ITEM denies us deleting it: macOS puts one on its standard
+/// folders (`~/Public/Drop Box`, `~/Documents`). Asked once the folder, its sticky bit, and a lock are
+/// ruled out, which the same question answers no for. Our own disks only: a server's no can be about
+/// anything.
 ///
 /// (verified on macOS 27.2.1: `~/Public/Drop Box` passes `access(W_OK)` and answers `EACCES` here; a
 /// folder with `chmod +a "everyone deny delete"` does too, and `trashItemAtURL` refuses it with 513
 /// over `NSOSStatusErrorDomain -5000`, 2026-12-27.)
 fn denies_deleting_it(path: &Path) -> bool {
-    use std::os::unix::ffi::OsStrExt as _;
-
-    /// `_DELETE_OK` in macOS's `sys/unistd.h`, which `libc` doesn't export.
-    const DELETE_OK: libc::c_int = 1 << 12;
-
-    // `access` follows a link, and it's the link that would move.
-    if fs::symlink_metadata(path).is_ok_and(|meta| meta.is_symlink()) {
-        return false;
-    }
-    let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
-        return false;
-    };
-    // SAFETY: `c_path` is a valid NUL-terminated C string that outlives the call.
-    let refused = unsafe { libc::access(c_path.as_ptr(), DELETE_OK) } != 0;
-    refused && std::io::Error::last_os_error().raw_os_error() == Some(libc::EACCES)
+    removal_probe(path) == RemovalProbe::Refused(libc::EACCES) && is_on_own_disk(path)
 }
 
 /// What a refused item and its folder say about themselves, as log text: numbers and yes or no, ❌ never

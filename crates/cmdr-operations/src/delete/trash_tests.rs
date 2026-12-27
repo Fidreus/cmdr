@@ -787,6 +787,34 @@ fn a_folder_nobody_may_delete_refuses_as_protected() {
     assert!(folder.exists());
 }
 
+/// The entry sits on the folder holding the item, so the item isn't what's protected, and the advice is
+/// about that folder.
+#[cfg(target_os = "macos")]
+#[test]
+fn an_item_whose_folder_denies_removals_blames_the_folder() {
+    let tmp = create_test_dir("trash_folder_denies_removals");
+    let folder = tmp.join("folder");
+    let file = folder.join("report.txt");
+    fs::create_dir(&folder).unwrap();
+    fs::write(&file, "content").unwrap();
+    let _cleanup = TrashCleanup::of(&[&file]);
+    let chmod = |change: &[&str]| {
+        let done = std::process::Command::new("chmod").args(change).arg(&folder).status();
+        assert!(done.is_ok_and(|status| status.success()), "chmod {change:?}");
+    };
+    chmod(&["+a", "everyone deny delete_child"]);
+
+    let result = move_to_trash_sync(&file);
+    chmod(&["-N"]);
+
+    assert_eq!(
+        refused_as(&result),
+        Some(TrashRefusalKind::FolderNotWritable),
+        "{result:?}"
+    );
+    assert!(file.exists());
+}
+
 /// Each more specific answer still wins: the lock, and the folder holding the item.
 #[cfg(target_os = "macos")]
 #[test]
