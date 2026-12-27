@@ -292,10 +292,15 @@ pub(super) fn undone() -> Program {
     linked(vec![transfer(Move, (B, 1, 0b1000), (A, INBOX), Rename), undo(0)])
 }
 
-/// #2547, as the hunt found it: a link and a file, each left in both places. On Windows the eleventh look comes
-/// before the first original goes, so the rollback is already whole and nothing is left to undo.
+/// #2547, as the hunt found it: a link and a file, each left in both places. That takes macOS, where the
+/// eleventh look comes after the first original went. Elsewhere it comes before, so the rollback is already whole and
+/// nothing is left to undo.
 #[test]
 fn a_staged_move_stopped_while_it_removes_its_originals_undoes_whole() {
-    let undone = if cfg!(windows) { "undo refused" } else { "undone" };
+    let undone = if cfg!(target_os = "macos") {
+        "undone"
+    } else {
+        "undo refused"
+    };
     replay(&Program::from_hex("203982d14813010b0200100100"), &["cancelled", undone]);
 }
