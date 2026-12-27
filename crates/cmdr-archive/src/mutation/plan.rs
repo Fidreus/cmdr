@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::Read;
 
-use zip::ZipArchive;
 use zip::read::ZipFile;
+use zip::{CompressionMethod, ZipArchive};
 
 use super::changeset::{Changeset, MutationError};
 use super::original::HeldZip;
@@ -85,6 +85,8 @@ pub(super) struct Replacement {
     /// The stored name it takes instead of its inner path: see
     /// [`name_replacements`]. Nearly always `None`.
     pub(super) stored_name: Option<String>,
+    /// The dropped one sat in the zip uncompressed.
+    pub(super) was_stored: bool,
 }
 
 /// Plans the retained set: for each original entry, whether it stays and under
@@ -169,6 +171,7 @@ pub(super) fn plan_retained(
                         before: plan.entries.len(),
                         dropped,
                         stored_name: None,
+                        was_stored: file.compression() == CompressionMethod::Stored,
                     };
                     plan.replacements.insert(path.to_string(), replacement);
                     kept.push(Outcome {

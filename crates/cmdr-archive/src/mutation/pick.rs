@@ -109,8 +109,9 @@ impl Picks {
             ..Self::default()
         };
         // A new item writes its own sidecar or has none to write, so whatever
-        // sits at its sidecar's path is stale.
+        // sits at its sidecar's path is stale. An edited file is no new item.
         let written = changeset.adds.iter().map(|add| add.inner_path.as_str());
+        let written = written.filter(|path| !changeset.edited || !changeset.replaced_files.iter().any(|r| r == path));
         let written = written.chain(changeset.mkdir_sources.keys().map(String::as_str));
         picks
             .gone_sidecars
@@ -160,7 +161,11 @@ impl Picks {
         for (entry, path, to) in files {
             // A file hidden at the same path shows once this one is gone, and
             // keeps its own sidecar; this one takes only what it wore.
-            let worn = left_behind.contains(&path).then(|| tree.index.zip_sidecar_of(&path));
+            let keeps_its_sidecar = to.is_none() && changeset.edited;
+            let worn = match keeps_its_sidecar {
+                true => Some(None),
+                false => left_behind.contains(&path).then(|| tree.index.zip_sidecar_of(&path)),
+            };
             picks.unmet.insert(path.clone());
             picks.picked_files.insert(entry, path.clone());
             match to {

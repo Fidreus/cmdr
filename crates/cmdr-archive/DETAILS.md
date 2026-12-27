@@ -643,7 +643,9 @@ issue [#260](https://github.com/getcmdr/cmdr/issues/260).
 
 "Open with" on a file inside an archive launches the app on a fresh read-only copy, with its own
 persist-until-next-launch lifecycle: `apps/desktop/src-tauri/src/file_viewer/DETAILS.md` § "Open with on a routed file".
-Enter still opens the viewer.
+A file inside a zip Cmdr can write gets a working copy instead, whose saves go back into the zip, from Enter and F4 too:
+`apps/desktop/src-tauri/src/remote_edit/DETAILS.md` § "Files inside a zip". In every other archive Enter opens the
+viewer.
 
 A REMOTE source copied INTO a zip (an MTP/SMB file dropped onto an archive) now works: the source subtree is pulled to a
 local scratch dir first, then the ordinary local ingest runs against the pulled bytes (source-side pull in

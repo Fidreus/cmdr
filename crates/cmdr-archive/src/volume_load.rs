@@ -38,7 +38,8 @@ impl ArchiveVolume {
         tail_cached: bool,
         meter: Option<&Arc<ReadMeter>>,
     ) -> Result<RemoteSource, VolumeError> {
-        let meta = self.parent.get_metadata(&self.archive_path).await?;
+        // Fresh, or a zip saved a moment ago on a phone would be read by its old size and directory.
+        let meta = self.parent.fresh_metadata(&self.archive_path).await?;
         let size = meta.size.unwrap_or(0);
         // `FileEntry::modified_at` is Unix SECONDS; widen to nanos for the cache
         // key. Second granularity is enough to catch an external edit (size also

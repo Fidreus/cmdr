@@ -48,6 +48,11 @@ impl ZipHandle {
         self.entry.header_offset
     }
 
+    /// The checksum the central directory records for the entry's content.
+    pub(super) fn crc32(&self) -> u32 {
+        self.entry.crc32
+    }
+
     /// The entry's place in the central directory.
     pub(super) fn ordinal(&self) -> usize {
         self.ordinal

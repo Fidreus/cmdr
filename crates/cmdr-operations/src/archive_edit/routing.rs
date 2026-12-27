@@ -13,7 +13,7 @@ use super::super::host::EngineHost;
 use super::super::types::{CompressFormat, ReadOnlySide, WriteOperationError};
 use cmdr_archive::{ArchiveFormat, ArchiveIndex, ArchiveVolume, LocalFileSource};
 use cmdr_fs::archive_format::{NameVerdict, archive_name_verdict};
-use cmdr_fs::volume::{RoutedKind, VolumeId};
+use cmdr_fs::volume::{LaneKey, RoutedKind, VolumeId};
 
 /// The text a written entry takes for a native name: the name's own Unicode text, or
 /// `None` for a name that has none (a Linux `caf\xE9.txt`, a Windows unpaired surrogate),
@@ -68,6 +68,20 @@ pub(crate) fn normalize_inner_path(inner: &RelativeAppPath) -> Option<String> {
         names.push(app_entry_name_text(AppName::from_app_spelling(name).ok()?)?.into_owned());
     }
     Some(names.join("/").replace('\\', "/").trim_matches('/').to_string())
+}
+
+/// The inner path of `path`, a file inside an archive, as a changeset names it. `None` for a path
+/// that's inside none, and for a name no entry can have.
+pub(crate) fn inner_path_of(path: &AppPath) -> Option<String> {
+    normalize_inner_path(&archive_and_inner(path)?.1).filter(|inner| !inner.is_empty())
+}
+
+/// The lane every edit of the zip at `archive` takes, beside its drive's or alone: two rewrites of
+/// one zip take turns, whoever asked for them. Two paths to one zip, through a link, are told apart
+/// here and not in the edit itself (`zip_turns.rs`). ❗ By the path alone, since one zip can be reached
+/// under two volume ids (the local disk's and its own drive's).
+pub(crate) fn zip_lane(archive: &AppPath) -> LaneKey {
+    LaneKey::new(format!("edited-zip:{}", archive.wire()))
 }
 
 /// The read-only refusal for a path that should have crossed an archive boundary

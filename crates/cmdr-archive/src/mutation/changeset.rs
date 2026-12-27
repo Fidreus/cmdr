@@ -81,6 +81,14 @@ pub struct Changeset {
     /// the document's own reader would take for a part of it. The host sets it from
     /// the archive's format. `false` (a plain zip) keeps sidecars worth keeping.
     pub document: bool,
+    /// `true` when `adds` are files of this zip that a person edited in an app of
+    /// their own, coming back: only the content is new. A replaced file keeps its
+    /// `__MACOSX` sidecar and stays uncompressed if it was, and the xattrs of the
+    /// local copy (an editor's, the download mark) stay out of the zip.
+    pub edited: bool,
+    /// The permission bits (`0o777` and below) added files get, by inner path. A file
+    /// that isn't here gets the `zip` crate's default (`0o644`).
+    pub modes: HashMap<String, u32>,
 }
 
 impl Changeset {
@@ -101,6 +109,8 @@ impl Changeset {
             deletes_spare_hidden: _,
             compression_level: _,
             document: _,
+            edited: _,
+            modes: _,
         } = self;
         adds.is_empty() && mkdirs.is_empty() && deletes.is_empty() && replaced_files.is_empty() && renames.is_empty()
     }
@@ -255,6 +265,8 @@ mod tests {
             compression_level: Some(9),
             document: true,
             deletes_spare_hidden: true,
+            edited: true,
+            modes: HashMap::from([("a".to_string(), 0o600)]),
             ..Changeset::default()
         };
         assert!(settings_only.is_empty());

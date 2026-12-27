@@ -13,7 +13,7 @@ append; `original.rs` holds the zip open; `local_sidecar.rs` reads a source's xa
 - **Only zip is WRITABLE** (`.docx`/`.epub`/`.jar` too), gated by the host's `ensure_archive_writable`. **A document
   stays one**: a root `mimetype` stays entry 0, STORED, bare, and `Changeset::document` writes no sidecar. DETAILS §
   "Documents".
-- **Temp+rename is the ONLY strategy; never `ZipWriter::new_append`** (a cancel corrupts the archive).
+- **Temp+rename ONLY; never `ZipWriter::new_append`** (a cancel corrupts the archive).
 - **The swap replaces only the zip the edit opened** (`OriginalZip`). ❌ Never reopen the archive by path mid-edit, ❌
   nothing between the look and the rename. DETAILS § "Another app saves the zip during an edit".
 - **An edit that only ADDS takes the lean append (`tail.rs`)**: the temp starts as the original cut at its central
@@ -41,6 +41,7 @@ append; `original.rs` holds the zip open; `local_sidecar.rs` reads a source's xa
   the `UT` extra field), the host's fresh-ZIP producer included. ❌ Never bare `SimpleFileOptions::default()` (dated
   1980-01-01).
 - **An item's `__MACOSX` sidecar moves with it**: a delete or rename takes it, and an add replaces any at its name
-  (twins fail the edit). Compress writes one only for xattrs worth keeping. DETAILS § "Entries' xattrs".
+  (twins fail the edit). DETAILS § "Entries' xattrs".
+- **`Changeset::edited`** (an edited file, back): the replaced entry's sidecar stays.
 
-Depth and the data-safety tests: `DETAILS.md`, before any non-trivial work.
+Depth, data-safety tests: `DETAILS.md`, before non-trivial work.

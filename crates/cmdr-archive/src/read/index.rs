@@ -359,6 +359,20 @@ impl ArchiveIndex {
         self.store.open_read(key, length, source, password, runtime)
     }
 
+    /// The checksum a zip records for the content of the file at `inner_path`. `None` for
+    /// an encrypted one, whose checksum a zip may leave out (WinZip AE-2), for what
+    /// isn't a file, and for every other format.
+    pub fn zip_crc32(&self, inner_path: &str) -> Option<u32> {
+        let key = normalize_lookup(inner_path);
+        let node = self.nodes.get(key)?;
+        match &self.store {
+            EntryStore::Zip(files) if !node.is_dir && !node.is_symlink && !node.encrypted => {
+                files.get(key).map(super::zip::ZipHandle::crc32)
+            }
+            _ => None,
+        }
+    }
+
     /// The size a copy can count on for a file the tree lists at `size`: exact
     /// wherever the archive records it so, `None` for a single compressed file
     /// whose header records none or only a first frame's (a `zstd -k` file's),

@@ -353,6 +353,24 @@ answer.
 Pinned by `mutator_changed_meanwhile_test.rs`: both edit shapes, a save at every step the hooks name, shorter, longer,
 and the same size, renamed over the zip and written in place.
 
+## A file edited in the person's own app
+
+`Changeset::edited` says that the added files are files of this zip coming back with new content, so only the content is
+new. A replaced one goes into its place as in any Overwrite, and beyond that:
+
+- **Its `__MACOSX` sidecar stays** (`pick.rs`), where an Overwrite drops it with the file it described. The local copy's
+  own xattrs stay out: they're an editor's, and the download mark.
+- **A stored entry stays stored.** Some readers want it (an app package's resources). Every other method becomes
+  Deflate, the one the crate always has.
+- **`Changeset::modes`** gives an added file its permission bits, which the host reads off the entry it replaces.
+- **`MutationHooks::check_built`** shows the host the finished zip before the swap, so it can read the saved entry's
+  checksum and date from it, and turn down a zip that doesn't show it.
+
+`ArchiveIndex::zip_crc32` is what the host tells two versions of an entry apart by. It answers `None` for an encrypted
+one: WinZip AE-2 stores no checksum.
+
+Pinned by `mutator_edited_file_test.rs`.
+
 ## Documents
 
 A document container or app package (`ArchiveFormat::Ooxml`: `.docx`, `.epub`, `.jar`, …) is a zip, and editable like

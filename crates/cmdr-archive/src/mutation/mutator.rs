@@ -126,6 +126,12 @@ pub trait MutationHooks: Sync {
     /// a full rewrite. A remote edit uses it to build the new archive on the
     /// server from the original and upload only the tail. No-op by default.
     fn on_landed(&self, _rewrite: Option<TailRewrite>) {}
+    /// Looks at the finished new archive, whole and flushed, before it takes the
+    /// original's name. An error stops the edit there, the original intact. Accepts
+    /// by default.
+    fn check_built(&self, _new_archive: &Path) -> Result<(), MutationError> {
+        Ok(())
+    }
 }
 
 /// No-op hooks for tests and uncontrolled edits.
@@ -276,6 +282,8 @@ fn swap(original: HeldZip, built: Built, hooks: &dyn MutationHooks) -> Result<()
         tail_rewrite,
     } = built;
 
+    hooks.check_built(&guard.path)?;
+
     // The atomic swap: on one filesystem this is the single instant the archive
     // changes. A concurrent reader sees either the old-complete or new-complete
     // inode, never a torn read. ❗ Nothing but closing the zip goes between the look
@@ -386,8 +394,7 @@ fn rewrite_whole(
     let mut replacing = replacing.into_iter().peekable();
     for at in 0..=plan.entries.len() {
         while let Some((replacement, add)) = replacing.next_if(|(replacement, _)| replacement.before == at) {
-            let name = replacement.stored_name.as_deref();
-            write_added_file(&mut writer, add, name, changeset, hooks, progress)?;
+            write_added_file(&mut writer, add, Some(replacement), changeset, hooks, progress)?;
         }
         let Some(entry) = plan.entries.get(at) else { break };
         checkpoint(hooks)?;
@@ -450,22 +457,33 @@ fn write_new_entries(
 }
 
 /// Writes one added file, stream-compressed chunk by chunk (never whole-buffered),
-/// under `stored_name` or its inner path, and its sidecar.
+/// in the place of the file it `replaces` or under its inner path, and its sidecar.
 fn write_added_file(
     writer: &mut ZipWriter<File>,
     add: &AddEntry,
-    stored_name: Option<&str>,
+    replaces: Option<&Replacement>,
     changeset: &Changeset,
     hooks: &dyn MutationHooks,
     progress: &mut MutationProgress,
 ) -> Result<(), MutationError> {
     checkpoint(hooks)?;
-    let name = stored_name.unwrap_or(add.inner_path.trim_matches('/'));
-    writer
-        .start_file(name, add_entry_options(add, changeset.compression_level))
-        .map_err(MutationError::Zip)?;
+    let inner = add.inner_path.trim_matches('/');
+    let name = replaces
+        .and_then(|replaced| replaced.stored_name.as_deref())
+        .unwrap_or(inner);
+    let mut options = add_entry_options(add, changeset.compression_level);
+    if let Some(mode) = changeset.modes.get(inner) {
+        options = options.unix_permissions(mode & 0o777);
+    }
+    if changeset.edited && replaces.is_some_and(|replaced| replaced.was_stored) {
+        // No level goes with it: the `zip` crate refuses one on a stored entry.
+        options = options
+            .compression_method(CompressionMethod::Stored)
+            .compression_level(None);
+    }
+    writer.start_file(name, options).map_err(MutationError::Zip)?;
     let sidecar = stream_added_entry(writer, add, hooks, progress)?;
-    if let Some(sidecar) = sidecar.filter(|_| !changeset.document) {
+    if let Some(sidecar) = sidecar.filter(|_| !changeset.document && !changeset.edited) {
         let modified = add_source_mtime(add).unwrap_or_else(cmdr_fs::rt::wall_now);
         write_sidecar(writer, &add.inner_path, &sidecar, modified)?;
         hooks.on_sidecar(&add.inner_path, &sidecar);
@@ -772,3 +790,7 @@ mod mutator_changed_meanwhile_test;
 #[cfg(test)]
 #[path = "mutator_out_of_sight_test.rs"]
 mod mutator_out_of_sight_test;
+
+#[cfg(test)]
+#[path = "mutator_edited_file_test.rs"]
+mod mutator_edited_file_test;
