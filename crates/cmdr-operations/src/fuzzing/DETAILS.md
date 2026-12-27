@@ -420,9 +420,10 @@ different calls or ended differently until the named fix.
   seeds from the committed bytes twice, then again in reverse. Each run passes the oracle, makes no call off the
   runtime, leaves the fallback runtime unbuilt, refuses no start (but the one step a seed names in `refused_at`, a fixed
   finding the engine now turns down whole, which must refuse), acts in every other step, fires every drawn interrupt,
-  and reaches every route its seed names. Verdicts only, no digests (tokio's RNG is unseeded here). Shard times
-  (2026-12-04, dev profile, Apple-silicon laptop, 43 seeds, `cargo nextest run -p cmdr-operations replay_shard`):
-  0.60–1.10 s each, under the 2.5 s budget per shard.
+  and reaches every route its seed names. `every_interrupt_stops_where_its_seeds_name_says` pins the call each interrupt
+  stops at: an engine that asks one more question moves every count behind it. Verdicts only, no digests (tokio's RNG is
+  unseeded here). Shard times (2026-12-04, dev profile, Apple-silicon laptop, 43 seeds,
+  `cargo nextest run -p cmdr-operations replay_shard`): 0.60–1.10 s each, under the 2.5 s budget per shard.
 - **What the seeds cover**: one program per backend row reaching its route (a Local source onto SMB; an Overwrite onto
   SMB and NFS in one step, onto SFTP through the aside, onto S3 in place; a same-volume copy on SMB, SFTP, and ADB on
   the server; a WebDAV destination; S3 moving a folder by copy and a file by one rename; an MTP phone through the serial
@@ -438,18 +439,19 @@ different calls or ended differently until the named fix.
   beside one that doesn't, and a connection lost at the first delete of two, then the way back cancelled at the third
   delete of four. 12 fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose
   source stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until
-  the snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap,
-  whose failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only
-  entries clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't
-  classify, which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share
-  cut off, whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved
-  out beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto
-  its own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read
-  as a fresh rescue, and an Overwrite of a folder from an SMB zip whose session blipped, whose files at the folder's
-  named aside clauses 1 and 8 read as unreported until a reported path covered what's under it, and an agent's move of a
-  folder onto its own copy, which clause 4 judged as a person's merge until clause 10 held the folder it skips, and a
-  move into a zip whose disk didn't answer for an original right before it would go, whose "unproven" clause 4 didn't
-  count, shrunk here, since a later step of the pinned input draws an interrupt that never fires).
+  the snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went as the new
+  zip landed, which now goes straight over the old one and leaves it whole, and a move into a zip whose swap the share
+  cut off, whose dest-only entries clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside
+  the share couldn't classify, which the tree sweep read as gone and retired its record, #881, and a move out of a zip
+  whose swap the share cut off, whose skipped entries clause 5 now finds at that named aside, #881, and an entry named
+  like its archive moved out beside it, which replaced the archive and is now refused at the start, #881,
+  `../archive_edit/DETAILS.md` § "Onto its own archive", and a file an earlier cancel rescued to ` (recovered)`, moved
+  under that name, which clause 1 read as a fresh rescue, and an Overwrite of a folder from an SMB zip whose session
+  blipped, whose files at the folder's named aside clauses 1 and 8 read as unreported until a reported path covered
+  what's under it, and an agent's move of a folder onto its own copy, which clause 4 judged as a person's merge until
+  clause 10 held the folder it skips, and a move into a zip whose disk didn't answer for an original right before it
+  would go, whose "unproven" clause 4 didn't count, shrunk here, since a later step of the pinned input draws an
+  interrupt that never fires).
 
 ## Routes (`routes.rs`)
 

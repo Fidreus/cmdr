@@ -151,10 +151,9 @@ pub(crate) fn zip_program(
 
 /// A delete inside the zip on `backend` (side A) with `interrupt` at call
 /// `k`: the edit seeds that land a fault or a pause in each phase. On SMB
-/// (one-step replace) the edit's calls are the stale-temp reap's listing (0),
-/// the pull (2) between two looks at the archive (1, 3), the upload (4), its
-/// flush (5), one more look (6), and the swap (7); on SFTP the swap is the
-/// aside (7), the landing (8), and the aside's delete (9)
+/// (one-step replace) the edit's calls run from the stale-temp reap's listing
+/// (0) over the pull (2) and the upload (6) to the swap (11); on SFTP the swap
+/// is the aside (11), the landing (12), and the aside's delete (13)
 /// (`zip_steps_tests.rs` pins each).
 pub(crate) fn zip_edit_phase(backend: Backend, kind: InterruptKind, k: u8) -> Program {
     let mut program = zip_program(
@@ -451,7 +450,7 @@ pub(crate) const SEEDS: &[Seed] = &[
         refused_at: None,
     },
     Seed {
-        name: "a delete inside a zip in an S3 bucket swaps by a rename that copies",
+        name: "a delete inside a zip in an S3 bucket writes the new zip over the old one",
         program: || {
             let mut program = zip_program(
                 StepKind::ZipEdit,
@@ -463,11 +462,11 @@ pub(crate) const SEEDS: &[Seed] = &[
             program.world.pair = two(Backend::S3, Backend::Sftp);
             program
         },
-        routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
+        routes: &[Route::ArchiveEdit, Route::InPlaceWrite],
         refused_at: None,
     },
     Seed {
-        name: "a move into a zip in an S3 bucket removes its sources once the swap lands",
+        name: "a move into a zip in an S3 bucket removes its sources once the new zip lands",
         program: || {
             let mut program = zip_program(
                 StepKind::MoveIntoZip,
@@ -496,19 +495,19 @@ pub(crate) const SEEDS: &[Seed] = &[
     },
     Seed {
         name: "a zip edit whose upload fails leaves the zip as it was",
-        program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::StorageFull), 4),
+        program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::StorageFull), 6),
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "a zip edit whose one-step swap is refused keeps the original",
-        program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::PermissionDenied), 7),
+        program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::PermissionDenied), 11),
         routes: &[Route::ArchiveEdit],
         refused_at: None,
     },
     Seed {
         name: "a zip edit whose landing after the aside is refused puts the original back",
-        program: || zip_edit_phase(Backend::Sftp, InterruptKind::Fail(Fault::Io), 8),
+        program: || zip_edit_phase(Backend::Sftp, InterruptKind::Fail(Fault::Io), 12),
         routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
         refused_at: None,
     },
@@ -570,7 +569,7 @@ pub(crate) const SEEDS: &[Seed] = &[
         name: "a move out of a zip whose refused swap meets a blip takes its temp away",
         program: || {
             Program::decode(&[
-                0x02, 0x42, 0x02, 0x01, 0x00, 0x4a, 0x9f, 0x24, 0x35, 0x5a, 0x0e, 0x11, 0x06, 0x24,
+                0x02, 0x42, 0x02, 0x01, 0x00, 0x4a, 0x9f, 0x24, 0x35, 0x5a, 0x0e, 0x11, 0x06, 0x28,
             ])
         },
         routes: &[Route::ArchiveExtract, Route::Reconnect],
@@ -588,13 +587,13 @@ pub(crate) const SEEDS: &[Seed] = &[
         refused_at: None,
     },
     Seed {
-        name: "a move out of an S3 zip whose session goes mid-swap names the original at its aside",
+        name: "a move out of an S3 zip whose session goes as the new zip goes up leaves the old one whole",
         program: || {
             Program::decode(&[
-                0x02, 0x44, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x0b, 0x46, 0x08, 0x07, 0x2f,
+                0x02, 0x44, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x0b, 0x46, 0x08, 0x07, 0x2d,
             ])
         },
-        routes: &[Route::ArchiveExtract, Route::SwapThroughAside],
+        routes: &[Route::InPlaceWrite, Route::ArchiveMoveOut, Route::Reconnect],
         refused_at: None,
     },
     Seed {
@@ -603,7 +602,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             Program::decode(&[
                 0x01, 0x42, 0x00, 0x00, 0x00, 0x53, 0x20, 0xbf, 0x44, 0x00, 0x0b, 0x03, 0x11, 0x0c, 0x04, 0x05, 0x0a,
                 0x12, 0x00, 0x00, 0x25, 0x34, 0x46, 0x14, 0x00, 0x00, 0x40, 0x30, 0x5b, 0x02, 0x00, 0x00, 0xc2, 0x80,
-                0x1c, 0x00, 0x00, 0x00, 0x43, 0x81, 0x31, 0x10, 0x07, 0x21,
+                0x1c, 0x00, 0x00, 0x00, 0x43, 0x81, 0x31, 0x10, 0x07, 0x24,
             ])
         },
         routes: &[Route::SwapThroughAside, Route::Reconnect],
@@ -623,7 +622,7 @@ pub(crate) const SEEDS: &[Seed] = &[
         name: "a move out of a zip whose session goes mid-swap keeps its skipped entries at the named aside",
         program: || {
             Program::decode(&[
-                0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x25,
+                0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x29,
             ])
         },
         routes: &[Route::ArchiveMoveOut, Route::Reconnect],
@@ -655,7 +654,7 @@ pub(crate) const SEEDS: &[Seed] = &[
         name: "an overwrite of a folder from a zip whose session blips names the folder at its aside",
         program: || {
             Program::decode(&[
-                0x01, 0x41, 0x00, 0x00, 0x00, 0x03, 0x00, 0x1d, 0x84, 0x50, 0x00, 0x01, 0x06, 0x21,
+                0x01, 0x41, 0x00, 0x00, 0x00, 0x03, 0x00, 0x1d, 0x84, 0x50, 0x00, 0x01, 0x06, 0x22,
             ])
         },
         routes: &[Route::ArchiveExtract, Route::SwapThroughAside],
@@ -697,7 +696,7 @@ pub(crate) const SEEDS: &[Seed] = &[
     },
     Seed {
         name: "a move into a zip keeps the original its disk wont answer for and says so",
-        program: || Program::decode(b"\x03\0\0\x01\0bo.#b\x09\x10!\x1e"),
+        program: || Program::decode(b"\x03\0\0\x01\0bo.#b\x09\x10!\x23"),
         routes: &[],
         refused_at: None,
     },

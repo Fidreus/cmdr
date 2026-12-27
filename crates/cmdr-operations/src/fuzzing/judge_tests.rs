@@ -399,9 +399,9 @@ fn a_move_into_a_zip_whose_source_stays_says_so() {
 /// lands, so this is the same shape on a share that refuses renames: SFTP A
 /// (renames refused, behind an outage) holds `/box.zip`, and its `/album` and
 /// `/a` move out to SMB B's `/inbox` under Stop answered Overwrite, with a
-/// session blip at call 36 (28 as found, before a remote archive's source asked its
+/// session blip at call 40 (28 as found, before a remote archive's source asked its
 /// parent for a held handle, a copy asked which picks are links, and an edit looked
-/// whether the archive is still the one it read), the stat that reads what the swap's refused move
+/// whether the archive is still the one it read and kept its mode, dates, and tags), the stat that reads what the swap's refused move
 /// aside left. That failed stat read as "can't tell", leaving the uploaded
 /// temp to whatever swept it (on S3, nothing did: clause 8). The swap now
 /// waits the blip out and asks the aside again, meets the same refusal with
@@ -411,7 +411,7 @@ fn a_move_into_a_zip_whose_source_stays_says_so() {
 #[test]
 fn a_zip_edit_whose_swap_is_refused_after_a_blip_takes_its_temp_away() {
     let program = Program::decode(&[
-        0x02, 0x42, 0x02, 0x01, 0x00, 0x4a, 0x9f, 0x24, 0x35, 0x5a, 0x0e, 0x11, 0x06, 0x24,
+        0x02, 0x42, 0x02, 0x01, 0x00, 0x4a, 0x9f, 0x24, 0x35, 0x5a, 0x0e, 0x11, 0x06, 0x28,
     ]);
     let ran = run_program(&program);
     let transfer = transfer_of(&ran);
@@ -485,9 +485,9 @@ fn an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_th
     trips(MOVE_REMOVED_UNLANDED, &program, tamper);
 }
 
-/// The S3 move-out finding, as found: S3 A (behind an outage) holds
-/// `/box.zip`, and three of its entries move out to Local B's `/album/inner`
-/// under `OverwriteSmaller`, with the session gone at call 47 (36 as found), after the swap
+/// The S3 move-out finding (found on S3, whose zip edits then swapped too): SFTP A (behind an
+/// outage) holds `/box.zip`, and two of its entries move out to `/album/inner` under
+/// `OverwriteSmaller`, with the session gone at call 41, the landing after the swap
 /// set the original archive aside. The name stays empty, the original whole
 /// only at its aside for the share's return, and the failure said only "lost
 /// the connection": the person couldn't find their archive. It now names the
@@ -495,7 +495,7 @@ fn an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_th
 #[test]
 fn a_move_out_of_a_zip_whose_session_goes_mid_swap_names_the_original_at_its_aside() {
     let program = Program::decode(&[
-        0x02, 0x44, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x0b, 0x46, 0x08, 0x07, 0x2f,
+        0x02, 0x42, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x03, 0x46, 0x08, 0x07, 0x29,
     ]);
     let ran = run_program(&program);
     let transfer = transfer_of(&ran);
@@ -518,10 +518,42 @@ fn a_move_out_of_a_zip_whose_session_goes_mid_swap_names_the_original_at_its_asi
     );
 }
 
+/// The same on S3, where the new zip goes straight over the old one: with the session gone at call
+/// 43, that write, nothing was ever aside, and the old zip is whole at its name.
+#[test]
+fn a_move_out_of_an_s3_zip_whose_session_goes_as_the_new_zip_goes_up_leaves_the_old_one_whole() {
+    let program = Program::decode(&[
+        0x02, 0x44, 0x00, 0x00, 0x00, 0x5a, 0x38, 0xf6, 0x45, 0x0b, 0x46, 0x08, 0x07, 0x2d,
+    ]);
+    let ran = run_program(&program);
+    let InterruptFate::Fired(fired) = &ran.steps[0].interrupt else {
+        panic!("the session goes: {:?}", ran.steps[0].interrupt);
+    };
+    assert_eq!(
+        (fired.method, &*fired.paths[0].wire()),
+        ("publish_whole", "/box.zip"),
+        "{fired:?}"
+    );
+    let Some(super::Terminal::Failed(failed)) = &ran.steps[0].terminal else {
+        panic!("the step fails: {:?}", ran.steps[0].terminal);
+    };
+    let crate::types::WriteOperationError::SourceNotRemoved { cause, .. } = &failed.error else {
+        panic!("the extract landed and the rewrite didn't: {:?}", failed.error);
+    };
+    assert!(
+        matches!(&**cause, crate::types::WriteOperationError::ServerConnectionLost { .. }),
+        "{cause:?}"
+    );
+    let is_scratch = |call: &crate::fuzzing::scripted_volume::Call| {
+        call.paths.iter().any(|path| path.wire().starts_with("/box.zip.cmdr-"))
+    };
+    assert!(!ran.calls.iter().any(is_scratch), "nothing staged, nothing aside");
+}
+
 /// The sweep's clause-2 finding (Yield item 10), shrunk: one SFTP server
 /// behind an outage holds `/box.zip`, and the last of six steps moves `/a` and
 /// `/inbox` into `/box.zip!/inbox` under Rename, with the session gone at call
-/// 33 (30 as found), after the swap set the archive aside. Its dest-only entries ride whole
+/// 36 (30 as found), after the swap set the archive aside. Its dest-only entries ride whole
 /// inside that aside, which the failure names (#1697), so the merge invariant
 /// holds there, as clause 1 holds the archive's bytes.
 #[test]
@@ -529,7 +561,7 @@ fn a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_
     let program = Program::decode(&[
         0x01, 0x42, 0x00, 0x00, 0x00, 0x53, 0x20, 0xbf, 0x44, 0x00, 0x0b, 0x03, 0x11, 0x0c, 0x04, 0x05, 0x0a, 0x12,
         0x00, 0x00, 0x25, 0x34, 0x46, 0x14, 0x00, 0x00, 0x40, 0x30, 0x5b, 0x02, 0x00, 0x00, 0xc2, 0x80, 0x1c, 0x00,
-        0x00, 0x00, 0x43, 0x81, 0x31, 0x10, 0x07, 0x21,
+        0x00, 0x00, 0x43, 0x81, 0x31, 0x10, 0x07, 0x24,
     ]);
     let ran = run_program(&program);
     let last = ran.steps.last().expect("the program has steps");
@@ -590,7 +622,7 @@ fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_s
 /// The nightly lane's clause-5 finding (#881), shrunk: SFTP A (behind an
 /// outage) holds `/box.zip`, and its `Notes.txt`, `café.txt` (NFD), and
 /// `notes.txt` move out to Local B's root under `OverwriteSmaller`, with the
-/// session gone at call 37 (30 as found), after the swap set the original aside. Only
+/// session gone at call 40 (30 as found), after the swap set the original aside. Only
 /// `Notes.txt` lands: B's same-named `café.txt` and `notes.txt` are bigger, so
 /// those two stay in the archive, which now sits whole only at the aside the
 /// failure names (#1697). Clause 5 finds a source that didn't land there, as
@@ -598,7 +630,7 @@ fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_s
 #[test]
 fn a_move_out_of_a_zip_whose_session_goes_mid_swap_keeps_its_skipped_entries_at_the_named_aside() {
     let program = Program::decode(&[
-        0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x25,
+        0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x28,
     ]);
     let ran = run_program(&program);
     let transfer = transfer_of(&ran);
@@ -748,14 +780,14 @@ fn an_agents_move_of_a_folder_onto_its_copy_leaves_the_folder_whole_on_s3_too() 
     assert_eq!(event.files_skipped, 1, "the folder, whole: {event:?}");
 }
 
-/// The nightly lane's clause-4 finding (run 51928286918), its input as found: a move of `/album`
+/// The nightly lane's clause-4 finding (run 51928286918), its input as found but for the call it stops at: a move of `/album`
 /// and two more into `/box.zip` on one disk, whose stat of `/album/one.bin` fails right before the
 /// file would go. Nothing shows then whether someone saved it meanwhile, so it stays and the event
 /// counts it as unproven, which the judge didn't read.
 #[test]
 fn a_move_into_a_zip_keeps_the_original_its_disk_wont_answer_for_and_says_so() {
     let program = Program::decode(&[
-        0x07, 0x01, 0x00, 0x00, 0x2f, 0x62, 0x6f, 0x2e, 0x2e, 0x7a, 0x69, 0x70, 0x21, 0x4e, 0x2f, 0x00, 0x06, 0x13,
+        0x07, 0x01, 0x00, 0x00, 0x2f, 0x62, 0x6f, 0x2e, 0x2e, 0x7a, 0x69, 0x70, 0x21, 0x52, 0x2f, 0x00, 0x06, 0x13,
         0x10, 0x00, 0xff, 0x00, 0x00, 0x2f, 0x62, 0x6f, 0x2e, 0x2e, 0x7a, 0x69, 0x70, 0x80, 0x00, 0x2b, 0x00, 0x21,
         0x2f, 0x4e, 0x00, 0x06, 0x13, 0x10, 0x00, 0xff,
     ]);

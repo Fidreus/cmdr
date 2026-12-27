@@ -149,6 +149,169 @@ shards!(
     replay_shard_7 = 7,
 );
 
+/// The call each interrupted seed stops at, by its method and its first path (a scratch name without its
+/// uuid): the last call, for a seed with two interrupts. An engine that asks one more question moves every count behind it, and
+/// a seed whose interrupt then lands elsewhere no longer tests what its name says.
+const STOPS_AT: &[(&str, &str, &str)] = &[
+    (
+        "a write that fails is retried for its file",
+        "write_from_stream",
+        "/inbox/a.cmdr-tmp-",
+    ),
+    ("a cancel after the first landing keeps it", "get_metadata", "/inbox/a"),
+    (
+        "a rollback after the first landing takes it back",
+        "get_metadata",
+        "/inbox/a",
+    ),
+    ("a pause holds the copy until its resume", "get_metadata", "/inbox/a"),
+    ("a paused copy cancelled keeps what landed", "get_metadata", "/inbox/a"),
+    (
+        "a session blip mid-write reconnects and carries on",
+        "write_from_stream",
+        "/inbox/a.cmdr-tmp-",
+    ),
+    (
+        "a session gone mid-write fails the copy, and the next copy reconnects",
+        "write_from_stream",
+        "/inbox/a.cmdr-tmp-",
+    ),
+    (
+        "a cut-off upload to WebDAV lands late and the recheck takes it",
+        "write_from_stream",
+        "/inbox/a.cmdr-tmp-",
+    ),
+    (
+        "a zip edit whose pull fails leaves the zip as it was",
+        "open_read_stream",
+        "/box.zip",
+    ),
+    (
+        "a zip edit paused while it applies holds on the gate, then cancelled keeps the zip",
+        "open_read_stream",
+        "/box.zip",
+    ),
+    (
+        "a zip edit whose upload fails leaves the zip as it was",
+        "write_from_stream",
+        "/box.zip.cmdr-tmp-",
+    ),
+    (
+        "a zip edit whose one-step swap is refused keeps the original",
+        "rename",
+        "/box.zip.cmdr-tmp-",
+    ),
+    (
+        "a zip edit whose landing after the aside is refused puts the original back",
+        "rename",
+        "/box.zip.cmdr-tmp-",
+    ),
+    (
+        "a move off a wide share keeps the original it got no answer for while the one beside it goes",
+        "get_metadata",
+        "/album/two.bin",
+    ),
+    (
+        "a move between wide servers dropped among its deletes, then its way back cancelled among them",
+        "delete_files",
+        "/album/two (1).bin",
+    ),
+    (
+        "a move into a zip whose source the gone session keeps says so",
+        "get_metadata",
+        "/a/notes.txt",
+    ),
+    (
+        "a move out of a zip whose refused swap meets a blip takes its temp away",
+        "get_metadata",
+        "/box.zip",
+    ),
+    (
+        "a move out of an S3 zip whose session goes as the new zip goes up leaves the old one whole",
+        "publish_whole",
+        "/box.zip",
+    ),
+    (
+        "a move into a zip whose session goes mid-swap keeps its dest-only entries at the named aside",
+        "rename",
+        "/box.zip",
+    ),
+    (
+        "a cross-type overwrite whose aside the share cant classify keeps it for the next sweep",
+        "get_metadata",
+        "/a",
+    ),
+    (
+        "a move out of a zip whose session goes mid-swap keeps its skipped entries at the named aside",
+        "rename",
+        "/box.zip.cmdr-tmp-",
+    ),
+    (
+        "a rescued file the next step moves keeps its name and its bytes",
+        "get_metadata",
+        "/a",
+    ),
+    (
+        "an overwrite of a folder from a zip whose session blips names the folder at its aside",
+        "open_random_reader",
+        "/box.zip",
+    ),
+    (
+        "a fault partway through an agents move leaves every source where it was or landed whole",
+        "create_directory",
+        "/album",
+    ),
+    (
+        "a merge that keeps both leaves a file alone that took the new name",
+        "exists",
+        "/docs/album/inner/deep (1).bin",
+    ),
+    (
+        "a move into a zip keeps the original its disk wont answer for and says so",
+        "get_metadata",
+        "/album/one.bin",
+    ),
+    (
+        "a change cancelled midway keeps what changed, and the undo puts exactly that back",
+        "read_attributes",
+        "/album/one.bin",
+    ),
+    (
+        "a write the volume refuses is counted skipped and journals nothing",
+        "write_attributes",
+        "/album/one.bin",
+    ),
+];
+
+#[test]
+fn every_interrupt_stops_where_its_seeds_name_says() {
+    let mut stops = Vec::new();
+    for seed in SEEDS {
+        let ran = run_program(&(seed.program)());
+        let fired = ran.steps.iter().rev().find_map(|step| match &step.interrupt {
+            InterruptFate::Fired(fired) => Some(fired),
+            _ => None,
+        });
+        let Some(fired) = fired else { continue };
+        let path = fired.paths.first().map(|path| path.wire()).unwrap_or_default();
+        let is_listed = STOPS_AT.iter().any(|(name, method, start)| {
+            let is_there = match start.ends_with('-') {
+                true => path.starts_with(start),
+                false => path == *start,
+            };
+            *name == seed.name && *method == fired.method && is_there
+        });
+        if !is_listed {
+            stops.push(format!("{}: {} at call {}, {path}", seed.name, fired.method, fired.at));
+        }
+    }
+    assert!(
+        stops.is_empty(),
+        "move the interrupt back to where the name says, or list a new seed:\n{}",
+        stops.join("\n")
+    );
+}
+
 /// Together the seeds name every route the engine picks, so the per-land
 /// replay witnesses each one.
 #[test]

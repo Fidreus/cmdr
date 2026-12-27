@@ -55,7 +55,7 @@ fn a_cancel_while_the_apply_is_paused_stops_it_before_the_upload() {
 
 #[test]
 fn a_fault_in_the_upload_fails_the_edit_before_the_swap() {
-    let program = zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::StorageFull), 4);
+    let program = zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::StorageFull), 6);
     assert!(matches!(fires_on(&program, "write_from_stream"), Terminal::Failed(_)));
 }
 
@@ -63,7 +63,7 @@ fn a_fault_in_the_upload_fails_the_edit_before_the_swap() {
 fn a_refused_swap_fails_the_edit_with_the_original_in_place() {
     // SMB replaces in one step; SFTP sets the original aside first, and a
     // refused landing puts it back.
-    for (backend, k) in [(Backend::Smb, 7), (Backend::Sftp, 8)] {
+    for (backend, k) in [(Backend::Smb, 11), (Backend::Sftp, 12)] {
         let program = zip_edit_phase(backend, InterruptKind::Fail(Fault::PermissionDenied), k);
         let terminal = fires_on(&program, "rename");
         assert!(matches!(terminal, Terminal::Failed(_)), "{backend:?}: {terminal:?}");

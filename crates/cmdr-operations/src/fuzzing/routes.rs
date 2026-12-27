@@ -22,7 +22,7 @@ pub(crate) enum Route {
     /// A file streamed to a scratch name on the destination, then landed.
     StagedWrite,
     /// A file streamed straight to its name (a single-shot or whole-publish
-    /// destination).
+    /// destination, an archive's rewrite on an object store included).
     InPlaceWrite,
     /// A file copied on the server (`copy_on_server`).
     ServerCopy,
@@ -189,11 +189,13 @@ impl StepView<'_> {
         }
     }
 
-    /// The archive's rewrite landed on its side: its upload swapped in.
+    /// The archive's rewrite landed on its side: its upload swapped in, or
+    /// published over it on an object store.
     fn archive_swapped(&self) -> bool {
         self.zip.is_some_and(|side| {
             self.renames(side)
                 .any(|(from, to)| to == ZIP && from.starts_with(ZIP) && is_scratch(&from))
+                || self.on(side, "publish_whole").any(|call| Self::path(call, 0) == ZIP)
         })
     }
 
@@ -203,9 +205,13 @@ impl StepView<'_> {
             Route::StagedWrite => self
                 .on(self.to, "write_from_stream")
                 .any(|call| is_scratch(&Self::path(call, 0))),
-            Route::InPlaceWrite => self
-                .on(self.to, "write_from_stream")
-                .any(|call| !is_scratch(&Self::path(call, 0))),
+            Route::InPlaceWrite => {
+                self.on(self.to, "write_from_stream")
+                    .any(|call| !is_scratch(&Self::path(call, 0)))
+                    || self
+                        .zip
+                        .is_some_and(|side| self.on(side, "publish_whole").next().is_some())
+            }
             Route::ServerCopy => self.on(self.to, "copy_on_server").next().is_some(),
             Route::OneStepReplace => {
                 let set_aside: Vec<Cow<str>> = self
