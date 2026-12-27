@@ -77,6 +77,7 @@ fn a_detached_host_answers_every_seam() {
         server_guid: "a-guid".to_string(),
         own: Some(900),
         entries: [("reports".to_string(), 901)].into(),
+        ..PlaceLook::default()
     };
     assert!(
         !host.same_place().is_the_same(&look, &look),

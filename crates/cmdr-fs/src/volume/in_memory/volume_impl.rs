@@ -5,20 +5,17 @@
 use super::carry_on::InMemoryVersion;
 use super::device::{Bandwidth, ContentSink, Yielder};
 use super::{InMemoryContent, InMemoryEntry, InMemoryVolume};
-use crate::app_path::AppPath;
-use crate::app_path::AppPathBuf;
-use crate::app_path::PathArithmetic;
+use crate::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use crate::entry::FileEntry;
-use crate::ignore_poison::IgnorePoison;
-use crate::ignore_poison::RwLockIgnorePoison;
+use crate::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
 use crate::metadata::{
     AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataCaps,
-    MetadataClasses, MetadataReport,
+    MetadataClasses, MetadataReport, OwnerIds,
 };
-use crate::volume::Answering;
-use crate::volume::RealPath;
+use crate::volume::host::same_place::{PlaceLook, PlaceNow};
 use crate::volume::{
-    BackendKind, ConnectionState, CopyScanResult, IndexWalk, LaneKey, NodeIdentity, Presence, RenameWork, ScanConflict,
+    Answering, BackendKind, ConnectionState, CopyScanResult, GivenAccess, IndexWalk, LaneKey, NodeIdentity,
+    NotAChildName, NotPublished, Presence, PublishOnto, PublishedFile, RealPath, RenameWork, ScanConflict,
     SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, SupportedDates, UnicodeForms, Volume,
     VolumeError, VolumeId, VolumeReadStream, WriteAccess, WriteMode, XattrAnswer, XattrNames, XattrReadMode,
 };
@@ -26,7 +23,6 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 
 use super::{row_text, shown};
-use crate::volume::NotAChildName;
 use std::pin::Pin;
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
@@ -215,7 +211,7 @@ impl Volume for InMemoryVolume {
         Box::pin(async move {
             // A device breathes at every call (`with_yielding`; a no-op otherwise).
             self.breathe().await;
-            self.stat_with(path, |entry| self.as_listed(entry.clone()))
+            self.stat_entry_with(path, |entry| self.stated(path, entry))
         })
     }
 
@@ -553,6 +549,34 @@ impl Volume for InMemoryVolume {
         Box::pin(async move { work })
     }
 
+    fn opens_by_working_copy(&self) -> bool {
+        self.edits.opens_by_working_copy
+    }
+
+    fn has_access_lists(&self) -> bool {
+        self.edits.access.is_some() && !self.publishes_writes_whole
+    }
+
+    fn write_giving_access<'a>(
+        &'a self,
+        temp: &'a AppPath,
+        mode: WriteMode,
+        access_of: &'a AppPath,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<GivenAccess, NotPublished>> + Send + 'a>> {
+        Box::pin(self.write_giving_access_impl(temp, mode, access_of, length, stream, on_progress))
+    }
+
+    fn renew_access<'a>(
+        &'a self,
+        _temp: &'a AppPath,
+        _access_of: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<GivenAccess, NotPublished>> + Send + 'a>> {
+        Box::pin(async { self.renew_access_impl() })
+    }
+
     fn renames_can_copy(&self) -> bool {
         self.renames_by_copy || self.server.object_store_renames
     }
@@ -649,6 +673,7 @@ impl Volume for InMemoryVolume {
                 let renamed = super::listed_row(&to_normalized, false, false)?;
                 entry.metadata.name = renamed.name;
                 entry.metadata.path = renamed.path;
+                self.edits.date_renamed(&mut entry);
 
                 self.touch_parent_of(&mut entries, &from_normalized);
                 self.touch_parent_of(&mut entries, &to_normalized);
@@ -1012,6 +1037,18 @@ impl Volume for InMemoryVolume {
         })
     }
 
+    /// An object store's double ([`Self::with_whole_publish`]), which the bytes reach in one step.
+    fn publish_whole<'a>(
+        &'a self,
+        path: &'a AppPath,
+        onto: PublishOnto<'a>,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<PublishedFile, NotPublished>> + Send + 'a>> {
+        Box::pin(self.publish_whole_impl(path, onto, length, stream, on_progress))
+    }
+
     /// Memory is the drive.
     fn flush_writes(&self) -> Answering<'_, Result<crate::volume::Flushed, VolumeError>> {
         Box::pin(async { Ok(crate::volume::Flushed::OnTheDrive) })
@@ -1095,6 +1132,10 @@ impl Volume for InMemoryVolume {
         Some(crate::volume::TransferHold::counted(&self.same_place_holds))
     }
 
+    fn place_now<'a>(&'a self, was: Option<&'a PlaceLook>) -> Answering<'a, Result<PlaceNow, VolumeError>> {
+        Box::pin(async move { Ok(self.place_told(was)) })
+    }
+
     fn notify_mutation<'a>(
         &'a self,
         _volume_id: &'a VolumeId,
@@ -1102,6 +1143,15 @@ impl Volume for InMemoryVolume {
         mutation: crate::volume::MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async move { self.patch_reported(parent_path, mutation).await })
+    }
+
+    /// As its server allows ([`Self::with_owner_writes`]).
+    fn write_owner<'a>(
+        &'a self,
+        path: &'a AppPath,
+        owner: OwnerIds,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(self.write_owner_impl(path, owner))
     }
 
     fn supports_local_fs_access(&self) -> bool {

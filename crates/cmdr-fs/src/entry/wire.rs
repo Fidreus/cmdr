@@ -71,6 +71,7 @@ impl Serialize for FileEntry {
             inode,
             // Backend-internal: never crosses IPC.
             node_id: _,
+            version: _,
             // Crosses as `name` ([`FileEntry::listed_name`]).
             label: _,
             modified_at,

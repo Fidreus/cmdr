@@ -15,7 +15,7 @@ use crate::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, PathKind, R
 use crate::entry::FileEntry;
 use crate::metadata::{
     AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError, AttributesUnavailable,
-    CarriedMetadata, MetadataClasses, MetadataReport, Unblock,
+    CarriedMetadata, MetadataClasses, MetadataReport, OwnerIds, Unblock,
 };
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -376,6 +376,17 @@ pub trait Volume: Send + Sync {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>>;
+
+    /// [`get_metadata`](Self::get_metadata), ❗ asked of the backend now and never answered from
+    /// memory: what decides whether a file is still the one an edit was made from, right before it's
+    /// replaced (`cmdr-operations`' `OriginalLook`). Default: `get_metadata`, for every backend whose
+    /// stat is a round trip. One that remembers listings (MTP) overrides it.
+    fn fresh_metadata<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
+        self.get_metadata(path)
+    }
 
     /// Whether [`get_metadata`](Self::get_metadata) lists the whole parent
     /// folder to answer for one item, so a handful of stats in one folder costs
@@ -1305,6 +1316,23 @@ pub trait Volume: Send + Sync {
         self.supports_local_fs_access()
     }
 
+    /// Whether a file here opens in another app through a working copy on this computer, whose saves
+    /// go back to it ("edit files on servers in your own apps", #2577). Only for a backend whose
+    /// [`paths_are_os_visible`](Self::paths_are_os_visible) is `false`, and whose files are replaced
+    /// whole: by a staged write's landing, or by [`publish_whole`](Self::publish_whole) where
+    /// it [`publishes_writes_whole`](Self::publishes_writes_whole). Default: no.
+    fn opens_by_working_copy(&self) -> bool {
+        false
+    }
+
+    /// Whether each file here can have an access list of its own, which a new file doesn't get by
+    /// itself and [`write_attributes`](Self::write_attributes) can't carry over (an SMB share). An
+    /// edited file's save, and a zip edit, then upload through
+    /// [`write_giving_access`](Self::write_giving_access). Default: no.
+    fn has_access_lists(&self) -> bool {
+        false
+    }
+
     /// Whether this volume stores extended attributes: the byte-level store behind
     /// Finder tags, and later FinderInfo and copy-preserving. Default `false`, whose
     /// `*_xattr*` methods answer [`VolumeError::NotSupported`]. Who answers what, and
@@ -1441,6 +1469,19 @@ pub trait Volume: Send + Sync {
                 VolumeError::NotSupported,
             )))
         })
+    }
+
+    /// Gives the file at `path` to `owner`, as far as the server lets this account: often the group
+    /// alone, and only one it's in. Answers what the file wears now, which says how far that got; a
+    /// refused part is no error. For a file Cmdr made in place of another one, ❌ never for one a
+    /// person owns. Default `NotSupported`.
+    fn write_owner<'a>(
+        &'a self,
+        path: &'a AppPath,
+        owner: OwnerIds,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        let _ = (path, owner);
+        Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
     /// Whether the folder at `path` is where this volume crosses onto another drive or
@@ -1661,6 +1702,7 @@ pub trait Volume: Send + Sync {
             has_os_mount_fallback: self.backend_kind().has_os_mount_fallback(),
             can_store_xattrs: self.supports_xattrs(),
             can_change_attributes: self.supports_attribute_changes(),
+            opens_by_working_copy: self.opens_by_working_copy(),
         }
     }
 
@@ -2400,6 +2442,21 @@ pub trait Volume: Send + Sync {
         None
     }
 
+    /// Whether this volume leads to the place `was` was, for somebody who comes back to it after a
+    /// time nobody held it ([`hold_same_place`](Self::hold_same_place)): an edited file's next save
+    /// can come days later. Without `was`, what to know the place by next time.
+    ///
+    /// [`PlaceNow::NotTold`](host::same_place::PlaceNow::NotTold) (the default): this volume doesn't tell.
+    /// An error is a connection that went, ❌ never a place that can't be proven, which is
+    /// [`PlaceNow::Another`](host::same_place::PlaceNow::Another).
+    fn place_now<'a>(
+        &'a self,
+        was: Option<&'a host::same_place::PlaceLook>,
+    ) -> Pin<Box<dyn Future<Output = Result<host::same_place::PlaceNow, VolumeError>> + Send + 'a>> {
+        let _ = was;
+        Box::pin(async { Ok(host::same_place::PlaceNow::NotTold) })
+    }
+
     /// Whether a running transfer reading from this volume should AUTO-YIELD to
     /// foreground device work mid-copy (don't start the next read window while
     /// foreground work is pending; resume from the current offset once it drains),
@@ -2652,6 +2709,74 @@ pub trait Volume: Send + Sync {
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
         let _ = (dest, mode, length, stream, on_progress);
         Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
+    /// [`write_from_stream`](Self::write_from_stream) to `temp`, a staged file, with the access of the
+    /// file at `access_of`: the one it will replace, or land beside. For a volume that
+    /// [`has_access_lists`](Self::has_access_lists).
+    ///
+    /// - ❗ `temp` has that access before its first byte goes out, so nobody the other file keeps out
+    ///   ever reads it. An empty `stream` makes an empty file with it.
+    /// - Where `temp` would let anybody do more, or could never be taken away again, the answer is
+    ///   [`NotPublished::AccessWouldChange`]: nothing was uploaded and `temp` is gone. Where nobody
+    ///   can tell, it's written and [`GivenAccess::unsure`] says so.
+    /// - A dropped connection is that fault at every step, ❌ never "it has no access list".
+    ///
+    /// Default `NotSupported`.
+    fn write_giving_access<'a>(
+        &'a self,
+        temp: &'a AppPath,
+        mode: WriteMode,
+        access_of: &'a AppPath,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<GivenAccess, NotPublished>> + Send + 'a>> {
+        let _ = (temp, mode, access_of, length, stream, on_progress);
+        Box::pin(async { Err(NotPublished::Volume(VolumeError::NotSupported)) })
+    }
+
+    /// Asks once more, with `temp` written and about to take its place, whether it still has the access
+    /// of the file at `access_of`, whose list somebody may have changed during the upload. Then `temp`
+    /// gets the new one. For a volume that [`has_access_lists`](Self::has_access_lists).
+    ///
+    /// Answers as [`write_giving_access`](Self::write_giving_access) does, except that on
+    /// [`NotPublished::AccessWouldChange`] `temp` is still there, for the caller to take away.
+    ///
+    /// Default `NotSupported`.
+    fn renew_access<'a>(
+        &'a self,
+        temp: &'a AppPath,
+        access_of: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<GivenAccess, NotPublished>> + Send + 'a>> {
+        let _ = (temp, access_of);
+        Box::pin(async { Err(NotPublished::Volume(VolumeError::NotSupported)) })
+    }
+
+    /// Writes `stream` to `path` in one step, onto what `onto` allows and nothing else: an edited
+    /// file's save on a volume that [`publishes_writes_whole`](Self::publishes_writes_whole), where a
+    /// staged write's rename would be a copy and lose what the store keeps beside the bytes.
+    ///
+    /// - A replaced file keeps what it wears (its metadata, content type, storage class, tags, and who may
+    ///   open it), and the server dates it. What the stream says of itself is ignored. What can't be
+    ///   kept is refused before the write; what nobody can tell is [`PublishedFile::unsure`].
+    /// - What's at the name is judged as close to the write as the server allows, which holds the
+    ///   write to that very version where it can.
+    /// - A cancel through `on_progress`, or a dropped connection, leaves the old file whole, and
+    ///   nothing unfinished that a later sweep doesn't know of.
+    /// - Answers the file as it landed: ❗ ours, even when somebody replaced it right after.
+    ///
+    /// Default `NotSupported`: everywhere else a save stages.
+    fn publish_whole<'a>(
+        &'a self,
+        path: &'a AppPath,
+        onto: PublishOnto<'a>,
+        length: StreamLength,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<PublishedFile, NotPublished>> + Send + 'a>> {
+        let _ = (path, onto, length, stream, on_progress);
+        Box::pin(async { Err(NotPublished::Volume(VolumeError::NotSupported)) })
     }
 
     /// Whether [`continue_write_from_stream`](Self::continue_write_from_stream)
@@ -3018,6 +3143,7 @@ mod password_locked;
 pub mod patching;
 pub mod path_grammar;
 mod presence;
+mod publish;
 mod read_stream;
 pub mod read_window;
 mod real_path;
@@ -3086,6 +3212,7 @@ pub use flushed::Flushed;
 pub use folder_twins::{FolderTwins, FoldersGo};
 pub use ids::*;
 pub use presence::Presence;
+pub use publish::{GivenAccess, NotPublished, PublishOnto, PublishedFile, Unsure};
 pub use real_path::RealPath;
 pub use server_side::{RenameWork, ServerCopyProgress, SubtreeTally};
 pub use share_link::{ShareLink, ShareLinkExpiry};
@@ -3093,7 +3220,9 @@ pub use source_version::{HttpEntityVersion, SourceVersion};
 pub use supported_dates::SupportedDates;
 // The app-path schemes live beside the translation they feed; re-exported here
 // so callers keep `volume::sftp_app_root` and friends.
-pub use in_memory::{AttributeWriteLie, HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SubtreeTotals};
+pub use in_memory::{
+    AttributeWriteLie, HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SavedAccess, SubtreeTotals, TaggedBy,
+};
 pub use listing_tally::{ListingPhase, ListingProgress};
 pub use location::{LocationCategory, LocationInfo, SERVERS_VOLUME_NAME};
 pub use locked_container::LockedContainer;

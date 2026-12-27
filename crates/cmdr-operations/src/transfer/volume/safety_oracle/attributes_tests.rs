@@ -30,6 +30,7 @@ fn wearing(dos: DosAttributes) -> AttributeState {
         has_acl: false,
         system_locked: false,
         identity: None,
+        owner: None,
     }
 }
 

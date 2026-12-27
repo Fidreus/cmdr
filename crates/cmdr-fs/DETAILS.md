@@ -2409,6 +2409,8 @@ disagree. Decision/Why:
 - **`system_locked` (`schg`, `sappnd`) and `has_acl` are read-only facts.** Only root clears the first; ACLs are noted,
   never edited. `EPERM` alone is ambiguous (not the owner, or a lock), so a caller classifies a refusal from the item's
   READ state, ❌ never the errno alone.
+- **`owner` (`OwnerIds`) is a read-only fact too**: the user and group ids where the backend names them (POSIX disks,
+  SFTP, NFS), for telling that a replaced file changed hands. ❌ Never a name, and never written.
 - **A leading dot is not `UF_HIDDEN`**: clearing Hidden on `.foo` leaves it hidden by name. The state reports the flag.
 - **What the journal keeps is `AttributeValues`** (mode, flags, DOS: the part a write lands, never kind, ACL, system
   lock, or identity), paired as `AttributesChange { before, after }`, `after` being the write's re-read. The undo

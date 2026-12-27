@@ -100,6 +100,7 @@ impl InMemoryVolume {
         held.metadata.size = Some(content.len());
         held.metadata.modified_at = Some(modified_at);
         held.content = Some(content);
+        held.saves += 1;
     }
 
     /// The refusals both doors share: a taken name, and a parent that isn't a

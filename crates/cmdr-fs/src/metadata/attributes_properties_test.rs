@@ -88,6 +88,7 @@ prop_compose! {
             has_acl,
             system_locked,
             identity: node.map(|node| FileId::from_stored(1, u128::from(node))),
+            owner: None,
         }
     }
 }

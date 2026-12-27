@@ -30,6 +30,7 @@ pub use device::InMemoryContent;
 use device::{Bandwidth, Yielder};
 use keys::{join_tail, listed_row, row_text, shown, slash};
 pub use random_reader::RandomReaderLog;
+pub use saves::{SavedAccess, TaggedBy};
 use std::sync::atomic::{AtomicU64, Ordering};
 pub use subtree_totals::{HeldAt, SubtreeTotals};
 
@@ -43,6 +44,7 @@ mod knobs;
 mod links;
 mod panes;
 mod random_reader;
+mod saves;
 mod scan;
 mod server;
 mod subtree_totals;
@@ -67,11 +69,15 @@ struct InMemoryEntry {
     /// What [`Volume::node_identity`] reports: fresh for every entry created, kept
     /// across a rename, like an inode.
     node: u64,
+    /// How often it was saved in place, from outside.
+    saves: u64,
     /// `Some` for a symlink: what [`Volume::read_link_target`] answers, stored
     /// as given.
     link_target: Option<PathBuf>,
     /// The DOS attributes it wears (`Volume::read_attributes`).
     dos: crate::metadata::DosAttributes,
+    /// Whose it is (`Volume::read_attributes`): kept across a rename, as a disk keeps it.
+    owner: crate::metadata::OwnerIds,
 }
 
 impl InMemoryEntry {
@@ -84,8 +90,10 @@ impl InMemoryEntry {
             content,
             extra: CarriedMetadata::default(),
             node: NEXT_NODE.fetch_add(1, Ordering::Relaxed),
+            saves: 0,
             link_target: None,
             dos: crate::metadata::DosAttributes::NONE,
+            owner: crate::metadata::OwnerIds { user: 0, group: 0 },
         }
     }
 
@@ -272,6 +280,8 @@ pub struct InMemoryVolume {
     /// [`Self::REFERENCE_CAPS`]; set via [`Self::with_metadata_caps`] to stand in
     /// for a backend in the loss-note matrix.
     metadata_caps: MetadataCaps,
+    /// What an edited file's save meets here (`saves.rs`).
+    edits: saves::Edits,
     /// Classes `write_from_stream` refuses at runtime though its caps claim
     /// them, set via [`Self::with_write_refusing`]. Empty by default.
     write_refuses: MetadataClasses,
@@ -283,6 +293,8 @@ pub struct InMemoryVolume {
     transfer_holds: Option<Arc<std::sync::atomic::AtomicUsize>>,
     /// Live [`Volume::hold_same_place`] holds (`transfer_holds.rs`).
     same_place_holds: Arc<std::sync::atomic::AtomicUsize>,
+    /// What [`Volume::place_now`] goes by (`transfer_holds.rs`).
+    place: std::sync::Mutex<Option<transfer_holds::PlaceTold>>,
     /// What [`Volume::list_directory`] reports as every FILE's modified time,
     /// whatever [`Volume::get_metadata`] answers: an object store's upload
     /// time. `None` (the default) lists the stored time. Set via
@@ -350,10 +362,12 @@ impl InMemoryVolume {
             backend_kind: BackendKind::Local,
             own_alphabet_only: false,
             metadata_caps: Self::REFERENCE_CAPS,
+            edits: saves::Edits::default(),
             write_refuses: MetadataClasses::NONE,
             index_walk_overrides: Vec::new(),
             transfer_holds: None,
             same_place_holds: Arc::default(),
+            place: std::sync::Mutex::default(),
             listing_upload_secs: None,
             reports_landed_times: false,
             listed_dates: SupportedDates::ALL,

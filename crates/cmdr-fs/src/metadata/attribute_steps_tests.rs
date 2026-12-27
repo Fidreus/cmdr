@@ -76,6 +76,7 @@ fn file(mode: u32, flags: UserFlags) -> AttributeState {
         has_acl: false,
         system_locked: false,
         identity: None,
+        owner: None,
     }
 }
 
@@ -273,6 +274,7 @@ mod properties {
             has_acl: false,
             system_locked: false,
             identity: None,
+            owner: None,
         }
     }
 

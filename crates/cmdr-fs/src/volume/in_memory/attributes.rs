@@ -16,7 +16,7 @@ use crate::file_identity::FileId;
 use crate::ignore_poison::RwLockIgnorePoison;
 use crate::metadata::{
     AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes,
-    ListedFlags, MODE_BITS, UserFlags,
+    ListedFlags, MODE_BITS, OwnerIds, UserFlags,
 };
 use crate::volume::{EntryKind, VolumeError};
 
@@ -80,6 +80,15 @@ impl InMemoryVolume {
     pub fn set_attribute_write_lie(&self, path: &(impl FixturePath + ?Sized), lie: AttributeWriteLie) {
         let normalized = self.normalize(&path.fixture_path()).into_owned();
         self.attributes.lies.write_ignore_poison().insert(normalized, lie);
+    }
+
+    /// Hands what's at `path` to another owner, as a `chown` on a server does. Everything the store
+    /// makes is `0:0`'s, so a file replaced after this changes hands.
+    pub fn set_owner(&self, path: &(impl FixturePath + ?Sized), owner: OwnerIds) {
+        let normalized = self.normalize(&path.fixture_path()).into_owned();
+        if let Some(entry) = self.entries.write_ignore_poison().get_mut(&normalized) {
+            entry.owner = owner;
+        }
     }
 
     pub(super) fn attribute_model_at_impl(&self, path: &AppPath) -> AttributeModelAnswer {
@@ -170,5 +179,6 @@ fn attributes_of(entry: &InMemoryEntry) -> AttributeState {
         has_acl: false,
         system_locked: false,
         identity: Some(FileId::from_stored(0, u128::from(entry.node))),
+        owner: Some(entry.owner),
     }
 }

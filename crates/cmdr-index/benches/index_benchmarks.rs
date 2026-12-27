@@ -192,6 +192,7 @@ fn listing_entry(path: &str) -> FileEntry {
         is_hidden: false,
         is_archive: false,
         is_package: false,
+        version: None,
         size: None,
         physical_size: None,
         inode: None,

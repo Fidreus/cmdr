@@ -52,4 +52,5 @@ fn the_field_costs_the_cache_no_more_than_eight_bytes_a_row() {
     );
 }
 
-const PINNED_SIZE: usize = 704;
+/// 16 of them are `version`'s: its 8, and what the row's 16-byte alignment rounds up to.
+const PINNED_SIZE: usize = 720;

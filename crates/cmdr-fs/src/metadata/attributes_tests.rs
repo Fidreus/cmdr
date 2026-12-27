@@ -11,6 +11,7 @@ fn item(kind: EntryKind, mode: u32) -> AttributeState {
         has_acl: false,
         system_locked: false,
         identity: None,
+        owner: None,
     }
 }
 

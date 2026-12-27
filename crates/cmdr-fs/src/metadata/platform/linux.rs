@@ -11,7 +11,7 @@ use super::super::attribute_steps::AttributeSyscalls;
 use super::super::local_attributes::{kind_of, refused_read, unsupported, write_through};
 use super::super::{
     AttributeModel, AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, MODE_BITS, MetadataCaps,
-    MetadataClasses, RemovalLock, Unblock, UserFlags, Xattr,
+    MetadataClasses, OwnerIds, RemovalLock, Unblock, UserFlags, Xattr,
 };
 use crate::file_identity::FileId;
 use crate::log_private::LogPrivate;
@@ -116,6 +116,10 @@ fn attributes_of(meta: &Metadata) -> AttributeState {
         has_acl: false,
         system_locked: false,
         identity: FileId::of(meta),
+        owner: Some(OwnerIds {
+            user: std::os::unix::fs::MetadataExt::uid(meta),
+            group: std::os::unix::fs::MetadataExt::gid(meta),
+        }),
     }
 }
 

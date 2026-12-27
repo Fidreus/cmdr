@@ -327,6 +327,7 @@ pub(crate) fn read_attributes(path: &Path) -> std::io::Result<AttributeState> {
         has_acl: false,
         system_locked: false,
         identity: FileId::of_lstat(&meta, path),
+        owner: None,
     })
 }
 

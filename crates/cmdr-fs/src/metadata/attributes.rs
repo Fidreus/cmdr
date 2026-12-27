@@ -194,6 +194,18 @@ pub struct AttributeState {
     /// Which node it is, so a writer can tell the item it read from one swapped in under the
     /// same name. `None` where the backend has no node number.
     pub identity: Option<FileId>,
+    /// Whose it is: read-only facts, ❌ never written. `None` where the backend names no owner.
+    pub owner: Option<OwnerIds>,
+}
+
+/// The user and group an item belongs to, by the numbers its filesystem keeps: enough to tell
+/// whether a replaced file changed hands, ❌ never a name to show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OwnerIds {
+    /// The owning user's id.
+    pub user: u32,
+    /// The owning group's id.
+    pub group: u32,
 }
 
 impl AttributeState {

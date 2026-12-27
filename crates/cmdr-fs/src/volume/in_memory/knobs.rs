@@ -88,6 +88,12 @@ impl InMemoryVolume {
         self
     }
 
+    /// Makes files here open in other apps through a working copy, as on an SFTP server.
+    pub fn with_working_copies(mut self) -> Self {
+        self.edits.opens_by_working_copy = true;
+        self
+    }
+
     /// Makes `write_from_stream` refuse `classes` at runtime, whatever its caps
     /// claim: they never land, and the write reports them refused. Stands in
     /// for a destination that says it keeps a class and then doesn't (a NAS
@@ -238,6 +244,11 @@ impl InMemoryVolume {
     pub fn set_stat_answering(&self, path: &(impl FixturePath + ?Sized), error: VolumeError) {
         let normalized = self.normalize(&path.fixture_path()).into_owned();
         self.stat_failing.write_ignore_poison().insert(normalized, error);
+    }
+
+    /// Every stat answers again.
+    pub fn clear_stats_failing(&self) {
+        self.stat_failing.write_ignore_poison().clear();
     }
 
     /// Makes every [`Volume::read_range`] fail with `error` while `get_metadata`

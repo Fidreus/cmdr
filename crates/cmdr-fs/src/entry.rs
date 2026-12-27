@@ -5,7 +5,6 @@
 //! boundary verbatim, so the shape here is the frontend's contract.
 
 use crate::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, NotAnAppPath};
-use crate::file_identity::FileId;
 use crate::volume::NotAChildName;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -55,12 +54,16 @@ mod label;
 mod label_test;
 #[cfg(test)]
 mod listed_flags_test;
+mod listed_node;
 #[cfg(test)]
 mod listed_or_skipped_test;
 mod native;
 mod shown_size;
+mod version_tag;
 mod wire;
+pub use listed_node::ListedNode;
 pub use shown_size::{ShownOnWire, ShownSizes, ShownSums, on_disk_differs};
+pub use version_tag::VersionTag;
 
 /// Whether a name alone marks an entry hidden: a leading dot, the universal
 /// Unix convention every backend understands with no I/O at all.
@@ -126,30 +129,6 @@ pub fn get_icon_id(is_dir: bool, is_symlink: bool, name: &str, path: &str) -> St
         return format!("ext:{}", ext.to_lowercase());
     }
     "file".to_string()
-}
-
-/// Which node a listed row is, as its listing named it ([`FileEntry::node_id`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ListedNode {
-    /// Device and node both (NFS: the export's `fsid` and the `fileid`).
-    Whole(FileId),
-    /// The node number alone, on the device of the folder that lists it (SMB:
-    /// a listing names each row's index number but not the volume serial). A
-    /// folder that isn't a link sits on its parent's volume: on Samba the serial
-    /// is the share's, and a Windows folder on another volume is a mount point,
-    /// which lists as a link.
-    InFolder(u64),
-}
-
-impl ListedNode {
-    /// The full id, given the id of the folder that listed this row: `None` for
-    /// a bare node number when that folder's id is unknown.
-    pub fn under(self, folder: Option<FileId>) -> Option<FileId> {
-        match self {
-            Self::Whole(id) => Some(id),
-            Self::InFolder(node) => folder.map(|folder| FileId::from_parts(folder.device(), u128::from(node))),
-        }
-    }
 }
 
 /// Represents a file or directory entry with extended metadata.
@@ -249,6 +228,12 @@ pub struct FileEntry {
     /// never the folder it reaches. Backend-internal, so it never crosses IPC.
     #[serde(skip)]
     pub node_id: Option<ListedNode>,
+    /// Which version of the file this is, where the server names them. Filled by
+    /// `Volume::get_metadata` on WebDAV, NFS, and S3, for telling whether a file
+    /// changed since; a listing's row may leave it out. Backend-internal, so it
+    /// never crosses IPC.
+    #[serde(skip)]
+    pub version: Option<VersionTag>,
     /// Last-modified time, Unix seconds.
     pub modified_at: Option<u64>,
     /// Creation time, Unix seconds. Filled only where the volume's
@@ -440,6 +425,7 @@ impl FileEntry {
             physical_size: None,
             inode: None,
             node_id: None,
+            version: None,
             modified_at: None,
             created_at: None,
             added_at: None,
@@ -663,27 +649,6 @@ mod icon_id_tests {
     fn off_windows_a_program_file_routes_by_its_extension() {
         assert_eq!(get_icon_id(false, false, "tool.exe", "/tmp/tool.exe"), "ext:exe");
         assert_eq!(get_icon_id(false, false, "Docs.lnk", "/tmp/Docs.lnk"), "ext:lnk");
-    }
-}
-
-#[cfg(test)]
-mod listed_node_tests {
-    use super::*;
-
-    #[test]
-    fn a_whole_node_needs_no_folder() {
-        let id = FileId::from_stored(7, 42);
-        assert_eq!(ListedNode::Whole(id).under(None), Some(id));
-    }
-
-    #[test]
-    fn a_bare_node_takes_its_folders_device() {
-        let folder = FileId::from_stored(7, 1);
-        assert_eq!(
-            ListedNode::InFolder(42).under(Some(folder)),
-            Some(FileId::from_stored(7, 42))
-        );
-        assert_eq!(ListedNode::InFolder(42).under(None), None, "no folder, no device");
     }
 }
 

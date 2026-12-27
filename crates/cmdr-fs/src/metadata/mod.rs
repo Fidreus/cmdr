@@ -60,7 +60,7 @@ use std::path::Path;
 
 pub use attributes::{
     AttributeChange, AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeValues,
-    AttributeWriteError, AttributesChange, AttributesUnavailable, BitChange, DosAttributes, MODE_BITS,
+    AttributeWriteError, AttributesChange, AttributesUnavailable, BitChange, DosAttributes, MODE_BITS, OwnerIds,
 };
 pub use blockers::{
     OpenedFolder, ParentOpening, RemovalLock, RemovalRefusal, Unblock, remove_dir_clearing_blockers,

@@ -70,4 +70,8 @@ pub struct VolumeCapabilities {
     /// DOS attributes (`Volume::supports_attribute_changes`). What the command and the
     /// context menu row ask; what one folder offers is asked per path.
     pub can_change_attributes: bool,
+    /// Another app opens a file here through a working copy on this computer, whose saves Cmdr sends
+    /// back (`Volume::opens_by_working_copy`): F4, Enter, and "Open with" work though the paths mean
+    /// nothing to other apps.
+    pub opens_by_working_copy: bool,
 }
