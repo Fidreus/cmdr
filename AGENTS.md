@@ -152,8 +152,9 @@ Writing them:
 
 Always use **`pnpm check`** at the repo root (never raw `cargo` or `vitest`); it's cache-aware.
 
-- **Per commit: `pnpm check --fast && pnpm check svelte-tests-related`**, plus the Rust tests you touched
-  (`cargo nextest run <name>`, `docs/tooling/testing.md`). `--fast` (~9 s) is scanners plus knip, no compilers.
+- **Per commit: `pnpm check --fast && pnpm check svelte-tests-related`**, plus touched Rust tests
+  (`cargo nextest run -p <crate> <name>`, `docs/tooling/testing.md`). `--fast` (~9 s) is scanners plus knip, no
+  compilers.
 - **Per milestone and before landing: plain `pnpm check`**. It runs what your branch can break, Rust tests included, so
   green predicts CI. In a multi-agent effort the lead runs it once per batch: it loads the whole Mac. Its last lines say
   when a translator is due.

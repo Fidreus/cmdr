@@ -10,7 +10,12 @@ fixture trees, see `../guides/generating-test-files.md`.
 
 ### `cargo nextest` (test runner)
 
-Standard. Faster than `cargo test`. Run a single test by name: `cd apps/desktop/src-tauri && cargo nextest run <name>`.
+Standard. Faster than `cargo test`. **While you work, build and test only the crate you edit**:
+`cargo nextest run -p <crate> <name>` from the repo root (the app's crate is `cmdr`). **Why**: from the app's folder it
+builds the whole app and finds only the app's tests. From an edit in `cmdr-network` to its finished test that took about
+24 s in the app, and takes 4 s in the crate (2026-12-26). The full checks run once, at the milestone, because a change
+in a crate can break whoever uses it.
+
 Run all: through the checker: `pnpm check rust-tests`. Don't run raw `cargo test` (see AGENTS.md).
 
 ### `scripts/windows-test-baseline` (Windows runs against a list)

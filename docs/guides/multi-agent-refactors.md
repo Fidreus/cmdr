@@ -39,6 +39,17 @@ about 40 agents, zero regressions).
    commit bodies and checks every touched `CLAUDE.md`. Strip milestone tags from code, test names, and docs:
    `rg -n '\b(M[0-9][a-z]?|Milestone\s*[0-9]|Phase\s*[0-9])\b' <touched paths>`.
 
+## What works (from the 2026 holiday run)
+
+- **Build on the Macs, not in the cloud**: pieces of similar size took 35–70 minutes there and up to five hours on a
+  cloud machine, mostly waiting for Rust builds.
+- **About three agents at once.** Above that, disk space (each worktree's `target/` plus its Linux Docker volume) and
+  tests slowed down by load cost more than another agent gains.
+- **Plant a violation to prove a check**, when you add one and again after moving code: a check that skips a missing
+  path still says OK. After one move, three had gone blind.
+- **Try user-facing changes in the running app** as part of the review: some bugs show only there (#2538, on a mounted
+  share).
+
 ## Every brief carries
 
 - Every added or changed E2E spec runs for real before a push; a "not run" needs a reason.
