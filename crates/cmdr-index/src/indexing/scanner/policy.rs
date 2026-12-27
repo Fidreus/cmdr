@@ -25,7 +25,7 @@ pub(in crate::indexing) enum ScanRoot {
     /// only ADD.
     ///
     /// It rests on the root being genuinely empty in the index, which
-    /// [`cover_subtree`] checks before it walks: the walk allocates fresh ids for
+    /// [`cover_subtree`](super::cover_subtree) checks before it walks: the walk allocates fresh ids for
     /// every name it finds, and `INSERT OR IGNORE` would silently drop a fresh row
     /// that collided with a pre-existing sibling, orphaning everything the walk
     /// then attributed to the id it dropped.
@@ -58,7 +58,7 @@ impl ScanRoot {
     /// belong to the other volume's index. A full scan pins nothing: the boot disk's
     /// own firmlinked directories already sit on another device than `/`, so it
     /// stops at other filesystems through the exclusion gate instead, by prefix and
-    /// by the mount table ([`boot_tree_mounts`]).
+    /// by the mount table ([`boot_tree_mounts`](super::boot_tree_mounts)).
     pub(super) fn stays_on_one_device(self) -> bool {
         self == ScanRoot::Virgin
     }
@@ -95,10 +95,10 @@ pub(super) struct WalkPolicy {
     /// The WALK's root, deliberately, not the volume's: a walk whose root is
     /// itself on a foreign device would otherwise cut away every one of its own
     /// children, list the root, and read as fully covered while holding nothing —
-    /// the silent false-complete [`ExclusionTier`] exists to prevent.
+    /// the silent false-complete [`ExclusionTier`](super::exclusions::ExclusionTier) exists to prevent.
     pub(super) device: Option<u64>,
     /// How a path's device is read. Injected so a test can simulate a mount
-    /// without one, the same way [`RootProbes`] injects its two.
+    /// without one, the same way [`RootProbes`](super::exclusions::RootProbes) injects its two.
     pub(super) device_of: fn(&Path) -> Option<u64>,
 }
 

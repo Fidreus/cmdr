@@ -273,7 +273,7 @@ pub enum WriteMessage {
     /// Begin an explicit SQLite transaction.
     /// All subsequent writes are batched until `CommitTransaction`.
     /// Dramatically reduces fsync overhead for bulk operations (replay).
-    /// Sent only by [`IndexWriter::begin_transaction`]'s guard, which the token
+    /// Sent only by [`IndexWriter::begin_transaction`](super::IndexWriter::begin_transaction)'s guard, which the token
     /// enforces: a hand-sent `BEGIN` an early return forgets to close left the
     /// writer inside one for the rest of the process (`transaction.rs`).
     BeginTransaction(TransactionToken),

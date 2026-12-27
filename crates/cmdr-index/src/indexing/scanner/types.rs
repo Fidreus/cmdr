@@ -209,7 +209,7 @@ pub struct ScanSummary {
     pub duration_ms: u64,
 }
 
-/// Everything [`run_scan`] produced, INCLUDING whether the walk ran to the end.
+/// Everything [`run_scan`](super::run_scan) produced, INCLUDING whether the walk ran to the end.
 ///
 /// Internal on purpose: the write sequences that follow a walk (stamping listed
 /// dirs, the subtree aggregate) need the ids and the epoch on the cancel path

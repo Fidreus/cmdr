@@ -33,7 +33,7 @@ impl Index {
     /// The reclaim half runs either way (a host that indexes nothing still
     /// shouldn't carry dead databases) and off-thread, since it reads a directory
     /// and unlinks files. It lives here rather than in
-    /// [`build`](IndexBuilder::build) on purpose: `build` also backs the lazy
+    /// [`build`](crate::IndexBuilder::build) on purpose: `build` also backs the lazy
     /// no-host fallback a test binary gets, and a sweep firing there would delete
     /// a test fixture's database out from under it. This is the ONE call a host
     /// makes exactly once, at a real launch.
