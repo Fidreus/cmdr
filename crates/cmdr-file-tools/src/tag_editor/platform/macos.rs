@@ -5,6 +5,7 @@
 use cmdr_fs::deadline::{TimedOut, timeout_detached_typed};
 use cmdr_fs::entry::TagRef;
 use cmdr_fs::finder_tags::{TagEdit, tag_key};
+use cmdr_fs::volume::VolumeId;
 use cmdr_listing::{ListingId, Listings, RowFacts};
 use cmdr_operation_log::types::Initiator;
 
@@ -25,7 +26,7 @@ use crate::tags_io::{READ_TIMEOUT, TagWrites, WRITE_TIMEOUT, read_for_merge, vol
 /// order the selection first shows it, with how many files carry it. Read the way a write
 /// reads (strict), so the rows describe exactly what an apply merges into; a file it can't
 /// read or decode counts as `unreadable` and the apply will skip it too.
-pub(crate) async fn summarize(volume_id: Option<&str>, paths: Vec<String>) -> TagsOnSelection {
+pub(crate) async fn summarize(volume_id: Option<&VolumeId>, paths: Vec<String>) -> TagsOnSelection {
     let item_count = count_u32(paths.len());
     let (current, skipped) = read_for_merge(volume_id, paths).await;
     let mut tags: Vec<TagOnSelection> = Vec::new();
@@ -59,9 +60,9 @@ pub(crate) async fn summarize(volume_id: Option<&str>, paths: Vec<String>) -> Ta
 pub async fn summarize_for_command(listing_id: ListingId, paths: Vec<String>) -> TimedOut<TagsOnSelection> {
     let app = from_app();
     let volume_id = volume_of_listing((app.listings)(), &listing_id);
-    let wait = wait_on((app.volumes)(), volume_id.as_deref(), READ_TIMEOUT);
+    let wait = wait_on((app.volumes)(), volume_id.as_ref(), READ_TIMEOUT);
     let item_count = count_u32(paths.len());
-    let work = async move { Ok::<_, ()>(summarize(volume_id.as_deref(), paths).await) };
+    let work = async move { Ok::<_, ()>(summarize(volume_id.as_ref(), paths).await) };
     match timeout_detached_typed(wait, || (), |_| (), work).await {
         Ok(data) => TimedOut { data, timed_out: false },
         Err(()) => TimedOut {
@@ -93,9 +94,9 @@ pub async fn edit_for_command(
     let app = from_app();
     let listings = (app.listings)();
     let volume_id = volume_of_listing(listings, &listing_id);
-    let wait = wait_on((app.volumes)(), volume_id.as_deref(), WRITE_TIMEOUT);
+    let wait = wait_on((app.volumes)(), volume_id.as_ref(), WRITE_TIMEOUT);
     let work = async move {
-        let edited = edit_and_patch(listings, &listing_id, volume_id.as_deref(), paths, &edits, report_skips);
+        let edited = edit_and_patch(listings, &listing_id, volume_id.as_ref(), paths, &edits, report_skips);
         Ok::<_, ()>(edited.await)
     };
     Ok(match timeout_detached_typed(wait, || (), |_| (), work).await {
@@ -110,7 +111,7 @@ pub async fn edit_for_command(
 async fn edit_and_patch(
     listings: &Listings,
     listing_id: &ListingId,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     paths: Vec<String>,
     edits: &[TagEdit],
     report_skips: impl FnOnce(&[TagSkip]),

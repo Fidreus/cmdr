@@ -79,7 +79,7 @@ fn names(rows: &[OperationItemRow], outcome: ItemOutcome) -> Vec<&str> {
 async fn the_history_knows_every_file_before_the_first_is_written() {
     let log = TestOperationLog::new("tags-journal-ahead");
     let mut writes = TagWrites::on(log.log(), Initiator::User);
-    let files = ["/a.txt", "/b.txt"].map(|path| TagWrite::new("v", path, None, b"red".to_vec()));
+    let files = ["/a.txt", "/b.txt"].map(|path| TagWrite::new(&test_volume_id("v"), path, None, b"red".to_vec()));
 
     let mut chunk = writes.intend(files.to_vec(), 2).await;
 
@@ -125,7 +125,7 @@ async fn toggling_two_colors_writes_and_journals_each_file_once() {
     let mut writes = TagWrites::on(log.log(), Initiator::User);
     let paths = ["/red.txt", "/plain.txt", "/plain.txt"].map(String::from).to_vec();
 
-    let outcome = toggle_colors(Some(share.id), paths.clone(), &[6, 4], &mut writes)
+    let outcome = toggle_colors(Some(&test_volume_id(share.id)), paths.clone(), &[6, 4], &mut writes)
         .await
         .expect("toggled");
 
@@ -144,7 +144,7 @@ async fn toggling_two_colors_writes_and_journals_each_file_once() {
 
     // On and off again changes nothing, so there's nothing to write or undo.
     let mut writes = TagWrites::on(log.log(), Initiator::User);
-    toggle_colors(Some(share.id), paths, &[2, 2], &mut writes)
+    toggle_colors(Some(&test_volume_id(share.id)), paths, &[2, 2], &mut writes)
         .await
         .expect("toggled");
     assert_eq!(writes.finish(true), None);
@@ -172,11 +172,11 @@ async fn a_tag_write_journals_each_files_exact_prior_value() {
 
     let log = TestOperationLog::new("tags-journal");
     let mut writes = TagWrites::on(log.log(), Initiator::AiClient);
-    let (current, _skipped) = read_for_merge(Some(DISK), vec![custom_path.clone()]).await;
+    let (current, _skipped) = read_for_merge(Some(&test_volume_id(DISK)), vec![custom_path.clone()]).await;
     apply_merge(current, |_| vec![tag("Blue", 4)], &mut writes)
         .await
         .unwrap();
-    clear_tags(Some(DISK), vec![garbled_path.clone()], &mut writes)
+    clear_tags(Some(&test_volume_id(DISK)), vec![garbled_path.clone()], &mut writes)
         .await
         .unwrap();
     let op_id = writes.finish(true).expect("journaled");
@@ -220,7 +220,7 @@ async fn a_clear_skips_a_file_it_cannot_read_and_journals_nothing_for_it() {
     let gone = dir.join("gone.txt").to_string_lossy().into_owned();
 
     let mut writes = TagWrites::unrecorded();
-    let outcome = clear_tags(Some(DISK), vec![gone.clone()], &mut writes)
+    let outcome = clear_tags(Some(&test_volume_id(DISK)), vec![gone.clone()], &mut writes)
         .await
         .expect("a skip, not a refusal");
 

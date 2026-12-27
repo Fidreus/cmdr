@@ -1,6 +1,7 @@
 //! The plan (which app each file goes to, what stays closed) over a pretend desktop, and the
 //! report over pretend launches. Nothing here starts an app.
 
+use cmdr_fs::testing::test_volume_id;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -355,7 +356,7 @@ async fn a_volume_other_apps_cant_reach_opens_nothing() {
             paths_are_os_visible: false,
         }) as std::sync::Arc<dyn Volume>,
     );
-    let report = open_selection(all(&["a.mkv", "b.mkv"]), Some(ID.to_string())).await;
+    let report = open_selection(all(&["a.mkv", "b.mkv"]), Some(test_volume_id(ID))).await;
     assert_eq!(report.opened, 0);
     assert!(
         report

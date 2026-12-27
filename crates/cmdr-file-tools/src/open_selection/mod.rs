@@ -18,6 +18,7 @@ mod plan;
 pub(super) mod platform;
 mod programs;
 
+use cmdr_fs::volume::VolumeId;
 use std::time::Duration;
 
 use futures_util::StreamExt as _;
@@ -115,12 +116,12 @@ pub struct OpenSelectionReport {
 /// Opens `paths` (files of one pane, in its order), each app started once with its files.
 /// `volume_id` is the volume the ROWS live on, asked as a single open asks it
 /// (`default_app::open_with_default_app`).
-pub async fn open_selection(paths: Vec<String>, volume_id: Option<String>) -> OpenSelectionReport {
+pub async fn open_selection(paths: Vec<String>, volume_id: Option<VolumeId>) -> OpenSelectionReport {
     let app = from_app();
     let sent = app.sent_paths;
     let volume_reaches_apps = volume_id
-        .as_deref()
-        .is_none_or(|id| paths_reach_other_apps((app.volumes)(), id));
+        .as_ref()
+        .is_none_or(|id| paths_reach_other_apps((app.volumes)(), id.as_str()));
     if !volume_reaches_apps {
         log::info!(target: LOG_TARGET, "Not opening a selection of {}: its volume has no OS mount right now", paths.len());
         return report(&paths, |_| Some(StayedClosed::NotOnThisMac));

@@ -14,7 +14,7 @@
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
-use cmdr_fs::volume::BackendKind;
+use cmdr_fs::volume::{BackendKind, VolumeId};
 use cmdr_volumes::VolumeManager;
 use tokio_util::sync::CancellationToken;
 
@@ -56,7 +56,7 @@ const SPOTLIGHT_DEADLINE: Duration = Duration::from_secs(30);
 /// deadline, or `cancel` fired. The last two kill the process.
 pub(crate) async fn spotlight_items(
     manager: &VolumeManager,
-    volume_id: &str,
+    volume_id: &VolumeId,
     name: &str,
     cancel: &CancellationToken,
 ) -> Result<Vec<AppPathBuf>, SpotlightRefusal> {
@@ -81,7 +81,7 @@ pub(crate) async fn spotlight_items(
                 .iter()
                 .filter(|(_, other)| hit.starts_with(other.root()))
                 .max_by_key(|(_, other)| other.root().names().count())
-                .is_some_and(|(id, _)| id.as_str() == volume_id)
+                .is_some_and(|(id, _)| id == volume_id)
         })
         .collect();
     Ok(hits)

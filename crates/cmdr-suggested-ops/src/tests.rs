@@ -172,7 +172,7 @@ fn drive_index() -> DriveIndex<'static> {
         }),
         mount_root: |volume_id| {
             assert_eq!(
-                volume_id,
+                volume_id.as_str(),
                 cmdr_index::ROOT_VOLUME_ID,
                 "only the boot disk is indexed here"
             );

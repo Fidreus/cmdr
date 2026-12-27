@@ -6,6 +6,7 @@
 //! another approved card) can make either answer change.
 
 use super::saved::{SavedRow, SavedServers};
+use cmdr_fs::volume::VolumeId;
 use cmdr_main_db::proposals::ServerDraft;
 use cmdr_main_db::types::DraftProtocol;
 use cmdr_saved_servers::{ServerTarget, place_id};
@@ -42,7 +43,7 @@ pub struct PlacedAdd {
     pub target: Option<ServerTarget>,
     /// The id the saved place will have; `None` for SMB, whose share learns one at its first
     /// mount.
-    pub place_id: Option<String>,
+    pub place_id: Option<VolumeId>,
 }
 
 impl SavedServers {
@@ -92,23 +93,20 @@ impl SavedServers {
             DraftProtocol::Nfs => {
                 let server = cmdr_nfs::NfsServer::new(draft.host.as_deref().unwrap_or_default(), draft.port);
                 let own_row = cmdr_saved_servers::nfs_server_id(&server);
-                (
-                    target_of(draft).ok_or(AddClash::Unkeyable)?,
-                    Some(own_row.into_unswept()),
-                )
+                (target_of(draft).ok_or(AddClash::Unkeyable)?, Some(own_row.to_string()))
             }
             _ => (target_of(draft).ok_or(AddClash::Unkeyable)?, None),
         };
         let id = place_id(target.clone()).ok_or(AddClash::Unkeyable)?;
         if self.place(&id).is_some() {
             return Err(AddClash::AlreadySaved {
-                server_id: id.into_unswept(),
+                server_id: id.to_string(),
             });
         }
         Ok(PlacedAdd {
             own_row,
             target: Some(target),
-            place_id: Some(id.into_unswept()),
+            place_id: Some(id),
         })
     }
 

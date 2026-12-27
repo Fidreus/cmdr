@@ -31,6 +31,7 @@
 //! records the path in `crate::open_mock` instead of launching, so a suite run piles up no
 //! windows.
 
+use cmdr_fs::volume::VolumeId;
 use cmdr_volumes::VolumeManager;
 
 use crate::from_app::{FromApp, SentPaths, from_app};
@@ -106,7 +107,7 @@ enum Rules {
 /// the opener then answers for the path itself.
 ///
 /// A file one of Cmdr's open rules names an Open app for opens with that app instead (macOS).
-pub async fn open_with_default_app(path: String, volume_id: Option<String>) -> Result<(), OpenPathError> {
+pub async fn open_with_default_app(path: String, volume_id: Option<VolumeId>) -> Result<(), OpenPathError> {
     open(from_app(), path, volume_id, Rules::Follow).await
 }
 
@@ -114,14 +115,14 @@ pub async fn open_with_default_app(path: String, volume_id: Option<String>) -> R
 /// the "Open in {app}" button on the toast that says a rule's app is gone.
 pub async fn open_with_default_app_ignoring_rules(
     path: String,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
 ) -> Result<(), OpenPathError> {
     open(from_app(), path, volume_id, Rules::Ignore).await
 }
 
-async fn open(app: &FromApp, path: String, volume_id: Option<String>, rules: Rules) -> Result<(), OpenPathError> {
-    if let Some(id) = volume_id.as_deref()
-        && !paths_reach_other_apps((app.volumes)(), id)
+async fn open(app: &FromApp, path: String, volume_id: Option<VolumeId>, rules: Rules) -> Result<(), OpenPathError> {
+    if let Some(id) = volume_id.as_ref()
+        && !paths_reach_other_apps((app.volumes)(), id.as_str())
     {
         log::info!(
             target: "file_actions",

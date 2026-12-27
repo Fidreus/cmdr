@@ -29,6 +29,7 @@
 
 mod platform;
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 
 use cmdr_fs::app_path::AppPath;
@@ -209,7 +210,7 @@ pub fn choice_display_name(setting: &str) -> Option<String> {
 /// OS-visible paths launches nothing, and a setting naming an app that's been
 /// uninstalled falls back to the OS's default terminal and says so.
 pub fn open_terminal_here(
-    volume_id: &str,
+    volume_id: &VolumeId,
     dir: &AppPath,
     setting: &str,
 ) -> Result<OpenTerminalOutcome, OpenTerminalError> {
@@ -227,7 +228,7 @@ pub fn open_terminal_here(
 /// that asks whether Cmdr reads through `std::fs`, and direct SMB answers
 /// `false` while its `/Volumes/…` paths are exactly what a shell can `cd`
 /// into. Same reading Quick Look and the drag commands take.
-fn volume_paths_are_os_visible(volumes: &VolumeManager, volume_id: &str) -> bool {
+fn volume_paths_are_os_visible(volumes: &VolumeManager, volume_id: &VolumeId) -> bool {
     match volumes.get(volume_id) {
         Some(volume) => volume.paths_are_os_visible(),
         None => {

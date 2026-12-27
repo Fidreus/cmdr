@@ -4,6 +4,7 @@
 
 use super::saved::{SavedPlaceDraft, SavedRow, SavedServers};
 use cmdr_fs::testing::test_volume_id;
+use cmdr_fs::volume::VolumeId;
 use cmdr_main_db::proposals::{ServerDraft, ServerEdit};
 use cmdr_main_db::types::DraftProtocol;
 use cmdr_saved_servers::S3ProviderChoice;
@@ -68,9 +69,9 @@ pub fn smb_saved() -> ServerDraft {
 /// Everything saved, with real ids beside the aliases above.
 pub fn saved() -> SavedServers {
     // Real ids from the id funnel, so an add of the same address meets the saved one.
-    let sftp_id = cmdr_fs::volume::sftp_volume_id("build.lan", 22, "test_user_13").into_unswept();
-    let webdav_id = cmdr_fs::volume::webdav_volume_id("dav.example.com", 443, "test_user_1").into_unswept();
-    let nfs_id = cmdr_fs::volume::nfs_volume_id("files.lan", 2049, "/Public").into_unswept();
+    let sftp_id = cmdr_fs::volume::sftp_volume_id("build.lan", 22, "test_user_13");
+    let webdav_id = cmdr_fs::volume::webdav_volume_id("dav.example.com", 443, "test_user_1");
+    let nfs_id = cmdr_fs::volume::nfs_volume_id("files.lan", 2049, "/Public");
     let s3 = cmdr_saved_servers::KnownS3Place {
         provider: S3ProviderChoice::Aws {
             region: "eu-west-1".into(),
@@ -105,17 +106,17 @@ pub fn saved() -> SavedServers {
     smb.smb_host = Some(("testnas.local".into(), 445));
     let rows = vec![
         row(
-            &sftp_id,
+            sftp_id.as_str(),
             "Build box",
             DraftProtocol::Sftp,
-            vec![(&sftp_id, sftp_saved())],
+            vec![(sftp_id.as_str(), sftp_saved())],
         ),
         row(
-            &webdav_id,
+            webdav_id.as_str(),
             "Photos",
             DraftProtocol::Webdav,
             vec![(
-                &webdav_id,
+                webdav_id.as_str(),
                 ServerDraft {
                     display_name: Some("Photos".into()),
                     url: Some("https://dav.example.com/dav/".into()),
@@ -130,7 +131,7 @@ pub fn saved() -> SavedServers {
             "files.lan",
             DraftProtocol::Nfs,
             vec![(
-                &nfs_id,
+                nfs_id.as_str(),
                 ServerDraft {
                     host: Some("files.lan".into()),
                     export: Some("/Public".into()),
@@ -149,19 +150,19 @@ pub fn saved() -> SavedServers {
         (SFTP_ID, sftp_id),
         (WEBDAV_ID, webdav_id),
         (NFS_ID, nfs_id),
-        (S3_BUCKET_ID, s3_bucket_id.into_unswept()),
+        (S3_BUCKET_ID, s3_bucket_id),
     ] {
         let place = saved
             .rows
             .iter()
             .flat_map(|row| row.places.iter())
-            .find(|place| place.volume_id.as_str() == real)
+            .find(|place| place.volume_id == real)
             .cloned()
             .expect("aliased place");
         let row = saved
             .rows
             .iter_mut()
-            .find(|row| row.places.iter().any(|p| p.volume_id.as_str() == real))
+            .find(|row| row.places.iter().any(|p| p.volume_id == real))
             .expect("its row");
         row.places.push(SavedPlaceDraft {
             volume_id: test_volume_id(alias),
@@ -199,7 +200,7 @@ pub fn from_ssh_box() -> ServerDraft {
 /// An edit of the build box, over what was saved before.
 pub fn sftp_edit(previous: ServerDraft) -> ServerEdit {
     ServerEdit {
-        editing: SFTP_ID.into(),
+        editing: VolumeId::from_wire(SFTP_ID),
         previous,
     }
 }

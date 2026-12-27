@@ -23,7 +23,7 @@ use super::tags::encode_tags_plist;
 /// One file a tag write is about to change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct TagWrite {
-    volume_id: String,
+    volume_id: VolumeId,
     path: String,
     change: TagsChange,
 }
@@ -37,10 +37,10 @@ fn no_tags_value() -> Vec<u8> {
 
 impl TagWrite {
     /// `path` on `volume_id` going from `before` (`None`: no attribute at all) to `after`.
-    pub(super) fn new(volume_id: &str, path: &str, before: Option<&[u8]>, after: Vec<u8>) -> Self {
+    pub(super) fn new(volume_id: &VolumeId, path: &str, before: Option<&[u8]>, after: Vec<u8>) -> Self {
         let before = before.map_or_else(no_tags_value, <[u8]>::to_vec);
         Self {
-            volume_id: volume_id.to_string(),
+            volume_id: volume_id.clone(),
             path: path.to_string(),
             change: TagsChange { before, after },
         }
@@ -55,7 +55,7 @@ impl TagWrite {
             seq: 0,
             entry_type: EntryType::File,
             row_role: RowRole::RollbackUnit,
-            source_volume_id: VolumeId::from_wire(self.volume_id.clone()),
+            source_volume_id: self.volume_id.clone(),
             source_dir: path
                 .and_then(PathArithmetic::parent)
                 .map(|dir| dir.wire().into_owned())

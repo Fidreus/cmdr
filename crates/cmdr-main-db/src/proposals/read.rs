@@ -270,7 +270,7 @@ pub(super) fn read_sidecar(conn: &Connection, group_id: i64) -> Result<ServerPro
         |json: &str| serde_json::from_str::<ServerDraft>(json).map_err(|_| fail(ServerDraftProblem::Undecodable));
     let edit = match (editing, previous) {
         (Some(editing), Some(previous)) => Some(ServerEdit {
-            editing,
+            editing: VolumeId::from_wire(editing),
             previous: decode(&previous)?,
         }),
         (None, None) => None,

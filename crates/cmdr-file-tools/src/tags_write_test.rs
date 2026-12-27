@@ -1,6 +1,7 @@
 use super::*;
 use crate::tags_io::{TagWriteError, TagWrites, apply_merge, clear_tags, read_for_merge, toggle_colors};
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
+use cmdr_fs::volume::VolumeId;
 use std::path::Path;
 
 fn tag(name: &str, color: u8) -> TagRef {
@@ -21,16 +22,15 @@ fn path_str(p: &Path) -> String {
 /// Registers the disk as a volume, once per test binary, so these go through the same route
 /// every caller takes. What this exercises is the rule and the route; `Volume`'s own xattr
 /// contract is `conformance::assert_xattrs_keep_their_promises`.
-fn disk() -> Option<&'static str> {
-    const ID: &str = "tags-write-test-disk";
+fn disk() -> Option<&'static VolumeId> {
+    static ID: std::sync::LazyLock<VolumeId> = std::sync::LazyLock::new(|| test_volume_id("tags-write-test-disk"));
     static REGISTERED: std::sync::Once = std::sync::Once::new();
     REGISTERED.call_once(|| {
         let volume =
             cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-        (crate::from_app::from_app().volumes)()
-            .register(&cmdr_fs::testing::test_volume_id(ID), std::sync::Arc::new(volume));
+        (crate::from_app::from_app().volumes)().register(&ID, std::sync::Arc::new(volume));
     });
-    Some(ID)
+    Some(&ID)
 }
 
 async fn toggle(paths: &[String], color: u8) -> Result<TagToggleOutcome, TagWriteError> {

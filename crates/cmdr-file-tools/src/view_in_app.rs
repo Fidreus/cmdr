@@ -7,6 +7,7 @@
 //! which "Open with" already makes; that sits above this module (`menu/open_with/`), so the command
 //! hands it in.
 
+use cmdr_fs::volume::VolumeId;
 use std::path::PathBuf;
 
 use cmdr_fs::app_path::is_scheme_url;
@@ -68,15 +69,15 @@ fn view_launch(
 /// rule, so "Open in app" says why it won't open rather than the key doing nothing.
 pub async fn view_in_app(
     path: String,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     needs_copy: bool,
     launch_copy: impl FnOnce(&str, PathBuf) -> bool,
 ) -> Result<ViewInAppOutcome, OpenPathError> {
     let host = from_app();
     let rule = rule_for(&path, RuleRole::View).await?;
     let reaches = volume_id
-        .as_deref()
-        .is_none_or(|id| paths_reach_other_apps((host.volumes)(), id));
+        .as_ref()
+        .is_none_or(|id| paths_reach_other_apps((host.volumes)(), id.as_str()));
     let opened = match view_launch(rule, &path, needs_copy, reaches)? {
         None => false,
         Some(ViewLaunch::File(app)) => {

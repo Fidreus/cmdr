@@ -3,6 +3,7 @@
 //! Their own module, depending on nothing else in the spine, so the read side (`read.rs`) and
 //! the write and claim side (`server.rs`) both name them without depending on each other.
 
+use cmdr_fs::volume::VolumeId;
 use serde::{Deserialize, Serialize};
 
 use crate::types::{DraftProtocol, ServerSaveNote};
@@ -101,7 +102,7 @@ impl ServerDraft {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServerEdit {
     /// The saved place's id, as `list_volumes` shows it.
-    pub editing: String,
+    pub editing: VolumeId,
     /// The place's editable fields and address as the proposal read them.
     pub previous: ServerDraft,
 }

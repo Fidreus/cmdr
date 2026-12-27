@@ -187,7 +187,7 @@ pub fn engine_rename(request: &TagRenameRequest) -> Result<TagRename, InvalidTag
 /// The engine's config for `request` (the dialog's start and the MCP `tag` tool's), or the typed
 /// refusal a start makes.
 pub async fn rename_config(
-    volume_id: String,
+    volume_id: VolumeId,
     request: TagRenameRequest,
     progress_interval_ms: u64,
 ) -> Result<TagRenameConfig, WriteOperationError> {
@@ -217,7 +217,7 @@ pub async fn rename_config(
 ///
 /// [`ReachRefusal`]: the folder isn't an app path, or Spotlight has no hits to give.
 pub(crate) async fn engine_reach(
-    volume_id: &str,
+    volume_id: &VolumeId,
     request: &TagRenameRequest,
     cancel: &tokio_util::sync::CancellationToken,
 ) -> Result<TagRenameReach, ReachRefusal> {
@@ -242,7 +242,7 @@ pub(crate) async fn engine_reach(
 /// failing, or a walk that couldn't finish.
 pub async fn count_rename(
     engine: &cmdr_operations::Operations,
-    volume_id: &str,
+    volume_id: &VolumeId,
     request: &TagRenameRequest,
     rename: &TagRename,
     cancel: &tokio_util::sync::CancellationToken,
@@ -256,7 +256,7 @@ pub async fn count_rename(
         }
     };
     let count = engine
-        .tag_rename_count(&VolumeId::from_wire(volume_id), rename, &reach, cancel)
+        .tag_rename_count(volume_id, rename, &reach, cancel)
         .await
         .ok_or_else(stopped_or_failed)?;
     let merge_color = if rename.respells() {

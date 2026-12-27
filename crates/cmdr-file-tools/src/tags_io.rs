@@ -77,14 +77,14 @@ static TAG_READS: BlockingBudget = BlockingBudget::new(4);
 /// `volume_id`).
 ///
 /// `app` is the row's app path, which the route and the root match read.
-async fn tag_store_for(manager: &VolumeManager, volume_id: Option<&str>, app: &AppPath) -> Option<TagStore> {
+async fn tag_store_for(manager: &VolumeManager, volume_id: Option<&VolumeId>, app: &AppPath) -> Option<TagStore> {
     if let Some(volume_id) = volume_id {
         let resolved = manager.resolve(volume_id, app.parent().unwrap_or(app)).await;
         if resolved.is_routed() || resolved.unconfirmed.is_some() {
             return None;
         }
         if let Some(volume) = resolved.volume {
-            return volume.supports_xattrs().then(|| (volume_id.to_string(), volume));
+            return volume.supports_xattrs().then(|| (volume_id.clone(), volume));
         }
     }
     manager
@@ -93,15 +93,14 @@ async fn tag_store_for(manager: &VolumeManager, volume_id: Option<&str>, app: &A
         .filter(|(_, volume)| app.starts_with(volume.root()))
         .max_by_key(|(_, volume)| volume.root().names().count())
         .filter(|(_, volume)| volume.supports_xattrs())
-        .map(|(id, volume)| (id.into_unswept(), volume))
 }
 
 /// A volume that stores tags, with the id it's registered under.
-type TagStore = (String, Arc<dyn Volume>);
+type TagStore = (VolumeId, Arc<dyn Volume>);
 
 /// One volume's share of a batch of paths.
 struct VolumeGroup {
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
     paths: Vec<String>,
     /// Each of `paths` in its app spelling, made once here and handed to every volume call.
@@ -117,7 +116,7 @@ struct VolumeGroup {
 /// that's no app path (relative, a `..` name) names no row, so nothing stores tags for it.
 async fn group_by_store(
     volumes: &VolumeManager,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     paths: Vec<String>,
 ) -> (Vec<VolumeGroup>, Vec<String>) {
     let mut by_parent: HashMap<Option<AppPathBuf>, Option<TagStore>> = HashMap::new();
@@ -157,13 +156,13 @@ async fn group_by_store(
 }
 
 /// The volume a listing reads through, `None` for a listing that's gone.
-pub(crate) fn volume_of_listing(listings: &Listings, listing_id: &ListingId) -> Option<String> {
+pub(crate) fn volume_of_listing(listings: &Listings, listing_id: &ListingId) -> Option<VolumeId> {
     let location = listings.location(listing_id);
-    location.map(|(volume_id, _)| volume_id.into_unswept())
+    location.map(|(volume_id, _)| volume_id)
 }
 
 /// How long a reply waits on `volume_id`: the local tier, or the live-session floor.
-pub(crate) fn wait_on(volumes: &VolumeManager, volume_id: Option<&str>, local: Duration) -> Duration {
+pub(crate) fn wait_on(volumes: &VolumeManager, volume_id: Option<&VolumeId>, local: Duration) -> Duration {
     let state = volume_id
         .and_then(|id| volumes.get(id))
         .and_then(|volume| volume.connection_state());
@@ -203,7 +202,7 @@ async fn read_on_group(group: &VolumeGroup, mode: XattrReadMode) -> Vec<(String,
 /// Tags for rows a listing just named, so a row gone since then reads as none.
 async fn read_for_display(
     volumes: &VolumeManager,
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     paths: Vec<String>,
 ) -> Vec<(String, Vec<TagRef>)> {
     let (groups, _nowhere) = group_by_store(volumes, volume_id, paths).await;
@@ -218,7 +217,7 @@ async fn read_for_display(
 async fn read_and_apply(
     volumes: &'static VolumeManager,
     listings: &'static Listings,
-    volume_id: Option<String>,
+    volume_id: Option<VolumeId>,
     paths: Vec<String>,
     listing_ids: Vec<ListingId>,
 ) {
@@ -226,7 +225,7 @@ async fn read_and_apply(
     let budgeted = TAG_READS.run(move || {
         // On a blocking thread, holding the budget's permit until the read really ends:
         // that's what keeps a dead mount's stragglers counted.
-        let updates = runtime.block_on(read_for_display(volumes, volume_id.as_deref(), paths));
+        let updates = runtime.block_on(read_for_display(volumes, volume_id.as_ref(), paths));
         if updates.is_empty() {
             return;
         }
@@ -248,9 +247,9 @@ pub fn holds_tags(volume: &dyn Volume) -> bool {
 /// the store answered, read under ONE permit of the budget the visible-range read and the
 /// watcher share, so a sweep never starves them (never all four permits for its whole
 /// run). A path whose read failed is left out (`read_on_group`).
-pub async fn read_chunk(volume_id: &str, paths: Vec<String>) -> Vec<(String, Vec<TagRef>)> {
+pub async fn read_chunk(volume_id: &VolumeId, paths: Vec<String>) -> Vec<(String, Vec<TagRef>)> {
     let volumes = (from_app().volumes)();
-    let volume_id = volume_id.to_string();
+    let volume_id = volume_id.clone();
     let runtime = tokio::runtime::Handle::current();
     let budgeted = TAG_READS.run(move || runtime.block_on(read_for_display(volumes, Some(&volume_id), paths)));
     match budgeted.await {
@@ -268,7 +267,7 @@ pub async fn enrich_listing(listing_id: ListingId, paths: Vec<String>) -> TimedO
     let app = from_app();
     let (volumes, listings) = ((app.volumes)(), (app.listings)());
     let volume_id = volume_of_listing(listings, &listing_id);
-    let wait = wait_on(volumes, volume_id.as_deref(), READ_TIMEOUT);
+    let wait = wait_on(volumes, volume_id.as_ref(), READ_TIMEOUT);
     let work = async move {
         read_and_apply(volumes, listings, volume_id, paths, vec![listing_id]).await;
         Ok::<(), ()>(())
@@ -291,7 +290,7 @@ pub fn refresh_rows(volume_id: &VolumeId, parent: &AppPath, paths: Vec<AppPathBu
     if showing.is_empty() {
         return;
     }
-    let volume_id = volume_id.to_string();
+    let volume_id = volume_id.clone();
     // A batch names one file per event, and one stream write is several events.
     let paths: std::collections::BTreeSet<String> = paths.iter().map(|path| path.to_text().into_owned()).collect();
     let paths = paths.into_iter().collect();
@@ -308,7 +307,7 @@ pub fn applied_colors_blocking(listing_id: Option<ListingId>, paths: Vec<String>
         let work = async move {
             let volume_id = listing_id.as_ref().and_then(|id| volume_of_listing(listings, id));
             let count = paths.len();
-            let (groups, nowhere) = group_by_store(volumes, volume_id.as_deref(), paths).await;
+            let (groups, nowhere) = group_by_store(volumes, volume_id.as_ref(), paths).await;
             let mut per_path = vec![Vec::new(); nowhere.len()];
             for group in &groups {
                 per_path.extend(
@@ -358,7 +357,7 @@ impl std::fmt::Display for TagWriteError {
 
 /// One file's tags as read for a write that merges into them.
 pub struct CurrentTags {
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
     /// The file.
     pub path: String,
@@ -373,7 +372,7 @@ pub struct CurrentTags {
 /// Reads every file a merging write will touch. A file whose tags can't be read or fully
 /// decoded goes in the skip list, never the keep list: writing it would replace tags
 /// nobody saw (#541). So does one nothing stores tags for.
-pub async fn read_for_merge(volume_id: Option<&str>, paths: Vec<String>) -> (Vec<CurrentTags>, Vec<TagSkip>) {
+pub async fn read_for_merge(volume_id: Option<&VolumeId>, paths: Vec<String>) -> (Vec<CurrentTags>, Vec<TagSkip>) {
     let (groups, nowhere) = group_by_store((from_app().volumes)(), volume_id, paths).await;
     let mut current = Vec::new();
     let mut skipped: Vec<TagSkip> = nowhere
@@ -412,7 +411,7 @@ pub async fn read_for_merge(volume_id: Option<&str>, paths: Vec<String>) -> (Vec
 
 /// One file's tag write, decided and not made yet.
 struct FileWrite {
-    volume_id: String,
+    volume_id: VolumeId,
     volume: Arc<dyn Volume>,
     path: String,
     /// `path` in its app spelling, what the write addresses.
@@ -519,7 +518,7 @@ pub async fn apply_merge(
 /// A file whose tags can't be READ is skipped and reported, never cleared: with no before
 /// to journal, the clear couldn't be undone. So is one nothing stores tags for.
 pub async fn clear_tags(
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     paths: Vec<String>,
     written: &mut TagWrites,
 ) -> Result<TagToggleOutcome, TagWriteError> {
@@ -583,7 +582,7 @@ pub async fn clear_tags(
 /// tags can't be read is left untouched, reported in `skipped`, and doesn't count toward
 /// the all-have decision.
 pub async fn toggle_colors(
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     paths: Vec<String>,
     colors: &[u8],
     written: &mut TagWrites,
@@ -640,7 +639,7 @@ pub async fn toggle_colors(
 /// A file whose tags can't be read or decoded is skipped and reported, as every merging
 /// writer does (#541). The caller checks each name first (`finder_tags::check_tag_name`).
 pub async fn edit_tags(
-    volume_id: Option<&str>,
+    volume_id: Option<&VolumeId>,
     paths: Vec<String>,
     edits: &[cmdr_fs::finder_tags::TagEdit],
     written: &mut TagWrites,
@@ -664,7 +663,7 @@ async fn toggle_and_patch(
 ) {
     let volume_id = listing_id.as_ref().and_then(|id| volume_of_listing(listings, id));
     let mut written = TagWrites::by(Initiator::User);
-    let toggled = toggle_colors(volume_id.as_deref(), paths, &[color], &mut written).await;
+    let toggled = toggle_colors(volume_id.as_ref(), paths, &[color], &mut written).await;
     written.finish_off_thread(toggled.is_ok()).await;
     match toggled {
         Ok(outcome) => {
@@ -690,7 +689,7 @@ pub async fn toggle_for_command(
     let app = from_app();
     let listings = (app.listings)();
     let volume_id = volume_of_listing(listings, &listing_id);
-    let wait = wait_on((app.volumes)(), volume_id.as_deref(), WRITE_TIMEOUT);
+    let wait = wait_on((app.volumes)(), volume_id.as_ref(), WRITE_TIMEOUT);
     let work = async move {
         toggle_and_patch(listings, Some(listing_id), paths, color, report_skips).await;
         Ok::<(), ()>(())

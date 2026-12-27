@@ -6,7 +6,6 @@
 //! about the save, so the dialog shows them unlabelled as the AI's; only the rationale is the
 //! AI's words.
 
-use cmdr_fs::volume::VolumeId;
 use serde::Serialize;
 
 use super::saved::SavedServers;
@@ -112,7 +111,7 @@ pub fn server_card(proposal: &ServerProposal, saved: &SavedServers) -> ServerPro
     };
     let shares_affected = match (&proposal.edit, draft.protocol) {
         (Some(edit), DraftProtocol::Smb) => saved
-            .place(&VolumeId::from_wire(&edit.editing))
+            .place(&edit.editing)
             .map(|(row, _)| u32::try_from(row.places.len()).unwrap_or(u32::MAX)),
         _ => None,
     };

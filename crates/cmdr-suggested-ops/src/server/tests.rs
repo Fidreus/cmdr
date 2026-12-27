@@ -4,6 +4,7 @@ use super::test_fixtures::{
     S3_ACCOUNT, SMB_SHARE, from_ssh_box, new_sftp, renamed_sftp, saved, sftp_edit, sftp_saved, smb_saved,
 };
 use super::*;
+use cmdr_fs::volume::VolumeId;
 use cmdr_main_db::proposals::{ServerDraft, ServerEdit, ServerProposal};
 use cmdr_main_db::types::DraftProtocol;
 
@@ -107,7 +108,7 @@ fn an_smb_edit_card_counts_the_hosts_shares_now() {
             ..smb_saved()
         },
         Some(ServerEdit {
-            editing: SMB_SHARE.into(),
+            editing: VolumeId::from_wire(SMB_SHARE),
             previous: smb_saved(),
         }),
     );

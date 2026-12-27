@@ -239,7 +239,7 @@ pub struct DriveIndex<'a> {
     /// Where a volume's paths hang off, by its id: the boot volume's root where that's a drive (`C:/` on
     /// Windows), a mounted volume's from the live registry. `None` for a volume that isn't there, and for
     /// a boot volume rooted at `/`.
-    pub mount_root: fn(&str) -> Option<String>,
+    pub mount_root: fn(&VolumeId) -> Option<String>,
 }
 
 impl SelectorIndex for DriveIndex<'_> {
@@ -258,7 +258,7 @@ impl SelectorIndex for DriveIndex<'_> {
                     volume_id: volume_id.clone(),
                     path: selector.root.path.clone(),
                 })?;
-        let mount_root = (self.mount_root)(volume_id.as_str());
+        let mount_root = (self.mount_root)(volume_id);
         let compiled = selector.compile()?;
         let mount_root = mount_root_to_join(selector, mount_root)?;
 

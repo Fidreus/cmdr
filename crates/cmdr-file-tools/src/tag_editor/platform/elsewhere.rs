@@ -3,6 +3,7 @@
 
 use cmdr_fs::deadline::TimedOut;
 use cmdr_fs::entry::TagRef;
+use cmdr_fs::volume::VolumeId;
 use cmdr_listing::ListingId;
 
 use crate::tags::TagSkip;
@@ -64,7 +65,7 @@ pub async fn edit_for_command(
 /// Always [`SpotlightRefusal::NotHere`].
 pub(crate) async fn spotlight_items(
     _volumes: &cmdr_volumes::VolumeManager,
-    _volume_id: &str,
+    _volume_id: &VolumeId,
     _name: &str,
     _cancel: &tokio_util::sync::CancellationToken,
 ) -> Result<Vec<cmdr_fs::app_path::AppPathBuf>, SpotlightRefusal> {

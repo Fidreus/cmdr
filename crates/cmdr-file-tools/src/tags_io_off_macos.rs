@@ -17,7 +17,7 @@ pub fn holds_tags(_volume: &dyn cmdr_fs::volume::Volume) -> bool {
 }
 
 /// One chunk of a tag sweep. A row off macOS holds no tags to read.
-pub async fn read_chunk(_volume_id: &str, _paths: Vec<String>) -> Vec<(String, Vec<cmdr_fs::entry::TagRef>)> {
+pub async fn read_chunk(_volume_id: &VolumeId, _paths: Vec<String>) -> Vec<(String, Vec<cmdr_fs::entry::TagRef>)> {
     Vec::new()
 }
 

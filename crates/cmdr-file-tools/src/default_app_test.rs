@@ -2,7 +2,7 @@
 //! opener's refusal comes back typed.
 
 use super::*;
-use cmdr_fs::testing::CapabilityStub;
+use cmdr_fs::testing::{CapabilityStub, test_volume_id};
 use cmdr_fs::volume::Volume;
 use std::sync::Arc;
 
@@ -27,7 +27,11 @@ const MISSING: &str = "/nonexistent-cmdr-default-app-test/never-here.txt";
 #[tokio::test]
 async fn a_volume_whose_paths_other_apps_cant_open_refuses_before_launching() {
     register("default-app-test-stranded-smb", false);
-    let answer = open_with_default_app(MISSING.to_string(), Some("default-app-test-stranded-smb".to_string())).await;
+    let answer = open_with_default_app(
+        MISSING.to_string(),
+        Some(test_volume_id("default-app-test-stranded-smb")),
+    )
+    .await;
     assert_eq!(answer, Err(OpenPathError::NotOnThisMac));
 }
 
@@ -38,7 +42,7 @@ async fn a_volume_whose_paths_other_apps_cant_open_refuses_before_launching() {
 #[tokio::test]
 async fn the_openers_refusal_comes_back_typed() {
     register("default-app-test-visible", true);
-    let answer = open_with_default_app(MISSING.to_string(), Some("default-app-test-visible".to_string())).await;
+    let answer = open_with_default_app(MISSING.to_string(), Some(test_volume_id("default-app-test-visible"))).await;
     assert!(
         matches!(answer, Err(OpenPathError::NotOpened { exit_code: Some(code) }) if code != 0),
         "got {answer:?}"
@@ -50,7 +54,11 @@ async fn the_openers_refusal_comes_back_typed() {
 #[cfg(all(target_os = "macos", not(feature = "playwright-e2e")))]
 #[tokio::test]
 async fn an_unregistered_volume_leaves_the_answer_to_the_opener() {
-    let answer = open_with_default_app(MISSING.to_string(), Some("default-app-test-nobody-here".to_string())).await;
+    let answer = open_with_default_app(
+        MISSING.to_string(),
+        Some(test_volume_id("default-app-test-nobody-here")),
+    )
+    .await;
     assert!(matches!(answer, Err(OpenPathError::NotOpened { .. })), "got {answer:?}");
 }
 

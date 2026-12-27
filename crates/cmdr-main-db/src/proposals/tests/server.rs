@@ -45,7 +45,7 @@ fn add_group(conn: &Connection) -> i64 {
 
 fn edit() -> ServerEdit {
     ServerEdit {
-        editing: "sftp-build-box".to_string(),
+        editing: test_volume_id("sftp-build-box"),
         previous: ServerDraft {
             display_name: Some("old name".to_string()),
             ..sftp_draft("build.lan")

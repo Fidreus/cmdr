@@ -3,7 +3,7 @@
 use super::*;
 use crate::tags::{TAGS_XATTR, encode_tags_plist, parse_tags_plist};
 use crate::tags_io::edit_tags;
-use cmdr_fs::testing::TestDir;
+use cmdr_fs::testing::{TestDir, test_volume_id};
 use std::path::Path;
 
 fn tag(name: &str, color: u8) -> TagRef {
@@ -18,15 +18,15 @@ fn native(path: &str) -> &Path {
     Path::new(path) // allowed-native-text: the test made this text from a `PathBuf` it owns
 }
 
-fn disk() -> Option<&'static str> {
-    const ID: &str = "tag-editor-test-disk";
+fn disk() -> Option<&'static VolumeId> {
+    static ID: std::sync::LazyLock<VolumeId> = std::sync::LazyLock::new(|| test_volume_id("tag-editor-test-disk"));
     static REGISTERED: std::sync::Once = std::sync::Once::new();
     REGISTERED.call_once(|| {
         let volume =
             cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
-        (from_app().volumes)().register(&cmdr_fs::testing::test_volume_id(ID), std::sync::Arc::new(volume));
+        (from_app().volumes)().register(&ID, std::sync::Arc::new(volume));
     });
-    Some(ID)
+    Some(&ID)
 }
 
 fn file_with(dir: &TestDir, name: &str, tags: Option<&[TagRef]>) -> String {
