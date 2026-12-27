@@ -11,7 +11,7 @@ use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf};
 use cmdr_fs::archive_format::{sfx_boundary_candidate_at_in, sniffed_format_for_name};
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeId};
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
@@ -212,7 +212,7 @@ impl VolumeManager {
     /// that isn't an `.exe` is a plain program with no I/O.
     pub async fn probe_sfx_archive(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         path: &AppPath,
         cancel: &tokio_util::sync::CancellationToken,
     ) -> SfxProbeVerdict {
@@ -233,6 +233,7 @@ mod tests {
     use super::*;
     use cmdr_fs::app_path;
     use cmdr_fs::app_path::RelativeAppPath;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_fs::volume::InMemoryVolume;
 
     /// `inner` (`/`-separated names) under `root`, by the app path's own join.
@@ -258,16 +259,17 @@ mod tests {
         let parent = Arc::new(InMemoryVolume::new("Remote"));
         parent.create_file(path, bytes).await.expect("seed the exe");
         let manager = test_registry();
-        manager.register(
-            &cmdr_fs::testing::test_volume_id("root"),
-            Arc::clone(&parent) as Arc<dyn Volume>,
-        );
+        manager.register(&test_volume_id("root"), Arc::clone(&parent) as Arc<dyn Volume>);
         (parent, manager)
     }
 
     async fn probe(manager: &VolumeManager, exe: &AppPath) -> SfxProbeVerdict {
         manager
-            .probe_sfx_archive("root", exe, &tokio_util::sync::CancellationToken::new())
+            .probe_sfx_archive(
+                &test_volume_id("root"),
+                exe,
+                &tokio_util::sync::CancellationToken::new(),
+            )
             .await
     }
 
@@ -277,10 +279,14 @@ mod tests {
         let (parent, manager) = remote_with(exe, &fake_sfx().0).await;
 
         // The exe itself (a copy's source, a viewer, a stat), unprobed: no route and no read.
-        let resolved = manager.resolve("root", exe).await;
+        let resolved = manager.resolve(&test_volume_id("root"), exe).await;
         assert!(!resolved.is_routed());
-        assert!(!manager.path_crosses_archive_boundary("root", exe).await);
-        assert!(!manager.path_is_inside_archive("root", exe).await);
+        assert!(
+            !manager
+                .path_crosses_archive_boundary(&test_volume_id("root"), exe)
+                .await
+        );
+        assert!(!manager.path_is_inside_archive(&test_volume_id("root"), exe).await);
         assert!(
             parent.read_range_log().is_empty(),
             "a path that ends in .exe reads nothing"
@@ -295,7 +301,7 @@ mod tests {
 
         assert_eq!(probe(&manager, exe).await, SfxProbeVerdict::SfxRar(offset));
 
-        let resolved = manager.resolve("root", exe).await;
+        let resolved = manager.resolve(&test_volume_id("root"), exe).await;
         assert!(resolved.is_routed(), "the exe now routes as the archive root");
         let volume = resolved.volume.expect("the archive volume");
         let names: Vec<String> = volume
@@ -311,14 +317,18 @@ mod tests {
         assert!(volume.create_directory_all(&at(exe, "new")).await.is_err());
         assert!(
             manager
-                .path_is_inside_archive("root", &at(exe, "docs/readme.txt"))
+                .path_is_inside_archive(&test_volume_id("root"), &at(exe, "docs/readme.txt"))
                 .await
         );
         assert!(
-            !manager.path_is_inside_archive("root", exe).await,
+            !manager.path_is_inside_archive(&test_volume_id("root"), exe).await,
             "the exe itself is a file"
         );
-        assert!(manager.path_crosses_archive_boundary("root", exe).await);
+        assert!(
+            manager
+                .path_crosses_archive_boundary(&test_volume_id("root"), exe)
+                .await
+        );
     }
 
     #[tokio::test]
@@ -337,7 +347,7 @@ mod tests {
         let plain = app_path!("/device/plain.exe");
         let (_parent, manager) = remote_with(plain, &b"MZ-FAKE-PLAIN-PROGRAM-".repeat(500)).await;
         assert_eq!(probe(&manager, plain).await, SfxProbeVerdict::NotAnArchive);
-        assert!(!manager.resolve("root", plain).await.is_routed());
+        assert!(!manager.resolve(&test_volume_id("root"), plain).await.is_routed());
 
         let fake = app_path!("/device/fake.exe");
         let mut bytes = b"MZ-FAKE-STUB-".repeat(50);
@@ -349,14 +359,19 @@ mod tests {
             .await
             .expect("seed");
         assert_eq!(probe(&manager, fake).await, SfxProbeVerdict::NotAnArchive);
-        assert!(!manager.resolve("root", fake).await.is_routed());
+        assert!(!manager.resolve(&test_volume_id("root"), fake).await.is_routed());
     }
 
     #[tokio::test]
     async fn a_path_inside_an_unprobed_sfx_probes_on_demand_but_one_inside_a_plain_exe_does_not_route() {
         let exe = app_path!("/device/setup.exe");
         let (_parent, manager) = remote_with(exe, &fake_sfx().0).await;
-        assert!(manager.resolve("root", &at(exe, "docs")).await.is_routed());
+        assert!(
+            manager
+                .resolve(&test_volume_id("root"), &at(exe, "docs"))
+                .await
+                .is_routed()
+        );
 
         let plain = app_path!("/device/plain.exe");
         manager
@@ -365,7 +380,12 @@ mod tests {
             .create_file(plain, &b"MZ-FAKE-PLAIN-PROGRAM-".repeat(500))
             .await
             .expect("seed");
-        assert!(!manager.resolve("root", &at(plain, "docs")).await.is_routed());
+        assert!(
+            !manager
+                .resolve(&test_volume_id("root"), &at(plain, "docs"))
+                .await
+                .is_routed()
+        );
     }
 
     /// The cheap gate the viewer, copy, stat, and drag ask before `resolve`: a path INSIDE an
@@ -389,7 +409,7 @@ mod tests {
         let cancel = tokio_util::sync::CancellationToken::new();
         cancel.cancel();
         assert_eq!(
-            manager.probe_sfx_archive("root", exe, &cancel).await,
+            manager.probe_sfx_archive(&test_volume_id("root"), exe, &cancel).await,
             SfxProbeVerdict::Cancelled
         );
 

@@ -136,7 +136,7 @@ impl VolumeManager {
     /// confirm that outruns the deadline answers [`ResolvedVolume::undecided`], and
     /// so does a remote one whose connection fails: reads go to the parent, a write
     /// refuses.
-    pub(super) async fn resolve_archive(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
+    pub(super) async fn resolve_archive(&self, volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
         // Pure string pre-filter: no archive-extension component ⇒ zero I/O on
         // the hot listing path (neither disk nor network is touched here). One table
         // snapshot answers every name question this route asks.
@@ -254,7 +254,7 @@ impl VolumeManager {
     /// round trip that a wedged mount turns into minutes.
     pub(super) async fn resolve_archive_in_snapshot(
         &self,
-        view_id: &str,
+        view_id: &VolumeId,
         view: Arc<dyn Volume>,
         path: &AppPath,
         archive_root: ArchiveRoot,
@@ -283,7 +283,7 @@ impl VolumeManager {
     ///
     /// It asks the routing disk inline: its one caller is a sync scan walker on
     /// its own thread, never the executor.
-    pub(super) fn resolve_local_archive(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
+    pub(super) fn resolve_local_archive(&self, volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
         let Some(ConfirmedArchive {
             zip_path,
             archive_id,
@@ -324,7 +324,7 @@ impl VolumeManager {
     /// A path inside an archive INSIDE that one answers false: it's no edit of
     /// the outer archive, and its read-only route refuses the write
     /// ([`reaches_a_nested_archive`](Self::reaches_a_nested_archive)).
-    pub async fn path_is_inside_archive(&self, volume_id: &str, path: &AppPath) -> bool {
+    pub async fn path_is_inside_archive(&self, volume_id: &VolumeId, path: &AppPath) -> bool {
         match self.confirm_boundary_on_parent(volume_id, path).await {
             Some((zip, inner)) if !inner.is_empty() => {
                 !self
@@ -347,7 +347,7 @@ impl VolumeManager {
     /// The `path` an entry is created IN is a folder entered, so an archive inside
     /// the outer one answers false here even as `path` itself: a new folder in it
     /// meets its read-only route.
-    pub async fn path_crosses_archive_boundary(&self, volume_id: &str, path: &AppPath) -> bool {
+    pub async fn path_crosses_archive_boundary(&self, volume_id: &VolumeId, path: &AppPath) -> bool {
         match self.confirm_boundary_on_parent(volume_id, path).await {
             Some((zip, _inner)) => {
                 !self
@@ -364,7 +364,7 @@ impl VolumeManager {
     /// isn't registered).
     async fn confirm_boundary_on_parent(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         path: &AppPath,
     ) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
         // The pure string check first, so a plain path never takes the registry lock.
@@ -401,7 +401,7 @@ impl VolumeManager {
     pub(super) fn register_archive(
         &self,
         archive_id: VolumeId,
-        volume_id: &str,
+        volume_id: &VolumeId,
         parent: Arc<dyn Volume>,
         file: ArchiveFile,
         path: &AppPath,
@@ -460,7 +460,7 @@ impl VolumeManager {
         if self.register_if_absent(&archive_id, archive.clone())
             && parent_is_local
             && self.sources.panes_can_refresh()
-            && let Some(volume_id) = self.registered_id(volume_id)
+            && let Some(volume_id) = self.registered_id(volume_id.as_str())
         {
             let watched = archive.clone();
             // Fire and forget: the watch lives on the volume, and a late arm
@@ -591,7 +591,7 @@ impl VolumeManager {
     /// registered: what the frontend asks for an archive whose name the person added,
     /// whose format only its bytes say (`archive_writability`). Resolves as a listing
     /// entering the archive would.
-    pub async fn archive_writability(&self, volume_id: &str, path: &AppPath) -> ArchiveWritability {
+    pub async fn archive_writability(&self, volume_id: &VolumeId, path: &AppPath) -> ArchiveWritability {
         let table = self.archive_extensions_now();
         let Some((archive, _inner)) = sfx_boundary_candidate_at_in(&table, path) else {
             return ArchiveWritability::NotAnArchive;

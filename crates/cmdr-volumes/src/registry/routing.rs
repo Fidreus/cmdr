@@ -158,7 +158,7 @@ impl VolumeManager {
     /// `volume.method(path)`. The sync-only
     /// [`resolve_local_only`](Self::resolve_local_only) exists for the one
     /// caller that can't `.await` (the write-op fresh-listing oracle).
-    pub async fn resolve(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
+    pub async fn resolve(&self, volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
         self.resolve_as(volume_id, path, ArchiveRoot::File).await
     }
 
@@ -169,11 +169,11 @@ impl VolumeManager {
     /// file (everything under `Browse snapshots` routes), so `resolve` keeps its
     /// root on the view, and only a listing enters it. A plain archive's root
     /// routes the same either way, since the gate already answers for it.
-    pub async fn resolve_to_list(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
+    pub async fn resolve_to_list(&self, volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
         self.resolve_as(volume_id, path, ArchiveRoot::Folder).await
     }
 
-    async fn resolve_as(&self, volume_id: &str, path: &AppPath, archive_root: ArchiveRoot) -> ResolvedVolume {
+    async fn resolve_as(&self, volume_id: &VolumeId, path: &AppPath, archive_root: ArchiveRoot) -> ResolvedVolume {
         // The leftmost route that couldn't decide, for when none confirms.
         let mut undecided: Option<RoutedKind> = None;
         for boundary in boundaries(&self.archive_extensions_now(), path) {
@@ -223,7 +223,7 @@ impl VolumeManager {
     /// so it reads through a snapshot's too.
     async fn inside_the_snapshot(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         repo_root: &AppPath,
         routed: ResolvedVolume,
         path: &AppPath,
@@ -234,11 +234,11 @@ impl VolumeManager {
         };
         let view_id = super::restic_routing::restic_volume_id(volume_id, repo_root);
         match self
-            .resolve_archive_in_snapshot(view_id.as_str(), view, path, archive_root)
+            .resolve_archive_in_snapshot(&view_id, view, path, archive_root)
             .await
         {
             Some(archive) => {
-                self.resolve_nested_archives(view_id.as_str(), archive, path, archive_root)
+                self.resolve_nested_archives(&view_id, archive, path, archive_root)
                     .await
             }
             None => routed,
@@ -259,7 +259,7 @@ impl VolumeManager {
     /// walkers. That oracle declines a remote archive path and an unrouted path
     /// under a `Browse snapshots` component on its own, so a passthrough here
     /// only costs a re-read.
-    pub fn resolve_local_only(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
+    pub fn resolve_local_only(&self, volume_id: &VolumeId, path: &AppPath) -> ResolvedVolume {
         for boundary in boundaries(&self.archive_extensions_now(), path) {
             let routed = match boundary {
                 Boundary::GitPortal(worktree_root) => self.resolve_git_portal_inline(volume_id, worktree_root, path),

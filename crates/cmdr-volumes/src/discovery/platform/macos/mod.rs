@@ -491,7 +491,7 @@ mod tests {
     fn a_missing_local_favorite_still_publishes_a_row() {
         let mut gone = favorite("/Users/nobody/gone");
         gone.volume = Some(FavoriteVolume {
-            id: "root".to_string(),
+            id: root_volume_id(),
             root: "/".to_string(),
             name: "Macintosh HD".to_string(),
         });

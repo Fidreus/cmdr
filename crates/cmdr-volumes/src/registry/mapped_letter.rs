@@ -70,11 +70,11 @@ impl VolumeManager {
     /// [`get`](Self::get) for a caller holding `path`: the volume at the root `path` is spelled
     /// at, when that's another drive or UNC root of the same mapped share. Any other path gets
     /// the volume at its active root.
-    pub(super) fn get_at(&self, volume_id: &str, path: &AppPath) -> Option<Arc<dyn Volume>> {
+    pub(super) fn get_at(&self, volume_id: &VolumeId, path: &AppPath) -> Option<Arc<dyn Volume>> {
         let volumes = self.volumes.read_ignore_poison();
         let entry = volumes.get(volume_id)?;
         let at_another_root = entry.roots.len() > 1
-            && VolumeScheme::of(volume_id) == VolumeScheme::Smb
+            && VolumeScheme::of(volume_id.as_str()) == VolumeScheme::Smb
             && entry.roots.iter().any(|root| is_letter_root(&root.path.wire()))
             && !path.is_on_volume(entry.volume.root());
         let elsewhere = at_another_root

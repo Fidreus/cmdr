@@ -35,7 +35,7 @@ impl VolumeManager {
     /// one answers `VolumeError::NestedArchive`.
     pub(super) async fn resolve_nested_archives(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         routed: ResolvedVolume,
         path: &AppPath,
         archive_root: ArchiveRoot,
@@ -79,7 +79,7 @@ impl VolumeManager {
     /// resolves nothing more.
     pub(super) async fn reaches_a_nested_archive(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         zip: &AppPath,
         path: &AppPath,
         archive_root: ArchiveRoot,

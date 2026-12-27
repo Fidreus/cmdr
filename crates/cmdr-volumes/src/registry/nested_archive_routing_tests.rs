@@ -9,7 +9,7 @@ use std::sync::Arc;
 use cmdr_archive::test_fixtures::{build_zip, deflated, dir, stored};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, RelativeAppPath};
 use cmdr_fs::archive_format::MAX_ARCHIVE_NESTING;
-use cmdr_fs::testing::AppTestDir;
+use cmdr_fs::testing::{AppTestDir, test_volume_id};
 
 use super::super::test_routes::test_registry;
 use super::VolumeManager;
@@ -38,7 +38,7 @@ fn stack(names: &[&str]) -> (AppTestDir, AppPathBuf) {
 fn manager() -> VolumeManager {
     let manager = test_registry();
     manager.register(
-        &cmdr_fs::testing::test_volume_id("root"),
+        &test_volume_id("root"),
         Arc::new(InMemoryVolume::new("Root").with_local_fs_access()),
     );
     manager
@@ -59,7 +59,7 @@ async fn a_listing_enters_an_archive_inside_an_archive() {
     let inner = at(&outer, "inner.zip");
     let manager = manager();
 
-    let resolved = manager.resolve_to_list("root", &inner).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &inner).await;
 
     assert_eq!(resolved.routed, Some(RoutedKind::NestedArchive));
     let volume = resolved.volume.expect("the inner archive");
@@ -80,7 +80,7 @@ async fn an_inner_archive_itself_stays_a_file_in_the_one_around_it() {
     let inner = at(&outer, "inner.zip");
     let manager = manager();
 
-    let resolved = manager.resolve("root", &inner).await;
+    let resolved = manager.resolve(&test_volume_id("root"), &inner).await;
 
     assert_eq!(resolved.routed, Some(RoutedKind::Archive));
     assert_eq!(*resolved.volume.expect("the outer archive").root(), outer);
@@ -92,7 +92,7 @@ async fn a_file_inside_an_inner_archive_reads_through_it() {
     let file = at(&outer, "middle.zip/inner.zip/logs/a.log");
     let manager = manager();
 
-    let resolved = manager.resolve("root", &file).await;
+    let resolved = manager.resolve(&test_volume_id("root"), &file).await;
 
     assert_eq!(resolved.routed, Some(RoutedKind::NestedArchive));
     let volume = resolved.volume.expect("the innermost archive");
@@ -106,7 +106,7 @@ async fn a_folder_named_like_an_archive_stays_a_folder() {
     let folder = at(&outer, "inner.zip/folder.zip");
     let manager = manager();
 
-    let resolved = manager.resolve_to_list("root", &folder).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &folder).await;
 
     assert_eq!(
         *resolved.volume.expect("the inner archive").root(),
@@ -122,7 +122,7 @@ async fn past_the_depth_cap_the_deepest_archive_answers_nested_archive() {
     let too_deep = at(&outer, "b.zip/c.zip/d.zip/e.zip");
     let manager = manager();
 
-    let resolved = manager.resolve_to_list("root", &too_deep).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &too_deep).await;
 
     let volume = resolved.volume.expect("the deepest routed archive");
     assert_eq!(*volume.root(), at(&outer, "b.zip/c.zip/d.zip"));
@@ -138,8 +138,16 @@ async fn a_live_outer_reuses_its_inner_archive() {
     let inner = at(&outer, "inner.zip/logs");
     let manager = manager();
 
-    let first = manager.resolve("root", &inner).await.volume.expect("first");
-    let again = manager.resolve("root", &inner).await.volume.expect("again");
+    let first = manager
+        .resolve(&test_volume_id("root"), &inner)
+        .await
+        .volume
+        .expect("first");
+    let again = manager
+        .resolve(&test_volume_id("root"), &inner)
+        .await
+        .volume
+        .expect("again");
 
     assert!(Arc::ptr_eq(&first, &again));
 }
@@ -152,14 +160,27 @@ async fn a_write_inside_an_inner_archive_is_no_edit_of_the_outer_one() {
     let inner = at(&outer, "inner.zip");
     let manager = manager();
 
-    assert!(!manager.path_is_inside_archive("root", &at(&inner, "logs/a.log")).await);
-    assert!(manager.path_is_inside_archive("root", &inner).await);
     assert!(
-        !manager.path_crosses_archive_boundary("root", &inner).await,
+        !manager
+            .path_is_inside_archive(&test_volume_id("root"), &at(&inner, "logs/a.log"))
+            .await
+    );
+    assert!(manager.path_is_inside_archive(&test_volume_id("root"), &inner).await);
+    assert!(
+        !manager
+            .path_crosses_archive_boundary(&test_volume_id("root"), &inner)
+            .await,
         "a new entry IN it"
     );
-    assert!(manager.path_crosses_archive_boundary("root", &outer).await);
+    assert!(
+        manager
+            .path_crosses_archive_boundary(&test_volume_id("root"), &outer)
+            .await
+    );
 
-    let routed = manager.resolve("root", &at(&inner, "logs/a.log")).await.routed;
+    let routed = manager
+        .resolve(&test_volume_id("root"), &at(&inner, "logs/a.log"))
+        .await
+        .routed;
     assert!(routed.is_some_and(|kind| !kind.takes_writes() && !kind.can_give_up_files()));
 }

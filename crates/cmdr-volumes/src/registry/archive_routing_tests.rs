@@ -56,7 +56,9 @@ async fn a_remote_zip_whose_connection_failed_resolves_undecided() {
     let manager = test_registry();
     manager.register(&test_volume_id("nas"), Arc::new(parent));
 
-    let resolved = manager.resolve("nas", app_path!("/share/bundle.zip/docs")).await;
+    let resolved = manager
+        .resolve(&test_volume_id("nas"), app_path!("/share/bundle.zip/docs"))
+        .await;
 
     assert!(!resolved.is_routed());
     assert_eq!(resolved.unconfirmed, Some(RoutedKind::Archive));
@@ -68,7 +70,9 @@ async fn resolve_passes_through_a_non_archive_path() {
     let manager = test_registry();
     manager.register(&test_volume_id("root"), Arc::new(InMemoryVolume::new("Root")));
 
-    let resolved = manager.resolve("root", app_path!("/some/plain/dir")).await;
+    let resolved = manager
+        .resolve(&test_volume_id("root"), app_path!("/some/plain/dir"))
+        .await;
     assert!(!resolved.is_routed());
     assert_eq!(resolved.path, *app_path!("/some/plain/dir"));
     assert_eq!(resolved.volume.expect("volume").name(), "Root");
@@ -86,7 +90,7 @@ async fn resolve_routes_an_archive_inner_path_to_an_archive_volume() {
     );
 
     let inner = at(&zip, "docs/readme.txt");
-    let resolved = manager.resolve("root", &inner).await;
+    let resolved = manager.resolve(&test_volume_id("root"), &inner).await;
     assert!(resolved.is_routed());
     // The path is handed back unchanged (the ArchiveVolume maps it itself).
     assert_eq!(resolved.path, inner);
@@ -103,7 +107,7 @@ async fn resolve_routes_a_remote_zip_via_the_parents_ranged_reads() {
     manager.register(&test_volume_id("root"), Arc::new(remote_parent_with_zip(zip).await));
 
     let inner = at(zip, "docs/readme.txt");
-    let resolved = manager.resolve("root", &inner).await;
+    let resolved = manager.resolve(&test_volume_id("root"), &inner).await;
     assert!(resolved.is_routed(), "a remote zip must route to an ArchiveVolume");
     assert_eq!(resolved.path, inner);
     assert_eq!(*resolved.volume.expect("archive volume").root(), *zip);
@@ -119,8 +123,16 @@ async fn resolve_reuses_the_same_archive_volume_across_calls() {
         Arc::new(InMemoryVolume::new("Root").with_local_fs_access()),
     );
 
-    let a = manager.resolve("root", &at(&zip, "a")).await.volume.expect("a");
-    let b = manager.resolve("root", &at(&zip, "b")).await.volume.expect("b");
+    let a = manager
+        .resolve(&test_volume_id("root"), &at(&zip, "a"))
+        .await
+        .volume
+        .expect("a");
+    let b = manager
+        .resolve(&test_volume_id("root"), &at(&zip, "b"))
+        .await
+        .volume
+        .expect("b");
     // register_if_absent means the second resolve reuses the first volume.
     assert!(Arc::ptr_eq(&a, &b));
 }
@@ -138,16 +150,28 @@ async fn an_archive_reads_through_the_volume_registered_now_after_its_share_came
 
     let before = share().await;
     manager.register(&id, Arc::clone(&before));
-    let opened = manager.resolve("share", &inner).await.volume.expect("archive");
+    let opened = manager
+        .resolve(&test_volume_id("share"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(archive(&opened).reads_through(&before));
 
     manager.unregister("share");
     let after = share().await;
     manager.register(&id, Arc::clone(&after));
 
-    let reopened = manager.resolve("share", &inner).await.volume.expect("archive");
+    let reopened = manager
+        .resolve(&test_volume_id("share"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(archive(&reopened).reads_through(&after));
-    let again = manager.resolve("share", &inner).await.volume.expect("archive");
+    let again = manager
+        .resolve(&test_volume_id("share"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(Arc::ptr_eq(&reopened, &again), "it's replaced once, then reused");
 }
 
@@ -164,10 +188,22 @@ async fn an_archive_reached_through_two_live_volumes_keeps_its_password() {
     }
     let inner = at(&zip, "docs/readme.txt");
 
-    let in_the_pane = manager.resolve("usb", &inner).await.volume.expect("archive");
-    let pasted = manager.resolve("root", &inner).await.volume.expect("archive");
+    let in_the_pane = manager
+        .resolve(&test_volume_id("usb"), &inner)
+        .await
+        .volume
+        .expect("archive");
+    let pasted = manager
+        .resolve(&test_volume_id("root"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(Arc::ptr_eq(&in_the_pane, &pasted));
-    let back = manager.resolve("usb", &inner).await.volume.expect("archive");
+    let back = manager
+        .resolve(&test_volume_id("usb"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(Arc::ptr_eq(&in_the_pane, &back));
 }
 
@@ -190,11 +226,23 @@ async fn an_archive_on_a_share_settles_on_the_direct_connection() {
     manager.register(&test_volume_id("share"), Arc::clone(&direct));
     let inner = at(&zip, "docs/readme.txt");
 
-    let through_the_mount = manager.resolve("root", &inner).await.volume.expect("archive");
+    let through_the_mount = manager
+        .resolve(&test_volume_id("root"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(!archive(&through_the_mount).reads_through(&direct));
-    let in_the_pane = manager.resolve("share", &inner).await.volume.expect("archive");
+    let in_the_pane = manager
+        .resolve(&test_volume_id("share"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(archive(&in_the_pane).reads_through(&direct));
-    let pasted = manager.resolve("root", &inner).await.volume.expect("archive");
+    let pasted = manager
+        .resolve(&test_volume_id("root"), &inner)
+        .await
+        .volume
+        .expect("archive");
     assert!(Arc::ptr_eq(&in_the_pane, &pasted));
 }
 
@@ -209,11 +257,15 @@ async fn a_late_route_over_the_old_volume_leaves_the_new_archive_alone() {
     let after: Arc<dyn Volume> = Arc::new(remote_parent_with_zip(zip).await);
     manager.register(&id, Arc::clone(&after));
     let inner = at(zip, "docs/readme.txt");
-    let current = manager.resolve("share", &inner).await.volume.expect("archive");
+    let current = manager
+        .resolve(&test_volume_id("share"), &inner)
+        .await
+        .volume
+        .expect("archive");
 
     let late = manager.register_archive(
         archive_volume_id_over(VolumeRoute::Archive, zip, |_| None),
-        "share",
+        &test_volume_id("share"),
         before,
         ArchiveFile::plain(zip.to_owned(), ArchiveFormat::Zip),
         &inner,
@@ -245,7 +297,7 @@ async fn mount_id_for_path_skips_a_registered_archive_and_names_its_parent_mount
         ),
     );
     let inner = at(&zip, "docs/readme.txt");
-    assert!(manager.resolve("ext", &inner).await.is_routed());
+    assert!(manager.resolve(&test_volume_id("ext"), &inner).await.is_routed());
 
     assert_eq!(manager.mount_id_for_path(&inner.wire()), Some(test_volume_id("ext")));
     assert_eq!(manager.mount_id_for_path(&zip.wire()), Some(test_volume_id("ext")));
@@ -264,7 +316,7 @@ async fn resolve_evicts_the_least_recently_used_archive_past_the_cap() {
     let mut zips = Vec::new();
     for i in 0..=ARCHIVE_LRU_CAP {
         let zip = write_zip_magic(&dir, &format!("z{i}.zip"));
-        manager.resolve("root", &at(&zip, "inner")).await;
+        manager.resolve(&test_volume_id("root"), &at(&zip, "inner")).await;
         zips.push(zip);
     }
 
@@ -278,7 +330,7 @@ async fn resolve_evicts_the_least_recently_used_archive_past_the_cap() {
     });
     assert!(manager.get(&oldest_id).is_none());
     // ...but re-resolving it re-registers lazily (eviction is harmless).
-    let re = manager.resolve("root", &at(&zips[0], "inner")).await;
+    let re = manager.resolve(&test_volume_id("root"), &at(&zips[0], "inner")).await;
     assert!(re.is_routed());
     assert!(manager.get(&oldest_id).is_some());
 }
@@ -309,7 +361,7 @@ async fn resolve_lists_a_real_zip_end_to_end() {
     );
 
     // Resolving the `.zip` path lists the archive root through the ArchiveVolume.
-    let resolved = manager.resolve("root", &zip_path).await;
+    let resolved = manager.resolve(&test_volume_id("root"), &zip_path).await;
     assert!(resolved.is_routed());
     let volume = resolved.volume.expect("archive volume");
     let entries = volume
@@ -328,7 +380,7 @@ async fn resolve_without_a_registered_parent_yields_no_volume() {
 
     let manager = test_registry();
     // No parent registered under "root".
-    let resolved = manager.resolve("root", &at(&zip, "inner")).await;
+    let resolved = manager.resolve(&test_volume_id("root"), &at(&zip, "inner")).await;
     assert!(!resolved.is_routed());
     assert!(resolved.volume.is_none());
 }
@@ -345,18 +397,34 @@ async fn path_is_inside_archive_confirms_a_local_inner_path_but_not_the_zip_itse
 
     // A genuinely-inner path is inside the archive; the `.zip` file itself is a
     // plain file (write-routing must treat deleting/renaming it as a normal op).
-    assert!(manager.path_is_inside_archive("root", &at(&zip, "inner.txt")).await);
-    assert!(!manager.path_is_inside_archive("root", &zip).await);
-    // `crosses` includes the `.zip` file itself (create-at-archive-root).
-    assert!(manager.path_crosses_archive_boundary("root", &zip).await);
     assert!(
         manager
-            .path_crosses_archive_boundary("root", &at(&zip, "inner.txt"))
+            .path_is_inside_archive(&test_volume_id("root"), &at(&zip, "inner.txt"))
+            .await
+    );
+    assert!(!manager.path_is_inside_archive(&test_volume_id("root"), &zip).await);
+    // `crosses` includes the `.zip` file itself (create-at-archive-root).
+    assert!(
+        manager
+            .path_crosses_archive_boundary(&test_volume_id("root"), &zip)
+            .await
+    );
+    assert!(
+        manager
+            .path_crosses_archive_boundary(&test_volume_id("root"), &at(&zip, "inner.txt"))
             .await
     );
     // A plain path is neither.
-    assert!(!manager.path_is_inside_archive("root", dir.app_path()).await);
-    assert!(!manager.path_crosses_archive_boundary("root", dir.app_path()).await);
+    assert!(
+        !manager
+            .path_is_inside_archive(&test_volume_id("root"), dir.app_path())
+            .await
+    );
+    assert!(
+        !manager
+            .path_crosses_archive_boundary(&test_volume_id("root"), dir.app_path())
+            .await
+    );
 }
 
 #[tokio::test]
@@ -371,13 +439,17 @@ async fn path_is_inside_archive_confirms_a_remote_inner_path_through_the_parent(
 
     assert!(
         manager
-            .path_is_inside_archive("root", &at(zip, "docs/readme.txt"))
+            .path_is_inside_archive(&test_volume_id("root"), &at(zip, "docs/readme.txt"))
             .await,
         "a remote archive-inner path must be detected so the write reaches the edit driver"
     );
     // The remote `.zip` file itself is still a plain file.
-    assert!(!manager.path_is_inside_archive("root", zip).await);
-    assert!(manager.path_crosses_archive_boundary("root", zip).await);
+    assert!(!manager.path_is_inside_archive(&test_volume_id("root"), zip).await);
+    assert!(
+        manager
+            .path_crosses_archive_boundary(&test_volume_id("root"), zip)
+            .await
+    );
 }
 
 #[tokio::test]
@@ -385,8 +457,16 @@ async fn the_boundary_predicates_answer_false_for_an_unregistered_volume() {
     let (_dir, zip) = dir_with_zip("bundle.zip");
     let manager = test_registry();
 
-    assert!(!manager.path_crosses_archive_boundary("nobody", &zip).await);
-    assert!(!manager.path_is_inside_archive("nobody", &at(&zip, "inner")).await);
+    assert!(
+        !manager
+            .path_crosses_archive_boundary(&test_volume_id("nobody"), &zip)
+            .await
+    );
+    assert!(
+        !manager
+            .path_is_inside_archive(&test_volume_id("nobody"), &at(&zip, "inner"))
+            .await
+    );
 }
 
 /// An archive inside a snapshot is the first archive-named folder BELOW the
@@ -442,7 +522,7 @@ fn a_content_watch_starts_from_a_thread_with_no_runtime_and_goes_with_its_archiv
 
     let inner = at(&zip, "docs");
     let archive = manager
-        .resolve_local_only("root", &inner)
+        .resolve_local_only(&test_volume_id("root"), &inner)
         .volume
         .expect("the archive's volume");
     cmdr_fs::testing::wait_until(Duration::from_secs(10), "the content watch to arm", || {

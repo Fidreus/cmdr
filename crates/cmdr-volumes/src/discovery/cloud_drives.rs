@@ -83,12 +83,12 @@ impl CloudDrives<'_> {
     /// ❗ The exact ID is the whole safety argument, as in `mount_registration::adopt_mount_serving`:
     /// it only ever confirms what the caller already believes, so a write can't land on another drive.
     /// An ID two folders answer to is adopted by neither. Blocking.
-    pub(crate) fn adopt(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    pub(crate) fn adopt(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         self.adopt_where(volume_id, || self.folders(), |_| true)
     }
 
     /// [`Self::adopt`] for a listing, which knows its folder too: the drive must hold `path`. Blocking.
-    pub fn adopt_serving(&self, volume_id: &str, path: &AppPath) -> Option<Arc<dyn Volume>> {
+    pub fn adopt_serving(&self, volume_id: &VolumeId, path: &AppPath) -> Option<Arc<dyn Volume>> {
         self.adopt_where(volume_id, || self.folders(), |root| path.starts_with(root))
     }
 
@@ -103,16 +103,16 @@ impl CloudDrives<'_> {
 
     fn adopt_where(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         folders: impl FnOnce() -> Vec<CloudDriveFolder>,
         holds: impl Fn(&AppPath) -> bool,
     ) -> Option<Arc<dyn Volume>> {
-        if VolumeScheme::of(volume_id) != VolumeScheme::Cloud {
+        if VolumeScheme::of(volume_id.as_str()) != VolumeScheme::Cloud {
             return None;
         }
         let mut matching = folders()
             .into_iter()
-            .filter(|drive| drive.id.as_str() == volume_id)
+            .filter(|drive| drive.id == *volume_id)
             .filter_map(|drive| {
                 let volume = self.volume_on(&drive.name, &drive.root)?;
                 holds(volume.root()).then_some((drive, volume))
@@ -177,11 +177,11 @@ impl CloudDrives<'_> {
 impl CloudDrives<'static> {
     /// [`Self::adopt`] off the async thread, given up on after [`ADOPT_TIMEOUT`]. Free for an ID that
     /// names no cloud drive.
-    pub async fn adopt_in_time(self, volume_id: &str) {
-        if VolumeScheme::of(volume_id) != VolumeScheme::Cloud {
+    pub async fn adopt_in_time(self, volume_id: &VolumeId) {
+        if VolumeScheme::of(volume_id.as_str()) != VolumeScheme::Cloud {
             return;
         }
-        let volume_id = volume_id.to_string();
+        let volume_id = volume_id.clone();
         let adopted = cmdr_fs::deadline::blocking_with_timeout(ADOPT_TIMEOUT, None, move || self.adopt(&volume_id));
         // The caller asks the registry next, which is the answer.
         drop(adopted.await);
@@ -203,11 +203,11 @@ static PLAYED_FOLDERS: std::sync::Mutex<Option<Vec<CloudDriveFolder>>> = std::sy
 /// From here to the guard's drop, the machine's one cloud drive is `volume_id` at `root`, and the
 /// drop takes it out of `registry`. Holds other tests that play one off until then.
 #[cfg(any(test, feature = "testing"))]
-pub fn play_folder<'a>(registry: &'a VolumeManager, volume_id: &str, root: &Path) -> impl Drop + use<'a> {
+pub fn play_folder<'a>(registry: &'a VolumeManager, volume_id: &VolumeId, root: &Path) -> impl Drop + use<'a> {
     static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
     struct Played<'a>(
         &'a VolumeManager,
-        String,
+        VolumeId,
         #[expect(dead_code, reason = "held for its drop")] std::sync::MutexGuard<'static, ()>,
     );
     impl Drop for Played<'_> {
@@ -218,11 +218,11 @@ pub fn play_folder<'a>(registry: &'a VolumeManager, volume_id: &str, root: &Path
     }
     let turn = ONE_AT_A_TIME.lock_ignore_poison();
     *PLAYED_FOLDERS.lock_ignore_poison() = Some(vec![CloudDriveFolder {
-        id: cmdr_fs::testing::test_volume_id(volume_id),
+        id: volume_id.clone(),
         name: "OneDrive".to_string(),
         root: root.to_path_buf(),
     }]);
-    Played(registry, volume_id.to_string(), turn)
+    Played(registry, volume_id.clone(), turn)
 }
 
 /// Whether the folder a drive is served from provably isn't there. ❗ Any other answer (a refused or
@@ -246,9 +246,9 @@ fn mount_class_of(root: &Path) -> MountClass {
 
 /// A discovery's row for the cloud drive `id` at `root`.
 #[cfg(any(test, feature = "testing"))]
-pub fn row_for_test(id: &str, root: &Path) -> LocationInfo {
+pub fn row_for_test(id: &VolumeId, root: &Path) -> LocationInfo {
     LocationInfo {
-        id: cmdr_fs::testing::test_volume_id(id),
+        id: id.clone(),
         name: "OneDrive".to_string(),
         path: root.to_string_lossy().into_owned(),
         category: LocationCategory::CloudDrive,
@@ -278,6 +278,7 @@ pub fn row_for_test(id: &str, root: &Path) -> LocationInfo {
 mod tests {
     use super::*;
     use crate::registry::test_registry as own_registry;
+    use cmdr_fs::testing::test_volume_id;
     use cmdr_fs::testing::{TestDir, app_path_of_native, unique_test_id};
 
     fn drives(registry: &VolumeManager) -> CloudDrives<'_> {
@@ -295,7 +296,7 @@ mod tests {
     fn a_drive_that_appears_after_launch_is_registered_by_the_next_discovery() {
         let registry = own_registry();
         let folder = TestDir::new("cloud-drive-appears");
-        let id = format!("cloud-{}", unique_test_id("appears"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("appears")));
         drives(&registry).register_found(&[]);
         assert!(registry.get(&id).is_none(), "launch saw no such drive");
 
@@ -316,12 +317,12 @@ mod tests {
     fn no_discovery_retires_or_replaces_a_registered_drive() {
         let registry = own_registry();
         let folder = TestDir::new("cloud-drive-stays");
-        let id = format!("cloud-{}", unique_test_id("stays"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("stays")));
         drives(&registry).register_found(&[row_for_test(&id, &folder)]);
         let serving = registry.get(&id).expect("registered");
 
         let (other, second_folder) = (TestDir::new("cloud-drive-other"), TestDir::new("cloud-drive-second"));
-        let other_id = format!("cloud-{}", unique_test_id("other"));
+        let other_id = test_volume_id(&format!("cloud-{}", unique_test_id("other")));
         for rows in [
             vec![],
             vec![row_for_test(&other_id, &other)],
@@ -344,7 +345,7 @@ mod tests {
         let home = TestDir::new("cloud-drive-renamed");
         let (before, after) = (home.join("OneDrive"), home.join("OneDrive-Personal"));
         std::fs::create_dir(&before).expect("the first folder");
-        let id = format!("cloud-{}", unique_test_id("renamed"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("renamed")));
         drives(&registry).register_found(&[row_for_test(&id, &before)]);
 
         std::fs::rename(&before, &after).expect("the client renames it");
@@ -368,7 +369,7 @@ mod tests {
         let (first, second) = (home.join("OneDrive"), home.join("OneDrive-Personal"));
         std::fs::create_dir(&first).expect("the first folder");
         std::fs::create_dir(&second).expect("the second folder");
-        let id = format!("cloud-{}", unique_test_id("two-folders"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("two-folders")));
         drives(&registry).register_found(&[row_for_test(&id, &first), row_for_test(&id, &second)]);
 
         std::fs::remove_dir(&first).expect("the first one leaves");
@@ -383,7 +384,7 @@ mod tests {
     fn a_drive_that_left_before_its_discovery_landed_is_not_registered() {
         let registry = own_registry();
         let home = TestDir::new("cloud-drive-late");
-        let id = format!("cloud-{}", unique_test_id("late"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("late")));
         drives(&registry).register_found(&[row_for_test(&id, &home.join("OneDrive"))]);
         assert!(registry.get(&id).is_none());
     }
@@ -393,9 +394,9 @@ mod tests {
     fn an_id_two_folders_answer_to_is_adopted_only_for_a_path() {
         let registry = own_registry();
         let home = TestDir::new("cloud-drive-ambiguous");
-        let id = format!("cloud-{}", unique_test_id("ambiguous"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("ambiguous")));
         let folder = |name: &str| CloudDriveFolder {
-            id: cmdr_fs::testing::test_volume_id(&id),
+            id: id.clone(),
             name: "OneDrive".to_string(),
             root: home.join(name),
         };
@@ -415,7 +416,7 @@ mod tests {
     fn a_drive_nobody_registered_is_adopted_by_its_exact_id() {
         let registry = own_registry();
         let folder = TestDir::new("cloud-drive-adopted");
-        let id = format!("cloud-{}", unique_test_id("adopted"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("adopted")));
         {
             let _played = play_folder(&registry, &id, &folder);
             assert!(drives(&registry).adopt(&id).is_some());
@@ -437,13 +438,15 @@ mod tests {
         let registry = own_registry();
         let folder = TestDir::new("cloud-drive-exact");
         let (id, other) = (
-            format!("cloud-{}", unique_test_id("exact")),
-            format!("cloud-{}", unique_test_id("gone")),
+            test_volume_id(&format!("cloud-{}", unique_test_id("exact"))),
+            test_volume_id(&format!("cloud-{}", unique_test_id("gone"))),
         );
         let _played = play_folder(&registry, &id, &folder);
         assert!(drives(&registry).adopt(&other).is_none(), "no folder is called that");
         assert!(
-            drives(&registry).adopt(&id[..id.len() - 1]).is_none(),
+            drives(&registry)
+                .adopt(&test_volume_id(&id.as_str()[..id.as_str().len() - 1]))
+                .is_none(),
             "a prefix is another ID"
         );
         assert!(
@@ -453,10 +456,10 @@ mod tests {
         );
         assert!(registry.get(&id).is_none());
 
-        let disk = unique_test_id("vol-exact");
+        let disk = test_volume_id(&unique_test_id("vol-exact"));
         let same_folder = || {
             vec![CloudDriveFolder {
-                id: cmdr_fs::testing::test_volume_id(&disk),
+                id: disk.clone(),
                 name: "Disk".to_string(),
                 root: folder.to_path_buf(),
             }]
@@ -473,7 +476,7 @@ mod tests {
     fn a_first_run_adopts_only_after_the_full_disk_access_answer() {
         let registry = own_registry();
         let folder = TestDir::new("cloud-drive-first-run");
-        let id = format!("cloud-{}", unique_test_id("first-run"));
+        let id = test_volume_id(&format!("cloud-{}", unique_test_id("first-run")));
         let _played = play_folder(&registry, &id, &folder);
 
         let while_asked = CloudDrives {
@@ -512,7 +515,10 @@ mod tests {
     fn a_providers_mount_and_any_other_row_are_left_to_their_own_registration() {
         let registry = own_registry();
         let folder = TestDir::new("cloud-drive-not-ours");
-        let (mount, disk) = (format!("cloud-{}", unique_test_id("mount")), unique_test_id("disk"));
+        let (mount, disk) = (
+            test_volume_id(&format!("cloud-{}", unique_test_id("mount"))),
+            test_volume_id(&unique_test_id("disk")),
+        );
         drives(&registry).register_found(&[
             LocationInfo {
                 is_cloud_mount: true,

@@ -129,13 +129,9 @@ async fn a_path_is_served_at_the_root_it_is_spelled_at() {
         ("X:/sub", "V:/"),
         ("//testnas.local/other/sub", "V:/"),
     ] {
-        let served = manager
-            .resolve(share_id().as_str(), &app(path))
-            .await
-            .volume
-            .expect("served");
+        let served = manager.resolve(&share_id(), &app(path)).await.volume.expect("served");
         assert_eq!(&*served.root().wire(), root, "{path}");
-        let inline = manager.resolve_local_only(share_id().as_str(), &app(path));
+        let inline = manager.resolve_local_only(&share_id(), &app(path));
         assert_eq!(&*inline.volume.expect("served").root().wire(), root, "{path}, sync");
     }
     assert_eq!(active_root(&manager, &share_id()), "V:/", "a lookup moves nothing");
@@ -146,7 +142,7 @@ async fn a_second_mount_elsewhere_is_still_served_at_the_active_root() {
     let manager = test_registry();
     manager.register(&share_id(), rooted("/Volumes/public"));
     manager.register(&share_id(), rooted("/Volumes/public-1"));
-    let served = manager.resolve(share_id().as_str(), &app("/Volumes/public-1/x")).await;
+    let served = manager.resolve(&share_id(), &app("/Volumes/public-1/x")).await;
     assert_eq!(&*served.volume.expect("served").root().wire(), "/Volumes/public");
 }
 

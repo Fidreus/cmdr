@@ -83,7 +83,7 @@ fn format_of(volume: &Arc<dyn Volume>) -> ArchiveFormat {
 async fn an_added_name_whose_bytes_are_a_zip_browses_and_is_writable() {
     let (_dir, ktmod, manager) = on_disk(KTMOD, "mod.ktmod", &build_zip(&[stored("textures/a.png", "fake")]));
 
-    let resolved = manager.resolve_to_list("root", &ktmod).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &ktmod).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Archive));
     let volume = resolved.volume.expect("the archive volume");
     assert_eq!(
@@ -94,15 +94,17 @@ async fn an_added_name_whose_bytes_are_a_zip_browses_and_is_writable() {
     assert_eq!(names_in(volume.as_ref(), &ktmod).await, ["textures"]);
     assert!(
         manager
-            .path_is_inside_archive("root", &at(&ktmod, "textures/a.png"))
+            .path_is_inside_archive(&test_volume_id("root"), &at(&ktmod, "textures/a.png"))
             .await
     );
     assert_eq!(
-        manager.archive_writability("root", &ktmod).await,
+        manager.archive_writability(&test_volume_id("root"), &ktmod).await,
         ArchiveWritability::Writable
     );
     assert_eq!(
-        manager.archive_writability("root", &at(&ktmod, "textures")).await,
+        manager
+            .archive_writability(&test_volume_id("root"), &at(&ktmod, "textures"))
+            .await,
         ArchiveWritability::Writable,
         "a path inside it asks about the archive"
     );
@@ -116,13 +118,13 @@ async fn an_added_name_whose_bytes_are_a_7z_browses_read_only() {
         &build_solid_7z(&[("readme.txt", b"fake readme")]),
     );
 
-    let resolved = manager.resolve_to_list("root", &ktmod).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &ktmod).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Archive));
     let volume = resolved.volume.expect("the archive volume");
     assert_eq!(format_of(&volume), ArchiveFormat::SevenZ);
     assert_eq!(names_in(volume.as_ref(), &ktmod).await, ["readme.txt"]);
     assert_eq!(
-        manager.archive_writability("root", &ktmod).await,
+        manager.archive_writability(&test_volume_id("root"), &ktmod).await,
         ArchiveWritability::ReadOnly
     );
 }
@@ -131,11 +133,25 @@ async fn an_added_name_whose_bytes_are_a_7z_browses_read_only() {
 async fn an_added_name_whose_bytes_are_text_stays_a_plain_file() {
     let (_dir, ktmod, manager) = on_disk(KTMOD, "notes.ktmod", b"plain fake notes, no archive here");
 
-    assert!(!manager.resolve_to_list("root", &ktmod).await.is_routed());
-    assert!(!manager.resolve("root", &at(&ktmod, "inner")).await.is_routed());
-    assert!(!manager.path_crosses_archive_boundary("root", &ktmod).await);
+    assert!(
+        !manager
+            .resolve_to_list(&test_volume_id("root"), &ktmod)
+            .await
+            .is_routed()
+    );
+    assert!(
+        !manager
+            .resolve(&test_volume_id("root"), &at(&ktmod, "inner"))
+            .await
+            .is_routed()
+    );
+    assert!(
+        !manager
+            .path_crosses_archive_boundary(&test_volume_id("root"), &ktmod)
+            .await
+    );
     assert_eq!(
-        manager.archive_writability("root", &ktmod).await,
+        manager.archive_writability(&test_volume_id("root"), &ktmod).await,
         ArchiveWritability::NotAnArchive
     );
 }
@@ -152,9 +168,14 @@ async fn a_removed_built_in_is_a_plain_file() {
         &build_stored_rar(&[("page1.jpg", b"fake page")]),
     );
 
-    assert!(!manager.resolve_to_list("root", &comic).await.is_routed());
+    assert!(
+        !manager
+            .resolve_to_list(&test_volume_id("root"), &comic)
+            .await
+            .is_routed()
+    );
     assert_eq!(
-        manager.archive_writability("root", &comic).await,
+        manager.archive_writability(&test_volume_id("root"), &comic).await,
         ArchiveWritability::NotAnArchive
     );
 }
@@ -168,13 +189,17 @@ async fn an_added_name_inside_an_archive_routes_by_its_bytes_too() {
         &build_zip(&[stored("mod.ktmod", inner), stored("notes.ktmod", "plain fake notes")]),
     );
 
-    let nested = manager.resolve_to_list("root", &at(&outer, "mod.ktmod")).await;
+    let nested = manager
+        .resolve_to_list(&test_volume_id("root"), &at(&outer, "mod.ktmod"))
+        .await;
     assert_eq!(nested.routed, Some(RoutedKind::NestedArchive));
     assert_eq!(
         format_of(&nested.volume.expect("the nested archive")),
         ArchiveFormat::Zip
     );
-    let plain = manager.resolve_to_list("root", &at(&outer, "notes.ktmod")).await;
+    let plain = manager
+        .resolve_to_list(&test_volume_id("root"), &at(&outer, "notes.ktmod"))
+        .await;
     assert_eq!(
         plain.routed,
         Some(RoutedKind::Archive),
@@ -185,7 +210,7 @@ async fn an_added_name_inside_an_archive_routes_by_its_bytes_too() {
 #[tokio::test]
 async fn removing_an_added_extension_drops_the_route_it_registered() {
     let (_dir, ktmod, manager) = on_disk(KTMOD, "mod.ktmod", &build_zip(&[stored("a.txt", "fake")]));
-    let routed = manager.resolve_to_list("root", &ktmod).await;
+    let routed = manager.resolve_to_list(&test_volume_id("root"), &ktmod).await;
     let archive = routed.volume.expect("the archive volume");
     let registered = |manager: &VolumeManager| {
         manager
@@ -204,7 +229,12 @@ async fn removing_an_added_extension_drops_the_route_it_registered() {
         std::slice::from_ref(&ktmod)
     );
     assert_eq!(registered(&manager), 0, "no route keeps serving it as a folder");
-    assert!(!manager.resolve_to_list("root", &ktmod).await.is_routed());
+    assert!(
+        !manager
+            .resolve_to_list(&test_volume_id("root"), &ktmod)
+            .await
+            .is_routed()
+    );
 }
 
 #[tokio::test]
@@ -218,13 +248,13 @@ async fn a_zip_added_to_the_docs_row_registers_as_a_writable_document() {
         "letter.odt",
         &build_zip(&[stored("content.xml", "fake")]),
     );
-    let resolved = manager.resolve_to_list("root", &odt).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &odt).await;
     assert_eq!(
         format_of(&resolved.volume.expect("the archive volume")),
         ArchiveFormat::Ooxml
     );
     assert_eq!(
-        manager.archive_writability("root", &odt).await,
+        manager.archive_writability(&test_volume_id("root"), &odt).await,
         ArchiveWritability::WritableDocument
     );
 
@@ -238,7 +268,7 @@ async fn a_zip_added_to_the_docs_row_registers_as_a_writable_document() {
         manager.unregister_archives_no_longer_named(),
         std::slice::from_ref(&odt)
     );
-    let resolved = manager.resolve_to_list("root", &odt).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &odt).await;
     assert_eq!(
         format_of(&resolved.volume.expect("the archive volume")),
         ArchiveFormat::Zip
@@ -249,7 +279,7 @@ async fn a_zip_added_to_the_docs_row_registers_as_a_writable_document() {
 async fn a_file_replaced_under_its_added_name_reregisters_as_its_new_format() {
     let (dir, ktmod, manager) = on_disk(KTMOD, "mod.ktmod", &build_zip(&[stored("a.txt", "fake")]));
     assert_eq!(
-        manager.archive_writability("root", &ktmod).await,
+        manager.archive_writability(&test_volume_id("root"), &ktmod).await,
         ArchiveWritability::Writable
     );
 
@@ -260,13 +290,13 @@ async fn a_file_replaced_under_its_added_name_reregisters_as_its_new_format() {
         build_solid_7z(&[("readme.txt", b"a fake readme, longer than the zip was")]),
     )
     .expect("replace the file");
-    let resolved = manager.resolve_to_list("root", &ktmod).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &ktmod).await;
     assert_eq!(
         format_of(&resolved.volume.expect("the archive volume")),
         ArchiveFormat::SevenZ
     );
     assert_eq!(
-        manager.archive_writability("root", &ktmod).await,
+        manager.archive_writability(&test_volume_id("root"), &ktmod).await,
         ArchiveWritability::ReadOnly
     );
 }
@@ -284,7 +314,7 @@ async fn a_route_confirmed_on_the_old_table_does_not_land_after_the_table_change
     let parent = manager.get("root").expect("the parent");
     let landed = manager.register_archive(
         test_volume_id("archive-late"),
-        "root",
+        &test_volume_id("root"),
         parent,
         ArchiveFile::plain(zip_path, format),
         &ktmod,
@@ -310,12 +340,12 @@ async fn a_folder_named_like_an_added_extension_hands_over_to_the_archive_inside
     );
     let pack = at(dir.app_path(), "mods.ktmod/pack.ktmod");
 
-    let resolved = manager.resolve_to_list("root", &pack).await;
+    let resolved = manager.resolve_to_list(&test_volume_id("root"), &pack).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Archive));
     assert_eq!(*resolved.volume.expect("the archive volume").root(), *pack);
     assert_eq!(
         manager
-            .archive_writability("root", &at(dir.app_path(), "mods.ktmod"))
+            .archive_writability(&test_volume_id("root"), &at(dir.app_path(), "mods.ktmod"))
             .await,
         ArchiveWritability::NotAnArchive,
         "the folder itself is no archive"

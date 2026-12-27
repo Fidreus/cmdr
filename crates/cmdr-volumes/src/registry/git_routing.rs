@@ -43,7 +43,7 @@ impl VolumeManager {
     /// (`cmdr_git::portal_route`) found in `path`.
     pub(super) async fn resolve_git_portal(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         repo_root: AppPathBuf,
         path: &AppPath,
     ) -> Option<ResolvedVolume> {
@@ -64,7 +64,7 @@ impl VolumeManager {
     /// walker on its own thread, never the executor.
     pub(super) fn resolve_git_portal_inline(
         &self,
-        volume_id: &str,
+        volume_id: &VolumeId,
         repo_root: AppPathBuf,
         path: &AppPath,
     ) -> Option<ResolvedVolume> {
@@ -77,7 +77,7 @@ impl VolumeManager {
     /// The volume a portal on `volume_id` would read through, or `None` when
     /// there's no route: the portal is off, the volume isn't registered, or it
     /// can't hold a repo `gix` opens. No I/O.
-    fn git_portal_parent(&self, volume_id: &str) -> Option<Arc<dyn Volume>> {
+    fn git_portal_parent(&self, volume_id: &VolumeId) -> Option<Arc<dyn Volume>> {
         if !self.sources.git_portal_enabled() {
             return None;
         }
@@ -203,7 +203,7 @@ mod tests {
 
         for category in ["branches", "tags", "commits", "stash", "worktrees", "submodules"] {
             let path = dir.join(".git").join(category);
-            let resolved = manager.resolve("root", &app(&path)).await;
+            let resolved = manager.resolve(&test_volume_id("root"), &app(&path)).await;
             assert_eq!(
                 resolved.routed,
                 Some(RoutedKind::GitPortal),
@@ -217,7 +217,7 @@ mod tests {
         // And so does a path deep inside a snapshot.
         let deep = dir.join(".git/branches/feature/foo/README.md");
         assert_eq!(
-            manager.resolve("root", &app(&deep)).await.routed,
+            manager.resolve(&test_volume_id("root"), &app(&deep)).await.routed,
             Some(RoutedKind::GitPortal)
         );
 
@@ -238,7 +238,7 @@ mod tests {
             dir.join(".git/objects"),
             dir.join("README.md"),
         ] {
-            let resolved = manager.resolve("root", &app(&path)).await;
+            let resolved = manager.resolve(&test_volume_id("root"), &app(&path)).await;
             assert_eq!(resolved.routed, None, "{} must stay on the parent", path.display());
             assert_eq!(resolved.volume.expect("parent volume").name(), "Root");
         }
@@ -259,7 +259,7 @@ mod tests {
         let path = dir.join(".git/branches");
 
         routes.git_portal_enabled.store(false, Ordering::Relaxed);
-        let resolved = manager.resolve("root", &app(&path)).await;
+        let resolved = manager.resolve(&test_volume_id("root"), &app(&path)).await;
         assert_eq!(resolved.routed, None);
         let parent = resolved.volume.expect("parent volume");
         assert_eq!(parent.name(), "Root");
@@ -273,7 +273,7 @@ mod tests {
 
         routes.git_portal_enabled.store(true, Ordering::Relaxed);
         assert_eq!(
-            manager.resolve("root", &app(&path)).await.routed,
+            manager.resolve(&test_volume_id("root"), &app(&path)).await.routed,
             Some(RoutedKind::GitPortal)
         );
 
@@ -292,7 +292,10 @@ mod tests {
         manager.register(&test_volume_id("share"), Arc::new(InMemoryVolume::new("Share")));
 
         let resolved = manager
-            .resolve("share", &app(Path::new("/mnt/share/repo/.git/branches")))
+            .resolve(
+                &test_volume_id("share"),
+                &app(Path::new("/mnt/share/repo/.git/branches")),
+            )
             .await;
         assert_eq!(resolved.routed, None);
         assert_eq!(resolved.volume.expect("the share itself").name(), "Share");
@@ -309,7 +312,9 @@ mod tests {
         let mut inner_fixture = Fixture::init(inner.clone());
         inner_fixture.commit_file("lib.rs", b"inner\n", "initial");
 
-        let resolved = manager.resolve("root", &app(inner.join(".git/branches/main"))).await;
+        let resolved = manager
+            .resolve(&test_volume_id("root"), &app(inner.join(".git/branches/main")))
+            .await;
         assert_eq!(resolved.routed, Some(RoutedKind::GitPortal));
         assert_eq!(
             resolved.volume.expect("portal volume").root(),
@@ -329,7 +334,9 @@ mod tests {
         let zip = dir.join("bundle.zip");
         std::fs::write(&zip, b"PK\x03\x04not-a-real-archive-body").expect("write zip magic");
 
-        let resolved = manager.resolve("root", &app(zip.join("inner.txt"))).await;
+        let resolved = manager
+            .resolve(&test_volume_id("root"), &app(zip.join("inner.txt")))
+            .await;
         assert_eq!(resolved.routed, Some(RoutedKind::Archive));
 
         cleanup(&dir);
@@ -341,12 +348,12 @@ mod tests {
         let (dir, manager) = manager_over_a_repo("shared");
 
         let first = manager
-            .resolve("root", &app(dir.join(".git/branches")))
+            .resolve(&test_volume_id("root"), &app(dir.join(".git/branches")))
             .await
             .volume
             .expect("first");
         let second = manager
-            .resolve("root", &app(dir.join(".git/tags")))
+            .resolve(&test_volume_id("root"), &app(dir.join(".git/tags")))
             .await
             .volume
             .expect("second");
@@ -370,7 +377,9 @@ mod tests {
                 &test_volume_id("root"),
                 Arc::new(LocalVolume::local_folder("Root", &dir, VolumeHost::detached())),
             );
-            manager.resolve("root", &app(dir.join(".git/branches"))).await;
+            manager
+                .resolve(&test_volume_id("root"), &app(dir.join(".git/branches")))
+                .await;
             repos.push(dir);
         }
 
@@ -385,7 +394,7 @@ mod tests {
         );
         assert_eq!(
             manager
-                .resolve("root", &app(repos[0].join(".git/branches")))
+                .resolve(&test_volume_id("root"), &app(repos[0].join(".git/branches")))
                 .await
                 .routed,
             Some(RoutedKind::GitPortal)
@@ -415,7 +424,10 @@ mod tests {
 
         let virtual_path = dir.join(".git/branches/main");
         assert_eq!(
-            manager.resolve("ext", &app(&virtual_path)).await.routed,
+            manager
+                .resolve(&test_volume_id("ext"), &app(&virtual_path))
+                .await
+                .routed,
             Some(RoutedKind::GitPortal)
         );
         assert_eq!(

@@ -83,7 +83,7 @@ async fn a_zip_path_on_a_hung_share_resolves_undecided_within_the_deadline() {
     );
 
     let path = app_path!("/Volumes/share/bundle.zip/docs/readme.txt");
-    let resolved = tokio::time::timeout(OUTER, manager.resolve("share", path))
+    let resolved = tokio::time::timeout(OUTER, manager.resolve(&test_volume_id("share"), path))
         .await
         .expect("resolve must answer at the routing deadline, not when the share does");
 
@@ -109,7 +109,7 @@ async fn the_writability_of_an_archive_on_a_hung_share_is_undecided_within_the_d
 
     let answer = tokio::time::timeout(
         OUTER,
-        manager.archive_writability("share", app_path!("/Volumes/share/bundle.zip")),
+        manager.archive_writability(&test_volume_id("share"), app_path!("/Volumes/share/bundle.zip")),
     )
     .await
     .expect("the answer comes at the routing deadline, not when the share does");
@@ -125,7 +125,7 @@ async fn the_archive_predicates_on_a_hung_share_answer_within_the_deadline() {
     );
 
     let path = app_path!("/Volumes/share/bundle.zip/docs/readme.txt");
-    let inside = tokio::time::timeout(OUTER, manager.path_is_inside_archive("share", path))
+    let inside = tokio::time::timeout(OUTER, manager.path_is_inside_archive(&test_volume_id("share"), path))
         .await
         .expect("the predicate must answer at the routing deadline");
     assert!(!inside);
@@ -148,7 +148,7 @@ async fn a_git_portal_path_on_a_hung_share_routes_within_the_deadline() {
     let path = dir.native().join("repo/.git/branches");
     let resolved = tokio::time::timeout(
         OUTER,
-        manager.resolve("share", &cmdr_fs::testing::app_path_of_native(&path)),
+        manager.resolve(&test_volume_id("share"), &cmdr_fs::testing::app_path_of_native(&path)),
     )
     .await
     .expect("resolve must answer at the routing deadline, not when the share does");

@@ -114,7 +114,7 @@ async fn the_row_and_every_path_below_it_route_to_the_view() {
         at(VIEW, "latest"),
         at(VIEW, "2026-10-12 21.00.03 (a1b2c3d4)/Users/me/notes.txt"),
     ] {
-        let resolved = manager.resolve("restic-routes-below", &path).await;
+        let resolved = manager.resolve(&test_volume_id("restic-routes-below"), &path).await;
         assert_eq!(resolved.routed, Some(RoutedKind::Restic), "{}", path.wire());
         // The path travels through untouched; the view classifies it itself.
         assert_eq!(resolved.path, path);
@@ -134,7 +134,7 @@ async fn the_repo_folder_and_its_real_files_stay_on_the_parent() {
         at(REPO, "snapshots"),
         at(REPO, "data/ab"),
     ] {
-        let resolved = manager.resolve("restic-real-files", &path).await;
+        let resolved = manager.resolve(&test_volume_id("restic-real-files"), &path).await;
         assert_eq!(resolved.routed, None, "{} stays on the parent", path.wire());
         assert_eq!(resolved.volume.expect("parent").name(), "testshare");
     }
@@ -158,7 +158,9 @@ async fn a_non_repo_browse_snapshots_folder_passes_through_for_one_listing() {
     );
 
     for _ in 0..5 {
-        let resolved = manager.resolve("restic-non-repo", &at(real, "x.jpg")).await;
+        let resolved = manager
+            .resolve(&test_volume_id("restic-non-repo"), &at(real, "x.jpg"))
+            .await;
         assert_eq!(resolved.routed, None);
         assert_eq!(resolved.volume.expect("parent").name(), "testshare");
     }
@@ -175,7 +177,9 @@ async fn a_repo_the_overlay_met_routes_with_no_confirm_listing() {
         .restic_repos()
         .overlay_row(&test_volume_id("restic-overlay-seeded"), &app_path_of_wire(REPO));
 
-    let resolved = manager.resolve("restic-overlay-seeded", &app(VIEW)).await;
+    let resolved = manager
+        .resolve(&test_volume_id("restic-overlay-seeded"), &app(VIEW))
+        .await;
     assert_eq!(resolved.routed, Some(RoutedKind::Restic));
     assert_eq!(parent.listings(), 0);
 }
@@ -188,7 +192,10 @@ async fn a_cold_repo_costs_one_confirm_listing() {
 
     for _ in 0..3 {
         assert_eq!(
-            manager.resolve("restic-cold", &at(VIEW, "latest")).await.routed,
+            manager
+                .resolve(&test_volume_id("restic-cold"), &at(VIEW, "latest"))
+                .await
+                .routed,
             Some(RoutedKind::Restic)
         );
     }
@@ -202,7 +209,12 @@ async fn resolve_local_only_routes_on_the_memo_and_never_lists() {
     let (manager, parent) = manager_over_a_repo("restic-local-only").await;
     let inside = at(VIEW, "latest");
 
-    assert_eq!(manager.resolve_local_only("restic-local-only", &inside).routed, None);
+    assert_eq!(
+        manager
+            .resolve_local_only(&test_volume_id("restic-local-only"), &inside)
+            .routed,
+        None
+    );
     assert_eq!(parent.listings(), 0, "no confirm listing on the sync path");
 
     manager
@@ -210,7 +222,9 @@ async fn resolve_local_only_routes_on_the_memo_and_never_lists() {
         .restic_repos()
         .overlay_row(&test_volume_id("restic-local-only"), &app_path_of_wire(REPO));
     assert_eq!(
-        manager.resolve_local_only("restic-local-only", &inside).routed,
+        manager
+            .resolve_local_only(&test_volume_id("restic-local-only"), &inside)
+            .routed,
         Some(RoutedKind::Restic)
     );
 }
@@ -224,7 +238,10 @@ async fn an_unconfirmed_zip_inside_a_snapshot_stays_with_the_view() {
     let path = at(VIEW, "latest/Users/me/bundle.zip/readme.txt");
 
     assert_eq!(
-        manager.resolve("restic-zip-inside", &path).await.routed,
+        manager
+            .resolve(&test_volume_id("restic-zip-inside"), &path)
+            .await
+            .routed,
         Some(RoutedKind::Restic)
     );
 }
@@ -240,7 +257,10 @@ async fn a_repo_inside_a_real_folder_named_like_an_archive_still_routes() {
     manager.register(&test_volume_id("restic-zip-folder"), Arc::new(inner));
 
     let resolved = manager
-        .resolve("restic-zip-folder", &at(repo, "Browse snapshots/latest"))
+        .resolve(
+            &test_volume_id("restic-zip-folder"),
+            &at(repo, "Browse snapshots/latest"),
+        )
         .await;
     assert_eq!(resolved.routed, Some(RoutedKind::Restic));
 }
@@ -256,7 +276,10 @@ async fn a_repo_below_a_non_repo_browse_snapshots_folder_still_routes() {
     manager.register(&test_volume_id("restic-nested-name"), Arc::new(inner));
 
     let resolved = manager
-        .resolve("restic-nested-name", &at(repo, "Browse snapshots/latest"))
+        .resolve(
+            &test_volume_id("restic-nested-name"),
+            &at(repo, "Browse snapshots/latest"),
+        )
         .await;
     assert_eq!(resolved.routed, Some(RoutedKind::Restic));
     assert_eq!(
@@ -271,14 +294,16 @@ async fn a_repo_below_a_non_repo_browse_snapshots_folder_still_routes() {
 async fn a_routed_volume_is_never_a_restic_parent() {
     let (manager, _parent) = manager_over_a_repo("restic-nested-view").await;
     let view = manager
-        .resolve("restic-nested-view", &app(VIEW))
+        .resolve(&test_volume_id("restic-nested-view"), &app(VIEW))
         .await
         .volume
         .expect("the view");
     assert!(view.routes_over_a_parent());
     manager.register(&test_volume_id("restic-nested-view-inner"), Arc::clone(&view));
     let inner_repo_view = at(VIEW, "latest/backups/repo/Browse snapshots");
-    let resolved = manager.resolve("restic-nested-view-inner", &inner_repo_view).await;
+    let resolved = manager
+        .resolve(&test_volume_id("restic-nested-view-inner"), &inner_repo_view)
+        .await;
     assert_eq!(resolved.routed, None, "no view is minted over a view");
 }
 
@@ -303,7 +328,7 @@ async fn a_git_portal_path_inside_a_snapshot_belongs_to_the_view() {
     let path = repo.join("Browse snapshots/latest/proj/.git/branches/main");
     assert_eq!(
         manager
-            .resolve("restic-git-inside", &app_path_of_native(&path))
+            .resolve(&test_volume_id("restic-git-inside"), &app_path_of_native(&path))
             .await
             .routed,
         Some(RoutedKind::Restic)
@@ -333,7 +358,7 @@ async fn a_restic_path_inside_a_git_snapshot_belongs_to_the_portal() {
 
     let resolved = manager
         .resolve(
-            "restic-inside-git",
+            &test_volume_id("restic-inside-git"),
             &app_path_of_native(&backed_up_repo.join("Browse snapshots/latest")),
         )
         .await;
@@ -347,12 +372,12 @@ async fn a_restic_path_inside_a_git_snapshot_belongs_to_the_portal() {
 async fn two_paths_in_one_repo_share_one_view() {
     let (manager, _parent) = manager_over_a_repo("restic-shared").await;
     let first = manager
-        .resolve("restic-shared", &app(VIEW))
+        .resolve(&test_volume_id("restic-shared"), &app(VIEW))
         .await
         .volume
         .expect("first");
     let second = manager
-        .resolve("restic-shared", &at(VIEW, "latest"))
+        .resolve(&test_volume_id("restic-shared"), &at(VIEW, "latest"))
         .await
         .volume
         .expect("second");
@@ -365,7 +390,7 @@ async fn two_paths_in_one_repo_share_one_view() {
 async fn a_replaced_parent_gets_a_new_view() {
     let (manager, _parent) = manager_over_a_repo("restic-replaced").await;
     let before = manager
-        .resolve("restic-replaced", &app(VIEW))
+        .resolve(&test_volume_id("restic-replaced"), &app(VIEW))
         .await
         .volume
         .expect("before");
@@ -375,7 +400,7 @@ async fn a_replaced_parent_gets_a_new_view() {
     manager.force_register(&test_volume_id("restic-replaced"), Arc::new(reconnected));
 
     let after = manager
-        .resolve("restic-replaced", &app(VIEW))
+        .resolve(&test_volume_id("restic-replaced"), &app(VIEW))
         .await
         .volume
         .expect("after");
@@ -385,7 +410,7 @@ async fn a_replaced_parent_gets_a_new_view() {
     );
 
     let again = manager
-        .resolve("restic-replaced", &app(VIEW))
+        .resolve(&test_volume_id("restic-replaced"), &app(VIEW))
         .await
         .volume
         .expect("again");
@@ -407,14 +432,18 @@ async fn the_lru_caps_how_many_views_stay_registered() {
     manager.register(&test_volume_id("restic-lru"), Arc::new(inner));
 
     for repo in &repos {
-        let resolved = manager.resolve("restic-lru", &at(repo, "Browse snapshots")).await;
+        let resolved = manager
+            .resolve(&test_volume_id("restic-lru"), &at(repo, "Browse snapshots"))
+            .await;
         assert_eq!(resolved.routed, Some(RoutedKind::Restic));
     }
     assert_eq!(manager.count(), 1 + RESTIC_LRU_CAP);
-    let oldest = restic_volume_id("restic-lru", &app(&repos[0]));
+    let oldest = restic_volume_id(&test_volume_id("restic-lru"), &app(&repos[0]));
     assert!(manager.get(&oldest).is_none());
 
-    manager.resolve("restic-lru", &at(&repos[0], "Browse snapshots")).await;
+    manager
+        .resolve(&test_volume_id("restic-lru"), &at(&repos[0], "Browse snapshots"))
+        .await;
     assert!(manager.get(&oldest).is_some(), "re-visiting re-registers it");
 }
 
@@ -429,7 +458,7 @@ async fn mount_id_for_path_names_the_parent_not_the_view() {
 
     let inside = at(VIEW, "latest/Users/me");
     assert_eq!(
-        manager.resolve("testshare", &inside).await.routed,
+        manager.resolve(&test_volume_id("testshare"), &inside).await.routed,
         Some(RoutedKind::Restic)
     );
     assert_eq!(
@@ -463,7 +492,7 @@ async fn entering_the_row_lists_the_snapshots() {
     let manager = test_registry();
     manager.register(&test_volume_id("restic-end-to-end"), Arc::new(inner));
 
-    let resolved = manager.resolve("restic-end-to-end", &app(VIEW)).await;
+    let resolved = manager.resolve(&test_volume_id("restic-end-to-end"), &app(VIEW)).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Restic));
     let volume = resolved.volume.expect("the view");
     let view = volume
@@ -501,7 +530,9 @@ async fn a_repo_on_a_remote_parent_confirms_and_lists_latest() {
     manager.register(&test_volume_id("restic-remote-parent"), Arc::new(inner));
 
     let view_path = AppPathBuf::from_text(REMOTE_VIEW).expect("an sftp path");
-    let resolved = manager.resolve("restic-remote-parent", &view_path).await;
+    let resolved = manager
+        .resolve(&test_volume_id("restic-remote-parent"), &view_path)
+        .await;
     assert_eq!(resolved.routed, Some(RoutedKind::Restic), "the repo confirms");
     let volume = resolved.volume.expect("the view");
     assert_eq!(volume.root().wire(), REMOTE_VIEW);
@@ -545,7 +576,7 @@ async fn a_zip_inside_a_snapshot_browses_as_an_archive_over_the_view() {
     let manager = test_registry();
     manager.register(&test_volume_id("restic-zip-browse"), Arc::new(inner));
     let view = manager
-        .resolve("restic-zip-browse", &app(VIEW))
+        .resolve(&test_volume_id("restic-zip-browse"), &app(VIEW))
         .await
         .volume
         .expect("the view");
@@ -562,7 +593,7 @@ async fn a_zip_inside_a_snapshot_browses_as_an_archive_over_the_view() {
 
     // Acting ON the zip (copy it out, view it, drag it) gets the backup's file;
     // only a listing enters it.
-    let file = manager.resolve("restic-zip-browse", &app(&zip)).await;
+    let file = manager.resolve(&test_volume_id("restic-zip-browse"), &app(&zip)).await;
     assert_eq!(
         file.routed,
         Some(RoutedKind::Restic),
@@ -572,14 +603,18 @@ async fn a_zip_inside_a_snapshot_browses_as_an_archive_over_the_view() {
     let meta = file.get_metadata(&app(&zip)).await.expect("the backed-up zip");
     assert!(!meta.is_directory);
     assert_eq!(meta.size, Some(zip_bytes.len() as u64));
-    let entered = manager.resolve_to_list("restic-zip-browse", &app(&zip)).await;
+    let entered = manager
+        .resolve_to_list(&test_volume_id("restic-zip-browse"), &app(&zip))
+        .await;
     assert_eq!(
         entered.routed,
         Some(RoutedKind::ArchiveInSnapshot),
         "a listing enters it"
     );
 
-    let inside = manager.resolve("restic-zip-browse", &at(&zip, "docs")).await;
+    let inside = manager
+        .resolve(&test_volume_id("restic-zip-browse"), &at(&zip, "docs"))
+        .await;
     assert_eq!(inside.routed, Some(RoutedKind::ArchiveInSnapshot));
     assert_eq!(inside.path, at(&zip, "docs"), "the path travels through untouched");
     let archive = inside.volume.expect("the archive");
