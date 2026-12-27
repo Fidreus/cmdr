@@ -7,6 +7,8 @@
     import Select, { type SelectItem } from '#lib/ui/Select.svelte'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { formatByteSize } from '#lib/units/index.js'
+    import SmbCard from './SmbCard.svelte'
+    import SmbMetric from './SmbMetric.svelte'
 
     type Loadable = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -247,502 +249,106 @@
 
             <div class="smb-grid">
                 <!-- Flow gauges -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Flow</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Credits available <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Credits the server has granted but we haven’t spent yet. Every request consumes credit_charge credits; the server replenishes per response. When this hits zero, new requests block until responses come back.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(p.credits.available)}</span>
-
-                        <span class="smb-label"
-                            >In flight <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Number of MessageIds currently waiting for a response (waiters.len() in smb2). For a parallel download of 7 files via compound CREATE+READ+CLOSE, this peaks at 7×3 = 21.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(p.credits.in_flight)}</span>
-
-                        <span class="smb-label"
-                            >Next message id <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'The MessageId the next request will be assigned. Monotonic per connection — resets only on reconnect (a new Connection means a fresh Inner with msg_id 0).',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(p.credits.next_message_id)}</span>
-
-                        <span class="smb-label"
-                            >Send queue <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Frames handed to smb2’s writer task and not yet written to the socket. Steadily non-zero while “Sent” bytes stand still is a stuck send side — the wedge is on our side of the wire, and the server was never asked.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(p.credits.send_queue_depth)}</span>
-
-                        <span class="smb-label"
-                            >Credit waits <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Sends that parked because every granted credit was already in flight. A trickle is normal on a saturated pipeline; a flood means the server’s window is small relative to our chunk size, so throughput is bounded by credits rather than the network.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.credit_waits)}</span>
-
-                        <span class="smb-label"
-                            >Starvations <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Sends that gave up waiting for a grant that never came (Error::CreditStarvation). A subset of credit waits — don’t sum them. Non-zero means the server stopped answering while its socket stayed up.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.credit_starvations === 0}
-                            >{fmtNum(m.credit_starvations)}</span
-                        >
-                    </div>
-                </div>
+                <SmbCard title="Flow">
+                    <SmbMetric label="Credits available" value={fmtNum(p.credits.available)} tip="Credits the server has granted but we haven’t spent yet. Every request consumes credit_charge credits; the server replenishes per response. When this hits zero, new requests block until responses come back." />
+                    <SmbMetric label="In flight" value={fmtNum(p.credits.in_flight)} tip="Number of MessageIds currently waiting for a response (waiters.len() in smb2). For a parallel download of 7 files via compound CREATE+READ+CLOSE, this peaks at 7×3 = 21." />
+                    <SmbMetric label="Next message id" value={fmtNum(p.credits.next_message_id)} tip="The MessageId the next request will be assigned. Monotonic per connection — resets only on reconnect (a new Connection means a fresh Inner with msg_id 0)." />
+                    <SmbMetric label="Send queue" value={fmtNum(p.credits.send_queue_depth)} tip="Frames handed to smb2’s writer task and not yet written to the socket. Steadily non-zero while “Sent” bytes stand still is a stuck send side — the wedge is on our side of the wire, and the server was never asked." />
+                    <SmbMetric label="Credit waits" value={fmtNum(m.credit_waits)} tip="Sends that parked because every granted credit was already in flight. A trickle is normal on a saturated pipeline; a flood means the server’s window is small relative to our chunk size, so throughput is bounded by credits rather than the network." />
+                    <SmbMetric label="Starvations" value={fmtNum(m.credit_starvations)} tip="Sends that gave up waiting for a grant that never came (Error::CreditStarvation). A subset of credit waits — don’t sum them. Non-zero means the server stopped answering while its socket stayed up." dimmed={m.credit_starvations === 0} />
+                </SmbCard>
 
                 <!-- Deadlines and keepalive: the "slow vs. dead" panel -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Deadlines and keepalive</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Probes sent <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'SMB2 ECHO probes the keepalive put on the wire. Zero on a healthy busy connection, and that’s correct: probing only starts once the server goes quiet with work outstanding, since responses flowing are already proof of life.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.keepalive_probes_sent)}</span>
-
-                        <span class="smb-label"
-                            >Probes skipped <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Probe rounds that asked the server nothing (no credit on hand), so they’re evidence of nothing. A steady stream means the window is fully spent whenever the server goes quiet, which leaves the connection without a liveness signal.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.keepalive_probes_skipped)}</span>
-
-                        <span class="smb-label"
-                            >Probes unanswered <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Probes that reached the wire and never came back. NOT a death count: a busy NAS drops ECHO probes precisely while it writes. All a dropped probe costs is the deadline extension it would have earned. Watch it next to “Deadline extensions”.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.keepalive_failures)}</span>
-
-                        <span class="smb-label"
-                            >Deadline extensions <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Requests that went past the response deadline without being abandoned, because an ECHO had just proven the server alive. Each one is a slow-but-healthy operation the deadline alone would have killed — a large write to a loaded NAS, typically.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.response_deadline_extensions)}</span>
-
-                        <span class="smb-label"
-                            >Response timeouts <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Requests abandoned because the server went silent past the response deadline. The clock measures total silence, not slowness — every interim STATUS_PENDING restarts it — so this is a server that said nothing at all, not one that took its time.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.response_timeouts === 0}
-                            >{fmtNum(m.response_timeouts)}</span
-                        >
-
-                        <span class="smb-label"
-                            >Send failures <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Frames the transport refused to write: a send that timed out or errored. Non-zero means the request never reached the server, so nothing about the server follows from it — read this before blaming the NAS.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.send_failures === 0}
-                            >{fmtNum(m.send_failures)}</span
-                        >
-
-                        <span class="smb-label"
-                            >Scheduling stalls <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Stretches Cmdr itself spent unscheduled: a laptop sleep, an App Nap, a machine starved by another build. The only number here about us rather than the server — read it first when timeouts or reconnects spike, because silence measured while the app was frozen says nothing about the network.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value" class:smb-zero={m.scheduling_stalls === 0}
-                            >{fmtNum(m.scheduling_stalls)}</span
-                        >
-                    </div>
-                </div>
+                <SmbCard title="Deadlines and keepalive">
+                    <SmbMetric label="Probes sent" value={fmtNum(m.keepalive_probes_sent)} tip="SMB2 ECHO probes the keepalive put on the wire. Zero on a healthy busy connection, and that’s correct: probing only starts once the server goes quiet with work outstanding, since responses flowing are already proof of life." />
+                    <SmbMetric label="Probes skipped" value={fmtNum(m.keepalive_probes_skipped)} tip="Probe rounds that asked the server nothing (no credit on hand), so they’re evidence of nothing. A steady stream means the window is fully spent whenever the server goes quiet, which leaves the connection without a liveness signal." />
+                    <SmbMetric label="Probes unanswered" value={fmtNum(m.keepalive_failures)} tip="Probes that reached the wire and never came back. NOT a death count: a busy NAS drops ECHO probes precisely while it writes. All a dropped probe costs is the deadline extension it would have earned. Watch it next to “Deadline extensions”." />
+                    <SmbMetric label="Deadline extensions" value={fmtNum(m.response_deadline_extensions)} tip="Requests that went past the response deadline without being abandoned, because an ECHO had just proven the server alive. Each one is a slow-but-healthy operation the deadline alone would have killed — a large write to a loaded NAS, typically." />
+                    <SmbMetric label="Response timeouts" value={fmtNum(m.response_timeouts)} tip="Requests abandoned because the server went silent past the response deadline. The clock measures total silence, not slowness — every interim STATUS_PENDING restarts it — so this is a server that said nothing at all, not one that took its time." dimmed={m.response_timeouts === 0} />
+                    <SmbMetric label="Send failures" value={fmtNum(m.send_failures)} tip="Frames the transport refused to write: a send that timed out or errored. Non-zero means the request never reached the server, so nothing about the server follows from it — read this before blaming the NAS." dimmed={m.send_failures === 0} />
+                    <SmbMetric label="Scheduling stalls" value={fmtNum(m.scheduling_stalls)} tip="Stretches Cmdr itself spent unscheduled: a laptop sleep, an App Nap, a machine starved by another build. The only number here about us rather than the server — read it first when timeouts or reconnects spike, because silence measured while the app was frozen says nothing about the network." dimmed={m.scheduling_stalls === 0} />
+                </SmbCard>
 
                 <!-- smb2's own reconnects (Cmdr runs auto_reconnect: false, so these stay at zero) -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Session revivals</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Attempts <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Dials smb2 made trying to revive this connection in place. Cmdr runs its own reconnect state machine and sets auto_reconnect: false, so these stay at zero unless that changes.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.reconnect_attempts)}</span>
-
-                        <span class="smb-label"
-                            >Succeeded <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Revivals that ended with a live, authenticated session on a fresh socket. The after-the-fact answer to “was this link quietly flaky?” — non-zero means a transfer survived something the user never saw.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.reconnects_succeeded)}</span>
-
-                        <span class="smb-label"
-                            >Failed <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Revivals that ran out of the reconnect policy’s budget, each surfaced to its caller as Error::ReconnectFailed.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.reconnects_failed === 0}
-                            >{fmtNum(m.reconnects_failed)}</span
-                        >
-                    </div>
-                </div>
+                <SmbCard title="Session revivals">
+                    <SmbMetric label="Attempts" value={fmtNum(m.reconnect_attempts)} tip="Dials smb2 made trying to revive this connection in place. Cmdr runs its own reconnect state machine and sets auto_reconnect: false, so these stay at zero unless that changes." />
+                    <SmbMetric label="Succeeded" value={fmtNum(m.reconnects_succeeded)} tip="Revivals that ended with a live, authenticated session on a fresh socket. The after-the-fact answer to “was this link quietly flaky?” — non-zero means a transfer survived something the user never saw." />
+                    <SmbMetric label="Failed" value={fmtNum(m.reconnects_failed)} tip="Revivals that ran out of the reconnect policy’s budget, each surfaced to its caller as Error::ReconnectFailed." dimmed={m.reconnects_failed === 0} />
+                </SmbCard>
 
                 <!-- Wire traffic -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Wire traffic</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Sent <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Bytes handed to the TCP socket — after any sign/encrypt/compress. The byte count a packet capture would see leaving this client.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value" use:tooltip={{ text: `${fmtNum(m.wire_bytes_sent)} B` }}
-                            >{fmtBytes(m.wire_bytes_sent)}</span
-                        >
-
-                        <span class="smb-label"
-                            >Received <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Bytes read from the TCP socket — before any decrypt/decompress. The byte count a packet capture would see arriving at this client.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value" use:tooltip={{ text: `${fmtNum(m.wire_bytes_received)} B` }}
-                            >{fmtBytes(m.wire_bytes_received)}</span
-                        >
-                    </div>
-                </div>
+                <SmbCard title="Wire traffic">
+                    <SmbMetric label="Sent" value={fmtBytes(m.wire_bytes_sent)} tip="Bytes handed to the TCP socket — after any sign/encrypt/compress. The byte count a packet capture would see leaving this client." valueTip={`${fmtNum(m.wire_bytes_sent)} B`} />
+                    <SmbMetric label="Received" value={fmtBytes(m.wire_bytes_received)} tip="Bytes read from the TCP socket — before any decrypt/decompress. The byte count a packet capture would see arriving at this client." valueTip={`${fmtNum(m.wire_bytes_received)} B`} />
+                </SmbCard>
 
                 <!-- Requests -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Requests</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Sent <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Every MessageId allocated for a request: negotiate, session-setup, every execute / execute_with_credits / dispatch, plus every sub-op of every execute_compound. (CANCEL reuses an existing id and isn’t counted here.)',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.requests_sent)}</span>
-
-                        <span class="smb-label"
-                            >Compound chains <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Number of execute_compound() calls — the chains themselves, not the sub-ops inside (those tick "Sent"). A 3-op compound is 1 chain + 3 sent.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.compound_requests_sent)}</span>
-
-                        <span class="smb-label"
-                            >Returned err <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'execute/execute_compound returned an outer Err to a caller that polled to completion. Per-call, not per-sub-op. Caller-drop is captured separately as "Late (drop)" below.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.requests_returned_err)}</span>
-
-                        <span class="smb-label"
-                            >Explicit cancels <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'send_cancel() invocations. Cancellation-by-drop (the spawn/abort pattern) is invisible to the wire and counted under "Late (drop)" below instead.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.explicit_cancels_sent)}</span>
-                    </div>
-                </div>
+                <SmbCard title="Requests">
+                    <SmbMetric label="Sent" value={fmtNum(m.requests_sent)} tip="Every MessageId allocated for a request: negotiate, session-setup, every execute / execute_with_credits / dispatch, plus every sub-op of every execute_compound. (CANCEL reuses an existing id and isn’t counted here.)" />
+                    <SmbMetric label="Compound chains" value={fmtNum(m.compound_requests_sent)} tip="Number of execute_compound() calls — the chains themselves, not the sub-ops inside (those tick &quot;Sent&quot;). A 3-op compound is 1 chain + 3 sent." />
+                    <SmbMetric label="Returned err" value={fmtNum(m.requests_returned_err)} tip="execute/execute_compound returned an outer Err to a caller that polled to completion. Per-call, not per-sub-op. Caller-drop is captured separately as &quot;Late (drop)&quot; below." />
+                    <SmbMetric label="Explicit cancels" value={fmtNum(m.explicit_cancels_sent)} tip="send_cancel() invocations. Cancellation-by-drop (the spawn/abort pattern) is invisible to the wire and counted under &quot;Late (drop)&quot; below instead." />
+                </SmbCard>
 
                 <!-- Responses -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Responses</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Routed ok <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Sub-frame found the waiter in the map and delivered Ok(frame). The happy path.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.responses_routed_ok)}</span>
-
-                        <span class="smb-label"
-                            >Wire err <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Sub-frame routed Err(_) to the waiter. Today the only sources are signature_failures + session_expired_events (shown under "Errors" below). The connection survives — only the failed op sees Err.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.responses_routed_err)}</span>
-
-                        <span class="smb-label"
-                            >Late (caller dropped) <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Response arrived but the caller’s future had been dropped (typical for tokio::spawn + abort()). Credits are still applied so throughput isn’t starved. Should match the cancel-by-drop pattern’s frequency.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.responses_late_after_drop)}</span>
-
-                        <span class="smb-label"
-                            >Stray <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Server sent a frame for a MessageId we never allocated. Should be near-zero in normal operation. Non-zero means a buggy server or a send-error cleanup race.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.responses_stray)}</span>
-                    </div>
-                </div>
+                <SmbCard title="Responses">
+                    <SmbMetric label="Routed ok" value={fmtNum(m.responses_routed_ok)} tip="Sub-frame found the waiter in the map and delivered Ok(frame). The happy path." />
+                    <SmbMetric label="Wire err" value={fmtNum(m.responses_routed_err)} tip="Sub-frame routed Err(_) to the waiter. Today the only sources are signature_failures + session_expired_events (shown under &quot;Errors&quot; below). The connection survives — only the failed op sees Err." />
+                    <SmbMetric label="Late (caller dropped)" value={fmtNum(m.responses_late_after_drop)} tip="Response arrived but the caller’s future had been dropped (typical for tokio::spawn + abort()). Credits are still applied so throughput isn’t starved. Should match the cancel-by-drop pattern’s frequency." />
+                    <SmbMetric label="Stray" value={fmtNum(m.responses_stray)} tip="Server sent a frame for a MessageId we never allocated. Should be near-zero in normal operation. Non-zero means a buggy server or a send-error cleanup race." />
+                </SmbCard>
 
                 <!-- Protocol events -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Protocol events</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >STATUS_PENDING <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Interim STATUS_PENDING sub-frames the receiver kept the waiter alive on. CHANGE_NOTIFY long-polls and slow IOCTLs typically tick this. Each interim carries fresh credits.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.status_pending_loops)}</span>
-
-                        <span class="smb-label"
-                            >Unsolicited <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Sub-frames with MessageId::UNSOLICITED (0xFFFF…). Today these are oplock breaks; the spec reserves the magic id for future server-initiated notifications (lease breaks, etc.). We log + skip.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(m.unsolicited_notifications_received)}</span>
-                    </div>
-                </div>
+                <SmbCard title="Protocol events">
+                    <SmbMetric label="STATUS_PENDING" value={fmtNum(m.status_pending_loops)} tip="Interim STATUS_PENDING sub-frames the receiver kept the waiter alive on. CHANGE_NOTIFY long-polls and slow IOCTLs typically tick this. Each interim carries fresh credits." />
+                    <SmbMetric label="Unsolicited" value={fmtNum(m.unsolicited_notifications_received)} tip="Sub-frames with MessageId::UNSOLICITED (0xFFFF…). Today these are oplock breaks; the spec reserves the magic id for future server-initiated notifications (lease breaks, etc.). We log + skip." />
+                </SmbCard>
 
                 <!-- Errors -->
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Errors</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Signature <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Signature verification failed on an inbound frame. The error is routed to the matching waiter; the connection continues. A non-zero count usually means a key-derivation bug, message corruption, or a server that signed with a different algorithm than we expect.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.signature_failures === 0}
-                            >{fmtNum(m.signature_failures)}</span
-                        >
-
-                        <span class="smb-label"
-                            >Decrypt <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'AES-GCM/CCM auth-tag mismatch, missing key, or malformed TRANSFORM_HEADER. Tears down the connection — every pending waiter gets Err(Disconnected). Counted once before the fan-out; survives teardown.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.decrypt_failures === 0}
-                            >{fmtNum(m.decrypt_failures)}</span
-                        >
-
-                        <span class="smb-label"
-                            >Decompress <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'LZ4 decompression failed on a COMPRESSION_HEADER frame. Same teardown behaviour as decrypt failures.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.decompress_failures === 0}
-                            >{fmtNum(m.decompress_failures)}</span
-                        >
-
-                        <span class="smb-label"
-                            >Malformed <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Compound split failure or sub-frame header parse failure. Connection tears down. Should be 0 against compliant servers.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.malformed_frames === 0}
-                            >{fmtNum(m.malformed_frames)}</span
-                        >
-
-                        <span class="smb-label"
-                            >Session expired <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'STATUS_NETWORK_SESSION_EXPIRED sub-frames. Counted per sub-frame, not per session event — a compound of N expired sub-ops ticks N times. For the event signal "did we reconnect", see Client → Reconnects below.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value smb-value-err" class:smb-zero={m.session_expired_events === 0}
-                            >{fmtNum(m.session_expired_events)}</span
-                        >
-                    </div>
-                </div>
+                <SmbCard title="Errors">
+                    <SmbMetric label="Signature" value={fmtNum(m.signature_failures)} tip="Signature verification failed on an inbound frame. The error is routed to the matching waiter; the connection continues. A non-zero count usually means a key-derivation bug, message corruption, or a server that signed with a different algorithm than we expect." dimmed={m.signature_failures === 0} />
+                    <SmbMetric label="Decrypt" value={fmtNum(m.decrypt_failures)} tip="AES-GCM/CCM auth-tag mismatch, missing key, or malformed TRANSFORM_HEADER. Tears down the connection — every pending waiter gets Err(Disconnected). Counted once before the fan-out; survives teardown." dimmed={m.decrypt_failures === 0} />
+                    <SmbMetric label="Decompress" value={fmtNum(m.decompress_failures)} tip="LZ4 decompression failed on a COMPRESSION_HEADER frame. Same teardown behaviour as decrypt failures." dimmed={m.decompress_failures === 0} />
+                    <SmbMetric label="Malformed" value={fmtNum(m.malformed_frames)} tip="Compound split failure or sub-frame header parse failure. Connection tears down. Should be 0 against compliant servers." dimmed={m.malformed_frames === 0} />
+                    <SmbMetric label="Session expired" value={fmtNum(m.session_expired_events)} tip="STATUS_NETWORK_SESSION_EXPIRED sub-frames. Counted per sub-frame, not per session event — a compound of N expired sub-ops ticks N times. For the event signal &quot;did we reconnect&quot;, see Client → Reconnects below." dimmed={m.session_expired_events === 0} />
+                </SmbCard>
 
                 <!-- Session -->
                 {#if p.session}
-                    <div class="smb-card">
-                        <div class="smb-card-title type-group-heading">Session</div>
-                        <div class="smb-card-grid">
-                            <span class="smb-label">Session id</span>
-                            <span class="smb-value smb-value-mono">0x{p.session.session_id_hex}</span>
-                            <span class="smb-label">Should sign</span>
-                            <span class="smb-value">{p.session.should_sign ? 'yes' : 'no'}</span>
-                            <span class="smb-label">Should encrypt</span>
-                            <span class="smb-value">{p.session.should_encrypt ? 'yes' : 'no'}</span>
-                            <span class="smb-label">Algorithm</span>
-                            <span class="smb-value">{p.session.signing_algorithm}</span>
-                        </div>
-                    </div>
+                    <SmbCard title="Session">
+                        <SmbMetric label="Session id" value={`0x${p.session.session_id_hex}`} />
+                        <SmbMetric label="Should sign" value={p.session.should_sign ? 'yes' : 'no'} />
+                        <SmbMetric label="Should encrypt" value={p.session.should_encrypt ? 'yes' : 'no'} />
+                        <SmbMetric label="Algorithm" value={p.session.signing_algorithm} />
+                    </SmbCard>
                 {/if}
 
                 <!-- Negotiated -->
                 {#if p.negotiated}
                     {@const n = p.negotiated}
-                    <div class="smb-card">
-                        <div class="smb-card-title type-group-heading">Negotiated</div>
-                        <div class="smb-card-grid">
-                            <span class="smb-label">Max read</span>
-                            <span class="smb-value">{fmtBytes(n.max_read_size)}</span>
-                            <span class="smb-label">Max write</span>
-                            <span class="smb-value">{fmtBytes(n.max_write_size)}</span>
-                            <span class="smb-label">Max transact</span>
-                            <span class="smb-value">{fmtBytes(n.max_transact_size)}</span>
-                            <span class="smb-label"
-                                >Signing <span
-                                    class="info-icon"
-                                    use:tooltip={{
-                                        text: 'The algorithm this connection signs with. SMB 2.x uses HMAC-SHA256 and SMB 3.0/3.0.2 AES-CMAC; on SMB 3.1.1 the server picks from what Cmdr offers in SMB2_SIGNING_CAPABILITIES (AES-GMAC, AES-CMAC, or HMAC-SHA256).',
-                                    }}>i</span
-                                ></span
-                            >
-                            <span class="smb-value">{n.signing_algorithm}</span>
-                            <span class="smb-label">Cipher</span>
-                            <span class="smb-value">{n.cipher ?? 'none'}</span>
-                            <span class="smb-label">Server GUID</span>
-                            <span class="smb-value smb-value-mono smb-value-truncate" use:tooltip={{ text: n.server_guid_hex }}
-                                >{n.server_guid_hex}</span
-                            >
-                        </div>
-                    </div>
+                    <SmbCard title="Negotiated">
+                        <SmbMetric label="Max read" value={fmtBytes(n.max_read_size)} />
+                        <SmbMetric label="Max write" value={fmtBytes(n.max_write_size)} />
+                        <SmbMetric label="Max transact" value={fmtBytes(n.max_transact_size)} />
+                        <SmbMetric label="Signing" value={n.signing_algorithm} tip="The algorithm this connection signs with. SMB 2.x uses HMAC-SHA256 and SMB 3.0/3.0.2 AES-CMAC; on SMB 3.1.1 the server picks from what Cmdr offers in SMB2_SIGNING_CAPABILITIES (AES-GMAC, AES-CMAC, or HMAC-SHA256)." />
+                        <SmbMetric label="Cipher" value={n.cipher ?? 'none'} />
+                        <SmbMetric label="Server GUID" value={n.server_guid_hex} valueTip={n.server_guid_hex} truncate />
+                    </SmbCard>
                 {/if}
             </div>
 
             <!-- Client + DFS -->
             <div class="smb-grid">
-                <div class="smb-card">
-                    <div class="smb-card-title type-group-heading">Client</div>
-                    <div class="smb-card-grid">
-                        <span class="smb-label"
-                            >Reconnects <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'SmbClient::reconnect() invocations across the client’s lifetime. Survives reconnect (per-connection counters reset, this one doesn’t).',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(cm.reconnects)}</span>
-
-                        <span class="smb-label"
-                            >DFS referrals resolved <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Cache misses that resulted in a DFS_GET_REFERRALS IOCTL to the server.',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(cm.dfs_referrals_resolved)}</span>
-
-                        <span class="smb-label"
-                            >DFS cache hits <span
-                                class="info-icon"
-                                use:tooltip={{
-                                    text: 'Cache hits served from the in-process DFS referral cache (no server round-trip).',
-                                }}>i</span
-                            ></span
-                        >
-                        <span class="smb-value">{fmtNum(cm.dfs_cache_hits)}</span>
-
-                        <span class="smb-label">Auto-reconnect</span>
-                        <span class="smb-value">{diag.client.auto_reconnect ? 'on' : 'off'}</span>
-
-                        <span class="smb-label">DFS</span>
-                        <span class="smb-value">{diag.client.dfs_enabled ? 'enabled' : 'disabled'}</span>
-                    </div>
-                </div>
+                <SmbCard title="Client">
+                    <SmbMetric label="Reconnects" value={fmtNum(cm.reconnects)} tip="SmbClient::reconnect() invocations across the client’s lifetime. Survives reconnect (per-connection counters reset, this one doesn’t)." />
+                    <SmbMetric label="DFS referrals resolved" value={fmtNum(cm.dfs_referrals_resolved)} tip="Cache misses that resulted in a DFS_GET_REFERRALS IOCTL to the server." />
+                    <SmbMetric label="DFS cache hits" value={fmtNum(cm.dfs_cache_hits)} tip="Cache hits served from the in-process DFS referral cache (no server round-trip)." />
+                    <SmbMetric label="Auto-reconnect" value={diag.client.auto_reconnect ? 'on' : 'off'} />
+                    <SmbMetric label="DFS" value={diag.client.dfs_enabled ? 'enabled' : 'disabled'} />
+                </SmbCard>
 
                 {#if diag.dfs_cache.length > 0}
-                    <div class="smb-card smb-card-wide">
-                        <div class="smb-card-title type-group-heading">DFS cache ({diag.dfs_cache.length})</div>
+                    <SmbCard wide title={`DFS cache (${String(diag.dfs_cache.length)})`}>
                         <ul class="smb-list">
                             {#each diag.dfs_cache as entry (entry.path_prefix)}
                                 <li>
@@ -759,32 +365,21 @@
                                 </li>
                             {/each}
                         </ul>
-                    </div>
+                    </SmbCard>
                 {/if}
             </div>
 
             <!-- DFS extra connections -->
             {#if diag.extra_connections.length > 0}
-                <div class="smb-card-title smb-extras-title type-group-heading">DFS extra connections ({diag.extra_connections.length})</div>
+                <div class="smb-extras-title type-group-heading">DFS extra connections ({diag.extra_connections.length})</div>
                 <div class="smb-grid">
                     {#each diag.extra_connections as extra (extra.server)}
-                        <div class="smb-card">
-                            <div class="smb-card-title type-group-heading">↳ {extra.server}</div>
-                            <div class="smb-card-grid">
-                                <span class="smb-label">Credits</span>
-                                <span class="smb-value"
-                                    >{fmtNum(extra.credits.available)} avail · {fmtNum(extra.credits.in_flight)} in flight</span
-                                >
-                                <span class="smb-label">Requests sent</span>
-                                <span class="smb-value">{fmtNum(extra.metrics.requests_sent)}</span>
-                                <span class="smb-label">Routed ok</span>
-                                <span class="smb-value">{fmtNum(extra.metrics.responses_routed_ok)}</span>
-                                <span class="smb-label">Wire bytes</span>
-                                <span class="smb-value">
-                                    ↑{fmtBytes(extra.metrics.wire_bytes_sent)} · ↓{fmtBytes(extra.metrics.wire_bytes_received)}
-                                </span>
-                            </div>
-                        </div>
+                        <SmbCard title={`↳ ${extra.server}`}>
+                            <SmbMetric label="Credits" value={`${fmtNum(extra.credits.available)} avail · ${fmtNum(extra.credits.in_flight)} in flight`} />
+                            <SmbMetric label="Requests sent" value={fmtNum(extra.metrics.requests_sent)} />
+                            <SmbMetric label="Routed ok" value={fmtNum(extra.metrics.responses_routed_ok)} />
+                            <SmbMetric label="Wire bytes" value={`↑${fmtBytes(extra.metrics.wire_bytes_sent)} · ↓${fmtBytes(extra.metrics.wire_bytes_received)}`} />
+                        </SmbCard>
                     {/each}
                 </div>
             {/if}
@@ -943,67 +538,10 @@
         gap: 8px;
     }
 
-    .smb-card {
-        background: var(--color-bg-secondary);
-        border-radius: var(--radius-md);
-        padding: 10px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .smb-card-wide {
-        grid-column: 1 / -1;
-    }
-
-    .smb-card-title {
+    .smb-extras-title {
         text-transform: uppercase;
         letter-spacing: 0.5px;
-    }
-
-    .smb-extras-title {
         margin-top: 6px;
-    }
-
-    .smb-card-grid {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 3px 8px;
-        font-size: var(--font-size-sm); /* allowed-typography: debug window panel: dense dev one-off */
-        align-items: baseline;
-    }
-
-    .smb-label {
-        color: var(--color-text-tertiary);
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        min-width: 0;
-    }
-
-    .smb-value {
-        color: var(--color-text-primary);
-        font-family: var(--font-mono);
-        text-align: right;
-    }
-
-    .smb-value-mono {
-        font-family: var(--font-mono);
-    }
-
-    .smb-value-truncate {
-        max-width: 18ch;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .smb-value-err {
-        color: var(--color-text-primary);
-    }
-
-    .smb-zero {
-        color: var(--color-text-tertiary);
     }
 
     .smb-list {
