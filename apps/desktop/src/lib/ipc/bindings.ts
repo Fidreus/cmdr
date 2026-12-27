@@ -1680,6 +1680,13 @@ export const commands = {
        */
       | { type: 'home_folder'; path: string; relation: HomeFolderRelation; action: HomeFolderAction }
       /**
+       *  A permanent delete would have stopped partway: a non-empty folder in the selection takes no
+       *  changes from us, so nothing can be removed from it. Refused whole, before anything is removed
+       *  (`delete/unwritable_folders.rs`). `path` is a selected item it's true of, one with another
+       *  user's folder if there is one; the counts are of selected items.
+       */
+      | { type: 'folders_not_writable'; path: string; itemCount: number; ownedByAnotherUser: number; readOnly: number }
+      /**
        *  A new or edited ZIP would hold an entry the archive reader quarantines: a name
        *  that climbs out of the archive (a macOS `..\notes.txt` reads as
        *  `../notes.txt`), nests too deep, or turns into nothing. Refused before
@@ -2236,6 +2243,13 @@ export const commands = {
            *  to delete" trashes exactly these, so it never retries an item that's gone.
            */
           finderMayTrash?: string[]
+          /**
+           *  One refused item to show in the file manager, set where that's the way out: a folder
+           *  refused for its owner or its missing write access, which only the file manager gets past.
+           *  Last, so its path never costs `codes` or `message` their place under a report's cap.
+           *  Boxed, like `codes`: a `String` more would make every `Result` of this error a large one.
+           */
+          showPath?: string | null
         }
       // Catch-all for genuinely unexpected IO errors.
       | { type: 'io_error'; path: string; message: string }
@@ -2447,6 +2461,13 @@ export const commands = {
        */
       | { type: 'home_folder'; path: string; relation: HomeFolderRelation; action: HomeFolderAction }
       /**
+       *  A permanent delete would have stopped partway: a non-empty folder in the selection takes no
+       *  changes from us, so nothing can be removed from it. Refused whole, before anything is removed
+       *  (`delete/unwritable_folders.rs`). `path` is a selected item it's true of, one with another
+       *  user's folder if there is one; the counts are of selected items.
+       */
+      | { type: 'folders_not_writable'; path: string; itemCount: number; ownedByAnotherUser: number; readOnly: number }
+      /**
        *  A new or edited ZIP would hold an entry the archive reader quarantines: a name
        *  that climbs out of the archive (a macOS `..\notes.txt` reads as
        *  `../notes.txt`), nests too deep, or turns into nothing. Refused before
@@ -3003,6 +3024,13 @@ export const commands = {
            *  to delete" trashes exactly these, so it never retries an item that's gone.
            */
           finderMayTrash?: string[]
+          /**
+           *  One refused item to show in the file manager, set where that's the way out: a folder
+           *  refused for its owner or its missing write access, which only the file manager gets past.
+           *  Last, so its path never costs `codes` or `message` their place under a report's cap.
+           *  Boxed, like `codes`: a `String` more would make every `Result` of this error a large one.
+           */
+          showPath?: string | null
         }
       // Catch-all for genuinely unexpected IO errors.
       | { type: 'io_error'; path: string; message: string }
@@ -4185,6 +4213,12 @@ export const commands = {
    *  never a create; see [`trash_dir_for_path`].
    */
   getTrashDir: (path: string) => typedError<string | null, MutationError>(__TAURI_INVOKE('get_trash_dir', { path })),
+  /**
+   *  Whether what's in the folder at `path` is in the trash already: the folder is its drive's trash, or
+   *  inside it. A pane there offers deleting for good and no move to the trash. `false` also when the
+   *  answer doesn't come in time: the move itself is then refused.
+   */
+  isInTrashFolder: (path: string) => __TAURI_INVOKE<boolean>('is_in_trash_folder', { path }),
   /**
    *  Opens the trash of `path`'s drive in the OS's own file manager, where that trash is a view
    *  no pane lists (Windows' Recycle Bin, in File Explorer): `NoView` elsewhere and on a drive
@@ -5783,7 +5817,7 @@ export const commands = {
    *  during onboarding), and start the indexer.
    *
    *  Four things happen at the gate boundary:
-   *  1. Clear the FDA-pending atomic (`crate::fda_gate::set_fda_pending(false)`) so subsequent code
+   *  1. Clear the FDA-pending atomic (`crate::fda_gate::open`) so subsequent code
    *     paths can run normally. The deny path runs in the same process; the allow path restarts the
    *     app, which re-enters `setup()` and sets the atomic via the OS probe.
    *  2. Start watching for cloud drives (`volumes/cloud_watch.rs`). It takes note of the ones there
@@ -5795,11 +5829,16 @@ export const commands = {
    *     one TCC popup per folder, the user grants or denies each. Folders that get denied stay
    *     unindexed (size shows as `<dir>`); the rest get indexed normally.
    *
-   *  **No proactive `volumes-changed` re-emission.** Emitting here would
+   *  A gate that was closed also skipped launch's cloud drives, so opening it registers them
+   *  (`volume_discovery::open_disk_access_gate`).
+   *
+   *  **No proactive `volumes-changed` re-emission without the grant.** Emitting here would
    *  refire every per-folder TCC prompt at once via NSWorkspace icon
    *  resolution, on TOP of the per-folder prompts the indexer is already
    *  generating. The sidebar keeps the icon-less favorites it got during
-   *  onboarding; the next listing-driven flow refreshes them naturally.
+   *  onboarding; the next listing-driven flow refreshes them naturally. With the grant (macOS
+   *  answered after launch had gone on without it) no prompt can come, so the list is published
+   *  again, now with the cloud drives.
    *
    *  At app launch the gate is closed whenever the OS reports FDA as not granted and the
    *  user hasn't answered Deny (`crate::fda_gate::is_fda_pending`), which skips indexing
@@ -11436,6 +11475,17 @@ export type BitSummary =
   // Some do, some don't.
   | 'mixed'
 
+// A selected item a permanent delete couldn't remove whole, from the delete preview.
+export type BlockedDeleteSource = {
+  // The selected item, as the engine spells it.
+  path: string
+  /**
+   *  Why: the item itself, or a non-empty folder inside it. Another owner's folder wins over a
+   *  read-only one.
+   */
+  block: FolderWriteBlock
+}
+
 /**
  *  Diagnostic-safe event facts accepted by the breadcrumb buffer.
  *
@@ -15622,6 +15672,16 @@ export type FolderSizes = {
 }
 
 /**
+ *  Why nothing can be taken out of a folder: what stops a delete below it, and a move of the folder
+ *  itself to the Trash (`delete/unwritable_folders.rs`).
+ */
+export type FolderWriteBlock =
+  // Another account owns it. Only that account or an administrator can change it.
+  | 'ownedByAnotherUser'
+  // It's ours, with write access turned off, so we can turn it on.
+  | 'readOnly'
+
+/**
  *  Why a metrics write (`store_font_metrics`, `extend_font_metrics`, the app's
  *  `prune_font_metrics`) didn't land.
  *
@@ -15833,6 +15893,11 @@ export type GetInfoError =
    *  nothing has to read the message.
    */
   | { type: 'launchRefused'; errno: number | null }
+  /**
+   *  The path is no place on this Mac (a server's, a phone's), so Finder has nothing to
+   *  show and wasn't asked.
+   */
+  | { type: 'notOnThisMac' }
   // The ask didn't finish inside the command's deadline.
   | { type: 'timedOut' }
 
@@ -22708,6 +22773,11 @@ export type PaneContextMenuFacts = {
    */
   canShareLink: boolean
   /**
+   *  Whether the row is in the trash already (`is_in_trash_folder` on the pane's folder): the menu then
+   *  offers the permanent delete in the trash's place.
+   */
+  alreadyInTrash: boolean
+  /**
    *  Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
    *  folder rows a tab can show (not the Servers list, not the Search dialog).
    */
@@ -26167,6 +26237,13 @@ export type ScanPreviewCompleteEvent = {
    *  confirmation waiting to know whether it's a trash or a delete.
    */
   onlineOnlyFound?: boolean
+  /**
+   *  A delete's selected items that can't be removed whole, since a folder in
+   *  them takes no changes from us. The confirmation offers no permanent delete
+   *  of these, so none ever stops halfway. Empty for every other walk.
+   *  See `delete/unwritable_folders.rs`.
+   */
+  blockedSources?: BlockedDeleteSource[]
   /**
    *  A transfer's names that Windows can't use as they are, counted from the
    *  walk, for the dialog to warn about before anything is copied. `None`
@@ -31618,6 +31695,29 @@ export type TrashRefusalKind =
    */
   | 'ownedByAnotherUser'
   /**
+   *  A permission refusal of a FOLDER that takes no writes from us and belongs to another
+   *  account, in a folder we may change. Moving a folder to another parent rewrites its
+   *  `..` entry, which needs write access to the folder itself. Finder gets past it with an
+   *  administrator's password.
+   */
+  | 'folderOwnedByAnotherUser'
+  /**
+   *  The same, for a folder of ours whose write access is turned off, so the person can
+   *  turn it on and try again.
+   */
+  | 'folderReadOnly'
+  /**
+   *  A permission refusal where the item carries a rule against deleting it (an access
+   *  control entry denying `delete`), as macOS puts on its own folders, like
+   *  `~/Public/Drop Box`. No grant and no permission of the person's changes it.
+   */
+  | 'protectedFromDeletion'
+  /**
+   *  The item is in the Trash already. macOS would answer a second move as done and leave
+   *  everything as it was, so Cmdr never asks.
+   */
+  | 'alreadyInTrash'
+  /**
    *  A permission refusal where the item and its folder are fine but the Trash
    *  the item would land in EXISTS and refuses writes from us with `EACCES` or
    *  `EPERM` (`access(W_OK)` on `trash_dir_for_path`), as after a migration leaves
@@ -31747,6 +31847,11 @@ export type TrashRouting =
    *  the online-only items from the selection.
    */
   | 'permanentDeleteMixedOnlineOnly'
+  /**
+   *  Every selected item is in the trash already, so there's nowhere further to
+   *  move it: deleting it is what's left, and the dialog says why.
+   */
+  | 'permanentDeleteAlreadyInTrash'
 
 /**
  *  The backend's full answer about a selection: what to run, and whether that
@@ -35138,6 +35243,13 @@ export type WriteOperationError =
    */
   | { type: 'home_folder'; path: string; relation: HomeFolderRelation; action: HomeFolderAction }
   /**
+   *  A permanent delete would have stopped partway: a non-empty folder in the selection takes no
+   *  changes from us, so nothing can be removed from it. Refused whole, before anything is removed
+   *  (`delete/unwritable_folders.rs`). `path` is a selected item it's true of, one with another
+   *  user's folder if there is one; the counts are of selected items.
+   */
+  | { type: 'folders_not_writable'; path: string; itemCount: number; ownedByAnotherUser: number; readOnly: number }
+  /**
    *  A new or edited ZIP would hold an entry the archive reader quarantines: a name
    *  that climbs out of the archive (a macOS `..\notes.txt` reads as
    *  `../notes.txt`), nests too deep, or turns into nothing. Refused before
@@ -35694,6 +35806,13 @@ export type WriteOperationError =
        *  to delete" trashes exactly these, so it never retries an item that's gone.
        */
       finderMayTrash?: string[]
+      /**
+       *  One refused item to show in the file manager, set where that's the way out: a folder
+       *  refused for its owner or its missing write access, which only the file manager gets past.
+       *  Last, so its path never costs `codes` or `message` their place under a report's cap.
+       *  Boxed, like `codes`: a `String` more would make every `Result` of this error a large one.
+       */
+      showPath?: string | null
     }
   // Catch-all for genuinely unexpected IO errors.
   | { type: 'io_error'; path: string; message: string }

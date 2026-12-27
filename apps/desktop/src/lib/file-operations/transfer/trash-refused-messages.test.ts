@@ -37,6 +37,10 @@ const ALL_REASONS: TrashRefusalKind[] = [
   'locked',
   'folderNotWritable',
   'ownedByAnotherUser',
+  'folderOwnedByAnotherUser',
+  'folderReadOnly',
+  'protectedFromDeletion',
+  'alreadyInTrash',
   'trashNotWritable',
   'inUse',
   'noTrashForVolume',
@@ -73,7 +77,7 @@ describe('a refused trash', () => {
   // Windows: another app holds the item open, it's past the bin's limit, or the bin is broken.
   // Each has a fix made elsewhere, after which the same request is the way out, like
   // `file_in_use`'s.
-  const FIXED_ELSEWHERE: TrashRefusalKind[] = ['inUse', 'pastBinLimit', 'binRefused']
+  const FIXED_ELSEWHERE: TrashRefusalKind[] = ['inUse', 'pastBinLimit', 'binRefused', 'folderReadOnly']
 
   it('offers Retry only where a fix made elsewhere lets the same trash through', () => {
     const asError = (reason: TrashRefusalKind) =>
@@ -257,8 +261,15 @@ describe('a refused trash', () => {
     onTestFinished(withPlatform('linux'))
     expect(refused('notPermitted').suggestion).toContain('Check the folder’s permissions')
     expect(refused('ownedByAnotherUser').suggestion).toContain('sudo in a terminal')
-    // `locked` and `finderNotAllowed` keep the macOS text: only macOS reads the lock flag or asks Finder.
-    for (const reason of ALL_REASONS.filter((r) => r !== 'locked' && r !== 'finderNotAllowed')) {
+    // These keep the macOS text: only macOS reads the lock flag and the folder's own rules, or asks Finder.
+    const MACOS_ONLY: TrashRefusalKind[] = [
+      'locked',
+      'finderNotAllowed',
+      'folderOwnedByAnotherUser',
+      'folderReadOnly',
+      'protectedFromDeletion',
+    ]
+    for (const reason of ALL_REASONS.filter((r) => !MACOS_ONLY.includes(r))) {
       expect(refused(reason).suggestion).not.toMatch(/Finder|macOS/)
     }
   })

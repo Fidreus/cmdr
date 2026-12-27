@@ -229,6 +229,16 @@ pub enum WriteOperationError {
         relation: HomeFolderRelation,
         action: HomeFolderAction,
     },
+    /// A permanent delete would have stopped partway: a non-empty folder in the selection takes no
+    /// changes from us, so nothing can be removed from it. Refused whole, before anything is removed
+    /// (`delete/unwritable_folders.rs`). `path` is a selected item it's true of, one with another
+    /// user's folder if there is one; the counts are of selected items.
+    FoldersNotWritable {
+        path: String,
+        item_count: usize,
+        owned_by_another_user: usize,
+        read_only: usize,
+    },
     /// A new or edited ZIP would hold an entry the archive reader quarantines: a name
     /// that climbs out of the archive (a macOS `..\notes.txt` reads as
     /// `../notes.txt`), nests too deep, or turns into nothing. Refused before
@@ -769,7 +779,7 @@ pub enum WriteOperationError {
         /// `detail=` value at 200 chars, and riding at the end of `message` behind a
         /// path and the OS's sentence, the codes never made the cut (cmdr-reports#121).
         #[serde(default)]
-        codes: Option<String>,
+        codes: Option<Box<str>>,
         /// The OS's own words, for the technical-details disclosure ONLY.
         message: cmdr_fs::error_detail::ErrorDetail,
         /// Every reason with its own count, `reason` first: a mixed batch says each one.
@@ -791,6 +801,12 @@ pub enum WriteOperationError {
         /// to delete" trashes exactly these, so it never retries an item that's gone.
         #[serde(default)]
         finder_may_trash: Vec<String>,
+        /// One refused item to show in the file manager, set where that's the way out: a folder
+        /// refused for its owner or its missing write access, which only the file manager gets past.
+        /// Last, so its path never costs `codes` or `message` their place under a report's cap.
+        /// Boxed, like `codes`: a `String` more would make every `Result` of this error a large one.
+        #[serde(default)]
+        show_path: Option<Box<str>>,
     },
     /// Catch-all for genuinely unexpected IO errors.
     IoError {

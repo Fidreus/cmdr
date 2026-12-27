@@ -431,6 +431,16 @@
     {
       "level": "warn",
       "error": {
+        "type": "folders_not_writable",
+        "path": "/Users/test_user_11/projects/node_modules",
+        "itemCount": 5,
+        "ownedByAnotherUser": 2,
+        "readOnly": 1
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "mounted_volume_inside",
         "mountPoint": "/Users/test_user_11/projects/backup/nas",
         "action": "delete"

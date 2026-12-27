@@ -48,7 +48,7 @@ use shell::{Recycled, Refusal, Veto, VetoTrigger};
 /// The Shell's file operation reports where each item landed (`reversibility.rs`).
 pub(crate) const REPORTS_WHERE_IT_LANDS: bool = true;
 
-/// [`move_to_trash_sync`]: there's no Finder to ask here.
+/// The person's say on Finder is moot: there's none to ask here.
 pub(crate) fn move_to_trash_with(
     path: &Path,
     _finder: super::super::FinderFallback,
@@ -58,7 +58,8 @@ pub(crate) fn move_to_trash_with(
 }
 
 /// [`recycle`] for a caller with nobody to tell where the item is.
-pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+#[cfg(test)] // The arm's own tests; everybody else goes through `trash::move_to_trash_sync`.
+fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
     recycle(path).map(|landing| landing.path().map(Path::to_path_buf))
 }
 

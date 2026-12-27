@@ -1358,6 +1358,49 @@ const cases: Case[] = [
   },
 
   {
+    // The one selected item holds another user's folder. Names it, escaped, and says nothing went.
+    name: 'folders_not_writable (one item, another user)',
+    error: {
+      type: 'folders_not_writable',
+      path: '/Applications/Test <App>.app',
+      itemCount: 1,
+      ownedByAnotherUser: 1,
+      readOnly: 0,
+    },
+    op: 'delete',
+    expected: {
+      title: 'Can’t delete Test <App>.app',
+      message:
+        'Test &lt;App&gt;.app, or a folder inside it, belongs to another user, so Cmdr can’t delete all of it. Nothing was deleted.',
+      suggestion: 'Finder can delete everything after asking for an administrator’s password.',
+    },
+  },
+
+  {
+    name: 'folders_not_writable (one item, read-only)',
+    error: { type: 'folders_not_writable', path: '/work/photos', itemCount: 1, ownedByAnotherUser: 0, readOnly: 1 },
+    op: 'delete',
+    expected: {
+      title: 'Can’t delete photos',
+      message: 'photos, or a folder inside it, is read-only, so Cmdr can’t delete all of it. Nothing was deleted.',
+      suggestion: 'Turn on write access in Finder’s Get Info, then try again.',
+    },
+  },
+
+  {
+    // Both reasons in one selection: write access alone wouldn't do, so the other user's leads.
+    name: 'folders_not_writable (some of several)',
+    error: { type: 'folders_not_writable', path: '/work/app', itemCount: 5, ownedByAnotherUser: 2, readOnly: 1 },
+    op: 'delete',
+    expected: {
+      title: 'Can’t delete 3 of 5 items',
+      message:
+        '2 items belong to another user, or hold a folder that does. 1 item is read-only, or holds a folder that is. Nothing was deleted.',
+      suggestion: 'Finder can delete everything after asking for an administrator’s password.',
+    },
+  },
+
+  {
     // The person's own home folder: refused whoever asked.
     name: 'home_folder (is home)',
     error: { type: 'home_folder', path: '/Users/test_user_11', relation: 'isHome', action: 'delete' },

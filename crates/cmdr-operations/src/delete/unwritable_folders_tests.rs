@@ -1,0 +1,463 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use super::{Ask, FolderFacts, what_cannot_go, write_block};
+use crate::local_disk::RemovalProbe;
+use crate::types::BlockedDeleteSource;
+use crate::types::FolderWriteBlock::{self, OwnedByAnotherUser, ReadOnly};
+
+const EPERM: i32 = 1;
+const EACCES: i32 = 13;
+
+const REFUSED: FolderFacts = FolderFacts {
+    is_dir: true,
+    refused: Some(EACCES),
+    ours: true,
+};
+
+#[test]
+fn a_refused_folder_is_read_only_when_its_ours_and_someone_elses_otherwise() {
+    assert_eq!(write_block(REFUSED), Some(ReadOnly));
+    let foreign = FolderFacts { ours: false, ..REFUSED };
+    assert_eq!(write_block(foreign), Some(OwnedByAnotherUser));
+}
+
+#[test]
+fn a_writable_folder_a_file_and_a_locked_folder_are_no_such_thing() {
+    let foreign = FolderFacts { ours: false, ..REFUSED };
+    assert_eq!(
+        write_block(FolderFacts {
+            refused: None,
+            ..foreign
+        }),
+        None,
+        "a shared folder we may write"
+    );
+    assert_eq!(
+        write_block(FolderFacts {
+            is_dir: false,
+            ..foreign
+        }),
+        None,
+        "a file moves and deletes fine"
+    );
+    let locked = FolderFacts {
+        refused: Some(EPERM),
+        ..REFUSED
+    };
+    assert_eq!(write_block(locked), None, "a lock has a refusal of its own");
+}
+
+/// A file with something in it, and the folders on its way.
+fn file(path: &Path) -> PathBuf {
+    fs::create_dir_all(path.parent().expect("a folder")).expect("its folder");
+    fs::write(path, b"x").expect("a file");
+    path.to_path_buf()
+}
+
+/// The picked items a delete can't take, where only a folder's own answer decides.
+fn blocked_by_folder(
+    sources: &[PathBuf],
+    items: &[PathBuf],
+    block_at: &dyn Fn(&Path) -> Option<FolderWriteBlock>,
+) -> Vec<BlockedDeleteSource> {
+    let ask = Ask {
+        item: &|_| RemovalProbe::AsItsFolder,
+        folder: &|folder| block_at(folder).map(|_| EACCES),
+        block: block_at,
+        on_own_disk: &|_| true,
+    };
+    what_cannot_go(sources, items.iter().map(PathBuf::as_path), &ask, &|| false).blocked
+}
+
+/// Each selected item answers for itself, and another owner's folder wins over a read-only one.
+#[test]
+fn a_mixed_selection_splits_per_item() {
+    let tmp = cmdr_fs::testing::TestDir::new("unwritable_folders_split");
+    let source = |name: &str| tmp.join(name);
+    let sources: Vec<PathBuf> = ["clean", "ours", "both", "a.txt"].map(source).to_vec();
+    let items = [
+        file(&source("clean").join("in/1.txt")),
+        file(&source("ours").join("closed/2.txt")),
+        file(&source("both").join("closed/3.txt")),
+        file(&source("both").join("root-owned/4.txt")),
+        file(&source("a.txt")),
+        source("clean"),
+        source("clean").join("in"),
+        source("ours"),
+        source("ours").join("closed"),
+        source("both"),
+        source("both").join("closed"),
+        source("both").join("root-owned"),
+        // Empty: its parent can remove it, so nobody asks about it.
+        source("clean").join("closed"),
+    ];
+    let block_at = |folder: &Path| match folder.file_name().and_then(|name| name.to_str()) {
+        Some("closed") => Some(ReadOnly),
+        Some("root-owned") => Some(OwnedByAnotherUser),
+        _ => None,
+    };
+
+    let blocked = blocked_by_folder(&sources, &items, &block_at);
+
+    let answers: Vec<_> = blocked.iter().map(|one| (one.path.clone(), one.block)).collect();
+    let app = |name: &str| crate::wire_paths::engine_text(&source(name));
+    assert_eq!(answers, [(app("ours"), ReadOnly), (app("both"), OwnedByAnotherUser)]);
+}
+
+/// On a share a question can be a round trip: an item is asked about only where its folder says no, and
+/// goes if the server would let it.
+#[test]
+fn a_share_is_asked_per_folder_and_the_item_has_the_last_word() {
+    let root = PathBuf::from("/share/picked");
+    let items: Vec<PathBuf> = ["open/1", "open/2", "closed/1", "closed/2", "lenient/1", "lenient/2"]
+        .map(|name| root.join(name))
+        .to_vec();
+    let asked = std::cell::RefCell::new(Vec::new());
+    let ask = Ask {
+        item: &|item| {
+            asked.borrow_mut().push(item.to_path_buf());
+            match item.starts_with(root.join("closed")) {
+                true => RemovalProbe::Refused(EACCES),
+                false => RemovalProbe::Allowed,
+            }
+        },
+        folder: &|folder| {
+            asked.borrow_mut().push(folder.to_path_buf());
+            (!folder.ends_with("open")).then_some(EACCES)
+        },
+        block: &|_| Some(ReadOnly),
+        on_own_disk: &|_| false,
+    };
+    let sources = [root.clone()];
+
+    let found = what_cannot_go(&sources, items.iter().map(PathBuf::as_path), &ask, &|| false);
+
+    assert_eq!(found.blocked.len(), 1);
+    let expected = ["open", "closed", "closed/1", "lenient", "lenient/1", "lenient/2"].map(|name| root.join(name));
+    assert_eq!(*asked.borrow(), expected);
+}
+
+/// Cancel ends the questions at the next item.
+#[test]
+fn a_cancel_ends_the_questions() {
+    let sources = [PathBuf::from("/disk/picked")];
+    let items: Vec<PathBuf> = (0..1_000).map(|n| sources[0].join(n.to_string())).collect();
+    let asked = std::cell::Cell::new(0);
+    let ask = Ask {
+        item: &|_| {
+            asked.set(asked.get() + 1);
+            RemovalProbe::Allowed
+        },
+        folder: &|_| None,
+        block: &|_| None,
+        on_own_disk: &|_| true,
+    };
+
+    let found = what_cannot_go(&sources, items.iter().map(PathBuf::as_path), &ask, &|| asked.get() == 3);
+
+    assert!(found.blocked.is_empty());
+    assert_eq!(asked.get(), 3);
+}
+
+/// The real thing: `chmod 555`, a walk, and a delete.
+#[cfg(unix)]
+mod on_disk {
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use cmdr_fs::ignore_poison::IgnorePoison as _;
+    use cmdr_fs::testing::{TestDir, wait_until_async};
+    use cmdr_operation_log::types::Initiator;
+
+    use super::*;
+    use crate::event_sinks::{CollectorEventSink, CollectorScanPreviewSink, OperationEventSink};
+    use crate::testing::TestOperations;
+    use crate::types::{ScanPreviewPurpose, WriteOperationConfig, WriteOperationError};
+
+    fn set_mode(folder: &Path, mode: u32) {
+        fs::set_permissions(folder, fs::Permissions::from_mode(mode)).expect("chmod");
+    }
+
+    /// Runs a permanent delete of `sources` to its end.
+    async fn delete(sources: &[&Path]) -> Arc<CollectorEventSink> {
+        let events = Arc::new(CollectorEventSink::new());
+        TestOperations::new()
+            .delete_files_start(
+                Arc::clone(&events) as Arc<dyn OperationEventSink>,
+                sources.iter().map(|path| crate::testing::app_path_of(path)).collect(),
+                WriteOperationConfig::default(),
+                None,
+                Initiator::User,
+                None,
+            )
+            .await
+            .expect("the delete starts");
+        wait_until_async(Duration::from_secs(5), "the delete to settle", || {
+            !events.settled.lock_ignore_poison().is_empty()
+        })
+        .await;
+        events
+    }
+
+    /// Without the check, the files met before the folder that refuses are gone for good.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_delete_that_would_stop_halfway_removes_nothing() {
+        if cmdr_fs::testing::is_root() {
+            return;
+        }
+        let dir = TestDir::new("unwritable_folder_delete");
+        let (open, holds_closed) = (dir.join("a-open"), dir.join("b-app"));
+        let closed = holds_closed.join("Contents");
+        let kept = [open.join("1.txt"), holds_closed.join("2.txt"), closed.join("3.txt")];
+        kept.iter().for_each(|path| drop(file(path)));
+        set_mode(&closed, 0o555);
+
+        let events = delete(&[&open, &holds_closed]).await;
+        set_mode(&closed, 0o755);
+
+        for path in &kept {
+            assert!(path.exists(), "{path:?} is gone");
+        }
+        let errors = events.errors.lock_ignore_poison();
+        let [event] = errors.as_slice() else {
+            panic!("one write-error, got {errors:?}");
+        };
+        let WriteOperationError::FoldersNotWritable {
+            path,
+            item_count,
+            owned_by_another_user,
+            read_only,
+        } = &event.error
+        else {
+            panic!("the typed refusal, got {:?}", event.error);
+        };
+        assert_eq!(*path, crate::wire_paths::engine_text(&holds_closed));
+        assert_eq!((*item_count, *owned_by_another_user, *read_only), (2, 0, 1));
+    }
+
+    /// The dialog hears of it before anybody presses Delete, per selected item. A copy's walk doesn't
+    /// ask: it takes nothing out of a folder.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_delete_preview_names_the_items_that_cannot_go() {
+        if cmdr_fs::testing::is_root() {
+            return;
+        }
+        let dir = TestDir::new("unwritable_folder_preview");
+        let (open, holds_closed) = (dir.join("a-open"), dir.join("b-app"));
+        let closed = holds_closed.join("Contents");
+        file(&open.join("1.txt"));
+        file(&closed.join("2.txt"));
+        set_mode(&closed, 0o555);
+
+        let mut answers = Vec::new();
+        for purpose in [ScanPreviewPurpose::Delete, ScanPreviewPurpose::Transfer] {
+            let sink = Arc::new(CollectorScanPreviewSink::new());
+            TestOperations::new()
+                .start_scan_preview(
+                    Arc::clone(&sink) as Arc<_>,
+                    format!("preview-{purpose:?}"),
+                    vec![
+                        crate::testing::app_path_of(&open),
+                        crate::testing::app_path_of(&holds_closed),
+                    ],
+                    cmdr_fs::volume::root_volume_id(),
+                    50,
+                    purpose,
+                    cmdr_fs::os_junk_files::OsJunkFiles::Include,
+                )
+                .await
+                .expect("the preview starts");
+            wait_until_async(Duration::from_secs(5), "the preview", || {
+                !sink.complete.lock_ignore_poison().is_empty()
+            })
+            .await;
+            answers.push(sink.complete.lock_ignore_poison()[0].blocked_sources.clone());
+        }
+        set_mode(&closed, 0o755);
+
+        let blocked = BlockedDeleteSource {
+            path: crate::wire_paths::engine_text(&holds_closed),
+            block: ReadOnly,
+        };
+        assert_eq!(answers, [vec![blocked], vec![]]);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn an_empty_read_only_folder_deletes_fine() {
+        let dir = TestDir::new("unwritable_empty_folder");
+        let outer = dir.join("outer");
+        let empty = outer.join("empty");
+        fs::create_dir_all(&empty).expect("the folders");
+        set_mode(&empty, 0o555);
+
+        let events = delete(&[&outer]).await;
+
+        assert!(events.errors.lock_ignore_poison().is_empty());
+        assert!(!outer.exists());
+    }
+
+    /// A selected folder `picked` with a file, a folder holding a file, and an empty folder, plus a file
+    /// beside them that sorts first. The delete either takes all of it or leaves all of it.
+    struct Tree {
+        dir: TestDir,
+        picked: PathBuf,
+        inner: PathBuf,
+    }
+
+    impl Tree {
+        fn new(label: &str) -> Self {
+            let dir = TestDir::new(label);
+            let picked = dir.join("picked");
+            let inner = picked.join("inner");
+            file(&picked.join("1.txt"));
+            file(&inner.join("2.txt"));
+            fs::create_dir(inner.join("empty")).expect("an empty folder");
+            Self { dir, picked, inner }
+        }
+
+        fn is_whole(&self) -> bool {
+            self.picked.join("1.txt").exists() && self.inner.join("2.txt").exists() && self.inner.join("empty").exists()
+        }
+    }
+
+    /// Runs `chmod` or `chflags`, whose access control entries and flags `std` can't set.
+    #[cfg(target_os = "macos")]
+    fn run(tool: &str, args: &[&str], path: &Path) {
+        let done = std::process::Command::new(tool).args(args).arg(path).status();
+        assert!(done.is_ok_and(|status| status.success()), "{tool} {args:?}");
+    }
+
+    /// Makes a tree refuse, or not, and takes it back.
+    #[cfg(target_os = "macos")]
+    type Arrange = fn(&Tree);
+
+    /// Every way macOS says no below a selected folder, and the look-alikes it says yes to: the delete
+    /// takes everything or nothing, and refuses only what macOS would have refused.
+    #[cfg(target_os = "macos")]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_delete_takes_everything_or_nothing_whatever_macos_refuses() {
+        let me = std::process::Command::new("id").arg("-un").output().expect("id");
+        let me = String::from_utf8(me.stdout).expect("a name");
+        let grant = format!("{} allow delete_child", me.trim());
+        let (nothing, everything) = (true, false);
+        // (what, stays, arrange)
+        let cases: [(&str, bool, Arrange); 9] = [
+            ("a folder whose entry denies removing from it", nothing, |tree| {
+                run("chmod", &["+a", "everyone deny delete_child"], &tree.inner);
+            }),
+            ("a file nobody may delete", nothing, |tree| {
+                run("chmod", &["+a", "everyone deny delete"], &tree.inner.join("2.txt"));
+            }),
+            ("a folder nobody may delete", nothing, |tree| {
+                run("chmod", &["+a", "everyone deny delete"], &tree.inner);
+            }),
+            ("a locked folder", nothing, |tree| {
+                run("chflags", &["uchg"], &tree.inner)
+            }),
+            ("a locked file", nothing, |tree| {
+                run("chflags", &["uchg"], &tree.inner.join("2.txt"));
+            }),
+            ("the folder holding the selection", nothing, |tree| {
+                set_mode(&tree.dir, 0o555)
+            }),
+            ("a read-only file", everything, |tree| {
+                set_mode(&tree.inner.join("2.txt"), 0o444)
+            }),
+            ("a folder that takes no new files", everything, |tree| {
+                run("chmod", &["+a", "everyone deny add_file"], &tree.inner);
+            }),
+            ("an empty read-only folder", everything, |tree| {
+                set_mode(&tree.inner.join("empty"), 0o555);
+            }),
+        ];
+        for (what, stays, arrange) in cases {
+            let tree = Tree::new("unwritable_folder_case");
+            arrange(&tree);
+            let events = delete(&[&tree.picked]).await;
+            let (whole, gone) = (tree.is_whole(), !tree.picked.exists());
+            undo(&tree);
+            assert_eq!((whole, gone), (stays, !stays), "{what}");
+            assert_eq!(events.errors.lock_ignore_poison().len(), usize::from(stays), "{what}");
+        }
+
+        let tree = Tree::new("unwritable_folder_granted");
+        run("chmod", &["+a", &grant], &tree.inner);
+        set_mode(&tree.inner, 0o555);
+        delete(&[&tree.picked]).await;
+        let gone = !tree.picked.exists();
+        undo(&tree);
+        assert!(gone, "a read-only folder whose entry lets us remove from it");
+    }
+
+    /// Makes `tree` removable again, for its own cleanup.
+    #[cfg(target_os = "macos")]
+    fn undo(tree: &Tree) {
+        set_mode(&tree.dir, 0o755);
+        if tree.picked.exists() {
+            run("chflags", &["-R", "nouchg"], &tree.picked);
+            run("chmod", &["-RN"], &tree.picked);
+            run("chmod", &["-R", "u+rwX"], &tree.picked);
+        }
+    }
+
+    /// An external drive and a cloud drive delete through their `Volume`, not the startup disk's walker.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_delete_on_another_drive_removes_nothing_either() {
+        if cmdr_fs::testing::is_root() {
+            return;
+        }
+        let tree = Tree::new("unwritable_folder_other_drive");
+        set_mode(&tree.inner, 0o555);
+        let engine = TestOperations::new();
+        let id = cmdr_fs::testing::test_volume_id("unwritable-other-drive");
+        let drive =
+            cmdr_local::LocalPosixVolume::local_folder("Drive", &*tree.dir, crate::host::testing::pane_order_host());
+        engine.volumes().register(&id, Arc::new(drive));
+        let events = Arc::new(CollectorEventSink::new());
+
+        engine
+            .delete_files_start(
+                Arc::clone(&events) as Arc<dyn OperationEventSink>,
+                vec![crate::testing::app_path_of(&tree.picked)],
+                WriteOperationConfig::default(),
+                Some(id),
+                Initiator::User,
+                None,
+            )
+            .await
+            .expect("the delete starts");
+        wait_until_async(Duration::from_secs(5), "the delete to settle", || {
+            !events.settled.lock_ignore_poison().is_empty()
+        })
+        .await;
+        set_mode(&tree.inner, 0o755);
+
+        assert!(tree.is_whole());
+        let errors = events.errors.lock_ignore_poison();
+        assert!(
+            matches!(
+                errors.as_slice(),
+                [event] if matches!(event.error, WriteOperationError::FoldersNotWritable { read_only: 1, .. })
+            ),
+            "{errors:?}"
+        );
+    }
+
+    /// Search results can pick a folder and something inside it: neither goes whole, so neither is one
+    /// of "the others".
+    #[test]
+    fn a_blocked_folder_blocks_every_picked_item_above_it() {
+        let tree = Tree::new("unwritable_folder_nested_pick");
+        let sources = [tree.picked.clone(), tree.inner.clone()];
+        let items = [tree.picked.join("1.txt"), tree.inner.join("2.txt")];
+        let inner = tree.inner.clone();
+        let block_at = move |folder: &Path| (folder == inner).then_some(ReadOnly);
+
+        let blocked = blocked_by_folder(&sources, &items, &block_at);
+
+        let blocked: Vec<_> = blocked.iter().map(|one| one.path.clone()).collect();
+        assert_eq!(blocked, sources.map(|path| crate::wire_paths::engine_text(&path)));
+    }
+}

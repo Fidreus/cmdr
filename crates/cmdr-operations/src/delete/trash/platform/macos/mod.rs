@@ -6,12 +6,13 @@ use cmdr_fs::disk as fs;
 use std::path::{Path, PathBuf};
 
 use super::super::super::super::mutation_error::MutationError;
-use super::super::super::super::types::TrashRefusalKind;
+use super::super::super::super::types::{FolderWriteBlock, TrashRefusalKind};
 use super::super::{FinderFallback, StickyFacts, sticky_rule_refuses};
+use super::PersonWait;
 use super::routes::{
     DriveTrash, RefusalFacts, TrashRoute, fallback_routes, first_that_lands, trash_folder_refuses_writes,
 };
-use super::{NoPersonWait, PersonWait};
+use crate::local_disk::{RemovalProbe, is_on_own_disk, removal_probe};
 use crate::trash_landing::TrashLanding;
 
 /// `trashItemAtURL` reports where each item landed (`reversibility.rs`).
@@ -20,12 +21,6 @@ pub(crate) const REPORTS_WHERE_IT_LANDS: bool = true;
 mod carbon;
 mod finder;
 mod provider_trash;
-
-/// [`move_to_trash_with`] without Finder: every caller but a trash batch the person
-/// let ask Finder.
-pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
-    move_to_trash_with(path, FinderFallback::Off, &NoPersonWait).map(|landing| landing.path().map(Path::to_path_buf))
-}
 
 /// Moves `path` to its Trash, through `trashItemAtURL` first and, for a cloud-drive
 /// item it refused, through the fallback routes (`routes::fallback_routes`).
@@ -266,6 +261,10 @@ fn error_codes(error: &objc2_foundation::NSError) -> String {
 /// exist (cmdr-reports#164). That covers `NoTrashForVolume` too, which a File
 /// Provider answers from run to run for the same item.
 ///
+/// A folder that takes no writes from us can't move to another parent, and a `chmod 0555` one of ours
+/// refuses with 513 over `NSOSStatusErrorDomain -5000`, while a `0444` file moves and a `0555` folder
+/// inside a writable one moves along (verified on macOS 27.2.1, 2026-12-17).
+///
 /// (verified on macOS 27.0 with `trashItemAtURL`: a `chflags uchg` file and a file
 /// in a `0555` folder, 2026-10-14; a root-owned file in `/private/tmp` and a file
 /// on a disk image whose `.Trashes/<uid>` is `0500`, both 513 over
@@ -273,6 +272,7 @@ fn error_codes(error: &objc2_foundation::NSError) -> String {
 /// both of the latter with the same 513, so it's no fallback.)
 fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind, in_cloud_drive: bool) -> TrashRefusalKind {
     use crate::error_classification::is_locked_item;
+    use crate::local_disk::folder_removal_probe;
     use crate::validation::folder_write_refusal;
 
     let cloud_shaped = in_cloud_drive && reason == TrashRefusalKind::NoTrashForVolume;
@@ -283,12 +283,20 @@ fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind, in_cloud_dri
         return TrashRefusalKind::Locked;
     }
     if let Some(folder) = path.parent() {
-        if folder_write_refusal(folder).is_some() {
+        // Both: an entry can deny taking items out of a folder that takes new ones.
+        let keeps_its_items = matches!(folder_removal_probe(folder), RemovalProbe::Refused(_));
+        if folder_write_refusal(folder).is_some() || keeps_its_items {
             return TrashRefusalKind::FolderNotWritable;
         }
         if sticky_folder_keeps_it(path, folder) {
             return TrashRefusalKind::OwnedByAnotherUser;
         }
+    }
+    // Only the item itself: a folder like this INSIDE it moves along fine.
+    match crate::delete::unwritable_folders::write_block_at(path) {
+        Some(FolderWriteBlock::OwnedByAnotherUser) => return TrashRefusalKind::FolderOwnedByAnotherUser,
+        Some(FolderWriteBlock::ReadOnly) => return TrashRefusalKind::FolderReadOnly,
+        None => {}
     }
     if in_cloud_drive {
         return TrashRefusalKind::CloudDriveRefused;
@@ -299,7 +307,56 @@ fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind, in_cloud_dri
     if trash_dir_for_path(path).is_some_and(|trash| trash_folder_refuses_writes(folder_write_refusal(&trash))) {
         return TrashRefusalKind::TrashNotWritable;
     }
+    if denies_deleting_it(path) {
+        return TrashRefusalKind::ProtectedFromDeletion;
+    }
+    // Nothing explains it, so the log says what the item looks like: the next report then tells an
+    // app macOS keeps other apps from changing (App Management) from a place behind its privacy
+    // protection, or from a case nobody has met.
+    log::info!(
+        target: "trash",
+        "nothing about the item explains the refusal: {}",
+        // allowed-log-private: numbers and yes or no about the item, never its name or path
+        refused_item_facts(path)
+    );
     reason
+}
+
+/// Whether an access control entry ON THE ITEM denies us deleting it: macOS puts one on its standard
+/// folders (`~/Public/Drop Box`, `~/Documents`). Asked once the folder, its sticky bit, and a lock are
+/// ruled out, which the same question answers no for. Our own disks only: a server's no can be about
+/// anything.
+///
+/// (verified on macOS 27.2.1: `~/Public/Drop Box` passes `access(W_OK)` and answers `EACCES` here; a
+/// folder with `chmod +a "everyone deny delete"` does too, and `trashItemAtURL` refuses it with 513
+/// over `NSOSStatusErrorDomain -5000`, 2026-12-27.)
+fn denies_deleting_it(path: &Path) -> bool {
+    removal_probe(path) == RemovalProbe::Refused(libc::EACCES) && is_on_own_disk(path)
+}
+
+/// What a refused item and its folder say about themselves, as log text: numbers and yes or no, ❌ never
+/// a name or a path.
+fn refused_item_facts(path: &Path) -> String {
+    use std::os::macos::fs::MetadataExt as _;
+    use std::os::unix::fs::MetadataExt as _;
+
+    let of = |path: &Path| match fs::symlink_metadata(path) {
+        Ok(meta) => {
+            let kind = match (meta.is_symlink(), meta.is_dir()) {
+                (true, _) => "link",
+                (_, true) => "folder",
+                _ => "file",
+            };
+            let (owner, mode, flags) = (meta.uid(), meta.mode() & 0o7777, meta.st_flags());
+            format!("kind={kind} owner_uid={owner} mode={mode:o} flags={flags:#x}")
+        }
+        Err(error) => format!("unreadable (errno {})", error.raw_os_error().unwrap_or(0)),
+    };
+    // SAFETY: `geteuid` takes no arguments, touches no memory of ours, and can't fail.
+    let euid = unsafe { libc::geteuid() };
+    let is_app = path.extension().is_some_and(|extension| extension == "app");
+    let folder = path.parent().map_or_else(|| "none".to_string(), of);
+    format!("euid={euid} app={is_app} item[{}] folder[{folder}]", of(path))
 }
 
 /// Whether `folder` is sticky and keeps `item` from us: a sticky folder lets only

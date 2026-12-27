@@ -65,6 +65,7 @@ describe('commandAvailableHere', () => {
   it('takes them away on a phone', () => {
     focus('mtp-1', '/DCIM')
     expect(commandAvailableHere('file.openTerminalHere')).toBe(false)
+    expect(commandAvailableHere('file.getInfo')).toBe(false)
     expect(commandAvailableHere('file.changeAttributes')).toBe(false)
   })
 
@@ -72,7 +73,7 @@ describe('commandAvailableHere', () => {
     focus('root', '/Users/test_user_1/trip.zip/photos')
     expect(commandAvailableHere('file.changeAttributes')).toBe(false)
     expect(commandAvailableHere('file.openTerminalHere')).toBe(true)
-    expect(commandsUnavailableHere()).toEqual(['file.changeAttributes', 'pane.filterByTag'])
+    expect(commandsUnavailableHere()).toEqual(['file.getInfo', 'file.changeAttributes', 'pane.filterByTag'])
   })
 
   it('answers yes for a command no place decides', () => {
@@ -94,6 +95,7 @@ describe('what the menu bar is told', () => {
     focus('mtp-1', '/DCIM')
     expect(setCommandsUnavailableHere).toHaveBeenLastCalledWith([
       'file.openTerminalHere',
+      'file.getInfo',
       'file.changeAttributes',
       'pane.filterByTag',
     ])
@@ -109,6 +111,8 @@ describe('what the menu bar is told', () => {
       focus(volumeId, volumeId === 'network' ? 'smb://' : 'search-results://1')
       expect(setCommandsUnavailableHere, volumeId).toHaveBeenLastCalledWith([
         'file.openTerminalHere',
+        // A snapshot's rows are real files, so Finder has a window for them.
+        ...(volumeId === 'network' ? ['file.getInfo'] : []),
         'file.changeAttributes',
         'pane.filterByTag',
         // A snapshot's columns aren't the user's to set (`autoColumnWidthsOf`, `visibleColumnsOf`).

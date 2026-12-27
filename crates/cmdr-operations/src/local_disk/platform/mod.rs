@@ -27,6 +27,29 @@ pub(crate) enum WriteProbe {
     Unknown,
 }
 
+/// What the OS said when asked whether this process may remove an item ([`removal_probe`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RemovalProbe {
+    /// It may.
+    #[cfg_attr(
+        all(target_os = "linux", not(test)),
+        expect(dead_code, reason = "Linux has no such question")
+    )]
+    Allowed,
+    /// Refused, with the errno the removal itself would answer (`EACCES`, `EPERM`, `EROFS`).
+    #[cfg_attr(
+        all(any(target_os = "linux", target_os = "windows", target_family = "wasm"), not(test)),
+        expect(dead_code, reason = "only macOS answers it")
+    )]
+    Refused(i32),
+    /// This OS has no such question; whether the item's folder takes writes decides ([`write_probe`]).
+    #[cfg_attr(
+        all(any(target_os = "macos", target_os = "windows", target_family = "wasm"), not(test)),
+        expect(dead_code, reason = "Linux goes by the folder")
+    )]
+    AsItsFolder,
+}
+
 /// Why [`copy_link`] didn't carry a link: reading the source, or making the copy. They name
 /// different paths and classify differently (a refused make can mean the destination holds
 /// no links), so they never fold into one `io::Error`.
@@ -60,11 +83,14 @@ const _: fn(&Path, &Path) -> Result<(), LinkCopyFailure> = copy_link;
 const _: fn(&std::io::Error) -> bool = link_needs_privilege;
 const _: fn(&Path) -> std::io::Result<()> = remove_leaf;
 const _: fn(&Path) -> WriteProbe = write_probe;
+const _: fn(&Path) -> Option<bool> = is_ours;
+const _: fn(&Path) -> RemovalProbe = removal_probe;
 const _: fn(&Path) -> Option<u64> = free_bytes;
 const _: fn(&Path) -> Option<u64> = important_free_bytes;
 const _: fn(&Path) -> bool = is_locked_item;
 const _: fn(&Path) -> bool = locked_against_removal;
 const _: bool = ASKS_ABOUT_LOCKS;
+const _: bool = ASKS_BEFORE_REMOVING;
 const _: bool = NTFS_KEEPS_NODE_IDENTITY;
 const _: bool = NTFS_KEEPS_NAMES_WIN32_REWRITES;
 const _: fn(&str, PathBuf, VolumeHost) -> Arc<dyn Volume> = folder_volume;
@@ -72,6 +98,9 @@ const _: fn(&str, PathBuf, VolumeHost) -> Arc<dyn Volume> = folder_volume;
 /// Whether [`locked_against_removal`] can ever answer `true` here, so a caller off the
 /// worker thread (the volume delete) skips the per-file hop where it never would.
 pub(crate) use imp::ASKS_ABOUT_LOCKS;
+/// Whether a delete can be told ahead what it couldn't remove: by [`removal_probe`], or by the write
+/// access of the folder an item is in.
+pub(crate) use imp::ASKS_BEFORE_REMOVING;
 /// Whether a transfer holds a destination folder it's about to make to the name rules
 /// (`refused_destination.rs`): where a driver can land it under another name with no error.
 pub(crate) use imp::HOLDS_NEW_FOLDERS_TO_THE_NAME_RULES;
@@ -103,6 +132,9 @@ pub(crate) use imp::important_free_bytes;
 /// Whether `path` itself carries a lock flag: a fact about the item, never a guess
 /// from a path or a message.
 pub(crate) use imp::is_locked_item;
+/// Whether this process's account owns `path` (a link itself), where that decides who may change it;
+/// `None` where it doesn't, or nothing could be read.
+pub(crate) use imp::is_ours;
 /// Whether a refused link creation means this process lacks the right to make links, which
 /// the person can grant (Windows' Developer Mode), rather than a destination that holds no
 /// links. Always `false` off Windows.
@@ -119,6 +151,9 @@ pub(crate) use imp::locked_against_removal;
 /// The permission bits of `permissions` (`st_mode`); off POSIX, `0o444` or `0o644`
 /// by the read-only flag.
 pub(crate) use imp::mode_of;
+/// Whether the OS would let this process remove the item at `path` (a link itself), asked without
+/// removing anything. "Not empty" is no refusal. Blocking.
+pub(crate) use imp::removal_probe;
 /// Removes a leaf a local delete walk found, itself: a file, or a link never followed. A
 /// folder link goes as the link, its target's contents kept (`cmdr_local::remove_leaf`).
 pub(crate) use imp::remove_leaf;
@@ -131,4 +166,4 @@ pub(crate) use imp::with_mode;
 pub(crate) use imp::write_probe;
 
 #[cfg(target_os = "macos")]
-pub(crate) use imp::{BsdFlags, bsd_flags, read_xattr};
+pub(crate) use imp::{BsdFlags, bsd_flags, folder_removal_probe, read_xattr};

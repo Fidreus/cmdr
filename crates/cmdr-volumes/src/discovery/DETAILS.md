@@ -296,6 +296,12 @@ Registering where the rows come from means the switcher can't list a drive that 
 blocking thread, before the rows are enriched from the registry, and a discovery that lands past its deadline still
 registers.
 
+**The answer to the Full Disk Access question registers them too** (`register_all`, from the app's
+`volume_discovery::open_disk_access_gate`). **Why**: launch never waits for macOS's answer, so one that comes late finds
+a launch that listed no cloud drive, and `cloud_watch` never hears of iCloud Drive, which isn't in
+`~/Library/CloudStorage`. The switcher hears of them only with the grant, whenever macOS says so: a fresh list resolves
+icons, which without it raises macOS's prompts one after another.
+
 **❗ Nothing retires a cloud drive that a discovery doesn't list.** Discovery also comes back short or empty when a read
 fails or the Full Disk Access question is open, and retiring would take a live drive from under a running copy. A drive
 that did leave keeps an entry whose root is gone, so opening it says the folder isn't there.

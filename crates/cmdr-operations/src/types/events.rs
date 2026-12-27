@@ -1077,6 +1077,12 @@ pub struct ScanPreviewCompleteEvent {
     /// confirmation waiting to know whether it's a trash or a delete.
     #[serde(default)]
     pub online_only_found: bool,
+    /// A delete's selected items that can't be removed whole, since a folder in
+    /// them takes no changes from us. The confirmation offers no permanent delete
+    /// of these, so none ever stops halfway. Empty for every other walk.
+    /// See `delete/unwritable_folders.rs`.
+    #[serde(default)]
+    pub blocked_sources: Vec<super::BlockedDeleteSource>,
     /// A transfer's names that Windows can't use as they are, counted from the
     /// walk, for the dialog to warn about before anything is copied. `None`
     /// for a delete's or a compress's walk.

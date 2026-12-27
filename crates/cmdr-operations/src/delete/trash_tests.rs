@@ -711,6 +711,160 @@ fn an_item_in_a_folder_that_takes_no_writes_refuses_as_folder_not_writable() {
     assert!(file.exists(), "a refused item stays where it was");
 }
 
+/// Takes write access off `folder`, or gives it back.
+#[cfg(target_os = "macos")]
+fn set_mode(folder: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(folder, fs::Permissions::from_mode(mode)).expect("chmod");
+}
+
+/// The reason a trash of `item` was refused for.
+#[cfg(target_os = "macos")]
+fn refused_as(result: &Result<Option<PathBuf>, MutationError>) -> Option<TrashRefusalKind> {
+    match result {
+        Err(MutationError::TrashRefused { reason, .. }) => Some(*reason),
+        _ => None,
+    }
+}
+
+/// Moving a folder to another parent takes write access to the folder itself. The refusal is the same
+/// 513, whose advice (a grant, or Finder's password) gets nobody past their own read-only folder.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_read_only_folder_of_ours_refuses_as_read_only() {
+    let tmp = create_test_dir("trash_read_only_folder");
+    let folder = tmp.join("node_modules");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("kept.txt"), "content").unwrap();
+    let _cleanup = TrashCleanup::of(&[&folder]);
+    set_mode(&folder, 0o555);
+
+    let result = move_to_trash_sync(&folder);
+    if folder.exists() {
+        set_mode(&folder, 0o755);
+    }
+
+    assert_eq!(
+        refused_as(&result),
+        Some(TrashRefusalKind::FolderReadOnly),
+        "{result:?}"
+    );
+    assert!(folder.join("kept.txt").exists(), "a refused item stays where it was");
+}
+
+/// macOS denies deleting its own folders (`~/Public/Drop Box`) with an access control entry, which no
+/// mode shows, so this read as a missing permission.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_folder_nobody_may_delete_refuses_as_protected() {
+    let tmp = create_test_dir("trash_protected_folder");
+    let folder = tmp.join("Drop Box");
+    fs::create_dir(&folder).unwrap();
+    let _cleanup = TrashCleanup::of(&[&folder]);
+    let chmod = |change: &[&str]| {
+        let done = std::process::Command::new("chmod").args(change).arg(&folder).status();
+        assert!(done.is_ok_and(|status| status.success()), "chmod {change:?}");
+    };
+    chmod(&["+a", "everyone deny delete"]);
+
+    let result = move_to_trash_sync(&folder);
+    if folder.exists() {
+        chmod(&["-N"]);
+    }
+
+    assert_eq!(
+        refused_as(&result),
+        Some(TrashRefusalKind::ProtectedFromDeletion),
+        "{result:?}"
+    );
+    let Err(MutationError::TrashRefused { codes, .. }) = result else {
+        unreachable!("checked just above");
+    };
+    assert_eq!(
+        codes.as_deref(),
+        Some("NSCocoaErrorDomain 513 < NSOSStatusErrorDomain -5000")
+    );
+    assert!(folder.exists());
+}
+
+/// The entry sits on the folder holding the item, so the item isn't what's protected, and the advice is
+/// about that folder.
+#[cfg(target_os = "macos")]
+#[test]
+fn an_item_whose_folder_denies_removals_blames_the_folder() {
+    let tmp = create_test_dir("trash_folder_denies_removals");
+    let folder = tmp.join("folder");
+    let file = folder.join("report.txt");
+    fs::create_dir(&folder).unwrap();
+    fs::write(&file, "content").unwrap();
+    let _cleanup = TrashCleanup::of(&[&file]);
+    let chmod = |change: &[&str]| {
+        let done = std::process::Command::new("chmod").args(change).arg(&folder).status();
+        assert!(done.is_ok_and(|status| status.success()), "chmod {change:?}");
+    };
+    chmod(&["+a", "everyone deny delete_child"]);
+
+    let result = move_to_trash_sync(&file);
+    chmod(&["-N"]);
+
+    assert_eq!(
+        refused_as(&result),
+        Some(TrashRefusalKind::FolderNotWritable),
+        "{result:?}"
+    );
+    assert!(file.exists());
+}
+
+/// Each more specific answer still wins: the lock, and the folder holding the item.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_locked_or_parent_blocked_folder_keeps_its_own_reason() {
+    let tmp = create_test_dir("trash_read_only_folder_ranks");
+    let parent = tmp.join("parent");
+    let folder = parent.join("folder");
+    fs::create_dir_all(&folder).unwrap();
+    let _cleanup = TrashCleanup::of(&[&folder]);
+
+    set_mode(&folder, 0o555);
+    set_locked(&folder, true);
+    let locked = move_to_trash_sync(&folder);
+    set_locked(&folder, false);
+    set_mode(&parent, 0o555);
+    let parent_blocked = move_to_trash_sync(&folder);
+    set_mode(&parent, 0o755);
+    set_mode(&folder, 0o755);
+
+    assert_eq!(refused_as(&locked), Some(TrashRefusalKind::Locked), "{locked:?}");
+    assert_eq!(
+        refused_as(&parent_blocked),
+        Some(TrashRefusalKind::FolderNotWritable),
+        "{parent_blocked:?}"
+    );
+}
+
+/// The trash folder, whatever is inside it, and it by another road; never a namesake.
+#[cfg(unix)]
+#[test]
+fn only_the_drives_own_trash_folder_counts_as_the_trash() {
+    let tmp = TestDir::new("in_trash_folder");
+    let trash = tmp.join(".Trash");
+    fs::create_dir_all(trash.join("photos/2026")).unwrap();
+    let road = tmp.join("road");
+    std::os::unix::fs::symlink(&*tmp, &road).unwrap();
+    let elsewhere = tmp.join("projects/.Trash");
+    fs::create_dir_all(&elsewhere).unwrap();
+    let in_trash = |folder: &Path| is_in_trash_folder_with(folder, &|_| Some(trash.clone()));
+
+    assert!(in_trash(&trash));
+    assert!(in_trash(&trash.join("photos/2026")));
+    assert!(in_trash(&road.join(".Trash/photos")), "through a link");
+    assert!(!in_trash(&tmp));
+    assert!(!in_trash(&elsewhere), "a namesake");
+    assert!(!is_in_trash_folder_with(&trash, &|_| None), "a drive with no trash");
+    let never = |_: &Path| -> Option<PathBuf> { panic!("no such name in the path") };
+    assert!(!is_in_trash_folder_with(&tmp.join("documents"), &never));
+}
+
 /// The two refusals read from the item outrank only the reasons that offer less: a
 /// plain permission refusal still wins, because it may be a grant away.
 #[test]
@@ -762,6 +916,20 @@ fn a_batch_ranks_the_item_level_refusals_between_permission_and_no_trash() {
             item(TrashRefusalKind::TrashNotWritable)
         ]),
         TrashRefusalKind::TrashNotWritable
+    );
+    // A folder's own refusal is the person's to fix or Finder's; nothing at all is left for an item
+    // that's in the trash already.
+    assert_eq!(
+        strongest_refusal(&[
+            item(TrashRefusalKind::AlreadyInTrash),
+            item(TrashRefusalKind::TrashNotWritable),
+            item(TrashRefusalKind::FolderOwnedByAnotherUser),
+        ]),
+        TrashRefusalKind::FolderOwnedByAnotherUser
+    );
+    assert_eq!(
+        strongest_refusal(&[item(TrashRefusalKind::AlreadyInTrash), item(TrashRefusalKind::Other)]),
+        TrashRefusalKind::AlreadyInTrash
     );
     // A file another program holds open (Windows) names a fix too: close it there.
     assert_eq!(

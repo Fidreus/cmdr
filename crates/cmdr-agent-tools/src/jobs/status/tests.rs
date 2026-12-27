@@ -11,7 +11,7 @@ use cmdr_operation_log::store::{OperationLogStore, open_read_connection, operati
 use cmdr_operation_log::types::{Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState, SearchCoverage};
 use cmdr_operation_log::writer::{FinalizeOperation, OpenOperation, OperationLogWriter};
 use cmdr_operations::testing::{QueuedOperationFixture, TestOperations};
-use cmdr_operations::{SkipCause, SkippedItem, SkippedItems, WriteOperationError, WriteOperationType};
+use cmdr_operations::{SkipCause, SkippedItems, WriteOperationError, WriteOperationType};
 use tokio::sync::watch;
 
 use super::*;
@@ -222,6 +222,7 @@ async fn a_just_settled_operation_answers_its_outcome_from_the_record() {
                 "bytesDone": 2_048,
                 "bytesDoneHuman": format_size(2_048),
                 "leftOut": { "total": 0, "items": [] },
+                "next": "1 item not copied. Compare both places to see which, and tell the user.",
             },
             "rollbackState": "notJournaled",
         })
@@ -254,6 +255,7 @@ async fn a_failed_operation_carries_its_typed_reason() {
             "ending": "failed",
             "error": serde_json::to_value(error).expect("a wire type"),
             "leftOut": { "total": 0, "items": [] },
+            "next": "It stopped early, and Cmdr can't say how many items were not copied. Compare both places before you delete anything.",
         })
     );
 }
@@ -307,7 +309,12 @@ async fn an_operation_off_the_record_answers_from_the_journal() {
             "state": "settled",
             "kind": "copy",
             "startedBy": "agent",
-            "outcome": { "ending": "cancelled", "filesDone": 4, "leftOut": null },
+            "outcome": {
+                "ending": "cancelled",
+                "filesDone": 4,
+                "leftOut": null,
+                "next": "It stopped early, and Cmdr can't say how many items were not copied. Compare both places before you delete anything.",
+            },
             "rollbackState": "rollbackable",
         })
     );
@@ -557,9 +564,12 @@ fn left_out(items: &[(&str, SkipCause)], total: u64) -> SkippedItems {
             .map(|(path, reason)| SkippedItem {
                 path: (*path).to_string(),
                 reason: *reason,
+                whole_folder: false,
+                files_inside: None,
             })
             .collect(),
         total,
+        not_done: None,
     }
 }
 
@@ -607,6 +617,144 @@ async fn a_copy_that_left_entries_out_names_each_with_its_reason() {
 async fn a_copy_that_left_nothing_out_says_so_with_a_zero() {
     let outcome = outcome_of_copy_leaving_out(SkipList::Known(left_out(&[], 0))).await;
     assert_eq!(outcome["leftOut"], json!({ "total": 0, "items": [] }), "{outcome}");
+}
+
+/// A settled move of 1,204 files, with this many done and not done (#2594's numbers).
+fn moved(ending: SettledEnding, done: u64, left: u64, items: Vec<SkippedItem>) -> SettledOp {
+    SettledOp {
+        operation_type: WriteOperationType::Move,
+        ending,
+        files_done: Some(done),
+        skipped: SkipList::Known(SkippedItems {
+            total: items.len() as u64,
+            items,
+            not_done: Some(left),
+        }),
+        ..completed_copy()
+    }
+}
+
+async fn outcome_of(op: SettledOp) -> Value {
+    let engine = TestOperations::new();
+    let settled = FakeSettled::new();
+    settled.settle("op-move", op);
+    let host = host(&engine, &settled, &FakeJournal::empty());
+    status_of(&host, json!({ "operationId": "op-move" })).await["outcome"].clone()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_that_did_less_than_asked_says_how_much_and_what_to_do() {
+    let folder = SkippedItem {
+        path: "/trip/private".to_string(),
+        reason: SkipCause::Protected,
+        whole_folder: true,
+        files_inside: Some(595),
+    };
+    let finished = outcome_of(moved(SettledEnding::Completed, 609, 595, vec![folder])).await;
+    assert_eq!(finished["filesDone"], 609);
+    assert_eq!(finished["filesNotDone"], 595);
+    assert_eq!(finished["leftOut"]["items"][0]["filesInside"], 595);
+    let next = finished["next"].as_str().expect("what to do");
+    assert_eq!(
+        next,
+        "609 items moved, 595 not moved. They're still in the old place, maybe their only copy, so don't delete it. leftOut says which and why. Tell the user."
+    );
+
+    // Stopped partway: nothing was left out on purpose, and `leftOut` alone would read as "all done".
+    let stopped = outcome_of(moved(SettledEnding::Failed, 609, 595, Vec::new())).await;
+    assert_eq!(stopped["leftOut"]["total"], 0);
+    assert_eq!(stopped["filesNotDone"], 595);
+    assert!(stopped["next"].is_string());
+
+    let whole = outcome_of(moved(SettledEnding::Completed, 1_204, 0, Vec::new())).await;
+    assert_eq!(whole["filesNotDone"], 0);
+    assert!(whole.get("next").is_none(), "nothing stayed, so nothing to do");
+}
+
+#[test]
+fn a_folder_nobody_counted_is_said_to_count_as_one() {
+    let folder = |files_inside| SkippedItem {
+        path: "/trip/private".to_string(),
+        reason: SkipCause::Protected,
+        whole_folder: true,
+        files_inside,
+    };
+    let note = |files_inside| {
+        moved(SettledEnding::Completed, 9, 1, vec![folder(files_inside)])
+            .left_behind()
+            .expect("a note")
+    };
+    assert_ne!(note(None), note(Some(1)), "a count that's too low says so");
+}
+
+#[test]
+fn a_trash_or_delete_that_did_less_than_asked_says_so() {
+    let trash = |ending, left| SettledOp {
+        operation_type: WriteOperationType::Trash,
+        ending,
+        files_done: Some(3),
+        files_skipped: left,
+        skipped: SkipList::Unrecorded,
+        ..completed_copy()
+    };
+    assert_eq!(trash(SettledEnding::Completed, Some(0)).left_behind(), None);
+    assert_eq!(
+        trash(SettledEnding::Completed, Some(2)).left_behind().as_deref(),
+        Some("3 items done, 2 left as they were. Look at the items you named to see which, and tell the user.")
+    );
+    assert_eq!(
+        trash(SettledEnding::Failed, None).left_behind().as_deref(),
+        Some("It stopped early, with 3 items done. Look at the items you named to see which are left.")
+    );
+}
+
+#[test]
+fn every_kind_that_can_leave_something_says_so_without_its_list() {
+    let kinds = [
+        WriteOperationType::Copy,
+        WriteOperationType::Move,
+        WriteOperationType::Delete,
+        WriteOperationType::Trash,
+        WriteOperationType::Rename,
+        WriteOperationType::ArchiveEdit,
+        WriteOperationType::Compress,
+        WriteOperationType::Tag,
+        WriteOperationType::Sync,
+        WriteOperationType::Attributes,
+    ];
+    for operation_type in kinds {
+        let note = |left| {
+            SettledOp {
+                operation_type,
+                ending: SettledEnding::Completed,
+                files_done: Some(3),
+                files_skipped: Some(left),
+                skipped: SkipList::Unrecorded,
+                ..completed_copy()
+            }
+            .left_behind()
+        };
+        assert!(note(2).is_some_and(|note| note.contains('2')), "{operation_type:?}");
+        assert_eq!(note(0), None, "{operation_type:?}");
+    }
+}
+
+#[test]
+fn what_to_do_next_never_says_a_files_name() {
+    let item = SkippedItem {
+        path: "/trip/secret-name".to_string(),
+        reason: SkipCause::Protected,
+        whole_folder: false,
+        files_inside: None,
+    };
+    for ending in [
+        SettledEnding::Completed,
+        SettledEnding::Cancelled,
+        SettledEnding::Failed,
+    ] {
+        let next = moved(ending, 1, 1, vec![item.clone()]).left_behind().expect("a note");
+        assert!(!next.contains("secret-name"), "{next}");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

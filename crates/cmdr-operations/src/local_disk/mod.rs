@@ -24,13 +24,14 @@ use cmdr_fs::volume::{MutationEvent, Volume, VolumeError, VolumeId};
 pub(crate) mod platform;
 
 pub(crate) use platform::{
-    ASKS_ABOUT_LOCKS, HOLDS_NEW_FOLDERS_TO_THE_NAME_RULES, NTFS_KEEPS_NAMES_WIN32_REWRITES, locked_against_removal,
+    ASKS_ABOUT_LOCKS, ASKS_BEFORE_REMOVING, HOLDS_NEW_FOLDERS_TO_THE_NAME_RULES, NTFS_KEEPS_NAMES_WIN32_REWRITES,
+    locked_against_removal,
 };
 #[cfg(target_os = "macos")]
-pub(crate) use platform::{BsdFlags, bsd_flags, read_xattr};
+pub(crate) use platform::{BsdFlags, bsd_flags, folder_removal_probe, read_xattr};
 pub(crate) use platform::{
-    WriteProbe, change_time, create_dir_with_mode, free_bytes, important_free_bytes, is_locked_item, mode_of,
-    remove_leaf, set_mode, with_mode, write_probe,
+    RemovalProbe, WriteProbe, change_time, create_dir_with_mode, free_bytes, important_free_bytes, is_locked_item,
+    is_ours, mode_of, removal_probe, remove_leaf, set_mode, with_mode, write_probe,
 };
 
 /// `rename(2)` that fails with `AlreadyExists` instead of clobbering `destination`

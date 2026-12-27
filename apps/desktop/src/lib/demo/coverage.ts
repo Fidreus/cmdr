@@ -103,6 +103,7 @@ export const notInDemo = {
   clearExtensionIconCache: OS_SHELL,
   clearDirectoryIconCache: OS_SHELL,
   getTrashDir: OS_SHELL,
+  isInTrashFolder: OS_SHELL,
   openTrashView: OS_SHELL,
   releasePromiseDrop: OS_SHELL,
   listTerminalApps: OS_SHELL,

@@ -65,6 +65,14 @@ pub fn set_fda_pending(pending: bool) {
         .store(pending, Ordering::Release);
 }
 
+/// Opens the runtime gate, and says whether it was closed: whoever opened it owes the launch-time work
+/// a closed gate skipped.
+pub fn open() -> bool {
+    FDA_PENDING
+        .get_or_init(|| AtomicBool::new(false))
+        .swap(false, Ordering::AcqRel)
+}
+
 /// Read the runtime gate. Returns `false` until `set_fda_pending` has been
 /// called. Safe default for tests and any non-macOS build that never sets
 /// it.

@@ -170,6 +170,8 @@ export interface PaneContextMenuFacts {
    * link (`canShareLinks`, S3 today). Omitting it hides the item.
    */
   canShareLink?: boolean
+  /** The row is in the trash already: the menu offers the permanent delete in the trash's place. */
+  alreadyInTrash?: boolean
   /**
    * Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
    * folder rows a tab can show. The Servers list says no (a row there dials a server), and so
@@ -244,6 +246,7 @@ function paneFactsForIpc(pane: PaneContextMenuFacts): Required<PaneContextMenuFa
     canTag: pane.canTag ?? false,
     canFavorite: pane.canFavorite ?? false,
     canShareLink: pane.canShareLink ?? false,
+    alreadyInTrash: pane.alreadyInTrash ?? false,
     canOpenInNewTab: pane.canOpenInNewTab ?? false,
     canChangeAttributes: pane.canChangeAttributes ?? false,
   }

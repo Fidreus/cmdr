@@ -159,10 +159,45 @@ pub(crate) fn routing_for(home: &Path, paths: &[PathBuf]) -> TrashRoutingAnswer 
 /// Answers [`TrashRouting::Trash`] when there's no readable home directory: an
 /// unanswerable question means today's behavior, never a permanent delete.
 pub fn routing_for_selection(paths: &[PathBuf]) -> TrashRoutingAnswer {
+    if all_in_trash(paths, &super::trash::is_in_trash_folder) {
+        return TrashRoutingAnswer {
+            routing: TrashRouting::PermanentDeleteAlreadyInTrash,
+            ..TrashRoutingAnswer::TRASH
+        };
+    }
     let Some(home) = canonical_home() else {
         return TrashRoutingAnswer::TRASH;
     };
     routing_for(&home, paths)
+}
+
+impl TrashRoutingAnswer {
+    /// Whether whatever is in `folder` is in the trash already, so routes to
+    /// [`TrashRouting::PermanentDeleteAlreadyInTrash`]: `folder` is its own drive's trash, or inside it. For a
+    /// pane, before anything in it is picked. Only macOS names that folder, so the other systems answer
+    /// `false`. Blocking.
+    pub fn is_in_trash_folder(folder: &Path) -> bool {
+        super::trash::is_in_trash_folder(folder)
+    }
+}
+
+/// Whether every one of `paths` sits in a folder `in_trash` says is the trash. A selection only partly
+/// in it still trashes: the rest goes, and each of those is refused as already there.
+fn all_in_trash(paths: &[PathBuf], in_trash: &dyn Fn(&Path) -> bool) -> bool {
+    // A selection shares its folder, so 200,000 siblings ask once.
+    let mut last: Option<(&Path, bool)> = None;
+    !paths.is_empty()
+        && paths.iter().all(|path| {
+            let Some(folder) = path.parent() else { return false };
+            match last {
+                Some((known, answer)) if known == folder => answer,
+                _ => {
+                    let answer = in_trash(folder);
+                    last = Some((folder, answer));
+                    answer
+                }
+            }
+        })
 }
 
 /// The home directory, canonical: `~` itself can be a symlink (or sit behind a

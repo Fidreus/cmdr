@@ -512,6 +512,8 @@ export interface DeleteDialogPropsData {
    * archive-specific warning instead of the generic no-trash banner.
    */
   isArchive?: boolean
+  /** Every item is in the trash already: permanent mode, and the dialog says why. */
+  alreadyInTrash?: boolean
   /**
    * A selected item in a cloud-storage folder (`~/Library/CloudStorage/<provider>/…`)
    * is online-only, so trashing it would download it first. The dialog forces

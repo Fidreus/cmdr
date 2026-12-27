@@ -128,6 +128,14 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, one {Tato položka už v koši je. Když ji smažete tady, nepůjde to vrátit.} few {Tyto položky už v koši jsou. Když je smažete tady, nepůjde to vrátit.} many {Tyto položky už v koši jsou. Když je smažete tady, nepůjde to vrátit.} other {Tyto položky už v koši jsou. Když je smažete tady, nepůjde to vrátit.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "c4999ca"
+  },
+  "fileOperations.delete.deleteOthers": "{count, plural, one {Smazat zbylou položku} few {Smazat zbylé {countText}} many {Smazat zbylých {countText}} other {Smazat zbylých {countText}}}",
+  "@fileOperations.delete.deleteOthers": {
+    "sourceHash": "da1fe7d"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Smazat trvale} other {Smazat}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"

@@ -16,6 +16,7 @@
  */
 
 import type { TransferOperationType, WriteOperationError } from '#lib/file-explorer/types.js'
+import { deleteRefusals } from './transfer-error-delete'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
 
 /** Props of `TransferErrorDialog.svelte`, minus its callbacks. */
@@ -462,11 +463,7 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
       path: 's3://AKIAIOSFODNN7EXAMPLE@s3.eu-west-1.amazonaws.com:443/family-photos/2019/holiday-raw.tar',
     },
   },
-  // A permanent delete of a project folder holding a mounted NAS share.
-  mounted_volume_inside: {
-    operationType: 'delete',
-    error: { type: 'mounted_volume_inside', mountPoint: '/Users/test_user_11/projects/backup/nas', action: 'delete' },
-  },
+  ...deleteRefusals,
   // A delete on a share whose direct connection the person switched off.
   folders_may_be_links: {
     operationType: 'delete',

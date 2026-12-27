@@ -52,6 +52,7 @@ import { formatByteSizeTiered } from '#lib/units/index.js'
 import { destinationExistsMessage } from './destination-exists-message'
 import { archiveEditMessage } from './archive-edit-error-messages.js'
 import { trashRefusedMessage } from './trash-refused-messages'
+import { foldersNotWritableMessage } from './folders-not-writable-message'
 
 /** Simple error messages that only depend on the operation, not on error-specific fields. */
 const simpleMessageFactories: Partial<
@@ -328,6 +329,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // No Retry: the drive is still mounted there, so the same request refuses
   // again. The way out is ejecting it, which the suggestion says.
   mounted_volume_inside: { category: 'needs_action', retryHint: false },
+  // No Retry: the folder's permissions have to change first.
+  folders_not_writable: { category: 'needs_action', retryHint: false },
   // No Retry: the home folder stays where it is, so the same request refuses again.
   home_folder: { category: 'needs_action', retryHint: false },
   // No Retry: the same name is refused again. The way out is renaming the file
@@ -405,11 +408,11 @@ export function getErrorDisplayMeta(error: WriteOperationError): ErrorDisplayMet
   return errorDisplayMetaMap[error.type]
 }
 
-/** Windows' refusals with a fix made elsewhere, after which the same trash goes through, the same
- *  way out as `file_in_use`: closing the item in the app that holds it, raising the bin's limit,
- *  or emptying a damaged bin. */
+/** Refusals with a fix made elsewhere, after which the same trash goes through, the same way out as
+ *  `file_in_use`: closing the item in the app that holds it, raising the bin's limit, emptying a
+ *  damaged bin, or turning on a folder's write access. */
 function fixedElsewhere(reason: TrashRefusalKind): boolean {
-  return reason === 'inUse' || reason === 'pastBinLimit' || reason === 'binRefused'
+  return reason === 'inUse' || reason === 'pastBinLimit' || reason === 'binRefused' || reason === 'folderReadOnly'
 }
 
 /**
@@ -998,6 +1001,10 @@ function operationWordedMessage(
     // eject.
     case 'mounted_volume_inside':
       return mountedVolumeMessage(error.mountPoint, error.action)
+    // The same words the delete dialog shows up front; this is the path for a start that
+    // skipped the dialog, or a folder that changed after it.
+    case 'folders_not_writable':
+      return foldersNotWritableMessage(error, { stopped: true })
     // The person's own home folder, or a folder holding it. The same words the
     // delete dialog shows when it refuses up front (`DeleteDialog.svelte`); this is
     // the path for a start that skipped the dialog (MCP, an AI suggestion).

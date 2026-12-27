@@ -128,6 +128,14 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, =1 {Цей елемент уже в Смітнику. Якщо видалити його тут, відмінити це не вдасться.} one {Ці елементи вже в Смітнику. Якщо видалити їх тут, відмінити це не вдасться.} few {Ці елементи вже в Смітнику. Якщо видалити їх тут, відмінити це не вдасться.} many {Ці елементи вже в Смітнику. Якщо видалити їх тут, відмінити це не вдасться.} other {Ці елементи вже в Смітнику. Якщо видалити їх тут, відмінити це не вдасться.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "c4999ca"
+  },
+  "fileOperations.delete.deleteOthers": "{count, plural, =1 {Видалити інший елемент} one {Видалити решту ({countText})} few {Видалити решту ({countText})} many {Видалити решту ({countText})} other {Видалити решту ({countText})}}",
+  "@fileOperations.delete.deleteOthers": {
+    "sourceHash": "da1fe7d"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Видалити остаточно} other {Видалити}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"

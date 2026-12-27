@@ -47,6 +47,22 @@ pub(crate) fn full_disk_access_quiet() -> Option<bool> {
     QUIET_CHECK.start().answer_within(ANSWER_LIMIT)
 }
 
+/// Runs `then` once the OS says Cmdr has Full Disk Access, however late that is, on a thread of its own
+/// (which a hung permission service keeps parked). Never for a no.
+pub(crate) fn once_full_disk_access_is_granted(then: impl FnOnce() + Send + 'static) {
+    let run = QUIET_CHECK.start();
+    let waits = std::thread::Builder::new()
+        .name("disk-access-late".into())
+        .spawn(move || {
+            if run.answer_whenever() == Some(true) {
+                then();
+            }
+        });
+    if let Err(e) = waits {
+        log::warn!(target: "fda_probe", "Couldn't wait for the disk access answer: {e}");
+    }
+}
+
 /// Waits for `check` on the blocking pool, so neither the main thread nor the async runtime does.
 async fn answer(check: &'static SharedCheck) -> Result<bool, DeadlineError> {
     tauri::async_runtime::spawn_blocking(|| check.start().answer_within(ANSWER_LIMIT))

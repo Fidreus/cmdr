@@ -99,6 +99,25 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+describe('"Delete the other 2"', () => {
+  it('starts a permanent delete of exactly those paths, over a count of its own', () => {
+    const dialogs = makeState()
+    const sourcePaths = ['/mnt/share/album', '/mnt/share/a', '/mnt/share/b']
+    dialogs.showDeleteConfirmation({ ...question, sourcePaths, itemSizes: [1, 2, 3] })
+
+    dialogs.handleDeleteConfirm(null, true, undefined, ['/mnt/share/a', '/mnt/share/b'])
+
+    expect(dialogs.showDeleteDialog).toBe(false)
+    expect(dialogs.transferProgressProps).toMatchObject({
+      operationType: 'delete',
+      sourcePaths: ['/mnt/share/a', '/mnt/share/b'],
+      previewId: null,
+    })
+    expect(dialogs.transferProgressProps?.itemSizes).toBeUndefined()
+    expect(dialogs.transferProgressProps?.folderCount).toBeUndefined()
+  })
+})
+
 describe('a start refused because folders may be links', () => {
   it('goes on with the person’s word, and only from that press', () => {
     const dialogs = refusedDelete('notReachable')

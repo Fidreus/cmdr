@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, =1 {# папка принадлежит другому пользователю, поэтому она осталась на месте.} one {# папка принадлежит другому пользователю, поэтому они остались на месте.} few {# папки принадлежат другому пользователю, поэтому они остались на месте.} many {# папок принадлежат другому пользователю, поэтому они остались на месте.} other {# папки принадлежат другому пользователю, поэтому они остались на месте.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, =1 {# папка доступна только для чтения, поэтому она осталась на месте.} one {# папка доступна только для чтения, поэтому они остались на месте.} few {# папки доступны только для чтения, поэтому они остались на месте.} many {# папок доступны только для чтения, поэтому они остались на месте.} other {# папки доступны только для чтения, поэтому они остались на месте.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, =1 {# объект защищен от удаления, поэтому он остался на месте.} one {# объект защищен от удаления, поэтому они остались на месте.} few {# объекта защищены от удаления, поэтому они остались на месте.} many {# объектов защищены от удаления, поэтому они остались на месте.} other {# объекта защищены от удаления, поэтому они остались на месте.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# объект уже в Корзине.} few {# объекта уже в Корзине.} many {# объектов уже в Корзине.} other {# объекта уже в Корзине.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объект остался на месте.} few {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта остались на месте.} many {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объектов осталось на месте.} other {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта осталось на месте.}}} other {{count, plural, one {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объект остался на месте.} few {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта остались на месте.} many {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объектов осталось на месте.} other {Cmdr не может ничего положить в Корзину на этом диске, поэтому # объекта осталось на месте.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder все же может их переместить, запросив пароль администратора.} windows {Администратор все же может их переместить. Обратитесь к тому, кто управляет этим компьютером.} other {Администратор все же может их переместить, например с помощью sudo в терминале.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder все же может переместить такую папку, запросив пароль администратора.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Включите доступ на запись в окне «Свойства» в Finder и попробуйте еще раз.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "Так macOS защищает некоторые свои папки, например «Документы» и «Почтовый ящик» в папке «Общие». Лучше оставить их на месте.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Чтобы избавиться от них навсегда, удалите их безвозвратно: {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Чтобы избавиться от них навсегда, используйте команду «Удалить безвозвратно».",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый Mac. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. На загрузочном диске это скрытая папка .Trash в папке пользователя. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.} windows {Так бывает, когда меняются права доступа к Корзине, например после переезда на новый компьютер. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.} other {Так бывает, когда меняются права доступа к папке Корзины, например после переезда на новый компьютер. Чтобы это исправить, снова сделайте свою учетную запись пользователя владельцем папки Корзины с доступом на чтение и запись. Объекты все равно можно удалить безвозвратно, нажав {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Дайте архиву другое имя или сохраните его в другой папке. Если вы точно знаете, что это другой файл, сначала удалите архив и сожмите снова.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "Не удается удалить {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "Не удается удалить объекты: {blockedText} из {totalText}",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name} или папка внутри принадлежит другому пользователю, поэтому Cmdr не может удалить все.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name} или папка внутри доступна только для чтения, поэтому Cmdr не может удалить все.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# объект принадлежит другому пользователю или содержит его папку.} few {# объекта принадлежат другому пользователю или содержат его папку.} many {# объектов принадлежат другому пользователю или содержат его папку.} other {# объекта принадлежат другому пользователю или содержат его папку.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# объект доступен только для чтения или содержит такую папку.} few {# объекта доступны только для чтения или содержат такую папку.} many {# объектов доступны только для чтения или содержат такую папку.} other {# объекта доступны только для чтения или содержат такую папку.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Ничего не удалено.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder может удалить все, запросив пароль администратора.} windows {Администратор может удалить все. Обратитесь к тому, кто управляет этим компьютером.} other {Администратор может удалить все, например с помощью sudo в терминале.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Включите доступ на запись в окне «Свойства» в Finder и попробуйте еще раз.} windows {Включите доступ на запись в окне «Свойства» папки и попробуйте еще раз.} other {Включите доступ на запись и попробуйте еще раз.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Мешает подключенный диск",
   "@errors.write.mountedVolumeInside.title": {

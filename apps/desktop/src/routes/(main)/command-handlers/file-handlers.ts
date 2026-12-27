@@ -476,7 +476,8 @@ export const fileHandlers = {
     await explorerRef?.openContextMenuAtCursor()
   },
 
-  'file.getInfo': (hctx) => withFileUnderCursor(hctx, (entry) => openGetInfoOrExplain(entry.path)),
+  'file.getInfo': (hctx) =>
+    withFileUnderCursor(hctx, (entry) => openGetInfoOrExplain(getFocusedPaneVolumeId(), entry.path)),
 
   // The card is about the cursor entry, as Get info is, whatever the selection holds.
   'file.tellMeAbout': (hctx) =>

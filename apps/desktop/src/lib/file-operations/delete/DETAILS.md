@@ -133,6 +133,27 @@ Deleting, trashing, moving, or renaming the person's own home folder, or a folde
   `homeFolderRefusal`, and `DeleteDialog` swaps its body for the words and its footer for Close (Enter and an MCP
   `dialog_confirm` press nothing).
 
+## What a permanent delete can't take whole
+
+The walk's completion names the selected items holding a folder Cmdr can't change
+(`crates/cmdr-operations/src/delete/DETAILS.md` § "A folder we can't change refuses the whole delete"). In permanent
+mode the dialog then shows why in place of the confirm UI (`foldersNotWritableMessage`, the words the error dialog has
+too).
+
+- **Cancel is the default button**, so a Return meant for the Delete that was there a moment ago deletes nothing.
+- **"Delete the other 2"** starts a delete of exactly the paths left (`onDeleteOthers`), with no preview: that one
+  walked them all. ❗ It's offered only when every blocked path is found among `sourcePaths` (`blockedDelete`): one that
+  isn't would be deleted as one of "the others".
+- **The trash switch stays**, since a trash takes such a folder along. Flipping it brings the confirm UI back.
+- An agent's press goes through to the start, whose refusal tells it why.
+
+## In the trash already
+
+F8 there asks about a permanent delete (`trashRoutingForPaths` answers `permanentDeleteAlreadyInTrash` for the very
+items), with a banner saying why. The menu bar greys "Move to trash", the right-click menu offers "Delete permanently"
+in its place, and `paneOffersTrash` says no, all by `pane/volume/trash-place.svelte.ts`, which asks the backend once per
+folder.
+
 ## Folders on a share may be links
 
 A network share the OS mounted shows a link to a folder as that folder, so a delete there can take files nobody picked.

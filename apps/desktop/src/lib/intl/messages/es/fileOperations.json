@@ -127,6 +127,14 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, one {Este elemento ya está en la papelera. Si lo eliminas aquí, no se puede deshacer.} many {Estos elementos ya están en la papelera. Si los eliminas aquí, no se puede deshacer.} other {Estos elementos ya están en la papelera. Si los eliminas aquí, no se puede deshacer.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "c4999ca"
+  },
+  "fileOperations.delete.deleteOthers": "{count, plural, one {Eliminar el otro elemento} many {Eliminar los otros {countText}} other {Eliminar los otros {countText}}}",
+  "@fileOperations.delete.deleteOthers": {
+    "sourceHash": "da1fe7d"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Eliminar permanentemente} other {Eliminar}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"

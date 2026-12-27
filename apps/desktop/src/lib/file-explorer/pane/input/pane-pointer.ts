@@ -25,6 +25,8 @@ import {
   contextMenuSizeBytes,
   contextMenuSizeText,
 } from '../../selection/context-menu-target'
+import { parentOrRoot } from '#lib/path/grammar.js'
+import { isTrashFolder } from '../volume/trash-place.svelte'
 import { boundShortcuts } from '#lib/shortcuts/index.js'
 import type { FileEntry, SelectPayload } from '../../types'
 import { getSetting, setSetting } from '#lib/settings/index.js'
@@ -209,6 +211,8 @@ export function createPanePointer(deps: PanePointerDeps): PanePointer {
         canFavorite: paneFolderCanBeFavorited(volumeId, entry.path),
         // A FILE on a volume that mints links (S3), not inside an archive.
         canShareLink: rowCanShareLink(volumeId, entry),
+        // Nothing in the trash can be moved to it, so the menu offers the permanent delete instead.
+        alreadyInTrash: isTrashFolder(parentOrRoot(entry.path)),
         // The row opens in a new tab of this pane (`../../tabs/open-folder-in-tab.ts` decides which rows can).
         canOpenInNewTab: volumeId !== 'network',
         // Change attributes reads THIS pane's selection, on a volume that can change attributes.

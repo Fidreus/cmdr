@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# mappa másik felhasználóé, ezért a helyén maradt.} other {# mappa másik felhasználóé, ezért a helyükön maradtak.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# mappa csak olvasható, ezért a helyén maradt.} other {# mappa csak olvasható, ezért a helyükön maradtak.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# elem védve van a törlés ellen, ezért a helyén maradt.} other {# elem védve van a törlés ellen, ezért a helyükön maradtak.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# elem már a Kukában van.} other {# elem már a Kukában van.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Ezen a meghajtón a Lomtár nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.} other {Ezen a meghajtón a Lomtár nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.}}} other {{count, plural, one {Ezen a meghajtón a Kuka nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.} other {Ezen a meghajtón a Kuka nem engedi, hogy a Cmdr bármit beletegyen, ezért # elem a helyén maradt.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {A Finder mégis át tudja helyezni őket, miután elkérte a rendszergazdai jelszót.} windows {Egy rendszergazda mégis át tudja helyezni őket. Kérdezd meg azt, aki ezt a gépet kezeli.} other {Egy rendszergazda mégis át tudja helyezni őket, például a sudo paranccsal egy terminálban.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "A Finder mégis át tud helyezni egy ilyen mappát, miután elkérte a rendszergazdai jelszót.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Engedélyezd az írási hozzáférést a Finderben, az Infó megjelenítése ablakban, majd próbáld újra.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "A macOS így védi néhány saját mappáját, például a Dokumentumok mappát és a Nyilvános mappában lévő Bedobós mappát. A legjobb, ha ott hagyod őket, ahol vannak.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Ha végleg meg akarsz szabadulni tőlük, töröld őket véglegesen: {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Ha végleg meg akarsz szabadulni tőlük, használd a Végleges törlés parancsot.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új Macre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az indítólemezeden ez a saját mappádban lévő rejtett .Trash mappa. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.} windows {Ez akkor fordulhat elő, ha megváltoznak a Lomtár engedélyei, például egy új gépre való átállás után. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.} other {Ez akkor fordulhat elő, ha megváltoznak a Kuka mappájának engedélyei, például egy új számítógépre való átállás után. A javításhoz tedd újra a saját felhasználói fiókodat a Kuka mappájának tulajdonosává, olvasási és írási hozzáféréssel. Az elemeket viszont véglegesen törölheted ezzel: {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Adj más nevet az archívumnak, vagy mentsd másik mappába. Ha biztosan tudod, hogy egy másik fájlról van szó, előbb töröld, és tömöríts újra.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "Nem törölhető: {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "{totalText} elemből {blockedText} nem törölhető",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name} vagy egy benne lévő mappa másik felhasználóé, ezért a Cmdr nem tudja az egészet törölni.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name} vagy egy benne lévő mappa csak olvasható, ezért a Cmdr nem tudja az egészet törölni.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# elem másik felhasználóé, vagy van benne olyan mappa, ami az övé.} other {# elem másik felhasználóé, vagy van bennük olyan mappa, ami az övé.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# elem csak olvasható, vagy van benne olyan mappa, ami csak olvasható.} other {# elem csak olvasható, vagy van bennük olyan mappa, ami csak olvasható.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Semmi sem törlődött.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {A Finder mindent tud törölni, miután elkérte a rendszergazdai jelszót.} windows {Egy rendszergazda mindent tud törölni. Kérdezd meg azt, aki ezt a gépet kezeli.} other {Egy rendszergazda mindent tud törölni, például a sudo paranccsal egy terminálban.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Engedélyezd az írási hozzáférést a Finderben, az Infó megjelenítése ablakban, majd próbáld újra.} windows {Engedélyezd az írási hozzáférést a mappa Tulajdonságok ablakában, majd próbáld újra.} other {Engedélyezd az írási hozzáférést, majd próbáld újra.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Útban van egy csatolt meghajtó",
   "@errors.write.mountedVolumeInside.title": {

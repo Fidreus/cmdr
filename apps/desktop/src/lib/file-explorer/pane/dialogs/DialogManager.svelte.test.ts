@@ -88,6 +88,7 @@ function baseProps(onDismissAll: () => void): DialogManagerProps {
     onNewFileCancel: noop,
     onAlertClose: noop,
     onDeleteConfirm: noop,
+    onDeleteOthers: noop,
     onTrashInBackground: noop,
     onDeleteCancel: noop,
     attributesDialogProps: null,

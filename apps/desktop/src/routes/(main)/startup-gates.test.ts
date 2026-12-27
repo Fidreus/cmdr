@@ -337,6 +337,27 @@ describe('resolveOnboardingMount', () => {
     })
 
     it.each([
+      ['allow', true],
+      ['deny', false],
+    ] as const)(
+      'opens it before the explorer shows for %s, so a restored tab finds its volume',
+      async (choice, fda) => {
+        mocks.checkFullDiskAccess.mockResolvedValue(fda)
+        settings(choice, true)
+        let shownWhenOpened: boolean | null = null
+        mocks.startIndexingAfterFdaDecision.mockImplementation(() => {
+          shownWhenOpened = appShown
+          return Promise.resolve()
+        })
+
+        await resolveOnboardingMount(ctx)
+
+        expect(shownWhenOpened).toBe(false)
+        expect(appShown).toBe(true)
+      },
+    )
+
+    it.each([
       ['unanswered', false],
       ['allow', false],
       ['allow', true],

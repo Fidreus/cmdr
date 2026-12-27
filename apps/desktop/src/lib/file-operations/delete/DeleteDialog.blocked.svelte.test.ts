@@ -1,0 +1,188 @@
+/**
+ * `DeleteDialog.svelte` over items a permanent delete would leave half gone, since folders in them take
+ * no changes from us (`delete/unwritable_folders.rs`), and over items already in the trash.
+ *
+ * Regression anchor: the delete ran into such a folder partway, after every file before it was gone.
+ */
+
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushSync, mount, tick, unmount } from 'svelte'
+import { tString } from '#lib/intl/messages.svelte.js'
+import { summarizeDeleteItems } from './delete-dialog-utils'
+import type { BlockedDeleteSource } from '#lib/ipc/bindings.js'
+
+const h = vi.hoisted(() => ({
+  complete: undefined as ((event: Record<string, unknown>) => void) | undefined,
+  showInFinder: vi.fn(() => Promise.resolve(null)),
+}))
+
+vi.mock('#lib/tauri-commands/index.js', () => ({
+  estimateOperationCost: vi.fn(() => Promise.resolve([])),
+  notifyDialogOpened: vi.fn(() => Promise.resolve()),
+  notifyDialogClosed: vi.fn(() => Promise.resolve()),
+  checkHiddenLinks: vi.fn(() => Promise.resolve(null)),
+  startScanPreview: vi.fn((previewId: string) => Promise.resolve({ previewId })),
+  cancelScanPreview: vi.fn(() => Promise.resolve()),
+  onScanPreviewProgress: vi.fn(() => Promise.resolve(() => {})),
+  onScanPreviewComplete: vi.fn((listener: (event: Record<string, unknown>) => void) => {
+    h.complete = listener
+    return Promise.resolve(() => {})
+  }),
+  onScanPreviewError: vi.fn(() => Promise.resolve(() => {})),
+  onScanPreviewCancelled: vi.fn(() => Promise.resolve(() => {})),
+  showInFinder: h.showInFinder,
+}))
+
+vi.mock('#lib/settings/index.js', () => ({
+  getSetting: vi.fn(() => 500),
+}))
+
+vi.mock('#lib/settings/reactive-settings.svelte.js', () => ({
+  formatFileSize: vi.fn((n: number | undefined) => (n === undefined ? '' : `${String(n)} B`)),
+  getFileSizeFormat: vi.fn(() => 'binary'),
+  getFileSizeUnit: vi.fn(() => 'bytes'),
+}))
+
+import DeleteDialog from './DeleteDialog.svelte'
+import { startScanPreview } from '#lib/tauri-commands/index.js'
+
+let mounted: ReturnType<typeof mount> | null = null
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) await tick()
+  flushSync()
+}
+
+interface Opened {
+  target: HTMLElement
+  onConfirm: ReturnType<typeof vi.fn>
+  onDeleteOthers: ReturnType<typeof vi.fn>
+  onCancel: ReturnType<typeof vi.fn>
+}
+
+/** Opens the dialog over `sourcePaths`, and finishes its walk with `blockedSources`. */
+async function open(
+  sourcePaths: string[],
+  blockedSources: BlockedDeleteSource[],
+  props: { isPermanent?: boolean; supportsTrash?: boolean; alreadyInTrash?: boolean } = {},
+): Promise<Opened> {
+  const target = document.createElement('div')
+  document.body.appendChild(target)
+  const callbacks = { onConfirm: vi.fn(), onDeleteOthers: vi.fn(), onCancel: vi.fn() }
+  mounted = mount(DeleteDialog, {
+    target,
+    props: {
+      items: summarizeDeleteItems(
+        sourcePaths.map((path) => ({ name: path.split('/').pop() ?? path, isDirectory: true, isSymlink: false })),
+      ),
+      sourcePaths,
+      sourceFolderPath: '/work',
+      isPermanent: true,
+      supportsTrash: true,
+      isFromCursor: false,
+      sourceVolumeId: 'root',
+      ...callbacks,
+      ...props,
+    },
+  })
+  await settle()
+  const previewId = vi.mocked(startScanPreview).mock.lastCall?.[0]
+  h.complete?.({ previewId, filesTotal: 3, dirsTotal: 3, bytesTotal: 3, dedupBytesTotal: 3, blockedSources })
+  await settle()
+  return { target, ...callbacks }
+}
+
+function footerButtons(target: HTMLElement): string[] {
+  const labels = [...target.querySelectorAll('button')].map((b) => b.textContent.trim())
+  return labels.filter((label) => label !== '' && label !== '×')
+}
+
+function press(target: HTMLElement, label: string): void {
+  const button = [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+  if (!button) throw new Error(`no "${label}" in ${footerButtons(target).join(', ')}`)
+  button.click()
+}
+
+function pressEnter(target: HTMLElement): void {
+  target
+    .querySelector('[data-dialog-id="delete-confirmation"]')
+    ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+}
+
+afterEach(() => {
+  if (mounted) void unmount(mounted)
+  mounted = null
+  document.body.innerHTML = ''
+  vi.clearAllMocks()
+})
+
+describe('DeleteDialog over items it can’t delete whole', () => {
+  it('says why for one item, shows it in the file manager, and offers no Delete', async () => {
+    const { target, onConfirm, onCancel } = await open(
+      ['/work/app'],
+      [{ path: '/work/app', block: 'ownedByAnotherUser' }],
+    )
+
+    expect(target.textContent).toContain('Can’t delete app')
+    expect(target.querySelector('[data-test="delete-blocked"]')?.textContent).toContain('belongs to another user')
+    expect(footerButtons(target).some((label) => label.startsWith('Delete'))).toBe(false)
+
+    press(target, tString('commands.fileShowInFileManager.label'))
+    expect(h.showInFinder).toHaveBeenCalledExactlyOnceWith('/work/app')
+
+    pressEnter(target)
+    await settle()
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  it('deletes only the others of a mixed selection', async () => {
+    const { target, onConfirm, onDeleteOthers } = await open(
+      ['/work/a', '/work/app/', '/work/b', '/work/closed', '/work/c'],
+      [
+        { path: '/work/app', block: 'ownedByAnotherUser' },
+        { path: '/work/closed', block: 'readOnly' },
+      ],
+    )
+
+    expect(target.textContent).toContain('Can’t delete 2 of 5 items')
+    press(target, 'Delete the other 3')
+    expect(onDeleteOthers).toHaveBeenCalledExactlyOnceWith(['/work/a', '/work/b', '/work/c'])
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  // Deleting "the others" of a selection that doesn't name the blocked item would delete that one too.
+  it('offers no others when a blocked item isn’t among the selected paths', async () => {
+    const { target } = await open(['/work/a', '/work/b'], [{ path: '/private/work/b', block: 'readOnly' }])
+
+    expect(target.querySelector('[data-test="delete-blocked"]')).not.toBeNull()
+    expect(footerButtons(target).some((label) => label.startsWith('Delete'))).toBe(false)
+  })
+
+  it('leaves the trash alone, which takes such a folder along', async () => {
+    const { target, onConfirm } = await open(['/work/app'], [{ path: '/work/app', block: 'readOnly' }], {
+      isPermanent: false,
+    })
+
+    expect(target.querySelector('[data-test="delete-blocked"]')).toBeNull()
+    press(target, 'Move to trash')
+    await settle()
+    expect(onConfirm).toHaveBeenCalledOnce()
+    expect(onConfirm.mock.calls[0][1]).toBe(false)
+  })
+})
+
+describe('DeleteDialog over items already in the trash', () => {
+  it('says so, and deletes for good', async () => {
+    const { target, onConfirm } = await open(['/Users/test_user_1/.Trash/a', '/Users/test_user_1/.Trash/b'], [], {
+      supportsTrash: false,
+      alreadyInTrash: true,
+    })
+
+    expect(target.querySelector('#delete-warning-text')?.textContent).toContain('These items are already in the trash.')
+    expect(target.querySelector('[role="switch"]')).toBeNull()
+    press(target, tString('fileOperations.delete.confirmDelete'))
+    await settle()
+    expect(onConfirm.mock.calls[0][1]).toBe(true)
+  })
+})

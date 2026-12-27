@@ -128,6 +128,14 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, =1 {Этот объект уже в Корзине. Если удалить его здесь, отменить это будет нельзя.} one {Эти объекты уже в Корзине. Если удалить их здесь, отменить это будет нельзя.} few {Эти объекты уже в Корзине. Если удалить их здесь, отменить это будет нельзя.} many {Эти объекты уже в Корзине. Если удалить их здесь, отменить это будет нельзя.} other {Эти объекты уже в Корзине. Если удалить их здесь, отменить это будет нельзя.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "c4999ca"
+  },
+  "fileOperations.delete.deleteOthers": "{count, plural, =1 {Удалить оставшийся объект} one {Удалить остальные ({countText})} few {Удалить остальные ({countText})} many {Удалить остальные ({countText})} other {Удалить остальные ({countText})}}",
+  "@fileOperations.delete.deleteOthers": {
+    "sourceHash": "da1fe7d"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Удалить безвозвратно} other {Удалить}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"

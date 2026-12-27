@@ -52,7 +52,8 @@ leaves no history and a pool's busy count. A wire type's fields carry no doc lin
   with" remembers (§ "Send to"). `share.rs`: the `Share` submenu's services.
 - `open_rules/`: Cmdr's own per-extension rules for which app opens, views, and edits a file (§ "Open rules").
 - `get_info.rs`: Finder's Get Info window, through `osascript`, refusing up front when the user has turned off Cmdr's
-  control of Finder (why `osascript` and not an in-process Apple Event: its module doc).
+  control of Finder, and for a path that's no place on this Mac (why `osascript` and not an in-process Apple Event: its
+  module doc).
 - `packages.rs`: asks macOS (`NSURLIsPackageKey`, on its own 8 MB-stack pool) which visible dotted folders are packages
   the list doesn't know, for `enrich_packages`; local volumes only. The per-OS lookup is the `packages/platform/` seam
   (the macOS arm holds the pool, budget, and `is_package_to_macos`; Linux and Windows answer from the list alone), lined

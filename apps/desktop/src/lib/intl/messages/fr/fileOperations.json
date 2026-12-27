@@ -128,6 +128,14 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, one {Cet élément est déjà dans la corbeille. Si vous le supprimez ici, vous ne pourrez pas annuler.} many {Ces éléments sont déjà dans la corbeille. Si vous les supprimez ici, vous ne pourrez pas annuler.} other {Ces éléments sont déjà dans la corbeille. Si vous les supprimez ici, vous ne pourrez pas annuler.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "c4999ca"
+  },
+  "fileOperations.delete.deleteOthers": "{count, plural, one {Supprimer l’autre élément} many {Supprimer les {countText} autres} other {Supprimer les {countText} autres}}",
+  "@fileOperations.delete.deleteOthers": {
+    "sourceHash": "da1fe7d"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Supprimer définitivement} other {Supprimer}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"

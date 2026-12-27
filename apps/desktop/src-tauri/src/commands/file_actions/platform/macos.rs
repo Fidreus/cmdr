@@ -57,7 +57,7 @@ pub(crate) async fn get_info(path: String) -> Result<(), GetInfoError> {
         // A path with no native form has no Finder window to ask for: nothing launches.
         move || match crate::commands::wire_path::native(&path) {
             Ok(native) => crate::file_system::get_info::open_get_info(&native),
-            Err(_) => Err(GetInfoError::LaunchRefused { errno: None }),
+            Err(_) => Err(GetInfoError::NotOnThisMac),
         },
     )
     .await

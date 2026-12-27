@@ -576,6 +576,7 @@ export const fileListCommands: CommandSource[] = [
     scope: 'Main window/File list',
     needsCapability: 'getInfo',
     showInPalette: true,
+    paletteCondition: 'focusedPaneHasGetInfo',
     // No key off macOS, where no OS panel answers it (`needsCapability`): Properties' `Alt+Enter`
     // opens the About card there (`file.tellMeAbout`), and `Ctrl+I` is Switch pane's.
     shortcuts: macOnly('⌘I'),

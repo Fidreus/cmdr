@@ -615,6 +615,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "5a3ef14"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# carpeta pertenece a otro usuario, así que se quedó donde estaba.} many {# carpetas pertenecen a otro usuario, así que se quedaron donde estaban.} other {# carpetas pertenecen a otro usuario, así que se quedaron donde estaban.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "97df2e6"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# carpeta es de solo lectura, así que se quedó donde estaba.} many {# carpetas son de solo lectura, así que se quedaron donde estaban.} other {# carpetas son de solo lectura, así que se quedaron donde estaban.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "205623e"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# elemento está protegido para que no se elimine, así que se quedó donde estaba.} many {# elementos están protegidos para que no se eliminen, así que se quedaron donde estaban.} other {# elementos están protegidos para que no se eliminen, así que se quedaron donde estaban.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "c28f699"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# elemento ya está en el basurero.} many {# elementos ya están en el basurero.} other {# elementos ya están en el basurero.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "27e427b"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que # elemento se quedó donde estaba.} many {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que # elementos se quedaron donde estaban.} other {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que # elementos se quedaron donde estaban.}}} other {{count, plural, one {Cmdr no puede poner nada en el basurero de esta unidad, así que # elemento se quedó donde estaba.} many {Cmdr no puede poner nada en el basurero de esta unidad, así que # elementos se quedaron donde estaban.} other {Cmdr no puede poner nada en el basurero de esta unidad, así que # elementos se quedaron donde estaban.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "12e779b"
@@ -658,6 +674,10 @@
   "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr no tiene permiso para pedirle al Finder que mueva # elemento al basurero.} many {Cmdr no tiene permiso para pedirle al Finder que mueva # elementos al basurero.} other {Cmdr no tiene permiso para pedirle al Finder que mueva # elementos al basurero.}}",
   "@errors.write.trashRefused.message.finderNotAllowed": {
     "sourceHash": "c988e05"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS protege así algunas de sus propias carpetas, como Documentos y el Buzón de Entrega de la carpeta Público. Lo mejor es dejarlas donde están.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7950648"
   },
   "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Algunos servicios en la nube, como OneDrive, solo dejan que la app que creó un archivo lo mueva al basurero. También puedes eliminar los elementos permanentemente con {deletePermanentlyKey}: tu servicio en la nube guarda los archivos eliminados durante un tiempo, así que aún puedes recuperarlos.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
@@ -770,6 +790,10 @@
   "errors.write.cantTellIfSameFile.message": "{platform, select, windows {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.} other {Esta unidad no indica si {path} es el mismo archivo que estás copiando, solo que accesible por otra ruta. Reemplazar ese archivo podría haber eliminado tu original, así que Cmdr detuvo la copia aquí y dejó ese archivo como estaba.}}",
   "@errors.write.cantTellIfSameFile.message": {
     "sourceHash": "c38f618"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "No se eliminó nada.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "57048a6"
   },
   "errors.write.homeFolderMove.message.isHome": "{platform, select, macos {Oye, tu carpeta de inicio vive justo donde está. Si la mueves, la próxima vez que inicies sesión tu Mac te buscará en el lugar equivocado.} windows {Oye, tu carpeta de usuario vive justo donde está. Si la mueves, la próxima vez que inicies sesión Windows te buscará en el lugar equivocado.} other {Oye, tu carpeta de inicio vive justo donde está. Si la mueves, la próxima vez que inicies sesión tu computadora te buscará en el lugar equivocado.}}",
   "@errors.write.homeFolderMove.message.isHome": {

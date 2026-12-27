@@ -127,6 +127,14 @@
   "@fileOperations.delete.countStoppedPartway": {
     "sourceHash": "99d0f45"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, =1 {這個項目已經在垃圾桶裡了。在這裡刪除後無法還原。} other {這些項目已經在垃圾桶裡了。在這裡刪除後無法還原。}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "c4999ca"
+  },
+  "fileOperations.delete.deleteOthers": "{count, plural, other {刪除其餘 {countText} 個項目}}",
+  "@fileOperations.delete.deleteOthers": {
+    "sourceHash": "da1fe7d"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {永久刪除} other {刪除}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"

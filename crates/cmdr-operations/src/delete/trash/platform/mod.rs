@@ -71,7 +71,6 @@ impl PersonWait for BatchPersonWait<'_> {
     }
 }
 
-const _: fn(&Path) -> Result<Option<PathBuf>, MutationError> = move_to_trash_sync;
 /// [`move_to_trash_with`]'s shape, the same on every arm.
 type TrashWith = fn(&Path, super::FinderFallback, &dyn PersonWait) -> Result<TrashLanding, MutationError>;
 const _: TrashWith = move_to_trash_with;
@@ -100,12 +99,11 @@ pub(crate) use imp::forget_restored;
 /// restore location recorded". A missing item is [`MutationError::NotFound`]
 /// (`symlink_metadata`, so a dangling link counts as there); a refusal is
 /// [`MutationError::TrashRefused`] with a typed reason, ❌ never a permanent delete.
-pub use imp::move_to_trash_sync;
-/// [`move_to_trash_sync`], with the person's say on asking Finder for a cloud-drive
-/// item the in-process routes refused (macOS: `macos/mod.rs`, cmdr-reports#164), and the full
-/// answer on where the item is ([`TrashLanding`]), which `move_to_trash_sync` cuts to a path.
-/// Only macOS has a Finder to ask.
-pub(crate) use imp::move_to_trash_with;
+///
+/// The person has a say on asking Finder for a cloud-drive item the in-process routes refused (macOS:
+/// `macos/mod.rs`, cmdr-reports#164; only macOS has a Finder to ask). ❗ Reached only through
+/// `trash::move_to_trash_with`, which first refuses an item already in the trash.
+pub(super) use imp::move_to_trash_with;
 /// The trash folder that holds items trashed from `path`'s volume, or `None` when
 /// there's no single folder to show ("nowhere to go", never a failure).
 pub use imp::trash_dir_for_path;

@@ -15,6 +15,10 @@
   "@fileOperations.delete.archiveWarningStrong": {
     "sourceHash": "423ca00"
   },
+  "fileOperations.delete.alreadyInTrashWarning": "{count, plural, one {This item is already in the Bin. Deleting it here can’t be undone.} other {These items are already in the Bin. Deleting them here can’t be undone.}}",
+  "@fileOperations.delete.alreadyInTrashWarning": {
+    "sourceHash": "c4999ca"
+  },
   "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronising…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"

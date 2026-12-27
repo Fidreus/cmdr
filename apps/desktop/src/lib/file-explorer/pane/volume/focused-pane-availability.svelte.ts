@@ -21,7 +21,8 @@ import type { CommandId } from '#lib/commands/index.js'
 import { canOpenTerminalIn } from '#lib/open-terminal/terminal-target.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getFocusedPanePath, getFocusedPaneVolumeId } from '../focused-pane-reads'
-import { rowCanHoldTags } from './row-capabilities'
+import { isTrashFolder } from './trash-place.svelte'
+import { rowCanHoldTags, rowIsOsVisible } from './row-capabilities'
 import { capabilitiesFor, capabilitiesForPane } from './volume-capabilities'
 import { focusedPaneAutoColumnWidths, focusedPaneVisibleColumns } from '../full-columns-menu-sync.svelte'
 
@@ -39,6 +40,11 @@ const RULES: { readonly [Id in CommandId]?: (place: FocusedPlace) => boolean } =
   // drive the archive lives on, and that drive is what decides whether the containing folder is
   // reachable (`#lib/open-terminal/terminal-target.ts`).
   'file.openTerminalHere': ({ volumeId }) => canOpenTerminalIn(capabilitiesFor(volumeId).kind),
+  // Finder shows only what's on this Mac's own disks and mounts, archives' insides aside. A search-results
+  // pane says yes: its rows are real files, and each is asked about at the press.
+  'file.getInfo': ({ volumeId, path }) => rowIsOsVisible(volumeId, path),
+  // F8 there still answers, with the permanent delete that's left to do (`file-operation-commands.ts`).
+  'file.delete': ({ path }) => !isTrashFolder(path),
   // The PANE's capabilities: inside an archive, a `.git` snapshot, or a backup, every row is one a
   // route serves, which the operation refuses (`row-capabilities.ts` `rowCanChangeAttributes`).
   'file.changeAttributes': ({ volumeId, path }) => capabilitiesForPane(volumeId, path).canChangeAttributes,

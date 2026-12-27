@@ -70,7 +70,9 @@ function makeDeps(overrides: Partial<CompressMoveDeps> = {}): CompressMoveDeps {
   return {
     getVolumes: () => [LOCAL_DISK, NO_TRASH_STICK],
     usesTrash: () => true,
-    cloudRouting: vi.fn(() => Promise.resolve({ onlineOnly: null, folderMayHoldOnlineOnly: false })),
+    cloudRouting: vi.fn(() =>
+      Promise.resolve({ onlineOnly: null, folderMayHoldOnlineOnly: false, alreadyInTrash: false }),
+    ),
     statKinds: vi.fn((paths: string[]) => Promise.resolve(paths.map((p) => !p.includes('.')))),
     startTrash: vi.fn(),
     confirmDelete: vi.fn(),
@@ -204,7 +206,7 @@ describe('removeCompressedSources', () => {
 
   it('asks before a permanent delete when trashing would download online-only cloud files', async () => {
     const deps = makeDeps({
-      cloudRouting: () => Promise.resolve({ onlineOnly: 'all', folderMayHoldOnlineOnly: false }),
+      cloudRouting: () => Promise.resolve({ onlineOnly: 'all', folderMayHoldOnlineOnly: false, alreadyInTrash: false }),
     })
     await removeCompressedSources(compressProps(), completed(), 'op-compress', deps)
 
@@ -216,7 +218,7 @@ describe('removeCompressedSources', () => {
 
   it('lets the delete dialog’s own scan decide when a folder may hold online-only files', async () => {
     const deps = makeDeps({
-      cloudRouting: () => Promise.resolve({ onlineOnly: null, folderMayHoldOnlineOnly: true }),
+      cloudRouting: () => Promise.resolve({ onlineOnly: null, folderMayHoldOnlineOnly: true, alreadyInTrash: false }),
     })
     await removeCompressedSources(compressProps(), completed(), 'op-compress', deps)
 

@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, =1 {# папка належить іншому користувачу, тож вона лишилася на місці.} one {# папка належить іншому користувачу, тож вони лишилися на місці.} few {# папки належать іншому користувачу, тож вони лишилися на місці.} many {# папок належать іншому користувачу, тож вони лишилися на місці.} other {# папки належать іншому користувачу, тож вони лишилися на місці.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, =1 {# папка доступна лише для читання, тож вона лишилася на місці.} one {# папка доступна лише для читання, тож вони лишилися на місці.} few {# папки доступні лише для читання, тож вони лишилися на місці.} many {# папок доступні лише для читання, тож вони лишилися на місці.} other {# папки доступні лише для читання, тож вони лишилися на місці.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, =1 {# елемент захищено від видалення, тож він лишився на місці.} one {# елемент захищено від видалення, тож вони лишилися на місці.} few {# елементи захищено від видалення, тож вони лишилися на місці.} many {# елементів захищено від видалення, тож вони лишилися на місці.} other {# елемента захищено від видалення, тож вони лишилися на місці.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# елемент уже в Смітнику.} few {# елементи вже в Смітнику.} many {# елементів уже в Смітнику.} other {# елемента вже в Смітнику.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr не може нічого покласти в Кошик на цьому диску, тож # елемент лишився на місці.} few {Cmdr не може нічого покласти в Кошик на цьому диску, тож # елементи лишилися на місці.} many {Cmdr не може нічого покласти в Кошик на цьому диску, тож # елементів лишилося на місці.} other {Cmdr не може нічого покласти в Кошик на цьому диску, тож # елемента лишилося на місці.}}} other {{count, plural, one {Cmdr не може нічого покласти у Смітник на цьому диску, тож # елемент лишився на місці.} few {Cmdr не може нічого покласти у Смітник на цьому диску, тож # елементи лишилися на місці.} many {Cmdr не може нічого покласти у Смітник на цьому диску, тож # елементів лишилося на місці.} other {Cmdr не може нічого покласти у Смітник на цьому диску, тож # елемента лишилося на місці.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder все ж може їх перемістити, запитавши пароль адміністратора.} windows {Адміністратор усе ж може їх перемістити. Зверніться до того, хто керує цим ПК.} other {Адміністратор усе ж може їх перемістити, наприклад командою sudo в терміналі.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "Finder все ж може перемістити таку папку, запитавши пароль адміністратора.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Увімкніть доступ на запис у «Досьє» у Finder і спробуйте ще раз.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "Так macOS захищає деякі власні папки, наприклад «Документи» і «Скриньку» в папці «Спільна». Краще лишити їх на місці.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Щоб позбутися їх назавжди, видаліть їх остаточно: {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Щоб позбутися їх назавжди, скористайтеся командою «Видалити остаточно».",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Таке буває, коли змінюються привілеї папки Смітника, наприклад після переходу на новий Mac. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. На стартовому диску це прихована папка .Trash у вашій домашній папці. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.} windows {Таке буває, коли змінюються дозволи Кошика, наприклад після переходу на новий ПК. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.} other {Таке буває, коли змінюються права доступу до папки Смітника, наприклад після переходу на новий компʼютер. Щоб це виправити, знову зробіть свій обліковий запис користувача власником папки Смітника з доступом на читання і запис. Ви все одно можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Дайте архіву іншу назву або збережіть його в іншій папці. Якщо ви точно знаєте, що це інший файл, спершу видаліть архів і створіть архів ще раз.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "Не вдається видалити {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "Не вдається видалити елементи: {blockedText} з {totalText}",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name} або папка всередині належить іншому користувачу, тож Cmdr не може видалити все.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name} або папка всередині доступна лише для читання, тож Cmdr не може видалити все.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# елемент належить іншому користувачу або містить його папку.} few {# елементи належать іншому користувачу або містять його папку.} many {# елементів належать іншому користувачу або містять його папку.} other {# елемента належать іншому користувачу або містять його папку.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# елемент доступний лише для читання або містить таку папку.} few {# елементи доступні лише для читання або містять таку папку.} many {# елементів доступні лише для читання або містять таку папку.} other {# елемента доступні лише для читання або містять таку папку.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "Нічого не видалено.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {Finder може видалити все, запитавши пароль адміністратора.} windows {Адміністратор може видалити все. Зверніться до того, хто керує цим ПК.} other {Адміністратор може видалити все, наприклад командою sudo в терміналі.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Увімкніть доступ на запис у «Досьє» у Finder і спробуйте ще раз.} windows {Увімкніть доступ на запис у «Властивостях» папки і спробуйте ще раз.} other {Увімкніть доступ на запис і спробуйте ще раз.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Заважає змонтований диск",
   "@errors.write.mountedVolumeInside.title": {

@@ -246,6 +246,28 @@ pub enum HomeFolderAction {
     Rename,
 }
 
+/// Why nothing can be taken out of a folder: what stops a delete below it, and a move of the folder
+/// itself to the Trash (`delete/unwritable_folders.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum FolderWriteBlock {
+    /// Another account owns it. Only that account or an administrator can change it.
+    OwnedByAnotherUser,
+    /// It's ours, with write access turned off, so we can turn it on.
+    ReadOnly,
+}
+
+/// A selected item a permanent delete couldn't remove whole, from the delete preview.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockedDeleteSource {
+    /// The selected item, as the engine spells it.
+    pub path: String,
+    /// Why: the item itself, or a non-empty folder inside it. Another owner's folder wins over a
+    /// read-only one.
+    pub block: FolderWriteBlock,
+}
+
 /// Why the OS wouldn't take something to the Trash.
 ///
 /// ❗ Classified from the `NSError` domain and code at the boundary, ❌ never from
@@ -271,6 +293,21 @@ pub enum TrashRefusalKind {
     /// (or the folder's) move it, which `access(W_OK)` on the folder can't see.
     /// Finder gets past it with an administrator's password; we can't.
     OwnedByAnotherUser,
+    /// A permission refusal of a FOLDER that takes no writes from us and belongs to another
+    /// account, in a folder we may change. Moving a folder to another parent rewrites its
+    /// `..` entry, which needs write access to the folder itself. Finder gets past it with an
+    /// administrator's password.
+    FolderOwnedByAnotherUser,
+    /// The same, for a folder of ours whose write access is turned off, so the person can
+    /// turn it on and try again.
+    FolderReadOnly,
+    /// A permission refusal where the item carries a rule against deleting it (an access
+    /// control entry denying `delete`), as macOS puts on its own folders, like
+    /// `~/Public/Drop Box`. No grant and no permission of the person's changes it.
+    ProtectedFromDeletion,
+    /// The item is in the Trash already. macOS would answer a second move as done and leave
+    /// everything as it was, so Cmdr never asks.
+    AlreadyInTrash,
     /// A permission refusal where the item and its folder are fine but the Trash
     /// the item would land in EXISTS and refuses writes from us with `EACCES` or
     /// `EPERM` (`access(W_OK)` on `trash_dir_for_path`), as after a migration leaves
@@ -321,11 +358,14 @@ pub enum TrashRefusalKind {
 /// it sits come next, each naming a concrete fix the user can make; `FinderNotAllowed` and
 /// `CloudDriveRefused` sit with them, since each names its own way through (turning Automation
 /// back on; asking Finder).
-const RANKED_REFUSALS: [TrashRefusalKind; 12] = [
+const RANKED_REFUSALS: [TrashRefusalKind; 16] = [
     TrashRefusalKind::NotPermitted,
     TrashRefusalKind::Locked,
     TrashRefusalKind::FolderNotWritable,
     TrashRefusalKind::OwnedByAnotherUser,
+    TrashRefusalKind::FolderReadOnly,
+    TrashRefusalKind::FolderOwnedByAnotherUser,
+    TrashRefusalKind::ProtectedFromDeletion,
     TrashRefusalKind::FinderNotAllowed,
     TrashRefusalKind::CloudDriveRefused,
     TrashRefusalKind::TrashNotWritable,
@@ -334,6 +374,7 @@ const RANKED_REFUSALS: [TrashRefusalKind; 12] = [
     TrashRefusalKind::BinRefused,
     TrashRefusalKind::NoTrashForVolume,
     TrashRefusalKind::NameNotRecyclable,
+    TrashRefusalKind::AlreadyInTrash,
 ];
 
 /// How many of a trash's refused items one reason kept.

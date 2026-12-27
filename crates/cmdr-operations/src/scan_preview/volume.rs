@@ -273,6 +273,9 @@ pub(crate) async fn run_volume_scan_preview(
                 // `~/Library/CloudStorage` is local; a volume scan is MTP, SMB,
                 // or an archive, where nothing is evicted to a File Provider.
                 online_only_found: false,
+                // Not asked here: the delete's own start refuses whole on a drive with a
+                // place on this disk, and a server or a phone answers at the delete.
+                blocked_sources: Vec::new(),
                 name_portability,
                 unknown_length_files,
             });

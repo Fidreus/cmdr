@@ -32,6 +32,21 @@ pub(crate) fn resolve_path_volume_fast(path: &str) -> Option<VolumeInfo> {
     crate::volumes::resolve_path_volume_fast(path, row_sources())
 }
 
+/// Opens the Full Disk Access gate. If it was closed, launch registered no cloud drive, so they're
+/// registered now, on a thread of the blocking pool; `on_found` hears whether there are any.
+/// Returns that task, or `None` for a gate that was open already.
+pub(crate) fn open_disk_access_gate(
+    on_found: impl FnOnce() + Send + 'static,
+) -> Option<tauri::async_runtime::JoinHandle<()>> {
+    crate::fda_gate::open().then(|| {
+        tauri::async_runtime::spawn_blocking(move || {
+            if cloud_drives().register_all() {
+                on_found();
+            }
+        })
+    })
+}
+
 /// What puts a found cloud drive into this app's volume registry.
 pub(crate) fn cloud_drives() -> CloudDrives<'static> {
     CloudDrives {

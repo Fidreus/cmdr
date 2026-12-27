@@ -48,14 +48,14 @@ Delete or trash: confirmation, scan preview, and progress (`TransferProgressDial
   stay reachable.
 - **The trash is PER VOLUME** (`get_trash_dir`). Reveal through `revealFileInBestPane`: a trashed dotfile with hidden
   files off makes `moveCursor` throw. DETAILS § Undo and go-to-trash.
-- **`TransferProgressDialog` is shared** (`'delete' | 'trash'`), visible ≥400 ms.
+- **`TransferProgressDialog` is shared** (`'delete' | 'trash'`).
+- **Items a delete can't remove whole get no Delete** (`scan.blockedSources`). DETAILS.
 - **After delete, the cursor keeps its row**, or its index (clamped) once the row is gone
-  (`pane/listing/listing-diff-sync.svelte.ts`). Selection clears; both panes refresh.
+  (`pane/listing/listing-diff-sync.svelte.ts`).
 
 ## Backend touchpoints
 
-`delete/trash.rs`, `delete/walker.rs` + `delete/volume_walker.rs`, `delete/cloud_trash.rs` (routing).
-`WriteOperationType::Trash` is its own event-payload variant; the MCP `delete` tool opens this dialog
-(`delete-confirmation`).
+`delete/trash.rs`, `delete/walker.rs` + `delete/volume_walker.rs`, `delete/cloud_trash.rs` (routing). The MCP `delete`
+tool opens this dialog (`delete-confirmation`).
 
 Depth: `DETAILS.md`.

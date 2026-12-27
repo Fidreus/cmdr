@@ -14,7 +14,42 @@ use cmdr_operation_log::types::Initiator;
 use super::super::OperationEventSink;
 use super::super::event_sinks::CollectorEventSink;
 use super::super::testing::TestOperations;
-use super::super::types::{WriteOperationConfig, WriteOperationError};
+use super::super::types::{
+    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
+    WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteProgressEvent,
+    WriteSettledEvent, WriteSourceItemDoneEvent,
+};
+
+/// Takes write access off a folder the moment the delete starts removing, as someone else could: a
+/// folder closed any earlier refuses the delete before it takes anything (`unwritable_folders.rs`).
+struct ClosesOnFirstRemoval {
+    closes: std::path::PathBuf,
+    heard: CollectorEventSink,
+}
+
+impl OperationEventSink for ClosesOnFirstRemoval {
+    fn emit_progress(&self, event: WriteProgressEvent) {
+        if event.phase == WriteOperationPhase::Deleting {
+            fs::set_permissions(&self.closes, fs::Permissions::from_mode(0o555)).expect("close the folder");
+        }
+    }
+    fn emit_complete(&self, event: WriteCompleteEvent) {
+        self.heard.emit_complete(event);
+    }
+    fn emit_cancelled(&self, _event: WriteCancelledEvent) {}
+    fn emit_error(&self, event: WriteErrorEvent) {
+        self.heard.emit_error(event);
+    }
+    fn emit_conflict(&self, _event: crate::ArmedConflict) {}
+    fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
+    fn emit_source_item_done(&self, _event: WriteSourceItemDoneEvent) {}
+    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
+    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
+    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
+    fn emit_settled(&self, event: WriteSettledEvent) {
+        self.heard.emit_settled(event);
+    }
+}
 
 /// ERR-RB2XQ (cmdr-reports#122): a delete of an app whose nested folder was root-owned stopped
 /// on `EACCES` 2 ms in. The walker's counts reach the status cache only on a progress frame
@@ -36,9 +71,11 @@ async fn a_refused_delete_reports_every_file_it_already_removed() {
         fs::write(open.join(name), b"x").expect("a file it can delete");
     }
     fs::write(closed.join("kept.txt"), b"x").expect("a file it can't");
-    fs::set_permissions(&closed, fs::Permissions::from_mode(0o555)).expect("close the folder");
 
-    let events = Arc::new(CollectorEventSink::new());
+    let events = Arc::new(ClosesOnFirstRemoval {
+        closes: closed.clone(),
+        heard: CollectorEventSink::new(),
+    });
     TestOperations::new()
         .delete_files_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
@@ -54,12 +91,12 @@ async fn a_refused_delete_reports_every_file_it_already_removed() {
         .await
         .expect("the delete starts");
     wait_until_async(Duration::from_secs(5), "the delete to settle", || {
-        !events.settled.lock_ignore_poison().is_empty()
+        !events.heard.settled.lock_ignore_poison().is_empty()
     })
     .await;
     fs::set_permissions(&closed, fs::Permissions::from_mode(0o755)).expect("reopen the folder");
 
-    let errors = events.errors.lock_ignore_poison();
+    let errors = events.heard.errors.lock_ignore_poison();
     let [event] = errors.as_slice() else {
         panic!("one write-error, got {errors:?}");
     };

@@ -1937,6 +1937,22 @@
   "@errors.write.trashRefused.message.ownedByAnotherUser": {
     "sourceHash": "2ad40cf"
   },
+  "errors.write.trashRefused.message.folderOwnedByAnotherUser": "{count, plural, one {# carpeta pertenece a otro usuario, así que se ha quedado donde estaba.} many {# carpetas pertenecen a otro usuario, así que se han quedado donde estaban.} other {# carpetas pertenecen a otro usuario, así que se han quedado donde estaban.}}",
+  "@errors.write.trashRefused.message.folderOwnedByAnotherUser": {
+    "sourceHash": "b7c9f66"
+  },
+  "errors.write.trashRefused.message.folderReadOnly": "{count, plural, one {# carpeta es de solo lectura, así que se ha quedado donde estaba.} many {# carpetas son de solo lectura, así que se han quedado donde estaban.} other {# carpetas son de solo lectura, así que se han quedado donde estaban.}}",
+  "@errors.write.trashRefused.message.folderReadOnly": {
+    "sourceHash": "4864e36"
+  },
+  "errors.write.trashRefused.message.protectedFromDeletion": "{count, plural, one {# elemento está protegido para que no se elimine, así que se ha quedado donde estaba.} many {# elementos están protegidos para que no se eliminen, así que se han quedado donde estaban.} other {# elementos están protegidos para que no se eliminen, así que se han quedado donde estaban.}}",
+  "@errors.write.trashRefused.message.protectedFromDeletion": {
+    "sourceHash": "d1eed55"
+  },
+  "errors.write.trashRefused.message.alreadyInTrash": "{count, plural, one {# elemento ya está en la papelera.} many {# elementos ya están en la papelera.} other {# elementos ya están en la papelera.}}",
+  "@errors.write.trashRefused.message.alreadyInTrash": {
+    "sourceHash": "371ecc1"
+  },
   "errors.write.trashRefused.message.trashNotWritable": "{platform, select, windows {{count, plural, one {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que # elemento se ha quedado donde estaba.} many {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que # elementos se han quedado donde estaban.} other {Cmdr no puede poner nada en la Papelera de reciclaje de esta unidad, así que # elementos se han quedado donde estaban.}}} other {{count, plural, one {Cmdr no puede poner nada en la papelera de esta unidad, así que # elemento se ha quedado donde estaba.} many {Cmdr no puede poner nada en la papelera de esta unidad, así que # elementos se han quedado donde estaban.} other {Cmdr no puede poner nada en la papelera de esta unidad, así que # elementos se han quedado donde estaban.}}}}",
   "@errors.write.trashRefused.message.trashNotWritable": {
     "sourceHash": "f312676"
@@ -1980,6 +1996,26 @@
   "errors.write.trashRefused.suggestion.ownedByAnotherUser": "{platform, select, macos {El Finder sí puede moverlos después de pedir una contraseña de administrador.} windows {Con permisos de administrador sí se pueden mover. Pregunta a quien administre este PC.} other {Con permisos de administrador sí se pueden mover, por ejemplo con sudo en un terminal.}}",
   "@errors.write.trashRefused.suggestion.ownedByAnotherUser": {
     "sourceHash": "b2708c6"
+  },
+  "errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": "El Finder sí puede mover una carpeta así después de pedir una contraseña de administrador.",
+  "@errors.write.trashRefused.suggestion.folderOwnedByAnotherUser": {
+    "sourceHash": "c4e63c7"
+  },
+  "errors.write.trashRefused.suggestion.folderReadOnly": "Activa el acceso de escritura en Obtener información, en el Finder, e inténtalo de nuevo.",
+  "@errors.write.trashRefused.suggestion.folderReadOnly": {
+    "sourceHash": "460996e"
+  },
+  "errors.write.trashRefused.suggestion.protectedFromDeletion": "macOS protege así algunas de sus propias carpetas, como Documentos y el Buzón de entrega de la carpeta Pública. Lo mejor es dejarlas donde están.",
+  "@errors.write.trashRefused.suggestion.protectedFromDeletion": {
+    "sourceHash": "7d69eb3"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithKey": "Para deshacerte de ellos del todo, elimínalos permanentemente con {deletePermanentlyKey}.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithKey": {
+    "sourceHash": "7be3601"
+  },
+  "errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": "Para deshacerte de ellos del todo, usa el comando Eliminar permanentemente.",
+  "@errors.write.trashRefused.suggestion.alreadyInTrashWithoutKey": {
+    "sourceHash": "5f448cc"
   },
   "errors.write.trashRefused.suggestion.trashNotWritableWithKey": "{platform, select, macos {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un Mac nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. En tu disco de arranque, es la carpeta oculta .Trash de tu carpeta de inicio. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} windows {Esto puede pasar cuando cambian los permisos de la Papelera de reciclaje, por ejemplo, después de pasarte a un PC nuevo. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.} other {Esto puede pasar cuando cambian los permisos de la carpeta de la papelera, por ejemplo, después de pasarte a un ordenador nuevo. Para arreglarlo, vuelve a hacer que tu cuenta de usuario sea la propietaria de la carpeta de la papelera, con acceso de lectura y escritura. Aun así puedes eliminar los elementos permanentemente con {deletePermanentlyKey}.}}",
   "@errors.write.trashRefused.suggestion.trashNotWritableWithKey": {
@@ -2428,6 +2464,42 @@
   "errors.write.cantTellIfArchiveIsASource.suggestion": "Ponle otro nombre al archivo comprimido o guárdalo en otra carpeta. Si sabes con certeza que es otro archivo, elimínalo primero y vuelve a comprimir.",
   "@errors.write.cantTellIfArchiveIsASource.suggestion": {
     "sourceHash": "2945bff"
+  },
+  "errors.write.foldersNotWritable.title.one": "No se puede eliminar {name}",
+  "@errors.write.foldersNotWritable.title.one": {
+    "sourceHash": "814580f"
+  },
+  "errors.write.foldersNotWritable.title.some": "No es posible eliminar {blockedText} de {totalText} elementos",
+  "@errors.write.foldersNotWritable.title.some": {
+    "sourceHash": "873a783"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserOne": "{name}, o una carpeta que contiene, pertenece a otro usuario, así que Cmdr no puede eliminarlo todo.",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserOne": {
+    "sourceHash": "265a17b"
+  },
+  "errors.write.foldersNotWritable.message.readOnlyOne": "{name}, o una carpeta que contiene, es de solo lectura, así que Cmdr no puede eliminarlo todo.",
+  "@errors.write.foldersNotWritable.message.readOnlyOne": {
+    "sourceHash": "4a7bdc7"
+  },
+  "errors.write.foldersNotWritable.message.ownedByAnotherUserSome": "{count, plural, one {# elemento pertenece a otro usuario o contiene una carpeta que le pertenece.} many {# elementos pertenecen a otro usuario o contienen una carpeta que le pertenece.} other {# elementos pertenecen a otro usuario o contienen una carpeta que le pertenece.}}",
+  "@errors.write.foldersNotWritable.message.ownedByAnotherUserSome": {
+    "sourceHash": "244fca8"
+  },
+  "errors.write.foldersNotWritable.message.readOnlySome": "{count, plural, one {# elemento es de solo lectura o contiene una carpeta que lo es.} many {# elementos son de solo lectura o contienen una carpeta que lo es.} other {# elementos son de solo lectura o contienen una carpeta que lo es.}}",
+  "@errors.write.foldersNotWritable.message.readOnlySome": {
+    "sourceHash": "4b8c859"
+  },
+  "errors.write.foldersNotWritable.message.nothingDeleted": "No se ha eliminado nada.",
+  "@errors.write.foldersNotWritable.message.nothingDeleted": {
+    "sourceHash": "eda0cd6"
+  },
+  "errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": "{platform, select, macos {El Finder puede eliminarlo todo después de pedir una contraseña de administrador.} windows {Con permisos de administrador se puede eliminar todo. Pregunta a quien administre este PC.} other {Con permisos de administrador se puede eliminar todo, por ejemplo con sudo en un terminal.}}",
+  "@errors.write.foldersNotWritable.suggestion.ownedByAnotherUser": {
+    "sourceHash": "029e080"
+  },
+  "errors.write.foldersNotWritable.suggestion.readOnly": "{platform, select, macos {Activa el acceso de escritura en Obtener información, en el Finder, e inténtalo de nuevo.} windows {Activa el acceso de escritura en las Propiedades de la carpeta e inténtalo de nuevo.} other {Activa el acceso de escritura e inténtalo de nuevo.}}",
+  "@errors.write.foldersNotWritable.suggestion.readOnly": {
+    "sourceHash": "abc258c"
   },
   "errors.write.mountedVolumeInside.title": "Hay una unidad montada de por medio",
   "@errors.write.mountedVolumeInside.title": {

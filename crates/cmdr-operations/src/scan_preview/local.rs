@@ -253,6 +253,16 @@ pub(crate) fn run_scan_preview(
     drop(estimate_tx);
     let estimate = estimate_worker.and_then(|handle| handle.join().ok());
 
+    // Asked of the finished list, so the walk's own path costs nothing more.
+    let blocked_sources = if purpose == ScanPreviewPurpose::Delete && result.is_ok() {
+        use super::super::delete::unwritable_folders::what_the_os_refuses;
+        let items = files.iter().map(|file| file.path.as_path());
+        let items = items.chain(dirs.iter().map(PathBuf::as_path));
+        what_the_os_refuses(&sources, items, &|| pause.told_to_stop()).blocked
+    } else {
+        Vec::new()
+    };
+
     // The cancel signal, not the shape of `result`, decides whether this was a
     // cancel: a cancelled walk unwinds through `on_cancelled` into the Err arm,
     // so reading the error would reach a waiting operation as a failure whose
@@ -337,6 +347,7 @@ pub(crate) fn run_scan_preview(
                 dedup_bytes_total: dedup_bytes,
                 estimated_compressed_bytes: estimate,
                 online_only_found: online_only_seen.load(Ordering::Relaxed),
+                blocked_sources,
                 name_portability,
                 // A local walk reads every file's size off its stat.
                 unknown_length_files: 0,

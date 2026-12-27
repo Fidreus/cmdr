@@ -21,7 +21,7 @@ import { capabilitiesForPane } from '../volume/volume-capabilities'
 import { rowIsServedByGitPortal } from '../volume/row-capabilities'
 import { pathCrossesArchiveBoundary } from '../volume/archive-paths'
 import { paneOffersTrash } from './trash-availability'
-import { cloudOnlineOnlyRouting, NO_ONLINE_ONLY } from './cloud-trash-routing'
+import { cloudOnlineOnlyRouting, deleteModeFor, NO_ONLINE_ONLY } from './cloud-trash-routing'
 import { readOnlyArchiveAlert } from './read-only-archive-alert'
 import { checkTransferDestinationGuard, checkTransferSourceGuard } from './transfer-entry'
 import { answeringDialogOpen, operationStartIsBlocked, refuseOpening } from './operation-start-gate'
@@ -558,8 +558,8 @@ export function createFileOperationCommands(
       items: summarizeDeleteItems(sourceItems),
       sourcePaths,
       sourceFolderPath: getCommonParentPath(sourcePaths),
-      isPermanent: permanent || cloud.onlineOnly !== null,
-      supportsTrash: cloud.onlineOnly === null ? sourceVolume.supportsTrash : false,
+      ...deleteModeFor(cloud, { permanent, offersTrash: () => sourceVolume.supportsTrash }),
+      alreadyInTrash: cloud.alreadyInTrash,
       cloudOnlineOnly: cloud.onlineOnly,
       cloudFolderMayHoldOnlineOnly: cloud.folderMayHoldOnlineOnly,
       isFromCursor: !hasSelection,
@@ -708,10 +708,10 @@ export function createFileOperationCommands(
     // Shift+F8 back to the trash, into the download this routing exists to
     // avoid. An archive already has no trash, so it never needs asking.
     const cloud = sourceIsArchive ? NO_ONLINE_ONLY : await cloudOnlineOnlyRouting(sourcePaths)
-    // `paneOffersTrash` answers CAN it (volume + archive); online-only is this
-    // site's own reason to force a permanent delete, laid on top.
-    const supportsTrash =
-      cloud.onlineOnly === null && paneOffersTrash(sourceVolId, sourceFolderPath, access.getVolumes())
+    const mode = deleteModeFor(cloud, {
+      permanent: permanent || sourceIsArchive,
+      offersTrash: () => paneOffersTrash(sourceVolId, sourceFolderPath, access.getVolumes()),
+    })
 
     const held = waiting.goOn()
     if (!held) return false
@@ -721,8 +721,8 @@ export function createFileOperationCommands(
       sourcePaths,
       itemSizes,
       sourceFolderPath,
-      isPermanent: permanent || sourceIsArchive || cloud.onlineOnly !== null,
-      supportsTrash,
+      ...mode,
+      alreadyInTrash: cloud.alreadyInTrash,
       isArchive: sourceIsArchive,
       cloudOnlineOnly: cloud.onlineOnly,
       cloudFolderMayHoldOnlineOnly: cloud.folderMayHoldOnlineOnly,

@@ -38,6 +38,10 @@ pub enum GetInfoError {
     /// nothing has to read the message.
     #[error("osascript launch refused (errno {errno:?})")]
     LaunchRefused { errno: Option<i32> },
+    /// The path is no place on this Mac (a server's, a phone's), so Finder has nothing to
+    /// show and wasn't asked.
+    #[error("no path Finder can see")]
+    NotOnThisMac,
     /// The ask didn't finish inside the command's deadline.
     #[error("timed out")]
     TimedOut,

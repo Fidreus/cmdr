@@ -34,7 +34,6 @@ use std::sync::Arc;
 use super::super::super::state::WriteOperationState;
 use super::super::super::transfer_tree::{NodeId, TreeLevel, TreeOrder};
 use super::super::super::twin_names::lands_beside_unreached;
-use super::super::super::types::SkipCause;
 use super::super::dest_name_index::DestNameIndex;
 use super::super::transfer_driver::SourceProgress;
 use super::super::transfer_probe::{TaskPhase, set_task_phase};
@@ -50,6 +49,7 @@ use super::merge_leaves::{
     LeafPool, LeafRow, RefusedChild, RefusedFolder, copy_leaf, copy_link_leaf, leave_out_link, refuse_child,
     skip_if_folder_refused,
 };
+use super::merge_left_by_agent::{AgentsChild, LeftByAgent, leave_out};
 use super::preflight::SourceFileFacts;
 use super::rename_merge::merges_as_a_directory;
 use super::source_ledger::stamp_listed;
@@ -685,31 +685,21 @@ impl<'a> Walk<'a, '_> {
                 refuse_child(pool, merge, created, progress, source_volume, refused).await?;
                 continue;
             }
-            // What an agent's transfer must leave out, judged before anything is asked of the
-            // destination: a protected entry where it sits (credentials, a profile, Cmdr's data),
-            // and one whose LANDING is protected or autostart ground the person didn't agree to
-            // there (`app/.git/hooks/x` merging into a repo, `Library/LaunchAgents` into a home),
-            // or Cmdr's data, each by name (`host::ProtectedEntries`). A level this walk made held
-            // nothing, so a landing in it merges into nothing.
-            if let Some(protected) = state.protected.as_deref() {
+            // What an agent's transfer must leave out is judged before anything is asked of the
+            // destination (`merge_left_by_agent.rs`).
+            let child = AgentsChild {
+                entry,
+                source: &child_source,
+                landing: state.protected.as_ref().and_then(|_| name.under(join_dir).ok()),
+                into_a_new_folder: level_made_here,
+            };
+            if child.must_stay(pool, state, source_volume, dest_volume).await? {
                 let is_folder = merges_as_a_directory(entry);
-                let lands_out = name.under(join_dir).map_or(true, |landing| {
-                    let grounds = protected.lands_in(&landing, is_folder);
-                    state.landing_stays_out(&landing, grounds, || !level_made_here)
-                });
-                if lands_out || protected.sits_in(&child_source, is_folder).any() {
-                    let child_row = tree_level.child(&name_text, is_folder, entry.size.unwrap_or(0));
-                    leave_out(
-                        state,
-                        created,
-                        progress,
-                        entry,
-                        &child_source,
-                        child_row,
-                        LeftByAgent::Protected,
-                    );
-                    continue;
-                }
+                let child_row = tree_level.child(&name_text, is_folder, entry.size.unwrap_or(0));
+                child
+                    .leave(pool, state, created, progress, source_volume, child_row)
+                    .await;
+                continue;
             }
             // A name the folder lists for an item no lookup finds: taken, and nothing can replace it,
             // so the child stays out, ❌ never a second one that looks the same.
@@ -1168,40 +1158,6 @@ impl Level {
             DirectoryCreation::AlreadyExisted
         }
     }
-}
-
-/// What an agent's walk leaves out ([`leave_out`]).
-#[derive(Clone, Copy)]
-enum LeftByAgent {
-    Protected,
-    Link,
-}
-
-/// Leaves one child of an agent's walk where it is: named in the skip list with `cause`, kept by a
-/// move's sweep (`CreatedPaths::record_skip`, so its folder stays and nothing reads as "appeared"),
-/// and credited to the bars like any skip. A folder's subtree bytes stay in the scan's totals,
-/// which ran before and without the check.
-fn leave_out(
-    state: &WriteOperationState,
-    created: &CreatedPaths,
-    progress: &Arc<SourceProgress>,
-    entry: &FileEntry,
-    child: &AppPath,
-    node: Option<NodeId>,
-    cause: LeftByAgent,
-) {
-    let why = NotLanded::because(match cause {
-        LeftByAgent::Protected => SkipReason::Protected,
-        LeftByAgent::Link => SkipReason::LinkNotFollowed,
-    });
-    let cause = match cause {
-        LeftByAgent::Protected => SkipCause::Protected,
-        LeftByAgent::Link => SkipCause::Link,
-    };
-    state.skips.record(failed_path_text(child), cause);
-    let skipped_bytes = if entry.is_directory { 0 } else { entry.size.unwrap_or(0) };
-    created.record_skip(child.to_owned(), why);
-    progress.skip_leaf(skipped_bytes, node, why);
 }
 
 /// Whether this backend's `create_directory` reliably returns

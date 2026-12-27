@@ -246,6 +246,8 @@ fn a_refused_trash_ships_no_part_of_the_name_its_os_sentence_repeats() {
         reason: TrashRefusalKind::TrashNotWritable,
         // The shape that shipped, before the codes had a field of their own.
         codes: None,
+        // "Show in Finder" opens this one.
+        show_path: Some(path.into()),
         // `refused_summary`'s shape: each refused path, marked, then the OS's words about it.
         message: ErrorDetail::path_then(path, words),
         online_only: false,
@@ -281,7 +283,8 @@ fn a_refused_trash_keeps_its_os_error_codes_under_the_report_cap() {
     let error = WriteOperationError::TrashRefused {
         item_count: 14,
         reason: TrashRefusalKind::TrashNotWritable,
-        codes: Some(codes.to_string()),
+        codes: Some(codes.into()),
+        show_path: None,
         message: ErrorDetail::path_then(
             path,
             ": the Trash refused it (TrashNotWritable): “access_and_usage_2026-11-24.csv” couldn’t be moved to the trash because you don’t have permission to access it.",

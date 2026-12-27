@@ -1584,6 +1584,10 @@
   "@commands.handler.getInfo.openAutomationSettings": {
     "sourceHash": "f2708a0"
   },
+  "commands.handler.getInfo.notOnThisMac": "Finder не бачить цього елемента, тож вікна «Досьє» для нього немає. Що про нього знає Cmdr, покаже команда «Розкажіть про це».",
+  "@commands.handler.getInfo.notOnThisMac": {
+    "sourceHash": "cc5862b"
+  },
   "commands.handler.getInfo.notReached": "Cmdr не вдалося звʼязатися з Finder, щоб відкрити «Досьє». Спробуйте ще раз.",
   "@commands.handler.getInfo.notReached": {
     "sourceHash": "9cbc272"

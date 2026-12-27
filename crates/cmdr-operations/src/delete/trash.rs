@@ -29,9 +29,67 @@ use cmdr_fs::log_private::LogPrivate;
 
 mod platform;
 
-pub(crate) use platform::{BatchPersonWait, NoPersonWait, move_to_trash_with};
+pub use platform::trash_dir_for_path;
+pub(crate) use platform::{BatchPersonWait, NoPersonWait};
 pub(crate) use platform::{REPORTS_WHERE_IT_LANDS, forget_restored};
-pub use platform::{move_to_trash_sync, trash_dir_for_path};
+
+/// Moves ONE item to the OS's trash ([`platform::move_to_trash_with`]), refusing one that's in it
+/// already: macOS answers that move as done and moves nothing, so every caller would tell the person,
+/// and the history, of a trash that never happened.
+pub(crate) fn move_to_trash_with(
+    path: &Path,
+    finder: FinderFallback,
+    person: &dyn platform::PersonWait,
+) -> Result<TrashLanding, MutationError> {
+    if already_in_trash(path) {
+        return Err(MutationError::TrashRefused {
+            reason: TrashRefusalKind::AlreadyInTrash,
+            detail: "already in the trash".to_string(),
+            codes: None,
+        });
+    }
+    platform::move_to_trash_with(path, finder, person)
+}
+
+/// [`move_to_trash_with`] without Finder: every caller but a trash batch the person let ask Finder.
+/// Answers the item's in-trash location when the OS reports one.
+pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+    move_to_trash_with(path, FinderFallback::Off, &NoPersonWait).map(|landing| landing.path().map(Path::to_path_buf))
+}
+
+/// Whether what's in `folder` is in the trash: `folder` is its own drive's trash folder, or inside it.
+/// Only macOS names that folder ([`trash_dir_for_path`]), so the other systems answer `false`.
+/// Blocking, though a path with no trash folder in it costs nothing.
+pub(crate) fn is_in_trash_folder(folder: &Path) -> bool {
+    is_in_trash_folder_with(folder, &trash_dir_for_path)
+}
+
+/// Whether `item` is in the trash. The trash folder itself isn't.
+pub(crate) fn already_in_trash(item: &Path) -> bool {
+    item.parent().is_some_and(is_in_trash_folder)
+}
+
+/// [`is_in_trash_folder`] with the OS's answer handed in.
+fn is_in_trash_folder_with(folder: &Path, trash_of: &dyn Fn(&Path) -> Option<PathBuf>) -> bool {
+    use cmdr_fs::file_identity::{FileId, Follow};
+
+    // `~/.Trash`, `/Volumes/<name>/.Trashes/<uid>`: asked first, since the OS's answer costs a call into
+    // Cocoa per item. By name alone it's no answer: anybody can call a folder `.Trash`.
+    let may_be_trash = |level: &&Path| {
+        level
+            .file_name()
+            .is_some_and(|name| name == ".Trash" || name == ".Trashes")
+    };
+    if folder.ancestors().find(may_be_trash).is_none() {
+        return false;
+    }
+    let Some(trash) = trash_of(folder) else { return false };
+    // By identity too: the folder may be reached through a link or a firmlink.
+    let trash_id = FileId::at(&trash, Follow::Links);
+    folder
+        .ancestors()
+        .any(|level| level == trash || (trash_id.is_some() && FileId::at(level, Follow::Links) == trash_id))
+}
 
 /// Whether a trash may ask Finder to take a cloud-drive item every in-process route
 /// refused (cmdr-reports#164). A type, ❌ not a bare `bool`, so no call site can
@@ -509,7 +567,8 @@ pub(super) fn trash_files_through(
         let failure = WriteOperationError::TrashRefused {
             item_count: errors.len(),
             reason,
-            codes: refused_codes(&errors),
+            codes: refused_codes(&errors).map(Into::into),
+            show_path: show_path(&errors, reason),
             message: error_summary,
             by_reason: TrashRefusedReason::grouped(reasons_of(&errors)),
             // One evicted item is enough to make the FDA advice wrong for this
@@ -578,6 +637,15 @@ fn refused_codes(errors: &[TrashItemError]) -> Option<String> {
         }
     }
     (!distinct.is_empty()).then(|| distinct.join("; "))
+}
+
+/// The item the error dialog's "Show in Finder" shows: the first one refused for `reason`, where the
+/// file manager can do what we can't.
+fn show_path(errors: &[TrashItemError], reason: TrashRefusalKind) -> Option<Box<str>> {
+    use TrashRefusalKind::{FolderOwnedByAnotherUser, FolderReadOnly};
+    matches!(reason, FolderOwnedByAnotherUser | FolderReadOnly).then_some(())?;
+    let shown = errors.iter().find(|e| e.reason == reason)?;
+    Some(crate::wire_paths::engine_text(&shown.path).into())
 }
 
 /// How many distinct code chains a batch refusal names.
