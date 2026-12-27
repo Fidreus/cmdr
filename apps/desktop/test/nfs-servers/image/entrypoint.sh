@@ -14,6 +14,8 @@ set -e
 NFS_PORT="${NFS_PORT:?the compose file sets NFS_PORT}"
 MOUNT_PORT="${MOUNT_PORT:?the compose file sets MOUNT_PORT}"
 NFSD_THREADS="${NFSD_THREADS:-8}"
+USER_NAME="${USER_NAME:-test_user_1}"
+USER_PASSWORD="${USER_PASSWORD:-openthedoor}"
 
 if ! grep -qw nfsd /proc/filesystems; then
     # On Linux the host kernel builds `nfsd` as a module, and a container can't
@@ -24,6 +26,14 @@ if ! grep -qw nfsd /proc/filesystems; then
 fi
 if ! mountpoint -q /proc/fs/nfsd; then
     mount -t nfsd nfsd /proc/fs/nfsd
+fi
+
+# The side door's account, the exports' owner. Once per container: a restart runs this script again
+# on the same filesystem, and a second `adduser` would end it under `set -e`.
+if [ ! -f /etc/fixture-configured ]; then
+    adduser -D -u 1000 -s /bin/sh "$USER_NAME"
+    echo "$USER_NAME:$USER_PASSWORD" | chpasswd
+    touch /etc/fixture-configured
 fi
 
 # ── The exports ──────────────────────────────────────────────────────

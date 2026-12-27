@@ -103,9 +103,10 @@ still registers `nlockmgr` on random ports; nothing here uses it.
 ## The side door
 
 `sshd` runs beside knfsd, signing in `test_user_1` (uid and gid 1000, the exports' owner) on the fixtures' public
-password. The Playwright specs write and read the export through it (`apps/desktop/test/e2e-shared/place-fixtures.ts`),
-so what they assert isn't the app's own word. ❗ Its port is never published: only a container on this stack's Docker
-network reaches it, which is the Linux E2E lane's.
+password. The entrypoint makes the account, once per container, from `USER_NAME` and `USER_PASSWORD`. The Playwright
+specs write and read the export through it (`apps/desktop/test/e2e-shared/place-fixtures.ts`), so what they assert isn't
+the app's own word. ❗ Its port is never published: only a container on this stack's Docker network reaches it, which is
+the Linux E2E lane's.
 
 ## Reaching /secure
 
