@@ -317,9 +317,10 @@ Pure: the coalescer (`coalescing_tests.rs`), `tick_is_loud` + `live_debounce_wai
 enrich pass, deletion-driven GC, the throttle/cancel decision, the edge-triggered `Completed` consumption
 (`gc_fires_on_a_completed_edge_never_a_retained_poll`), the hazard it defends against
 (`gc_over_an_empty_index_would_delete_everything_which_is_why_it_gates_on_completed`), the scoped walk, the scoped GC vs
-the whole-store trap, the sibling re-qualify, symlink rows dropped from both walks and GC'd when stored earlier
-(`enrich_symlink_tests.rs`), the DEFER of a below-threshold folder and the ENRICH of an overridden one (both keeping
-deferred rows for GC), and the mid-`analyze` exclusion veto. The master-toggle behavior is pinned by
+the whole-store trap, and the sibling re-qualify (`enrich_scoped_tests.rs`), the CLIP stamp and model removal
+(`enrich_clip_tests.rs`), symlink rows dropped from both walks and GC'd when stored earlier (`enrich_symlink_tests.rs`),
+the DEFER of a below-threshold folder and the ENRICH of an overridden one (both keeping deferred rows for GC), and the
+mid-`analyze` exclusion veto. The master-toggle behavior is pinned by
 `a_pass_no_ops_while_disabled_and_enriches_once_enabled` (the disable → no-op → re-enable → enrich cycle) and
 `disabling_the_master_toggle_stops_a_running_pass_and_keeps_rows` (real red→green: the running pass stops early, rows
 preserved). `live_tests.rs` runs the tick end to end over a registered read pool (re-enrich-on-modify, below-threshold

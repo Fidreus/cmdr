@@ -7,7 +7,8 @@
 use cmdr_fs::testing::test_volume_id;
 
 use super::enrich::{enrich_and_gc, load_statuses, walk_image_entries, walk_image_entries_in_dirs};
-use super::enrich_tests::{build_index, media_writer, no_op_hooks, seed_media, touched};
+use super::enrich_scoped_tests::{seed_media, touched};
+use super::enrich_tests::{build_index, media_writer, no_op_hooks};
 use crate::indexing::store::{IndexStore, resolve_path};
 use crate::media_index::backend::fake::FakeVisionBackend;
 use crate::media_index::coverage::count_qualifying_images;

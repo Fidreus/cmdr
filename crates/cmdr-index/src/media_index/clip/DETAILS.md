@@ -293,5 +293,5 @@ red→green unit tests, as are the lazy-load and per-tower reclaim rules in `tow
 temp model dir pins "an enrichment-only session never loads the text tower" and "only the tower that verified loses its
 source" with no model and no ANE. The delete-model path is pinned by
 `writer::tests::prune_all_clip_drops_embeddings_resets_stamps_and_keeps_vision` and
-`enrich_tests::delete_clip_model_removes_the_model_and_every_volumes_embeddings`. The Core ML FFI itself isn't unit
+`enrich_clip_tests::delete_clip_model_removes_the_model_and_every_volumes_embeddings`. The Core ML FFI itself isn't unit
 tested (it needs the real model on-device).

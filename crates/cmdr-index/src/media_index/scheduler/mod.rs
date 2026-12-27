@@ -86,7 +86,11 @@ use lifecycle::{kick_ready_passes_from, wire_volume};
 #[cfg(test)]
 mod coalescing_tests;
 #[cfg(test)]
+mod enrich_clip_tests;
+#[cfg(test)]
 mod enrich_memory_tests;
+#[cfg(test)]
+mod enrich_scoped_tests;
 #[cfg(test)]
 mod enrich_symlink_tests;
 #[cfg(test)]
