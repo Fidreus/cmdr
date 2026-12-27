@@ -70,6 +70,7 @@ use russh::keys::{Algorithm, HashAlg, PublicKeyOrCertificate};
 use russh::{Channel, Disconnect};
 
 mod platform;
+mod refusal_text;
 mod sign_in;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -512,6 +513,7 @@ async fn open_channel(
 /// hands the engine.
 fn spawn_engine(host: &VolumeHost, channel: Channel<client::Msg>) -> StartingEngine {
     let (reader, writer) = tokio::io::split(channel.into_stream());
+    let reader = refusal_text::ReadableRefusals::new(reader);
     host.runtime().spawn(Sftp::new(writer, reader, SftpOptions::new()))
 }
 

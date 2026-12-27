@@ -63,16 +63,22 @@ pub(crate) struct FakeSftp {
     /// What every folder lists, in the server's own bytes, each a plain file. A name in here
     /// can be removed, renamed, and stat'ed in any folder. ❗ Nothing changes for it.
     pub names: &'static [&'static [u8]],
+    /// Whether a refusal's message repeats the path as sent, as servers written in Go do.
+    pub refusals_name_the_path: bool,
+}
+
+/// The path a request's `body` starts with, as sent.
+fn path_of(body: &[u8]) -> &[u8] {
+    body.split_first_chunk::<4>()
+        .and_then(|(len, rest)| rest.get(..u32::from_be_bytes(*len) as usize))
+        .unwrap_or_default()
 }
 
 impl FakeSftp {
     /// Whether the path a request's `body` starts with ends in one of [`Self::names`].
     fn lists(&self, body: &[u8]) -> bool {
-        let Some((len, rest)) = body.split_first_chunk::<4>() else {
-            return false;
-        };
-        let path = rest.get(..u32::from_be_bytes(*len) as usize).unwrap_or_default();
-        path.rsplit(|byte| *byte == b'/')
+        path_of(body)
+            .rsplit(|byte| *byte == b'/')
             .next()
             .is_some_and(|name| self.names.contains(&name))
     }
@@ -96,7 +102,7 @@ impl FakeSftp {
         let (id, body) = rest.split_at(4);
         // Status code, then an empty message and language.
         let status = |code: u32| framed(&[&[101], id, &code.to_be_bytes(), &[0; 8]]);
-        let (ok, end, no_such_file, unsupported) = (0, 1, 2, 8);
+        let (ok, end, no_such_file, unsupported) = (0u32, 1, 2, 8);
         // Each handle names one READDIR's worth: "0" has the names, "1" is spent.
         Some(match kind {
             REALPATH => match self.realpath {
@@ -142,6 +148,11 @@ impl FakeSftp {
                     0o040_755
                 } else if self.files.contains(&path) || self.lists(body) {
                     0o100_644
+                } else if self.refusals_name_the_path {
+                    let path = path_of(body);
+                    let len = u32::try_from(path.len()).expect("a short path").to_be_bytes();
+                    let code = u32::to_be_bytes(no_such_file);
+                    return Some(framed(&[&[101], id, &code, &len, path, &[0; 4]]));
                 } else {
                     return Some(status(no_such_file));
                 };

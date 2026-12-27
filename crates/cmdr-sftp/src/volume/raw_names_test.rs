@@ -35,13 +35,18 @@ const STAT: u8 = 17;
 const MKDIR: u8 = 14;
 
 async fn server_holding(names: &'static [&'static [u8]]) -> (RecordingServer, SftpVolume) {
+    volume_on(FakeSftp {
+        folders: &["/"],
+        names,
+        ..FakeSftp::default()
+    })
+    .await
+}
+
+async fn volume_on(sftp: FakeSftp) -> (RecordingServer, SftpVolume) {
     let server = RecordingServer::start(Door {
         open: true,
-        sftp: Some(FakeSftp {
-            folders: &["/"],
-            names,
-            ..FakeSftp::default()
-        }),
+        sftp: Some(sftp),
         ..Door::default()
     })
     .await;
@@ -122,4 +127,53 @@ async fn a_name_that_looks_like_an_escape_goes_back_as_it_was_listed() {
         .expect("deletes");
 
     assert_eq!(server.requests(REMOVE), vec![string(format!("/{LISTED}").as_bytes())]);
+}
+
+/// A hostile server's names that would climb, split, or cut a path short: none is a row, and the
+/// honest names beside them still are. An escape can't smuggle one in either, since every escape
+/// decodes to a byte of `0x80` or above.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_name_that_would_lead_elsewhere_is_no_row() {
+    const HOSTILE: &[&[u8]] = &[
+        b"",
+        b".",
+        b"..",
+        b"/",
+        b"/etc",
+        b"../up\xE9",
+        b"in/side\xE9",
+        b"x\xE9/../../up",
+        b"cut\0\xE9",
+        E_ACUTE,
+    ];
+    let (_server, volume) = server_holding(HOSTILE).await;
+    let rows = volume.list_directory(&app_at(&volume, "/"), None).await.expect("lists");
+    let names: Vec<_> = rows
+        .iter()
+        .map(|row| row.name.to_native_bytes().expect("bytes").into_owned())
+        .collect();
+    assert_eq!(names, vec![E_ACUTE.to_vec()]);
+}
+
+/// Some servers repeat the path in a refusal's message, raw bytes and all. A name that isn't
+/// there is a plain "not there", and the session goes on.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_refusal_that_repeats_the_raw_name_keeps_the_session() {
+    use cmdr_fs::volume::{Presence, VolumeError};
+    let (_server, volume) = volume_on(FakeSftp {
+        folders: &["/"],
+        names: &[E_ACUTE],
+        refusals_name_the_path: true,
+        ..FakeSftp::default()
+    })
+    .await;
+    let gone = app_at(&volume, "/")
+        .join(&AppNameBuf::from_native_bytes(E_GRAVE).expect("a name"))
+        .expect("joins");
+
+    let answer = volume.get_metadata(&gone).await;
+    assert!(matches!(answer, Err(VolumeError::NotFound(_))), "{answer:?}");
+    assert_eq!(volume.presence(&gone).await, Presence::Absent);
 }

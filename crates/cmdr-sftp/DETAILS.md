@@ -781,6 +781,11 @@ with it the session.
 - **Where a name can't land, the copy says it's the name**: a Mac's disk answers `EILSEQ`, and SMB, WebDAV, S3, MTP, and
   ADB answer `VolumeError::name_it_cant_spell` before they ask the server. Both are `InvalidName`, so the engine asks
   per file (`crates/cmdr-operations/src/refused_name.rs`).
+- **A refusal that repeats the name doesn't end the session** (`transport/refusal_text.rs`). Go's `pkg/sftp` puts the
+  path in its status message (`statusFromError`, read in v1.13.9, 2026-12-27), and the client reads that message as
+  strict UTF-8 in its read task, 0.26.1 included. So every copy of such a file onto such a server ended the session at
+  its first question, whether the name is free. The filter turns the message's bad bytes into `?`, in place. Goes away
+  once `openssh-sftp-protocol-error`'s `ErrMsg` takes bytes.
 - **A home folder with such a name is no home** (§ "The home folder"): the start folder is stored as text.
 
 **On Windows upstream still reads names as text**, so one still ends the session there: every later request answers
