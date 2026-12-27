@@ -25,6 +25,7 @@ use super::is_created_in_place;
 use super::target::{StoredPath, removal_target, stored_leaf};
 use super::wait_notice::ItemsInUse;
 use cmdr_fs::app_path::{AppPath, Namer};
+use cmdr_fs::file_identity::{Follow, Sameness};
 use cmdr_fs::metadata::AttributeState;
 use cmdr_fs::volume::app_paths::RootMove;
 use cmdr_fs::volume::{Volume, VolumeError, VolumeId};
@@ -319,6 +320,18 @@ pub trait RollbackRunner: Sync {
         _b: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
         Box::pin(std::future::ready(true))
+    }
+
+    /// Whether the paths `a` and `b` lead to one file, by which file it is, ❌ never by any date.
+    /// Asked right before a copy goes because its original stands. ❗ `Different` lets it go, so it
+    /// takes proof. Defaults to `Unknown`, which keeps both, for a runner that can't look.
+    fn one_file<'a>(
+        &'a self,
+        _a: (&'a dyn Volume, &'a AppPath),
+        _b: (&'a dyn Volume, &'a AppPath),
+        _follow: Follow,
+    ) -> Pin<Box<dyn Future<Output = Sameness> + Send + 'a>> {
+        Box::pin(std::future::ready(Sameness::Unknown))
     }
 
     /// When the link at `path` was last put there, in Unix seconds: made, renamed, or moved in,

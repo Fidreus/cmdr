@@ -58,7 +58,7 @@ pub(super) async fn remove_moved_copy(
         }
         return delete_moved_copy(runner, moved).await;
     }
-    if !still_the_two(unit, record, moved, home).await {
+    if !still_the_two(runner, unit, record, moved, home).await {
         return KEEP;
     }
     let Some(size) = record.moved.size else { return KEEP };
@@ -75,7 +75,7 @@ pub(super) async fn remove_moved_copy(
         }
         // Reading them can take minutes, so everything else is looked at again, right before
         // the act.
-        if !still_the_two(unit, record, moved, home).await {
+        if !still_the_two(runner, unit, record, moved, home).await {
             return KEEP;
         }
     }
@@ -132,7 +132,13 @@ pub(super) fn home_with_its_copy(last_try: &mut LastTry, half: &HalfMoved) -> It
 
 /// Whether `moved` and `home` are the two files `record` left, unchanged as far as their looks
 /// tell, and not one file under two names.
-async fn still_the_two(unit: &RollbackUnit, record: &CameHome, moved: End<'_>, home: End<'_>) -> bool {
+async fn still_the_two(
+    runner: &dyn RollbackRunner,
+    unit: &RollbackUnit,
+    record: &CameHome,
+    moved: End<'_>,
+    home: End<'_>,
+) -> bool {
     // A copy is as long as what it was read from.
     if record.home.size != record.moved.size {
         return false;
@@ -141,7 +147,13 @@ async fn still_the_two(unit: &RollbackUnit, record: &CameHome, moved: End<'_>, h
     // file came home can't be told from an older one, so it counts as newer.
     let mut links = LinksSinceCopy::new(record.at - 1);
     if links
-        .keep_the_ends_apart(home.volume.as_ref(), moved.volume.as_ref(), unit)
+        .keep_the_ends_apart(
+            runner,
+            home.volume.as_ref(),
+            moved.volume.as_ref(),
+            unit,
+            unit.dest_identity.is_some() || record.moved.identity.is_some(),
+        )
         .await
         .is_err()
     {

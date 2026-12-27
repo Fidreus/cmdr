@@ -462,24 +462,53 @@ fn an_hour_from_now() -> u64 {
 
 /// The ordinary way to move a big folder to another drive: copy it, delete it, and link its old
 /// place to the copy. The "original" is then the copy itself, so its size and date match, and
-/// deleting it deletes the only bytes there are.
+/// deleting it deletes the only bytes there are. The link may well be older than the copy: one moved
+/// into place keeps its date.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn undoing_a_copy_keeps_it_when_the_originals_folder_is_now_a_link_to_it() {
+    for dated in ["203001010000", "202001010000"] {
+        let copied = Copied::over(Route::Local, &["album"]).await;
+        let (End::Disk(from), End::Disk(to)) = (&copied.from, &copied.to) else {
+            panic!("a local copy")
+        };
+        let album = from.path().join("album");
+        std::fs::remove_dir_all(&album).expect("delete the original");
+        let link = from.path().join("link");
+        std::os::unix::fs::symlink(to.path().join("album"), &link).expect("link to the copy");
+        date_link(&link, dated);
+        std::fs::rename(&link, &album).expect("move the link into its place");
+
+        let report = copied.undo().await;
+
+        copied
+            .assert_every_copy_stays(&report, SkipReason::OriginalGone, dated)
+            .await;
+    }
+}
+
+/// The folder copied into is another one by now, behind an old link moved into its place. The empty
+/// folder there is somebody's own.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undoing_a_copy_removes_no_folder_through_an_old_link_moved_into_place() {
+    let elsewhere = tempfile::tempdir().expect("tempdir");
     let copied = Copied::over(Route::Local, &["album"]).await;
-    let (End::Disk(from), End::Disk(to)) = (&copied.from, &copied.to) else {
+    let End::Disk(to) = &copied.to else {
         panic!("a local copy")
     };
-    let album = from.path().join("album");
-    std::fs::remove_dir_all(&album).expect("delete the original");
-    std::os::unix::fs::symlink(to.path().join("album"), &album).expect("link it to the copy");
-    date_link(&album, "203001010000");
+    let theirs = elsewhere.path().join("theirs");
+    std::fs::create_dir_all(theirs.join("album")).expect("their folder");
+    let link = elsewhere.path().join("link");
+    std::os::unix::fs::symlink(&theirs, &link).expect("a link to it");
+    date_link(&link, "202001010000");
+    std::fs::rename(to.path(), elsewhere.path().join("copied")).expect("move the copy away");
+    std::fs::rename(&link, to.path()).expect("move the link into its place");
 
     let report = copied.undo().await;
 
-    copied
-        .assert_every_copy_stays(&report, SkipReason::OriginalGone, "linked to the copy")
-        .await;
+    assert!(theirs.join("album").is_dir(), "{report:?}");
+    assert!(report.skipped > 0, "{report:?}");
 }
 
 /// Plenty of folders are reached through a link that was there all along (a home folder on

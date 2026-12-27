@@ -126,6 +126,12 @@ fn save_over(path: &Path, bytes: &[u8]) {
     std::fs::rename(&temp, path).expect("rename into place");
 }
 
+/// Where `work` really is: macOS's temp folder sits behind a link (`/var`), and a row that names no
+/// node takes nothing back through one.
+fn real(work: &tempfile::TempDir) -> std::path::PathBuf {
+    cmdr_fs::disk::canonicalize(work.path()).expect("the scratch folder is there")
+}
+
 /// Whether the temp dir's filesystem keeps a lasting node identity, which a row's
 /// node check needs. A filesystem without birth times (the Linux container's
 /// overlayfs) records none, so its rows undo by size and date as before
@@ -148,9 +154,9 @@ async fn undoing_a_copy_removes_the_file_it_landed() {
     for rows in [Rows::WithNode, Rows::WithoutNode] {
         let rig = UndoRig::new();
         let work = tempfile::tempdir().expect("work");
-        let source = work.path().join("src/report.pdf");
+        let source = real(&work).join("src/report.pdf");
         write_old(&source, b"the report");
-        let dest = work.path().join("dst");
+        let dest = real(&work).join("dst");
         std::fs::create_dir_all(&dest).expect("mk dst");
 
         rig.run(OpKind::Copy, rows, &source, &dest);
@@ -193,9 +199,9 @@ async fn undoing_a_copy_keeps_a_same_looking_file_saved_over_it_once_rows_name_t
 async fn undoing_a_copy_whose_row_names_no_node_removes_what_matches_its_snapshot_as_before() {
     let rig = UndoRig::new();
     let work = tempfile::tempdir().expect("work");
-    let source = work.path().join("src/report.pdf");
+    let source = real(&work).join("src/report.pdf");
     write_old(&source, b"the report");
-    let dest = work.path().join("dst");
+    let dest = real(&work).join("dst");
     std::fs::create_dir_all(&dest).expect("mk dst");
     rig.run(OpKind::Copy, Rows::WithoutNode, &source, &dest);
     save_over(&dest.join("report.pdf"), b"THE REPORT");

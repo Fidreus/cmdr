@@ -1344,40 +1344,53 @@ delete the copy, link its folder back to the original, and "the copy" is the ori
 `LinksSinceCopy` (`src/rollback/copy_links.rs`) looks for a link on the way to either end, and at the original's own
 place.
 
-- **By the link's own date, ❌ never by where it leads.** A link newer than the operation's `started_at` keeps the copy
+- **❗ A link's date only ever refuses, ❌ never permits.** One newer than the operation's `started_at` keeps the copy
   (`OriginalGone` for the original's side, `Drift` for the copy's), and one with no date is `UnverifiablePrecondition`.
-  Comparing nodes or resolved paths would miss a copy reached through a mount: the original is on the disk, the copy on
-  a share over Cmdr's own session, and the link goes through `/Volumes`.
-- **An older link says nothing**: a home folder on another drive or `~/Library/CloudStorage` is how the copy itself got
-  there, and refusing those would make undo useless for them.
-- **A row that recorded its node skips the copy's side**: the node check already told the original from it.
+  One that looks older proves nothing: a link moved into place keeps its date, and a server's clock can be behind
+  (#2596).
+- **On the original's side, an older link takes proof** that the two ends are two files (`RollbackRunner::one_file`, run
+  by `crates/cmdr-operations/src/rollback/one_file.rs`): two node ids on this computer's own disks, a file on one of
+  those disks beside a server's, or one server's word on where both really are (its `resolved_path`, else the nodes it
+  names). One file is `OriginalGone`. A home folder on another drive or `~/Library/CloudStorage` is how plenty of
+  originals are reached, and their copies still go.
+- **What `one_file` can't tell keeps the copy** (`UnverifiablePrecondition`): a mounted share or a FUSE drive can show
+  one file under two ids, two connections can lead to one server, and some servers won't say where a path leads.
+- **On the copy's side only a recorded node tells the copy from another file.** A row without one (a server, FAT, or
+  from before nodes were recorded) is kept behind any link on the way, wherever the original is: the folder may be a
+  link to the next release by now, with a file of the same size and date in it. The cost, on purpose: an undo of a copy
+  into a linked folder on a server never finishes by itself.
+- **A copied link** is compared as the link itself: both may well lead to one place.
+- **An empty folder has no bytes to lose**, so on this computer's disks a link above it passes by its date and its
+  change time (`RollbackRunner::link_placed_at`), which moving it into place sets and `touch` can't fake. ❌ On a server
+  any link keeps the folder.
 - **Only where a link could lead to the other end** (`can_lead_to`): a server's link never reaches this computer's disk,
-  so undoing a copy from a server to the disk asks nothing extra.
+  so undoing a copy from a server to the disk asks nothing about the original's way.
 - **Cost**: a link check per folder on the way, remembered for five seconds, plus one per original (an `lstat` on a
-  disk, one more request within a server, whose stat follows links). ❌ Don't remember it for the whole run: what was
-  seen before a long pause authorizes no delete.
-- **Residual**: a link the SERVER follows without saying so (Samba's default) can't be seen, and neither can a link
-  older than the copy that was moved into place since.
+  disk, one more request within a server, whose stat follows links), and `one_file` for each file behind a link. ❌
+  Don't remember it for the whole run: what was seen before a long pause authorizes no delete.
+- **Residual**: a link the SERVER follows without saying so (Samba's default) can't be seen; nor can a folder swapped
+  for a link within those five seconds; and a server that shares this very computer's disk shows one file as two.
 
 Pinned by `crates/cmdr-operations/src/copy_original_undo_tests.rs` (real copies on a disk) and `copy_original_tests.rs`
-(within a server whose stat follows links, both directions).
+(within and onto a server whose stat follows links, both directions).
 
 **An item put back goes home through no newer link either** (`LinksSinceCopy::lead_home`): one on the way has a folder's
 name now, so the item stays where it is as `RestoreTargetOccupied`. Going through it would land the item wherever the
-link leads. The folders tell first, then the dates:
+link leads. The folders tell first:
 
 - **A folder the item still lies in is no question**: it was found through that one.
 - **Below a synchronize's `.cmdr-sync` folder, any link on the rest of the way is newer.** A set-aside item keeps the
   folders it had, and the walk that found them goes through no link. No clock is asked, so an old link moved there and a
   server whose clock is behind are both caught. ❌ Not for a person's own move, which can go through a link.
-- **Any other link goes by its date**, and on this computer's disks by its change time too
-  (`RollbackRunner::link_placed_at`), which a rename sets and `touch` can't fake. ❗ The very second of the start counts
-  as after it: a synchronize's parts share one start, and the link that replaced a folder can land within it.
-- **Residual**: after a move on a server, an old link moved into a folder's place, or a new one under a clock that's
-  behind, still reads as older. So does a real folder that holds an old link, moved into place whole. The item then
-  lands in the folder the link leads to, where nothing is overwritten.
+- **On this computer's disks any other link goes by its date and its change time**, as above. ❗ The very second of the
+  start counts as after it: a synchronize's parts share one start, and the link that replaced a folder can land within
+  it.
+- **On a server any other link keeps the item where it is** (`UnverifiablePrecondition`): its date is all there is.
+- **Residual**: a real folder that holds an old link, moved into place whole on this computer's disk, still reads as
+  older. The item then lands in the folder the link leads to, where nothing is overwritten.
 
-Pinned by `crates/cmdr-operations/src/synchronize/link_swap_tests.rs` and `one_drive_link_tests.rs` beside it.
+Pinned by `crates/cmdr-operations/src/synchronize/link_swap_tests.rs` and `one_drive_link_tests.rs` beside it, and
+`copy_original_tests.rs` for a move within a server.
 
 ### A compress's originals must still be there
 

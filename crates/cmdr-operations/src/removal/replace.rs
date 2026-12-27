@@ -449,7 +449,7 @@ async fn real_app_entry(volume: &dyn Volume, path: &AppPath) -> Result<(AppPathB
 }
 
 /// Whether one of the two is the other, or a folder around it.
-fn one_holds_the_other(a: &AppPath, b: &AppPath) -> bool {
+pub(crate) fn one_holds_the_other(a: &AppPath, b: &AppPath) -> bool {
     a.same_root(b) && a.names().zip(b.names()).all(|(a, b)| fold_name(a) == fold_name(b))
 }
 

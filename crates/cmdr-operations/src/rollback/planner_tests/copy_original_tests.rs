@@ -197,22 +197,46 @@ async fn finishing_the_rollback_removes_the_copy_once_the_original_is_back() {
     assert!(!exists(&disk, "/photos/a.jpg").await);
 }
 
+/// A server's link date from before the copy, and one from after it. ❗ The first proves nothing: a
+/// link moved into place keeps its own date, and a server's clock can be behind.
+const BEFORE: u64 = SEEDED_AT - 60;
+const SINCE: u64 = SEEDED_AT + 60;
+
+/// A server whose stats follow links, which `says_where` a path leads or refuses the question.
+fn server_over(inner: &Arc<InMemoryVolume>, says_where: bool) -> Arc<dyn Volume> {
+    match says_where {
+        true => StatsThroughLinks::saying_where(inner),
+        false => StatsThroughLinks::over(inner),
+    }
+}
+
 /// Copy a file within a server, then link its old place to the copy, by the folder or by the
 /// file itself. The server's stat follows either link, so what it answers for the original is
-/// the copy: deleting that would delete the only bytes there are. A link that was there before
-/// the copy is an ordinary way to a file, so it still undoes.
+/// the copy: deleting that would delete the only bytes there are, whatever the link's date says.
+/// A link that leads to another file is an ordinary way to one, so it still undoes where the
+/// server says so.
 #[tokio::test]
 async fn undoing_a_copy_within_a_server_keeps_it_when_the_original_is_now_a_link_to_it() {
-    const BEFORE: u64 = SEEDED_AT - 60;
-    const SINCE: u64 = SEEDED_AT + 60;
-    for (link, target, dated, kept) in [
-        ("/old", "/new", Some(SINCE), Some(SkipReason::OriginalGone)),
-        ("/old/a.jpg", "/new/a.jpg", Some(SINCE), Some(SkipReason::OriginalGone)),
-        ("/old", "/new", None, Some(SkipReason::UnverifiablePrecondition)),
-        ("/old", "/real", Some(BEFORE), None),
-        ("/old/a.jpg", "/real/a.jpg", Some(BEFORE), None),
+    use SkipReason::{OriginalGone, UnverifiablePrecondition};
+    for (link, target, dated, says_where, kept) in [
+        ("/old", "/new", Some(SINCE), false, Some(OriginalGone)),
+        ("/old/a.jpg", "/new/a.jpg", Some(SINCE), false, Some(OriginalGone)),
+        ("/old", "/new", None, false, Some(UnverifiablePrecondition)),
+        ("/old", "/new", Some(BEFORE), true, Some(OriginalGone)),
+        ("/old/a.jpg", "/new/a.jpg", Some(BEFORE), true, Some(OriginalGone)),
+        ("/old", "/new", Some(BEFORE), false, Some(UnverifiablePrecondition)),
+        (
+            "/old/a.jpg",
+            "/new/a.jpg",
+            Some(BEFORE),
+            false,
+            Some(UnverifiablePrecondition),
+        ),
+        ("/old", "/real", Some(BEFORE), false, Some(UnverifiablePrecondition)),
+        ("/old", "/real", Some(BEFORE), true, None),
+        ("/old/a.jpg", "/real/a.jpg", Some(BEFORE), true, None),
     ] {
-        let what = format!("{link} -> {target}, {dated:?}");
+        let what = format!("{link} -> {target}, {dated:?}, says where: {says_where}");
         let rig = Rig::new();
         let server = Arc::new(InMemoryVolume::new("NAS"));
         mkdir(&server, "/new").await;
@@ -226,19 +250,8 @@ async fn undoing_a_copy_within_a_server_keeps_it_when_the_original_is_now_a_link
         let link = AppPath::from_normalized(link).expect("a canonical path");
         server.set_modified_at(link, dated);
         rig.vm
-            .register(&test_volume_id("nas"), StatsThroughLinks::over(&server));
-        let row = JournalItem {
-            source_mtime: Some(MT as i64),
-            ..file_unit(0, "nas", "/old/a.jpg", "nas", "/new/a.jpg", 5)
-        };
-        rig.seed(
-            "op",
-            OpKind::Copy,
-            "nas",
-            Some("nas"),
-            RollbackState::Rollbackable,
-            vec![row],
-        );
+            .register(&test_volume_id("nas"), server_over(&server, says_where));
+        seed_copy_on_the_server(&rig);
 
         let report = rig.rollback("op").await;
 
@@ -250,49 +263,123 @@ async fn undoing_a_copy_within_a_server_keeps_it_when_the_original_is_now_a_link
     }
 }
 
-/// The mirror: the copy was deleted and its folder linked back to the original, to save space.
-/// What answers at the copy's path is then the original, and a server's row names no node to
-/// tell them apart, so removing "the copy" would delete the original.
+/// A finished copy of `/old/a.jpg` to `/new/a.jpg` on the one server.
+fn seed_copy_on_the_server(rig: &Rig) {
+    let row = JournalItem {
+        source_mtime: Some(MT as i64),
+        ..file_unit(0, "nas", "/old/a.jpg", "nas", "/new/a.jpg", 5)
+    };
+    rig.seed(
+        "op",
+        OpKind::Copy,
+        "nas",
+        Some("nas"),
+        RollbackState::Rollbackable,
+        vec![row],
+    );
+}
+
+/// The mirror: the copy was deleted and its folder linked back to the original, to save space, or
+/// to a third place. What answers at the copy's path is then another file, and a server's row names
+/// no node to tell them apart, so any link on the way there keeps it, however old it looks.
 #[tokio::test]
-async fn undoing_a_copy_within_a_server_spares_the_original_when_the_copys_folder_now_links_to_it() {
-    for (dated, kept) in [
-        (Some(SEEDED_AT + 60), Some(SkipReason::Drift)),
-        (None, Some(SkipReason::UnverifiablePrecondition)),
-        // A link that was there before the copy: the copy landed through it.
-        (Some(SEEDED_AT - 60), None),
+async fn undoing_a_copy_within_a_server_takes_nothing_through_a_link_in_the_copys_place() {
+    for (leads_to, dated, reason) in [
+        ("/old", Some(SINCE), SkipReason::Drift),
+        ("/old", None, SkipReason::UnverifiablePrecondition),
+        ("/old", Some(BEFORE), SkipReason::UnverifiablePrecondition),
+        ("/real", Some(BEFORE), SkipReason::UnverifiablePrecondition),
     ] {
-        let rig = Rig::new();
-        let server = Arc::new(InMemoryVolume::new("NAS"));
-        mkdir(&server, "/old").await;
-        put(&server, "/old/a.jpg", b"photo").await;
-        let leads_to = if kept.is_some() { "/old" } else { "/real" };
-        if kept.is_none() {
-            mkdir(&server, "/real").await;
-            put(&server, "/real/a.jpg", b"photo").await;
-        }
-        server.plant_symlink(std::path::Path::new("/new"), std::path::Path::new(leads_to));
-        server.set_modified_at(app_path!("/new"), dated);
-        rig.vm
-            .register(&test_volume_id("nas"), StatsThroughLinks::over(&server));
-        let row = JournalItem {
-            source_mtime: Some(MT as i64),
-            ..file_unit(0, "nas", "/old/a.jpg", "nas", "/new/a.jpg", 5)
-        };
-        rig.seed(
-            "op",
-            OpKind::Copy,
-            "nas",
-            Some("nas"),
-            RollbackState::Rollbackable,
-            vec![row],
-        );
+        for says_where in [true, false] {
+            let what = format!("{leads_to}, {dated:?}, says where: {says_where}");
+            let rig = Rig::new();
+            let server = Arc::new(InMemoryVolume::new("NAS"));
+            for folder in ["/old", "/real"] {
+                mkdir(&server, folder).await;
+                put(&server, &format!("{folder}/a.jpg"), b"photo").await;
+            }
+            server.plant_symlink(std::path::Path::new("/new"), std::path::Path::new(leads_to));
+            server.set_modified_at(app_path!("/new"), dated);
+            rig.vm
+                .register(&test_volume_id("nas"), server_over(&server, says_where));
+            seed_copy_on_the_server(&rig);
 
-        let report = rig.rollback("op").await;
+            let report = rig.rollback("op").await;
 
-        match kept {
-            Some(reason) => assert!(only_skip_is(&report, reason), "{dated:?}: {report:?}"),
-            None => assert!(!exists(&server, "/real/a.jpg").await, "{dated:?}: {report:?}"),
+            assert_eq!(read(&server, "/old/a.jpg").await, b"photo", "{what}");
+            assert_eq!(read(&server, "/real/a.jpg").await, b"photo", "{what}");
+            assert!(only_skip_is(&report, reason), "{what}: {report:?}");
         }
-        assert_eq!(read(&server, "/old/a.jpg").await, b"photo", "{dated:?}");
     }
+}
+
+/// An upload whose folder on the server is an old link by now (`current`, pointed at the next
+/// release): the file there is somebody else's, at the same size and date.
+#[tokio::test]
+async fn undoing_an_upload_takes_nothing_through_an_old_link_in_its_folders_place() {
+    let rig = Rig::new();
+    let (disk, server) = (
+        Arc::new(InMemoryVolume::new("Disk")),
+        Arc::new(InMemoryVolume::new("NAS")),
+    );
+    mkdir(&disk, "/old").await;
+    put(&disk, "/old/a.jpg", b"photo").await;
+    rig.register("disk", Arc::clone(&disk));
+    mkdir(&server, "/next").await;
+    put(&server, "/next/a.jpg", b"photo").await;
+    server.plant_symlink(std::path::Path::new("/new"), std::path::Path::new("/next"));
+    server.set_modified_at(app_path!("/new"), Some(BEFORE));
+    rig.vm.register(&test_volume_id("nas"), server_over(&server, true));
+    let row = JournalItem {
+        source_mtime: Some(MT as i64),
+        ..file_unit(0, "disk", "/old/a.jpg", "nas", "/new/a.jpg", 5)
+    };
+    rig.seed(
+        "op",
+        OpKind::Copy,
+        "disk",
+        Some("nas"),
+        RollbackState::Rollbackable,
+        vec![row],
+    );
+
+    let report = rig.rollback("op").await;
+
+    assert_eq!(read(&server, "/next/a.jpg").await, b"photo", "{report:?}");
+    assert!(
+        only_skip_is(&report, SkipReason::UnverifiablePrecondition),
+        "{report:?}"
+    );
+}
+
+/// F6 within a server, and the folder it came out of is an old link by now: the file stays where it
+/// is, or it would land wherever the link leads.
+#[tokio::test]
+async fn undoing_a_move_within_a_server_lands_nothing_through_an_old_link() {
+    let rig = Rig::new();
+    let server = Arc::new(InMemoryVolume::new("NAS"));
+    for folder in ["/new", "/elsewhere"] {
+        mkdir(&server, folder).await;
+    }
+    put(&server, "/new/a.jpg", b"photo").await;
+    server.plant_symlink(std::path::Path::new("/old"), std::path::Path::new("/elsewhere"));
+    server.set_modified_at(app_path!("/old"), Some(BEFORE));
+    rig.vm.register(&test_volume_id("nas"), server_over(&server, true));
+    rig.seed(
+        "op",
+        OpKind::Move,
+        "nas",
+        Some("nas"),
+        RollbackState::Rollbackable,
+        vec![file_unit(0, "nas", "/old/a.jpg", "nas", "/new/a.jpg", 5)],
+    );
+
+    let report = rig.rollback("op").await;
+
+    assert!(!exists(&server, "/elsewhere/a.jpg").await, "{report:?}");
+    assert_eq!(read(&server, "/new/a.jpg").await, b"photo");
+    assert!(
+        only_skip_is(&report, SkipReason::UnverifiablePrecondition),
+        "{report:?}"
+    );
 }

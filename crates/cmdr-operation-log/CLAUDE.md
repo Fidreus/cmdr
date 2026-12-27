@@ -1,7 +1,7 @@
 # Operation log (`cmdr-operation-log`)
 
-The durable, cross-volume journal of every file mutation, for undo and name search. **The app's first durable DB**
-(`operation-log.db`, Time Machine-backed); the others are disposable caches. Hosted in
+The durable, cross-volume journal of every file mutation, for undo and name search. **The first durable DB**
+(`operation-log.db`, Time Machine-backed); the others are caches. Hosted in
 `apps/desktop/src-tauri/src/operation_log_host/`.
 
 ## Module map
@@ -18,23 +18,24 @@ writer halves in `src/writer/`.
 In full: DETAILS § "Must-knows, in full".
 
 - **The log never names its host**: its data dir, settings, runtime, and volume lookup come in.
-- **DURABLE and MIGRATES; never delete-and-recreate.** Append a `Migration` to `store/migrations.rs`, ❌ NEVER edit or
-  renumber a shipped step. A downgrade is refused; only an unparseable file is rebuilt.
+- **DURABLE and MIGRATES.** Append a `Migration` to `store/migrations.rs`, ❌ NEVER edit a shipped step. A downgrade is
+  refused; only an unparseable file is rebuilt.
 - **NO `platform_case` collation**: `name_folded` keeps the file `sqlite3`-openable.
 - **One writer thread, one DB.** `record_items` BLOCKS under backpressure; a DB error drops ONE row, which degrades the
   op.
 - **Every op records under one lock**: ❌ never block with it held (flush timer, `intend`).
 - **Only the undo reads a `pending` row** (a metadata write in doubt): others filter by `IS_HISTORY_SQL`.
-- **Classification is typed**, each token mapped ONLY in `types.rs`. Renaming one changes the schema.
+- **Classification is typed**, each token mapped ONLY in `types.rs`. A rename changes the schema.
 - **The writer stores terminal state; eligibility is `capture.rs`'s**, and a driver's note beats the per-kind rule.
 - **Capture is the op's `OpJournal`, fixed at `journal_open`** and carried in the op's scope (❌ never extend
   `OperationEventSink`). Recording is decided ONCE, at open (❌ never mid-op).
 - **A multi-operation undo reverses NEWEST FIRST** (`undo_order`); callers pass ids in APPLY order.
-- **Rollback FAILS SAFE**: recheck each item's snapshot AND restore target (a copy: its original, with no newer link
-  between them; a compress: everything it packed; a recorded node: the one it landed as; a tag write or attributes
-  change: exactly what it left); drift, unverifiable, an occupied target, a gone original, or a stored path the typed
-  reading refuses (`UnreadablePath`) ⇒ SKIP, never operate. `verify_snapshot` + `SkipReason` + `SkipTally` are SHARED
-  with the in-flight reversals: ❌ don't fork. `rolling_back` guards double-rollback and the retention race.
+- **Rollback FAILS SAFE**: recheck each item's snapshot AND restore target (a copy: its original, past a link only as a
+  proven other file, ❌ never by date; a compress: everything it packed; a recorded node: the one it landed as; a tag
+  write or attributes change: exactly what it left); drift, unverifiable, an occupied target, a gone original, or a
+  stored path the typed reading refuses (`UnreadablePath`) ⇒ SKIP, never operate. `verify_snapshot` + `SkipReason` +
+  `SkipTally` are SHARED with the in-flight reversals: ❌ don't fork. `rolling_back` guards double-rollback and the
+  retention race.
 - **The planner PLANS; an injected `RollbackRunner` acts.** Pause parks BEFORE the item is verified; a reversal's stop
   is `StopMeans`, ❌ NOT `is_cancelled`. A retry reruns the whole item. A rename's rotation goes back whole or stays
   (`rotation.rs`). A half-done move back finishes only on its `came_home` record and equal bytes. ❌ No other flush

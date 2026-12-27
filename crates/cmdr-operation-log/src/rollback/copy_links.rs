@@ -5,12 +5,17 @@
 //! **Data-safety-critical.** Copy a big folder to another drive, delete it, and link its old
 //! place to the copy: "the original" is then the copy itself, at the same size and date, and
 //! the undo would delete the only bytes there are.
+//!
+//! ❗ A link's date only ever refuses. One moved into place keeps an old date, and a server's clock
+//! isn't this computer's, so a link that looks older proves nothing: past one, the two ends have to
+//! be shown to be two files, or everything stays.
 
 use std::collections::HashSet;
 use std::time::Duration;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::file_identity::{Follow, Sameness};
 use cmdr_fs::staging::SYNC_SET_ASIDE_ROOT;
 use cmdr_fs::volume::{BackendKind, EntryKind, Volume, VolumeError};
 
@@ -31,6 +36,7 @@ pub(super) struct LinksSinceCopy {
     copied_at: i64,
     to_originals: Option<Checked>,
     to_copies: Option<Checked>,
+    to_folders: Option<Checked>,
     to_homes: Option<Checked>,
     /// The folders the operation made, so far as the undo has read their rows.
     made: HashSet<AppPathBuf>,
@@ -45,6 +51,8 @@ struct Checked {
     unasked: usize,
     /// The newest link date that passed.
     passes: i64,
+    /// The links met on the way, none of them newer by its date.
+    links: Vec<AppPathBuf>,
 }
 
 /// What a way is checked by, beyond the links' own dates.
@@ -63,6 +71,7 @@ impl LinksSinceCopy {
             copied_at,
             to_originals: None,
             to_copies: None,
+            to_folders: None,
             to_homes: None,
             made: HashSet::new(),
         }
@@ -75,8 +84,7 @@ impl LinksSinceCopy {
     /// moved into place keeps its old date, and a server's clock isn't this computer's.
     pub(super) async fn none_leads_to(volume: &dyn Volume, path: &AppPath) -> Result<(), SkipReason> {
         let any = Self::new(i64::MIN);
-        any.made_before(volume, path, SkipReason::Drift, Asking::default())
-            .await?;
+        any.look_at(volume, path, SkipReason::Drift, Asking::default()).await?;
         any.way_made_before(volume, path, None, SkipReason::Drift, Asking::default())
             .await
             .map(|_way| ())
@@ -98,53 +106,83 @@ impl LinksSinceCopy {
     pub(super) fn forget(&mut self) {
         self.to_originals = None;
         self.to_copies = None;
+        self.to_folders = None;
         self.to_homes = None;
     }
 
-    /// `Ok` when `unit`'s two ends are the two files the copy left: no link made since it sits on
-    /// the way to either, or at the original's place. A newer link is
-    /// [`SkipReason::OriginalGone`] on the original's side and [`SkipReason::Drift`] on the
-    /// copy's; one whose date can't be told is [`SkipReason::UnverifiablePrecondition`]. An older
-    /// link is how the copy itself got there (a home folder on another drive, a cloud folder), so
-    /// it says nothing.
+    /// `Ok` when `unit`'s two ends are the two files the copy left, so that the copy may go because
+    /// the original is there.
     ///
-    /// ❗ By the link's age, ❌ never by where it leads: a share or a second mount can show the
-    /// copy under a path nothing here can tie to it.
+    /// **The original's side** (`source`): a link made since the copy, on the way or at the
+    /// original's place, is [`SkipReason::OriginalGone`]. An older one is how plenty of originals are
+    /// reached (a home folder on another drive, a cloud folder), but it can have been moved there
+    /// since, so the two ends then have to be two files ([`RollbackRunner::one_file`]).
+    ///
+    /// **The copy's side** (`dest`): `copy_is_known` when a node already told the copy from any other
+    /// file. Without one, any link on the way may lead to a file that isn't the copy: a newer one is
+    /// [`SkipReason::Drift`], and an older one can't be told. A link AT the copy's own place is fine:
+    /// a removal takes the link, never what it leads to.
+    ///
+    /// What can't be told is [`SkipReason::UnverifiablePrecondition`].
     pub(super) async fn keep_the_ends_apart(
         &mut self,
+        runner: &dyn RollbackRunner,
         source: &dyn Volume,
         dest: &dyn Volume,
         unit: &RollbackUnit,
+        copy_is_known: bool,
     ) -> Result<(), SkipReason> {
-        if can_lead_to(source, dest) {
-            let original: &AppPath = &unit.source_path;
-            let gone = SkipReason::OriginalGone;
-            self.made_before(source, original, gone, Asking::default()).await?;
-            self.to_originals = self
-                .way_made_before(source, original, self.to_originals.as_ref(), gone, Asking::default())
-                .await?;
-        }
-        // A row that names the node it landed as was already checked against it. A link AT the
-        // copy's own place is fine: a removal takes the link, never what it leads to.
-        if unit.dest_identity.is_none() && can_lead_to(dest, source) {
+        let copy: &AppPath = removal_target(unit).1;
+        if !copy_is_known && can_lead_to(dest, dest) {
             self.to_copies = self
                 .way_made_before(
                     dest,
-                    removal_target(unit).1,
+                    copy,
                     self.to_copies.as_ref(),
                     SkipReason::Drift,
                     Asking::default(),
                 )
                 .await?;
+            if has_links(self.to_copies.as_ref()) {
+                return Err(SkipReason::UnverifiablePrecondition);
+            }
         }
-        Ok(())
+        if !can_lead_to(source, dest) {
+            return Ok(());
+        }
+        let original: &AppPath = &unit.source_path;
+        let gone = SkipReason::OriginalGone;
+        let at_original = self.look_at(source, original, gone, Asking::default()).await?;
+        self.to_originals = self
+            .way_made_before(source, original, self.to_originals.as_ref(), gone, Asking::default())
+            .await?;
+        let on_the_way = has_links(self.to_originals.as_ref());
+        if at_original == Met::NoLink && !on_the_way {
+            return Ok(());
+        }
+        // A copied link is the link itself at both ends: the two may well lead to one place.
+        let follow =
+            match at_original == Met::OlderLink && matches!(dest.entry_kind(copy).await, Ok(EntryKind::Symlink)) {
+                true if !on_the_way => return Ok(()),
+                true => Follow::NotLinks,
+                false => Follow::Links,
+            };
+        match runner.one_file((source, original), (dest, copy), follow).await {
+            Sameness::Different => Ok(()),
+            Sameness::Same => Err(gone),
+            Sameness::Unknown => Err(SkipReason::UnverifiablePrecondition),
+        }
     }
 
     /// `Ok` when the path at `folder` still leads to the folder the operation made there: a
     /// folder, with no link made since on the way to it. An empty folder says nothing else
     /// about itself, so without this one of the same name somewhere else would pass for it.
+    ///
+    /// On this computer's disks a link says when it was put there, which a move into place sets
+    /// too. A server's says only its date, so there any link keeps the folder.
     pub(super) async fn reach_the_folder_made(
         &mut self,
+        runner: &dyn RollbackRunner,
         volume: &dyn Volume,
         folder: &AppPath,
     ) -> Result<(), SkipReason> {
@@ -157,16 +195,19 @@ impl LinksSinceCopy {
             Ok(_) | Err(VolumeError::NotFound(_)) => {}
             Err(_) => return Err(SkipReason::UnverifiablePrecondition),
         }
-        self.to_copies = self
-            .way_made_before(
-                volume,
-                folder,
-                self.to_copies.as_ref(),
-                SkipReason::Drift,
-                Asking::default(),
-            )
-            .await?;
-        Ok(())
+        let asking = Asking {
+            unasked: 0,
+            placed: Some(runner),
+        };
+        // As in `lead_home`, the very second of the start counts as after it.
+        let mut since_the_start = Self::new(self.copied_at.saturating_sub(1));
+        std::mem::swap(&mut since_the_start.made, &mut self.made);
+        let way = since_the_start
+            .way_made_before(volume, folder, self.to_folders.as_ref(), SkipReason::Drift, asking)
+            .await;
+        std::mem::swap(&mut since_the_start.made, &mut self.made);
+        self.to_folders = way?;
+        only_links_that_say_when(volume, self.to_folders.as_ref())
     }
 
     /// `Ok` when an item put back at `home` lands in the folder it left: no link made since the
@@ -182,8 +223,9 @@ impl LinksSinceCopy {
     ///   there is newer, whatever its date or a server's clock says. ❌ Not for a person's own move,
     ///   which can go through a link: `Dropbox/x` moved to `backup/Dropbox/x` comes home.
     ///
-    /// Any other link goes by its date, and on this computer's disks by when it was put there as
-    /// well (`RollbackRunner::link_placed_at`): one moved into place keeps an older date. ❗ The very
+    /// On this computer's disks any other link goes by its date and by when it was put there
+    /// (`RollbackRunner::link_placed_at`): one moved into place keeps an older date. A server says
+    /// only the date, so there any other link is [`SkipReason::UnverifiablePrecondition`]. ❗ The very
     /// second the operation started counts as newer: a synchronize's parts share one start, and the
     /// link that replaced a folder can land within it.
     pub(super) async fn lead_home(
@@ -215,7 +257,7 @@ impl LinksSinceCopy {
                 asking,
             )
             .await?;
-        Ok(())
+        only_links_that_say_when(volume, self.to_homes.as_ref())
     }
 
     /// Checks every folder above `path`, up to the volume's root, to the first one `asking` leaves
@@ -237,14 +279,24 @@ impl LinksSinceCopy {
                 && known.unasked <= asking.unasked
                 && known.passes <= self.copied_at
         });
+        let mut links = Vec::new();
         let mut next = Some(folder);
         while let Some(above) = next.filter(|above| *above != volume.root() && above.names().count() > asking.unasked) {
             if let Some(known) = known.filter(|known| known.folder.starts_with(above)) {
                 // As old as its oldest part.
                 seen_at = known.at;
+                links.extend(
+                    known
+                        .links
+                        .iter()
+                        .filter(|link| above.starts_with(link) && link.names().count() > asking.unasked)
+                        .cloned(),
+                );
                 break;
             }
-            self.made_before(volume, above, newer, asking).await?;
+            if self.look_at(volume, above, newer, asking).await? == Met::OlderLink {
+                links.push(above.to_owned());
+            }
             next = above.parent();
         }
         Ok(Some(Checked {
@@ -252,22 +304,23 @@ impl LinksSinceCopy {
             at: seen_at,
             unasked: asking.unasked,
             passes: self.copied_at,
+            links,
         }))
     }
 
-    /// `Ok` unless `path` is a link made since the copy (`newer`), or one that can't be told.
-    async fn made_before(
+    /// What's at `path`, unless it's a link made since the copy (`newer`), or one that can't be told.
+    async fn look_at(
         &self,
         volume: &dyn Volume,
         path: &AppPath,
         newer: SkipReason,
         asking: Asking<'_>,
-    ) -> Result<(), SkipReason> {
+    ) -> Result<Met, SkipReason> {
         match volume.entry_kind(path).await {
             Ok(EntryKind::Symlink) if self.made.contains(path) => return Err(newer),
             Ok(EntryKind::Symlink) => {}
             // What's below it answered, so a folder the volume has no row for is no link.
-            Ok(_) | Err(VolumeError::NotFound(_)) => return Ok(()),
+            Ok(_) | Err(VolumeError::NotFound(_)) => return Ok(Met::NoLink),
             Err(_) => return Err(SkipReason::UnverifiablePrecondition),
         }
         if let Some(runner) = asking.placed
@@ -280,11 +333,31 @@ impl LinksSinceCopy {
             return Err(newer);
         }
         match link_modified(volume, path).await {
-            Ok(Some(made)) if made as i64 <= self.copied_at => Ok(()),
+            Ok(Some(made)) if made as i64 <= self.copied_at => Ok(Met::OlderLink),
             Ok(Some(_)) => Err(newer),
             Ok(None) | Err(_) => Err(SkipReason::UnverifiablePrecondition),
         }
     }
+}
+
+/// What a look at one place met, short of a link made since.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Met {
+    NoLink,
+    /// A link that by its date was there before. ❗ That alone proves nothing.
+    OlderLink,
+}
+
+fn has_links(way: Option<&Checked>) -> bool {
+    way.is_some_and(|way| !way.links.is_empty())
+}
+
+/// `Ok` when no link was met on `way`, or `volume` says of each when it was put there.
+fn only_links_that_say_when(volume: &dyn Volume, way: Option<&Checked>) -> Result<(), SkipReason> {
+    if has_links(way) && volume.backend_kind() != BackendKind::Local {
+        return Err(SkipReason::UnverifiablePrecondition);
+    }
+    Ok(())
 }
 
 /// The date of the link at `path` itself. A disk's stat says it; a server's may answer for what

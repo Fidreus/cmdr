@@ -42,12 +42,13 @@ use crate::types::OperationId;
 /// so a copy is only ever removed against an original seen in place.
 ///
 /// A row that recorded no date ([`original_date`]) goes by when the copy started
-/// ([`undated_original_stays`]). A link made since the copy that could lead either end to the
-/// other keeps the copy as well ([`LinksSinceCopy`]).
+/// ([`undated_original_stays`]). A link that could lead either end to the other keeps the copy as
+/// well ([`LinksSinceCopy`]).
 pub(super) async fn original_stays(
     volumes: &dyn VolumeLookup,
     unit: &RollbackUnit,
     landed: &FileEntry,
+    runner: &dyn RollbackRunner,
     links: &mut LinksSinceCopy,
 ) -> Result<(), SkipReason> {
     let (volume, original) = stat_original(volumes, &unit.source_volume_id, &unit.source_path).await?;
@@ -81,7 +82,11 @@ pub(super) async fn original_stays(
     let Some(dest) = volumes.get(removal_target(unit).0) else {
         return Err(SkipReason::UnverifiablePrecondition);
     };
-    links.keep_the_ends_apart(&*volume, &*dest, unit).await
+    // A row that names the node it landed as was already checked against it.
+    let copy_is_known = unit.dest_identity.is_some();
+    links
+        .keep_the_ends_apart(runner, &*volume, &*dest, unit, copy_is_known)
+        .await
 }
 
 /// [`original_stays`]' answer on the date for a row that recorded none, given the date the

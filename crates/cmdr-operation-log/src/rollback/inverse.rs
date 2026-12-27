@@ -94,7 +94,7 @@ async fn remove_file_if_unchanged(
     let recheck = matches!(redundant, Redundant::WhileEveryOriginalStays(_));
     let kept = match redundant {
         Redundant::Always => Ok(()),
-        Redundant::WhileItsOriginalStays(links) => original_stays(volumes, unit, &live, links).await,
+        Redundant::WhileItsOriginalStays(links) => original_stays(volumes, unit, &live, runner, links).await,
         Redundant::WhileEveryOriginalStays(packed) => packed.stay(volumes, runner).await,
     };
     if let Err(reason) = kept {
@@ -172,7 +172,7 @@ async fn remove_dir_if_empty(
     if let Err(skip) = landed_node_holds(&*volume, app, unit).await {
         return ItemResult::Skipped(skip);
     }
-    if let Err(skip) = links.reach_the_folder_made(&*volume, app).await {
+    if let Err(skip) = links.reach_the_folder_made(runner, &*volume, app).await {
         return ItemResult::Skipped(skip);
     }
     // Only remove a directory the undo created if it's still empty — a file added
@@ -346,7 +346,7 @@ async fn restore_move(
     // Only an EMPTY folder is remade on a row of its own; one with files comes home with them,
     // each on its own row. So one with something in it now holds something this operation didn't
     // put there, and it stays. Asked before the act, which makes the folders above its home.
-    if remade && let Err(reason) = still_the_empty_folder(&*from_volume, from_app, unit, links).await {
+    if remade && let Err(reason) = still_the_empty_folder(runner, &*from_volume, from_app, unit, links).await {
         return ItemResult::Skipped(reason);
     }
     match runner
@@ -386,6 +386,7 @@ async fn restore_move(
 
 /// `Ok` while the folder at `path` is the one `unit`'s move landed, with nothing in it.
 async fn still_the_empty_folder(
+    runner: &dyn RollbackRunner,
     volume: &dyn Volume,
     path: &AppPath,
     unit: &RollbackUnit,
@@ -393,7 +394,7 @@ async fn still_the_empty_folder(
 ) -> Result<(), SkipReason> {
     // A row that names its node was checked against it already.
     if unit.dest_identity.is_none() {
-        links.reach_the_folder_made(volume, path).await?;
+        links.reach_the_folder_made(runner, volume, path).await?;
     }
     match volume.list_directory(path, None).await {
         Ok(entries) if entries.is_empty() => Ok(()),
@@ -421,7 +422,7 @@ async fn give_way_to_home(
     if node.is_some() && node == home.volume.node_identity(home.path).await.ok().flatten() {
         return occupied;
     }
-    match still_the_empty_folder(&**moved.volume, moved.path, unit, links).await {
+    match still_the_empty_folder(runner, &**moved.volume, moved.path, unit, links).await {
         Ok(()) => {}
         Err(SkipReason::DirNotEmpty) => return occupied,
         Err(reason) => return ItemResult::Skipped(reason),

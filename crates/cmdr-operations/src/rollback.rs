@@ -35,9 +35,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use cmdr_fs::rt::Runtime as Handle;
 use tokio::sync::oneshot;
 
+use cmdr_fs::file_identity::{Follow, Sameness};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::content_compare::{CompareSide, ContentVerdict, compare_files};
@@ -59,7 +59,7 @@ use super::transfer::volume::{
     MoveFileRefusal, land_file, move_file_across_volumes, prove_durable, remove_landed_source,
 };
 use super::types::{DEFAULT_PROGRESS_INTERVAL_MS, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
-use super::unblocked_removal::{NodeKind, RemovalRefused};
+use super::unblocked_removal::NodeKind;
 
 mod empty_folder;
 
@@ -71,6 +71,11 @@ pub(crate) use in_place_acts::notify_modified;
 use in_place_acts::{write_attributes, write_xattr};
 
 mod link_placed;
+
+mod one_file;
+
+mod verified_removal;
+use verified_removal::delete_clearing_blockers;
 
 #[path = "rollback/operation_lookup.rs"]
 mod operation_lookup;
@@ -250,6 +255,16 @@ impl ReversalRunner {
 }
 
 impl RollbackRunner for ReversalRunner {
+    fn one_file<'a>(
+        &'a self,
+        a: (&'a dyn Volume, &'a AppPath),
+        b: (&'a dyn Volume, &'a AppPath),
+        follow: Follow,
+    ) -> Pin<Box<dyn Future<Output = Sameness> + Send + 'a>> {
+        let runtime = self.state.scope().host().runtime();
+        Box::pin(one_file::one_file(runtime, a, b, follow))
+    }
+
     fn link_placed_at<'a>(
         &'a self,
         volume: &'a dyn Volume,
@@ -501,23 +516,6 @@ impl RollbackRunner for ReversalRunner {
         self.state.set_items_in_use(in_use);
         self.frame(0, true);
     }
-}
-
-/// The planner verified the item as this operation's own right before this
-/// act, so what the removal clears is what the copy carried over
-/// (`unblocked_removal.rs`).
-async fn delete_clearing_blockers(
-    runtime: &Handle,
-    volume: &Arc<dyn Volume>,
-    path: &AppPath,
-    kind: NodeKind,
-) -> Result<(), ActRefusal> {
-    super::unblocked_removal::delete_clearing_blockers(runtime, volume, path, kind)
-        .await
-        .map_err(|refused| match refused {
-            RemovalRefused::Volume(e) => ActRefusal::Volume(e),
-            RemovalRefused::Locked => ActRefusal::Locked,
-        })
 }
 
 /// Held by a reversal's start until it runs. Dropped unrun (cancelled while it waited in

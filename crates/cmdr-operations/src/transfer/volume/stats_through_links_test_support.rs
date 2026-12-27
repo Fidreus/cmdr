@@ -16,6 +16,8 @@ pub(crate) struct StatsThroughLinks {
     inner: Arc<InMemoryVolume>,
     /// Takes the deletes, once the links on the way are followed.
     deletes: Arc<dyn Volume>,
+    /// Whether it says where a path leads. Some refuse the question.
+    says_where: bool,
 }
 
 impl StatsThroughLinks {
@@ -28,13 +30,29 @@ impl StatsThroughLinks {
         Arc::new(Self {
             inner: Arc::clone(inner),
             deletes,
+            says_where: false,
         })
+    }
+
+    /// [`Self::over`] for a server that answers where a path leads.
+    pub(crate) fn saying_where(inner: &Arc<InMemoryVolume>) -> Arc<dyn Volume> {
+        Arc::new(Self {
+            inner: Arc::clone(inner),
+            deletes: Arc::clone(inner) as Arc<dyn Volume>,
+            says_where: true,
+        })
+    }
+
+    /// `path` with the links above its last name followed.
+    fn entry(&self, path: &AppPath) -> Option<AppPathBuf> {
+        let folder = self.inner.canonical_app_path(path.parent()?)?;
+        folder.join(path.file_name()?).ok()
     }
 }
 
 impl Volume for StatsThroughLinks {
     cmdr_fs::plain_volume_answers!(plain =>
-        delete_directory, resolved_path, links_land_last, listings_end_early, node_identity, reached_node,
+        delete_directory, links_land_last, listings_end_early, node_identity, reached_node,
         supports_local_fs_access, tells_links_apart, undecided_folder, unlisted_files,
         create_directory_errors_on_existing_dir, flush_writes, unknown_length_files,
     );
@@ -86,16 +104,46 @@ impl Volume for StatsThroughLinks {
         self.inner.entry_kind(path)
     }
 
+    fn resolved_path<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = cmdr_fs::volume::RealPath> + Send + 'a>> {
+        use cmdr_fs::volume::RealPath;
+        Box::pin(async move {
+            match (self.says_where, self.inner.canonical_app_path(path)) {
+                (false, _) => RealPath::CantSay,
+                (true, Some(real)) => RealPath::At(real),
+                (true, None) => RealPath::NotThere,
+            }
+        })
+    }
+
+    fn create_directory<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        self.inner.create_directory(path)
+    }
+
+    fn rename<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        force: bool,
+    ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            let (Some(from), Some(to)) = (self.entry(from), self.entry(to)) else {
+                return Err(VolumeError::NotFound(from.as_str().to_owned()));
+            };
+            self.inner.rename(&from, &to, force).await
+        })
+    }
+
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         // The links on the way are followed, one at the path itself is removed as the link.
         Box::pin(async move {
-            let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
-                return Err(VolumeError::NotSupported);
-            };
             let reached = self
-                .inner
-                .canonical_app_path(folder)
-                .and_then(|folder| folder.join(name).ok())
+                .entry(path)
                 .ok_or_else(|| VolumeError::NotFound(path.as_str().to_owned()))?;
             self.deletes.delete(&reached).await
         })
